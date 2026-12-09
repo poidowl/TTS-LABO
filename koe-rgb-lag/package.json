@@ -1,0 +1,26 @@
+{
+  "name": "koe-rgb-lag",
+  "version": "0.1.0",
+  "description": "Zero-FFT 1D speech waveform analyzer: 3-tier logarithmic lag (0.25ms-780ms) RGB tensor mapping vocal-tract skeleton, glottal pitch/asymmetry, aperiodic turbulence, and cross-mora recurrence.",
+  "type": "module",
+  "main": "./src/index.mjs",
+  "bin": {
+    "koe-rgb-lag": "./cli.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "selftest": "node cli.mjs --selftest",
+    "build:pages": "node tools/build_pages.mjs"
+  },
+  "keywords": [
+    "speech",
+    "audio-analysis",
+    "time-domain",
+    "autocorrelation",
+    "recurrence-plot",
+    "tts",
+    "zero-dependency"
+  ],
+  "license": "MIT",
+  "author": "poidowl"
+}

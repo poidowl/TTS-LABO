@@ -1,0 +1,1395 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>koe-rgb-lag — FFTゼロ・1次元音声 3階層対数ラグ RGB アナライザ</title>
+  <style>
+    :root {
+      --bg: #0c0f16;
+      --panel: #151a26;
+      --panel-hi: #1d2434;
+      --border: #2a344a;
+      --text: #e7ecf5;
+      --muted: #93a1ba;
+      --accent: #4da3ff;
+      --red: #ff5c45;
+      --green: #2fe078;
+      --blue: #4da3ff;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans JP", sans-serif;
+      line-height: 1.45;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 18px 16px 36px; display: flex; flex-direction: column; gap: 14px; }
+    .hdr { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 18px; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; }
+    .hdr h1 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: 0.01em; }
+    .hdr-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button, .file-lbl {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--panel-hi);
+      color: var(--text);
+      font: inherit;
+      font-size: 12.5px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.14s, border-color 0.14s;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    button:hover, .file-lbl:hover { border-color: #4a5d82; background: #232c40; }
+    button.is-active { background: #1c355e; border-color: var(--accent); color: #ffffff; }
+    button.btn-play { background: #19422f; border-color: #2c8a5b; }
+    button.btn-rec.recording { background: #5a1a1a; border-color: #ff5c45; }
+    input[type="file"] { display: none; }
+    .bar-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 11px 16px; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; }
+    .seg-group { display: inline-flex; background: #0e121b; border: 1px solid var(--border); border-radius: 999px; padding: 2px; gap: 2px; }
+    .seg-group button { border: none; background: transparent; padding: 5px 11px; font-size: 12px; }
+    .seg-group button.is-active { background: var(--panel-hi); color: #fff; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+    .stage-box { position: relative; width: 100%; height: 420px; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .stage-box.dragover { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(77,163,255,0.3) inset; }
+    canvas { display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: pan-y; }
+    .probe-strip { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding: 9px 14px; background: #10141e; border: 1px solid var(--border); border-radius: 10px; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+    .kpi-card { padding: 11px 14px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; }
+    .kpi-lbl { font-size: 11.5px; color: var(--muted); }
+    .kpi-val { font-size: 16px; font-weight: 600; margin-top: 3px; font-variant-numeric: tabular-nums; }
+    .slider-wrap { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 240px; }
+    .slider-wrap input[type="range"] { flex: 1; accent-color: var(--accent); }
+    .flags-box { font-size: 12.5px; padding: 10px 14px; border-radius: 10px; background: var(--panel); border: 1px solid var(--border); color: var(--muted); }
+    .flag-warn { color: #ffb86c; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hdr">
+      <div>
+        <h1>koe-rgb-lag — FFTゼロ・1次元音声 3階層対数ラグ RGB アナライザ</h1>
+        <div class="hdr-sub">0.25〜2.2ms 声道骨格層 ／ 2.2〜16ms 基本音程・声門層 ／ 16〜760ms リズム・母音再帰記憶層（音声ファイルDrop・マイク録音対応）</div>
+      </div>
+      <div class="toolbar">
+        <label class="file-lbl" for="in-file">音声を開く (WAV/MP3/OGG)</label>
+        <input id="in-file" type="file" accept="audio/*,.wav,.mp3,.ogg,.flac,.m4a">
+        <button type="button" id="btn-rec" class="btn-rec">マイク録音</button>
+        <button type="button" id="btn-play" class="btn-play">再生 / 停止</button>
+        <button type="button" id="btn-png">PNG保存</button>
+      </div>
+    </div>
+
+    <div class="bar-row">
+      <div class="toolbar" id="preset-chips">
+        <button type="button" class="is-active" data-preset="female_natural">短声道・自然抑揚 (12.8cm・252Hz)</button>
+        <button type="button" data-preset="male_falsetto">長声道・裏声偽装 (18cm・252Hz)</button>
+        <button type="button" data-preset="male_chest">長声道・男地声 (18cm・120Hz)</button>
+        <button type="button" data-preset="flat_robot">平坦ロボ声 (一定F0)</button>
+      </div>
+      <div class="seg-group" id="map-tabs">
+        <button type="button" class="is-active" data-map="rgb">RGB 3値</button>
+        <button type="button" data-map="lag">単色 (一致度)</button>
+        <button type="button" data-map="stft">STFT (Hz)</button>
+      </div>
+    </div>
+
+    <div class="bar-row" id="sub-controls">
+      <div class="toolbar" id="ch-chips">
+        <button type="button" class="is-active" data-ch="r"><span class="dot" style="background:var(--red)"></span>R: 非対称 (地声の芯)</button>
+        <button type="button" class="is-active" data-ch="g"><span class="dot" style="background:var(--green)"></span>G: 周期・共鳴記憶</button>
+        <button type="button" class="is-active" data-ch="b"><span class="dot" style="background:var(--blue)"></span>B: 乱流・破裂・息漏れ</button>
+      </div>
+      <div class="slider-wrap">
+        <span style="font-size:12px;color:var(--muted);">τ上限:</span>
+        <input id="in-tau" type="range" min="20" max="760" step="20" value="760">
+        <span id="val-tau" style="font-size:12.5px;min-width:64px;text-align:right;font-variant-numeric:tabular-nums;">760 ms</span>
+      </div>
+      <div class="seg-group" id="scale-tabs">
+        <button type="button" class="is-active" data-scale="log">対数 τ (0.25ms〜)</button>
+        <button type="button" data-scale="lin">等間隔 τ</button>
+      </div>
+    </div>
+
+    <div class="stage-box" id="drop-stage">
+      <canvas id="plot-canvas"></canvas>
+    </div>
+
+    <div class="probe-strip">
+      <span id="probe-coord">座標読取</span>
+      <span id="probe-vals" style="color:var(--muted);">グラフ上を移動・クリック（またはWAVをドラッグ＆ドロップ）</span>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-lbl">Tier 1: 声道骨格中央値 (0.25〜1.9ms)</div><div class="kpi-val" id="k-cav">--</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">Tier 2: 基本音程 F₀ (抑揚幅)</div><div class="kpi-val" id="k-f0">--</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">地声の芯 R非対称 ／ 有声息漏れ B</div><div class="kpi-val" id="k-core">--</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">Tier 3: 長ラグ再帰 P90 ／ 肺圧減衰</div><div class="kpi-val" id="k-macro">--</div></div>
+    </div>
+
+    <div class="flags-box" id="flags-box">診断ステータス: 準備完了</div>
+  </div>
+
+  <script type="module">
+/**
+ * src/wav.mjs — Zero-dependency PCM / IEEE-Float WAV decoder, encoder & windowed-sinc resampler.
+ * Works identically in Node.js (Buffer / Uint8Array) and browsers (ArrayBuffer / Uint8Array).
+ */
+
+function decodeWav(input) {
+  const bytes = input instanceof Uint8Array
+    ? input
+    : (input instanceof ArrayBuffer ? new Uint8Array(input) : new Uint8Array(input.buffer, input.byteOffset, input.byteLength));
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+
+  if (bytes.byteLength < 44) throw new Error("WAV too short (< 44 bytes)");
+  const riff = String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]);
+  const wave = String.fromCharCode(bytes[8], bytes[9], bytes[10], bytes[11]);
+  if (riff !== "RIFF" || wave !== "WAVE") {
+    throw new Error("Invalid WAV header (expected RIFF/WAVE)");
+  }
+
+  let audioFormat = 1;
+  let numChannels = 1;
+  let sampleRate = 48000;
+  let bitsPerSample = 16;
+  let dataOffset = -1;
+  let dataLength = 0;
+
+  let pos = 12;
+  while (pos + 8 <= bytes.byteLength) {
+    const id = String.fromCharCode(bytes[pos], bytes[pos + 1], bytes[pos + 2], bytes[pos + 3]);
+    const size = dv.getUint32(pos + 4, true);
+    const body = pos + 8;
+    if (id === "fmt " && body + 16 <= bytes.byteLength) {
+      audioFormat = dv.getUint16(body, true);
+      numChannels = Math.max(1, dv.getUint16(body + 2, true));
+      sampleRate = dv.getUint32(body + 4, true);
+      bitsPerSample = dv.getUint16(body + 14, true);
+      if (audioFormat === 0xfffe && size >= 40 && body + 26 <= bytes.byteLength) {
+        audioFormat = dv.getUint16(body + 24, true);
+      }
+    } else if (id === "data") {
+      dataOffset = body;
+      dataLength = Math.min(size, bytes.byteLength - body);
+      break;
+    }
+    pos = body + size + (size & 1);
+  }
+
+  if (dataOffset < 0) throw new Error("WAV missing data chunk");
+  const bytesPerSample = Math.max(1, bitsPerSample >> 3);
+  const frameSize = bytesPerSample * numChannels;
+  const numFrames = Math.floor(dataLength / frameSize);
+  const mono = new Float32Array(numFrames);
+
+  for (let i = 0; i < numFrames; i++) {
+    let sum = 0;
+    const frameBase = dataOffset + i * frameSize;
+    for (let ch = 0; ch < numChannels; ch++) {
+      const off = frameBase + ch * bytesPerSample;
+      let v = 0;
+      if (audioFormat === 3 && bitsPerSample === 32) {
+        v = dv.getFloat32(off, true);
+      } else if (audioFormat === 3 && bitsPerSample === 64) {
+        v = dv.getFloat64(off, true);
+      } else if (bitsPerSample === 8) {
+        v = (bytes[off] - 128) / 128.0;
+      } else if (bitsPerSample === 16) {
+        v = dv.getInt16(off, true) / 32768.0;
+      } else if (bitsPerSample === 24) {
+        const b0 = bytes[off], b1 = bytes[off + 1], b2 = bytes[off + 2];
+        const raw = (b2 << 16) | (b1 << 8) | b0;
+        const signed = (raw & 0x800000) ? (raw | ~0xffffff) : raw;
+        v = signed / 8388608.0;
+      } else if (bitsPerSample === 32) {
+        v = dv.getInt32(off, true) / 2147483648.0;
+      }
+      sum += Number.isFinite(v) ? v : 0;
+    }
+    mono[i] = sum / numChannels;
+  }
+
+  return { samples: mono, sampleRate, numChannels, durationSec: numFrames / sampleRate };
+}
+
+function encodeWav(samples, sampleRate = 48000) {
+  const n = samples.length;
+  const buf = new ArrayBuffer(44 + n * 2);
+  const dv = new DataView(buf);
+  const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(off + i, s.charCodeAt(i)); };
+
+  writeStr(0, "RIFF");
+  dv.setUint32(4, 36 + n * 2, true);
+  writeStr(8, "WAVE");
+  writeStr(12, "fmt ");
+  dv.setUint32(16, 16, true);
+  dv.setUint16(20, 1, true);
+  dv.setUint16(22, 1, true);
+  dv.setUint32(24, sampleRate, true);
+  dv.setUint32(28, sampleRate * 2, true);
+  dv.setUint16(32, 2, true);
+  dv.setUint16(34, 16, true);
+  writeStr(36, "data");
+  dv.setUint32(40, n * 2, true);
+
+  for (let i = 0; i < n; i++) {
+    const c = Math.max(-1, Math.min(1, samples[i] || 0));
+    dv.setInt16(44 + i * 2, c < 0 ? Math.round(c * 32768) : Math.round(c * 32767), true);
+  }
+  return new Uint8Array(buf);
+}
+
+function resampleTo(samples, srIn, srOut = 48000) {
+  if (!samples || samples.length === 0) return new Float32Array(0);
+  if (srIn === srOut) return Float32Array.from(samples);
+  const ratio = srIn / srOut;
+  const nOut = Math.max(1, Math.floor(samples.length / ratio));
+  const out = new Float32Array(nOut);
+  const cutoff = Math.min(0.47, 0.47 / ratio);
+  const taps = ratio > 1.0 ? Math.min(24, Math.ceil(12 * ratio)) : 12;
+
+  for (let i = 0; i < nOut; i++) {
+    const center = i * ratio;
+    const cInt = Math.floor(center);
+    let acc = 0, wSum = 0;
+    for (let k = -taps; k <= taps; k++) {
+      const idx = cInt + k;
+      if (idx < 0 || idx >= samples.length) continue;
+      const d = idx - center;
+      const x = 2 * Math.PI * cutoff * d;
+      const sinc = Math.abs(x) < 1e-9 ? 1.0 : Math.sin(x) / x;
+      const win = 0.5 * (1.0 + Math.cos((Math.PI * d) / (taps + 1)));
+      const w = sinc * win;
+      acc += samples[idx] * w;
+      wSum += w;
+    }
+    out[i] = wSum > 1e-12 ? acc / wSum : 0;
+  }
+  return out;
+}
+
+/**
+ * src/lag_rgb.mjs — Zero-FFT 1D Speech Waveform 3-Tier Log-Lag RGB Analyzer
+ *
+ * Maps a 1D pressure waveform x(t) onto a 2D (time t × lag τ) RGB tensor across
+ * three continuous physical tiers without any Fourier Transform (FFT/STFT):
+ *
+ *   - Tier 1 (0.25 .. 2.2 ms | ~4,000 .. 450 Hz equiv): Vocal-Tract Cavity Skeleton
+ *       O(1) 1D running-mean differences strip slow F0 self-overlap to expose
+ *       intra-cycle vocal-tract resonances (F1, F2, F3 -> throat length / VTL).
+ *   - Tier 2 (2.2 .. 16.0 ms | ~450 .. 62 Hz equiv): Glottal Pitch & Closure Core
+ *       Sub-sample waveform & unilateral closure-snap correlation tracks F0 melody
+ *       and separates modal glottal snap from breathy falsetto or symmetric buzz.
+ *   - Tier 3 (16.0 .. 780 ms): Cross-Mora Rhythm & Vowel Recurrence Memory
+ *       Anti-aliased log-bin sub-sampling captures cross-syllable vowel echoes
+ *       and detects unnatural robotic copy-paste rigidity vs human drift.
+ *
+ * RGB Channel Semantics (+ Pair Energy Luminance):
+ *   - R (Red)   : Time-reversal glottal closure asymmetry (dSkew + polarity snap) × Energy
+ *   - G (Green) : Phase-lag waveform / cavity agreement r(t, τ) × Energy
+ *   - B (Blue)  : Unvoiced turbulence, plosive release surge (Δ²x) & breath leak × Energy
+ *   - Black     : True acoustic silence / stop-consonant vocal-tract seal (0, 0, 0)
+ */
+
+
+const WORK_SR = 48000;
+
+function evalCorr1D(sig, c0, K, lagExact, minValidIdx) {
+  const base0 = c0 - K;
+  const base1 = c0 - lagExact - K;
+  if (base0 < 2 || base1 < minValidIdx - K || base1 + K + 2 >= sig.length) return 0;
+  let m0 = 0, m1 = 0, cnt = 0;
+  for (let k = 0; k < K; k += 2) {
+    m0 += sig[base0 + k];
+    const p = base1 + k;
+    const p0 = p | 0;
+    const f = p - p0;
+    m1 += sig[p0] * (1 - f) + sig[p0 + 1] * f;
+    cnt++;
+  }
+  m0 /= cnt;
+  m1 /= cnt;
+  let dot = 0, v0 = 0, v1 = 0;
+  for (let k = 0; k < K; k += 2) {
+    const a = sig[base0 + k] - m0;
+    const p = base1 + k;
+    const p0 = p | 0;
+    const f = p - p0;
+    const b = (sig[p0] * (1 - f) + sig[p0 + 1] * f) - m1;
+    dot += a * b;
+    v0 += a * a;
+    v1 += b * b;
+  }
+  if (v0 < 1e-12 || v1 < 1e-12) return 0;
+  return Math.max(0, dot / (Math.sqrt(v0 * v1) + 1e-12));
+}
+
+function median(arr) {
+  if (!arr.length) return 0;
+  const s = arr.slice().sort((a, b) => a - b);
+  const mid = s.length >> 1;
+  return (s.length & 1) ? s[mid] : 0.5 * (s[mid - 1] + s[mid]);
+}
+
+function percentile(arr, q) {
+  if (!arr.length) return 0;
+  const s = arr.slice().sort((a, b) => a - b);
+  const pos = Math.max(0, Math.min(s.length - 1, q * (s.length - 1)));
+  const i0 = Math.floor(pos), f = pos - i0;
+  return i0 + 1 < s.length ? s[i0] * (1 - f) + s[i0 + 1] * f : s[i0];
+}
+
+/**
+ * Analyze a mono audio waveform and compute the 3-tier Log/Linear RGB lag map + quantitative summary.
+ */
+function analyzeLagRgb(samplesIn, srIn = 48000, opts = {}) {
+  const minTauMs = opts.minTauMs ?? 0.25;
+  const maxTauMs = opts.maxTauMs ?? 760.0;
+  const nLog = opts.nLog ?? 172;
+  const nLin = opts.nLin ?? 152;
+  const maxColumns = opts.maxColumns ?? 180;
+  const trimSilence = opts.trimSilence ?? false;
+  const includeStft = opts.includeStft ?? false;
+
+  const raw48 = resampleTo(samplesIn, srIn, WORK_SR);
+  if (raw48.length < 480) {
+    throw new Error("Audio clip too short for lag analysis (< 10 ms)");
+  }
+
+  let startIdx = 0;
+  let endIdx = raw48.length;
+  let globalPeak = 1e-6;
+  for (let i = 0; i < raw48.length; i++) {
+    const a = Math.abs(raw48[i]);
+    if (a > globalPeak) globalPeak = a;
+  }
+
+  if (trimSilence) {
+    const thr = globalPeak * 0.015;
+    let first = 0, last = raw48.length - 1;
+    while (first < last && Math.abs(raw48[first]) < thr) first++;
+    while (last > first && Math.abs(raw48[last]) < thr) last--;
+    startIdx = Math.max(0, first - Math.round(0.025 * WORK_SR));
+    endIdx = Math.min(raw48.length, last + Math.round(0.045 * WORK_SR));
+  }
+
+  const nActive = Math.max(480, endIdx - startIdx);
+  let pk = 1e-6;
+  for (let i = startIdx; i < endIdx; i++) {
+    if (Math.abs(raw48[i]) > pk) pk = Math.abs(raw48[i]);
+  }
+  const buf = new Float32Array(endIdx);
+  for (let i = 0; i < endIdx; i++) buf[i] = raw48[i] / pk;
+
+  const durMs = (nActive / WORK_SR) * 1000;
+  const stepMs = opts.stepMs ?? Math.max(5, Math.min(25, Math.round(durMs / maxColumns)));
+  const stepSamples = Math.max(96, Math.round((stepMs / 1000) * WORK_SR));
+
+  const tMs = [];
+  for (let off = 0; off + 64 < nActive; off += stepSamples) {
+    tMs.push(Number(((off / WORK_SR) * 1000).toFixed(1)));
+  }
+  const nT = tMs.length;
+
+  const logTauMs = [];
+  for (let i = 0; i < nLog; i++) {
+    logTauMs.push(Number((minTauMs * Math.pow(maxTauMs / minTauMs, i / Math.max(1, nLog - 1))).toFixed(3)));
+  }
+  const linStep = maxTauMs / nLin;
+  const linTauMs = [];
+  for (let i = 1; i <= nLin; i++) {
+    linTauMs.push(Number((i * linStep).toFixed(2)));
+  }
+
+  // O(1) 1D prefix-sum local mean subtraction for Tier-1 vocal-tract cavity skeleton (zero FFT!)
+  function highpass1D(src, rSmooth, rCut) {
+    const n = src.length;
+    const ps1 = new Float64Array(n + 1);
+    for (let i = 0; i < n; i++) ps1[i + 1] = ps1[i] + src[i];
+    const b1 = (ps, i, r) => {
+      const a = Math.max(0, i - r), b = Math.min(n, i + r + 1);
+      return (ps[b] - ps[a]) / (b - a);
+    };
+    // Pass 1
+    const p1 = new Float32Array(n);
+    for (let i = 0; i < n; i++) p1[i] = b1(ps1, i, rSmooth) - b1(ps1, i, rCut);
+    // Pass 2 (-28dB fundamental rejection so T0/2 anti-phase never cancels male F1 at ~1.6ms!)
+    const ps2 = new Float64Array(n + 1);
+    for (let i = 0; i < n; i++) ps2[i + 1] = ps2[i] + p1[i];
+    const out = new Float32Array(n);
+    for (let i = 0; i < n; i++) out[i] = p1[i] - b1(ps2, i, rCut);
+    return out;
+  }
+  const yHi = highpass1D(buf, 2, 16);  // ~1.1 .. 4.2 kHz F2/F3 vocal-tract length band
+  const yMid = highpass1D(buf, 5, 34); // ~480 .. 1350 Hz F1 pharyngeal/oral band
+
+  // Dominant glottal closure derivative polarity (24kHz-equivalent 2-sample difference)
+  let posCube = 0, negCube = 0;
+  for (let i = Math.max(4, startIdx); i < endIdx; i += 2) {
+    const dx = buf[i] - buf[i - 2];
+    if (dx > 0) posCube += dx * dx * dx;
+    else negCube += (-dx) * (-dx) * (-dx);
+  }
+  const snapSign = negCube >= posCube ? -1 : 1;
+  const snapBuf = new Float32Array(buf.length);
+  for (let i = 2; i < buf.length; i++) {
+    const s = (buf[i] - buf[i - 2]) * snapSign;
+    snapBuf[i] = s > 0 ? s : 0;
+  }
+
+  // 1ms-grid 1D acoustic descriptors: Energy e(u), Time-Arrow Asymmetry asym(u), Turbulence turb(u)
+  const stride = 48; // 1.0 ms @ 48 kHz
+  const nGrid = Math.max(1, Math.floor(buf.length / stride));
+  const eArr = new Float32Array(nGrid);
+  const rawAsym = new Float32Array(nGrid);
+  const turbArr = new Float32Array(nGrid);
+  const rMaxArr = new Float32Array(nGrid);
+  const bestPitchLagMs = new Float32Array(nGrid);
+  const KP = 336; // 7.0 ms pitch correlation window (covers down to ~100 Hz adult male voices)
+
+  for (let g = 0; g < nGrid; g++) {
+    const c = g * stride;
+    const wE = 120; // ±2.5ms
+    let s2 = 0, cntE = 0;
+    for (let i = Math.max(2, c - wE); i < Math.min(buf.length, c + wE); i++) {
+      s2 += buf[i] * buf[i];
+      cntE++;
+    }
+    const rms = Math.sqrt(s2 / Math.max(1, cntE));
+    const db = 20 * Math.log10(rms + 1e-6);
+    const eNorm = rms < 0.0056 ? 0 : Math.max(0, Math.min(1, (db + 45) / 41.5));
+    eArr[g] = eNorm;
+
+    let rMax = 0, bestLagS = 0;
+    if (rms >= 0.0056 && c >= KP + 540) {
+      for (let lag = 108; lag <= 528; lag += 8) {
+        const r = evalCorr1D(buf, c, KP, lag, KP + 4);
+        if (r > rMax) {
+          rMax = r;
+          bestLagS = lag;
+        }
+      }
+      // Sub-octave guard: prefer true fundamental T0 if T0/2 was only a formant harmonic
+      if (bestLagS >= 216) {
+        const halfLag = bestLagS >> 1;
+        const rHalf = evalCorr1D(buf, c, KP, halfLag, KP + 4);
+        if (rHalf >= rMax * 0.92) {
+          bestLagS = halfLag;
+          rMax = rHalf;
+        }
+      }
+    }
+    rMaxArr[g] = rMax;
+    bestPitchLagMs[g] = bestLagS > 0 ? (bestLagS / WORK_SR) * 1000 : 0;
+
+    // Glottal closure time-reversal asymmetry (dSkew + derivative peak-polarity ratio)
+    const wA = 288;
+    let dx2 = 0, dx3 = 0, maxPos = 0, maxNeg = 0, cntA = 0;
+    for (let i = Math.max(4, c - wA); i < Math.min(buf.length, c + wA); i += 2) {
+      const dx = buf[i] - buf[i - 2];
+      dx2 += dx * dx;
+      dx3 += dx * dx * dx;
+      if (dx > maxPos) maxPos = dx;
+      if (-dx > maxNeg) maxNeg = -dx;
+      cntA++;
+    }
+    const sDx = Math.sqrt(dx2 / Math.max(1, cntA) + 1e-12);
+    const skew3 = rms < 0.006 ? 0 : Math.abs(dx3 / Math.max(1, cntA)) / (sDx * sDx * sDx + 1e-12);
+    const pkRatio = Math.abs(maxPos - maxNeg) / (maxPos + maxNeg + 1e-9);
+    const voiceGate = Math.max(0, Math.min(1, (rMax - 0.48) / 0.36));
+    const combAsym = 0.62 * Math.max(0, Math.min(1, (skew3 - 0.08) / 0.52)) +
+                     0.38 * Math.max(0, Math.min(1, (pkRatio - 0.10) / 0.34));
+    rawAsym[g] = Math.max(0, Math.min(1, combAsym * 1.22)) * voiceGate;
+
+    // High-curvature turbulence & posterior-chink breathiness surge
+    const wT = 108;
+    let tDx2 = 0, tD2x2 = 0, cntT = 0;
+    for (let i = Math.max(4, c - wT); i < Math.min(buf.length, c + wT); i += 2) {
+      const dx = buf[i] - buf[i - 2];
+      const d2x = buf[i] - 2 * buf[i - 2] + buf[i - 4];
+      tDx2 += dx * dx;
+      tD2x2 += d2x * d2x;
+      cntT++;
+    }
+    const curv = Math.sqrt(tD2x2 / Math.max(1, cntT) + 1e-12) / Math.sqrt(tDx2 / Math.max(1, cntT) + 1e-12);
+    const curvNorm = Math.max(0, Math.min(1, (curv - 1.06) / 0.56));
+    const aper = Math.max(0, Math.min(1, (0.90 - rMax) / 0.50));
+    const breathShimmer = 0.34 * Math.max(0, Math.min(1, (curv - 1.16) / 0.45)) * voiceGate;
+    const eCons = eNorm > 0 ? Math.pow(eNorm, 0.55) : 0;
+    turbArr[g] = Math.max(0, Math.min(1, (curvNorm * aper * 1.50 + breathShimmer) * eCons));
+  }
+
+  const asymArr = new Float32Array(nGrid);
+  for (let g = 0; g < nGrid; g++) {
+    let s = 0, w = 0;
+    for (let d = -7; d <= 7; d++) {
+      const j = g + d;
+      if (j >= 0 && j < nGrid) {
+        const wt = 1 - Math.abs(d) / 8;
+        s += rawAsym[j] * wt;
+        w += wt;
+      }
+    }
+    asymArr[g] = w > 0 ? s / w : 0;
+  }
+
+  const minValidIdx = Math.max(KP + 8, startIdx > 480 ? 8 : KP + 8);
+
+  function bandPresence(subSig, c0, KCav) {
+    let eSub = 0, eBroad = 0;
+    for (let k = 0; k < KCav; k += 2) {
+      const s = subSig[c0 - KCav + k];
+      const b = buf[c0 - KCav + k];
+      eSub += s * s;
+      eBroad += b * b;
+    }
+    if (eBroad < 1e-11) return 0;
+    return Math.min(1.0, Math.pow(Math.sqrt(eSub / eBroad) * 3.4, 0.75));
+  }
+
+  function evalUnifiedLag(c0, tauMs) {
+    const lag = (tauMs / 1000) * WORK_SR;
+    if (c0 - lag < minValidIdx) return [0, 0];
+    if (tauMs < 2.65) {
+      const KCav = 144; // 3.0ms
+      const wHi = Math.max(0, Math.min(1, (1.05 - tauMs) / 0.45));
+      const rHi = wHi > 0.01 ? evalCorr1D(yHi, c0, KCav, lag, minValidIdx) * bandPresence(yHi, c0, KCav) : 0;
+      const rMid = wHi < 0.99 ? evalCorr1D(yMid, c0, KCav, lag, minValidIdx) * bandPresence(yMid, c0, KCav) : 0;
+      const rCav = Math.min(1, (wHi * rHi + (1 - wHi) * rMid) * 1.38);
+      if (tauMs <= 1.95) return [rCav, rCav];
+      const wRaw = (tauMs - 1.95) / 0.70;
+      const rFull = evalCorr1D(buf, c0, KP, lag, minValidIdx);
+      const rS = evalCorr1D(snapBuf, c0, KP, lag, minValidIdx);
+      return [(1 - wRaw) * rCav + wRaw * rFull, (1 - wRaw) * rCav + wRaw * rS];
+    }
+    const KW = tauMs < 18 ? KP : 220;
+    const rW = evalCorr1D(buf, c0, KW, lag, minValidIdx);
+    const rS = evalCorr1D(snapBuf, c0, KW, lag, minValidIdx);
+    return [rW, rS];
+  }
+
+  function buildGrid(tauList, isLog) {
+    const nR = tauList.length;
+    const rgb = new Uint8Array(nR * nT * 3);
+    const lag = new Uint8Array(nR * nT);
+
+    for (let ti = 0; ti < nT; ti++) {
+      const c0 = startIdx + Math.round((tMs[ti] / 1000) * WORK_SR);
+      const g0 = Math.min(nGrid - 1, Math.max(0, Math.round(c0 / stride)));
+      const e0 = eArr[g0], a0 = asymArr[g0], tb0 = turbArr[g0];
+
+      for (let ri = 0; ri < nR; ri++) {
+        const tauCenter = tauList[ri];
+        const c1Center = c0 - (tauCenter / 1000) * WORK_SR;
+        const pixIdx = ri * nT + ti;
+        if (c1Center < minValidIdx || e0 <= 0) continue;
+
+        let rWave = 0, rSnap = 0;
+        if (!isLog) {
+          [rWave, rSnap] = evalUnifiedLag(c0, tauCenter);
+        } else {
+          const tauLo = ri > 0 ? Math.sqrt(tauList[ri - 1] * tauCenter) : tauCenter * 0.96;
+          const tauHi = ri + 1 < nR ? Math.sqrt(tauCenter * tauList[ri + 1]) : tauCenter * 1.04;
+          const spanMs = tauHi - tauLo;
+          if (spanMs <= 1.2) {
+            [rWave, rSnap] = evalUnifiedLag(c0, tauCenter);
+          } else {
+            const nSub = Math.min(16, Math.max(2, Math.ceil(spanMs / 0.95)));
+            let maxRW = 0, sumRW = 0, maxRS = 0, sumRS = 0;
+            for (let s = 0; s < nSub; s++) {
+              const subTau = tauLo + ((s + 0.5) / nSub) * spanMs;
+              const [rw, rs] = evalUnifiedLag(c0, subTau);
+              if (rw > maxRW) maxRW = rw;
+              sumRW += rw;
+              if (rs > maxRS) maxRS = rs;
+              sumRS += rs;
+            }
+            rWave = 0.88 * maxRW + 0.12 * (sumRW / nSub);
+            rSnap = 0.88 * maxRS + 0.12 * (sumRS / nSub);
+          }
+        }
+
+        const g1 = Math.min(nGrid - 1, Math.max(0, Math.round(c1Center / stride)));
+        const e1 = eArr[g1], a1 = asymArr[g1], tb1 = turbArr[g1];
+        const ePair = Math.sqrt(e0 * e1);
+
+        const valG = Math.max(0, Math.min(1, Math.pow(ePair, 0.84) * Math.pow(rWave, 0.84)));
+        const asymPair = Math.sqrt(a0 * a1);
+        const snapTerm = 0.22 + 0.78 * Math.pow(Math.max(rWave, rSnap), 0.78);
+        const valR = Math.max(0, Math.min(1, Math.pow(ePair, 0.82) * Math.pow(asymPair, 0.68) * snapTerm * 1.48));
+        const valB = Math.max(0, Math.min(1, 0.60 * tb0 + 0.26 * tb1 + 0.54 * Math.sqrt(tb0 * tb1)));
+
+        rgb[pixIdx * 3] = Math.round(valR * 255);
+        rgb[pixIdx * 3 + 1] = Math.round(valG * 255);
+        rgb[pixIdx * 3 + 2] = Math.round(valB * 255);
+        lag[pixIdx] = Math.round(rWave * 255);
+      }
+    }
+    return { rgb, lag };
+  }
+
+  const logGrid = buildGrid(logTauMs, true);
+  const linGrid = opts.skipLinear ? null : buildGrid(linTauMs, false);
+
+  let stft = null, fHz = null, nF = 0;
+  if (includeStft) {
+    nF = 56;
+    const nWin = 1024;
+    fHz = [];
+    for (let fi = 1; fi <= nF; fi++) fHz.push(Math.round((fi * 2 * WORK_SR) / nWin));
+    const stftRaw = new Float32Array(nF * nT);
+    let maxDb = -100;
+    for (let ti = 0; ti < nT; ti++) {
+      const c0 = startIdx + Math.round((tMs[ti] / 1000) * WORK_SR);
+      for (let fi = 1; fi <= nF; fi++) {
+        let re = 0, im = 0;
+        const w0 = (2 * Math.PI * (fi * 2)) / nWin;
+        for (let n = 0; n < nWin; n += 4) {
+          const idx = c0 - (nWin >> 1) + n;
+          if (idx < 0 || idx >= buf.length) continue;
+          const h = 0.5 * (1 - Math.cos((2 * Math.PI * n) / nWin));
+          const s = buf[idx] * h;
+          re += s * Math.cos(w0 * n);
+          im -= s * Math.sin(w0 * n);
+        }
+        const magDb = 10 * Math.log10(re * re + im * im + 1e-9);
+        stftRaw[(fi - 1) * nT + ti] = magDb;
+        if (magDb > maxDb) maxDb = magDb;
+      }
+    }
+    stft = new Uint8Array(nF * nT);
+    for (let i = 0; i < stftRaw.length; i++) {
+      stft[i] = Math.round(Math.max(0, Math.min(1, (stftRaw[i] - (maxDb - 46)) / 46)) * 255);
+    }
+  }
+
+  const analysis = {
+    durationMs: Number(durMs.toFixed(1)),
+    workSampleRate: WORK_SR,
+    stepMs,
+    minTauMs,
+    maxTauMs,
+    tMs,
+    logTauMs,
+    linTauMs,
+    fHz,
+    nT,
+    nLog,
+    nLin: linGrid ? nLin : 0,
+    nF,
+    logRgb: logGrid.rgb,
+    logLag: logGrid.lag,
+    linRgb: linGrid ? linGrid.rgb : null,
+    linLag: linGrid ? linGrid.lag : null,
+    stft
+  };
+
+  analysis.summary = summarizeLagRgb(analysis, { eArr, asymArr, turbArr, rMaxArr, bestPitchLagMs, startIdx, stride });
+  return analysis;
+}
+
+/**
+ * Extract quantitative 3-tier diagnostics directly from the 1D lag-RGB analysis.
+ */
+function summarizeLagRgb(analysis, internals) {
+  const { nT, nLog, tMs, logTauMs, logRgb, logLag } = analysis;
+  const { eArr, asymArr, turbArr, rMaxArr, bestPitchLagMs, startIdx, stride } = internals;
+
+  const f0List = [];
+  const coreRatios = [];
+  const leakRatios = [];
+  const activeEnergies = [];
+  let turbCols = 0;
+  let silentClosures = 0;
+  let inSpeech = false;
+  let prevSilent = false;
+
+  for (let ti = 0; ti < nT; ti++) {
+    const c0 = startIdx + Math.round((tMs[ti] / 1000) * WORK_SR);
+    const g0 = Math.min(eArr.length - 1, Math.max(0, Math.round(c0 / stride)));
+    const e = eArr[g0];
+    if (e > 0.08) {
+      inSpeech = true;
+      activeEnergies.push(e);
+      prevSilent = false;
+    } else if (inSpeech && !prevSilent) {
+      silentClosures++;
+      prevSilent = true;
+    }
+
+    if (turbArr[g0] > 0.35 && rMaxArr[g0] < 0.72) turbCols++;
+    if (rMaxArr[g0] >= 0.68 && bestPitchLagMs[g0] >= 2.0 && bestPitchLagMs[g0] <= 12.5 && e > 0.15) {
+      f0List.push(1000 / bestPitchLagMs[g0]);
+      coreRatios.push(asymArr[g0]);
+      leakRatios.push(turbArr[g0]);
+    }
+  }
+
+  // Tier 1 (0.30 .. 1.95 ms) voiced vocal-tract cavity skeleton log-centroid across local resonance peaks
+  const cavPeakTaus = [];
+  for (let ti = 0; ti < nT; ti++) {
+    const c0 = startIdx + Math.round((tMs[ti] / 1000) * WORK_SR);
+    const g0 = Math.min(eArr.length - 1, Math.max(0, Math.round(c0 / stride)));
+    if (rMaxArr[g0] < 0.68 || eArr[g0] < 0.20) continue;
+    let wLogSum = 0, wSum = 0;
+    for (let ri = 2; ri + 1 < nLog; ri++) {
+      const tau = logTauMs[ri];
+      if (tau < 0.30) continue;
+      if (tau > 1.95) break;
+      const gPrev = logRgb[((ri - 1) * nT + ti) * 3 + 1];
+      const gCur = logRgb[(ri * nT + ti) * 3 + 1];
+      const gNext = logRgb[((ri + 1) * nT + ti) * 3 + 1];
+      if (gCur >= gPrev && gCur >= gNext && gCur > 18) {
+        wLogSum += Math.log(tau) * gCur;
+        wSum += gCur;
+      }
+    }
+    if (wSum > 0) cavPeakTaus.push(Math.exp(wLogSum / wSum));
+  }
+
+  // Tier 3 (110 .. 720 ms) cross-mora recurrence & robotic copy-rigidity index
+  const macroPeaks = [];
+  for (let ti = 0; ti < nT; ti++) {
+    let colMax = 0;
+    for (let ri = 0; ri < nLog; ri++) {
+      const tau = logTauMs[ri];
+      if (tau < 110 || tau > 720) continue;
+      const lVal = logLag[ri * nT + ti] / 255;
+      if (lVal > colMax) colMax = lVal;
+    }
+    if (colMax > 0.05) macroPeaks.push(colMax);
+  }
+
+  // Lung drawdown (head 35% vs tail 30% of active speech frames)
+  let lungDropDb = 0;
+  if (activeEnergies.length >= 6) {
+    const nHead = Math.max(2, Math.floor(activeEnergies.length * 0.35));
+    const nTail = Math.max(2, Math.floor(activeEnergies.length * 0.30));
+    const eHead = median(activeEnergies.slice(0, nHead));
+    const eTail = median(activeEnergies.slice(activeEnergies.length - nTail));
+    lungDropDb = Number(((eHead - eTail) * 41.5).toFixed(2));
+  }
+
+  const medF0 = median(f0List);
+  const p10F0 = percentile(f0List, 0.10);
+  const p90F0 = percentile(f0List, 0.90);
+  const f0SpanSt = (p10F0 > 20 && p90F0 > p10F0) ? 12 * Math.log2(p90F0 / p10F0) : 0;
+  const cavMedMs = median(cavPeakTaus);
+  const macroP90 = percentile(macroPeaks, 0.90);
+  const glottalCore = median(coreRatios);
+  const breathLeak = median(leakRatios);
+
+  const flags = [];
+  if (macroPeaks.length >= 5 && macroP90 > 0.86 && f0SpanSt < 1.2) {
+    flags.push("MACRO_COPY_RIGIDITY (長ラグ母音浮島が結晶状に一致：平坦・単調ロボ声の疑い)");
+  }
+  if (f0List.length >= 4 && glottalCore < 0.24) {
+    flags.push("LOW_GLOTTAL_ASYMMETRY (R芯不足：裏声ファルセットまたは対称合成波の疑い)");
+  }
+  if (activeEnergies.length >= 10 && Math.abs(lungDropDb) < 0.35) {
+    flags.push("FLAT_ENERGY_WALL (肺圧減衰なし：後段AGC張り付きまたは音圧の壁)");
+  }
+
+  return {
+    voicedFrames: f0List.length,
+    medianF0Hz: Number(medF0.toFixed(1)),
+    medianT0Ms: medF0 > 0 ? Number((1000 / medF0).toFixed(2)) : 0,
+    f0SpanSemitones: Number(f0SpanSt.toFixed(2)),
+    cavityMedianMs: Number(cavMedMs.toFixed(3)),
+    cavityEquivHz: cavMedMs > 0 ? Math.round(1000 / cavMedMs) : 0,
+    glottalCoreAsym: Number(glottalCore.toFixed(3)),
+    voicedBreathLeak: Number(breathLeak.toFixed(3)),
+    turbulenceRatio: Number((turbCols / Math.max(1, nT)).toFixed(3)),
+    closureGaps: Math.max(0, silentClosures - 1),
+    macroRecurrenceP90: Number(macroP90.toFixed(3)),
+    lungDropDb,
+    flags
+  };
+}
+
+/**
+ * src/demo_signals.mjs — Zero-dependency pure-JS physical cascade-resonator reference voices
+ * for instant CLI self-test, unit testing, and browser workbench comparison.
+ */
+
+function makeRng(seed = 2026) {
+  let a = (seed ^ 0x6d2b79f5) >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return -1.0 + 2.0 * (((t ^ (t >>> 14)) >>> 0) / 4294967296.0);
+  };
+}
+
+function cascadeResonator(fHz, bwHz, sr) {
+  const r = Math.exp((-Math.PI * bwHz) / sr);
+  const w0 = (2 * Math.PI * fHz) / sr;
+  const a1 = 2 * r * Math.cos(w0);
+  const a2 = -r * r;
+  // Unity DC gain 1 - a1 - a2 (Klatt 1980 cascade vocal tract transfer function)
+  const g = 1.0 - a1 - a2;
+  let y1 = 0, y2 = 0;
+  return (x) => {
+    const y = g * x + a1 * y1 + a2 * y2;
+    y2 = y1;
+    y1 = y;
+    return y;
+  };
+}
+
+function synthDemoVoice(preset = "female_natural", sr = 48000) {
+  const rng = makeRng(2026);
+  const durSec = 0.86;
+  const N = Math.round(durSec * sr);
+  const out = new Float32Array(N);
+
+  const isMaleTract = preset === "male_falsetto" || preset === "male_chest";
+  const isFalsetto = preset === "male_falsetto";
+  const isFlatRobot = preset === "flat_robot";
+  const baseF0 = preset === "male_chest" ? 120.0 : 252.0;
+  const tractDiv = isMaleTract ? 1.42 : 1.0;
+
+  // Klatt/Fant cascade 3-formant vocal tract + nasal & sibilant front-cavity resonators
+  const r1 = cascadeResonator(840 / tractDiv, 85, sr);
+  const r2 = cascadeResonator(1580 / tractDiv, 110, sr);
+  const r3 = cascadeResonator(3120 / tractDiv, 160, sr);
+  const rNasal = cascadeResonator(300 / tractDiv, 75, sr);
+  const rSibil = cascadeResonator(3900 / tractDiv, 650, sr);
+
+  let phase = 0;
+  let glotLp = 0;
+  let noiseLp = 0;
+  let prevTract = 0;
+
+  for (let i = 0; i < N; i++) {
+    const tMs = (i / sr) * 1000;
+    const prog = i / N;
+    const wn = rng();
+    noiseLp = 0.74 * noiseLp + 0.26 * wn;
+
+    const fadeEdge = tMs < 22 ? tMs / 22 : (tMs > 795 ? Math.max(0, 1 - (tMs - 795) / 60) : 1.0);
+    const lungEnv = isFlatRobot
+      ? (tMs < 825 ? 0.90 : 0.0)
+      : Math.max(0, (1.0 - 0.38 * prog) * fadeEdge);
+
+    let f0 = baseF0;
+    if (!isFlatRobot) {
+      f0 = baseF0 * (1.0 + 0.11 * Math.sin(2 * Math.PI * 1.45 * (tMs / 1000)) - 0.14 * prog + 0.003 * noiseLp);
+    }
+
+    let mode = "vowel";
+    if (tMs >= 105 && tMs < 148) mode = "seal";
+    else if (tMs >= 148 && tMs < 166) mode = "burst";
+    else if (tMs >= 270 && tMs < 360) mode = "fric";
+    else if (tMs >= 465 && tMs < 498) mode = "seal";
+    else if (tMs >= 498 && tMs < 518) mode = "burst";
+    else if (tMs >= 620 && tMs < 675) mode = "nasal";
+
+    phase += f0 / sr;
+    if (phase >= 1.0) phase -= 1.0;
+
+    let sample = 0;
+    if (mode === "seal") {
+      prevTract = 0;
+      sample = 0;
+    } else if (mode === "burst") {
+      const bEnv = Math.exp(-(tMs - (tMs < 200 ? 148 : 498)) / 7.5);
+      sample = (0.65 * (wn - noiseLp) + 2.2 * rSibil(wn - noiseLp)) * bEnv * 0.55 * lungEnv;
+    } else if (mode === "fric") {
+      const sEnv = Math.sin(Math.PI * ((tMs - 270) / 90));
+      sample = (0.45 * (wn - noiseLp) + 2.6 * rSibil(wn - noiseLp)) * sEnv * 0.34 * lungEnv;
+    } else {
+      let gFlow = 0;
+      if (isFalsetto) {
+        // Symmetric open-chink falsetto glottal flow + unmodulated posterior chink aspiration
+        const dome = Math.sin(2 * Math.PI * phase);
+        gFlow = 0.65 * dome + 0.24 * Math.sin(4 * Math.PI * phase) + 0.12 * Math.sin(6 * Math.PI * phase) + 0.055 * wn;
+        glotLp = 0.42 * glotLp + 0.58 * gFlow;
+      } else {
+        const oq = 0.56;
+        if (phase < oq) {
+          const u = phase / oq;
+          gFlow = Math.pow(u, 1.45) * (1.0 - Math.pow(u, 5.2)) * 2.2;
+        } else {
+          gFlow = 0.0;
+        }
+        glotLp = 0.30 * glotLp + 0.70 * (gFlow + (isFlatRobot ? 0 : 0.012 * noiseLp));
+      }
+
+      let tractOut = 0;
+      if (mode === "nasal") {
+        tractOut = rNasal(glotLp) * 1.35;
+      } else {
+        tractOut = r3(r2(r1(glotLp)));
+      }
+      // Lip radiation (+6 dB/oct 1st difference p_lip = dU_lip / dt)
+      const rad = (tractOut - prevTract) * 9.5;
+      prevTract = tractOut;
+      sample = rad * lungEnv;
+    }
+    out[i] = sample;
+  }
+
+  let pk = 1e-6;
+  for (let i = 0; i < N; i++) if (Math.abs(out[i]) > pk) pk = Math.abs(out[i]);
+  for (let i = 0; i < N; i++) out[i] = (out[i] / pk) * 0.85;
+  return { samples: out, sampleRate: sr };
+}
+
+function generateReferenceClips(sr = 48000) {
+  return {
+    female_natural: { label: "短声道・自然抑揚 (12.8cm相当・252Hz)", ...synthDemoVoice("female_natural", sr) },
+    male_falsetto:  { label: "長声道・裏声偽装 (18cm相当・252Hz裏声)", ...synthDemoVoice("male_falsetto", sr) },
+    male_chest:     { label: "長声道・男地声 (18cm相当・120Hz)", ...synthDemoVoice("male_chest", sr) },
+    flat_robot:     { label: "平坦ロボ声 (一定F0・肺減衰ゼロ)", ...synthDemoVoice("flat_robot", sr) }
+  };
+}
+
+
+    const state = {
+      activeMap: "rgb",
+      yScale: "log",
+      maxTauMs: 760,
+      chR: true,
+      chG: true,
+      chB: true
+    };
+
+    let currentAudio = { samples: null, sampleRate: 48000, label: "" };
+    let currentAnalysis = null;
+    let probeCell = null;
+    let audioCtx = null;
+    let activeSource = null;
+    let playStartCtxTime = 0;
+    let playDurationSec = 0;
+    let playRaf = 0;
+    let playCursorMs = -1;
+    let mediaRecorder = null;
+    let recChunks = [];
+
+    const canvas = document.getElementById("plot-canvas");
+    const stage = document.getElementById("drop-stage");
+    const offCanvas = document.createElement("canvas");
+    const PAD = { l: 92, r: 20, t: 18, b: 40 };
+
+    function loadSignal(samples, sr, label) {
+      stopPlayback();
+      currentAudio = { samples, sampleRate: sr, label };
+      currentAnalysis = analyzeLagRgb(samples, sr, {
+        minTauMs: 0.25,
+        maxTauMs: 760,
+        nLog: 172,
+        nLin: 152,
+        maxColumns: 190,
+        includeStft: true
+      });
+      probeCell = [Math.floor(currentAnalysis.nT * 0.35), Math.floor(currentAnalysis.nLog * 0.38)];
+      updateSummaryCards();
+      render();
+    }
+
+    function updateSummaryCards() {
+      if (!currentAnalysis) return;
+      const s = currentAnalysis.summary;
+      document.getElementById("k-cav").textContent = s.cavityMedianMs > 0
+        ? s.cavityMedianMs.toFixed(2) + " ms (~" + s.cavityEquivHz + " Hz)"
+        : "無声/未検出";
+      document.getElementById("k-f0").textContent = s.medianF0Hz > 0
+        ? s.medianF0Hz.toFixed(1) + " Hz (" + s.f0SpanSemitones.toFixed(1) + " st)"
+        : "--";
+      document.getElementById("k-core").textContent = "R " + Math.round(s.glottalCoreAsym * 100) + "% / B " + Math.round(s.voicedBreathLeak * 100) + "%";
+      document.getElementById("k-macro").textContent = s.macroRecurrenceP90.toFixed(2) + " / " + s.lungDropDb.toFixed(1) + " dB";
+
+      const fb = document.getElementById("flags-box");
+      if (s.flags.length) {
+        fb.textContent = "[" + currentAudio.label + "] 検出フラグ: " + s.flags.join(" ／ ");
+        fb.className = "flags-box flag-warn";
+      } else {
+        fb.textContent = "[" + currentAudio.label + "] 診断: 異常硬直・芯抜け・音圧壁フラグなし（時間長 " + currentAnalysis.durationMs + " ms）";
+        fb.className = "flags-box";
+      }
+    }
+
+    function getVisRows(a) {
+      if (state.activeMap === "stft") return a.nF;
+      const taus = state.yScale === "log" ? a.logTauMs : a.linTauMs;
+      let cnt = taus.length;
+      for (let i = 0; i < taus.length; i++) {
+        if (taus[i] > state.maxTauMs + 0.5) { cnt = Math.max(10, i); break; }
+      }
+      return cnt;
+    }
+
+    function monoRamp(v) {
+      const u = v / 255;
+      return [
+        Math.round(14 + 144 * Math.pow(u, 1.35)),
+        Math.round(18 + 228 * Math.pow(u, 1.05)),
+        Math.round(28 + 215 * Math.pow(u, 0.78))
+      ];
+    }
+
+    function render() {
+      const a = currentAnalysis;
+      if (!a) return;
+      const rect = stage.getBoundingClientRect();
+      const cssW = Math.max(320, Math.floor(rect.width || 800));
+      const cssH = Math.max(260, Math.floor(rect.height || 420));
+      const dpr = Math.min(2.5, window.devicePixelRatio || 1);
+      if (canvas.width !== Math.round(cssW * dpr) || canvas.height !== Math.round(cssH * dpr)) {
+        canvas.width = Math.round(cssW * dpr);
+        canvas.height = Math.round(cssH * dpr);
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = "#151a26";
+      ctx.fillRect(0, 0, cssW, cssH);
+
+      const plotW = Math.max(100, cssW - PAD.l - PAD.r);
+      const plotH = Math.max(100, cssH - PAD.t - PAD.b);
+      const visRows = getVisRows(a);
+      const isLog = state.yScale === "log";
+      const rgbArr = isLog ? a.logRgb : a.linRgb;
+      const lagArr = isLog ? a.logLag : a.linLag;
+
+      offCanvas.width = a.nT;
+      offCanvas.height = visRows;
+      const offCtx = offCanvas.getContext("2d");
+      const img = offCtx.createImageData(a.nT, visRows);
+      const px = img.data;
+
+      for (let ri = 0; ri < visRows; ri++) {
+        const dstRow = visRows - 1 - ri;
+        for (let ti = 0; ti < a.nT; ti++) {
+          const dstIdx = (dstRow * a.nT + ti) * 4;
+          if (state.activeMap === "rgb") {
+            const srcIdx = (ri * a.nT + ti) * 3;
+            const nr = state.chR ? rgbArr[srcIdx] / 255 : 0;
+            const ng = state.chG ? rgbArr[srcIdx + 1] / 255 : 0;
+            const nb = state.chB ? rgbArr[srcIdx + 2] / 255 : 0;
+            px[dstIdx] = Math.min(255, Math.round(9 + 246 * Math.pow(nr, 0.80)));
+            px[dstIdx + 1] = Math.min(255, Math.round(12 + 243 * Math.pow(ng, 0.82)));
+            px[dstIdx + 2] = Math.min(255, Math.round(18 + 237 * Math.pow(nb, 0.80)));
+            px[dstIdx + 3] = 255;
+          } else if (state.activeMap === "lag") {
+            const [mr, mg, mb] = monoRamp(lagArr[ri * a.nT + ti]);
+            px[dstIdx] = mr; px[dstIdx + 1] = mg; px[dstIdx + 2] = mb; px[dstIdx + 3] = 255;
+          } else {
+            const [mr, mg, mb] = monoRamp(a.stft[ri * a.nT + ti]);
+            px[dstIdx] = mr; px[dstIdx + 1] = mg; px[dstIdx + 2] = mb; px[dstIdx + 3] = 255;
+          }
+        }
+      }
+      offCtx.putImageData(img, 0, 0);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(PAD.l, PAD.t, plotW, plotH);
+      ctx.clip();
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(offCanvas, PAD.l, PAD.t, plotW, plotH);
+
+      if (state.activeMap !== "stft" && isLog) {
+        const tMin = a.logTauMs[0], tMax = a.logTauMs[visRows - 1];
+        ctx.strokeStyle = "rgba(255,255,255,0.28)";
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 4]);
+        for (const divTau of [2.2, 16.0]) {
+          if (divTau > tMin * 1.1 && divTau < tMax * 0.92) {
+            const frac = Math.log(divTau / tMin) / Math.log(tMax / tMin);
+            const yDiv = PAD.t + (1 - frac) * plotH;
+            ctx.beginPath();
+            ctx.moveTo(PAD.l, yDiv);
+            ctx.lineTo(PAD.l + plotW, yDiv);
+            ctx.stroke();
+          }
+        }
+        ctx.setLineDash([]);
+      }
+
+      if (playCursorMs >= 0 && playCursorMs <= a.durationMs) {
+        const pxPlay = PAD.l + (playCursorMs / Math.max(1, a.durationMs)) * plotW;
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(pxPlay, PAD.t);
+        ctx.lineTo(pxPlay, PAD.t + plotH);
+        ctx.stroke();
+      }
+
+      const cell = probeCell || [Math.floor(a.nT * 0.35), Math.min(visRows - 1, 30)];
+      const ti = Math.max(0, Math.min(a.nT - 1, cell[0]));
+      const ri = Math.max(0, Math.min(visRows - 1, cell[1]));
+      updateProbeReadout(a, ti, ri);
+
+      const cx = PAD.l + ((ti + 0.5) / a.nT) * plotW;
+      const cy = PAD.t + (1 - (ri + 0.5) / visRows) * plotH;
+      ctx.strokeStyle = "rgba(255,255,255,0.42)";
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(cx, PAD.t); ctx.lineTo(cx, PAD.t + plotH);
+      ctx.moveTo(PAD.l, cy); ctx.lineTo(PAD.l + plotW, cy);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      ctx.strokeStyle = "#2f3b54";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(PAD.l, PAD.t, plotW, plotH);
+
+      ctx.fillStyle = "#9fb0c9";
+      ctx.font = "12px -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      const maxT = a.tMs[a.nT - 1] || 500;
+      const tStep = maxT > 2500 ? 500 : (maxT > 1100 ? 200 : 100);
+      for (let t = 0; t <= maxT; t += tStep) {
+        const x = PAD.l + (t / maxT) * plotW;
+        ctx.fillText(t + "ms", x, PAD.t + plotH + 6);
+      }
+      ctx.fillText("経過時間 t (ms) — [" + currentAudio.label + "]", PAD.l + plotW * 0.5, PAD.t + plotH + 23);
+
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      if (state.activeMap === "stft") {
+        const maxF = a.fHz[a.nF - 1] || 5000;
+        for (let f = 1000; f <= maxF; f += 1000) {
+          const y = PAD.t + (1 - f / maxF) * plotH;
+          ctx.fillText(f + "Hz", PAD.l - 6, y);
+        }
+      } else if (isLog) {
+        const tMin = a.logTauMs[0], tMax = a.logTauMs[visRows - 1];
+        const ticks = [
+          [0.30, "0.3ms(3.3kHz)"],
+          [0.60, "0.6ms(1.7kHz)"],
+          [1.25, "1.25ms(800Hz)"],
+          [4.0, "4ms(250Hz)"],
+          [8.3, "8.3ms(120Hz)"],
+          [25, "25ms"],
+          [80, "80ms"],
+          [240, "240ms"],
+          [600, "600ms"]
+        ];
+        let lastY = 9999;
+        for (const [tv, lbl] of ticks) {
+          if (tv < tMin * 0.98 || tv > tMax * 1.01) continue;
+          const frac = Math.log(tv / tMin) / Math.log(tMax / tMin);
+          const y = PAD.t + (1 - frac) * plotH;
+          if (y < PAD.t + 8 || y > PAD.t + plotH - 8 || Math.abs(lastY - y) < 15) continue;
+          ctx.fillText(lbl, PAD.l - 6, y);
+          lastY = y;
+        }
+      } else {
+        const yMax = a.linTauMs[visRows - 1] || state.maxTauMs;
+        const yStep = yMax <= 160 ? 40 : (yMax <= 360 ? 100 : 200);
+        for (let tau = yStep; tau <= yMax; tau += yStep) {
+          const y = PAD.t + (1 - tau / yMax) * plotH;
+          ctx.fillText(tau + "ms", PAD.l - 6, y);
+        }
+      }
+    }
+
+    function updateProbeReadout(a, ti, ri) {
+      const tVal = a.tMs[ti];
+      if (state.activeMap === "stft") {
+        const fVal = a.fHz[ri];
+        const mag = Math.round((a.stft[ri * a.nT + ti] / 255) * 100);
+        document.getElementById("probe-coord").textContent = "t = " + tVal + " ms · f = " + fVal + " Hz";
+        document.getElementById("probe-vals").textContent = "STFT 相対強度 " + mag + "%";
+        return;
+      }
+      const isLog = state.yScale === "log";
+      const taus = isLog ? a.logTauMs : a.linTauMs;
+      const rgbArr = isLog ? a.logRgb : a.linRgb;
+      const tauVal = taus[ri];
+      const p = (ri * a.nT + ti) * 3;
+      const rPct = Math.round((rgbArr[p] / 255) * 100);
+      const gPct = Math.round((rgbArr[p + 1] / 255) * 100);
+      const bPct = Math.round((rgbArr[p + 2] / 255) * 100);
+      const tier = tauVal < 2.2 ? "[声道骨格 " + Math.round(1000 / tauVal) + "Hz]"
+        : (tauVal <= 16 ? "[基本音程 " + Math.round(1000 / tauVal) + "Hz]" : "[リズム・再帰記憶]");
+      document.getElementById("probe-coord").textContent = "t = " + tVal + " ms · τ = " + (tauVal < 10 ? tauVal.toFixed(2) : Math.round(tauVal)) + " ms " + tier;
+      document.getElementById("probe-vals").textContent = "R(非対称) " + rPct + "% · G(周期・共鳴) " + gPct + "% · B(乱流・息漏れ) " + bPct + "%";
+    }
+
+    function stopPlayback() {
+      if (playRaf) { cancelAnimationFrame(playRaf); playRaf = 0; }
+      if (activeSource) {
+        try { activeSource.stop(); } catch (_) {}
+        activeSource = null;
+      }
+      playCursorMs = -1;
+      render();
+    }
+
+    function togglePlayback() {
+      if (activeSource) { stopPlayback(); return; }
+      if (!currentAudio.samples) return;
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const buf = audioCtx.createBuffer(1, currentAudio.samples.length, currentAudio.sampleRate);
+      buf.getChannelData(0).set(currentAudio.samples);
+      const src = audioCtx.createBufferSource();
+      src.buffer = buf;
+      src.connect(audioCtx.destination);
+      playDurationSec = currentAudio.samples.length / currentAudio.sampleRate;
+      playStartCtxTime = audioCtx.currentTime;
+      activeSource = src;
+      src.onended = () => { if (activeSource === src) stopPlayback(); };
+      src.start();
+
+      const tick = () => {
+        if (!activeSource) return;
+        const elapsed = audioCtx.currentTime - playStartCtxTime;
+        playCursorMs = elapsed * 1000;
+        render();
+        if (elapsed < playDurationSec) playRaf = requestAnimationFrame(tick);
+      };
+      playRaf = requestAnimationFrame(tick);
+    }
+
+    async function handleFileObj(file) {
+      if (!file) return;
+      const ab = await file.arrayBuffer();
+      try {
+        const dec = decodeWav(ab);
+        loadSignal(dec.samples, dec.sampleRate, file.name);
+      } catch (_) {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const audioBuf = await audioCtx.decodeAudioData(ab.slice(0));
+        const ch0 = audioBuf.getChannelData(0);
+        loadSignal(Float32Array.from(ch0), audioBuf.sampleRate, file.name);
+      }
+      document.querySelectorAll("#preset-chips button").forEach(b => b.classList.remove("is-active"));
+    }
+
+    document.getElementById("in-file").addEventListener("change", e => handleFileObj(e.target.files[0]));
+    stage.addEventListener("dragover", e => { e.preventDefault(); stage.classList.add("dragover"); });
+    stage.addEventListener("dragleave", () => stage.classList.remove("dragover"));
+    stage.addEventListener("drop", e => {
+      e.preventDefault();
+      stage.classList.remove("dragover");
+      if (e.dataTransfer.files.length) handleFileObj(e.dataTransfer.files[0]);
+    });
+
+    document.getElementById("btn-play").addEventListener("click", togglePlayback);
+    document.getElementById("btn-png").addEventListener("click", () => {
+      const a = document.createElement("a");
+      a.download = (currentAudio.label || "koe_rgb_lag").replace(/[^a-zA-Z0-9_-]+/g, "_") + ".png";
+      a.href = canvas.toDataURL("image/png");
+      a.click();
+    });
+
+    document.getElementById("btn-rec").addEventListener("click", async (ev) => {
+      const btn = ev.currentTarget;
+      if (mediaRecorder && mediaRecorder.state === "recording") {
+        mediaRecorder.stop();
+        btn.classList.remove("recording");
+        btn.textContent = "マイク録音";
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        recChunks = [];
+        mediaRecorder = new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recChunks.push(e.data); };
+        mediaRecorder.onstop = async () => {
+          stream.getTracks().forEach(t => t.stop());
+          const blob = new Blob(recChunks, { type: mediaRecorder.mimeType });
+          const ab = await blob.arrayBuffer();
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          const audioBuf = await audioCtx.decodeAudioData(ab);
+          loadSignal(Float32Array.from(audioBuf.getChannelData(0)), audioBuf.sampleRate, "マイク録音");
+          document.querySelectorAll("#preset-chips button").forEach(b => b.classList.remove("is-active"));
+        };
+        mediaRecorder.start();
+        btn.classList.add("recording");
+        btn.textContent = "録音停止 (解析)";
+      } catch (err) {
+        alert("マイク取得に失敗しました: " + err.message);
+      }
+    });
+
+    document.querySelectorAll("#preset-chips button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#preset-chips button").forEach(b => b.classList.toggle("is-active", b === btn));
+        const clip = synthDemoVoice(btn.dataset.preset, 48000);
+        loadSignal(clip.samples, clip.sampleRate, btn.textContent);
+      });
+    });
+
+    document.querySelectorAll("#map-tabs button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.activeMap = btn.dataset.map;
+        document.querySelectorAll("#map-tabs button").forEach(b => b.classList.toggle("is-active", b === btn));
+        document.getElementById("sub-controls").style.display = state.activeMap === "stft" ? "none" : "flex";
+        render();
+      });
+    });
+
+    document.querySelectorAll("#scale-tabs button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.yScale = btn.dataset.scale;
+        document.querySelectorAll("#scale-tabs button").forEach(b => b.classList.toggle("is-active", b === btn));
+        probeCell = null;
+        render();
+      });
+    });
+
+    document.querySelectorAll("#ch-chips button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const ch = btn.dataset.ch;
+        if (ch === "r") state.chR = !state.chR;
+        else if (ch === "g") state.chG = !state.chG;
+        else state.chB = !state.chB;
+        if (!state.chR && !state.chG && !state.chB) { state.chR = true; state.chG = true; state.chB = true; }
+        document.querySelectorAll("#ch-chips button").forEach(b => {
+          const c = b.dataset.ch;
+          b.classList.toggle("is-active", c === "r" ? state.chR : (c === "g" ? state.chG : state.chB));
+        });
+        render();
+      });
+    });
+
+    document.getElementById("in-tau").addEventListener("input", e => {
+      state.maxTauMs = Number(e.target.value) || 760;
+      document.getElementById("val-tau").textContent = state.maxTauMs + " ms";
+      render();
+    });
+
+    function onPointer(ev) {
+      const a = currentAnalysis;
+      if (!a) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = ev.clientX - rect.left - PAD.l;
+      const y = ev.clientY - rect.top - PAD.t;
+      const plotW = Math.max(100, rect.width - PAD.l - PAD.r);
+      const plotH = Math.max(100, rect.height - PAD.t - PAD.b);
+      if (x < 0 || y < 0 || x > plotW || y > plotH) return;
+      const visRows = getVisRows(a);
+      probeCell = [
+        Math.max(0, Math.min(a.nT - 1, Math.floor((x / plotW) * a.nT))),
+        Math.max(0, Math.min(visRows - 1, Math.floor((1 - y / plotH) * visRows)))
+      ];
+      render();
+    }
+
+    canvas.addEventListener("pointermove", onPointer);
+    canvas.addEventListener("pointerdown", onPointer);
+    new ResizeObserver(() => render()).observe(stage);
+
+    const initClip = synthDemoVoice("female_natural", 48000);
+    loadSignal(initClip.samples, initClip.sampleRate, "短声道・自然抑揚 (12.8cm・252Hz)");
+  </script>
+</body>
+</html>

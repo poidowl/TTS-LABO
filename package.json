@@ -1,7 +1,7 @@
 {
   "name": "tts-lab",
-  "version": "0.1.0",
-  "description": "Zero-dependency Pure JS TTS Research Lab: Zero-FFT 1D 10-Axis Waveform Filter & 88.2kHz Chimera Unit-01 (Hikkoshi x Tokiko-Astra x Kusanagi)",
+  "version": "0.2.0",
+  "description": "Zero-dependency Pure JS TTS Research Lab: Differential Mirror (Ideal vs Candidate Discrimination & Concatenation Audit), 3-Tier Zero-FFT Log-Lag (0.25-760ms) RGB Skeleton & 88.2kHz Chimera Unit-01",
   "type": "module",
   "main": "./src/index.mjs",
   "bin": {
@@ -10,8 +10,18 @@
   "scripts": {
     "test": "node --test test/*.test.mjs",
     "bench": "node cli.mjs --bench",
-    "build:studio": "node tools/build_studio.mjs"
+    "audit": "node cli.mjs --audit --markdown",
+    "build:studio": "node tools/build_workbench.mjs"
   },
+  "keywords": [
+    "tts",
+    "speech-synthesis",
+    "audio-analysis",
+    "zero-fft",
+    "time-domain",
+    "falsifier",
+    "zero-dependency"
+  ],
   "license": "MIT",
   "author": "poidowl"
 }

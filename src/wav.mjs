@@ -1,5 +1,5 @@
 /**
- * src/wav.mjs — Zero-dependency RIFF/WAV Encoder & Decoder (Browser + Node.js ESM)
+ * src/wav.mjs — Zero-dependency RIFF/WAV Encoder, Decoder & Resampler (Browser + Node.js ESM)
  */
 
 export function encodeWav(samples, sampleRate = 44100) {
@@ -51,7 +51,7 @@ export function decodeWav(bytes) {
     pos += 8 + sz + (sz & 1);
   }
   if (dataOff < 0) throw new Error("WAV data chunk not found");
-  const bytesPerSample = bits >> 3;
+  const bytesPerSample = Math.max(1, bits >> 3);
   const frames = Math.floor(dataLen / (bytesPerSample * ch));
   const mono = new Float32Array(frames);
   for (let i = 0; i < frames; i++) {
@@ -59,10 +59,54 @@ export function decodeWav(bytes) {
     for (let c = 0; c < ch; c++) {
       const off = dataOff + (i * ch + c) * bytesPerSample;
       if (fmt === 3 && bits === 32) acc += dv.getFloat32(off, true);
-      else if (bits === 16) acc += dv.getInt16(off, true) / 32768.0;
+      else if (bits === 24) {
+        const b0 = u8[off], b1 = u8[off + 1], b2 = u8[off + 2];
+        const v = (b2 << 16) | (b1 << 8) | b0;
+        acc += ((v & 0x800000) ? (v | ~0xffffff) : v) / 8388608.0;
+      } else if (bits === 16) acc += dv.getInt16(off, true) / 32768.0;
       else if (bits === 8) acc += (u8[off] - 128) / 128.0;
     }
     mono[i] = acc / ch;
   }
   return { samples: mono, sampleRate: sr, channels: ch };
+}
+
+export function resampleTo(samples, srFrom, srTo) {
+  if (!samples || !samples.length) return new Float32Array(0);
+  if (srFrom === srTo) return samples instanceof Float32Array ? samples : Float32Array.from(samples);
+  const ratio = srFrom / srTo;
+  const outLen = Math.max(1, Math.round(samples.length / ratio));
+  const out = new Float32Array(outLen);
+  if (ratio > 1.05) {
+    const half = Math.max(1, Math.ceil(ratio * 0.5));
+    for (let i = 0; i < outLen; i++) {
+      const center = i * ratio;
+      const a = Math.max(0, Math.floor(center - half));
+      const b = Math.min(samples.length - 1, Math.ceil(center + half));
+      let s = 0, wSum = 0;
+      for (let k = a; k <= b; k++) {
+        const w = Math.max(0, 1 - Math.abs(k - center) / (half + 0.5));
+        s += samples[k] * w;
+        wSum += w;
+      }
+      out[i] = wSum > 0 ? s / wSum : samples[Math.min(samples.length - 1, Math.round(center))];
+    }
+    return out;
+  }
+  for (let i = 0; i < outLen; i++) {
+    const p = i * ratio;
+    const i0 = Math.min(samples.length - 1, p | 0);
+    const i1 = Math.min(samples.length - 1, i0 + 1);
+    const f = p - i0;
+    out[i] = samples[i0] * (1 - f) + samples[i1] * f;
+  }
+  return out;
+}
+
+export function concatSamplesWithPause(samplesA, samplesB, sampleRate, pauseSec = 0.3) {
+  const gap = Math.max(0, Math.round(sampleRate * pauseSec));
+  const out = new Float32Array(samplesA.length + gap + samplesB.length);
+  out.set(samplesA, 0);
+  out.set(samplesB, samplesA.length + gap);
+  return out;
 }

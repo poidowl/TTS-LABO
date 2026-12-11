@@ -1,0 +1,19 @@
+// 1. 感情演出家の自己記述 .koe（眠気 × 照れ度 の2軸だけで声を定義する）
+@ontology: director-emotion-2d
+@voice: hikari
+@axes: nemuke=0.15[0..1], tere=0.20[0..1], kana
+
+@reduce {
+  pitch   = 308Hz * 2^((-3.0 * nemuke + 2.2 * tere) / 12)
+  mora    = 118ms * (1 + 0.54 * nemuke - 0.12 * tere)
+  voicing = clamp(0.96 - 0.34 * nemuke - 0.25 * tere, 0.15, 1.0)
+  breath  = clamp(0.14 + 0.32 * tere + 0.22 * nemuke, 0.04, 0.92)
+  swing   = 7.4st * (1 - 0.55 * nemuke + 0.28 * tere)
+  silk    = 5.8dB - 3.6 * nemuke + 2.4 * tere
+  hari    = 9.2dB - 4.2 * nemuke + 1.8 * tere
+}
+
+// nemuke, tere, セリフ（* は上の @axes 初期値／スライダ値をそのまま使う）
+0.05, 0.10, おはよう！きょうも いい てんきやね！
+0.82, 0.12, んー… まだ ちょっと ねむいかも…
+0.08, 0.88, えっ、そ、そんなこと いわれたら てれるやん…！

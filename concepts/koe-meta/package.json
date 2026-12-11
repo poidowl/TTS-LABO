@@ -1,0 +1,23 @@
+{
+  "name": "koe-meta",
+  "version": "0.6.0",
+  "description": "Self-Describing .koe Meta-Format Engine & Clean-Room Pure-JS Voice Resolver/Renderer (Fixed .wav <=> KOE1 Bedrock + User-Defined @axes & @reduce Ontologies)",
+  "type": "module",
+  "main": "./src/index.mjs",
+  "bin": {
+    "koe": "./cli.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/meta_koe.test.mjs"
+  },
+  "keywords": [
+    "koe",
+    "tts",
+    "voice-resolver",
+    "voice-renderer",
+    "self-describing-format",
+    "clean-room",
+    "zero-dependency"
+  ],
+  "license": "MIT"
+}

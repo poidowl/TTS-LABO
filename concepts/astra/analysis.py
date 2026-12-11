@@ -57,7 +57,7 @@ def encode(path, bands=None, floor=-95):
     if standard:
         bands = 12
     if (
-        bands not in (12, 24, 36)
+        bands not in (12, 22, 24, 36)
         or floor not in (-95, -115)
         or (standard and floor != -95)
     ):
@@ -137,7 +137,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("wav")
     parser.add_argument("output", type=Path)
-    parser.add_argument("--bands", type=int, choices=(12, 24, 36))
+    parser.add_argument("--bands", type=int, choices=(12, 22, 24, 36))
     parser.add_argument("--floor", type=int, default=-95, choices=(-95, -115))
     opts = parser.parse_args()
     if opts.output.suffix != (".kexp" if opts.bands else ".koe"):

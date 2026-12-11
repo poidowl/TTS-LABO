@@ -14,6 +14,9 @@ def erb(f):
 
 def decode(path, smooth_air=False):
     data = Path(path).read_bytes()
+    if data[:4] == b"K22A":
+        from air22 import expand
+        data = expand(data)
     if len(data) < 16:
         raise ValueError("Truncated header")
     magic, version, sr, n, h = struct.unpack_from("<4sHIIH", data)
@@ -24,7 +27,7 @@ def decode(path, smooth_air=False):
     else:
         raise ValueError("Unsupported format")
     if (
-        bands not in (12, 24, 36)
+        bands not in (12, 22, 24, 36)
         or floor not in (-95, -115)
         or sr != 24000
         or h != 240

@@ -1,0 +1,2170 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>声レンダラ Round 1 — .wav → .koe → .wav 比較試聴ベンチ</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Inter", "Hiragino Kaku Gothic ProN", "Noto Sans JP", system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    canvas { display: block; width: 100%; height: 100%; }
+    button, input { font: inherit; }
+    button { cursor: pointer; background: none; border: none; }
+    h1, h2, h3, p { margin: 0; }
+    .hidden { display: none !important; }
+    .min-h-screen { min-height: 100vh; }
+    .max-w-5xl { max-width: 64rem; }
+    .mx-auto { margin-left: auto; margin-right: auto; }
+    .px-4 { padding-left: 1rem; padding-right: 1rem; }
+    .py-6 { padding-top: 1.5rem; padding-bottom: 1.5rem; }
+    .p-5 { padding: 1.25rem; }
+    .p-4 { padding: 1rem; }
+    .p-3\.5 { padding: 0.875rem; }
+    .p-3 { padding: 0.75rem; }
+    .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+    .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+    .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+    .px-3\.5 { padding-left: 0.875rem; padding-right: 0.875rem; }
+    .px-4 { padding-left: 1rem; padding-right: 1rem; }
+    .py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+    .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+    .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+    .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    .py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+    .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+    .py-3\.5 { padding-top: 0.875rem; padding-bottom: 0.875rem; }
+    .pt-1 { padding-top: 0.25rem; }
+    .pt-2\.5 { padding-top: 0.625rem; }
+    .pr-3 { padding-right: 0.75rem; }
+    .pl-3 { padding-left: 0.75rem; }
+    .mt-0\.5 { margin-top: 0.125rem; }
+    .mt-1 { margin-top: 0.25rem; }
+    .mt-1\.5 { margin-top: 0.375rem; }
+    .space-y-5 > * + * { margin-top: 1.25rem; }
+    .space-y-4 > * + * { margin-top: 1rem; }
+    .space-y-3 > * + * { margin-top: 0.75rem; }
+    .space-y-2 > * + * { margin-top: 0.5rem; }
+    .space-y-1 > * + * { margin-top: 0.25rem; }
+    .space-y-0\.5 > * + * { margin-top: 0.125rem; }
+    .flex { display: flex; }
+    .inline-flex { display: inline-flex; }
+    .inline-block { display: inline-block; }
+    .grid { display: grid; }
+    .flex-col { flex-direction: column; }
+    .flex-wrap { flex-wrap: wrap; }
+    .flex-1 { flex: 1 1 0%; }
+    .shrink-0 { flex-shrink: 0; }
+    .items-center { align-items: center; }
+    .items-start { align-items: flex-start; }
+    .justify-between { justify-content: space-between; }
+    .justify-center { justify-content: center; }
+    .gap-0\.5 { gap: 0.125rem; }
+    .gap-1\.5 { gap: 0.375rem; }
+    .gap-2 { gap: 0.5rem; }
+    .gap-2\.5 { gap: 0.625rem; }
+    .gap-3 { gap: 0.75rem; }
+    .gap-4 { gap: 1rem; }
+    .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+    .w-full { width: 100%; }
+    .w-3\.5 { width: 0.875rem; }
+    .h-3\.5 { height: 0.875rem; }
+    .w-4 { width: 1rem; }
+    .h-4 { height: 1rem; }
+    .h-36 { height: 9rem; }
+    .h-40 { height: 10rem; }
+    .relative { position: relative; }
+    .overflow-hidden { overflow: hidden; }
+    .overflow-x-auto { overflow-x: auto; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .whitespace-nowrap { white-space: nowrap; }
+    .cursor-pointer { cursor: pointer; }
+    .cursor-crosshair { cursor: crosshair; }
+    .text-left { text-align: left; }
+    .text-center { text-align: center; }
+    .text-right { text-align: right; }
+    .text-\[11px\] { font-size: 11px; }
+    .text-xs { font-size: 0.75rem; line-height: 1rem; }
+    .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+    .text-base { font-size: 1rem; line-height: 1.5rem; }
+    .text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+    .text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+    .font-normal { font-weight: 400; }
+    .font-medium { font-weight: 500; }
+    .font-semibold { font-weight: 600; }
+    .font-bold { font-weight: 700; }
+    .uppercase { text-transform: uppercase; }
+    .tracking-tight { letter-spacing: -0.025em; }
+    .tracking-wider { letter-spacing: 0.05em; }
+    .rounded { border-radius: 0.25rem; }
+    .rounded-md { border-radius: 0.375rem; }
+    .rounded-lg { border-radius: 0.5rem; }
+    .rounded-xl { border-radius: 0.75rem; }
+    .rounded-2xl { border-radius: 1rem; }
+    .border { border: 1px solid #e2e8f0; }
+    .border-2 { border: 2px solid #e2e8f0; }
+    .border-dashed { border-style: dashed; }
+    .border-b { border-bottom: 1px solid #e2e8f0; }
+    .border-t { border-top: 1px solid #e2e8f0; }
+    .border-collapse { border-collapse: collapse; }
+    .divide-y > * + * { border-top: 1px solid #f1f5f9; }
+    .border-slate-200 { border-color: #e2e8f0; }
+    .border-slate-300 { border-color: #cbd5e1; }
+    .border-indigo-200 { border-color: #c7d2fe; }
+    .border-indigo-300 { border-color: #a5b4fc; }
+    .border-indigo-400 { border-color: #818cf8; }
+    .border-indigo-600 { border-color: #4f46e5; }
+    .bg-white { background-color: #ffffff; }
+    .bg-slate-50, .bg-slate-50\/60, .bg-slate-50\/70 { background-color: #f8fafc; }
+    .bg-slate-100 { background-color: #f1f5f9; }
+    .bg-slate-800 { background-color: #1e293b; }
+    .bg-slate-900 { background-color: #0f172a; }
+    .bg-indigo-50, .bg-indigo-50\/40, .bg-indigo-50\/60 { background-color: #eef2ff; }
+    .bg-indigo-100 { background-color: #e0e7ff; }
+    .bg-indigo-600 { background-color: #4f46e5; }
+    .text-white { color: #ffffff; }
+    .text-slate-400 { color: #94a3b8; }
+    .text-slate-500 { color: #64748b; }
+    .text-slate-600 { color: #475569; }
+    .text-slate-700 { color: #334155; }
+    .text-slate-800 { color: #1e293b; }
+    .text-slate-900 { color: #0f172a; }
+    .text-indigo-700 { color: #4338ca; }
+    .text-indigo-800 { color: #3730a3; }
+    .shadow-sm { box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.05); }
+    .ring-2 { box-shadow: 0 0 0 2px #4f46e5; }
+    .ring-slate-900 { box-shadow: 0 0 0 2px #0f172a; }
+    .ring-indigo-600 { box-shadow: 0 0 0 2px #4f46e5; }
+    .accent-indigo-600 { accent-color: #4f46e5; }
+    .transition { transition: all 150ms ease; }
+    .hover\:bg-slate-50:hover { background-color: #f8fafc; }
+    .hover\:bg-slate-100:hover { background-color: #f1f5f9; }
+    .hover\:bg-slate-200:hover { background-color: #e2e8f0; }
+    .hover\:bg-slate-700:hover { background-color: #334155; }
+    .hover\:bg-slate-800:hover { background-color: #1e293b; }
+    .hover\:bg-indigo-50:hover { background-color: #eef2ff; }
+    .hover\:bg-indigo-700:hover { background-color: #4338ca; }
+    @media (min-width: 640px) {
+      .sm\:px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
+      .sm\:flex-row { flex-direction: row; }
+      .sm\:items-center { align-items: center; }
+      .sm\:justify-between { justify-content: space-between; }
+      .sm\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sm\:text-2xl { font-size: 1.5rem; line-height: 2rem; }
+      .sm\:text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+      .sm\:text-base { font-size: 1rem; line-height: 1.5rem; }
+    }
+    @media (min-width: 768px) {
+      .md\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (min-width: 1024px) {
+      .lg\:px-8 { padding-left: 2rem; padding-right: 2rem; }
+      .lg\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .lg\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .lg\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-indigo-100 selection:text-indigo-900">
+  <div class="max-w-5xl mx-auto px-4 py-6 sm:px-6 lg:px-8 space-y-5">
+
+    <!-- Header -->
+    <header class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-slate-900 text-white mono">KOE1 / v0.3.0-round1</span>
+          <span class="text-xs font-medium text-slate-500">純JS・依存ゼロ・録音テーブル 0 KB・LPC不使用</span>
+        </div>
+        <h1 class="mt-1.5 text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+          .wav → .koe → .wav 比較試聴ベンチ
+        </h1>
+        <p class="mt-0.5 text-sm text-slate-600">
+          音声 .wav をブラウザ内で耳基準の .koe（52 B / 10 ms = 5.2 KB/s）へ分解し、その .koe バイト列だけから .wav に戻して直接聴き比べます。
+        </p>
+      </div>
+      <div class="text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 shrink-0">
+        デモ音源はすべてブラウザ内で数式から合成したテスト音です。
+        読み込んだファイルはブラウザの外に送信されません。
+      </div>
+    </header>
+
+    <!-- Source Selector + Dropzone -->
+    <section class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">1. 合成デモを選ぶ（または手元の .wav / .koe を読み込む・ドロップ）</span>
+        <label for="wavFileInput" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 cursor-pointer transition">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor"><path d="M9.25 13.25a.75.75 0 001.5 0V4.636l2.955 3.129a.75.75 0 001.09-1.03l-4.25-4.5a.75.75 0 00-1.09 0l-4.25 4.5a.75.75 0 101.09 1.03L9.25 4.636v8.614z"/><path d="M3.5 12.75a.75.75 0 00-1.5 0v2.5A2.75 2.75 0 004.75 18h10.5A2.75 2.75 0 0018 15.25v-2.5a.75.75 0 00-1.5 0v2.5c0 .69-.56 1.25-1.25 1.25H4.75c-.69 0-1.25-.56-1.25-1.25v-2.5z"/></svg>
+          手元の .wav / .koe を読み込む
+        </label>
+        <input id="wavFileInput" type="file" accept=".wav,.koe,audio/wav,audio/x-wav" class="hidden">
+      </div>
+
+      <div id="presetGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+        <button type="button" data-preset="synth_vowels" class="preset-btn text-left p-3 rounded-xl border transition">
+          <div class="flex flex-col gap-0.5">
+            <span class="text-xs font-bold text-indigo-700">合成デモ：母音ふうの連続音</span>
+            <span class="text-[11px] mono text-slate-400">24kHz / 2.00s / 数式合成</span>
+          </div>
+          <div class="mt-1 text-xs text-slate-700 truncate">倍音つきの声帯音を母音ごとに切り替えたテスト音</div>
+        </button>
+        <button type="button" data-preset="synth_whisper" class="preset-btn text-left p-3 rounded-xl border transition">
+          <div class="flex flex-col gap-0.5">
+            <span class="text-xs font-bold text-indigo-700">合成デモ：ささやきふうノイズ</span>
+            <span class="text-[11px] mono text-slate-400">24kHz / 1.80s / 数式合成</span>
+          </div>
+          <div class="mt-1 text-xs text-slate-700 truncate">ピッチのない、フィルタしたノイズのテスト音</div>
+        </button>
+        <button type="button" data-preset="synth_phrase" class="preset-btn text-left p-3 rounded-xl border transition">
+          <div class="flex flex-col gap-0.5">
+            <span class="text-xs font-bold text-indigo-700">合成デモ：抑揚つきフレーズ</span>
+            <span class="text-[11px] mono text-slate-400">24kHz / 2.40s / 数式合成</span>
+          </div>
+          <div class="mt-1 text-xs text-slate-700 truncate">ピッチが上下し、無音と子音ふうノイズを挟んだテスト音</div>
+        </button>
+      </div>
+
+      <div id="dropBanner" class="hidden rounded-xl border-2 border-dashed border-indigo-400 bg-indigo-50 px-4 py-3 text-center text-xs font-semibold text-indigo-800">
+        ここに .wav または .koe ファイルをドロップして .wav → .koe → .wav を実行
+      </div>
+    </section>
+
+    <!-- Primary Before vs After Listening Bench -->
+    <section class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">2. やる前と後の .wav を聴き比べる</span>
+          <div id="activeSourceTitle" class="text-sm font-bold text-slate-900 mt-0.5">読み込み中</div>
+        </div>
+        <div id="statusBadge" class="text-xs mono px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">
+          待機中（キー 1: 前 / キー 2: 後 / キー 3: 連続）
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- BEFORE Card -->
+        <div id="cardBefore" class="rounded-2xl border-2 border-slate-200 bg-slate-50/70 p-4 flex flex-col justify-between gap-4 transition">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="inline-block px-2 py-0.5 rounded text-[11px] font-bold bg-slate-800 text-white mono">BEFORE (.wav 原音)</span>
+              <h2 class="mt-1.5 text-lg font-bold text-slate-900">やる前の .wav</h2>
+              <p class="text-xs text-slate-600 mt-0.5">加工なしの元 PCM 波形そのもの</p>
+            </div>
+            <div class="text-right mono">
+              <div id="beforeSizeReadout" class="text-base font-bold text-slate-900">-- KB</div>
+              <div id="beforeRateReadout" class="text-[11px] text-slate-500">48.0 KB/s</div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button id="btnPlayBefore" type="button" class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl text-sm font-bold bg-slate-900 hover:bg-slate-800 text-white shadow-sm transition">
+              <svg class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
+              [1] やる前の .wav を再生
+            </button>
+            <button id="btnDlBefore" type="button" class="px-3 py-3.5 rounded-xl text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition" title="元 .wav を保存">
+              .wav保存
+            </button>
+          </div>
+        </div>
+
+        <!-- AFTER Card -->
+        <div id="cardAfter" class="rounded-2xl border-2 border-indigo-200 bg-indigo-50/40 p-4 flex flex-col justify-between gap-4 transition">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="inline-block px-2 py-0.5 rounded text-[11px] font-bold bg-indigo-600 text-white mono">AFTER (.wav → .koe → .wav)</span>
+              <h2 class="mt-1.5 text-lg font-bold text-slate-900">.koe から戻した .wav</h2>
+              <p class="text-xs text-slate-600 mt-0.5">5.2 KB/s の .koe バイナリのみから再構成</p>
+            </div>
+            <div class="text-right mono">
+              <div id="koeSizeReadout" class="text-base font-bold text-indigo-700">.koe: -- KB</div>
+              <div id="koeRatioReadout" class="text-[11px] text-slate-600">--% 削減</div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button id="btnPlayAfter" type="button" class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">
+              <svg class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
+              [2] 戻した後の .wav を再生
+            </button>
+            <button id="btnDlKoe" type="button" class="px-3 py-3.5 rounded-xl text-xs font-semibold border border-indigo-300 bg-white hover:bg-indigo-50 text-indigo-700 transition" title="中間 .koe バイナリを保存">
+              .koe保存
+            </button>
+            <button id="btnDlAfter" type="button" class="px-3 py-3.5 rounded-xl text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition" title="戻した .wav を保存">
+              .wav保存
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Back-to-back A -> B & Stop Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnPlayChain" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white transition">
+            [3] 連続で聴き比べる（やる前 → 0.25秒間 → 戻した後）
+          </button>
+          <button id="btnStop" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition">
+            停止
+          </button>
+        </div>
+        <div id="codecTimingReadout" class="text-xs mono text-slate-500">
+          変換時間: -- ms
+        </div>
+      </div>
+    </section>
+
+    <!-- .koe -> .koe Direct Byte Mutation Proof (Codec vs Renderer Test) -->
+    <section class="bg-white border-2 border-indigo-200 rounded-2xl p-5 shadow-sm space-y-4">
+      <div class="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <span class="inline-block px-2 py-0.5 rounded text-[11px] font-bold bg-indigo-100 text-indigo-800 mono">.koe → .koe パイプライン検証</span>
+          <h2 class="mt-1 text-base sm:text-lg font-bold text-slate-900">
+            「単なる圧縮」か「レンダラ」か試す（.koe バイト列だけを書き換えて再描画）
+          </h2>
+          <p class="text-xs text-slate-600 mt-0.5">
+            レンダラ（renderKoeToWav）には一切触れず、中間の .koe（52 B/10ms）の数値だけを書き換えて [2] の .wav を描き直します。MP3等の波形圧縮では起きない分離を確認できます。
+          </p>
+        </div>
+        <button id="btnPlayEdited" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition shrink-0">
+          書き換えた .koe → .wav を再生
+        </button>
+      </div>
+
+      <!-- 1-click .koe Shader Presets -->
+      <div class="flex flex-wrap gap-2">
+        <button type="button" data-shader="identity" class="shader-preset px-3 py-1.5 rounded-lg text-xs font-semibold border border-indigo-600 bg-indigo-50 text-indigo-800 transition">
+          無編集（1:1 往復）
+        </button>
+        <button type="button" data-shader="cute_up" class="shader-preset px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition">
+          かわいさ調整（声道短縮 + 高域シルク + ピッチ上）
+        </button>
+        <button type="button" data-shader="deep_boy" class="shader-preset px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition">
+          少年・男声化（声道伸長 + ピッチ下）
+        </button>
+        <button type="button" data-shader="pitch_only" class="shader-preset px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition">
+          声道そのままピッチだけ +7半音（非ヘリウム検証）
+        </button>
+        <button type="button" data-shader="expressive" class="shader-preset px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition">
+          抑揚 1.8倍
+        </button>
+        <button type="button" data-shader="robot_flat" class="shader-preset px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition">
+          抑揚ゼロ（平坦ロボ化）
+        </button>
+        <button type="button" data-shader="to_whisper" class="shader-preset px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition">
+          ささやき化（声帯→息へ移す）
+        </button>
+        <button type="button" data-shader="voice_inject" class="shader-preset px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition">
+          ささやき声に声帯F0を注入
+        </button>
+      </div>
+
+      <!-- Direct .koe Field Sliders -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-1">
+        <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-1">
+          <div class="flex justify-between text-xs font-semibold text-slate-700">
+            <label for="slPitch">ピッチ移動 (f0)</label>
+            <span id="valPitch" class="mono text-indigo-700">0.0 st</span>
+          </div>
+          <input id="slPitch" type="range" min="-12" max="12" step="0.5" value="0" class="w-full accent-indigo-600">
+        </div>
+
+        <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-1">
+          <div class="flex justify-between text-xs font-semibold text-slate-700">
+            <label for="slIntonation">抑揚スイング倍率 (Δf0)</label>
+            <span id="valIntonation" class="mono text-indigo-700">1.00x</span>
+          </div>
+          <input id="slIntonation" type="range" min="0" max="2" step="0.05" value="1" class="w-full accent-indigo-600">
+        </div>
+
+        <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-1">
+          <div class="flex justify-between text-xs font-semibold text-slate-700">
+            <label for="slTract">声道スケール (voicedErb シフト)</label>
+            <span id="valTract" class="mono text-indigo-700">0.0 ERB</span>
+          </div>
+          <input id="slTract" type="range" min="-3.5" max="3.5" step="0.1" value="0" class="w-full accent-indigo-600">
+        </div>
+
+        <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-1">
+          <div class="flex justify-between text-xs font-semibold text-slate-700">
+            <label for="slSilk">3kHz超シルク艶 (高域 ERB)</label>
+            <span id="valSilk" class="mono text-indigo-700">0.0 dB</span>
+          </div>
+          <input id="slSilk" type="range" min="-12" max="12" step="0.5" value="0" class="w-full accent-indigo-600">
+        </div>
+
+        <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-1">
+          <div class="flex justify-between text-xs font-semibold text-slate-700">
+            <label for="slWhisper">声帯注入 ⇔ ささやき化</label>
+            <span id="valWhisper" class="mono text-indigo-700">0%</span>
+          </div>
+          <input id="slWhisper" type="range" min="-1" max="1" step="0.05" value="0" class="w-full accent-indigo-600">
+        </div>
+
+        <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-1">
+          <div class="flex justify-between text-xs font-semibold text-slate-700">
+            <label for="slSpeed">話速 (フレーム hop 伸縮)</label>
+            <span id="valSpeed" class="mono text-indigo-700">1.00x</span>
+          </div>
+          <input id="slSpeed" type="range" min="0.55" max="1.65" step="0.05" value="1" class="w-full accent-indigo-600">
+        </div>
+      </div>
+    </section>
+
+    <!-- Waveform & Micro-Cycle Inspector -->
+    <section class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">3. 波形と .koe 内部フレームの観察（クリックで時刻を移動）</span>
+          <p class="text-xs text-slate-600 mt-0.5">上段: やる前の .wav（濃紺） / 下段: .koe から戻した .wav（藍）。クリックした 10 ms フレームの中身を下に表示します。</p>
+        </div>
+        <div id="cursorTimeReadout" class="text-xs mono font-semibold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-lg">
+          Frame #0 (0.00 s)
+        </div>
+      </div>
+
+      <div class="relative h-40 rounded-xl border border-slate-200 bg-slate-50 overflow-hidden cursor-crosshair">
+        <canvas id="overviewCanvas"></canvas>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- 25 ms Micro-Waveform Zoom -->
+        <div class="rounded-xl border border-slate-200 p-3.5 bg-slate-50/60 space-y-2">
+          <div class="flex flex-col gap-0.5">
+            <span class="text-xs font-bold text-slate-800">選択位置の 25 ms 拡大1D波形（前 vs 後）</span>
+            <span id="frameF0Readout" class="text-xs mono text-indigo-700 font-semibold">F0: -- Hz</span>
+          </div>
+          <div class="relative h-36 rounded-lg border border-slate-200 bg-white overflow-hidden">
+            <canvas id="zoomCanvas"></canvas>
+          </div>
+          <div class="flex items-center justify-between text-[11px] text-slate-500">
+            <span>濃紺: やる前の .wav</span>
+            <span>藍線: .koe から戻した .wav（自由走行位相）</span>
+          </div>
+        </div>
+
+        <!-- Selected 10ms .koe Packet Cochlear ERB Spectrum -->
+        <div class="rounded-xl border border-slate-200 p-3.5 bg-slate-50/60 space-y-2">
+          <div class="flex flex-col gap-0.5">
+            <span class="text-xs font-bold text-slate-800">この 10 ms に .koe が保持している 52 Bytes</span>
+            <span id="frameMetaReadout" class="text-xs mono text-slate-600">Tilt: -- / Shimmer: --</span>
+          </div>
+          <div class="relative h-36 rounded-lg border border-slate-200 bg-white overflow-hidden">
+            <canvas id="erbCanvas"></canvas>
+          </div>
+          <div class="flex items-center justify-between text-[11px] text-slate-500">
+            <span>藍バー: 声帯調波 28帯域 ERB 包絡 (28 B) + H1..H8 位相 (8 B)</span>
+            <span>橙線: 非周期・息 12帯域 ERB 包絡 (12 B)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Round 1 .koe Specification Table (What .koe Keeps vs Throws Away) -->
+    <section class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
+      <h3 class="text-sm font-bold text-slate-900">今回の .koe（Round 1: KOE1 仕様）が保持する情報と捨てた情報</h3>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs text-left border-collapse">
+          <thead>
+            <tr class="border-b border-slate-200 text-slate-500">
+              <th class="py-2 pr-3 font-semibold">フィールド</th>
+              <th class="py-2 px-3 font-semibold mono">容量 / 10ms</th>
+              <th class="py-2 pl-3 font-semibold">耳を基準にした役割（なぜこれだけ持つか）</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 text-slate-700">
+            <tr>
+              <td class="py-2 pr-3 font-semibold mono">f0</td>
+              <td class="py-2 px-3 mono">2 Bytes</td>
+              <td class="py-2 pl-3">声帯の基本周波数（0 = 無声、1/32 Hz 刻み）。声の高さと抑揚の軸。</td>
+            </tr>
+            <tr>
+              <td class="py-2 pr-3 font-semibold mono">attackTilt + shimmer</td>
+              <td class="py-2 px-3 mono">2 Bytes</td>
+              <td class="py-2 pl-3">10 ms 内の前半/後半エネルギー傾き（破裂音 /p,t,k/ の5ms立ち上がり）と周期ごとの振幅揺らぎ。</td>
+            </tr>
+            <tr>
+              <td class="py-2 pr-3 font-semibold mono">voicedErb[28]</td>
+              <td class="py-2 px-3 mono">28 Bytes</td>
+              <td class="py-2 pl-3">人間の蝸牛 ERB 尺度（70〜10,800 Hz・28帯域）に乗せた有声調波の対数振幅（0.5 dB 刻み）。</td>
+            </tr>
+            <tr>
+              <td class="py-2 pr-3 font-semibold mono">lowPhase[8]</td>
+              <td class="py-2 px-3 mono">8 Bytes</td>
+              <td class="py-2 pl-3">聴神経が位相ロックする低次倍音 H1〜H8 の声門閉鎖位相（H9以上は声道の最小位相から自動復元）。</td>
+            </tr>
+            <tr>
+              <td class="py-2 pr-3 font-semibold mono">airErb[12]</td>
+              <td class="py-2 px-3 mono">12 Bytes</td>
+              <td class="py-2 pl-3">周期成分を引いた純粋な「息・ささやき・子音摩擦」残差の蝸牛 ERB 12帯域エネルギー（漏れゼロ分離）。</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr class="border-t border-slate-200 font-bold text-slate-900">
+              <td class="pt-2.5 pr-3">合計レート</td>
+              <td class="pt-2.5 px-3 mono text-indigo-700">52 B = 5.2 KB/s</td>
+              <td class="pt-2.5 pl-3 font-normal text-slate-600">24kHz 16-bit WAV（48.0 KB/s）の約 89.1%（毎秒42.8 KBのサンプル単位の冗長波形と高域ランダム位相）を破棄。</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. Synthetic demo signals (generated in the browser from formulas only;
+    //    no recorded or third-party audio is bundled)
+    // =========================================================================
+    const SYNTH_SR = 24000;
+    function synthRng(seed) {
+      let s = seed >>> 0;
+      return function() { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return ((s >>> 8) / 16777216.0) * 2.0 - 1.0; };
+    }
+    // Source-filter style voiced tone: harmonic pulse train shaped by three formant resonances.
+    function synthVoiced(durSec, f0At, formants, ampAt) {
+      const n = Math.round(durSec * SYNTH_SR);
+      const out = new Float32Array(n);
+      let phase = 0.0;
+      for (let i = 0; i < n; i++) {
+        const t = i / SYNTH_SR;
+        const f0 = f0At(t);
+        phase += f0 / SYNTH_SR;
+        let v = 0.0;
+        const maxH = Math.floor(0.45 * SYNTH_SR / f0);
+        for (let h = 1; h <= maxH; h++) {
+          const f = h * f0;
+          let g = 0.0;
+          for (let q = 0; q < formants.length; q++) {
+            const F = formants[q][0], B = formants[q][1], G = formants[q][2];
+            g += G / (1.0 + Math.pow((f - F) / B, 2));
+          }
+          v += (g / Math.sqrt(h)) * Math.cos(2.0 * Math.PI * h * phase);
+        }
+        out[i] = v * ampAt(t);
+      }
+      let peak = 0.0;
+      for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(out[i]));
+      if (peak > 0) for (let i = 0; i < n; i++) out[i] *= 0.6 / peak;
+      return out;
+    }
+    function synthBandNoise(durSec, centers, seed, ampAt) {
+      const n = Math.round(durSec * SYNTH_SR);
+      const out = new Float32Array(n);
+      const rnd = synthRng(seed);
+      const st = centers.map(function() { return { y1: 0, y2: 0 }; });
+      for (let i = 0; i < n; i++) {
+        const t = i / SYNTH_SR;
+        const x = rnd();
+        let v = 0.0;
+        for (let q = 0; q < centers.length; q++) {
+          const f = centers[q][0], r = centers[q][1];
+          const w = 2.0 * Math.PI * f / SYNTH_SR;
+          const s = st[q];
+          const y = (1.0 - r) * x + 2.0 * r * Math.cos(w) * s.y1 - r * r * s.y2;
+          s.y2 = s.y1; s.y1 = y;
+          v += y;
+        }
+        out[i] = v * ampAt(t);
+      }
+      let peak = 0.0;
+      for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(out[i]));
+      if (peak > 0) for (let i = 0; i < n; i++) out[i] *= 0.35 / peak;
+      return out;
+    }
+    const VOWEL_FORMANTS = {
+      a: [[750, 90, 1.0], [1200, 110, 0.6], [2600, 160, 0.25]],
+      i: [[300, 60, 1.0], [2300, 120, 0.5], [3000, 170, 0.3]],
+      u: [[330, 60, 1.0], [900, 100, 0.45], [2300, 170, 0.15]],
+      e: [[500, 80, 1.0], [1900, 120, 0.5], [2600, 170, 0.25]],
+      o: [[480, 80, 1.0], [850, 100, 0.55], [2500, 170, 0.15]]
+    };
+    function fadeEnv(dur, fade) {
+      return function(t) { return Math.max(0.0, Math.min(1.0, t / fade, (dur - t) / fade)); };
+    }
+    const SYNTH_PRESETS = {
+      synth_vowels: {
+        title: '合成デモ：母音ふうの連続音',
+        make: function() {
+          const seq = ['a', 'i', 'u', 'e', 'o'];
+          const each = 0.4, n = Math.round(seq.length * each * SYNTH_SR);
+          const out = new Float32Array(n);
+          for (let q = 0; q < seq.length; q++) {
+            const seg = synthVoiced(each, function(t) { return 220.0 - 10.0 * t; }, VOWEL_FORMANTS[seq[q]], fadeEnv(each, 0.03));
+            out.set(seg.subarray(0, Math.min(seg.length, n - Math.round(q * each * SYNTH_SR))), Math.round(q * each * SYNTH_SR));
+          }
+          return out;
+        }
+      },
+      synth_whisper: {
+        title: '合成デモ：ささやきふうノイズ',
+        make: function() {
+          const dur = 1.8;
+          return synthBandNoise(dur, [[900, 0.93], [2100, 0.95], [4200, 0.96]], 0x5eed1234, function(t) {
+            const syll = 0.55 + 0.45 * Math.sin(2.0 * Math.PI * 4.0 * t) ** 2;
+            return syll * fadeEnv(dur, 0.08)(t);
+          });
+        }
+      },
+      synth_phrase: {
+        title: '合成デモ：抑揚つきフレーズ',
+        make: function() {
+          const dur = 2.4, n = Math.round(dur * SYNTH_SR);
+          const out = new Float32Array(n);
+          const f0 = function(t) { return 240.0 + 35.0 * Math.sin(2.0 * Math.PI * 1.3 * t) - 25.0 * t; };
+          const parts = [
+            { t0: 0.00, t1: 0.45, v: 'o' }, { t0: 0.55, t1: 1.05, v: 'a' },
+            { t0: 1.15, t1: 1.60, v: 'i' }, { t0: 1.75, t1: 2.35, v: 'e' }
+          ];
+          for (const p of parts) {
+            const d = p.t1 - p.t0;
+            const seg = synthVoiced(d, function(t) { return f0(t + p.t0); }, VOWEL_FORMANTS[p.v], fadeEnv(d, 0.025));
+            out.set(seg, Math.round(p.t0 * SYNTH_SR));
+          }
+          const burst = synthBandNoise(0.06, [[5200, 0.9], [7000, 0.93]], 0x1234abcd, fadeEnv(0.06, 0.01));
+          const b0 = Math.round(1.66 * SYNTH_SR);
+          for (let i = 0; i < burst.length && b0 + i < n; i++) out[b0 + i] += 0.5 * burst[i];
+          return out;
+        }
+      }
+    };
+
+    // =========================================================================
+    // 2. Pure-JS Ear-Referenced .koe Codec & 1D Renderer (KOE1 / 5.2 KB/s)
+    // =========================================================================
+    const KOE_MAGIC = 'KOE1';
+    const KOE_VERSION = 1;
+    const N_VOICED_ERB = 28;
+    const N_LOW_PHASE = 8;
+    const N_AIR_ERB = 12;
+    const FRAME_BYTES = 2 + 1 + 1 + N_VOICED_ERB + N_LOW_PHASE + N_AIR_ERB; // 52 Bytes
+    const HEADER_BYTES = 16;
+    const DB_FLOOR = -95.0;
+    const DB_STEP = 0.5;
+    const AIR_FFT_N = 512;
+    const MP_N = 512;
+
+    function hzToErb(f) {
+      return 21.4 * Math.log10(1.0 + 0.00437 * Math.max(1.0, f));
+    }
+    function erbToHz(e) {
+      return (Math.pow(10.0, e / 21.4) - 1.0) / 0.00437;
+    }
+
+    const VOICED_ERB_MIN = hzToErb(70.0);
+    const VOICED_ERB_MAX = hzToErb(10800.0);
+    const VOICED_ERB_GRID = new Float64Array(N_VOICED_ERB);
+    const VOICED_HZ_GRID = new Float64Array(N_VOICED_ERB);
+    for (let i = 0; i < N_VOICED_ERB; i++) {
+      VOICED_ERB_GRID[i] = VOICED_ERB_MIN + (VOICED_ERB_MAX - VOICED_ERB_MIN) * (i / (N_VOICED_ERB - 1));
+      VOICED_HZ_GRID[i] = erbToHz(VOICED_ERB_GRID[i]);
+    }
+
+    const AIR_ERB_MIN = hzToErb(70.0);
+    const AIR_ERB_MAX = hzToErb(11000.0);
+    const AIR_ERB_GRID = new Float64Array(N_AIR_ERB);
+    const AIR_HZ_GRID = new Float64Array(N_AIR_ERB);
+    for (let i = 0; i < N_AIR_ERB; i++) {
+      AIR_ERB_GRID[i] = AIR_ERB_MIN + (AIR_ERB_MAX - AIR_ERB_MIN) * (i / (N_AIR_ERB - 1));
+      AIR_HZ_GRID[i] = erbToHz(AIR_ERB_GRID[i]);
+    }
+
+    function dbToQ(db) {
+      const q = Math.round((db - DB_FLOOR) / DB_STEP);
+      return q < 0 ? 0 : q > 255 ? 255 : q;
+    }
+    function qToDb(q) {
+      return DB_FLOOR + q * DB_STEP;
+    }
+    function wrapPi(a) {
+      let x = (a + Math.PI) % (2.0 * Math.PI);
+      if (x < 0) x += 2.0 * Math.PI;
+      return x - Math.PI;
+    }
+
+    function fftRadix2(re, im, inverse) {
+      const n = re.length;
+      for (let i = 1, j = 0; i < n; i++) {
+        let bit = n >> 1;
+        for (; j & bit; bit >>= 1) j ^= bit;
+        j ^= bit;
+        if (i < j) {
+          let t = re[i]; re[i] = re[j]; re[j] = t;
+          t = im[i]; im[i] = im[j]; im[j] = t;
+        }
+      }
+      for (let len = 2; len <= n; len <<= 1) {
+        const ang = (inverse ? 2.0 : -2.0) * Math.PI / len;
+        const wlenRe = Math.cos(ang), wlenIm = Math.sin(ang);
+        for (let i = 0; i < n; i += len) {
+          let wRe = 1.0, wIm = 0.0;
+          const half = len >> 1;
+          for (let j = 0; j < half; j++) {
+            const uRe = re[i + j], uIm = im[i + j];
+            const vRe = re[i + j + half] * wRe - im[i + j + half] * wIm;
+            const vIm = re[i + j + half] * wIm + im[i + j + half] * wRe;
+            re[i + j] = uRe + vRe;
+            im[i + j] = uIm + vIm;
+            re[i + j + half] = uRe - vRe;
+            im[i + j + half] = uIm - vIm;
+            const nwRe = wRe * wlenRe - wIm * wlenIm;
+            wIm = wRe * wlenIm + wIm * wlenRe;
+            wRe = nwRe;
+          }
+        }
+      }
+      if (inverse) {
+        for (let i = 0; i < n; i++) { re[i] /= n; im[i] /= n; }
+      }
+    }
+
+    function interpLinearGrid(xMin, xMax, arr, x) {
+      const n = arr.length;
+      if (x <= xMin) return arr[0];
+      if (x >= xMax) return arr[n - 1];
+      const pos = ((x - xMin) / (xMax - xMin)) * (n - 1);
+      const i0 = Math.floor(pos);
+      const fr = pos - i0;
+      return i0 >= n - 1 ? arr[n - 1] : arr[i0] * (1.0 - fr) + arr[i0 + 1] * fr;
+    }
+
+    function interpMonotonePoints(xs, ys, queryGrid) {
+      const out = new Float64Array(queryGrid.length);
+      const m = xs.length;
+      if (m === 0) { out.fill(DB_FLOOR); return out; }
+      if (m === 1) { out.fill(ys[0]); return out; }
+      let j = 0;
+      for (let i = 0; i < queryGrid.length; i++) {
+        const q = queryGrid[i];
+        if (q <= xs[0]) {
+          out[i] = ys[0] - Math.max(0.0, (xs[0] - q) * 3.0);
+        } else if (q >= xs[m - 1]) {
+          out[i] = ys[m - 1] - Math.max(0.0, (q - xs[m - 1]) * 4.0);
+        } else {
+          while (j + 1 < m - 1 && xs[j + 1] < q) j++;
+          const t = (q - xs[j]) / Math.max(1e-9, xs[j + 1] - xs[j]);
+          out[i] = ys[j] * (1.0 - t) + ys[j + 1] * t;
+        }
+      }
+      return out;
+    }
+
+    function computeMinimumPhaseGrid(voicedDb, sr) {
+      const half = MP_N >> 1;
+      const re = new Float64Array(MP_N);
+      const im = new Float64Array(MP_N);
+      const lnScale = Math.LN10 / 20.0;
+      for (let k = 0; k <= half; k++) {
+        const f = (k * sr) / MP_N;
+        const e = hzToErb(Math.max(40.0, f));
+        const db = interpLinearGrid(VOICED_ERB_MIN, VOICED_ERB_MAX, voicedDb, e);
+        const lnMag = db * lnScale;
+        re[k] = lnMag;
+        if (k > 0 && k < half) re[MP_N - k] = lnMag;
+      }
+      fftRadix2(re, im, true);
+      im.fill(0.0);
+      for (let n = 1; n < half; n++) re[n] *= 2.0;
+      for (let n = half + 1; n < MP_N; n++) re[n] = 0.0;
+      fftRadix2(re, im, false);
+      return im.subarray(0, half + 1);
+    }
+
+    function evalMinPhaseAt(mpGrid, freqHz, sr) {
+      const half = MP_N >> 1;
+      const bin = Math.max(0.0, Math.min(half, (freqHz * MP_N) / sr));
+      const i0 = Math.floor(bin), fr = bin - i0;
+      return i0 >= half ? mpGrid[half] : mpGrid[i0] * (1.0 - fr) + mpGrid[i0 + 1] * fr;
+    }
+
+    function buildAirSpectralWeights(sr) {
+      const half = AIR_FFT_N >> 1;
+      const binErbs = new Float64Array(half + 1);
+      for (let i = 0; i <= half; i++) binErbs[i] = hzToErb((i * sr) / AIR_FFT_N);
+      const weights = Array.from({ length: N_AIR_ERB }, function() { return new Float64Array(half + 1); });
+      const weightSum = new Float64Array(N_AIR_ERB);
+      const step = (AIR_ERB_MAX - AIR_ERB_MIN) / (N_AIR_ERB - 1);
+      const hiLim = Math.min(0.48 * sr, 11500.0);
+
+      for (let i = 1; i < half; i++) {
+        const f = (i * sr) / AIR_FFT_N;
+        if (f < 55.0 || f > hiLim) continue;
+        const e = binErbs[i];
+        for (let b = 0; b < N_AIR_ERB; b++) {
+          const dist = Math.abs(e - AIR_ERB_GRID[b]) / step;
+          if (dist < 1.0) {
+            const w = 1.0 - dist;
+            weights[b][i] = w;
+            weightSum[b] += w;
+          }
+        }
+      }
+      return { weights: weights, weightSum: weightSum };
+    }
+
+    function sampleCubic(pcm, pos) {
+      const n = pcm.length;
+      const i1 = Math.floor(pos);
+      const fr = pos - i1;
+      const p0 = pcm[Math.max(0, Math.min(n - 1, i1 - 1))];
+      const p1 = pcm[Math.max(0, Math.min(n - 1, i1))];
+      const p2 = pcm[Math.max(0, Math.min(n - 1, i1 + 1))];
+      const p3 = pcm[Math.max(0, Math.min(n - 1, i1 + 2))];
+      return p1 + 0.5 * fr * (p2 - p0 + fr * (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3 + fr * (3.0 * (p1 - p2) + p3 - p0)));
+    }
+
+    function trackPitch(pcm, sr, hop) {
+      const nFrames = Math.max(1, Math.ceil(pcm.length / hop));
+      const win = Math.round(0.032 * sr);
+      const tauMin = Math.max(2, Math.floor(sr / 650.0));
+      const tauMax = Math.min(Math.floor(win / 2) - 2, Math.ceil(sr / 68.0));
+      let fftN = 1;
+      while (fftN < win * 2) fftN <<= 1;
+
+      const rawF0 = new Float64Array(nFrames);
+      const csum = new Float64Array(win + 1);
+      const re0 = new Float64Array(fftN), im0 = new Float64Array(fftN);
+      const reS = new Float64Array(fftN), imS = new Float64Array(fftN);
+      const cmndf = new Float64Array(tauMax + 1);
+
+      for (let k = 0; k < nFrames; k++) {
+        const c = k * hop + (hop >> 1);
+        const s = Math.max(0, Math.min(pcm.length - win, c - (win >> 1)));
+        const avail = Math.min(win, pcm.length - s);
+        if (avail <= tauMax + 16) continue;
+        const n = avail - tauMax;
+
+        csum[0] = 0.0;
+        for (let i = 0; i < avail; i++) {
+          const v = pcm[s + i];
+          csum[i + 1] = csum[i] + v * v;
+        }
+        const e0 = csum[n];
+        if (e0 < 1e-8) continue;
+
+        re0.fill(0); im0.fill(0); reS.fill(0); imS.fill(0);
+        for (let i = 0; i < n; i++) re0[i] = pcm[s + i];
+        for (let i = 0; i < avail; i++) reS[i] = pcm[s + i];
+        fftRadix2(re0, im0, false);
+        fftRadix2(reS, imS, false);
+        for (let i = 0; i < fftN; i++) {
+          const a = re0[i], b = -im0[i];
+          const c2 = reS[i], d2 = imS[i];
+          re0[i] = a * c2 - b * d2;
+          im0[i] = a * d2 + b * c2;
+        }
+        fftRadix2(re0, im0, true);
+
+        cmndf[0] = 1.0;
+        let run = 0.0;
+        for (let tau = 1; tau <= tauMax; tau++) {
+          const eTau = csum[tau + n] - csum[tau];
+          const d = Math.max(0.0, e0 + eTau - 2.0 * re0[tau]);
+          run += d;
+          cmndf[tau] = run > 1e-12 ? (d * tau) / run : 1.0;
+        }
+
+        let best = 0;
+        for (let tau = tauMin; tau < tauMax; tau++) {
+          if (cmndf[tau] < 0.22 && cmndf[tau] <= cmndf[tau - 1] && cmndf[tau] <= cmndf[tau + 1]) {
+            best = tau; break;
+          }
+        }
+        if (best === 0) {
+          let minV = 1e9, minIdx = tauMin;
+          for (let tau = tauMin; tau < tauMax; tau++) {
+            if (cmndf[tau] < minV) { minV = cmndf[tau]; minIdx = tau; }
+          }
+          if (minV < 0.34) best = minIdx;
+        }
+        if (best > 0) {
+          const y0 = cmndf[best - 1], y1 = cmndf[best], y2 = cmndf[best + 1];
+          const den = 2.0 * (2.0 * y1 - y0 - y2);
+          const sh = Math.abs(den) > 1e-12 ? Math.max(-0.5, Math.min(0.5, (y0 - y2) / den)) : 0.0;
+          rawF0[k] = sr / (best + sh);
+        }
+      }
+
+      const f0 = Float64Array.from(rawF0);
+      for (let k = 1; k < nFrames - 1; k++) {
+        if (f0[k] > 0 && f0[k - 1] === 0 && f0[k + 1] === 0) {
+          f0[k] = 0.0;
+        } else if (f0[k] > 0 && f0[k - 1] > 0 && f0[k + 1] > 0) {
+          const a = f0[k - 1], b = f0[k], c = f0[k + 1];
+          const med = a < b ? (b < c ? b : (a < c ? c : a)) : (a < c ? a : (b < c ? c : b));
+          if (Math.abs(Math.log2(b / med)) > 0.42) f0[k] = med;
+        }
+      }
+      return f0;
+    }
+
+    function encodeWavToKoe(pcm, sr) {
+      const hop = Math.max(1, Math.round(0.010 * sr));
+      const nFrames = Math.max(1, Math.ceil(pcm.length / hop));
+      const f0Track = trackPitch(pcm, sr, hop);
+
+      const aperiodic = new Float32Array(pcm.length);
+      const frames = [];
+      const smoothRelPh = new Float64Array(N_LOW_PHASE);
+      let wasVoiced = false;
+
+      for (let k = 0; k < nFrames; k++) {
+        const s0 = k * hop;
+        const e0 = Math.min(pcm.length, s0 + hop);
+        const len = e0 - s0;
+        const mid = s0 + (len >> 1);
+        let f0 = f0Track[k];
+
+        let eFront = 1e-12, eBack = 1e-12;
+        const halfLen = Math.max(1, len >> 1);
+        for (let i = 0; i < len; i++) {
+          const v = pcm[s0 + i];
+          if (i < halfLen) eFront += v * v;
+          else eBack += v * v;
+        }
+        const tiltRatio = eFront / (eFront + eBack);
+        const attackTiltQ = Math.max(0, Math.min(255, Math.round(tiltRatio * 255.0)));
+
+        const voicedErbQ = new Uint8Array(N_VOICED_ERB);
+        const lowPhaseQ = new Uint8Array(N_LOW_PHASE);
+        let shimmerQ = 0;
+
+        if (f0 > 0) {
+          let T0 = sr / f0;
+          let bestCorr = -1e9, bestT0 = T0;
+          for (let d = -1.2; d <= 1.201; d += 0.3) {
+            const cand = T0 + d;
+            if (cand < 16) continue;
+            let dot = 0, n1 = 1e-12, n2 = 1e-12;
+            for (let i = 0; i < len; i += 2) {
+              const y = pcm[s0 + i];
+              const xm = sampleCubic(pcm, s0 + i - cand);
+              dot += y * xm; n1 += y * y; n2 += xm * xm;
+            }
+            const c = dot / Math.sqrt(n1 * n2);
+            if (c > bestCorr) { bestCorr = c; bestT0 = cand; }
+          }
+          T0 = bestT0;
+          f0 = sr / T0;
+
+          let s11 = 1e-10, s22 = 1e-10, s12 = 0.0, sy1 = 0.0, sy2 = 0.0;
+          const xmArr = new Float64Array(len);
+          const xpArr = new Float64Array(len);
+          for (let i = 0; i < len; i++) {
+            const pos = s0 + i;
+            const xm = sampleCubic(pcm, pos - T0);
+            const xp = sampleCubic(pcm, pos + T0);
+            const y = pcm[pos];
+            xmArr[i] = xm; xpArr[i] = xp;
+            s11 += xm * xm; s22 += xp * xp; s12 += xm * xp;
+            sy1 += y * xm; sy2 += y * xp;
+          }
+          const det = s11 * s22 - s12 * s12;
+          let alpha = 0.5, beta = 0.5;
+          if (det > 1e-14) {
+            alpha = Math.max(0.0, Math.min(1.25, (sy1 * s22 - sy2 * s12) / det));
+            beta  = Math.max(0.0, Math.min(1.25, (s11 * sy2 - s12 * sy1) / det));
+          }
+          const rmsM = Math.sqrt(s11 / Math.max(1, len));
+          const rmsP = Math.sqrt(s22 / Math.max(1, len));
+          const shim = Math.abs(rmsP - rmsM) / Math.max(1e-5, 0.5 * (rmsP + rmsM));
+          shimmerQ = Math.max(0, Math.min(255, Math.round(Math.min(1.0, shim) * 255.0)));
+
+          if (alpha + beta < 0.25) {
+            f0 = 0.0;
+            wasVoiced = false;
+            for (let i = 0; i < len; i++) aperiodic[s0 + i] = pcm[s0 + i];
+          } else {
+            for (let i = 0; i < len; i++) {
+              const sv = alpha * xmArr[i] + beta * xpArr[i];
+              aperiodic[s0 + i] = pcm[s0 + i] - sv;
+            }
+
+            const N_CYC = 256;
+            const cyc = new Float64Array(N_CYC);
+            for (let u = 0; u < N_CYC; u++) {
+              const off = (u / N_CYC) * T0;
+              const c0 = sampleCubic(pcm, mid - T0 + off);
+              const c1 = sampleCubic(pcm, mid + off);
+              cyc[u] = 0.5 * (c0 + c1);
+            }
+
+            const re = Float64Array.from(cyc);
+            const im = new Float64Array(N_CYC);
+            fftRadix2(re, im, false);
+            const maxHarm = Math.min(120, Math.floor(Math.min(0.47 * sr, 10900.0) / f0));
+            const hErbs = new Float64Array(maxHarm);
+            const hDbs = new Float64Array(maxHarm);
+            const hAmps = new Float64Array(maxHarm);
+            const hPhases = new Float64Array(maxHarm);
+
+            for (let m = 1; m <= maxHarm; m++) {
+              const cRe = (2.0 / N_CYC) * re[m];
+              const cIm = (2.0 / N_CYC) * im[m];
+              const amp = Math.hypot(cRe, cIm);
+              hAmps[m - 1] = amp;
+              hErbs[m - 1] = hzToErb(m * f0);
+              hDbs[m - 1] = 20.0 * Math.log10(Math.max(1e-6, amp));
+              hPhases[m - 1] = Math.atan2(cIm, cRe);
+            }
+
+            const erbDb = interpMonotonePoints(hErbs, hDbs, VOICED_ERB_GRID);
+            const quantDb = new Float64Array(N_VOICED_ERB);
+            for (let b = 0; b < N_VOICED_ERB; b++) {
+              voicedErbQ[b] = dbToQ(erbDb[b]);
+              quantDb[b] = qToDb(voicedErbQ[b]);
+            }
+
+            const mpGrid = computeMinimumPhaseGrid(quantDb, sr);
+            const nAlign = Math.min(N_LOW_PHASE, maxHarm);
+            const targetRef = new Float64Array(nAlign);
+            for (let m = 1; m <= nAlign; m++) {
+              const mpVal = evalMinPhaseAt(mpGrid, m * f0, sr);
+              targetRef[m - 1] = mpVal + (wasVoiced ? smoothRelPh[m - 1] : -0.5 * Math.PI);
+            }
+
+            let bestPhi0 = 0.0, bestScore = -1e18;
+            const K_GRID = 36;
+            for (let g = 0; g < K_GRID; g++) {
+              const cand = -Math.PI + (2.0 * Math.PI * g) / K_GRID;
+              let sc = 0.0;
+              for (let m = 1; m <= nAlign; m++) {
+                sc += hAmps[m - 1] * Math.cos(hPhases[m - 1] - m * cand - targetRef[m - 1]);
+              }
+              if (sc > bestScore) { bestScore = sc; bestPhi0 = cand; }
+            }
+            for (let it = 0; it < 3; it++) {
+              let d1 = 0.0, d2 = 0.0;
+              for (let m = 1; m <= nAlign; m++) {
+                const arg = hPhases[m - 1] - m * bestPhi0 - targetRef[m - 1];
+                const w = hAmps[m - 1] * m;
+                d1 += w * Math.sin(arg);
+                d2 -= w * m * Math.cos(arg);
+              }
+              if (d2 < -1e-9) bestPhi0 = wrapPi(bestPhi0 - Math.max(-0.25, Math.min(0.25, d1 / d2)));
+            }
+
+            for (let m = 1; m <= N_LOW_PHASE; m++) {
+              let rawDelta = -0.5 * Math.PI;
+              if (m <= maxHarm) {
+                const mpVal = evalMinPhaseAt(mpGrid, m * f0, sr);
+                rawDelta = wrapPi(hPhases[m - 1] - m * bestPhi0 - mpVal);
+              }
+              if (!wasVoiced) {
+                smoothRelPh[m - 1] = rawDelta;
+              } else {
+                const diff = wrapPi(rawDelta - smoothRelPh[m - 1]);
+                const step = Math.max(-0.35, Math.min(0.35, 0.28 * diff));
+                smoothRelPh[m - 1] = wrapPi(smoothRelPh[m - 1] + step);
+              }
+              const q = Math.round(((smoothRelPh[m - 1] + Math.PI) / (2.0 * Math.PI)) * 256.0) & 255;
+              lowPhaseQ[m - 1] = q;
+            }
+            wasVoiced = true;
+          }
+        } else {
+          wasVoiced = false;
+          for (let i = 0; i < len; i++) aperiodic[s0 + i] = pcm[s0 + i];
+        }
+
+        frames.push({ f0: f0, attackTiltQ: attackTiltQ, shimmerQ: shimmerQ, voicedErbQ: voicedErbQ, lowPhaseQ: lowPhaseQ, airErbQ: new Uint8Array(N_AIR_ERB) });
+      }
+
+      const airSpec = buildAirSpectralWeights(sr);
+      const weights = airSpec.weights;
+      const weightSum = airSpec.weightSum;
+      const winLen = Math.min(AIR_FFT_N, hop * 2);
+      const hann = new Float64Array(winLen);
+      let winPow = 0.0;
+      for (let i = 0; i < winLen; i++) {
+        hann[i] = 0.5 - 0.5 * Math.cos((2.0 * Math.PI * (i + 0.5)) / winLen);
+        winPow += hann[i] * hann[i];
+      }
+      const normBin = 2.0 / (AIR_FFT_N * Math.max(1e-9, winPow));
+      const reA = new Float64Array(AIR_FFT_N);
+      const imA = new Float64Array(AIR_FFT_N);
+      const halfA = AIR_FFT_N >> 1;
+
+      for (let k = 0; k < nFrames; k++) {
+        const center = k * hop + (hop >> 1);
+        const start = center - (winLen >> 1);
+        reA.fill(0.0); imA.fill(0.0);
+        for (let i = 0; i < winLen; i++) {
+          const idx = start + i;
+          const s = idx >= 0 && idx < aperiodic.length ? aperiodic[idx] : 0.0;
+          reA[i] = s * hann[i];
+        }
+        fftRadix2(reA, imA, false);
+
+        for (let b = 0; b < N_AIR_ERB; b++) {
+          const wb = weights[b];
+          let acc = 0.0;
+          for (let i = 1; i < halfA; i++) {
+            if (wb[i] > 0.0) {
+              const p = (reA[i] * reA[i] + imA[i] * imA[i]) * normBin;
+              acc += wb[i] * p;
+            }
+          }
+          const meanBinPow = acc / Math.max(1e-9, weightSum[b]);
+          const db = 10.0 * Math.log10(Math.max(1e-12, meanBinPow));
+          frames[k].airErbQ[b] = dbToQ(db);
+        }
+      }
+
+      const out = new Uint8Array(HEADER_BYTES + nFrames * FRAME_BYTES);
+      const dv = new DataView(out.buffer);
+      for (let i = 0; i < 4; i++) out[i] = KOE_MAGIC.charCodeAt(i);
+      dv.setUint16(4, KOE_VERSION, true);
+      dv.setUint32(6, sr, true);
+      dv.setUint32(10, pcm.length, true);
+      dv.setUint16(14, hop, true);
+
+      let off = HEADER_BYTES;
+      for (let k = 0; k < nFrames; k++) {
+        const fr = frames[k];
+        const f0Int = fr.f0 > 0 ? Math.min(65535, Math.round(fr.f0 * 32.0)) : 0;
+        dv.setUint16(off, f0Int, true); off += 2;
+        out[off++] = fr.attackTiltQ;
+        out[off++] = fr.shimmerQ;
+        out.set(fr.voicedErbQ, off); off += N_VOICED_ERB;
+        out.set(fr.lowPhaseQ, off); off += N_LOW_PHASE;
+        out.set(fr.airErbQ, off); off += N_AIR_ERB;
+      }
+      return out;
+    }
+
+    const MAX_RENDER_SAMPLES = 192000 * 60 * 30; // 30 min at 192 kHz
+    function validateKoeHeader(version, sr, hop) {
+      if (version !== KOE_VERSION) throw new Error('Unsupported .koe version: ' + version);
+      if (!(sr >= 4000 && sr <= 192000)) throw new Error('Invalid .koe sampleRate: ' + sr);
+      if (hop < 1) throw new Error('Invalid .koe hopSamples: ' + hop);
+    }
+
+    function parseKoeBytes(koeBytes) {
+      const u8 = koeBytes instanceof Uint8Array ? koeBytes : new Uint8Array(koeBytes);
+      if (u8.byteLength < HEADER_BYTES) throw new Error('Truncated .koe: header needs ' + HEADER_BYTES + ' bytes, got ' + u8.byteLength);
+      const magic = String.fromCharCode(u8[0], u8[1], u8[2], u8[3]);
+      if (magic !== KOE_MAGIC) throw new Error('Invalid .koe magic: ' + magic);
+      const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+      const version = dv.getUint16(4, true);
+      const sr = dv.getUint32(6, true);
+      const totalSamples = dv.getUint32(10, true);
+      const hop = dv.getUint16(14, true);
+      validateKoeHeader(version, sr, hop);
+      const nFrames = Math.floor((u8.byteLength - HEADER_BYTES) / FRAME_BYTES);
+
+      const frames = new Array(nFrames);
+      let off = HEADER_BYTES;
+      for (let k = 0; k < nFrames; k++) {
+        const f0Int = dv.getUint16(off, true); off += 2;
+        const f0 = f0Int / 32.0;
+        const attackTilt = u8[off++] / 255.0;
+        const shimmer = u8[off++] / 255.0;
+        const voicedDb = new Float64Array(N_VOICED_ERB);
+        for (let b = 0; b < N_VOICED_ERB; b++) voicedDb[b] = qToDb(u8[off++]);
+        const lowPhase = new Float64Array(N_LOW_PHASE);
+        for (let m = 0; m < N_LOW_PHASE; m++) {
+          lowPhase[m] = (u8[off++] / 256.0) * 2.0 * Math.PI - Math.PI;
+        }
+        const airBinDb = new Float64Array(N_AIR_ERB);
+        for (let b = 0; b < N_AIR_ERB; b++) airBinDb[b] = qToDb(u8[off++]);
+        frames[k] = { f0: f0, attackTilt: attackTilt, shimmer: shimmer, voicedDb: voicedDb, lowPhase: lowPhase, airBinDb: airBinDb };
+      }
+      return { version: version, sr: sr, totalSamples: totalSamples, hop: hop, nFrames: nFrames, frames: frames, byteLength: u8.byteLength };
+    }
+
+    function renderKoeToWav(koeBytes) {
+      const parsed = parseKoeBytes(koeBytes);
+      const sr = parsed.sr, totalSamples = parsed.totalSamples, hop = parsed.hop, nFrames = parsed.nFrames, frames = parsed.frames;
+      if (nFrames === 0) {
+        if (totalSamples > MAX_RENDER_SAMPLES) throw new Error('Invalid .koe totalSamples: ' + totalSamples);
+        return { pcm: new Float32Array(totalSamples), sr: sr, meta: parsed };
+      }
+      const out = new Float32Array(totalSamples);
+      const glottalEnv = new Float32Array(totalSamples);
+      glottalEnv.fill(1.0);
+
+      const maxPossibleHarm = Math.min(120, Math.floor((0.47 * sr) / 68.0));
+      const frameMinPh = new Array(nFrames);
+      for (let k = 0; k < nFrames; k++) {
+        frameMinPh[k] = frames[k].f0 > 0 ? computeMinimumPhaseGrid(frames[k].voicedDb, sr) : null;
+      }
+
+      function evalFrameHarmonicPhase(k, m, f0) {
+        const mpGrid = frameMinPh[k];
+        const mpVal = mpGrid ? evalMinPhaseAt(mpGrid, m * f0, sr) : 0.0;
+        if (m <= N_LOW_PHASE) {
+          const delta = frames[k].lowPhase[m - 1];
+          if (m <= 6) return wrapPi(mpVal + delta);
+          const w = (9 - m) / 3.0;
+          const hiDelta = -0.5 * Math.PI;
+          return wrapPi(mpVal + hiDelta + w * wrapPi(delta - hiDelta));
+        }
+        return wrapPi(mpVal - 0.5 * Math.PI);
+      }
+
+      let masterPhi = 0.0;
+      let heldF0 = 200.0;
+      for (let k = 0; k < nFrames; k++) {
+        if (frames[k].f0 > 0) { heldF0 = frames[k].f0; break; }
+      }
+
+      const halfHop = 0.5 * hop;
+      let prevK0 = -1;
+      let maxM = 0;
+      const amp0 = new Float64Array(maxPossibleHarm + 1);
+      const amp1 = new Float64Array(maxPossibleHarm + 1);
+      const ph0 = new Float64Array(maxPossibleHarm + 1);
+      const phDiff = new Float64Array(maxPossibleHarm + 1);
+      let cycleCount = 0;
+
+      for (let n = 0; n < totalSamples; n++) {
+        const pos = (n - halfHop) / hop;
+        const k0 = Math.max(0, Math.min(nFrames - 1, Math.floor(pos)));
+        const k1 = Math.min(nFrames - 1, k0 + 1);
+        const alpha = Math.max(0.0, Math.min(1.0, pos - Math.floor(pos)));
+
+        const fA = frames[k0], fB = frames[k1];
+        const vA = fA.f0 > 0 ? 1.0 : 0.0;
+        const vB = fB.f0 > 0 ? 1.0 : 0.0;
+        const vGate = vA * (1.0 - alpha) + vB * alpha;
+
+        if (vGate <= 0.0) {
+          prevK0 = -1;
+          continue;
+        }
+
+        let curF0 = heldF0;
+        if (vA > 0 && vB > 0) {
+          curF0 = fA.f0 * (1.0 - alpha) + fB.f0 * alpha;
+          heldF0 = curF0;
+        } else if (vA > 0) {
+          curF0 = fA.f0; heldF0 = curF0;
+        } else if (vB > 0) {
+          curF0 = fB.f0; heldF0 = curF0;
+        }
+
+        if (k0 !== prevK0) {
+          prevK0 = k0;
+          const refF0A = vA > 0 ? fA.f0 : curF0;
+          const refF0B = vB > 0 ? fB.f0 : curF0;
+          const nyqLim = Math.min(0.47 * sr, 10900.0);
+          maxM = Math.min(maxPossibleHarm, Math.floor(nyqLim / Math.max(68.0, Math.min(refF0A, refF0B))));
+
+          for (let m = 1; m <= maxM; m++) {
+            const eA = hzToErb(m * refF0A);
+            const eB = hzToErb(m * refF0B);
+            const dbA = vA > 0 ? interpLinearGrid(VOICED_ERB_MIN, VOICED_ERB_MAX, fA.voicedDb, eA) : DB_FLOOR;
+            const dbB = vB > 0 ? interpLinearGrid(VOICED_ERB_MIN, VOICED_ERB_MAX, fB.voicedDb, eB) : DB_FLOOR;
+            amp0[m] = vA > 0 && m * refF0A < nyqLim ? Math.pow(10.0, dbA / 20.0) : 0.0;
+            amp1[m] = vB > 0 && m * refF0B < nyqLim ? Math.pow(10.0, dbB / 20.0) : 0.0;
+
+            const pA = vA > 0 ? evalFrameHarmonicPhase(k0, m, refF0A) : evalFrameHarmonicPhase(k1, m, refF0B);
+            const pB = vB > 0 ? evalFrameHarmonicPhase(k1, m, refF0B) : pA;
+            ph0[m] = pA;
+            phDiff[m] = wrapPi(pB - pA);
+          }
+        }
+
+        masterPhi += (2.0 * Math.PI * curF0) / sr;
+        if (masterPhi >= 2.0 * Math.PI) {
+          masterPhi -= 2.0 * Math.PI;
+          cycleCount++;
+        }
+
+        const shim = fA.shimmer * (1.0 - alpha) + fB.shimmer * alpha;
+        const cycMod = shim > 0.12 ? 1.0 + 0.18 * (shim - 0.12) * ((cycleCount & 1) ? 1.0 : -1.0) : 1.0;
+
+        const w0 = 1.0 - alpha;
+        const c1 = Math.cos(masterPhi), s1 = Math.sin(masterPhi);
+        glottalEnv[n] = 1.0 + 0.28 * vGate * s1;
+
+        let cm = 1.0, sm = 0.0;
+        let sampleSum = 0.0;
+
+        for (let m = 1; m <= maxM; m++) {
+          const ncm = cm * c1 - sm * s1;
+          const nsm = sm * c1 + cm * s1;
+          cm = ncm; sm = nsm;
+
+          const a = Math.sqrt(amp0[m] * amp0[m] * w0 + amp1[m] * amp1[m] * alpha) * (vA && vB ? 1.0 : vGate);
+          if (a < 1e-5) continue;
+          const psi = ph0[m] + alpha * phDiff[m];
+          sampleSum += a * (cm * Math.cos(psi) - sm * Math.sin(psi));
+        }
+        out[n] = sampleSum * cycMod;
+      }
+
+      const olaLen = hop * 2;
+      let fftLen = AIR_FFT_N;
+      while (fftLen < olaLen) fftLen <<= 1;
+      const halfF = fftLen >> 1;
+      const hann = new Float64Array(olaLen);
+      for (let i = 0; i < olaLen; i++) {
+        hann[i] = 0.5 - 0.5 * Math.cos((2.0 * Math.PI * (i + 0.5)) / olaLen);
+      }
+      const binErbs = new Float64Array(halfF + 1);
+      const binValid = new Uint8Array(halfF + 1);
+      const hiLim = Math.min(0.48 * sr, 11500.0);
+      for (let i = 1; i < halfF; i++) {
+        const f = (i * sr) / fftLen;
+        binErbs[i] = hzToErb(f);
+        binValid[i] = f >= 55.0 && f <= hiLim ? 1 : 0;
+      }
+      const olaRmsNorm = fftLen * Math.sqrt(0.5 / 0.75);
+
+      const airBuf = new Float32Array(totalSamples);
+      const reS = new Float64Array(fftLen);
+      const imS = new Float64Array(fftLen);
+      let seed = 0x9e3779b9;
+
+      for (let k = 0; k < nFrames; k++) {
+        const fr = frames[k];
+        reS.fill(0.0); imS.fill(0.0);
+        for (let i = 1; i < halfF; i++) {
+          if (!binValid[i]) continue;
+          const db = interpLinearGrid(AIR_ERB_MIN, AIR_ERB_MAX, fr.airBinDb, binErbs[i]);
+          if (db <= DB_FLOOR + 0.5) continue;
+          const pBin = Math.pow(10.0, db / 10.0);
+          const mag = olaRmsNorm * Math.sqrt(pBin);
+          seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+          const ang = ((seed >>> 8) / 16777216.0) * 2.0 * Math.PI;
+          const c = mag * Math.cos(ang), s = mag * Math.sin(ang);
+          reS[i] = c; imS[i] = s;
+          reS[fftLen - i] = c; imS[fftLen - i] = -s;
+        }
+        fftRadix2(reS, imS, true);
+
+        const center = k * hop + (hop >> 1);
+        const start = center - hop;
+        const tilt = fr.attackTilt;
+        const gFront = Math.sqrt(Math.max(0.05, 2.0 * tilt));
+        const gBack  = Math.sqrt(Math.max(0.05, 2.0 * (1.0 - tilt)));
+
+        for (let i = 0; i < olaLen; i++) {
+          const idx = start + i;
+          if (idx >= 0 && idx < totalSamples) {
+            const u = Math.max(0.0, Math.min(1.0, (i - 0.5 * hop) / Math.max(1, hop)));
+            const gTilt = Math.sqrt(gFront * gFront * (1.0 - u) + gBack * gBack * u);
+            airBuf[idx] += reS[i] * hann[i] * gTilt;
+          }
+        }
+      }
+
+      for (let n = 0; n < totalSamples; n++) {
+        out[n] += airBuf[n] * glottalEnv[n];
+      }
+
+      return { pcm: out, sr: sr, meta: parsed };
+    }
+
+    // =========================================================================
+    // 3. RIFF .wav Decode / Encode Helpers
+    // =========================================================================
+    function parseRiffWavMono(u8) {
+      const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+      const riff = String.fromCharCode(u8[0], u8[1], u8[2], u8[3]);
+      const wave = String.fromCharCode(u8[8], u8[9], u8[10], u8[11]);
+      if (riff !== 'RIFF' || wave !== 'WAVE') return null;
+
+      let off = 12, audioFmt = 1, numCh = 1, sr = 24000, bits = 16, dataOff = -1, dataLen = 0;
+      while (off + 8 <= u8.byteLength) {
+        const id = String.fromCharCode(u8[off], u8[off + 1], u8[off + 2], u8[off + 3]);
+        const sz = dv.getUint32(off + 4, true);
+        if (id === 'fmt ') {
+          audioFmt = dv.getUint16(off + 8, true);
+          numCh = dv.getUint16(off + 10, true);
+          sr = dv.getUint32(off + 12, true);
+          bits = dv.getUint16(off + 22, true);
+        } else if (id === 'data') {
+          dataOff = off + 8;
+          dataLen = Math.min(sz, u8.byteLength - dataOff);
+          break;
+        }
+        off += 8 + sz + (sz & 1);
+      }
+      if (dataOff < 0 || (audioFmt !== 1 && audioFmt !== 3)) return null;
+
+      const bytesPerSample = bits >> 3;
+      const frameStride = bytesPerSample * numCh;
+      const nSamples = Math.floor(dataLen / frameStride);
+      const pcm = new Float32Array(nSamples);
+
+      for (let i = 0; i < nSamples; i++) {
+        let sum = 0.0;
+        for (let c = 0; c < numCh; c++) {
+          const p = dataOff + i * frameStride + c * bytesPerSample;
+          if (audioFmt === 3 && bits === 32) {
+            sum += dv.getFloat32(p, true);
+          } else if (bits === 16) {
+            sum += dv.getInt16(p, true) / 32768.0;
+          } else if (bits === 24) {
+            const b0 = u8[p], b1 = u8[p + 1], b2 = u8[p + 2];
+            const val = (b2 << 16) | (b1 << 8) | b0;
+            sum += ((val & 0x800000) ? (val | ~0xffffff) : val) / 8388608.0;
+          } else if (bits === 8) {
+            sum += (u8[p] - 128) / 128.0;
+          }
+        }
+        pcm[i] = sum / numCh;
+      }
+      return { pcm: pcm, sr: sr };
+    }
+
+    function buildWavBytes(pcm, sr) {
+      const n = pcm.length;
+      const u8 = new Uint8Array(44 + n * 2);
+      const dv = new DataView(u8.buffer);
+      const writeStr = function(pos, s) {
+        for (let i = 0; i < s.length; i++) u8[pos + i] = s.charCodeAt(i);
+      };
+      writeStr(0, 'RIFF');
+      dv.setUint32(4, 36 + n * 2, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      dv.setUint32(16, 16, true);
+      dv.setUint16(20, 1, true);
+      dv.setUint16(22, 1, true);
+      dv.setUint32(24, sr, true);
+      dv.setUint32(28, sr * 2, true);
+      dv.setUint16(32, 2, true);
+      dv.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      dv.setUint32(40, n * 2, true);
+      for (let i = 0; i < n; i++) {
+        const v = Math.max(-32768, Math.min(32767, Math.round(pcm[i] * 32768.0)));
+        dv.setInt16(44 + i * 2, v, true);
+      }
+      return u8;
+    }
+
+    // =========================================================================
+    // 4. App State, Audio Playback & Canvas Visualizers
+    // =========================================================================
+    const state = {
+      activePresetId: 'synth_vowels',
+      title: '',
+      fileStem: 'synth_vowels',
+      sr: 24000,
+      beforeWavBytes: null,
+      beforePcm: null,
+      rawKoeBytes: null,
+      koeBytes: null,
+      shaderOpts: { pitchSemi: 0, intonationScale: 1, tractShiftErb: 0, silkTiltDb: 0, whisperMix: 0, speedRate: 1 },
+      koeParsed: null,
+      afterPcm: null,
+      afterWavBytes: null,
+      inspectFrameIdx: 0,
+      playingTarget: 'none',
+      playStartCtxTime: 0,
+      playOffsetSec: 0,
+      audioCtx: null,
+      activeNode: null,
+      chainTimer: null,
+      rafId: null
+    };
+
+    function ensureAudioCtx() {
+      if (!state.audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        state.audioCtx = new AC();
+      }
+      if (state.audioCtx.state === 'suspended') {
+        state.audioCtx.resume();
+      }
+      return state.audioCtx;
+    }
+
+    function stopPlayback() {
+      if (state.chainTimer) {
+        clearTimeout(state.chainTimer);
+        state.chainTimer = null;
+      }
+      if (state.activeNode) {
+        try { state.activeNode.onended = null; state.activeNode.stop(); } catch (e) {}
+        state.activeNode = null;
+      }
+      if (state.rafId) {
+        cancelAnimationFrame(state.rafId);
+        state.rafId = null;
+      }
+      state.playingTarget = 'none';
+      updateCardHighlights();
+      drawOverview();
+    }
+
+    function updateCardHighlights() {
+      const cBefore = document.getElementById('cardBefore');
+      const cAfter = document.getElementById('cardAfter');
+      const badge = document.getElementById('statusBadge');
+
+      cBefore.classList.toggle('ring-2', state.playingTarget === 'before');
+      cBefore.classList.toggle('ring-slate-900', state.playingTarget === 'before');
+      cAfter.classList.toggle('ring-2', state.playingTarget === 'after');
+      cAfter.classList.toggle('ring-indigo-600', state.playingTarget === 'after');
+
+      if (state.playingTarget === 'before') {
+        badge.textContent = '再生中: [1] やる前の .wav（原音）';
+        badge.className = 'text-xs mono px-2.5 py-1 rounded-lg bg-slate-900 text-white font-semibold';
+      } else if (state.playingTarget === 'after') {
+        badge.textContent = '再生中: [2] .koe から戻した .wav';
+        badge.className = 'text-xs mono px-2.5 py-1 rounded-lg bg-indigo-600 text-white font-semibold';
+      } else {
+        badge.textContent = '待機中（キー 1: 前 / キー 2: 後 / キー 3: 連続）';
+        badge.className = 'text-xs mono px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700';
+      }
+    }
+
+    function playPcmBuffer(pcm, sr, targetLabel, onDone) {
+      stopPlayback();
+      if (!pcm || pcm.length === 0) return;
+      const ctx = ensureAudioCtx();
+      const buf = ctx.createBuffer(1, pcm.length, sr);
+      buf.getChannelData(0).set(pcm);
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(ctx.destination);
+      state.activeNode = src;
+      state.playingTarget = targetLabel;
+      state.playStartCtxTime = ctx.currentTime;
+      updateCardHighlights();
+
+      const tick = function() {
+        if (state.playingTarget === 'none') return;
+        drawOverview();
+        state.rafId = requestAnimationFrame(tick);
+      };
+      state.rafId = requestAnimationFrame(tick);
+
+      src.onended = function() {
+        state.activeNode = null;
+        if (state.rafId) { cancelAnimationFrame(state.rafId); state.rafId = null; }
+        state.playingTarget = 'none';
+        updateCardHighlights();
+        drawOverview();
+        if (onDone) onDone();
+      };
+      src.start();
+    }
+
+    function playChainAB() {
+      if (!state.beforePcm || !state.afterPcm) return;
+      playPcmBuffer(state.beforePcm, state.sr, 'before', function() {
+        state.chainTimer = setTimeout(function() {
+          state.chainTimer = null;
+          playPcmBuffer(state.afterPcm, state.sr, 'after', null);
+        }, 250);
+      });
+    }
+
+    function transformKoeBytes(koeBytes, opts) {
+      const pitchSemi = opts.pitchSemi || 0.0;
+      const intonationScale = opts.intonationScale !== undefined ? opts.intonationScale : 1.0;
+      const tractShiftErb = opts.tractShiftErb || 0.0;
+      const silkTiltDb = opts.silkTiltDb || 0.0;
+      const whisperMix = opts.whisperMix || 0.0;
+      const speedRate = opts.speedRate || 1.0;
+
+      if (pitchSemi === 0 && intonationScale === 1 && tractShiftErb === 0 && silkTiltDb === 0 && whisperMix === 0 && speedRate === 1) {
+        return new Uint8Array(koeBytes);
+      }
+
+      const meta = parseKoeBytes(koeBytes);
+      const nFrames = meta.nFrames, frames = meta.frames;
+      const voicedLogs = [];
+      for (let k = 0; k < nFrames; k++) {
+        if (frames[k].f0 > 0) voicedLogs.push(Math.log2(frames[k].f0));
+      }
+      voicedLogs.sort(function(a, b) { return a - b; });
+      const medLogF0 = voicedLogs.length > 0 ? voicedLogs[voicedLogs.length >> 1] : Math.log2(280.0);
+
+      const newHop = Math.max(40, Math.round(meta.hop / Math.max(0.4, Math.min(2.5, speedRate))));
+      const newTotal = Math.max(newHop, Math.round(meta.totalSamples * (newHop / meta.hop)));
+
+      const out = new Uint8Array(HEADER_BYTES + nFrames * FRAME_BYTES);
+      out.set(koeBytes.subarray(0, HEADER_BYTES), 0);
+      const dv = new DataView(out.buffer);
+      dv.setUint32(10, newTotal, true);
+      dv.setUint16(14, newHop, true);
+
+      const erbSpan = VOICED_ERB_GRID[N_VOICED_ERB - 1] - VOICED_ERB_GRID[0];
+      const idxShift = (tractShiftErb / erbSpan) * (N_VOICED_ERB - 1);
+      const airErbSpan = AIR_ERB_GRID[N_AIR_ERB - 1] - AIR_ERB_GRID[0];
+      const airIdxShift = (tractShiftErb / airErbSpan) * (N_AIR_ERB - 1);
+
+      let off = HEADER_BYTES;
+      for (let k = 0; k < nFrames; k++) {
+        const fr = frames[k];
+        let f0 = fr.f0;
+
+        if (f0 > 0) {
+          const devLog = Math.log2(f0) - medLogF0;
+          const newLog = medLogF0 + devLog * intonationScale + (pitchSemi / 12.0);
+          f0 = Math.max(60.0, Math.min(780.0, Math.pow(2.0, newLog)));
+        } else if (whisperMix < -0.05) {
+          let maxAir = -95.0;
+          for (let b = 2; b < 9; b++) if (fr.airBinDb[b] > maxAir) maxAir = fr.airBinDb[b];
+          if (maxAir > -58.0) {
+            const phraseArc = 0.14 * Math.sin(Math.PI * (k / Math.max(1, nFrames)));
+            f0 = Math.max(65.0, Math.min(760.0, Math.pow(2.0, medLogF0 + (pitchSemi / 12.0) + phraseArc)));
+          }
+        }
+
+        const vDb = new Float64Array(N_VOICED_ERB);
+        for (let b = 0; b < N_VOICED_ERB; b++) {
+          const srcPos = Math.max(0.0, Math.min(N_VOICED_ERB - 1, b - idxShift));
+          const i0 = Math.floor(srcPos), frac = srcPos - i0;
+          const i1 = Math.min(N_VOICED_ERB - 1, i0 + 1);
+          let val = fr.voicedDb[i0] * (1.0 - frac) + fr.voicedDb[i1] * frac;
+          if (b >= 15) val += silkTiltDb * ((b - 15) / (N_VOICED_ERB - 15));
+          vDb[b] = val;
+        }
+
+        const aDb = new Float64Array(N_AIR_ERB);
+        for (let b = 0; b < N_AIR_ERB; b++) {
+          const srcPos = Math.max(0.0, Math.min(N_AIR_ERB - 1, b - airIdxShift));
+          const i0 = Math.floor(srcPos), frac = srcPos - i0;
+          const i1 = Math.min(N_AIR_ERB - 1, i0 + 1);
+          let val = fr.airBinDb[i0] * (1.0 - frac) + fr.airBinDb[i1] * frac;
+          if (b >= 7) val += silkTiltDb * ((b - 7) / (N_AIR_ERB - 7));
+          aDb[b] = val;
+        }
+
+        if (whisperMix > 0.01 && fr.f0 > 0) {
+          const w = Math.min(1.0, whisperMix);
+          for (let b = 0; b < N_AIR_ERB; b++) {
+            const vb = Math.min(N_VOICED_ERB - 1, Math.round((b / (N_AIR_ERB - 1)) * (N_VOICED_ERB - 1)));
+            const transferred = vDb[vb] - 13.0;
+            const pOrig = Math.pow(10.0, aDb[b] / 10.0);
+            const pAdd = w * Math.pow(10.0, transferred / 10.0);
+            aDb[b] = 10.0 * Math.log10(Math.max(1e-12, pOrig + pAdd));
+          }
+          if (w >= 0.98) f0 = 0.0;
+          else {
+            const attenDb = 20.0 * Math.log10(Math.max(0.02, 1.0 - w));
+            for (let b = 0; b < N_VOICED_ERB; b++) vDb[b] += attenDb;
+          }
+        } else if (whisperMix < -0.05 && fr.f0 === 0 && f0 > 0) {
+          const w = Math.min(1.0, -whisperMix);
+          for (let b = 0; b < N_VOICED_ERB; b++) {
+            const ab = Math.min(N_AIR_ERB - 1, (b / (N_VOICED_ERB - 1)) * (N_AIR_ERB - 1));
+            const i0 = Math.floor(ab), frac = ab - i0;
+            const airVal = aDb[i0] * (1.0 - frac) + aDb[Math.min(N_AIR_ERB - 1, i0 + 1)] * frac;
+            vDb[b] = airVal + 11.5 + 20.0 * Math.log10(w) - 0.22 * b;
+          }
+          const airAtten = 10.0 * Math.log10(Math.max(0.08, 1.0 - 0.75 * w));
+          for (let b = 0; b < N_AIR_ERB; b++) aDb[b] += airAtten;
+        }
+
+        const f0Int = f0 > 0 ? Math.min(65535, Math.round(f0 * 32.0)) : 0;
+        dv.setUint16(off, f0Int, true); off += 2;
+        out[off++] = Math.round(fr.attackTilt * 255);
+        out[off++] = Math.round(fr.shimmer * 255);
+        for (let b = 0; b < N_VOICED_ERB; b++) out[off++] = dbToQ(vDb[b]);
+        for (let m = 0; m < N_LOW_PHASE; m++) {
+          out[off++] = Math.round(((fr.lowPhase[m] + Math.PI) / (2.0 * Math.PI)) * 256.0) & 255;
+        }
+        for (let b = 0; b < N_AIR_ERB; b++) out[off++] = dbToQ(aDb[b]);
+      }
+      return out;
+    }
+
+    function applyKoeShaderAndRender(encMs) {
+      if (!state.rawKoeBytes) return;
+      const t1 = performance.now();
+      const editedKoe = transformKoeBytes(state.rawKoeBytes, state.shaderOpts);
+      const rendered = renderKoeToWav(editedKoe);
+      const t2 = performance.now();
+
+      state.koeBytes = editedKoe;
+      state.koeParsed = rendered.meta;
+      state.afterPcm = rendered.pcm;
+      state.afterWavBytes = buildWavBytes(rendered.pcm, state.sr);
+      state.inspectFrameIdx = Math.min(state.inspectFrameIdx, Math.max(0, rendered.meta.nFrames - 1));
+
+      if (encMs !== null) {
+        document.getElementById('codecTimingReadout').textContent =
+          '.wav→.koe ' + encMs.toFixed(0) + ' ms / .koe→.wav ' + (t2 - t1).toFixed(0) + ' ms';
+      } else {
+        document.getElementById('codecTimingReadout').textContent =
+          '.koe編集→.wav再描画 ' + (t2 - t1).toFixed(0) + ' ms（元PCM参照ゼロ）';
+      }
+      drawAllCanvases();
+    }
+
+    function loadSourcePcmAndRunRoundtrip(pcm, sr, origWavBytes, labelText, fileStem) {
+      stopPlayback();
+      const t0 = performance.now();
+      const rawKoeBytes = encodeWavToKoe(pcm, sr);
+      const t1 = performance.now();
+      const koeBytes = transformKoeBytes(rawKoeBytes, state.shaderOpts);
+      const rendered = renderKoeToWav(koeBytes);
+      const t2 = performance.now();
+
+      state.sr = sr;
+      state.title = labelText;
+      state.fileStem = fileStem;
+      state.beforePcm = pcm;
+      state.beforeWavBytes = origWavBytes || buildWavBytes(pcm, sr);
+      state.rawKoeBytes = rawKoeBytes;
+      state.koeBytes = koeBytes;
+      state.koeParsed = rendered.meta;
+      state.afterPcm = rendered.pcm;
+      state.afterWavBytes = buildWavBytes(rendered.pcm, sr);
+
+      // Pick first strongly voiced frame for initial inspector view
+      let bestIdx = Math.floor(rendered.meta.nFrames * 0.35);
+      let bestE = -1e9;
+      for (let k = 0; k < rendered.meta.nFrames; k++) {
+        const fr = rendered.meta.frames[k];
+        if (fr.f0 > 0 && fr.voicedDb[6] > bestE) {
+          bestE = fr.voicedDb[6];
+          bestIdx = k;
+        }
+      }
+      state.inspectFrameIdx = bestIdx;
+
+      const durSec = Math.max(0.01, pcm.length / sr);
+      const wavKB = state.beforeWavBytes.byteLength / 1024.0;
+      const koeKB = koeBytes.byteLength / 1024.0;
+      const cutPct = (1.0 - koeBytes.byteLength / state.beforeWavBytes.byteLength) * 100.0;
+
+      document.getElementById('activeSourceTitle').textContent = labelText + '（' + durSec.toFixed(2) + ' 秒 / ' + sr + ' Hz）';
+      document.getElementById('beforeSizeReadout').textContent = wavKB.toFixed(1) + ' KB';
+      document.getElementById('beforeRateReadout').textContent = (wavKB / durSec).toFixed(1) + ' KB/s';
+      document.getElementById('koeSizeReadout').textContent = '.koe: ' + koeKB.toFixed(2) + ' KB (' + (koeKB / durSec).toFixed(2) + ' KB/s)';
+      document.getElementById('koeRatioReadout').textContent = cutPct.toFixed(1) + '% 削減（1/' + (wavKB / Math.max(0.01, koeKB)).toFixed(1) + '）';
+      document.getElementById('codecTimingReadout').textContent =
+        '.wav→.koe ' + (t1 - t0).toFixed(0) + ' ms / .koe→.wav ' + (t2 - t1).toFixed(0) + ' ms';
+
+      updatePresetButtonsUI();
+      drawAllCanvases();
+    }
+
+    function selectPreset(presetId) {
+      const p = SYNTH_PRESETS[presetId];
+      if (!p) return;
+      state.activePresetId = presetId;
+      const pcm = p.make();
+      loadSourcePcmAndRunRoundtrip(pcm, SYNTH_SR, buildWavBytes(pcm, SYNTH_SR), p.title, presetId);
+    }
+
+    function updatePresetButtonsUI() {
+      const btns = document.querySelectorAll('.preset-btn');
+      btns.forEach(function(btn) {
+        const active = btn.getAttribute('data-preset') === state.activePresetId;
+        btn.className = active
+          ? 'preset-btn text-left p-3 rounded-xl border-2 border-indigo-600 bg-indigo-50/60 shadow-sm transition'
+          : 'preset-btn text-left p-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 transition';
+      });
+    }
+
+    function handleUploadedWavFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        const ab = ev.target.result;
+        const u8 = new Uint8Array(ab);
+        const stem = (file.name || 'custom').replace(/\.[^.]+$/, '');
+        const magic = u8.length >= 4 ? String.fromCharCode(u8[0], u8[1], u8[2], u8[3]) : '';
+        if (magic === KOE_MAGIC || /\.koe$/i.test(file.name || '')) {
+          // .koe input: render it directly; the rendered voice is used as the "before" reference.
+          try {
+            const rendered = renderKoeToWav(u8);
+            state.activePresetId = 'custom';
+            loadSourcePcmAndRunRoundtrip(rendered.pcm, rendered.sr, null, '読み込み .koe（レンダラで書き起こした音）: ' + file.name, stem);
+          } catch (err) {
+            document.getElementById('statusBadge').textContent = '.koe の読み込みに失敗しました: ' + (err && err.message ? err.message : err);
+          }
+          return;
+        }
+        const direct = parseRiffWavMono(u8);
+        if (direct && direct.pcm.length > 0) {
+          state.activePresetId = 'custom';
+          loadSourcePcmAndRunRoundtrip(direct.pcm, direct.sr, u8, '読み込みファイル: ' + file.name, stem);
+          return;
+        }
+        const ctx = ensureAudioCtx();
+        ctx.decodeAudioData(ab.slice(0)).then(function(audioBuf) {
+          const ch0 = audioBuf.getChannelData(0);
+          const mono = new Float32Array(ch0.length);
+          mono.set(ch0);
+          if (audioBuf.numberOfChannels > 1) {
+            const ch1 = audioBuf.getChannelData(1);
+            for (let i = 0; i < mono.length; i++) mono[i] = 0.5 * (mono[i] + ch1[i]);
+          }
+          state.activePresetId = 'custom';
+          loadSourcePcmAndRunRoundtrip(mono, audioBuf.sampleRate, null, '読み込みファイル: ' + file.name, stem);
+        }).catch(function() {
+          document.getElementById('statusBadge').textContent = '音声ファイルのデコードに失敗しました';
+        });
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function triggerDownload(u8, filename, mime) {
+      if (!u8) return;
+      const blob = new Blob([u8], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function() { URL.revokeObjectURL(url); }, 1500);
+    }
+
+    // =========================================================================
+    // 5. Canvas Rendering (Overview Dual Waveform, 25ms Zoom, 52B ERB Inspector)
+    // =========================================================================
+    function prepCanvas(canvas) {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const w = Math.max(200, Math.floor(rect.width));
+      const h = Math.max(80, Math.floor(rect.height));
+      if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+      }
+      const g = canvas.getContext('2d');
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { g: g, w: w, h: h };
+    }
+
+    function drawOverview() {
+      const canvas = document.getElementById('overviewCanvas');
+      if (!canvas || !state.beforePcm || !state.afterPcm) return;
+      const c = prepCanvas(canvas);
+      const g = c.g, w = c.w, h = c.h;
+      g.clearRect(0, 0, w, h);
+
+      const mid1 = h * 0.26, mid2 = h * 0.74, ampH = h * 0.21;
+      g.strokeStyle = '#e2e8f0';
+      g.lineWidth = 1;
+      g.beginPath();
+      g.moveTo(0, h * 0.5); g.lineTo(w, h * 0.5);
+      g.stroke();
+
+      const drawEnvelope = function(pcm, centerY, color) {
+        const n = pcm.length;
+        const step = Math.max(1, Math.floor(n / w));
+        g.strokeStyle = color;
+        g.lineWidth = 1;
+        g.beginPath();
+        for (let x = 0; x < w; x++) {
+          const s0 = Math.floor((x / w) * n);
+          const s1 = Math.min(n, s0 + step);
+          let mn = 0.0, mx = 0.0;
+          for (let i = s0; i < s1; i++) {
+            const v = pcm[i];
+            if (v < mn) mn = v;
+            if (v > mx) mx = v;
+          }
+          g.moveTo(x + 0.5, centerY - mx * ampH * 1.35);
+          g.lineTo(x + 0.5, centerY - mn * ampH * 1.35);
+        }
+        g.stroke();
+      };
+
+      drawEnvelope(state.beforePcm, mid1, '#1e293b');
+      drawEnvelope(state.afterPcm, mid2, '#4f46e5');
+
+      g.fillStyle = '#475569';
+      g.font = '600 10px Inter, sans-serif';
+      g.fillText('BEFORE (.wav 原音)', 8, 14);
+      g.fillStyle = '#4338ca';
+      g.fillText('AFTER (.koe → .wav)', 8, h * 0.5 + 14);
+
+      // Selected frame cursor
+      if (state.koeParsed) {
+        const xSel = ((state.inspectFrameIdx + 0.5) / state.koeParsed.nFrames) * w;
+        g.strokeStyle = '#f59e0b';
+        g.lineWidth = 1.5;
+        g.beginPath();
+        g.moveTo(xSel, 0); g.lineTo(xSel, h);
+        g.stroke();
+      }
+
+      // Live playback head
+      if (state.playingTarget !== 'none' && state.audioCtx) {
+        const elapsed = state.audioCtx.currentTime - state.playStartCtxTime;
+        const dur = state.beforePcm.length / state.sr;
+        const frac = Math.max(0.0, Math.min(1.0, elapsed / Math.max(0.01, dur)));
+        const xp = frac * w;
+        g.strokeStyle = state.playingTarget === 'before' ? '#0f172a' : '#4f46e5';
+        g.lineWidth = 2;
+        g.beginPath();
+        g.moveTo(xp, 0); g.lineTo(xp, h);
+        g.stroke();
+      }
+    }
+
+    function drawZoomAndErb() {
+      if (!state.beforePcm || !state.afterPcm || !state.koeParsed) return;
+      const meta = state.koeParsed;
+      const idx = Math.max(0, Math.min(meta.nFrames - 1, state.inspectFrameIdx));
+      const fr = meta.frames[idx];
+      const tSec = ((idx * meta.hop) / state.sr);
+
+      document.getElementById('cursorTimeReadout').textContent =
+        'Frame #' + idx + ' / ' + meta.nFrames + ' (' + tSec.toFixed(2) + ' s)';
+      document.getElementById('frameF0Readout').textContent =
+        fr.f0 > 0 ? ('有声 F0: ' + fr.f0.toFixed(1) + ' Hz') : '無声フレーム (F0 = 0 Hz)';
+      document.getElementById('frameMetaReadout').textContent =
+        'Tilt: ' + (fr.attackTilt * 100).toFixed(0) + '% / Shimmer: ' + (fr.shimmer * 100).toFixed(0) + '%';
+
+      // 1. 25 ms micro-waveform zoom
+      const zc = prepCanvas(document.getElementById('zoomCanvas'));
+      const zg = zc.g, zw = zc.w, zh = zc.h;
+      zg.clearRect(0, 0, zw, zh);
+
+      const centerSample = idx * meta.hop + (meta.hop >> 1);
+      const spanSamples = Math.max(32, Math.round(0.025 * state.sr));
+      const sStart = Math.max(0, Math.min(state.beforePcm.length - spanSamples, centerSample - (spanSamples >> 1)));
+
+      let peak = 0.05;
+      for (let i = 0; i < spanSamples; i++) {
+        const a = Math.abs(state.beforePcm[sStart + i] || 0);
+        const b = Math.abs(state.afterPcm[sStart + i] || 0);
+        if (a > peak) peak = a;
+        if (b > peak) peak = b;
+      }
+
+      zg.strokeStyle = '#f1f5f9';
+      zg.lineWidth = 1;
+      zg.beginPath();
+      zg.moveTo(0, zh * 0.5); zg.lineTo(zw, zh * 0.5);
+      zg.stroke();
+
+      const plotTrace = function(arr, color, width, alphaVal) {
+        zg.save();
+        zg.globalAlpha = alphaVal;
+        zg.strokeStyle = color;
+        zg.lineWidth = width;
+        zg.beginPath();
+        for (let i = 0; i < spanSamples; i++) {
+          const x = (i / (spanSamples - 1)) * zw;
+          const y = zh * 0.5 - ((arr[sStart + i] || 0) / peak) * (zh * 0.40);
+          if (i === 0) zg.moveTo(x, y);
+          else zg.lineTo(x, y);
+        }
+        zg.stroke();
+        zg.restore();
+      };
+      plotTrace(state.beforePcm, '#0f172a', 1.4, 0.72);
+      plotTrace(state.afterPcm, '#4f46e5', 1.4, 0.85);
+
+      // 2. 52-Byte .koe Cochlear ERB Envelope Plot
+      const ec = prepCanvas(document.getElementById('erbCanvas'));
+      const eg = ec.g, ew = ec.w, eh = ec.h;
+      eg.clearRect(0, 0, ew, eh);
+
+      const padL = 8, padR = 8, padT = 10, padB = 18;
+      const pw = ew - padL - padR, ph = eh - padT - padB;
+      const dbToNorm = function(db) {
+        return Math.max(0.0, Math.min(1.0, (db - (-85.0)) / 75.0));
+      };
+
+      // Draw 28 Voiced ERB bars
+      const bw = pw / N_VOICED_ERB;
+      for (let b = 0; b < N_VOICED_ERB; b++) {
+        const norm = fr.f0 > 0 ? dbToNorm(fr.voicedDb[b]) : 0.02;
+        const bh = norm * ph;
+        eg.fillStyle = fr.f0 > 0 ? 'rgba(79, 70, 229, 0.78)' : 'rgba(148, 163, 184, 0.30)';
+        eg.fillRect(padL + b * bw + 1, padT + ph - bh, Math.max(2, bw - 2), bh);
+      }
+
+      // Draw 12 Air ERB curve
+      eg.strokeStyle = '#ea580c';
+      eg.lineWidth = 2;
+      eg.beginPath();
+      for (let b = 0; b < N_AIR_ERB; b++) {
+        const x = padL + (b / (N_AIR_ERB - 1)) * pw;
+        // Convert per-bin density (+12 dB visual band-sum offset for shared dB scale)
+        const norm = dbToNorm(fr.airBinDb[b] + 12.0);
+        const y = padT + ph * (1.0 - norm);
+        if (b === 0) eg.moveTo(x, y);
+        else eg.lineTo(x, y);
+      }
+      eg.stroke();
+
+      eg.fillStyle = '#64748b';
+      eg.font = '10px ui-monospace, monospace';
+      eg.fillText('70Hz', padL, eh - 4);
+      eg.fillText('1.2kHz', padL + pw * 0.40, eh - 4);
+      eg.fillText('3.8kHz', padL + pw * 0.68, eh - 4);
+      eg.fillText('10.8kHz', ew - 48, eh - 4);
+    }
+
+    function drawAllCanvases() {
+      drawOverview();
+      drawZoomAndErb();
+    }
+
+    // =========================================================================
+    // 6. Wire Event Listeners
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', function() {
+      document.querySelectorAll('.preset-btn').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+          selectPreset(btn.getAttribute('data-preset'));
+        });
+      });
+
+      document.getElementById('btnPlayBefore').addEventListener('click', function() {
+        playPcmBuffer(state.beforePcm, state.sr, 'before', null);
+      });
+      document.getElementById('btnPlayAfter').addEventListener('click', function() {
+        playPcmBuffer(state.afterPcm, state.sr, 'after', null);
+      });
+      document.getElementById('btnPlayChain').addEventListener('click', function() {
+        playChainAB();
+      });
+      document.getElementById('btnStop').addEventListener('click', function() {
+        stopPlayback();
+      });
+
+      document.getElementById('btnDlBefore').addEventListener('click', function() {
+        triggerDownload(state.beforeWavBytes, state.fileStem + '_before.wav', 'audio/wav');
+      });
+      document.getElementById('btnDlKoe').addEventListener('click', function() {
+        triggerDownload(state.koeBytes, state.fileStem + '.koe', 'application/octet-stream');
+      });
+      document.getElementById('btnDlAfter').addEventListener('click', function() {
+        triggerDownload(state.afterWavBytes, state.fileStem + '_after_from_koe.wav', 'audio/wav');
+      });
+
+      document.getElementById('wavFileInput').addEventListener('change', function(e) {
+        const f = e.target.files && e.target.files[0];
+        if (f) handleUploadedWavFile(f);
+      });
+
+      // Drag and drop anywhere on page
+      const banner = document.getElementById('dropBanner');
+      window.addEventListener('dragover', function(e) {
+        e.preventDefault();
+        banner.classList.remove('hidden');
+      });
+      window.addEventListener('dragleave', function(e) {
+        if (e.relatedTarget === null) banner.classList.add('hidden');
+      });
+      window.addEventListener('drop', function(e) {
+        e.preventDefault();
+        banner.classList.add('hidden');
+        const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (f) handleUploadedWavFile(f);
+      });
+
+      // Timeline click scrubbing
+      const ov = document.getElementById('overviewCanvas');
+      ov.addEventListener('click', function(e) {
+        if (!state.koeParsed) return;
+        const rect = ov.getBoundingClientRect();
+        const frac = Math.max(0.0, Math.min(0.9999, (e.clientX - rect.left) / Math.max(1, rect.width)));
+        state.inspectFrameIdx = Math.floor(frac * state.koeParsed.nFrames);
+        drawAllCanvases();
+      });
+
+      // Keyboard shortcuts: 1 = Before, 2 = After, 3 = A->B Chain, Escape = Stop
+      window.addEventListener('keydown', function(e) {
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+        if (e.key === '1') { playPcmBuffer(state.beforePcm, state.sr, 'before', null); }
+        else if (e.key === '2') { playPcmBuffer(state.afterPcm, state.sr, 'after', null); }
+        else if (e.key === '3') { playChainAB(); }
+        else if (e.key === 'Escape') { stopPlayback(); }
+      });
+
+      window.addEventListener('resize', function() {
+        drawAllCanvases();
+      });
+
+      function syncSlidersFromShaderOpts(activeName) {
+        const o = state.shaderOpts;
+        document.getElementById('slPitch').value = String(o.pitchSemi);
+        document.getElementById('slIntonation').value = String(o.intonationScale);
+        document.getElementById('slTract').value = String(o.tractShiftErb);
+        document.getElementById('slSilk').value = String(o.silkTiltDb);
+        document.getElementById('slWhisper').value = String(o.whisperMix);
+        document.getElementById('slSpeed').value = String(o.speedRate);
+
+        document.getElementById('valPitch').textContent = (o.pitchSemi > 0 ? '+' : '') + o.pitchSemi.toFixed(1) + ' st';
+        document.getElementById('valIntonation').textContent = o.intonationScale.toFixed(2) + 'x';
+        document.getElementById('valTract').textContent = (o.tractShiftErb > 0 ? '+' : '') + o.tractShiftErb.toFixed(1) + ' ERB';
+        document.getElementById('valSilk').textContent = (o.silkTiltDb > 0 ? '+' : '') + o.silkTiltDb.toFixed(1) + ' dB';
+        document.getElementById('valWhisper').textContent =
+          o.whisperMix > 0.01 ? ('ささやき ' + Math.round(o.whisperMix * 100) + '%')
+          : o.whisperMix < -0.01 ? ('声帯注入 ' + Math.round(-o.whisperMix * 100) + '%')
+          : '0%';
+        document.getElementById('valSpeed').textContent = o.speedRate.toFixed(2) + 'x';
+
+        document.querySelectorAll('.shader-preset').forEach(function(b) {
+          const on = b.getAttribute('data-shader') === activeName;
+          b.className = on
+            ? 'shader-preset px-3 py-1.5 rounded-lg text-xs font-semibold border-2 border-indigo-600 bg-indigo-50 text-indigo-800 transition'
+            : 'shader-preset px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition';
+        });
+      }
+
+      const SHADER_PRESETS = {
+        identity:     { pitchSemi: 0, intonationScale: 1.0, tractShiftErb: 0.0, silkTiltDb: 0.0, whisperMix: 0.0, speedRate: 1.0 },
+        cute_up:      { pitchSemi: 7, intonationScale: 1.2, tractShiftErb: 2.2, silkTiltDb: 5.5, whisperMix: 0.0, speedRate: 1.0 },
+        deep_boy:     { pitchSemi: -7, intonationScale: 0.9, tractShiftErb: -2.1, silkTiltDb: -5.0, whisperMix: 0.0, speedRate: 1.0 },
+        pitch_only:   { pitchSemi: 7, intonationScale: 1.0, tractShiftErb: 0.0, silkTiltDb: 0.0, whisperMix: 0.0, speedRate: 1.0 },
+        expressive:   { pitchSemi: 0, intonationScale: 1.8, tractShiftErb: 0.0, silkTiltDb: 0.0, whisperMix: 0.0, speedRate: 1.0 },
+        robot_flat:   { pitchSemi: 0, intonationScale: 0.0, tractShiftErb: 0.0, silkTiltDb: 0.0, whisperMix: 0.0, speedRate: 1.0 },
+        to_whisper:   { pitchSemi: 0, intonationScale: 1.0, tractShiftErb: 0.0, silkTiltDb: 2.0, whisperMix: 1.0, speedRate: 1.0 },
+        voice_inject: { pitchSemi: 0, intonationScale: 1.0, tractShiftErb: 0.0, silkTiltDb: 0.0, whisperMix: -0.9, speedRate: 1.0 }
+      };
+
+      document.querySelectorAll('.shader-preset').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+          const key = btn.getAttribute('data-shader');
+          const p = SHADER_PRESETS[key];
+          if (!p) return;
+          state.shaderOpts = {
+            pitchSemi: p.pitchSemi,
+            intonationScale: p.intonationScale,
+            tractShiftErb: p.tractShiftErb,
+            silkTiltDb: p.silkTiltDb,
+            whisperMix: p.whisperMix,
+            speedRate: p.speedRate
+          };
+          syncSlidersFromShaderOpts(key);
+          applyKoeShaderAndRender(null);
+          playPcmBuffer(state.afterPcm, state.sr, 'after', null);
+        });
+      });
+
+      const onSliderChange = function() {
+        state.shaderOpts = {
+          pitchSemi: parseFloat(document.getElementById('slPitch').value) || 0,
+          intonationScale: parseFloat(document.getElementById('slIntonation').value),
+          tractShiftErb: parseFloat(document.getElementById('slTract').value) || 0,
+          silkTiltDb: parseFloat(document.getElementById('slSilk').value) || 0,
+          whisperMix: parseFloat(document.getElementById('slWhisper').value) || 0,
+          speedRate: parseFloat(document.getElementById('slSpeed').value) || 1
+        };
+        syncSlidersFromShaderOpts('');
+        applyKoeShaderAndRender(null);
+      };
+
+      ['slPitch', 'slIntonation', 'slTract', 'slSilk', 'slWhisper', 'slSpeed'].forEach(function(id) {
+        document.getElementById(id).addEventListener('input', onSliderChange);
+      });
+
+      document.getElementById('btnPlayEdited').addEventListener('click', function() {
+        playPcmBuffer(state.afterPcm, state.sr, 'after', null);
+      });
+
+      // Boot on a synthetic demo generated in the browser
+      selectPreset('synth_vowels');
+    });
+  </script>
+</body>
+</html>

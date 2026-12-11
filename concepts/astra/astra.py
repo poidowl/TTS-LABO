@@ -12,8 +12,14 @@ def erb(f):
     return 21.4 * np.log10(1 + 0.00437 * np.maximum(f, 1))
 
 
-def decode(path, smooth_air=False):
+def decode(path, smooth_air=False, *, magnitude_only=False):
     data = Path(path).read_bytes()
+    harmonics = None
+    if data[:4] == b"H24A":
+        from harmonic import unpack
+        data, harmonics, offsets = unpack(data)
+    elif magnitude_only:
+        raise ValueError("magnitude_only requires H24A")
     if data[:4] == b"K22A":
         from air22 import expand
         data = expand(data)
@@ -64,13 +70,20 @@ def decode(path, smooth_air=False):
         tone = np.zeros_like(theta)
         for k in range(1, min(120, int(10900 / min(fs))) + 1):
             fk = k * fs
-            amp = np.array([np.interp(e, grid, r) for e, r in zip(erb(fk), env[a:b])])
+            direct = harmonics is not None and k <= 24
+            if direct:
+                amp = harmonics[a:b, k - 1]
+            else:
+                amp = np.array([np.interp(e, grid, r) for e, r in zip(erb(fk), env[a:b])])
             amp = 10 ** (amp / 20) * np.clip((11000 - fk) / 600, 0, 1)
-            phi = np.array([np.interp(f, freq, r) for f, r in zip(fk, phase[a:b])])
-            phi += residual[a:b, k - 1] if k <= 8 else -np.pi / 2
-            phi = gaussian_filter1d(
-                np.unwrap(phi), 0.45 if k <= 5 else 1.05, mode="nearest"
-            )
+            if direct and not magnitude_only:
+                phi = np.unwrap(offsets[a:b, k - 1])
+            else:
+                phi = np.array([np.interp(f, freq, r) for f, r in zip(fk, phase[a:b])])
+                phi += residual[a:b, k - 1] if k <= 8 else -np.pi / 2
+                phi = gaussian_filter1d(
+                    np.unwrap(phi), 0.45 if k <= 5 else 1.05, mode="nearest"
+                )
             tone += np.interp(u, ix, amp) * np.cos(k * theta + np.interp(u, ix, phi))
         cycle = theta / (2 * np.pi)
         knots = np.arange(int(cycle[-1]) + 2)

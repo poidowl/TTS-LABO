@@ -79,3 +79,33 @@ No learned weights. Storage parity does not imply runtime or listening parity.
 
 2試料では24帯域の both に及ばない。弱い無声音では下限変更だけでも改善が大きい。
 聴感、異なる乱数、配信時のCPU負荷は未検証。実音声は公開しない。
+
+## H24A · Direct harmonic measurements / 有声区間の倍音を直接記録
+
+    python compact.py ref24.wav out22
+    python trial24.py ref24.wav out22
+    python astra.py out22/voice.h24 replay.wav
+    python -m unittest
+
+Use the same source for both steps. H24A retains K22A pitch, air and envelope.
+Only voiced frames append 24 magnitudes and 24 phase offsets. mag.wav uses
+the original phase model. phase.wav uses measured offsets and no smoothing
+for those harmonics. The phase comparison therefore includes a renderer change.
+
+必ず同一音源を使う。長さと形式だけを照合する。試験形式は冒頭4バイトを
+H24Aに置換したK22Aの後ろに、F0が正のフレーム順で各48バイトを追記。
+4周期窓で測った第1〜24倍音の強度（−95 dB起点、0.5 dB刻み）と
+合成側の連続位相を基準とした位相差（1周256段階）を各24バイト格納。
+高域の減衰は従来どおり。mag と phase は同じファイルを使う。
+
+下表は有声区間の帯域音量の平均絶対誤差と、その10ms差分の平均絶対誤差（dB）。
+後者は隣接する両フレームで有声かつ原音の同じ帯域が−85 dBFS超の場合のみ。
+乱数144。耳でのざらつきや自然さは別に評価する。
+
+|試料|対象数（音量 / 差分）|K22A|mag|phase|容量 K22A → H24A (B)|
+|---|---|---|---|---|---|
+|Angel|16036 / 15111|1.553 / 1.602|1.220 / 1.469|1.184 / 1.398|607376 → 808784|
+|Talk|13433 / 12817|2.002 / 1.760|1.383 / 1.564|1.334 / 1.481|220392 → 353304|
+
+無声音の誤差変化は両試料とも0.003 dB以内。2素材での往復試験。
+音声の自然さ、未知の声への一般化、リアルタイム性能は未検証。

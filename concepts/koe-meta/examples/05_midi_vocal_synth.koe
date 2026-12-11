@@ -1,0 +1,21 @@
+// 5. MIDI 歌唱シンセ .koe（ノート番号 midi と母音 vowel から歌声キーフレームへ還元）
+@ontology: midi-vocal-synth
+@axes: dt=240ms[60..900], midi=69[48..84], vib=0.25[0..1.5], breath=0.12[0..0.8], vowel=a
+@glide: 0.38
+
+@reduce {
+  f0       = mtof(midi)
+  tract    = 1.48
+  silk     = 5.8dB
+  hari     = 9.2dB
+  voicing  = 0.96 - 0.35 * breath
+  vibRate  = 5.5Hz
+  vibDepth = vib
+}
+
+// dt, midi,  vib, breath, vowel （ラ・シ・ド#・レ・ミ の上昇フレーズ）
+230,    69, 0.12,   0.10, a
+230,    71, 0.14,   0.10, i
+230,    73, 0.18,   0.11, u
+240,    74, 0.22,   0.11, e
+480,    76, 0.48,   0.14, o

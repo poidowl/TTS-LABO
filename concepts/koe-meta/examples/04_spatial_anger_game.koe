@@ -1,0 +1,19 @@
+// 4. ゲーム空間音響 .koe（距離[m] と 怒り度[0..1] から空気吸収・声の張り・減衰を計算）
+@ontology: game-spatial-dialogue
+@voice: minato
+@axes: distance_m=1.2[0.3..14], anger=0.15[0..1], kana
+
+@reduce {
+  effort  = clamp(0.25 * log2(max(1.0, distance_m)) + 0.75 * anger, 0.0, 1.0)
+  pitch   = 138Hz * 2^((4.2 * effort + 2.0 * anger) / 12)
+  mora    = 130ms * (1.0 - 0.18 * anger + 0.02 * distance_m)
+  hari    = 7.5dB + 7.5dB * effort
+  shimmer = 0.040 + 0.17 * anger
+  silk    = 3.2dB + 2.5dB * effort - 0.55dB * distance_m
+  gain    = 2.5dB * effort - 4.8dB * log2(max(0.5, distance_m))
+  swing   = 5.8st + 4.5st * anger
+}
+
+1.0,  0.10, おい、きこえるか？ こっちは じゅんび できたぞ。
+5.5,  0.35, おーい！ そっちまで ちゃんと とどいてるかー！？
+1.4,  0.92, いいかげんに しろ！ なんど いわせる気だ！

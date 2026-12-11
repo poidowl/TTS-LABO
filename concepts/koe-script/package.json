@@ -1,0 +1,24 @@
+{
+  "name": "koe-script",
+  "version": "0.6.1",
+  "description": "Clean-room pure-JS Voice Resolver & Renderer: 2D .koe ERB-DCT x 2-12Hz Articulatory Decomposition, Fujisaki Prosody, Japanese Devoicing/Particle Frontend, Voice CSS, and KOE1 Codec (0 KB external audio)",
+  "type": "module",
+  "main": "./src/index.mjs",
+  "bin": {
+    "koes": "./cli.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/koescript.test.mjs"
+  },
+  "keywords": [
+    "koe",
+    "koescript",
+    "voice-resolver",
+    "voice-renderer",
+    "fujisaki-model",
+    "voice-css",
+    "clean-room",
+    "zero-dependency"
+  ],
+  "license": "MIT"
+}

@@ -1,0 +1,27 @@
+{
+  "name": "koe-renderer",
+  "version": "0.3.0",
+  "description": "Zero-dependency pure-JS ear-referenced .koe (KOE1, 5.2 KB/s) speech decomposition, .koe-to-.koe shader pipeline, and 1D acoustic renderer",
+  "type": "module",
+  "main": "./src/index.mjs",
+  "exports": {
+    ".": "./src/index.mjs",
+    "./codec": "./src/koe_codec.mjs",
+    "./shader": "./src/koe_shader.mjs",
+    "./wav": "./src/wav_io.mjs"
+  },
+  "bin": {
+    "koe": "./cli.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/koe1.test.mjs"
+  },
+  "keywords": [
+    "tts",
+    "speech-renderer",
+    "koe",
+    "erb",
+    "zero-dependency"
+  ],
+  "license": "MIT"
+}

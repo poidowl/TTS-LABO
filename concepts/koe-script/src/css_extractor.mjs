@@ -51,6 +51,19 @@ export function extractVoiceCssFromKoe(koeBytes, voiceName = 'extracted') {
       cleanF0[k] = 0.0;
     }
   }
+  const rawVoicedF0 = [];
+  for (let k = 0; k < nFrames; k++) {
+    if (cleanF0[k] >= 60.0 && cleanF0[k] <= 720.0) rawVoicedF0.push(cleanF0[k]);
+  }
+  if (rawVoicedF0.length >= 6) {
+    rawVoicedF0.sort((a, b) => a - b);
+    const medRawF0 = rawVoicedF0[rawVoicedF0.length >> 1];
+    for (let k = 0; k < nFrames; k++) {
+      if (cleanF0[k] > medRawF0 * 1.54 && cleanF0[k] < medRawF0 * 2.36) {
+        cleanF0[k] *= 0.5;
+      }
+    }
+  }
 
   const frameEnergyDb = new Float64Array(nFrames);
   let globalPeakDb = -95.0;
@@ -173,7 +186,7 @@ export function extractVoiceCssFromKoe(koeBytes, voiceName = 'extracted') {
     const centroidErb = numE / denE;
     const neutralErb = hzToErb(2560.0);
     const f0PriorErb = 1.38 * Math.log2(pitchHz / 196.0);
-    tractErb = clamp(1.05 * (centroidErb - neutralErb) + 1.08 * f0PriorErb + 0.76, -2.4, 2.8);
+    tractErb = clamp(1.05 * (centroidErb - neutralErb) + 1.08 * f0PriorErb - 0.42, -2.4, 2.8);
 
     // Piriform silk ridge: 3.0..4.2 kHz (bands 18..20) relative to 1.4..2.7 kHz (bands 13..17)
     const midRef = (detilted[13] + detilted[14] + detilted[15] + detilted[16] + detilted[17]) / 5.0;
@@ -268,18 +281,28 @@ export function extractVoiceCssFromKoe(koeBytes, voiceName = 'extracted') {
   } else if (isWhisper) {
     tail = 'sigh';
   } else if (islands.length > 0) {
-    let bounceVotes = 0, sighVotes = 0;
+    // Merge intra-phrase voiceless obstruent closures (< 75ms) into breath-phrase spans
+    const phraseIslands = [];
     for (const [s, e] of islands) {
+      if (phraseIslands.length > 0 && (s - phraseIslands[phraseIslands.length - 1][1]) * frameMs < 75.0) {
+        phraseIslands[phraseIslands.length - 1][1] = e;
+      } else {
+        phraseIslands.push([s, e]);
+      }
+    }
+    let bounceVotes = 0, sighVotes = 0;
+    for (const [s, e] of phraseIslands) {
       const vIsl = [];
       for (let k = s; k < e; k++) if (cleanF0[k] > 0) vIsl.push(k);
       if (vIsl.length < 10) continue;
-      // Inspect final mora pitch inflection (excluding last 2 release frames)
+      // Inspect final mora pitch inflection in Hz (excluding last release frame)
       const nV = vIsl.length;
-      const kPre = vIsl[Math.max(0, nV - 10)];
-      const kPeak = Math.max(cleanF0[vIsl[nV - 4]], cleanF0[vIsl[nV - 5]], cleanF0[vIsl[nV - 6]]);
-      const kEnd = cleanF0[vIsl[nV - 2]];
-      const humpSemi = 12.0 * Math.log2(kPeak / kPre);
-      const dropSemi = 12.0 * Math.log2(kEnd / kPre);
+      const fPre = cleanF0[vIsl[Math.max(0, nV - 10)]];
+      const fNeck = Math.min(fPre, cleanF0[vIsl[Math.max(0, nV - 8)]], cleanF0[vIsl[Math.max(0, nV - 7)]]);
+      const fPeak = Math.max(cleanF0[vIsl[nV - 3]], cleanF0[vIsl[nV - 4]], cleanF0[vIsl[nV - 5]]);
+      const fEnd = cleanF0[vIsl[nV - 2]];
+      const humpSemi = 12.0 * Math.log2(fPeak / fNeck);
+      const dropSemi = 12.0 * Math.log2(fEnd / fPre);
       if (humpSemi > 0.45) bounceVotes++;
       else if (dropSemi < -1.15) sighVotes++;
     }

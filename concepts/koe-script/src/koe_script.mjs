@@ -195,7 +195,7 @@ export function normalizeJapaneseText(chunk) {
 
   // 0. Orthographic Kanji + Particle は/へ disambiguation BEFORE Kanji->Kana conversion
   // (e.g. 花は -> 花わ, 私は -> 私わ, 未来へ -> 未来え, 部屋へ -> 部屋え, while preserving lexical はな / へや!)
-  s = s.replace(/([一-龯々〆ヵヶ])は(?!まる|ず)/g, '$1わ');
+  s = s.replace(/([一-龯々〆ヵヶ])は(?!ず)/g, '$1わ');
   s = s.replace(/([一-龯々〆ヵヶ])へ/g, '$1え');
 
   // 1. Kanji compound & single-character replacement
@@ -1256,6 +1256,9 @@ function compilePhraseMorasToKeyframes(moras, phraseStyle, punctType, fujisakiTr
         vibRateHz: 0,
         vibDepthSemi: 0,
         curve: 'smooth',
+        onsetCons: m.c || '',
+        codaCons: '',
+        postObstruent: cSpec.manner !== 'vowel' && cSpec.manner !== 'glide',
         sourceLabel: `${m.raw}:glide`
       });
       kfs.push({
@@ -1277,6 +1280,9 @@ function compilePhraseMorasToKeyframes(moras, phraseStyle, punctType, fujisakiTr
         vibRateHz: vibR,
         vibDepthSemi: vibD,
         curve: 'smooth',
+        onsetCons: '',
+        codaCons: m.nextCons || '',
+        postObstruent: false,
         isPhraseTail: isLastMora,
         tailStyle: st.tail,
         sourceLabel: m.raw
@@ -1302,6 +1308,9 @@ function compilePhraseMorasToKeyframes(moras, phraseStyle, punctType, fujisakiTr
         vibRateHz: vibR,
         vibDepthSemi: vibD,
         curve: 'smooth',
+        onsetCons: m.c || '',
+        codaCons: m.nextCons || '',
+        postObstruent: cSpec.manner !== 'vowel',
         isPhraseTail: isLastMora,
         tailStyle: st.tail,
         sourceLabel: m.devoiced === 'light' ? `${m.raw}(弱声化)` : m.raw
@@ -1327,9 +1336,14 @@ function compileDialogueUtterance(rawLine, sheet, voiceId, baseClasses, fujisaki
         if (m.v) lv = m.v;
       }
       let nv = 'a';
+      let nc = '';
       for (let idx = curMoras.length - 1; idx >= 0; idx--) {
         curMoras[idx].nextVowel = nv;
+        curMoras[idx].nextCons = nc;
         if (curMoras[idx].v) nv = curMoras[idx].v;
+        if (curMoras[idx].kind === 'cv') nc = curMoras[idx].c || '';
+        else if (curMoras[idx].kind === 'nasal_mora') nc = 'n';
+        else if (curMoras[idx].kind === 'pause') nc = '';
       }
       kfs.push(...compilePhraseMorasToKeyframes(curMoras, curMoras[curMoras.length - 1].style, punctType, fujisakiTracesOut));
       curMoras = [];

@@ -6,6 +6,7 @@
 
 import {
   parseKoeBytes,
+  KOE_VERSION,
   HEADER_BYTES,
   FRAME_BYTES,
   N_VOICED_ERB,
@@ -69,6 +70,7 @@ export function transformKoeBytes(koeBytes, opts = {}) {
   const out = new Uint8Array(HEADER_BYTES + nFrames * FRAME_BYTES);
   out.set(u8.subarray(0, HEADER_BYTES), 0);
   const dv = new DataView(out.buffer);
+  dv.setUint16(4, KOE_VERSION, true);
   dv.setUint32(10, newTotal, true);
   dv.setUint16(14, newHop, true);
 

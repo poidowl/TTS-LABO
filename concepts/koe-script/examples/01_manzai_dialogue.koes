@@ -1,0 +1,7 @@
+// 01_manzai_dialogue.koes — 声のCSS × モチーフ × インライン演技の掛け合い
+@motif laugh = |: あは(80ms, +2.4st) :|*3(pitch=-1.2st, gain=-1.2dB) はー(210ms, -2st, .soft)
+@motif breath = _(105ms, air=0.48)
+
+@hikari: みてみて！ $breath はけいぜろで、こえのベクターがくふがうごいたで！ $laugh
+@minato: ま'じかよ… _(200ms) これ、テキストLLMがそのまましゃべっとるんか？
+@hikari.hype: せやで！ [.whisper]{ないしょのささやきも、} えー(350ms, -1.5st->+6.5st, ~vib(5.8Hz, 0.38st)) ってのばすのも、ぜんぶもじだけやねん！

@@ -1,0 +1,107 @@
+#!/usr/bin/env node
+/**
+ * cli.mjs — koe-script v0.6.1 Command-Line Interface (100% Clean-Room Pure JS)
+ */
+import fs from 'node:fs';
+import {
+  renderKoeScriptToWav,
+  compileKoeScript,
+  encodeWavToKoe,
+  renderKoeToWav,
+  KOE_SHADER_PRESETS,
+  parseKoeBytes,
+  extractVoiceCssFromWav,
+  extractVoiceCssFromKoe,
+  decodeRiffWav,
+  encodeRiffWav16
+} from './src/index.mjs';
+
+function parseArgs(argv) {
+  const opts = { shader: {} };
+  const pos = [];
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--css' && argv[i + 1]) opts.cssPath = argv[++i];
+    else if (a === '--voice' && argv[i + 1]) opts.defaultVoiceId = argv[++i];
+    else if (a === '--name' && argv[i + 1]) opts.extractName = argv[++i];
+    else if (a === '--preset' && argv[i + 1]) Object.assign(opts.shader, KOE_SHADER_PRESETS[argv[++i]] || {});
+    else if (a === '--pitch' && argv[i + 1]) opts.shader.pitchSemi = parseFloat(argv[++i]);
+    else if (a === '--tract' && argv[i + 1]) opts.shader.tractShiftErb = parseFloat(argv[++i]);
+    else if (a === '--silk' && argv[i + 1]) opts.shader.silkTiltDb = parseFloat(argv[++i]);
+    else if (a === '--whisper' && argv[i + 1]) opts.shader.whisperMix = parseFloat(argv[++i]);
+    else if (a === '--speed' && argv[i + 1]) opts.shader.speedRate = parseFloat(argv[++i]);
+    else if (a === '--no-solver') opts.enableSolver = false;
+    else pos.push(a);
+  }
+  return { pos, opts };
+}
+
+const { pos, opts } = parseArgs(process.argv.slice(2));
+const [cmd, arg1, arg2] = pos;
+
+if (!cmd || !arg1) {
+  console.log([
+    'koe-script v0.6.1 — .koe 空間の縦横分解 × 藤崎韻律 × 声のCSS × 声レンダラ (Clean-Room Pure JS)',
+    '',
+    'Commands:',
+    '  node cli.mjs render <script.koes> [out.wav|out.koe] [--css style.css] [--voice hikari] [--pitch +2]',
+    '  node cli.mjs say "<セリフ / KoeScript>" [out.wav|out.koe] [--voice minato] [--css style.css]',
+    '  node cli.mjs extract-css <in.wav|in.koe> [out.css] [--name my_voice]',
+    '  node cli.mjs inspect-kf <script.koes> [--css style.css]',
+    '  node cli.mjs encode <in.wav> [out.koe]',
+    '  node cli.mjs decode <in.koe> [out.wav]'
+  ].join('\n'));
+  process.exit(1);
+}
+
+const cssText = opts.cssPath ? fs.readFileSync(opts.cssPath, 'utf8') : '';
+
+if (cmd === 'render' || cmd === 'say') {
+  const scriptText = cmd === 'render' ? fs.readFileSync(arg1, 'utf8') : arg1;
+  const dst = arg2 || (cmd === 'render' ? arg1.replace(/\.koes$/i, '.wav') : 'say.wav');
+  const res = renderKoeScriptToWav(scriptText, cssText, opts);
+  if (dst.toLowerCase().endsWith('.koe')) {
+    fs.writeFileSync(dst, res.shadedKoeBytes);
+  } else {
+    fs.writeFileSync(dst, res.wavBytes);
+  }
+  console.log(`Rendered (${res.keyframes.length} vector KFs -> ${parseKoeBytes(res.shadedKoeBytes).nFrames} KOE1 frames, devoiced=${res.devoicedCount}) -> ${dst} (${(res.pcm.length / res.sr).toFixed(2)}s)`);
+} else if (cmd === 'inspect-kf') {
+  const scriptText = fs.readFileSync(arg1, 'utf8');
+  const comp = compileKoeScript(scriptText, cssText, opts.defaultVoiceId || 'hikari');
+  console.log(JSON.stringify({
+    version: '0.6.1',
+    totalDurationMs: +comp.totalDurationMs.toFixed(1),
+    keyframeCount: comp.keyframes.length,
+    devoicedCount: comp.devoicedCount,
+    fujisakiPhrasesCount: comp.fujisakiPhrases.length,
+    equivalentKoe1Frames: Math.ceil(comp.totalDurationMs / 10),
+    keyframes: comp.keyframes.slice(0, 30).map(k => ({
+      dtMs: +k.dtMs.toFixed(1), kind: k.kind, shape: `${k.vowelStart}->${k.vowelEnd}`,
+      f0: `${Math.round(k.f0StartHz)}->${Math.round(k.f0EndHz)}Hz`, label: k.sourceLabel
+    }))
+  }, null, 2));
+} else if (cmd === 'extract-css') {
+  const raw = new Uint8Array(fs.readFileSync(arg1));
+  if (raw.byteLength < 4) throw new Error('Input file too short (< 4 bytes)');
+  const stem = (opts.extractName || arg1.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '') || 'extracted');
+  const magic = String.fromCharCode(raw[0], raw[1], raw[2], raw[3]);
+  const res = magic === 'KOE1'
+    ? extractVoiceCssFromKoe(raw, stem)
+    : (() => { const w = decodeRiffWav(raw); return extractVoiceCssFromWav(w.pcm, w.sr, stem); })();
+  if (arg2) fs.writeFileSync(arg2, res.cssText + '\n');
+  console.log(res.cssText);
+} else if (cmd === 'encode') {
+  const { pcm, sr } = decodeRiffWav(fs.readFileSync(arg1));
+  const koe = encodeWavToKoe(pcm, sr);
+  const dst = arg2 || arg1.replace(/\.wav$/i, '.koe');
+  fs.writeFileSync(dst, koe);
+  console.log(`Encoded ${arg1} -> ${dst} (${koe.byteLength} B)`);
+} else if (cmd === 'decode') {
+  const { pcm, sr } = renderKoeToWav(new Uint8Array(fs.readFileSync(arg1)));
+  const dst = arg2 || arg1.replace(/\.koe$/i, '.wav');
+  fs.writeFileSync(dst, encodeRiffWav16(pcm, sr));
+  console.log(`Decoded ${arg1} -> ${dst}`);
+} else {
+  throw new Error(`Unknown command: ${cmd}`);
+}

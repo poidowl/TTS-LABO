@@ -1,0 +1,9 @@
+// 02_vector_keyframes.koes — 可変dtベクターキーフレーム (@kf) による声のSVG描画
+@hikari: まずは、ふつうのかなから、ベクターキーフレームにシームレスにつなぐで。
+@hikari: @kf {
+  8ms    k_burst   0Hz           -2dB   v=0.0   air=0.88  step
+  35ms   o         290Hz          0dB   v=0.96  air=0.12  easeOut
+  280ms  o->e      300Hz->355Hz  +1dB   v=0.98  air=0.10  smooth
+  460ms  e->a      355Hz->410Hz  +2dB   v=0.98  air=0.09  ~vib(5.6Hz,0.40st)
+  180ms  a         410Hz->260Hz  -7dB   v=0.22  air=0.55  easeIn
+}

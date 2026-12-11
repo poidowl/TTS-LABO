@@ -16,7 +16,8 @@
  */
 
 export const KOE_MAGIC = 'KOE1';
-export const KOE_VERSION = 1;
+export const KOE_LEGACY_VERSION = 1;
+export const KOE_VERSION = 2; // v2: airErb stores true Per-ERB-Band Power (v1 per-FFT-bin density auto-upgraded on decode)
 export const KOE_MIN_SAMPLE_RATE = 4000;
 export const KOE_MAX_SAMPLE_RATE = 192000;
 export const KOE_MAX_DURATION_SEC = 1800; // 30 minutes hard safety cap
@@ -586,8 +587,8 @@ export function parseKoeBytes(koeBytes) {
   }
   const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
   const version = dv.getUint16(4, true);
-  if (version !== KOE_VERSION) {
-    throw new Error(`Unsupported .koe version: ${version} (expected ${KOE_VERSION})`);
+  if (version !== KOE_VERSION && version !== KOE_LEGACY_VERSION) {
+    throw new Error(`Unsupported .koe version: ${version} (supported: ${KOE_LEGACY_VERSION}, ${KOE_VERSION})`);
   }
   const sr = dv.getUint32(6, true);
   if (sr < KOE_MIN_SAMPLE_RATE || sr > KOE_MAX_SAMPLE_RATE) {
@@ -621,10 +622,29 @@ export function parseKoeBytes(koeBytes) {
       lowPhase[m] = (u8[off++] / 256.0) * 2.0 * Math.PI - Math.PI;
     }
     const airBinDb = new Float64Array(N_AIR_ERB);
-    for (let b = 0; b < N_AIR_ERB; b++) airBinDb[b] = qToDb(u8[off++]);
+    for (let b = 0; b < N_AIR_ERB; b++) {
+      const q = u8[off++];
+      if (version === KOE_LEGACY_VERSION && q > 0) {
+        // Auto-convert v1 per-FFT-bin power density -> v2 true per-ERB-band integrated power (+10.7 dB avg)
+        const v1BinDb = qToDb(q);
+        const densityOffsetDb = 10.0 * Math.log10(expectedFftBinsPerAirBand(AIR_HZ_GRID[b], sr, AIR_FFT_N));
+        airBinDb[b] = Math.min(32.5, v1BinDb + densityOffsetDb);
+      } else {
+        airBinDb[b] = qToDb(q);
+      }
+    }
     frames[k] = { f0, attackTilt, shimmer, voicedDb, lowPhase, airBinDb };
   }
-  return { version, sr, totalSamples, hop, nFrames, frames, byteLength: u8.byteLength };
+  return {
+    version,
+    upgradedFromV1: version === KOE_LEGACY_VERSION,
+    sr,
+    totalSamples,
+    hop,
+    nFrames,
+    frames,
+    byteLength: u8.byteLength
+  };
 }
 
 /**

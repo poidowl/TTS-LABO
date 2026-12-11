@@ -14,6 +14,10 @@ def erb(f):
 
 def decode(path, smooth_air=False, *, magnitude_only=False):
     data = Path(path).read_bytes()
+    ceilings = None
+    if data[:4] == b"E24A":
+        from edge24 import separate, limit_air
+        data, ceilings = separate(data)
     harmonics = None
     if data[:4] == b"H24A":
         from harmonic import unpack
@@ -136,7 +140,10 @@ def decode(path, smooth_air=False, *, magnitude_only=False):
             noise = np.fft.irfft(z)[: 2 * h]
             gain = np.sqrt(1 + np.tanh(-4 * t) * (2 * row[2] / 255 - 1) * 0.85)
             air[i * h : i * h + 2 * h] += win * noise * gain
-    y = y[:n] + air[h // 2 : h // 2 + n]
+    noise = air[h // 2 : h // 2 + n]
+    if ceilings is not None:
+        noise = limit_air(noise, ceilings)
+    y = y[:n] + noise
     y *= min(1, 0.97 / max(1e-8, abs(y).max()))
     return sr, np.rint(y * 32767).astype("<i2")
 

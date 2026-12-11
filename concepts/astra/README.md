@@ -109,3 +109,29 @@ H24Aに置換したK22Aの後ろに、F0が正のフレーム順で各48バイ�
 
 無声音の誤差変化は両試料とも0.003 dB以内。2素材での往復試験。
 音声の自然さ、未知の声への一般化、リアルタイム性能は未検証。
+
+## E24A · Noise near transitions / 境目の「ザッ」を調べる
+
+After trial24.py, use the exact same source. Only the noise path changes.
+The boundary count is a diagnostic proxy, not a count of audible glitches.
+
+    python edge24.py ref24.wav out22
+    python check_edge.py ref24.wav out22
+    python astra.py out22/voice.e24 replay.wav
+
+同一入力を使う（形式と長さのみ照合）。H24Aの先頭をE24Aに変更し、
+2.5msごとに原音の低域・高域のRMSを各1バイト追記（−120〜0 dBFS、
+1 dB刻み、末尾ゼロ埋め）。2200 Hzの49タップFIRとその残差で分割。
+復元時、合成雑音が各帯域の記録値を5 dB超えると抑制を始め、10 dB以上の
+超過では記録値＋3 dBを目安に抑える。ゲインを13サンプル移動平均する。
+有声音の倍音には触れない。追加800 B/s。原音の再生時参照は不要。
+
+F0が正からゼロに変わった最初の10msについて、3 kHzハイパス（5次Butterworth）
+後のRMSが原音より6 dB超高い件数。語尾と語中の両方を含む。
+Angelは364中6→0、Talkは139中25→2（K22AとH24Aは同数）。
+Talk 3.14秒は＋29.6→＋4.9 dB、15.32秒は＋30.3→＋8.8 dB。
+5帯域の平均絶対誤差（弱い無声 / 強い無声 / 有声）はAngelで
+2.264 / 1.702 / 1.184 → 1.814 / 1.859 / 1.160、Talkで
+2.657 / 1.800 / 1.334 → 2.047 / 1.727 / 1.255 dB。
+Angelの強い無声では悪化。調整に使った2音源での結果であり、
+聴取者が感じたノイズとの同一性や、未知音源でも有効かは未確認。

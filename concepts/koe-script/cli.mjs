@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * cli.mjs — koe-script v0.6.1 Command-Line Interface (100% Clean-Room Pure JS)
+ * cli.mjs — koe-script v0.8.0 Unified Command-Line Interface (Air Tracer × KoeScript × Inverse Acoustics × KOE1 v2)
  */
 import fs from 'node:fs';
 import {
@@ -12,24 +12,29 @@ import {
   parseKoeBytes,
   extractVoiceCssFromWav,
   extractVoiceCssFromKoe,
+  inverseAirTraceWavToWav,
   decodeRiffWav,
   encodeRiffWav16
 } from './src/index.mjs';
 
 function parseArgs(argv) {
-  const opts = { shader: {} };
+  const opts = { shader: {}, engine: 'air', registerMode: 'auto' };
   const pos = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--css' && argv[i + 1]) opts.cssPath = argv[++i];
     else if (a === '--voice' && argv[i + 1]) opts.defaultVoiceId = argv[++i];
+    else if (a === '--engine' && argv[i + 1]) opts.engine = argv[++i];
+    else if (a === '--register' && argv[i + 1]) opts.registerMode = argv[++i];
     else if (a === '--name' && argv[i + 1]) opts.extractName = argv[++i];
     else if (a === '--preset' && argv[i + 1]) Object.assign(opts.shader, KOE_SHADER_PRESETS[argv[++i]] || {});
     else if (a === '--pitch' && argv[i + 1]) opts.shader.pitchSemi = parseFloat(argv[++i]);
     else if (a === '--tract' && argv[i + 1]) opts.shader.tractShiftErb = parseFloat(argv[++i]);
+    else if (a === '--tract-cm' && argv[i + 1]) opts.targetTractCm = parseFloat(argv[++i]);
     else if (a === '--silk' && argv[i + 1]) opts.shader.silkTiltDb = parseFloat(argv[++i]);
     else if (a === '--whisper' && argv[i + 1]) opts.shader.whisperMix = parseFloat(argv[++i]);
     else if (a === '--speed' && argv[i + 1]) opts.shader.speedRate = parseFloat(argv[++i]);
+    else if (a === '--motion' && argv[i + 1]) opts.motionPath = argv[++i];
     else if (a === '--no-solver') opts.enableSolver = false;
     else pos.push(a);
   }
@@ -41,11 +46,12 @@ const [cmd, arg1, arg2] = pos;
 
 if (!cmd || !arg1) {
   console.log([
-    'koe-script v0.6.1 — .koe 空間の縦横分解 × 藤崎韻律 × 声のCSS × 声レンダラ (Clean-Room Pure JS)',
+    'koe-script v0.8.0 — 24セル1Dエアトレーサ × CT/TAレジスタ × 声のCSS × インバースWTW × KOE1 v2 (Clean-Room Pure JS)',
     '',
     'Commands:',
-    '  node cli.mjs render <script.koes> [out.wav|out.koe] [--css style.css] [--voice hikari] [--pitch +2]',
-    '  node cli.mjs say "<セリフ / KoeScript>" [out.wav|out.koe] [--voice minato] [--css style.css]',
+    '  node cli.mjs render <script.koes> [out.wav|out.koe] [--engine air|air-koe1|resolver] [--register auto|head|falsetto|chest]',
+    '  node cli.mjs say "<セリフ / KoeScript>" [out.wav|out.koe] [--voice hikari] [--engine air]',
+    '  node cli.mjs inverse-wtw <in.wav> [out.wav] [--tract-cm 14.6] [--pitch +4] [--register auto] [--motion motion.json]',
     '  node cli.mjs extract-css <in.wav|in.koe> [out.css] [--name my_voice]',
     '  node cli.mjs inspect-kf <script.koes> [--css style.css]',
     '  node cli.mjs encode <in.wav> [out.koe]',
@@ -65,12 +71,23 @@ if (cmd === 'render' || cmd === 'say') {
   } else {
     fs.writeFileSync(dst, res.wavBytes);
   }
-  console.log(`Rendered (${res.keyframes.length} vector KFs -> ${parseKoeBytes(res.shadedKoeBytes).nFrames} KOE1 frames, devoiced=${res.devoicedCount}) -> ${dst} (${(res.pcm.length / res.sr).toFixed(2)}s)`);
+  console.log(`Rendered [engine=${res.engine}] (${res.keyframes.length} vector KFs -> ${parseKoeBytes(res.shadedKoeBytes).nFrames} KOE1 frames, devoiced=${res.devoicedCount}) -> ${dst} (${(res.pcm.length / res.sr).toFixed(2)}s)`);
+} else if (cmd === 'inverse-wtw') {
+  const raw = fs.readFileSync(arg1);
+  const dst = arg2 || arg1.replace(/\.wav$/i, '_air_wtw.wav');
+  const inv = inverseAirTraceWavToWav(raw, 24000, {
+    targetTractCm: opts.targetTractCm,
+    pitchShiftSemi: opts.shader.pitchSemi || 0.0,
+    registerMode: opts.registerMode
+  });
+  fs.writeFileSync(dst, inv.wavBytes);
+  if (opts.motionPath) fs.writeFileSync(opts.motionPath, JSON.stringify(inv.motion, null, 2));
+  console.log(JSON.stringify({ version: '0.8.0', dst, metrics: inv.metrics }, null, 2));
 } else if (cmd === 'inspect-kf') {
   const scriptText = fs.readFileSync(arg1, 'utf8');
   const comp = compileKoeScript(scriptText, cssText, opts.defaultVoiceId || 'hikari');
   console.log(JSON.stringify({
-    version: '0.6.1',
+    version: '0.8.0',
     totalDurationMs: +comp.totalDurationMs.toFixed(1),
     keyframeCount: comp.keyframes.length,
     devoicedCount: comp.devoicedCount,

@@ -202,6 +202,9 @@ pub(crate) fn render(rows: &[Frame], n: usize) -> Vec<f32> {
             end += 1
         }
         let run = &rows[start..end];
+        // Paired replay control. Extending one run must not shift later wobble.
+        #[cfg(local_wobble)]
+        let mut rng = Rng::new(144 + start as u64);
         let fs: Vec<_> = run.iter().map(hz).collect();
         let len = ((end - start) * H).min(n - start * H);
         let mut theta = 0.;

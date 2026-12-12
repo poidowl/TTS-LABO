@@ -76,3 +76,5 @@ Run `python3 probe.py` from this directory for an optional offline check (Python
 [Motion audit 03 / 揺れの順番](ORDER.md) — Permutation controls and two-step continuity.
 
 [Motion audit 04 / 声の消え際](BALANCE.md) — Pitch-relative harmonic release and matched controls.
+
+[Motion audit 05 / 息の下に残る声](CARRY.md) — Low-band voicing after coded release, with a frozen-pitch control.

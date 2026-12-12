@@ -52,7 +52,7 @@ def q(db):
     return np.clip(np.rint((db + 95) * 2), 0, 255).astype("u1")
 
 
-def encode(path, bands=None, floor=-95):
+def encode(path, bands=None, floor=-95, *, carry=False):
     standard = bands is None
     if standard:
         bands = 12
@@ -74,6 +74,9 @@ def encode(path, bands=None, floor=-95):
     x = np.pad(pcm / 32768.0, (0, (-n) % H))
     centers = np.arange(H // 2, len(x), H)
     F = np.round(track(x, centers) * 32) / 32
+    if carry:
+        from carry import extend
+        F = np.round(extend(x, F) * 32) / 32
     m = np.zeros((len(F), 40 + bands), "u1")
     m[:, :2] = np.rint(F * 32).astype("<u2").view("u1").reshape(-1, 2)
     power = np.mean(x.reshape(-1, 2, H // 2) ** 2, axis=2) + 1e-12
@@ -139,7 +142,8 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--bands", type=int, choices=(12, 22, 24, 36))
     parser.add_argument("--floor", type=int, default=-95, choices=(-95, -115))
+    parser.add_argument("--carry", action="store_true", help="experimental low-band voicing extension")
     opts = parser.parse_args()
     if opts.output.suffix != (".kexp" if opts.bands else ".koe"):
         parser.error("Use .kexp with --bands, otherwise .koe")
-    opts.output.write_bytes(encode(opts.wav, opts.bands, opts.floor))
+    opts.output.write_bytes(encode(opts.wav, opts.bands, opts.floor, carry=opts.carry))

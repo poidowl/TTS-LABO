@@ -18,3 +18,5 @@ private-turn*/
 private-kick*/
 *.kik
 *.wal
+private-link*/
+link-votes*.json

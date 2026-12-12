@@ -1,0 +1,185 @@
+--- a/src/kuda/talk.rs
++++ b/src/kuda/talk.rs
+@@ -621,8 +621,8 @@
+     }
+ }
+ 
+-fn resolve(sc: &Score, x: &[f32], zone: usize) -> Option<Vec<Frame>> {
+-    let count = x.len().div_ceil(H);
++fn resolve(sc: &Score, guide_pcm: Option<&[f32]>, n: usize, zone: usize, mask: &[bool], balance: bool) -> Option<Vec<Frame>> {
++    let count = n.div_ceil(H);
+     let h = grid::<28>(10800.);
+     let g = grid::<12>(11000.);
+     let sample = |s: &[f64], i: usize| interp(s, (i as f64 + 0.5) * 0.01 / sc.fpz - 0.5);
+@@ -763,6 +763,15 @@
+                 let phase = (t - e.a) / (b - e.a);
+                 breath[i] = breath_colour(e.c, v, e.pal, phase);
+                 release_db[i] += sibilant_db(e.c, phase);
++                if balance {
++                    // Smooth the edges. P concentrates its energy at release.
++                    release_db[i] += match e.c {
++                        C::F => 7. * (PI * phase).sin(),
++                        C::H => -5. * (PI * phase).sin(),
++                        C::P => 6. * bell(t, b - 0.016, 0.011),
++                        _ => 0.,
++                    };
++                }
+             }
+             if let Some(action) = plan {
+                 let phase = if cons {
+@@ -851,20 +860,17 @@
+         }
+     }
+     // Recover local emphasis and consonant cues from the native guide.
+-    let first = render(&rows, x.len());
+-    let diff: Vec<_> = x
+-        .chunks(H)
+-        .zip(first.chunks(H))
+-        .map(|(a, b)| level(a) - level(b))
+-        .collect();
+-    let mid = median(valid.iter().map(|&i| diff[i]).collect());
+-    let gain = smooth(
+-        &diff
+-            .iter()
+-            .map(|&d| (d - mid).clamp(-10., 10.))
+-            .collect::<Vec<_>>(),
+-        0.95,
+-    );
++    let gain = if let Some(x) = guide_pcm {
++        let first = render(&rows, n);
++        let diff: Vec<_> = x.chunks(H).zip(first.chunks(H))
++            .map(|(a, b)| level(a) - level(b)).collect();
++        let mid = median(valid.iter().filter(|&&i| !mask[i]).map(|&i| diff[i]).collect());
++        smooth(&diff.iter().enumerate().map(|(i,&d)| {
++            if mask[i] { 0. } else { (d - mid).clamp(-10.,10.) }
++        }).collect::<Vec<_>>(), 0.95)
++    } else {
++        vec![0.; count]
++    };
+     let near = smooth(&motion, 1.15);
+     let w = smooth(&vowel, 1.2);
+     let mut onset = vec![0.; count];
+@@ -895,11 +901,13 @@
+         if f == 0. && motion[i] == 0. {
+             continue;
+         }
+-        let spectrum = guide(x, i);
++        // The 480-sample analysis window straddles two adjacent hops.
++        let enabled = guide_pcm.is_some() && !mask[i.saturating_sub(1)..(i+2).min(count)].contains(&true);
++        let spectrum = if enabled { guide(guide_pcm?, i) } else { [0.; 257] };
+         if f > 0. {
+             let df = sample(&sc.f0_fr, i);
+             let mut body: [f64; 28] = std::array::from_fn(|j| val(m[4 + j]));
+-            if df > 70. && (df - f).abs() < 100. {
++            if enabled && df > 70. && (df - f).abs() < 100. {
+                 let delta: [f64; 28] = std::array::from_fn(|j| {
+                     let k = (h[j] / df).round().max(1.);
+                     interp(&spectrum, k * df / 46.875) - body[j]
+@@ -941,7 +949,7 @@
+         }
+         for j in 0..12 {
+             let mut d = val(m[40 + j]);
+-            if motion[i] > 0. {
++            if enabled && motion[i] > 0. {
+                 let u = g[j] / 46.875;
+                 let donor = db((pow(interp(&spectrum, u - 1.))
+                     + 2. * pow(interp(&spectrum, u))
+@@ -1048,28 +1056,53 @@
+     }
+ }
+ 
+-pub(super) fn voice(sc: &Score, x: &[f32], text: &str) -> Option<Vec<f32>> {
+-    if x.is_empty()
+-        || x.len() > 30 * 24000
+-        || sc.f0_fr.is_empty()
+-        || !x.iter().all(|s| s.is_finite())
+-    {
+-        return None;
++// Whole 10 ms hops inside a voiced vowel. Preserve the first and last
++// 20 ms in "core". Exclude nasal morae, pauses, closures and devoicing.
++fn omitted(sc: &Score, n: usize, mode: &str) -> Vec<bool> {
++    let mut mask = vec![matches!(mode, "solo" | "balanced"); n.div_ceil(H)];
++    if matches!(mode, "core" | "vowels") {
++        let margin = if mode == "core" { 0.020 } else { 0. };
++        for e in &sc.events {
++            if !matches!(e.kind, MoraKind::Cv | MoraKind::Long) || e.devoiced { continue; }
++            let a = ((e.c_end + margin) * 100.).ceil() as usize;
++            let b = (((e.e - margin) * 100.).floor() as usize).min(mask.len());
++            if a < b { mask[a..b].fill(true); }
++        }
+     }
+-    let rows = resolve(sc, x, register(text))?;
+-    let mut y = render(&rows, x.len());
++    mask
++}
++
++pub(super) fn probe(sc: &Score, n: usize, source: Option<&[f32]>, text: &str, mode: &str) -> Vec<f32> {
++    assert!(n > 0 && n <= 30 * 24000 && !sc.f0_fr.is_empty());
++    let mask = omitted(sc, n, mode);
++    let rows = resolve(sc, source, n, register(text), &mask, mode == "balanced").expect("no voiced anchor");
++    let mut y = render(&rows, n);
+     steady_distance(&rows, &mut y);
+     let peak = y.iter().map(|z| z.abs()).fold(0f32, f32::max);
+-    if peak < 1e-5 || !y.iter().all(|s| s.is_finite()) {
+-        return None;
+-    }
+-    let scale = (10f32.powf(((level(x) - level(&y)) / 20.) as f32))
+-        .clamp(0.05, 8.)
+-        .min(0.92 / peak);
+-    for z in &mut y {
+-        *z *= scale
++    assert!(peak > 1e-5 && y.iter().all(|s| s.is_finite()));
++    // A fixed target for this short-phrase experiment, with peak protection.
++    let reference = -21.8 + 10. * (n as f64 / H as f64).log10();
++    let scale = (10f32.powf(((reference - level(&y)) / 20.) as f32)).clamp(0.05, 8.).min(0.92 / peak);
++    for z in &mut y { *z *= scale }
++    if let Some(x) = source.filter(|_| mode != "full") {
++        let mut changed = x.to_vec();
++        for (i, chunk) in changed.chunks_mut(H).enumerate() {
++            if mask[i] { for (j, z) in chunk.iter_mut().enumerate() { *z = if j%2==0 {0.9} else {-0.9}; } }
++        }
++        let other = resolve(sc, Some(&changed), n, register(text), &mask, mode == "balanced").unwrap();
++        assert!(rows == other, "masked samples leaked into frame data");
++    }
++    eprintln!("mask {} {}", mask.iter().filter(|&&v| v).count(), mask.len());
++    if let Ok(path) = std::env::var("LAB_KOE") {
++        let mut data = b"KOE1".to_vec();
++        data.extend(1u16.to_le_bytes());
++        data.extend(24000u32.to_le_bytes());
++        data.extend((n as u32).to_le_bytes());
++        data.extend(240u16.to_le_bytes());
++        for row in &rows { data.extend(row); }
++        std::fs::write(path, data).unwrap();
+     }
+-    Some(y)
++    y
+ }
+ 
+ #[cfg(test)]
+--- a/src/kuda/synth.rs
++++ b/src/kuda/synth.rs
+@@ -745,6 +745,15 @@
+     let sin_j = sc.sin_j;
+     let big_n = ((n as f64 * sc.fpz * SR_F64).trunc() as usize).max(1);
+ 
++    let mode = std::env::var("LAB_STAGE").unwrap();
++    assert!(opts.talk_mc && sr_out == 24000 && opts.uta_hz.is_none());
++    if matches!(mode.as_str(), "solo" | "balanced") {
++        let len = ((big_n as f64 * sr_out as f64 / SR_F64).round() as usize).max(1);
++        let mut samples = talk::probe(&sc, len, None, text, &mode);
++        super::score::breath::inhale(&mut samples, sr_out, &sc.auto_breaths);
++        let wav = encode_wav(&samples, sr_out);
++        return KudaOutput { samples, sr: sr_out, wav, events: sc.events };
++    }
+     let closure_lut = build_closure_lut(closure_exponent);
+     let mut rng = make_rng(opts.seed);
+ 
+@@ -1734,7 +1743,7 @@
+     };
+ 
+     let mut samples = if opts.talk_mc && sr_out == 24_000 && opts.uta_hz.is_none() {
+-        talk::voice(&sc, &samples, text).unwrap_or(samples)
++        talk::probe(&sc, samples.len(), Some(&samples), text, &mode)
+     } else {
+         samples
+     };

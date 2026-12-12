@@ -7,6 +7,7 @@ Which cues preserve intelligibility and speaker identity?
 
 |問い / Question|実装 / Entry point|観察するもの / What to inspect|
 |---|---|---|
+|お手本の波形は必要か？ / Can we skip guide PCM?|[Solo 01](talk-mc/solo/README.md)|母音の除外・波形生成の省略・50文＋追加10文 / Masked vowels and score-only synthesis|
 |子音をどうつなぐか？ / How do consonants connect?|[Astra Talk MC](talk-mc/README.md)|司会の調音実験5回と単独テスト / Five live MC trials and standalone Rust checks|
 |測定器は良い声も誤判定するか？ / Does the metric flag good references?|[差分の鏡 / Differential Mirror](../../README.md)|理想棚の誤検出、無音を挟む連結 / False positives and concatenation across pauses|
 |別実装でも鳴るか？ / Can another implementation play it?|[初代 JS](../koe/README.md) ↔ [Astra Python](README.md)|KOE1 v1 の双方向テスト / Two-way codec checks below|

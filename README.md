@@ -35,6 +35,8 @@ Listen to the **し** in **あした**. Does the breath sound natural? A MIMI pa
 
 ---
 
+**[研究案内 / Research map](concepts/astra/RESEARCH.md)** · 形式の見分け方、実験の入口、検証済みの範囲 / Formats, tests and evidence
+
 > **ラボの基本方針：まず道具をつくり、その道具で声を見る**
 > ラボで集めるのは「声の数値化」と「そのための道具」。
 >

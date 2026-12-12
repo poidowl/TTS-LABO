@@ -1,0 +1,78 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MIMI 01 · TTS-LABO</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10242a;color:#f9f4df;font:16px/1.65 system-ui}main{max-width:680px;margin:5vh auto;padding:20px}header{letter-spacing:.14em;color:#86e1cd;font-weight:bold}small{color:#bdd0ca}h1{font-size:clamp(23px,5vw,34px)}section{background:#1c363d;padding:22px;border-radius:18px}audio,progress{width:100%;accent-color:#fac575}button{font:inherit;color:inherit;border:1px solid #729096;border-radius:10px;background:transparent;padding:10px 14px;cursor:pointer}button:disabled{opacity:.36;cursor:default}button[aria-pressed=true],#next,#save{background:#fac575;color:#16252b;border-color:#fac575}nav,.choices{display:flex;gap:8px;flex-wrap:wrap}nav{justify-content:space-between;margin-top:24px}h3{font-size:17px;margin:20px 0 8px}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:7px 3px;border-bottom:1px solid #496267}#count{float:right}
+</style>
+<main><header>TTS-LABO　/　MIMI 01 <span id="count"></span></header>
+<h1>この声、どう聞こえた？</h1>
+<p>1本3秒。音量は小さめから始めて、途中で変えずに聴いてください。繰り返し再生できます。</p>
+<section id="trial"><progress id="progress"></progress>
+<audio controls id="player"></audio>
+<h3>クリアなヒトの声に聞こえた？</h3><div class="choices"></div>
+<h3>その場所に不自然な音があった？</h3><div class="choices"></div>
+<nav><button id="back">戻る</button><button id="next">次へ →</button></nav>
+</section>
+<section id="result" hidden><h2>今回の回答</h2>
+<p>数字は「はい」の件数 / 判断できた件数。保留は分母から外しています。選んだ抜粋に対する個人の回答です。</p>
+<table><thead><tr><th>条件</th><th>クリア</th><th>異音あり</th></tr></thead><tbody></tbody></table>
+<p id="pairs"></p><button id="save">回答をJSONで保存</button>
+</section>
+<p><small>音声も回答も外部送信しません。ページを閉じると未保存の回答は消えます。全問回答後に条件を公開します。</small></p></main>
+<script>
+const trials=__TRIALS__;
+const el=id=>document.getElementById(id), player=el('player');
+let i=0;
+const answers=trials.map(()=>({clear:null,odd:null,heard:false}));
+const fields=['clear','odd'];
+document.querySelectorAll('.choices').forEach((group,j)=>{
+  ['はい','いいえ','保留'].forEach((label,n)=>{
+    const btn=document.createElement('button');
+    btn.textContent=label;
+    btn.onclick=()=>{answers[i][fields[j]]=['yes','no','unsure'][n];update()};
+    group.append(btn);
+  });
+});
+function update(){
+  document.querySelectorAll('.choices').forEach((group,j)=>{
+    [...group.children].forEach((b,n)=>{
+      b.disabled=!answers[i].heard;
+      b.setAttribute('aria-pressed',answers[i][fields[j]]===['yes','no','unsure'][n]);
+    });
+  });
+  el('next').disabled=!fields.every(f=>answers[i][f]);
+}
+function show(){
+  player.src='data:audio/wav;base64,'+trials[i].audio;
+  el('count').textContent=(i+1)+' / '+trials.length;
+  el('progress').value=i/trials.length;
+  el('back').disabled=i===0;
+  el('next').textContent=i===trials.length-1?'集計する':'次へ →';
+  update();
+}
+player.onended=()=>{answers[i].heard=true;update()};
+player.onplay=()=>{if(!answers[i].heard)el('next').disabled=true};
+el('back').onclick=()=>{i--;show()};
+el('next').onclick=()=>{player.pause();if(i+1<trials.length){i++;show()}else finish()};
+function finish(){
+  el('trial').hidden=true;el('result').hidden=false;
+  const rows=trials.map(({audio,...t},j)=>({...t,...answers[j]}));
+  for(const [kind,label] of Object.entries({original:'原音',H24A:'H24A',E24A:'E24A',quiet:'静かな位置に追加',busy:'高域の強い位置に追加'})){
+    const r=rows.filter(t=>t.kind===kind);
+    const tr=document.querySelector('tbody').insertRow();
+    tr.insertCell().textContent=label;
+    for(const f of fields){
+      const decided=r.filter(t=>t[f]!=='unsure');
+      tr.insertCell().textContent=decided.length?decided.filter(t=>t[f]==='yes').length+' / '+decided.length:'—';
+    }
+  }
+  const pairs=rows.filter(t=>t.kind==='quiet').map(t=>[t.odd,rows.find(u=>u.kind==='busy'&&u.start===t.start&&u.source===t.source).odd]);
+  const n=(a,b)=>pairs.filter(([x,y])=>x===a&&y===b).length;
+  el('pairs').textContent='同じ雑音を移した4組で、静かな位置だけ異音と感じたのは '+n('yes','no')+' 組、逆は '+n('no','yes')+' 組。';
+  el('save').onclick=()=>{
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([JSON.stringify({version:'MIMI-0.1',rows},null,2)],{type:'application/json'}));
+    a.download='mimi-votes.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  };
+}
+show();
+</script></html>

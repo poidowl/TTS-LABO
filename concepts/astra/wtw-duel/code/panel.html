@@ -1,0 +1,201 @@
+<!doctype html><html lang="ja"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>WTW  /  本物はどれだ？</title>
+<style>
+:root{color-scheme:dark;--paper:#f7f3dd;--cyan:#68e7cb;--amber:#ffca6b;--muted:#b3c4cf;--line:#354658;--layer:#142434}
+*{box-sizing:border-box}
+body{background:#0c1723;color:var(--paper);font:16px/1.6 system-ui,sans-serif;margin:0}
+main{max-width:850px;margin:auto;padding:25px 20px 70px}
+header,.bar,.track,.pick,.row{display:flex;align-items:center;gap:9px}
+header,.bar{justify-content:space-between;flex-wrap:wrap}
+header{letter-spacing:.13em;font:bold 13px monospace;color:var(--cyan);border-bottom:1px solid var(--line);padding:10px 0 16px}
+h1{font-size:clamp(27px,6vw,42px);margin:20px 0 0;letter-spacing:.02em}
+h2{font-size:20px;margin:0}h3{font-size:16px;margin:15px 0 6px}
+p{margin:5px 0 14px;color:var(--muted)}small{color:var(--muted);font-size:13px}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;font-weight:650;border:1px solid #405565;background:#203346;padding:9px 14px;border-radius:9px}
+button:hover{border-color:var(--cyan)}button:focus-visible,audio:focus-visible,textarea:focus-visible{outline:3px solid var(--amber)}
+button:disabled{opacity:.45;cursor:auto}
+.active,button.primary{color:#08241f;background:var(--cyan);border-color:transparent}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:23px 0 13px}
+nav button{padding:9px 0;font-size:15px}
+section{background:var(--layer);border-radius:16px;padding:18px;margin-bottom:14px;border:1px solid var(--line)}
+.track{border-top:1px solid var(--line);padding:10px 0;flex-wrap:wrap}
+.track:last-child{padding-bottom:0}
+.letter{flex:none;font:800 21px monospace;width:35px;color:var(--amber);text-align:center}
+audio{width:100%;height:42px;flex:1;min-width:100px}
+.row{flex-wrap:wrap;margin:8px 0} .row button,.track button{font-size:14px;padding:7px 10px}
+.pick button{flex:1;padding:10px 2px}
+.pick button:last-child{flex:2;font-size:14px}
+textarea{background:#0b1824;border:1px solid #435462;border-radius:7px;width:100%;padding:10px;resize:vertical}
+#progress,b{color:var(--amber)}#finish:not(:disabled){color:#281901;background:var(--amber)}
+table{border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums;width:100%;font-size:14px}
+td,th{text-align:right;border-bottom:1px solid var(--line);padding:8px 9px}
+td:first-child,th:first-child{color:var(--cyan);text-align:left;padding-left:0}
+details{margin:18px 0} summary{color:var(--cyan);cursor:pointer}
+.scroll{overflow:auto;margin:10px 0} [hidden]{display:none!important}
+@media(max-width:560px){main{padding:12px 10px 60px}section{padding:13px}.track{gap:5px}.letter{width:21px}.pick{gap:5px}.track button{font-size:12px;padding:7px}.bar button{font-size:14px;padding:9px}.track audio{flex-basis:60%}}
+</style>
+<main>
+<header><span>TTS-LABO　/　WTW 02</span><span>BLIND LISTENING</span></header>
+<h1>本物はどれだ？</h1>
+<p>原音が1本、声を分析して作り直した音が3本。組ごとに順番が変わります。音量は小さめからどうぞ。</p>
+<noscript>このファイルを保存して、JavaScript が有効なブラウザで開いてください。</noscript>
+<div class="bar"><small>24 kHz　・　モノラル　・　音量調整済み</small><b id="progress"></b></div>
+<nav id="nav"></nav>
+<section>
+<div class="bar"><h2 id="heading"></h2><small id="stamp"></small></div>
+<p><small>再生は同時に1本。途中で別の文字を押すと、同じ位置から聴けます。</small></p>
+<div id="audio"></div>
+<div class="row" id="switch"><small>同じ位置から</small></div>
+<div class="row" id="marks"></div>
+<small id="hint" aria-live="polite">「＋異音」で再生位置を記録。記録の × で取り消せます。</small>
+</section>
+<section id="poll">
+<h2>耳の判定</h2>
+<h3>原音だと思うのは？</h3><div class="pick" id="real"></div>
+<h3>いちばん聞き続けたいのは？</h3><div class="pick" id="want"></div>
+<h3><label for="notes">聞こえたこと <small>任意</small></label></h3>
+<textarea id="notes" rows="2" placeholder="例　B の語尾だけ風が吹いた"></textarea>
+</section>
+<div class="bar" id="actions"><button id="next">次の組へ →</button><button id="finish" disabled>投票を確定して答え合わせ</button></div>
+<p id="status" role="status"></p>
+<section id="reveal" hidden></section>
+<div class="bar"><button id="save">投票JSONを保存</button><small>通信なし。メモと票は手元に残ります。</small></div>
+<p><small>全4組で2問ずつ選ぶと答え合わせができます。結果を共有する場合は、保存したJSONをこのチャットへ。</small></p>
+</main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id), ABC='ABCD',id='__ID__',times=__WINDOWS__, clips=__CLIPS__;
+const storageKey='wtw02-'+id;
+const secret=()=>JSON.parse(atob('__KEY__'));
+let state={id,locked:false,votes:times.map(()=>({real:'',want:'',notes:'',marks:[]}))};
+try{let old=JSON.parse(localStorage.getItem(storageKey));if(old?.id===id && old.votes?.length===4)state=old}catch{}
+let i=0,last=-1,players=[],key=state.locked?secret():null;
+const done=v=>v.real&&v.want;
+function button(parent,label,fn,active=false){
+ const b=document.createElement('button');b.textContent=label;b.onclick=fn;
+ if(active)b.className='active';parent.append(b);return b
+}
+function info(){
+ const n=state.votes.filter(done).length;
+ el('progress').textContent=n+' / 4 組';
+ el('finish').disabled=n!==4;
+ el('nav').replaceChildren();
+ times.forEach((t,j)=>button(el('nav'),(j===3?'全編':'短編 '+(j+1))+(done(state.votes[j])?' ✓':''),()=>show(j),j===i));
+ el('next').textContent=i<3?'次の組へ →':n===4?'最初の組へ':'未投票の組へ';
+}
+function sync(){
+ info();
+ try{localStorage.setItem(storageKey,JSON.stringify(state))}catch{el('status').textContent='ブラウザの自動保存が使えません。閉じる前に投票JSONを保存してください。'}
+}
+function choices(){
+ for(const name of ['real','want']){
+  const box=el(name);box.replaceChildren();
+  for(const opt of [...ABC,'同点']){
+   const chosen=state.votes[i][name]===opt;
+   const b=button(box,opt==='同点'?'区別不能':opt,()=>{state.votes[i][name]=opt;sync();choices()},chosen);
+   b.setAttribute('aria-pressed',String(chosen))
+  }
+ }
+}
+function marks(){
+ el('marks').replaceChildren();
+ state.votes[i].marks.forEach((m,j)=>button(el('marks'),m.clip+' '+m.t.toFixed(2)+' 秒 ×',()=>{
+  state.votes[i].marks.splice(j,1);sync();marks()
+ }));
+}
+function seek(j){
+ const t=last<0?0:players[last].currentTime;
+ players.forEach(p=>p.pause());
+ const p=players[j];p.currentTime=t>=p.duration-.03?0:t;p.play().catch(()=>el('hint').textContent='各プレーヤーの再生ボタンでお試しください。')
+}
+function show(k){
+ players.forEach(p=>{p.pause();p.removeAttribute('src');p.load()});
+ i=k;players=[];last=-1;
+ const [a,b]=times[i];info();
+ el('heading').textContent=i===3?'全編　/　42.38 s'.replace('42.38',b.toFixed(2)):'短編 0'+(i+1)+'　/　3 s';
+ el('stamp').textContent=a+' – '+b+' 秒';
+ el('audio').replaceChildren();el('switch').innerHTML='<small>同じ位置から</small>';
+ clips[i].forEach((src,j)=>{
+   const track=document.createElement('div');track.className='track';
+   const label=document.createElement('strong');label.className='letter';label.textContent=ABC[j];track.append(label);
+   const p=new Audio();p.controls=true;p.preload='auto';p.src='data:audio/wav;base64,'+src;p.setAttribute('aria-label',ABC[j]);
+   p.onplay=()=>{players.forEach(q=>{if(p!==q)q.pause()});last=j};
+   p.onseeked=()=>{if(!p.paused) last=j};
+   track.append(p);players.push(p);
+   if(!state.locked)button(track,'＋異音',()=>{
+     let v=state.votes[i],t=+p.currentTime.toFixed(2);
+     v.marks.push({clip:ABC[j],t,source_s:+(a+t).toFixed(3)});sync();marks()
+   }).setAttribute('aria-label',ABC[j]+'の異音を記録');
+   else {let s=document.createElement('small');s.textContent=labelFor(key.order[i][j]);track.append(s)}
+   el('audio').append(track);button(el('switch'),ABC[j],()=>seek(j))
+ });
+ el('poll').hidden=el('actions').hidden=el('marks').hidden=el('hint').hidden=state.locked;
+ el('notes').value=state.votes[i].notes;
+ choices();marks();
+}
+el('notes').oninput=e=>{state.votes[i].notes=e.target.value;sync()};
+el('next').onclick=()=>{show(i<3?i+1:Math.max(0,state.votes.findIndex(v=>!done(v))));el('nav').scrollIntoView()};
+el('finish').onclick=()=>{
+ if(state.votes.every(done)){state.locked=true;key=secret();sync();show(i);report();el('reveal').scrollIntoView()}
+};
+el('save').onclick=()=>{
+ const data={...state,windows:times};
+ if(state.locked){data.order=key.order;data.measurements=key.report;data.markReview=review()}
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='wtw-votes.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+};
+function labelFor(k){return ({ref:'原音',World:'WORLD',AC:'Astra → Carbon',CA:'Carbon → Astra'})[k]||k}
+function review(){
+ return state.votes.flatMap((v,j)=>v.marks.map(m=>{
+   const name=key.order[j][ABC.indexOf(m.clip)], ev=key.events[name];
+   const nearby=Object.keys(ev).filter(k=>ev[k].some(t=>Math.abs(t-1000*m.source_s)<=150));
+   return {...m,round:j+1,name,nearby}
+ })).sort((a,b)=>a.nearby.length-b.nearby.length)
+}
+function table(headers,rows){
+ const tr=(r,t)=>'<tr>'+r.map(v=>'<'+t+'>'+v+'</'+t+'>').join('')+'</tr>';
+ return '<div class="scroll"><table>'+tr(headers,'th')+rows.map(r=>tr(r,'td')).join('')+'</table></div>'
+}
+function report(){
+ const result=el('reveal'); result.hidden=false;
+ const names=['ref','World','Astra','Carbon','AC','CA'];
+ const {scores,bench}=key.report;
+ let html='<h2>答え合わせ</h2>';
+ const rows=state.votes.map((v,j)=>{
+  let order=key.order[j],a=ABC[order.indexOf('ref')];
+  return [j===3?'全編':j+1,...order.map(labelFor),v.real==='同点'?'区別不能':v.real+(v.real===a?' ✓':''),v.want==='同点'?'区別不能':labelFor(order[ABC.indexOf(v.want)])]
+ });
+ html+=table(['組',...ABC,'原音予想','好み'],rows);
+ html+='<p>✓ は原音を当てた組。短編は全編の一部です。1人・1音源の感想として扱います。</p>';
+ let marks=review();
+ if(marks.length)html+='<h3>耳で見つけた異音</h3>'+table(['組','記録','方式','原音上の秒','MIMI ±150 ms'],marks.map(m=>[m.round,m.clip,labelFor(m.name),m.source_s,m.nearby.join(' / ')||'検出なし']))+'<p>記録した位置付近で、機械が見落とした可能性のある箇所を先に表示。</p>';
+ html+='<h3>処理速度と中間データ</h3>'+table(['方式','解析 倍速','合成 倍速','往復 倍速','データ KiB','最大RSS MiB'],Object.entries(bench).map(([k,s])=>[labelFor(k),...s.speed.map(x=>x.toFixed(1)),s.total_x.toFixed(1),(s.bytes/1024).toFixed(1),(s.rss_kib/1024).toFixed(1)]));
+ html+='<p>同一CPU、準備運転後5回の中央値。処理系も異なります。WORLDは未圧縮の解析配列、ほかは量子化済みのファイル容量です。</p>';
+ for(let j of [3,0,1,2]){
+  const R=k=>scores[k][j], fmt=x=>x==null?'—':x.toFixed(2);
+  const measures=(headers,fields)=>table(['方式',...headers],names.map(k=>[labelFor(k),...fields.map(f=>fmt(R(k)[f]))]));
+  html+='<details '+(j===3?'open':'')+'><summary>'+(j===3?'全編':'短編 '+(j+1))+'　音響測定と解析・再生の入れ替え</summary>';
+  html+=measures(['音程 ¢','有声判定差 %','形状 dB','倍音 dB','隙間 dB','位相 rad'],['pitch_cents','voiced_mismatch_pct','shape_db','harmonic_db','gap_db','phase_rad']);
+  html+='<small>原音との差。矢印は解析 → 再生です。音程は両方が有声の区間のみ。</small>';
+  html+=table(['帯域 Hz','150–750','750–1500','1.5–3k','3–6k','6–10.5k'],names.map(k=>[labelFor(k),...R(k).bands_db.map(fmt)]));
+  html+='<small>帯域ごとの平均絶対誤差（dB）</small>';
+  html+=measures(['同期','変化量差','実効次元','次元差','SOLO','REF'],['link','motion_error','rank','rank_error','SOLO','REF']);
+  html+='<small>同期と実効次元は原音との近さを見ます。SOLO は局所的な高域突出、REF は原音に対する突出の候補数。聴感上の異音とは限りません。</small></details>'
+ }
+ html+='<details><summary>差が出た区間を調べる</summary><p>0.5秒ごとに5帯域の形状誤差を比較。差が0.25 dB以内なら同点。各行はその区間での誤差の差（各方式 − WORLD）で、負なら各方式の誤差が小さい。画面の時刻は全編での位置です。</p>';
+ const focus=[];
+ for(const [name,groups] of Object.entries(key.report.audit)){
+  for(const [winner,r] of Object.entries(groups)){
+   focus.push([name,winner==='tie'?'同点':labelFor(winner),r.count,r.example_s+' s',...r.delta.map(x=>x==null?'—':x.toFixed(2))])
+  }
+ }
+ html+=table(['比較','形状で優位','区間数','例','形状 dB','細部 dB','高域変化 dB','倍音対比 dB','位相 rad'],focus);
+ html+='<small>細部は25 Hz刻みのスペクトル、高域変化は5 msごとの動き、倍音対比は倍音と隙間の強さの差。位相は低次倍音の相対位相。聴感の勝敗や原因を確定する検査ではありません。</small></details>';
+ html+='<p>同じ声でも「本物」と「好き」が違うことがあります。詳しい数値は下のJSONに入ります。</p>';
+ result.innerHTML=html;
+}
+show(0);if(state.locked)report();
+</script></html>

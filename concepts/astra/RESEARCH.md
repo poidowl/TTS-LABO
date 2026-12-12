@@ -7,7 +7,7 @@ Which cues preserve intelligibility and speaker identity?
 
 |問い / Question|実装 / Entry point|観察するもの / What to inspect|
 |---|---|---|
-|子音をどうつなぐか？ / How do consonants connect?|[Astra Talk MC](talk-mc/README.md)|司会の調音実験4回と単独テスト / Four live MC trials and standalone Rust checks|
+|子音をどうつなぐか？ / How do consonants connect?|[Astra Talk MC](talk-mc/README.md)|司会の調音実験5回と単独テスト / Five live MC trials and standalone Rust checks|
 |測定器は良い声も誤判定するか？ / Does the metric flag good references?|[差分の鏡 / Differential Mirror](../../README.md)|理想棚の誤検出、無音を挟む連結 / False positives and concatenation across pauses|
 |別実装でも鳴るか？ / Can another implementation play it?|[初代 JS](../koe/README.md) ↔ [Astra Python](README.md)|KOE1 v1 の双方向テスト / Two-way codec checks below|
 |息のざらつきはどこから来るか？ / Where does breath roughness arise?|[experiment.py](experiment.py)|復元処理、帯域数、保存下限 / Synthesis, band count and storage floor|

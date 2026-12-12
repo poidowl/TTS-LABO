@@ -1,4 +1,4 @@
-//! Astra Talk MC articulation controls from Nice_boat_period 1000a92.
+//! Astra Talk MC articulation controls from Nice_boat_period 5eaaa81.
 //! Standalone subset. Time in seconds, F2 in Hz, level offsets in dB.
 use std::f64::consts::PI;
 #[derive(Debug, Copy, Clone, PartialEq)]
@@ -19,6 +19,9 @@ pub enum C {
     H,
     F,
     Z,
+    J,
+    Y,
+    W,
     None,
 }
 #[derive(Debug, Copy, Clone, PartialEq)]
@@ -130,9 +133,90 @@ pub fn breath_colour(c: C, v: &str, pal: bool, phase: f64) -> (f64, f64) {
     }
 }
 
+// One articulation per event. No frame indices or clock in this description.
+// The caller maps the consonant to [0,1) and the vowel to [1,2].
+#[derive(Clone, Copy)]
+pub enum Gesture {
+    Glide { from: [f64; 4], to: [f64; 4] },
+    Buzz { closure: f64 },
+}
+
+impl Gesture {
+    pub fn plan(c: C, v: &str, phrase_start: bool) -> Option<Self> {
+        match c {
+            C::Y | C::W => Some(Self::Glide {
+                from: target(if c == C::Y { "y" } else { "w" }),
+                to: target(v),
+            }),
+            C::Z | C::J => Some(Self::Buzz {
+                closure: if phrase_start { 4. } else { 1.5 },
+            }),
+            _ => None,
+        }
+    }
+
+    pub fn apply(self, phase: f64, form: &mut [f64; 4], air: &mut f64) {
+        match self {
+            Self::Glide { from, to } if (0.0..1.30).contains(&phase) => {
+                // Retain the glide into the vowel, then meet the vowel at zero slope.
+                let u = ((phase - 0.58) / 0.72).clamp(0., 1.);
+                let open = u * u * (3. - 2. * u);
+                for j in 0..4 {
+                    form[j] = from[j] + open * (to[j] - from[j]);
+                }
+            }
+            Self::Buzz { closure } if (0.0..1.0).contains(&phase) => {
+                // Ease friction while retaining the periodic part of voiced Z/J.
+                let pulse = (PI * phase).sin();
+                *air -= closure * pulse * (1. - phase);
+                form[3] += 2. * pulse;
+            }
+            _ => {}
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn glide_is_independent_of_clock_and_reaches_vowel() {
+        for c in [C::Y, C::W] {
+            let plan = Gesture::plan(c, "a", false).unwrap();
+            let mut air = 0.;
+            let mut f = target("a");
+            let mut distance = f64::INFINITY;
+            for tick in 0..=130 {
+                let phase = tick as f64 / 100.;
+                f = target("a");
+                plan.apply(phase, &mut f, &mut air);
+                let d = (f[1] - target("a")[1]).abs();
+                assert!(d <= distance);
+                distance = d;
+            }
+            assert_eq!(f, target("a"));
+            assert_eq!(air, 0.);
+        }
+        assert!(Gesture::plan(C::K, "a", true).is_none());
+    }
+
+    #[test]
+    fn buzz_preserves_vowel_and_softens_initial_noise() {
+        for c in [C::Z, C::J] {
+            let sample = |start, phase| {
+                let mut f = target("b");
+                let mut air = 0.;
+                Gesture::plan(c, "i", start)
+                    .unwrap()
+                    .apply(phase, &mut f, &mut air);
+                (f, air)
+            };
+            assert!(sample(true, 0.4).1 < sample(false, 0.4).1);
+            assert!(sample(false, 0.4).0[3] > target("b")[3]);
+            assert_eq!(sample(true, 1.), (target("b"), 0.));
+        }
+    }
 
     #[test]
     fn breath_tracks_place_and_only_shapes_frication() {

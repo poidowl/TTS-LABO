@@ -24,7 +24,7 @@ class Motion(unittest.TestCase):
             x=rng.integers(0,256,(n,52),dtype='u1')
             x[:,1]=rng.integers(15,40,n)
             t=np.r_[0,np.cumsum(1+((travel(x)+cap-1)//cap).max(1))]
-            for mode in MODES:
+            for mode in (*MODES,'halt','axis'):
                 out=smooth(x,t,mode,cap)
                 np.testing.assert_array_equal(out[t],x)
                 self.assertTrue(np.all(travel(out)<=cap))

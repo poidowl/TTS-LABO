@@ -7,7 +7,7 @@ MODES=('linear','stop','past','ahead','jerk')
 
 
 def smooth(x,t,mode,limits=None):
-    require(mode in MODES)
+    require(mode in MODES or mode in ("axis","halt"))
     t=np.asarray(t,dtype=int)
     require(len(x)==len(t) and t[0]==0 and np.all(np.diff(t)>0))
     base=expand(x,t)
@@ -24,9 +24,14 @@ def smooth(x,t,mode,limits=None):
     line=a+(b-a)*u
     if mode=='stop':
         z=a+(b-a)*u**3*(10-15*u+6*u**2)
-    elif mode in ('past','ahead'):
+    elif mode in ('past','ahead','axis','halt'):
         # Same start tangent. Only ahead sees the target beyond this edge.
         start=np.vstack((slopes[0],(slopes[:-1]+slopes[1:])/2))
+        # Hold the cubic and outer tangents fixed. Vary interior tangents only.
+        if mode=='axis':
+            start[1:]=np.where(slopes[:-1]*slopes[1:]<=0,0,start[1:])
+        elif mode=='halt':
+            start[1:]=0
         end=slopes if mode=='past' else np.vstack((start[1:],slopes[-1]))
         z=line+span[idx,None]*u*(1-u)*((1-u)*(start[idx]-slopes[idx])-u*(end[idx]-slopes[idx]))
     else:

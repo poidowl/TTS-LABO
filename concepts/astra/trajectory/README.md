@@ -68,3 +68,5 @@ L1再生に近づいた。原音との誤差は残り、知覚上の同等性は
 [Bridge 02](SPEED.md) compiles to a requested duration with verified step limits.
 
 [Motion 01](MOTION.md) tests lookahead and jerk between fixed visits.
+
+[Turn 01](TURN.md) tests acoustic reversals and component-wise interpolation.

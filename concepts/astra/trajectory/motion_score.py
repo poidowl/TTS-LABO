@@ -8,9 +8,9 @@ from experiment import spec
 from mimi import wav,verify
 
 
-def inspect(root,name):
+def inspect(root,name,modes=MODES):
     out={}
-    for mode in ('ref',*MODES):
+    for mode in ('ref',*modes):
         path=root/(name+'_'+mode)
         x=frames(path.with_suffix('.koe').read_bytes())
         parts=runs(x)
@@ -18,7 +18,7 @@ def inspect(root,name):
         y=wav(path.with_suffix('.wav'))
         bands=spec(y)
         if mode=='ref':
-            ids=[i for i,v in enumerate(parts) if pitch(v)[0] and (name!='talk' or b[i]>=2119)]
+            ids=[i for i,v in enumerate(parts) if pitch(v)[0] and (name not in ('talk','clock') or b[i]>=2119)]
             reference=y
         samples=[]
         acc=[]

@@ -14,3 +14,4 @@ bridge-votes*.json
 private-speed*/
 private-motion*/
 motion-votes*.json
+private-turn*/

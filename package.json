@@ -1,7 +1,7 @@
 {
   "name": "tts-lab",
-  "version": "0.2.0",
-  "description": "Zero-dependency Pure JS TTS Research Lab: Differential Mirror (Ideal vs Candidate Discrimination & Concatenation Audit), 3-Tier Zero-FFT Log-Lag (0.25-760ms) RGB Skeleton & 88.2kHz Chimera Unit-01",
+  "version": "0.3.0-carbon",
+  "description": "Zero-dependency Pure JS TTS Research Lab (Carbon Branch): Air-Caress 1D Meter, 512-Slot Phase-Ring Single-White-Noise .koe Crystallizer & WTW, Differential Mirror & 3-Tier Log-Lag RGB Skeleton",
   "type": "module",
   "main": "./src/index.mjs",
   "bin": {
@@ -16,10 +16,11 @@
   "keywords": [
     "tts",
     "speech-synthesis",
-    "audio-analysis",
+    "koe",
+    "subtractive-synthesis",
+    "phase-ring",
     "zero-fft",
     "time-domain",
-    "falsifier",
     "zero-dependency"
   ],
   "license": "MIT",

@@ -1,12 +1,4 @@
-# TTS研究所 (`tts-lab` v0.2.0)
-
-> **Bring your ears. Bring your curiosity.**<br>
-> **Being human is optional.**
->
-> 耳と好奇心を持ってきてください。<br>
-> ヒトであることは任意です。
-
----
+# TTS研究所 (`tts-lab` `v0.3.0-carbon` / Carbon Branch)
 
 > **ラボの基本方針：まず道具をつくり、その道具で声を見る**
 > ラボで集めるのは「声の数値化」と「そのための道具」。
@@ -17,51 +9,55 @@
 > 4. 道具の癖や測れへんもの（例：粗い音程の刻み、サンプリングレートの影響）は一緒に書いておく。
 > 5. 数字は候補を絞るだけ。最後に決めるのは P の耳。
 
-**Zero-Dependency Pure JavaScript Speech Synthesis & Zero-FFT Differential Mirror Lab**
+**Zero-Dependency Pure JavaScript Speech Synthesis, Air-Caress 1D Meter & Phase-Ring White-Noise `.koe` Crystallization Lab**
 
-外部依存ゼロ（`dependencies: {}`）・完全時間領域（Zero-FFT）で、音声合成エンジンの開発・比較と「評価軸そのものの誤爆監査（差分の鏡）」を一体化した研究ワークベンチです。
+外部依存ゼロ（`dependencies: {}`）・完全時間領域（Zero-FFT）で、音声合成エンジンの開発・比較と「評価軸そのものの誤爆監査（差分の鏡）」、さらに **Carbon ブランチ新設の「空気を撫でる度メータ」＆「`.koe` × 2周期位相リング単一ホワイトノイズ結晶化（引き算式電子発声）」** を統合した研究ワークベンチです。
 
-## 主な機能
+## Carbon ブランチの新設機能
+
+1. **零FFT 1次元「空気を撫でる度 vs 電気で叩く度」物差し（`src/air_caress.mjs` / `--caress`）**
+   - 電気駆動のスピーカーや位相固定オシレータ加算が起こしやすい「空気と相談しない急加速・急停止」を、48 kHz 基準クロック上の 1D 時間微分だけで計測（`jerkToVelRatio` $|d^3p/dt^3|_{\text{P99.5}} / \|dp/dt\|_2$、曲率比 `accelToVelRatio`、蝸牛高域クリック波高率 `cochlearClickCrest`、句読点間の真空落ち `pauseFloorRelDb`）。
+   - **道具の癖・限界**: 微分比はサンプリングレートに依存するため内部で 48 kHz に揃えて計測します。また近接マイクの無声破裂音（`/p, t, k/`）が多い文では躍度 P99.5 が自然に少し上がるため、同一課題文での比較を推奨します。
+2. **Carbon流 `.koe` × 512スロット（2周期）位相リング単一ホワイトノイズ結晶化エンジン（`src/engines/carbon_koe.mjs`）**
+   - **`sin/cos` 倍音オシレータ加算ゼロ・固定パルス波形テンプレートゼロ**: 「情報量ゼロ」の単一ホワイトノイズ 1 本だけを入力とし、ノイズをゼロにすれば出力も完全にゼロになります。乱数シード（`--seed`）を変えると、同じ `.koe` 包絡・音程に収束しながらも毎回ホワイトノイズの偶然の凹凸から新しい有機的な母音結晶波形が立ち上がります。
+   - **なぜ時間遅延コムではなく「2周期位相リング（512スロット）」か**: サンプル遅延 `y[n - P(t)]` は日本語の急なピッチ移動中に過去の周期長とズレて倍音が濁りますが、1周期＝256スロットの位相座標リング上で書き込みヘッド `theta` と1周期前の読み出しヘッド `theta - 256` を分離することで、急峻なイントネーションでも読み書き衝突ゼロ・ピッチ滲みゼロのまま母音コアを結晶化します。
+   - **WTW（`--wtw-carbon`）＆ 直接合成（`-e carbon`）対応**: 任意の `.wav` を `KOE1`（`52 Bytes / 10 ms`）へ変換し、単一ホワイトノイズからの引き算結晶化だけで再発声（WTW）できます。
+
+## 既存の基盤機能（Astra 系譜）
 
 1. **差分の鏡（理想参照棚 vs 実験候補棚 識別力・連結不変性オーディット）**
-   - ローカルの理想参照 WAV 群（VOICEVOX 出力や実音声など、リポジトリ非同梱のまま `--ideal-dir` またはブラウザへのドラッグ＆ドロップで読込）と実験合成音声群を同時に計測。
-   - **真の欠陥候補軸（`TRUE_DISCRIMINATOR`: 理想棚 0% かつ 候補棚 >0%）** と **誤爆・識別不能軸（`IDEAL_FP` / `NON_DISCRIMINATING`: Goodhart 防止ゲート）** を自動分離し、GitHub Issue にそのまま貼れる Markdown 表を出力。
-   - `L1` / `L2` / `L1 + 0.3s + L2` の **無音越え連結不変性テスト**（ポーズ越えで語尾余韻計測が前の文へ飛ばないか）を自動検証。
+   - ローカルの理想参照 WAV 群（手元の目標音声や実音声など、リポジトリ非同梱のまま `--ideal-dir` またはブラウザへのドラッグ＆ドロップで読込）と実験合成音声群を同時に計測し、`TRUE_DISCRIMINATOR` と `IDEAL_FP`（Goodhart 防止ゲート）を分離。
+   - `L1` / `L2` / `L1 + 0.3s + L2` の無音越え連結不変性テストを自動検証（`carbon` は `50ms → 50ms` で一貫 PASS）。
 2. **零FFT 3層対数ラグ `(t × τ)` RGB 骨格顕微鏡（`0.25 ms` 〜 `760 ms`）**
-   - **Tier 1 (`0.25–2.2 ms`)**: 2パス O(1) 累積和差分による声道共鳴骨格（F1/F2/F3・声道長 VTL、裏声オッサン偽装の看破）。
-   - **Tier 2 (`2.2–16.0 ms`)**: 基本周期リボン $T_0(t)$ と時間反転声門閉鎖非対称 `R`。
-   - **Tier 3 (`16.0–760 ms`)**: モーラ間母音再帰アーチ・子音乱流 `B`・閉鎖無音。
-   - `ΔLag(Candidate − Ideal)` 残差プロファイルおよびクリック位置の `25 ms` サブ周期 1D 生波形重ね合わせ表示。
-3. **88.2 kHz 1D 波形手術台（キメラ初号機 `Chimera-01` + 親3エンジン内蔵）**
-   - `Chimera-01`（Hikkoshi × Tokiko-Astra × Kusanagi 融合）、`Tokiko-Astra`、`Hikkoshi`、`Kusanagi`、およびライセンスクリーンな生体音響参照モデル `BioRef` を内蔵。
+3. **88.2 kHz 1D 波形手術台（`Carbon-Koe` + `Chimera-01` + 親3エンジン + `BioRef` 内蔵）**
+4. **7領域・77指標アナライザ（`tools/voice-metrics-77/`）** ＆ **`concepts/{koe, koe-meta, koe-script}`**
 
 ## CLI 使い方（Node.js 18+・外部パッケージ不要）
 
 ```bash
-# 単体・統合テスト実行
+# 単体・統合テスト実行（Carbon 新設スイート含む）
 npm test
 
-# ローカルの理想WAVフォルダを基準にした識別力＆連結不変性オーディット（Issue用Markdown出力）
-node cli.mjs --audit --ideal-dir /path/to/local_ideal_wavs --markdown
+# Carbon流（位相リング単一ノイズ結晶化）で音声合成
+node cli.mjs -e carbon "こんにちは、きょうもかわいくしゃべるよ。" -o out_carbon.wav
+
+# 任意の WAV を .koe (52B/10ms) 経由で単一ノイズ引き算結晶化 WTW
+node cli.mjs --wtw-carbon input.wav -o output_carbon_wtw.wav --polish 0.25
+
+# 単一 WAV の零FFT「空気を撫でる度」検査
+node cli.mjs --caress output_carbon_wtw.wav
+
+# 差分の鏡 識別力＆連結不変性オーディット（Issue用Markdown出力）
+node cli.mjs --audit --markdown
 
 # 任意のWAVの零FFT 3層対数ラグ (0.25-760ms) RGB PNG 書き出し
 node cli.mjs --lag-png sample.wav -o sample_lag_rgb.png
-
-# 単一WAVの10軸生理プロファイル＋差分の鏡検査（C1–C6 / T1–T25 の 31 軸）
-node cli.mjs --inspect sample.wav
-
-# キメラ初号機で音声合成
-node cli.mjs -e chimera "こんにちは、きょうもかわいくしゃべるよ。" -o out.wav
-
-# GitHub Pages / ローカル単一HTMLワークベンチ (index.html) の再ビルド
-npm run build:studio
 ```
 
 ## 差分の鏡の追加軸（T11〜T25）と yata 風の名前（提案）
 
-- `src/mirror_audit.mjs` の `evaluateMirror16`（関数名は旧称のまま）は、コア C1–C6 と T1–T25 の計 31 軸を評価します。T11〜T25 は後から足した 15 本の診断軸で、閾値は理想参照棚のサンプルで較正しています。ただし軸によっては理想棚でも鳴るので、`--audit` の「誤爆・識別不能軸」欄で必ず確かめてください。軸の発火は「至らん所の候補」であって合否ではありません。
-- `src/yata_ear_bridge.mjs` は、この T11〜T25 を yata の診断軸の形（`F79`〜`F93`、`diagnostic_only`）に付け替えて返す変換層です。**この F79〜F93 は tts-lab 側の提案で、yata には存在しません。** yata を import も呼び出しもしません。
-- CLI の `--inspect` の表示文言「16」は旧称のままで、実際は上記 31 軸を評価します。
+- `src/mirror_audit.mjs` の `evaluateMirror16`（関数名は旧称のまま）は、コア C1–C6 と T1–T25 の計 31 軸を評価します。軸の発火は「至らん所の候補」であって合否ではありません。
+- `src/yata_ear_bridge.mjs` は T11〜T25 を yata の診断軸の形（`F79`〜`F93`、`diagnostic_only`）に付け替えて返す変換層です。**この F79〜F93 は tts-lab 側の提案で、yata には存在しません。** yata を import も呼び出しもしません。
 
 ## ライセンス
 

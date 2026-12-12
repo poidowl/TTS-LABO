@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 /**
- * cli.mjs — TTS研究所 (tts-lab v0.2.0) Zero-Dependency Node.js CLI
+ * cli.mjs — TTS研究所 (tts-lab v0.3.0-carbon) Zero-Dependency Node.js CLI
  *
  * Supports:
- *   - Multi-engine synthesis (-e chimera|astra|hikkoshi|kusanagi|bioref)
- *   - 10-Axis + 16-Mirror single WAV inspection (--inspect <audio.wav>)
+ *   - Multi-engine synthesis (-e carbon|chimera|astra|hikkoshi|kusanagi|bioref)
+ *   - Carbon Phase-Ring White-Noise Crystallization WTW (--wtw-carbon <in.wav> -o <out.wav>)
+ *   - Zero-FFT 1D Air-Caress vs Electric-Slap inspection (--caress <audio.wav>)
+ *   - 10-Axis + 31-Mirror single WAV inspection (--inspect <audio.wav>)
  *   - 3-Tier Log-Lag (0.25-760ms) Zero-FFT PNG rendering (--lag-png <in.wav> -o <out.png>)
  *   - Differential Mirror Discrimination & Concatenation Audit (--audit [--ideal-dir DIR] [--cand-dir DIR] [--markdown])
  */
@@ -16,6 +18,9 @@ import {
   synthHikkoshi,
   synthKusanagi,
   synthBioReference,
+  synthCarbonKoe,
+  wtwCarbon,
+  measureAirCaress1D,
   KUSANAGI_PRESETS,
   KUSANAGI_SR,
   evaluate10Axes,
@@ -35,6 +40,9 @@ const BENCH_PHRASE = "わたし、にほんご、ちょっとしゃべれます�
 
 export function runEngine(engine, text, opts = {}) {
   const seed = opts.seed ?? 2024;
+  if (engine === "carbon") {
+    return synthCarbonKoe(text, { seed, caressPolish: opts.polish, silkHz: opts.silkHz });
+  }
   if (engine === "chimera") {
     return synthChimera01(text, { seed, eps: opts.eps, coStiff: opts.co, inertiaMs: opts.inertia, lungRateScale: opts.lung });
   }
@@ -54,7 +62,7 @@ export function runEngine(engine, text, opts = {}) {
     const r = synthBioReference(text, { preset: "female_ideal", sr: 48000, seed });
     return { samples: r.samples, sr: r.sr, wav: encodeWav(r.samples, r.sr) };
   }
-  throw new Error(`Unknown engine: ${engine} (expected chimera|astra|hikkoshi|kusanagi|bioref)`);
+  throw new Error(`Unknown engine: ${engine} (expected carbon|chimera|astra|hikkoshi|kusanagi|bioref)`);
 }
 
 function loadWavDir(dirPath, group) {
@@ -82,16 +90,18 @@ function loadWavDir(dirPath, group) {
 }
 
 const argv = process.argv.slice(2);
-let engine = "chimera";
+let engine = "carbon";
 let outPath = null;
 let inspectWav = null;
+let caressWav = null;
+let wtwCarbonIn = null;
 let lagPngIn = null;
 let runBench = false;
 let runAudit = false;
 let mdOut = false;
 let jsonOut = false;
 let seed = 2024;
-let eps, co, inertia, lung;
+let eps, co, inertia, lung, polish, silkHz;
 const idealDirs = [];
 const candDirs = [];
 const texts = [];
@@ -107,10 +117,14 @@ for (let i = 0; i < argv.length; i++) {
   } else if (a === "-e" || a === "--engine") engine = argv[++i];
   else if (a === "-o" || a === "--out") outPath = argv[++i];
   else if (a === "--inspect") inspectWav = argv[++i];
+  else if (a === "--caress") caressWav = argv[++i];
+  else if (a === "--wtw-carbon") wtwCarbonIn = argv[++i];
   else if (a === "--lag-png") lagPngIn = argv[++i];
   else if (a === "--ideal-dir") idealDirs.push(argv[++i]);
   else if (a === "--cand-dir") candDirs.push(argv[++i]);
   else if (a === "--seed") seed = Number(argv[++i]);
+  else if (a === "--polish") polish = Number(argv[++i]);
+  else if (a === "--silk-hz") silkHz = Number(argv[++i]);
   else if (a === "--eps") eps = Number(argv[++i]);
   else if (a === "--co") co = Number(argv[++i]);
   else if (a === "--inertia") inertia = Number(argv[++i]);
@@ -119,18 +133,24 @@ for (let i = 0; i < argv.length; i++) {
     console.log([
       "Usage:",
       "  node cli.mjs [options] \"<日本語テキスト>\"",
+      "  node cli.mjs --wtw-carbon <input.wav> [-o <out.wav>] [--polish 0.0..1.0] [--seed N]",
+      "  node cli.mjs --caress <audio.wav> [--json]",
       "  node cli.mjs --audit [--ideal-dir <local_wav_dir>] [--cand-dir <dir>] [--markdown|--json]",
       "  node cli.mjs --lag-png <input.wav> -o <lag_skeleton.png>",
       "  node cli.mjs --inspect <audio.wav> [--json]",
       "  node cli.mjs --bench [--json]",
       "",
       "Options:",
-      "  -e, --engine <chimera|astra|hikkoshi|kusanagi|bioref>  Engine to synthesize (default: chimera)",
-      "  -o, --out <file>                                       Output WAV or PNG file path",
-      "  --ideal-dir <dir>                                      Local unbundled ideal WAV folder for FP/discrimination audit",
-      "  --cand-dir <dir>                                       Local candidate WAV folder (defaults to 4 built-in lab engines)",
-      "  --markdown                                             Format discrimination audit as GitHub Issue Markdown tables",
-      "  --json                                                 Output machine/LLM-friendly JSON",
+      "  -e, --engine <carbon|chimera|astra|hikkoshi|kusanagi|bioref>  Engine to synthesize (default: carbon)",
+      "  -o, --out <file>                                              Output WAV or PNG file path",
+      "  --wtw-carbon <in.wav>                                         WAV -> .koe (52B/10ms) -> Carbon Phase-Ring White-Noise WAV",
+      "  --caress <in.wav>                                             Measure Zero-FFT 1D Air-Caress vs Electric-Slap kinematics",
+      "  --polish <0..1>                                               Carbon mucosal warmth & core noise subtraction (default: 0.25 WTW / 0.35 TTS)",
+      "  --silk-hz <Hz>                                                Crystal-to-Silk crossover frequency (default: 2350)",
+      "  --ideal-dir <dir>                                             Local unbundled ideal WAV folder for FP/discrimination audit",
+      "  --cand-dir <dir>                                              Local candidate WAV folder",
+      "  --markdown                                                    Format discrimination audit as GitHub Issue Markdown tables",
+      "  --json                                                        Output machine/LLM-friendly JSON",
     ].join("\n"));
     process.exit(0);
   } else if (!a.startsWith("-")) {
@@ -139,6 +159,38 @@ for (let i = 0; i < argv.length; i++) {
     console.error(`Unknown option: ${a}`);
     process.exit(1);
   }
+}
+
+if (caressWav) {
+  const dec = decodeWav(fs.readFileSync(caressWav));
+  const res = measureAirCaress1D(dec.samples, dec.sampleRate);
+  if (jsonOut) {
+    console.log(JSON.stringify({ file: caressWav, ...res }, null, 2));
+  } else {
+    console.log(`[Air-Caress 1D] ${path.basename(caressWav)} -> Caress=${res.caressScorePct}% | jerk/vel=${res.jerkToVelRatio} | accel/vel=${res.accelToVelRatio} | cochlearCrest=${res.cochlearClickCrest} | pauseFloor=${res.pauseFloorRelDb}dB`);
+  }
+  process.exit(0);
+}
+
+if (wtwCarbonIn) {
+  const dec = decodeWav(fs.readFileSync(wtwCarbonIn));
+  const origCaress = measureAirCaress1D(dec.samples, dec.sampleRate);
+  const wtw = wtwCarbon(dec.samples, dec.sampleRate, {
+    seed,
+    caressPolish: polish ?? 0.25,
+    silkHz: silkHz ?? 2350,
+  });
+  const newCaress = measureAirCaress1D(wtw.samples, wtw.sr);
+  const dst = outPath || wtwCarbonIn.replace(/\.wav$/i, "") + "_carbon_wtw.wav";
+  fs.mkdirSync(path.dirname(path.resolve(dst)), { recursive: true });
+  fs.writeFileSync(dst, wtw.wav);
+  if (jsonOut) {
+    console.log(JSON.stringify({ input: wtwCarbonIn, output: dst, koeBytes: wtw.koeBytes.byteLength, origCaress, newCaress }, null, 2));
+  } else {
+    console.log(`Carbon WTW (${(wtw.koeBytes.byteLength / 1024).toFixed(1)} KB .koe) -> ${dst}`);
+    console.log(`  Air-Caress: ${origCaress.caressScorePct}% (jerk=${origCaress.jerkToVelRatio}) -> ${newCaress.caressScorePct}% (jerk=${newCaress.jerkToVelRatio})`);
+  }
+  process.exit(0);
 }
 
 if (lagPngIn) {
@@ -155,14 +207,15 @@ if (lagPngIn) {
 if (inspectWav) {
   const dec = decodeWav(fs.readFileSync(inspectWav));
   const m16 = evaluateMirror16(dec.samples, dec.sampleRate);
+  const caress = measureAirCaress1D(dec.samples, dec.sampleRate);
   if (jsonOut) {
     const { lag, ...rest } = m16;
-    console.log(JSON.stringify({ file: inspectWav, lagSummary: lag.summary, ...rest }, null, 2));
+    console.log(JSON.stringify({ file: inspectWav, lagSummary: lag.summary, airCaress: caress, ...rest }, null, 2));
   } else {
     console.log(formatLabReport(path.basename(inspectWav), m16.axes10));
-    console.log(`  Verdict: ${m16.verdict} | cavityTau=${m16.lag.summary.cavityMedianMs}ms | localTail=${m16.invariants.localTailMs}ms | coupling=${m16.invariants.voicedSpanCoupling}`);
+    console.log(`  Verdict: ${m16.verdict} | Caress=${caress.caressScorePct}% (jerk=${caress.jerkToVelRatio}) | cavityTau=${m16.lag.summary.cavityMedianMs}ms | localTail=${m16.invariants.localTailMs}ms`);
     const hits = m16.mirrors.filter((x) => x.triggered).map((x) => `${x.id}(${x.score})`);
-    console.log(`  Mirrors: ${hits.length ? hits.join(", ") : "ALL 16 CLEAR"}`);
+    console.log(`  Mirrors (31 axes): ${hits.length ? hits.join(", ") : "ALL 31 CLEAR"}`);
   }
   process.exit(0);
 }
@@ -183,7 +236,7 @@ if (runAudit) {
 
   const candClips = candDirs.length
     ? candDirs.flatMap((d) => loadWavDir(d, "candidate"))
-    : ["chimera", "astra", "hikkoshi", "kusanagi"].flatMap((eng) => {
+    : ["carbon", "chimera", "astra", "hikkoshi", "kusanagi"].flatMap((eng) => {
         const s1 = runEngine(eng, DEFAULT_PROTOCOL.L1, { seed });
         const s2 = runEngine(eng, DEFAULT_PROTOCOL.L2, { seed });
         const sc = concatSamplesWithPause(s1.samples, s2.samples, s1.sr, DEFAULT_PROTOCOL.pauseSec);
@@ -202,28 +255,31 @@ if (runAudit) {
 
 if (runBench) {
   const phrase = texts.join(" ").trim() || BENCH_PHRASE;
-  const engines = ["chimera", "astra", "hikkoshi", "kusanagi"];
+  const engines = ["carbon", "chimera", "astra", "hikkoshi", "kusanagi"];
   const results = {};
   for (const eng of engines) {
     const r = runEngine(eng, phrase, { seed });
     const rep = evaluate10Axes(r.samples, r.sr);
-    results[eng] = rep;
-    if (!jsonOut) console.log(formatLabReport(eng, rep));
+    const caress = measureAirCaress1D(r.samples, r.sr);
+    results[eng] = { ...rep, airCaress: caress };
+    if (!jsonOut) console.log(formatLabReport(eng, rep) + `\n  Caress : score=${caress.caressScorePct}% jerk=${caress.jerkToVelRatio} buzz=${caress.cochlearClickCrest} floor=${caress.pauseFloorRelDb}dB`);
   }
   if (jsonOut) console.log(JSON.stringify({ phrase, seed, results }, null, 2));
   process.exit(0);
 }
 
 const phrase = texts.join(" ").trim() || BENCH_PHRASE;
-const res = runEngine(engine, phrase, { seed, eps, co, inertia, lung });
+const res = runEngine(engine, phrase, { seed, eps, co, inertia, lung, polish, silkHz });
 const rep = evaluate10Axes(res.samples, res.sr);
+const caress = measureAirCaress1D(res.samples, res.sr);
 if (outPath) {
   fs.mkdirSync(path.dirname(path.resolve(outPath)), { recursive: true });
   fs.writeFileSync(outPath, res.wav);
 }
 if (jsonOut) {
-  console.log(JSON.stringify({ engine, phrase, outPath, ...rep }, null, 2));
+  console.log(JSON.stringify({ engine, phrase, outPath, airCaress: caress, ...rep }, null, 2));
 } else {
   console.log(formatLabReport(engine, rep));
+  console.log(`  Caress : score=${caress.caressScorePct}% jerk=${caress.jerkToVelRatio} buzz=${caress.cochlearClickCrest} floor=${caress.pauseFloorRelDb}dB`);
   if (outPath) console.log(`Saved WAV -> ${outPath}`);
 }

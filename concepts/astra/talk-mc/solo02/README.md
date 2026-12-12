@@ -68,3 +68,5 @@ rustc --edition=2021 -O --cfg join_air --cfg soft_stop --cfg nasal_body --cfg de
 Run `python3 probe.py` from this directory for an optional offline check (Python 3.11+, NumPy, SciPy, Rust). It compiles three variants in a temporary directory and prints speed, lines changed by each switch, number of changed vowel spans and min/median/max band-power change in dB. The probe measures 3.1–4.5 kHz across changed spans, including final level control. It cannot score naturalness.
 
 サ行は鋭さが和らぎ、滑舌は保たれたとの試聴報告が一件。イの補正は試聴未確定。74文を各速度で測定し、サ行は46文のノイズ欄、イは61文の有声スペクトル欄に変化。イの変更区間は各116か所。帯域パワーの変化の中央値は0.65倍速で−6.31 dB、等速で−6.14 dB、1.6倍速で−5.46 dB。既定ビルドの60文は fc681c0 と WAV・KOE ともに一致。
+
+[Motion audit 01 / 声の動きの検証](MOTION.md) — Held-out speech, gaps and the limits of automatic flags.

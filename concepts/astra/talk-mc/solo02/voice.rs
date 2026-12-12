@@ -624,6 +624,47 @@ impl Gesture {
     }
 }
 
+// Experiment for the short "ﾋｭｶ" in あした. An independent noise target for
+// devoiced /i/ can restart the hiss near 3 kHz. Test one continuous envelope
+// and a softer stop separately. One listener heard less impact with both.
+// No inference yet about intelligibility or the cause of the percept.
+fn link_air(sc: &Score, air: &mut [[f64; 12]], g: &[f64; 12], join: bool, soften: bool) {
+    for pair in sc.events.windows(2) {
+        let (a, b) = (&pair[0], &pair[1]);
+        // Pauses, geminates and automatic breaths may be absent from events.
+        // Adjacent events must also touch on the score clock.
+        if !a.devoiced
+            || a.e != b.a
+            || !matches!(a.c, C::S | C::Sh)
+            || !matches!(b.c, C::K | C::T | C::P)
+        {
+            continue;
+        }
+        let frame = |sec: f64| (sec / sc.fpz).round() as usize;
+        if join {
+            let start = frame(a.a);
+            let hiss = &mut air[start..frame(a.e)];
+            let n = hiss.len() as f64;
+            for (i, row) in hiss.iter_mut().enumerate() {
+                // Fraction of the whole devoiced mora. Peak at 42%, then
+                // decay 34 dB into closure. Keep /s/ brighter than /sh/.
+                let u = (i as f64 + 0.5) / n;
+                let center = if a.c == C::Sh { 5350. } else { 8150. } - 700. * u;
+                let level = -47. - 34. * ((u - 0.42) / if u < 0.42 { 0.42 } else { 0.58 }).powi(2);
+                for (d, hz) in row.iter_mut().zip(g) {
+                    *d = level - 10. * ((hz / center).log2() / 0.55).powi(2);
+                }
+            }
+        }
+        if soften {
+            // Trial dose in dB before quantization. Leave the voiced onset alone.
+            for d in air[frame(b.a)..frame(b.c_end)].iter_mut().flatten() {
+                *d -= 11.;
+            }
+        }
+    }
+}
+
 fn resolve(sc: &Score, n: usize, zone: usize) -> Option<Vec<Frame>> {
     let count = n.div_ceil(H);
     let h = grid::<28>(10800.);
@@ -789,6 +830,7 @@ fn resolve(sc: &Score, n: usize, zone: usize) -> Option<Vec<Frame>> {
             }
         }
     }
+    link_air(sc, &mut air, &g, cfg!(join_air), cfg!(soft_stop));
     for j in 0..4 {
         let v = smooth(&form.iter().map(|z| z[j]).collect::<Vec<_>>(), 1.12);
         for i in 0..count {
@@ -1051,6 +1093,47 @@ pub fn synth(text: &str, rate: f64) -> Result<(Vec<Frame>, Vec<f32>), String> {
 }
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn independent_noise_controls() {
+        for rate in [0.65, 1., 1.6] {
+            for word in ["した", "すき", "しか", "すた", "すぱ"] {
+                let sc = score(word, rate).unwrap();
+                let split = (sc.events[1].a / sc.fpz).round() as usize;
+                let stop = (sc.events[1].c_end / sc.fpz).round() as usize;
+                let start = (sc.events[0].a / sc.fpz).round() as usize;
+                for (join, soft) in [(false, false), (true, false), (false, true), (true, true)] {
+                    let mut air = vec![[-50.; 12]; sc.f0_fr.len()];
+                    link_air(&sc, &mut air, &[5000.; 12], join, soft);
+                    for (i, row) in air.iter().enumerate() {
+                        if join && (start..split).contains(&i) {
+                            assert!(row.iter().all(|d| d.is_finite() && *d != -50.));
+                        } else {
+                            assert_eq!(
+                                *row,
+                                [if soft && (split..stop).contains(&i) {
+                                    -61.
+                                } else {
+                                    -50.
+                                }; 12]
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+    #[test]
+    fn no_link_through_gaps_or_other_consonants() {
+        for word in ["した", "し、た", "しった", "しら", "きた", "しさ"] {
+            let mut sc = score(word, 1.).unwrap();
+            if word == "した" {
+                sc.events[0].e -= sc.fpz;
+            }
+            let mut air = vec![[-50.; 12]; sc.f0_fr.len()];
+            link_air(&sc, &mut air, &[5000.; 12], true, true);
+            assert!(air.iter().all(|r| *r == [-50.; 12]));
+        }
+    }
     #[test]
     fn glide_is_independent_of_clock_and_reaches_vowel() {
         for c in [C::Y, C::W] {

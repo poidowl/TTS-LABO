@@ -10,3 +10,6 @@ out/
 *.k22
 *.h24
 *.e24
+
+private-panel/
+mimi-votes*.json

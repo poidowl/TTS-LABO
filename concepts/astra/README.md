@@ -135,3 +135,40 @@ Talk 3.14秒は＋29.6→＋4.9 dB、15.32秒は＋30.3→＋8.8 dB。
 2.657 / 1.800 / 1.334 → 2.047 / 1.727 / 1.255 dB。
 Angelの強い無声では悪化。調整に使った2音源での結果であり、
 聴取者が感じたノイズとの同一性や、未知音源でも有効かは未確認。
+
+## MIMI 0.1 · Short high-frequency events / 異音候補と知覚の照合
+
+    python mimi.py restored.wav --ref ref24.wav > review.json
+    python mimi.py restored.wav
+    python mimi_lab.py angel24.wav angel_out talk24.wav talk_out private-panel
+    python mimi_votes.py mimi-votes.json private-panel/key.json
+
+24 kHz mono PCM16. Use time- and gain-aligned references. PASS concerns only
+the specified rule. The offline panel contains private audio. Keep it local.
+The generator expects the two original test tracks and their E24A experiment
+folders. Play listen.html, then export the answers. The vote summary gives
+within-session response rates on selected clips, not calibrated probabilities.
+
+3 kHz 5次Butterworthハイパス後、重複なしの5 ms RMSを検査。
+−60 dBFSを超え、かつ以下の差を超えたら候補。どちらも試験的なしきい値。
+- REF は同期した同音量の原音より9 dB超。音源間のずれは自動補正しない。
+- SOLO は前後各10 msを除外し、その外側各40 msの中央値の高い方より15 dB超。
+  前後50 msの端は評価外。破裂音なども拾う。ストリーミング未実装。
+
+閾値を超えた幅の小さい方を violation_db とする。間隔10 ms以内の空白をまとめ、
+最も違反幅が大きい位置を返す。末尾5 ms未満は除外。全区間での候補数は次の通り。
+
+|音源・規則|原音|K22A|H24A|E24A|
+|---|---:|---:|---:|---:|
+|Angel REF|0|69|71|0|
+|Talk REF|0|104|110|16|
+|Angel SOLO|50|36|36|33|
+|Talk SOLO|19|10|14|14|
+
+固定順シャッフルの試聴20本（各3秒）は4区間×原音・H24A・E24Aと、
+別の4区間×2位置。後者では各組に同一の20 ms高域雑音（−39 dBFS RMS）を
+1回ずつ追加。静かな位置は120 ms内の高域最大値が最小の窓の中心、
+もう一方は中心20 msの平均高域dBが最大の窓。どちらの規則でも追加区間内の
+ピーク検出は静かな側4/4、高域の強い側1/4。音響条件で選んだ小標本。
+試聴用検査は各抜粋でフィルタを初期化。回答は区間単位で、個々の検出箇所との
+一致までは判定できない。保留は別集計。知覚確率は未校正（null）。

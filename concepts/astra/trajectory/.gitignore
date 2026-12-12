@@ -1,0 +1,4 @@
+private-path/
+*.ktr
+trajectory-votes*.json
+__pycache__/

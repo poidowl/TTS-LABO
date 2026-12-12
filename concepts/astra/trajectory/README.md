@@ -70,3 +70,5 @@ L1再生に近づいた。原音との誤差は残り、知覚上の同等性は
 [Motion 01](MOTION.md) tests lookahead and jerk between fixed visits.
 
 [Turn 01](TURN.md) tests acoustic reversals and component-wise interpolation.
+
+[Kick 01](KICK.md) replays signed velocity changes with time or distance triggers.

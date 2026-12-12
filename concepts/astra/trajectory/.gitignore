@@ -15,3 +15,6 @@ private-speed*/
 private-motion*/
 motion-votes*.json
 private-turn*/
+private-kick*/
+*.kik
+*.wal

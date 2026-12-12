@@ -41,3 +41,5 @@ export {
 export { encodeWav, decodeWav, resampleTo, concatSamplesWithPause } from "./wav.mjs";
 export { YATA_EAR_AXES_F79_F93, evaluateYataEarFalsifiers, exportYataEarPrecedentsJson } from "./yata_ear_bridge.mjs";
 export { synthChimera01 };
+export { synthCarbonKoe, renderKoeCarbon, wtwCarbon } from "./engines/carbon_koe.mjs";
+export { resolve as resolveKanaKoe } from "../concepts/astra/resolver/resolve.mjs";

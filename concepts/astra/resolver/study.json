@@ -1,0 +1,1397 @@
+[
+  {
+    "variant": "full",
+    "reports": [
+      {
+        "text": "あした、すきなけしきをみにいこう。",
+        "bytes": 13484,
+        "frames": 259,
+        "mimi": 1,
+        "link": 0.766,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F86_DRY_UNCOUPLED_OBSTRUENT_OR_MALE_WHISPER",
+          "F93_HYPERNASAL_F1_COLLAPSE_AND_ALLPOLE_BYPASS_HONK"
+        ],
+        "peaks": [
+          {
+            "peakMs": 365,
+            "violationDb": 2.8,
+            "mora": "タ"
+          }
+        ],
+        "ring": {
+          "samples": 63480,
+          "mimi": 1,
+          "link": 0.204,
+          "flags": [
+            "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+            "F84_MUFFLED_F2_SLURRED_DICTION",
+            "F86_DRY_UNCOUPLED_OBSTRUENT_OR_MALE_WHISPER"
+          ]
+        }
+      },
+      {
+        "text": "あしたのちゃいろいそら。",
+        "bytes": 8284,
+        "frames": 159,
+        "mimi": 1,
+        "link": 0.302,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F84_MUFFLED_F2_SLURRED_DICTION",
+          "F86_DRY_UNCOUPLED_OBSTRUENT_OR_MALE_WHISPER"
+        ],
+        "peaks": [
+          {
+            "peakMs": 365,
+            "violationDb": 3.11,
+            "mora": "タ"
+          }
+        ],
+        "ring": {
+          "samples": 39480,
+          "mimi": 2,
+          "link": -0.177,
+          "flags": [
+            "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+            "F86_DRY_UNCOUPLED_OBSTRUENT_OR_MALE_WHISPER"
+          ]
+        }
+      },
+      {
+        "text": "おまちください。",
+        "bytes": 6204,
+        "frames": 119,
+        "mimi": 1,
+        "link": 0.452,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F84_MUFFLED_F2_SLURRED_DICTION",
+          "F86_DRY_UNCOUPLED_OBSTRUENT_OR_MALE_WHISPER",
+          "F90_SUBHARMONIC_DIPLOPHONIA_AND_DARK_VALLEY"
+        ],
+        "peaks": [
+          {
+            "peakMs": 375,
+            "violationDb": 27.57,
+            "mora": "チ"
+          }
+        ],
+        "ring": {
+          "samples": 29880,
+          "mimi": 1,
+          "link": 0.022,
+          "flags": [
+            "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+            "F86_DRY_UNCOUPLED_OBSTRUENT_OR_MALE_WHISPER"
+          ]
+        }
+      },
+      {
+        "text": "まんべつはな。",
+        "bytes": 5528,
+        "frames": 106,
+        "mimi": 1,
+        "link": 0.955,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F84_MUFFLED_F2_SLURRED_DICTION",
+          "F86_DRY_UNCOUPLED_OBSTRUENT_OR_MALE_WHISPER"
+        ],
+        "peaks": [
+          {
+            "peakMs": 510,
+            "violationDb": 33.25,
+            "mora": "ツ"
+          }
+        ],
+        "ring": {
+          "samples": 26880,
+          "mimi": 1,
+          "link": 0.463,
+          "flags": [
+            "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+            "F86_DRY_UNCOUPLED_OBSTRUENT_OR_MALE_WHISPER"
+          ]
+        }
+      },
+      {
+        "text": "ぱたか、ばだが。",
+        "bytes": 7400,
+        "frames": 142,
+        "mimi": 1,
+        "link": 0.841,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE"
+        ],
+        "peaks": [
+          {
+            "peakMs": 290,
+            "violationDb": 1.11,
+            "mora": "タ"
+          }
+        ],
+        "ring": {
+          "samples": 35520,
+          "mimi": 1,
+          "link": 0.389,
+          "flags": [
+            "F80_STATIC_SLACK_ADDUCTION_MUMBLE"
+          ]
+        }
+      },
+      {
+        "text": "あーいーうーえーおー。",
+        "bytes": 6048,
+        "frames": 116,
+        "mimi": 0,
+        "link": 0.934,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F83_RESIDUAL_MALE_F3_SKELETON",
+          "F84_MUFFLED_F2_SLURRED_DICTION",
+          "F88_FIXED_WAVEGUIDE_COMB_AND_PITCH_SHELF",
+          "F90_SUBHARMONIC_DIPLOPHONIA_AND_DARK_VALLEY"
+        ],
+        "peaks": [],
+        "ring": {
+          "samples": 29160,
+          "mimi": 0,
+          "link": 0.667,
+          "flags": [
+            "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+            "F83_RESIDUAL_MALE_F3_SKELETON",
+            "F84_MUFFLED_F2_SLURRED_DICTION",
+            "F88_FIXED_WAVEGUIDE_COMB_AND_PITCH_SHELF",
+            "F90_SUBHARMONIC_DIPLOPHONIA_AND_DARK_VALLEY"
+          ]
+        }
+      },
+      {
+        "text": "ねもたん、きこえる？",
+        "bytes": 7868,
+        "frames": 151,
+        "mimi": 2,
+        "link": 0.847,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F84_MUFFLED_F2_SLURRED_DICTION",
+          "F88_FIXED_WAVEGUIDE_COMB_AND_PITCH_SHELF"
+        ],
+        "peaks": [
+          {
+            "peakMs": 915,
+            "violationDb": 29.85,
+            "mora": "キ"
+          },
+          {
+            "peakMs": 415,
+            "violationDb": 2.75,
+            "mora": "タ"
+          }
+        ],
+        "ring": {
+          "samples": 37560,
+          "mimi": 2,
+          "link": 0.451,
+          "flags": [
+            "F80_STATIC_SLACK_ADDUCTION_MUMBLE"
+          ]
+        }
+      },
+      {
+        "text": "がっこうのきょうしつ。",
+        "bytes": 7764,
+        "frames": 149,
+        "mimi": 1,
+        "link": 0.637,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F83_RESIDUAL_MALE_F3_SKELETON",
+          "F84_MUFFLED_F2_SLURRED_DICTION",
+          "F90_SUBHARMONIC_DIPLOPHONIA_AND_DARK_VALLEY"
+        ],
+        "peaks": [
+          {
+            "peakMs": 1215,
+            "violationDb": 1.89,
+            "mora": "ツ"
+          }
+        ],
+        "ring": {
+          "samples": 37080,
+          "mimi": 1,
+          "link": -0.101,
+          "flags": [
+            "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+            "F83_RESIDUAL_MALE_F3_SKELETON",
+            "F84_MUFFLED_F2_SLURRED_DICTION",
+            "F90_SUBHARMONIC_DIPLOPHONIA_AND_DARK_VALLEY"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "variant": "move",
+    "reports": [
+      {
+        "text": "あした、すきなけしきをみにいこう。",
+        "bytes": 13484,
+        "frames": 259,
+        "mimi": 1,
+        "link": 0.829,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F86_DRY_UNCOUPLED_OBSTRUENT_OR_MALE_WHISPER",
+          "F93_HYPERNASAL_F1_COLLAPSE_AND_ALLPOLE_BYPASS_HONK"
+        ],
+        "peaks": [
+          {
+            "peakMs": 375,
+            "violationDb": 1.46,
+            "mora": "タ"
+          }
+        ]
+      },
+      {
+        "text": "あしたのちゃいろいそら。",
+        "bytes": 8284,
+        "frames": 159,
+        "mimi": 1,
+        "link": 0.344,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F84_MUFFLED_F2_SLURRED_DICTION",
+          "F86_DRY_UNCOUPLED_OBSTRUENT_OR_MALE_WHISPER",
+          "F90_SUBHARMONIC_DIPLOPHONIA_AND_DARK_VALLEY"
+        ],
+        "peaks": [
+          {
+            "peakMs": 380,
+            "violationDb": 1.54,
+            "mora": "タ"
+          }
+        ]
+      },
+      {
+        "text": "おまちください。",
+        "bytes": 6204,
+        "frames": 119,
+        "mimi": 1,
+        "link": 0.492,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F84_MUFFLED_F2_SLURRED_DICTION",
+          "F86_DRY_UNCOUPLED_OBSTRUENT_OR_MALE_WHISPER",
+          "F90_SUBHARMONIC_DIPLOPHONIA_AND_DARK_VALLEY"
+        ],
+        "peaks": [
+          {
+            "peakMs": 375,
+            "violationDb": 27.57,
+            "mora": "チ"
+          }
+        ]
+      },
+      {
+        "text": "まんべつはな。",
+        "bytes": 5528,
+        "frames": 106,
+        "mimi": 1,
+        "link": 0.955,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F84_MUFFLED_F2_SLURRED_DICTION",
+          "F86_DRY_UNCOUPLED_OBSTRUENT_OR_MALE_WHISPER"
+        ],
+        "peaks": [
+          {
+            "peakMs": 510,
+            "violationDb": 33.25,
+            "mora": "ツ"
+          }
+        ]
+      },
+      {
+        "text": "ぱたか、ばだが。",
+        "bytes": 7400,
+        "frames": 142,
+        "mimi": 1,
+        "link": 0.903,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE"
+        ],
+        "peaks": [
+          {
+            "peakMs": 300,
+            "violationDb": 0.6,
+            "mora": "タ"
+          }
+        ]
+      },
+      {
+        "text": "あーいーうーえーおー。",
+        "bytes": 6048,
+        "frames": 116,
+        "mimi": 0,
+        "link": 0.934,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F83_RESIDUAL_MALE_F3_SKELETON",
+          "F84_MUFFLED_F2_SLURRED_DICTION",
+          "F88_FIXED_WAVEGUIDE_COMB_AND_PITCH_SHELF",
+          "F90_SUBHARMONIC_DIPLOPHONIA_AND_DARK_VALLEY"
+        ],
+        "peaks": []
+      },
+      {
+        "text": "ねもたん、きこえる？",
+        "bytes": 7868,
+        "frames": 151,
+        "mimi": 2,
+        "link": 0.895,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F84_MUFFLED_F2_SLURRED_DICTION",
+          "F88_FIXED_WAVEGUIDE_COMB_AND_PITCH_SHELF"
+        ],
+        "peaks": [
+          {
+            "peakMs": 920,
+            "violationDb": 29.75,
+            "mora": "キ"
+          },
+          {
+            "peakMs": 425,
+            "violationDb": 0.57,
+            "mora": "タ"
+          }
+        ]
+      },
+      {
+        "text": "がっこうのきょうしつ。",
+        "bytes": 7764,
+        "frames": 149,
+        "mimi": 1,
+        "link": 0.653,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F83_RESIDUAL_MALE_F3_SKELETON",
+          "F84_MUFFLED_F2_SLURRED_DICTION",
+          "F90_SUBHARMONIC_DIPLOPHONIA_AND_DARK_VALLEY"
+        ],
+        "peaks": [
+          {
+            "peakMs": 1215,
+            "violationDb": 2.14,
+            "mora": "ツ"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "variant": "single",
+    "reports": [
+      {
+        "text": "あした、すきなけしきをみにいこう。",
+        "bytes": 13484,
+        "frames": 259,
+        "mimi": 1,
+        "link": 0.819,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F86_DRY_UNCOUPLED_OBSTRUENT_OR_MALE_WHISPER",
+          "F93_HYPERNASAL_F1_COLLAPSE_AND_ALLPOLE_BYPASS_HONK"
+        ],
+        "peaks": [
+          {
+            "peakMs": 375,
+            "violationDb": 2.7,
+            "mora": "タ"
+          }
+        ]
+      },
+      {
+        "text": "あしたのちゃいろいそら。",
+        "bytes": 8284,
+        "frames": 159,
+        "mimi": 1,
+        "link": 0.343,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F84_MUFFLED_F2_SLURRED_DICTION",
+          "F86_DRY_UNCOUPLED_OBSTRUENT_OR_MALE_WHISPER",
+          "F90_SUBHARMONIC_DIPLOPHONIA_AND_DARK_VALLEY"
+        ],
+        "peaks": [
+          {
+            "peakMs": 375,
+            "violationDb": 2.72,
+            "mora": "タ"
+          }
+        ]
+      },
+      {
+        "text": "おまちください。",
+        "bytes": 6204,
+        "frames": 119,
+        "mimi": 1,
+        "link": 0.489,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F84_MUFFLED_F2_SLURRED_DICTION",
+          "F86_DRY_UNCOUPLED_OBSTRUENT_OR_MALE_WHISPER",
+          "F90_SUBHARMONIC_DIPLOPHONIA_AND_DARK_VALLEY"
+        ],
+        "peaks": [
+          {
+            "peakMs": 375,
+            "violationDb": 27.57,
+            "mora": "チ"
+          }
+        ]
+      },
+      {
+        "text": "まんべつはな。",
+        "bytes": 5528,
+        "frames": 106,
+        "mimi": 1,
+        "link": 0.955,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F84_MUFFLED_F2_SLURRED_DICTION",
+          "F86_DRY_UNCOUPLED_OBSTRUENT_OR_MALE_WHISPER"
+        ],
+        "peaks": [
+          {
+            "peakMs": 510,
+            "violationDb": 33.25,
+            "mora": "ツ"
+          }
+        ]
+      },
+      {
+        "text": "ぱたか、ばだが。",
+        "bytes": 7400,
+        "frames": 142,
+        "mimi": 1,
+        "link": 0.882,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE"
+        ],
+        "peaks": [
+          {
+            "peakMs": 300,
+            "violationDb": 1.87,
+            "mora": "タ"
+          }
+        ]
+      },
+      {
+        "text": "あーいーうーえーおー。",
+        "bytes": 6048,
+        "frames": 116,
+        "mimi": 0,
+        "link": 0.934,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F83_RESIDUAL_MALE_F3_SKELETON",
+          "F84_MUFFLED_F2_SLURRED_DICTION",
+          "F88_FIXED_WAVEGUIDE_COMB_AND_PITCH_SHELF",
+          "F90_SUBHARMONIC_DIPLOPHONIA_AND_DARK_VALLEY"
+        ],
+        "peaks": []
+      },
+      {
+        "text": "ねもたん、きこえる？",
+        "bytes": 7868,
+        "frames": 151,
+        "mimi": 2,
+        "link": 0.88,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F84_MUFFLED_F2_SLURRED_DICTION",
+          "F88_FIXED_WAVEGUIDE_COMB_AND_PITCH_SHELF"
+        ],
+        "peaks": [
+          {
+            "peakMs": 920,
+            "violationDb": 30.96,
+            "mora": "キ"
+          },
+          {
+            "peakMs": 425,
+            "violationDb": 1.99,
+            "mora": "タ"
+          }
+        ]
+      },
+      {
+        "text": "がっこうのきょうしつ。",
+        "bytes": 7764,
+        "frames": 149,
+        "mimi": 1,
+        "link": 0.643,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F83_RESIDUAL_MALE_F3_SKELETON",
+          "F84_MUFFLED_F2_SLURRED_DICTION",
+          "F90_SUBHARMONIC_DIPLOPHONIA_AND_DARK_VALLEY"
+        ],
+        "peaks": [
+          {
+            "peakMs": 1215,
+            "violationDb": 2.11,
+            "mora": "ツ"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "variant": "noJet",
+    "reports": [
+      {
+        "text": "あした、すきなけしきをみにいこう。",
+        "bytes": 13484,
+        "frames": 259,
+        "mimi": 1,
+        "link": 0.584,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F86_DRY_UNCOUPLED_OBSTRUENT_OR_MALE_WHISPER",
+          "F93_HYPERNASAL_F1_COLLAPSE_AND_ALLPOLE_BYPASS_HONK"
+        ],
+        "peaks": [
+          {
+            "peakMs": 365,
+            "violationDb": 4.15,
+            "mora": "タ"
+          }
+        ]
+      },
+      {
+        "text": "あしたのちゃいろいそら。",
+        "bytes": 8284,
+        "frames": 159,
+        "mimi": 1,
+        "link": 0.14,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F84_MUFFLED_F2_SLURRED_DICTION",
+          "F86_DRY_UNCOUPLED_OBSTRUENT_OR_MALE_WHISPER"
+        ],
+        "peaks": [
+          {
+            "peakMs": 365,
+            "violationDb": 5.34,
+            "mora": "タ"
+          }
+        ]
+      },
+      {
+        "text": "おまちください。",
+        "bytes": 6204,
+        "frames": 119,
+        "mimi": 1,
+        "link": 0.492,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F84_MUFFLED_F2_SLURRED_DICTION",
+          "F86_DRY_UNCOUPLED_OBSTRUENT_OR_MALE_WHISPER",
+          "F90_SUBHARMONIC_DIPLOPHONIA_AND_DARK_VALLEY"
+        ],
+        "peaks": [
+          {
+            "peakMs": 375,
+            "violationDb": 28.17,
+            "mora": "チ"
+          }
+        ]
+      },
+      {
+        "text": "まんべつはな。",
+        "bytes": 5528,
+        "frames": 106,
+        "mimi": 1,
+        "link": 0.955,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F84_MUFFLED_F2_SLURRED_DICTION",
+          "F86_DRY_UNCOUPLED_OBSTRUENT_OR_MALE_WHISPER"
+        ],
+        "peaks": [
+          {
+            "peakMs": 515,
+            "violationDb": 33.48,
+            "mora": "ツ"
+          }
+        ]
+      },
+      {
+        "text": "ぱたか、ばだが。",
+        "bytes": 7400,
+        "frames": 142,
+        "mimi": 1,
+        "link": 0.726,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE"
+        ],
+        "peaks": [
+          {
+            "peakMs": 290,
+            "violationDb": 1.86,
+            "mora": "タ"
+          }
+        ]
+      },
+      {
+        "text": "あーいーうーえーおー。",
+        "bytes": 6048,
+        "frames": 116,
+        "mimi": 0,
+        "link": 0.934,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F83_RESIDUAL_MALE_F3_SKELETON",
+          "F84_MUFFLED_F2_SLURRED_DICTION",
+          "F88_FIXED_WAVEGUIDE_COMB_AND_PITCH_SHELF",
+          "F90_SUBHARMONIC_DIPLOPHONIA_AND_DARK_VALLEY"
+        ],
+        "peaks": []
+      },
+      {
+        "text": "ねもたん、きこえる？",
+        "bytes": 7868,
+        "frames": 151,
+        "mimi": 2,
+        "link": 0.757,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F84_MUFFLED_F2_SLURRED_DICTION",
+          "F88_FIXED_WAVEGUIDE_COMB_AND_PITCH_SHELF"
+        ],
+        "peaks": [
+          {
+            "peakMs": 905,
+            "violationDb": 30.67,
+            "mora": "キ"
+          },
+          {
+            "peakMs": 415,
+            "violationDb": 4.22,
+            "mora": "タ"
+          }
+        ]
+      },
+      {
+        "text": "がっこうのきょうしつ。",
+        "bytes": 7764,
+        "frames": 149,
+        "mimi": 1,
+        "link": 0.622,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F83_RESIDUAL_MALE_F3_SKELETON",
+          "F84_MUFFLED_F2_SLURRED_DICTION",
+          "F90_SUBHARMONIC_DIPLOPHONIA_AND_DARK_VALLEY"
+        ],
+        "peaks": [
+          {
+            "peakMs": 1215,
+            "violationDb": 1.39,
+            "mora": "ツ"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "variant": "noTube",
+    "reports": [
+      {
+        "text": "あした、すきなけしきをみにいこう。",
+        "bytes": 13484,
+        "frames": 259,
+        "mimi": 1,
+        "link": 0.743,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F86_DRY_UNCOUPLED_OBSTRUENT_OR_MALE_WHISPER",
+          "F93_HYPERNASAL_F1_COLLAPSE_AND_ALLPOLE_BYPASS_HONK"
+        ],
+        "peaks": [
+          {
+            "peakMs": 365,
+            "violationDb": 2.33,
+            "mora": "タ"
+          }
+        ]
+      },
+      {
+        "text": "あしたのちゃいろいそら。",
+        "bytes": 8284,
+        "frames": 159,
+        "mimi": 1,
+        "link": 0.313,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F84_MUFFLED_F2_SLURRED_DICTION",
+          "F86_DRY_UNCOUPLED_OBSTRUENT_OR_MALE_WHISPER",
+          "F90_SUBHARMONIC_DIPLOPHONIA_AND_DARK_VALLEY"
+        ],
+        "peaks": [
+          {
+            "peakMs": 365,
+            "violationDb": 2.42,
+            "mora": "タ"
+          }
+        ]
+      },
+      {
+        "text": "おまちください。",
+        "bytes": 6204,
+        "frames": 119,
+        "mimi": 1,
+        "link": 0.458,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F84_MUFFLED_F2_SLURRED_DICTION",
+          "F86_DRY_UNCOUPLED_OBSTRUENT_OR_MALE_WHISPER",
+          "F90_SUBHARMONIC_DIPLOPHONIA_AND_DARK_VALLEY"
+        ],
+        "peaks": [
+          {
+            "peakMs": 375,
+            "violationDb": 27.44,
+            "mora": "チ"
+          }
+        ]
+      },
+      {
+        "text": "まんべつはな。",
+        "bytes": 5528,
+        "frames": 106,
+        "mimi": 1,
+        "link": 0.955,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F84_MUFFLED_F2_SLURRED_DICTION",
+          "F86_DRY_UNCOUPLED_OBSTRUENT_OR_MALE_WHISPER",
+          "F90_SUBHARMONIC_DIPLOPHONIA_AND_DARK_VALLEY"
+        ],
+        "peaks": [
+          {
+            "peakMs": 510,
+            "violationDb": 32.58,
+            "mora": "ツ"
+          }
+        ]
+      },
+      {
+        "text": "ぱたか、ばだが。",
+        "bytes": 7400,
+        "frames": 142,
+        "mimi": 1,
+        "link": 0.836,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE"
+        ],
+        "peaks": [
+          {
+            "peakMs": 290,
+            "violationDb": 0.35,
+            "mora": "タ"
+          }
+        ]
+      },
+      {
+        "text": "あーいーうーえーおー。",
+        "bytes": 6048,
+        "frames": 116,
+        "mimi": 0,
+        "link": 0.94,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F83_RESIDUAL_MALE_F3_SKELETON",
+          "F84_MUFFLED_F2_SLURRED_DICTION",
+          "F88_FIXED_WAVEGUIDE_COMB_AND_PITCH_SHELF",
+          "F90_SUBHARMONIC_DIPLOPHONIA_AND_DARK_VALLEY"
+        ],
+        "peaks": []
+      },
+      {
+        "text": "ねもたん、きこえる？",
+        "bytes": 7868,
+        "frames": 151,
+        "mimi": 2,
+        "link": 0.849,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F88_FIXED_WAVEGUIDE_COMB_AND_PITCH_SHELF"
+        ],
+        "peaks": [
+          {
+            "peakMs": 915,
+            "violationDb": 29.89,
+            "mora": "キ"
+          },
+          {
+            "peakMs": 415,
+            "violationDb": 2.27,
+            "mora": "タ"
+          }
+        ]
+      },
+      {
+        "text": "がっこうのきょうしつ。",
+        "bytes": 7764,
+        "frames": 149,
+        "mimi": 0,
+        "link": 0.666,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F83_RESIDUAL_MALE_F3_SKELETON",
+          "F84_MUFFLED_F2_SLURRED_DICTION",
+          "F90_SUBHARMONIC_DIPLOPHONIA_AND_DARK_VALLEY"
+        ],
+        "peaks": []
+      }
+    ]
+  },
+  {
+    "variant": "noOnset",
+    "reports": [
+      {
+        "text": "あした、すきなけしきをみにいこう。",
+        "bytes": 13484,
+        "frames": 259,
+        "mimi": 1,
+        "link": 0.756,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F86_DRY_UNCOUPLED_OBSTRUENT_OR_MALE_WHISPER",
+          "F93_HYPERNASAL_F1_COLLAPSE_AND_ALLPOLE_BYPASS_HONK"
+        ],
+        "peaks": [
+          {
+            "peakMs": 365,
+            "violationDb": 2.46,
+            "mora": "タ"
+          }
+        ]
+      },
+      {
+        "text": "あしたのちゃいろいそら。",
+        "bytes": 8284,
+        "frames": 159,
+        "mimi": 1,
+        "link": 0.314,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F84_MUFFLED_F2_SLURRED_DICTION",
+          "F86_DRY_UNCOUPLED_OBSTRUENT_OR_MALE_WHISPER",
+          "F90_SUBHARMONIC_DIPLOPHONIA_AND_DARK_VALLEY"
+        ],
+        "peaks": [
+          {
+            "peakMs": 365,
+            "violationDb": 3.34,
+            "mora": "タ"
+          }
+        ]
+      },
+      {
+        "text": "おまちください。",
+        "bytes": 6204,
+        "frames": 119,
+        "mimi": 1,
+        "link": 0.456,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F84_MUFFLED_F2_SLURRED_DICTION",
+          "F86_DRY_UNCOUPLED_OBSTRUENT_OR_MALE_WHISPER",
+          "F90_SUBHARMONIC_DIPLOPHONIA_AND_DARK_VALLEY"
+        ],
+        "peaks": [
+          {
+            "peakMs": 375,
+            "violationDb": 27.57,
+            "mora": "チ"
+          }
+        ]
+      },
+      {
+        "text": "まんべつはな。",
+        "bytes": 5528,
+        "frames": 106,
+        "mimi": 1,
+        "link": 0.952,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F86_DRY_UNCOUPLED_OBSTRUENT_OR_MALE_WHISPER"
+        ],
+        "peaks": [
+          {
+            "peakMs": 510,
+            "violationDb": 33.25,
+            "mora": "ツ"
+          }
+        ]
+      },
+      {
+        "text": "ぱたか、ばだが。",
+        "bytes": 7400,
+        "frames": 142,
+        "mimi": 1,
+        "link": 0.854,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE"
+        ],
+        "peaks": [
+          {
+            "peakMs": 290,
+            "violationDb": 0.58,
+            "mora": "タ"
+          }
+        ]
+      },
+      {
+        "text": "あーいーうーえーおー。",
+        "bytes": 6048,
+        "frames": 116,
+        "mimi": 0,
+        "link": 0.934,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F83_RESIDUAL_MALE_F3_SKELETON",
+          "F84_MUFFLED_F2_SLURRED_DICTION",
+          "F88_FIXED_WAVEGUIDE_COMB_AND_PITCH_SHELF",
+          "F90_SUBHARMONIC_DIPLOPHONIA_AND_DARK_VALLEY"
+        ],
+        "peaks": []
+      },
+      {
+        "text": "ねもたん、きこえる？",
+        "bytes": 7868,
+        "frames": 151,
+        "mimi": 2,
+        "link": 0.852,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F84_MUFFLED_F2_SLURRED_DICTION",
+          "F88_FIXED_WAVEGUIDE_COMB_AND_PITCH_SHELF"
+        ],
+        "peaks": [
+          {
+            "peakMs": 915,
+            "violationDb": 29.85,
+            "mora": "キ"
+          },
+          {
+            "peakMs": 415,
+            "violationDb": 2.78,
+            "mora": "タ"
+          }
+        ]
+      },
+      {
+        "text": "がっこうのきょうしつ。",
+        "bytes": 7764,
+        "frames": 149,
+        "mimi": 1,
+        "link": 0.614,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F83_RESIDUAL_MALE_F3_SKELETON",
+          "F84_MUFFLED_F2_SLURRED_DICTION",
+          "F90_SUBHARMONIC_DIPLOPHONIA_AND_DARK_VALLEY"
+        ],
+        "peaks": [
+          {
+            "peakMs": 1215,
+            "violationDb": 1.63,
+            "mora": "ツ"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "variant": "noBreath",
+    "reports": [
+      {
+        "text": "あした、すきなけしきをみにいこう。",
+        "bytes": 13484,
+        "frames": 259,
+        "mimi": 1,
+        "link": 0.75,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F84_MUFFLED_F2_SLURRED_DICTION",
+          "F86_DRY_UNCOUPLED_OBSTRUENT_OR_MALE_WHISPER",
+          "F93_HYPERNASAL_F1_COLLAPSE_AND_ALLPOLE_BYPASS_HONK"
+        ],
+        "peaks": [
+          {
+            "peakMs": 365,
+            "violationDb": 3.03,
+            "mora": "タ"
+          }
+        ]
+      },
+      {
+        "text": "あしたのちゃいろいそら。",
+        "bytes": 8284,
+        "frames": 159,
+        "mimi": 1,
+        "link": 0.342,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F84_MUFFLED_F2_SLURRED_DICTION",
+          "F86_DRY_UNCOUPLED_OBSTRUENT_OR_MALE_WHISPER",
+          "F90_SUBHARMONIC_DIPLOPHONIA_AND_DARK_VALLEY"
+        ],
+        "peaks": [
+          {
+            "peakMs": 365,
+            "violationDb": 3.03,
+            "mora": "タ"
+          }
+        ]
+      },
+      {
+        "text": "おまちください。",
+        "bytes": 6204,
+        "frames": 119,
+        "mimi": 1,
+        "link": 0.449,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F84_MUFFLED_F2_SLURRED_DICTION",
+          "F86_DRY_UNCOUPLED_OBSTRUENT_OR_MALE_WHISPER"
+        ],
+        "peaks": [
+          {
+            "peakMs": 375,
+            "violationDb": 27.35,
+            "mora": "チ"
+          }
+        ]
+      },
+      {
+        "text": "まんべつはな。",
+        "bytes": 5528,
+        "frames": 106,
+        "mimi": 1,
+        "link": 0.954,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F86_DRY_UNCOUPLED_OBSTRUENT_OR_MALE_WHISPER"
+        ],
+        "peaks": [
+          {
+            "peakMs": 510,
+            "violationDb": 33.11,
+            "mora": "ツ"
+          }
+        ]
+      },
+      {
+        "text": "ぱたか、ばだが。",
+        "bytes": 7400,
+        "frames": 142,
+        "mimi": 1,
+        "link": 0.852,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE"
+        ],
+        "peaks": [
+          {
+            "peakMs": 290,
+            "violationDb": 0.69,
+            "mora": "タ"
+          }
+        ]
+      },
+      {
+        "text": "あーいーうーえーおー。",
+        "bytes": 6048,
+        "frames": 116,
+        "mimi": 0,
+        "link": 0.943,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F83_RESIDUAL_MALE_F3_SKELETON",
+          "F84_MUFFLED_F2_SLURRED_DICTION",
+          "F88_FIXED_WAVEGUIDE_COMB_AND_PITCH_SHELF",
+          "F90_SUBHARMONIC_DIPLOPHONIA_AND_DARK_VALLEY"
+        ],
+        "peaks": []
+      },
+      {
+        "text": "ねもたん、きこえる？",
+        "bytes": 7868,
+        "frames": 151,
+        "mimi": 2,
+        "link": 0.844,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F84_MUFFLED_F2_SLURRED_DICTION",
+          "F88_FIXED_WAVEGUIDE_COMB_AND_PITCH_SHELF"
+        ],
+        "peaks": [
+          {
+            "peakMs": 915,
+            "violationDb": 29.68,
+            "mora": "キ"
+          },
+          {
+            "peakMs": 415,
+            "violationDb": 2.9,
+            "mora": "タ"
+          }
+        ]
+      },
+      {
+        "text": "がっこうのきょうしつ。",
+        "bytes": 7764,
+        "frames": 149,
+        "mimi": 1,
+        "link": 0.623,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F83_RESIDUAL_MALE_F3_SKELETON",
+          "F84_MUFFLED_F2_SLURRED_DICTION",
+          "F90_SUBHARMONIC_DIPLOPHONIA_AND_DARK_VALLEY"
+        ],
+        "peaks": [
+          {
+            "peakMs": 1215,
+            "violationDb": 2.08,
+            "mora": "ツ"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "variant": "plain",
+    "reports": [
+      {
+        "text": "あした、すきなけしきをみにいこう。",
+        "bytes": 13484,
+        "frames": 259,
+        "mimi": 1,
+        "link": 0.566,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F84_MUFFLED_F2_SLURRED_DICTION",
+          "F86_DRY_UNCOUPLED_OBSTRUENT_OR_MALE_WHISPER",
+          "F93_HYPERNASAL_F1_COLLAPSE_AND_ALLPOLE_BYPASS_HONK"
+        ],
+        "peaks": [
+          {
+            "peakMs": 365,
+            "violationDb": 3.68,
+            "mora": "タ"
+          }
+        ]
+      },
+      {
+        "text": "あしたのちゃいろいそら。",
+        "bytes": 8284,
+        "frames": 159,
+        "mimi": 1,
+        "link": 0.141,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F84_MUFFLED_F2_SLURRED_DICTION",
+          "F86_DRY_UNCOUPLED_OBSTRUENT_OR_MALE_WHISPER",
+          "F90_SUBHARMONIC_DIPLOPHONIA_AND_DARK_VALLEY"
+        ],
+        "peaks": [
+          {
+            "peakMs": 365,
+            "violationDb": 4.46,
+            "mora": "タ"
+          }
+        ]
+      },
+      {
+        "text": "おまちください。",
+        "bytes": 6204,
+        "frames": 119,
+        "mimi": 1,
+        "link": 0.52,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F84_MUFFLED_F2_SLURRED_DICTION",
+          "F86_DRY_UNCOUPLED_OBSTRUENT_OR_MALE_WHISPER"
+        ],
+        "peaks": [
+          {
+            "peakMs": 375,
+            "violationDb": 27.88,
+            "mora": "チ"
+          }
+        ]
+      },
+      {
+        "text": "まんべつはな。",
+        "bytes": 5528,
+        "frames": 106,
+        "mimi": 1,
+        "link": 0.948,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F86_DRY_UNCOUPLED_OBSTRUENT_OR_MALE_WHISPER"
+        ],
+        "peaks": [
+          {
+            "peakMs": 515,
+            "violationDb": 32.73,
+            "mora": "ツ"
+          }
+        ]
+      },
+      {
+        "text": "ぱたか、ばだが。",
+        "bytes": 7400,
+        "frames": 142,
+        "mimi": 1,
+        "link": 0.728,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE"
+        ],
+        "peaks": [
+          {
+            "peakMs": 285,
+            "violationDb": 1.59,
+            "mora": "タ"
+          }
+        ]
+      },
+      {
+        "text": "あーいーうーえーおー。",
+        "bytes": 6048,
+        "frames": 116,
+        "mimi": 0,
+        "link": 0.955,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F83_RESIDUAL_MALE_F3_SKELETON",
+          "F84_MUFFLED_F2_SLURRED_DICTION",
+          "F88_FIXED_WAVEGUIDE_COMB_AND_PITCH_SHELF",
+          "F90_SUBHARMONIC_DIPLOPHONIA_AND_DARK_VALLEY"
+        ],
+        "peaks": []
+      },
+      {
+        "text": "ねもたん、きこえる？",
+        "bytes": 7868,
+        "frames": 151,
+        "mimi": 2,
+        "link": 0.76,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F84_MUFFLED_F2_SLURRED_DICTION",
+          "F88_FIXED_WAVEGUIDE_COMB_AND_PITCH_SHELF"
+        ],
+        "peaks": [
+          {
+            "peakMs": 905,
+            "violationDb": 30.48,
+            "mora": "キ"
+          },
+          {
+            "peakMs": 410,
+            "violationDb": 3.57,
+            "mora": "タ"
+          }
+        ]
+      },
+      {
+        "text": "がっこうのきょうしつ。",
+        "bytes": 7764,
+        "frames": 149,
+        "mimi": 0,
+        "link": 0.645,
+        "observed": 15,
+        "flags": [
+          "F80_STATIC_SLACK_ADDUCTION_MUMBLE",
+          "F83_RESIDUAL_MALE_F3_SKELETON",
+          "F84_MUFFLED_F2_SLURRED_DICTION",
+          "F90_SUBHARMONIC_DIPLOPHONIA_AND_DARK_VALLEY"
+        ],
+        "peaks": []
+      }
+    ]
+  }
+]

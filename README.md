@@ -26,6 +26,7 @@ Listen to the **し** in **あした**. Does the breath sound natural? A MIMI pa
 
 ### Explore the research / 研究の入口
 
+- **[Kana → KOE1 resolver / かなから声を組む](concepts/astra/resolver/README.md)** — Compare five synthesizers, inspect a stop release and reproduce the ablation study. [Source map / 系譜と出典](concepts/astra/resolver/LINEAGE.md)
 - **Speech coding and voice conversion** — [The `.koe` speech codec](concepts/koe/README.md) stores 52 bytes per 10 ms frame in KOE1. [koe-meta](concepts/koe-meta/README.md) lets you describe how voice parameters change before rendering.
 - **Vocoder comparison** — [Reproduce the blind WAV → parameters → WAV experiment](https://github.com/poidowl/TTS-LABO/tree/4178493938853950b294023b37b982c36c8938b7/concepts/astra/wtw-duel) with your own recording. Compare the original, WORLD and two KOE1 implementations. This tests resynthesis on a single clip. The experiment has separate dependencies.
 - **Computational phonetics and psychoacoustics** — [MIMI](src/mimi_audit.mjs) locates short bursts. [Link](src/cross_band_link.mjs) measures how closely low and high frequencies rise and fall together. Use them to pick moments for listening.

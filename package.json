@@ -1,7 +1,7 @@
 {
   "name": "tts-lab",
   "version": "0.3.0-carbon",
-  "description": "Zero-dependency Pure JS TTS Research Lab (Carbon Branch): Air-Caress 1D Meter, 512-Slot Phase-Ring Single-White-Noise .koe Crystallizer & WTW, Differential Mirror & 3-Tier Log-Lag RGB Skeleton",
+  "description": "Zero-dependency Pure JS TTS Research Lab (Carbon Branch): Zero-Base 48 kHz Haruko/Koharu Clear Hybrid Voice Engine, Air-Caress 1D Meter, Differential Mirror & 3-Tier Log-Lag RGB Skeleton",
   "type": "module",
   "main": "./src/index.mjs",
   "bin": {
@@ -16,9 +16,10 @@
   "keywords": [
     "tts",
     "speech-synthesis",
-    "koe",
-    "subtractive-synthesis",
-    "phase-ring",
+    "haruko",
+    "koharu",
+    "lf-glottal",
+    "linkwitz-riley",
     "zero-fft",
     "time-domain",
     "zero-dependency"

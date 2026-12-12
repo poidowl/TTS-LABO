@@ -12,3 +12,5 @@ private-bridge*/
 bridge-votes*.json
 *.kwp
 private-speed*/
+private-motion*/
+motion-votes*.json

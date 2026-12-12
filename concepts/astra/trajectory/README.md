@@ -66,3 +66,5 @@ L1再生に近づいた。原音との誤差は残り、知覚上の同等性は
 [Bridge 01](BRIDGE.md) checks ordered targets and integer interpolation.
 
 [Bridge 02](SPEED.md) compiles to a requested duration with verified step limits.
+
+[Motion 01](MOTION.md) tests lookahead and jerk between fixed visits.

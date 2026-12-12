@@ -1,7 +1,7 @@
 {
   "name": "tts-lab",
-  "version": "0.3.0-carbon",
-  "description": "Zero-dependency Pure JS TTS Research Lab (Carbon Branch): Zero-Base 48 kHz Haruko/Koharu Clear Hybrid Voice Engine, Air-Caress 1D Meter, Differential Mirror & 3-Tier Log-Lag RGB Skeleton",
+  "version": "0.4.1-carbon",
+  "description": "Zero-dependency Pure JS TTS Research Lab (Carbon Branch): Zero-Base 48 kHz Haruko/Koharu v1.3.1 Sober Consonant-Assist & >3.3kHz Upper-Tract Vowels, Anti-Drunk Sobriety Falsifier, Flight 28-Band SVD, Link 01, MIMI 0.1 & Treasures Codex (1955-2026)",
   "type": "module",
   "main": "./src/index.mjs",
   "bin": {
@@ -10,6 +10,7 @@
   "scripts": {
     "test": "node --test test/*.test.mjs",
     "bench": "node cli.mjs --bench",
+    "flight": "node cli.mjs --flight-corpus",
     "audit": "node cli.mjs --audit --markdown",
     "build:studio": "node tools/build_workbench.mjs"
   },
@@ -18,10 +19,13 @@
     "speech-synthesis",
     "haruko",
     "koharu",
+    "sober-vowels",
+    "flight-svd",
+    "mimi",
+    "articulatory-phonology",
+    "japanese-consonants",
     "lf-glottal",
     "linkwitz-riley",
-    "zero-fft",
-    "time-domain",
     "zero-dependency"
   ],
   "license": "MIT",

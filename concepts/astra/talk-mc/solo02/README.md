@@ -74,3 +74,5 @@ Run `python3 probe.py` from this directory for an optional offline check (Python
 [Motion audit 02 / 声の引き際](RELEASE.md) — Replay controls, harmonic decay and held-out text.
 
 [Motion audit 03 / 揺れの順番](ORDER.md) — Permutation controls and two-step continuity.
+
+[Motion audit 04 / 声の消え際](BALANCE.md) — Pitch-relative harmonic release and matched controls.

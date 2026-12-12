@@ -1122,16 +1122,21 @@ fn release_voice(rows: &mut [Frame], decay: bool, motion: bool) {
         }
         if decay {
             // (low, upper) attenuation in dB, starting at the last voiced hop.
-            // The crossover spans 440–1000 Hz. A uniform fade also reduced
-            // abrupt falls but made the spectral path straighter.
+            // Default crossover 440–1000 Hz. In the trial, keep the fundamental
+            // on the low shelf and put H2 on the upper shelf at any pitch.
             for (k, (low, upper)) in [(5., 14.), (3., 11.), (1., 7.), (0., 4.), (0., 1.)]
                 .into_iter()
                 .take(n - 3) // spare the first 30 ms of a short run from attenuation
                 .enumerate()
             {
                 let m = &mut rows[b - 1 - k];
+                let pitch = hz(m);
                 for (d, f) in m[4..32].iter_mut().zip(h) {
-                    let w = ((f - 440.) / 560.).clamp(0., 1.);
+                    let w = if cfg!(harmonic_release) {
+                        ((f / pitch - 1.15) / 0.65).clamp(0., 1.)
+                    } else {
+                        ((f - 440.) / 560.).clamp(0., 1.)
+                    };
                     *d = q(val(*d) - low - w * (upper - low));
                 }
             }
@@ -1232,6 +1237,26 @@ pub fn synth(text: &str, rate: f64) -> Result<(Vec<Frame>, Vec<f32>), String> {
 }
 #[cfg(test)]
 mod tests {
+    #[cfg(harmonic_release)]
+    #[test]
+    fn crossover_tracks_pitch() {
+        for f in [150., 240., 360.] {
+            let mut rows = vec![[0; 52]; 8];
+            for m in &mut rows[..5] {
+                set(m, f);
+                m[4..32].fill(q(-30.));
+            }
+            release_voice(&mut rows, true, false);
+            for (d, hz) in rows[4][4..32].iter().zip(grid::<28>(10800.)) {
+                if hz <= f {
+                    assert_eq!(*d, q(-35.));
+                } else if hz >= 2. * f {
+                    assert_eq!(*d, q(-44.));
+                }
+            }
+        }
+    }
+
     #[test]
     fn release_requires_both_sides_and_changes_only_voiced_levels() {
         let mut rows = vec![[0; 52]; 13];

@@ -84,3 +84,5 @@ Run `python3 probe.py` from this directory for an optional offline check (Python
 [Motion audit 07 / 語尾の風](WIND.md) — Test low-frequency spill in one unvoiced air channel.
 
 [Motion audit 08 / 語尾の跳ね](BOUNCE.md) — Time centre and level of a heartbeat-like ending.
+
+[Motion audit 09 / 半周波数と低域補正](BASS_FIT.md) — Period doubling screen and a single offline feedback pass.

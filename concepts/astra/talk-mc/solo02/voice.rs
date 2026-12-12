@@ -149,6 +149,13 @@ pub(crate) fn render(rows: &[Frame], n: usize) -> Vec<f32> {
         if m[40..].iter().any(|b| *b > 0) {
             for j in 1..256 {
                 let mag = 512. * ((pow(interp(&air, ag[j])) - pow(-95.)).max(0.) / 2.).sqrt();
+                // Diagnostic shelf only on the air layer of pitched frames.
+                // Keep the same random draws in paired renders.
+                #[cfg(sub_air)]
+                let mag = {
+                    let gap = hz(m) - j as f64 * 24000. / 512.;
+                    mag * 10f64.powf(-0.3 * ((gap - 40.) / 100.).clamp(0., 1.))
+                };
                 let (s, c) = (rng.random_f64() * TAU).sin_cos();
                 a[j] = (mag * c, mag * s);
                 a[512 - j] = (mag * c, -mag * s);

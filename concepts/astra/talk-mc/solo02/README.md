@@ -78,3 +78,5 @@ Run `python3 probe.py` from this directory for an optional offline check (Python
 [Motion audit 04 / 声の消え際](BALANCE.md) — Pitch-relative harmonic release and matched controls.
 
 [Motion audit 05 / 息の下に残る声](CARRY.md) — Low-band voicing after coded release, with a frozen-pitch control.
+
+[Motion audit 06 / 声のお化粧と低域](LOW.md) — Reciprocal low-band swaps and a pitch-relative air shelf.

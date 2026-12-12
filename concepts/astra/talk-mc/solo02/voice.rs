@@ -136,7 +136,7 @@ fn energy(x: &[f64], f: f64) -> f64 {
         .map(|k| pow(interp(x, erb(k as f64 * f, 28, 10800.))))
         .sum())
 }
-fn render(rows: &[Frame], n: usize) -> Vec<f32> {
+pub(crate) fn render(rows: &[Frame], n: usize) -> Vec<f32> {
     // Minimum phase via the real cepstrum; phase residuals share a single cycle clock.
     let mut rng = Rng::new(144);
     let mut y = vec![0f32; n];
@@ -1097,7 +1097,70 @@ fn resolve(sc: &Score, n: usize, zone: usize) -> Option<Vec<Frame>> {
             }
         }
     }
+    if cfg!(release_tilt) || cfg!(release_motion) {
+        release_voice(&mut rows, cfg!(release_tilt), cfg!(release_motion));
+    }
     Some(rows)
+}
+
+// At least 50 ms voiced, then at least 30 ms unvoiced. The two knobs
+// are independent for ablation. Keep duration, pitch, phases and air.
+fn release_voice(rows: &mut [Frame], decay: bool, motion: bool) {
+    let h = grid::<28>(10800.);
+    for b in 5..rows.len().saturating_sub(2) {
+        if hz(&rows[b - 1]) == 0. || rows[b..b + 3].iter().any(|m| hz(m) > 0.) {
+            continue;
+        }
+        let n = rows[..b]
+            .iter()
+            .rev()
+            .take(8)
+            .take_while(|m| hz(m) > 0.)
+            .count();
+        if n < 5 {
+            continue;
+        }
+        if decay {
+            // (low, upper) attenuation in dB, starting at the last voiced hop.
+            // The crossover spans 440–1000 Hz. A uniform fade also reduced
+            // abrupt falls but made the spectral path straighter.
+            for (k, (low, upper)) in [(5., 14.), (3., 11.), (1., 7.), (0., 4.), (0., 1.)]
+                .into_iter()
+                .take(n - 3) // spare the first 30 ms of a short run from attenuation
+                .enumerate()
+            {
+                let m = &mut rows[b - 1 - k];
+                for (d, f) in m[4..32].iter_mut().zip(h) {
+                    let w = ((f - 440.) / 560.).clamp(0., 1.);
+                    *d = q(val(*d) - low - w * (upper - low));
+                }
+            }
+        }
+        if motion {
+            // Seed by endpoint so other releases cannot consume this stream.
+            // Two broad spectral perturbations, with harmonic energy restored
+            // before half-dB quantization. This is a hypothesis for listening.
+            let mut rng = Rng::new(b as u64 + 327);
+            let mut tilt = 0.;
+            let mut shape = 0.;
+            for (i, m) in rows[b - n..b].iter_mut().enumerate() {
+                let w = [0.2, 0.6, 1.][i.min(2)] * [0.35, 0.7, 1.][(n - i - 1).min(2)];
+                let f = hz(m);
+                tilt = 0.35 * tilt + rng.uniform_f64(-3., 3.);
+                shape = 0.35 * shape + rng.uniform_f64(-3., 3.);
+                let body: [f64; 28] = std::array::from_fn(|j| val(m[4 + j]));
+                let z: [f64; 28] = std::array::from_fn(|j| {
+                    body[j]
+                        + w * (tilt * ((h[j] / f).log2() - 0.6).clamp(-1., 1.)
+                            + shape * bell(h[j], 1200., 460.))
+                });
+                let gain = energy(&body, f) - energy(&z, f);
+                for j in 0..28 {
+                    m[4 + j] = q(z[j] + gain);
+                }
+            }
+        }
+    }
 }
 
 // Ride the slower changes in voiced energy, leaving the individual
@@ -1158,6 +1221,44 @@ pub fn synth(text: &str, rate: f64) -> Result<(Vec<Frame>, Vec<f32>), String> {
 }
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn release_requires_both_sides_and_changes_only_voiced_levels() {
+        let mut rows = vec![[0; 52]; 13];
+        for m in &mut rows[..8] {
+            set(m, 300.);
+            m[4..32].fill(q(-30.));
+        }
+        for (a, b) in [(4, 13), (0, 10), (0, 4)] {
+            let mut short = rows[a..b].to_vec();
+            release_voice(&mut short, true, true);
+            assert_eq!(short, rows[a..b]);
+        }
+        for (decay, motion) in [(true, false), (false, true), (true, true)] {
+            let mut out = rows.clone();
+            release_voice(&mut out, decay, motion);
+            let mut repeat = rows.clone();
+            release_voice(&mut repeat, decay, motion);
+            assert_eq!(repeat, out);
+            assert_ne!(out, rows);
+            assert_eq!(out[8..], rows[8..]);
+            for (a, b) in rows.iter().zip(&out) {
+                assert_eq!(a[..4], b[..4]);
+                assert_eq!(a[32..], b[32..]);
+            }
+            if !decay {
+                for m in &out[..8] {
+                    let power = |r: &Frame| {
+                        energy(
+                            &r[4..32].iter().copied().map(val).collect::<Vec<_>>(),
+                            hz(r),
+                        )
+                    };
+                    assert!((power(m) - power(&rows[0])).abs() <= 0.251);
+                }
+            }
+        }
+    }
+
     #[test]
     fn sustained_i_respects_breaks() {
         for rate in [0.65, 1., 1.6] {

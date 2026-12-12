@@ -7,3 +7,4 @@ private-clock*/
 *.clock
 *.arc
 clock-votes*.json
+duration-votes*.json

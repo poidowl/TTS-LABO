@@ -60,3 +60,5 @@ L1再生に近づいた。原音との誤差は残り、知覚上の同等性は
 結んでおり、時間を伸ばすと息や子音も一緒に伸びる。
 
 [Clock 01](CLOCK.md) reconstructs voiced timing from acoustic trajectories.
+
+[Clock 02](DURATION.md) predicts voiced run durations from acoustic shape.

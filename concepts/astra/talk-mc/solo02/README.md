@@ -72,3 +72,5 @@ Run `python3 probe.py` from this directory for an optional offline check (Python
 [Motion audit 01 / 声の動きの検証](MOTION.md) — Held-out speech, gaps and the limits of automatic flags.
 
 [Motion audit 02 / 声の引き際](RELEASE.md) — Replay controls, harmonic decay and held-out text.
+
+[Motion audit 03 / 揺れの順番](ORDER.md) — Permutation controls and two-step continuity.

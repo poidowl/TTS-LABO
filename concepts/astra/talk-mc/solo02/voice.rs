@@ -1146,8 +1146,19 @@ fn release_voice(rows: &mut [Frame], decay: bool, motion: bool) {
             for (i, m) in rows[b - n..b].iter_mut().enumerate() {
                 let w = [0.2, 0.6, 1.][i.min(2)] * [0.35, 0.7, 1.][(n - i - 1).min(2)];
                 let f = hz(m);
-                tilt = 0.35 * tilt + rng.uniform_f64(-3., 3.);
-                shape = 0.35 * shape + rng.uniform_f64(-3., 3.);
+                // Match the original variance at each hop while changing
+                // correlation. The first draw stays identical.
+                let (rho, drive) = if cfg!(release_memory) {
+                    let prev = (1. - 0.35_f64.powi(2 * i as i32)) / (1. - 0.35_f64.powi(2));
+                    (
+                        0.72,
+                        (1. + (0.35_f64.powi(2) - 0.72_f64.powi(2)) * prev).sqrt(),
+                    )
+                } else {
+                    (0.35, 1.)
+                };
+                tilt = rho * tilt + drive * rng.uniform_f64(-3., 3.);
+                shape = rho * shape + drive * rng.uniform_f64(-3., 3.);
                 let body: [f64; 28] = std::array::from_fn(|j| val(m[4 + j]));
                 let z: [f64; 28] = std::array::from_fn(|j| {
                     body[j]

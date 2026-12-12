@@ -21,3 +21,7 @@ parrot-votes*.json
 private-a/
 private-swaps/
 vowel-votes*.json
+
+private-talk/
+talk-votes*.json
+vowel/listen.html

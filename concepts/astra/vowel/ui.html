@@ -9,7 +9,7 @@ button{cursor:pointer;min-width:66px}button.on,#save,#say{background:#ffd07c;col
 button:disabled{opacity:.35}audio,select,input{width:100%}audio{margin:12px 0}input[type=range]{accent-color:#ffce78}
 small{color:#bdd0ca}#play button{width:30%}h3{margin:12px 0 2px;font-size:16px}a{margin-right:16px}output{white-space:pre-line}
 </style>
-<header>TTS-LABO　 /　 VOWEL 01</header>
+<header id="brand">TTS-LABO　 /　 VOWEL 01</header>
 <h1>「あ」の実験室</h1>
 6本の台詞を、音色の調整量を変えて3回ずつ合成します。各組の音量はRMSを揃えました。A・B・C の順は台詞ごとに変わります。
 <section id="panel">
@@ -23,13 +23,25 @@ small{color:#bdd0ca}#play button{width:30%}h3{margin:12px 0 2px;font-size:16px}a
 <details id="lab"><summary>自由実験　かなで喋らせる・WAVと .koe を保存</summary>
 <section>
 <label>台詞<input id="text" maxlength="100" value="あした、あおいそらのしたで、またあおう。"></label>
-<label>補正量　<b id="amount">50%</b><input type="range" min="0" max="100" value="50" step="5" id="strength"></label>
+<label id="manual">補正量　<b id="amount">50%</b><input type="range" min="0" max="100" value="50" step="5" id="strength"></label>
+<label id="profiles" hidden>声の設定<select id="profile"><option value="0">従来</option><option value="0.5" selected>控えめ</option><option value="1">明るめ</option></select></label>
 <button id="say">合成する</button> <small id="state"></small><audio id="demo" controls></audio>
 <div id="files"></div>
 </section></details>
 <script>
 /*modules*/
 const el=id=>document.getElementById(id)
+const talkMode=/*talk*/false
+const names=talkMode?['従来','控えめ','明るめ']:['従来','半分','全量']
+function synth(text,s){
+ if(!talkMode || s===0)return resolveOpenA(text,s)
+ return resolveTalkA(text,{},s===.5?'soft':'bright')
+}
+if(talkMode){
+ el('brand').textContent='TTS-LABO　 /　 TALK 02'
+ el('manual').hidden=true;el('profiles').hidden=false
+ document.querySelector('h1').textContent='「あ」の音色と息を聴き比べる'
+}
 const lines=['あ。','あー。','あいうえお。','あしたも、いいてんきだね。','たからものを、さがそう。','こちら、ぶんしんきょく。あすとらです。']
 const rows=lines.map((text,i)=>({text,order:[[0,.5,1],[1,0,.5],[.5,1,0],[.5,0,1],[0,1,.5],[1,.5,0]][i],clarity:null,prefer:null}))
 const letters='ABC', player=el('player'), fields=['clarity','prefer']
@@ -48,7 +60,7 @@ function show(){
  player.pause();player.removeAttribute('src');player.load()
  urls.forEach(u=>URL.revokeObjectURL(u))
  const r=rows[index]
- const sounds=r.order.map(s=>new Uint8Array(renderAngel(resolveOpenA(r.text,s))))
+ const sounds=r.order.map(s=>new Uint8Array(renderAngel(synth(r.text,s))))
  const pcm=sounds.map(b=>new Int16Array(b.buffer,44))
  const rms=pcm.map(a=>Math.sqrt(a.reduce((v,x)=>v+x*x,0)/a.length))
  const target=Math.min(...rms)
@@ -69,17 +81,17 @@ el('next').onclick=()=>{
  if(index<5){index++;show();return}
  player.pause();el('panel').hidden=true
  for(const f of fields){
-   const counts={'従来':0,'半分':0,'全量':0,'同じ':0,'保留':0}
+   const counts=Object.fromEntries([...names,'同じ','保留'].map(k=>[k,0]))
    for(const r of rows){
      const j=letters.indexOf(r[f])
-     counts[j<0?r[f]:['従来','半分','全量'][2*r.order[j]]]++
+     counts[j<0?r[f]:names[2*r.order[j]]]++
    }
    el('result').textContent+=(f==='clarity'?'明瞭さ':'配信向き')+'　'+Object.entries(counts).map(([k,v])=>k+' '+v).join('　')+'\n'
  }
 }
 el('save').onclick=()=>{
- const a=document.createElement('a');a.href=url(JSON.stringify({version:'vowel01',rows},null,2),'application/json')
- a.download='vowel-votes.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+ const a=document.createElement('a');a.href=url(JSON.stringify({version:talkMode?'talk02':'vowel01',names,rows},null,2),'application/json')
+ a.download=talkMode?'talk-votes.json':'vowel-votes.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
 }
 el('strength').oninput=()=>el('amount').textContent=el('strength').value+'%'
 el('say').onclick=()=>{
@@ -88,7 +100,7 @@ el('say').onclick=()=>{
  try{
  const text=el('text').value.trim()
  if(!/^[ぁ-ゖァ-ヶー、。！？?!\s]+$/u.test(text))throw Error('かなで入力してください')
- const raw=resolveOpenA(text.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96)),el('strength').value/100)
+ const raw=synth(text.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96)),talkMode?Number(el('profile').value):el('strength').value/100)
  const bytes=renderAngel(raw)
  files=[url(bytes),url(raw,'application/octet-stream')]
  el('demo').src=files[0];el('demo').play();el('state').textContent='KOE1 v2'

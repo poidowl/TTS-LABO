@@ -57,3 +57,5 @@ v1の息をv2の帯域パワーに換算し全条件を同一JSレンダラで�
 半分でTalkは11/12区間が改善、Angelは0/3。全音声への一律適用は保留。
 試聴ページの音は全てかなから生成。録音交換試験とは別で、補正の聴感を調べる。
 A/B/Cは6通りの固定順で、各条件が各位置に2回。回答は端末内でJSONに保存。
+
+[Talk 02](TALK.md) tests joint vowel and breath substitutions on sample_all_talk.wav.

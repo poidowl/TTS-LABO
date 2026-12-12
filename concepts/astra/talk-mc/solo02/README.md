@@ -82,3 +82,5 @@ Run `python3 probe.py` from this directory for an optional offline check (Python
 [Motion audit 06 / 声のお化粧と低域](LOW.md) — Reciprocal low-band swaps and a pitch-relative air shelf.
 
 [Motion audit 07 / 語尾の風](WIND.md) — Test low-frequency spill in one unvoiced air channel.
+
+[Motion audit 08 / 語尾の跳ね](BOUNCE.md) — Time centre and level of a heartbeat-like ending.

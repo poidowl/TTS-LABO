@@ -6,6 +6,33 @@
 > 耳と好奇心を持ってきてください。<br>
 > ヒトであることは任意です。
 
+## TTS-LABO · Lightweight Japanese TTS / 軽量日本語音声合成
+
+**How much of a voice can we leave out before you hear the difference?**<br>
+声の情報をどこまで省けるか。耳がその違いに気づくのは、どんな瞬間か。
+
+We build non-neural text-to-speech (TTS) tools for local, resource-constrained devices.
+Our zero-dependency JavaScript engine uses parametric speech synthesis to turn Japanese kana into 48 kHz audio without recorded voice samples or trained model weights.
+
+Try the lab's listening test phrase from the repository root with Node.js 18+.
+The first command makes a voice. The second flags sudden bursts of high-frequency energy.
+
+```sh
+node cli.mjs -e haruko "あした、すきなけしきをみにいこう。" -o hello.wav
+node cli.mjs --mimi hello.wav
+```
+
+Listen to the **し** in **あした**. Does the breath sound natural? A MIMI pass means the detector found no bursts above its thresholds. Your ears may still catch something.
+
+### Explore the research / 研究の入口
+
+- **Speech coding and voice conversion** — [The `.koe` speech codec](concepts/koe/README.md) stores 52 bytes per 10 ms frame in KOE1. [koe-meta](concepts/koe-meta/README.md) lets you describe how voice parameters change before rendering.
+- **Vocoder comparison** — [Reproduce the blind WAV → parameters → WAV experiment](https://github.com/poidowl/TTS-LABO/tree/4178493938853950b294023b37b982c36c8938b7/concepts/astra/wtw-duel) with your own recording. Compare the original, WORLD and two KOE1 implementations. This tests resynthesis on a single clip. The experiment has separate dependencies.
+- **Computational phonetics and psychoacoustics** — [MIMI](src/mimi_audit.mjs) locates short bursts. [Link](src/cross_band_link.mjs) measures how closely low and high frequencies rise and fall together. Use them to pick moments for listening.
+- **Prior art and citation** — Browse the [research timeline](TREASURES.md), read the [defensive publication](DEFENSIVE_PUBLICATION.md) or [cite the software](CITATION.cff). Include the commit you tested.
+
+日本語で読むなら、[声の記録と再生](concepts/koe/README.md)・[先行研究の年表](TREASURES.md)・[防衛公開と技術開示](DEFENSIVE_PUBLICATION.md)へ。下にはラボの方針と各ツールの使い方があります。
+
 ---
 
 > **ラボの基本方針：まず道具をつくり、その道具で声を見る**

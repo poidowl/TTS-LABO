@@ -1,5 +1,6 @@
-//! Astra Talk MC articulation controls from Nice_boat_period abcf1d9.
+//! Astra Talk MC articulation controls from Nice_boat_period 1000a92.
 //! Standalone subset. Time in seconds, F2 in Hz, level offsets in dB.
+use std::f64::consts::PI;
 #[derive(Debug, Copy, Clone, PartialEq)]
 pub enum C {
     K,
@@ -16,6 +17,7 @@ pub enum C {
     Ch,
     Ts,
     H,
+    F,
     Z,
     None,
 }
@@ -111,9 +113,40 @@ pub fn nasal_f2(place: Option<Place>, phase: f64) -> f64 {
     base + (goal - base) * u * u * (3. - 2. * u)
 }
 
+// Partial adjustment to the guide spectrum. Keep the central portion
+// of the frication distinct and taper to zero at both boundaries.
+pub fn breath_colour(c: C, v: &str, pal: bool, phase: f64) -> (f64, f64) {
+    if !(0.0..1.0).contains(&phase) {
+        return (0., 0.);
+    }
+    let mix = (PI * phase).sin();
+    match c {
+        C::H if pal || v == "i" => (3300., 3. * mix),
+        C::H if v == "a" => (1640., 1.8 * mix),
+        C::H if v == "o" => (1150., 1.8 * mix),
+        C::H if v == "e" => (2430., 1.2 * mix),
+        C::F if v == "u" && !pal => (5200., -3.5 * mix),
+        _ => (0., 0.),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn breath_tracks_place_and_only_shapes_frication() {
+        let hi = breath_colour(C::H, "i", false, 0.5);
+        assert_eq!(hi, breath_colour(C::H, "a", true, 0.5));
+        assert!(hi.0 > breath_colour(C::H, "a", false, 0.5).0);
+        assert!(hi.1 > 0.);
+        assert!(breath_colour(C::F, "u", false, 0.5).1 < 0.);
+        assert_eq!(breath_colour(C::F, "a", false, 0.5).1, 0.);
+        assert_eq!(breath_colour(C::S, "i", false, 0.5).1, 0.);
+        for phase in [-0.1, 0., 1., 1.1] {
+            assert_eq!(breath_colour(C::H, "i", false, phase).1, 0.);
+        }
+    }
 
     #[test]
     fn nasal_anticipates_the_next_place_without_changing_final_n() {

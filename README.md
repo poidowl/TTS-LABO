@@ -1,5 +1,13 @@
 # TTS研究所 (`tts-lab` `v0.4.1-carbon` / Carbon Branch)
 
+> **Bring your ears. Bring your curiosity.**<br>
+> **Being human is optional.**
+>
+> 耳と好奇心を持ってきてください。<br>
+> ヒトであることは任意です。
+
+---
+
 > **ラボの基本方針：まず道具をつくり、その道具で声を見る**
 > ラボで集めるのは「声の数値化」と「そのための道具」。
 >

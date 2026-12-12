@@ -88,3 +88,5 @@ Run `python3 probe.py` from this directory for an optional offline check (Python
 [Motion audit 09 / 半周波数と低域補正](BASS_FIT.md) — Period doubling screen and a single offline feedback pass.
 
 [Motion audit 10 / アーチとの同期](ARCH.md) — Inter-band timing in two overlapping windows.
+
+[Motion audit 11 / 倍音の隙間](GAP.md) — Pitch-synchronous analysis of harmonic and interharmonic energy.

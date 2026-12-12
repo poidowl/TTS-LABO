@@ -58,3 +58,5 @@ The fraction alone does not establish that the same movements survived.
 L1再生に近づいた。原音との誤差は残り、知覚上の同等性は未確認。
 今回は発声器官の動作を推定する手前の段階。既存の音響状態を相対時間で
 結んでおり、時間を伸ばすと息や子音も一緒に伸びる。
+
+[Clock 01](CLOCK.md) reconstructs voiced timing from acoustic trajectories.

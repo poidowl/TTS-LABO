@@ -2,3 +2,8 @@ private-path/
 *.ktr
 trajectory-votes*.json
 __pycache__/
+
+private-clock*/
+*.clock
+*.arc
+clock-votes*.json

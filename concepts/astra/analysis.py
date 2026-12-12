@@ -52,8 +52,10 @@ def q(db):
     return np.clip(np.rint((db + 95) * 2), 0, 255).astype("u1")
 
 
-def encode(path, bands=None, floor=-95, *, carry=False):
+def encode(path, bands=None, floor=-95, *, carry=False, wind_guard=False):
     standard = bands is None
+    if wind_guard and (not standard or floor != -95):
+        raise ValueError("wind_guard requires standard KOE1")
     if standard:
         bands = 12
     if (
@@ -129,6 +131,12 @@ def encode(path, bands=None, floor=-95, *, carry=False):
             buf = (buf - neighbors) / np.sqrt(1.5)
         P = abs(np.fft.rfft(buf * win, N)) ** 2 * 2 / (N * np.sum(win**2))
         m[i, 40:] = np.clip(np.rint((10 * np.log10(W @ P + 1e-12) - floor) * 2), 0, 255)
+        if wind_guard and not f and m[i, 41] > 0:
+            # The 187 Hz air channel also pools bins at 234–328 Hz.
+            # Bound it by the 141/187 Hz pair with 3 dB headroom. Keep a
+            # nonzero code so the decoder consumes the same random draws.
+            limit = round((10 * np.log10(P[3:5].mean() + 1e-12) + 3 - floor) * 2)
+            m[i, 41] = max(1, min(int(m[i, 41]), limit))
     if standard:
         return struct.pack("<4sHIIH", b"KOE1", 1, sr, n, H) + m.tobytes()
     return struct.pack("<4sHIIH", b"KEXP", bands * 256 - floor, sr, n, H) + m.tobytes()
@@ -143,7 +151,10 @@ if __name__ == "__main__":
     parser.add_argument("--bands", type=int, choices=(12, 22, 24, 36))
     parser.add_argument("--floor", type=int, default=-95, choices=(-95, -115))
     parser.add_argument("--carry", action="store_true", help="experimental low-band voicing extension")
+    parser.add_argument("--wind-guard", action="store_true",
+                        help="limit low air spill on unvoiced KOE1 hops")
     opts = parser.parse_args()
     if opts.output.suffix != (".kexp" if opts.bands else ".koe"):
         parser.error("Use .kexp with --bands, otherwise .koe")
-    opts.output.write_bytes(encode(opts.wav, opts.bands, opts.floor, carry=opts.carry))
+    opts.output.write_bytes(encode(opts.wav, opts.bands, opts.floor, carry=opts.carry,
+                                       wind_guard=opts.wind_guard))

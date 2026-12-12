@@ -11,3 +11,4 @@ duration-votes*.json
 private-bridge*/
 bridge-votes*.json
 *.kwp
+private-speed*/

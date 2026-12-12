@@ -1,8 +1,33 @@
-export { synthChimera01 } from "./engines/chimera01.mjs";
+import { synthChimera01 } from "./engines/chimera01.mjs";
 export { synthKuda, KUDA_PRESETS } from "./engines/kuda.mjs";
 export { synthesize as synthHikkoshi, PRESETS as HIKKOSHI_PRESETS } from "./engines/hikkoshi.mjs";
 export { makeHitofude as synthKusanagi, PRESETS as KUSANAGI_PRESETS, SR as KUSANAGI_SR } from "./engines/hitofude.mjs";
+export {
+  synthHaruko,
+  HARUKO_PRESETS,
+  HARUKO_SR,
+  makeHarukoRng,
+  normalizeJapaneseToHiragana,
+} from "./engines/haruko.mjs";
 export { synthBioReference, makeBioRng } from "./bio_ref.mjs";
+export { measureAirCaress1D } from "./air_caress.mjs";
+export { evaluateMimi01 } from "./mimi_audit.mjs";
+export { measureCrossBandLink1D, splitCrossBandLr4 } from "./cross_band_link.mjs";
+export {
+  FLIGHT_8_LINES,
+  VOICED_ERB_GRID,
+  VOICED_HZ_GRID,
+  hzToErbFlight,
+  erbToHzFlight,
+  jacobiEigenSymmetric,
+  computeSvdStatsFromShapeRows,
+  computeWeight2DirSharePct,
+  extractFlightShapeFromSamples,
+  measureVowelSobriety,
+  measureFlightVowelSvd,
+  measureFlightFromKoeBytes,
+  evaluateFlight8Corpus,
+} from "./vowel_svd_flight.mjs";
 export { PD_REF, evaluate10Axes, formatLabReport, fwhmMatch, downsample24k } from "./filter1d.mjs";
 export { analyzeLagRgb, summarizeLagRgb, WORK_SR } from "./lag_rgb.mjs";
 export {
@@ -14,5 +39,5 @@ export {
   formatDiscriminationMarkdown,
 } from "./mirror_audit.mjs";
 export { encodeWav, decodeWav, resampleTo, concatSamplesWithPause } from "./wav.mjs";
-
 export { YATA_EAR_AXES_F79_F93, evaluateYataEarFalsifiers, exportYataEarPrecedentsJson } from "./yata_ear_bridge.mjs";
+export { synthChimera01 };

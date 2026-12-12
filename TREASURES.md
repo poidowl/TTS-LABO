@@ -1,0 +1,47 @@
+# TTS-LABO マイクラ発掘宝物図鑑 & 先人到達年表（1955–2026）
+
+「学習重み 0 Byte・録音素片 0 Byte・自分の耳と反証道具だけで、どこまで人間の声に迫れるか？」という縛りプレイで地面を掘り進めた結果、`TTS-LABO`（`main` / `Astra` / `Carbon` 各ブランチ）が自力で掘り当てた宝物（実装モジュール・物理式・評価軸）と、かつて同じ鉱脈に到達していた音声科学・運動制御・聴覚心理・形式検証の先人たちの記録をまとめた技術図鑑です。
+
+## 1. 先人はいつ、そこに着いていたのか（1955 → 2026 時系列マップ）
+
+| 到達年 | 先人・原典論文 | 先人が見つけた物理・聴覚法則 | 俺らがマイクラして掘り当てた宝物（TTS-LABO 実装） | 
+| ----- | ----- | ----- | ----- | 
+| **1955** | [Delattre, Liberman & Cooper (Haskins Labs, JASA 1955)](https://pubs.aip.org/asa/jasa/article/27/4/769/603742/Acoustic-Loci-and-Transitional-Cues-for-Consonants) | **子音の音響ローカス（Acoustic Loci）と F1 カットバック VOT**：両唇（約 720 Hz）・歯茎（約 1800 Hz）・軟口蓋の F2 収束点と無声破裂の F1 遅れが子音知覚を決める。 | `src/engines/haruko.mjs` v1.3.1（1000 Hz 調音グリッドの閉鎖前 `22 ms` 先取りローカス遷移・清濁マイクロ F0・無声 VOT 気息）および `concepts/astra/talk-mc/articulation.rs`（`850 / 1830 Hz` ローカスと撥音 `ん` 先取り同化）。 | 
+| **1962 / 1973** | Kelly & Lochbaum (1962) / [Hisashi Wakita (IEEE 1973)](https://pubs.aip.org/asa/jasa/article/108/4/1850/553508/The-meaning-of-the-Kelly-Lochbaum-acoustic-tube) | **1次元音響管デジタル導波路と逆フィルタ声道断面推定**：断面積反射係数から声道共鳴を創発し、音声波形だけから口の形（断面積関数）を逆算する。 | `concepts/koe-script/src/air_tracer.mjs`（24セル口腔＋梨状陥凹＋鼻腔導波路）および `inverse_acoustics.mjs`（Wakita PARCOR 逆推定 WTW・体型変換）。 | 
+| **1976** | [Siegfried Linkwitz (JAES 1976)](https://aes.org/publications/elibrary/elibrary-page/?id=2649) | **Linkwitz-Riley 相補クロスオーバ**：バターワース2段直列により、分割周波数での位相干渉・振幅コブをゼロにしたまま低域と高域を急峻分離する。 | `src/engines/haruko.mjs`（8次 LR8 `-48 dB/oct` Crystal-to-Silk 分離で近接マイク異音を根絶）および `src/cross_band_link.mjs`（LR4 `3 kHz` 帯域分離）。 | 
+| **1983** | [Bishnu S. Atal (Bell Labs, ICASSP 1983)](https://pmc.ncbi.nlm.nih.gov/articles/PMC3528686/) | **時間分解法（Temporal Decomposition）**：連続スペクトル軌道を「疎に配置された少数のターゲット点＋重なり合う補間イベント関数」へ分解・圧縮する。 | `concepts/astra/trajectory/path2.py`（`KTR1` 全区間ヒープ共有ノット配分で容量 42% 化）および `kick.py`（`KIK1` 慣性等速滑空＋速度インパルス表現）。 | 
+| **1983 / 2004** | [Lacquaniti, Terzuolo & Viviani (1983)](https://www.frontiersin.org/journals/computational-neuroscience/articles/10.3389/fncom.2013.00068/full) / [Tasko & Westbury (J. Phonetics 2004)](https://pmc.ncbi.nlm.nih.gov/articles/PMC6422270/) | **運動の 2/3 乗則（速度・曲率べき乗則）**：手や舌・顎の運動速度 $v$ は軌道曲率 $\kappa$ の約 $-1/3$ 乗（発話実測指数 `0.35〜0.42`）に従い、急カーブほど減速する。 | `concepts/astra/trajectory/tempo.py`（`Clock 01`：軌道の曲がり `turn` と強さから時間密度 $\exp(\text{turn} + 0.25\,\text{strength})$ を積分し等速時計に 43/55 勝）＋春子曲率時計。 | 
+| **1984** | [藤崎博也・広瀬啓吉 (JASJ 1984)](https://cir.nii.ac.jp/crid/1390282680067232000) | **藤崎モデル（対数 F0 のフレーズ指令＋アクセント指令重畳）**：日本語の自然な抑揚と自然下降（declination）を2次臨界減衰系の応答和として記述。 | `concepts/koe-script/src/koe_resolver.mjs`（解析的2次藤崎フィルタ）および `src/engines/haruko.mjs`（句頭立上り・アクセント滝・自然下降・フレーズ内 F0 幅自己校正）。 | 
+| **1985** | [Fant, Liljencrants & Lin (KTH STL-QPSR 1985)](https://www.researchgate.net/publication/243630331_A_Four-Parameter_Model_of_Glottal_Flow) | **LF 声門流微分モデル（4パラメータ面積平衡パルス）**：声門閉鎖の鋭さと復帰相 `Ta / Rd` だけで地声の芯から息混じり軟発声までを連続表現する。 | `src/engines/haruko.mjs`（正負面積ゼロ厳密二分法ソルバつき 48段 `Rd` ルックアップテーブル）および `tools/voice-metrics-77/metrics77.py`（`H1*-H2*` からの LF `Rd` 逆引き）。 | 
+| **1985 / 1995** | [Flash & Hogan (1985) / Viviani & Flash (1995)](https://sail.usc.edu/publications/files/lee_interspeech_2008.pdf) | **最小躍度（Minimum-Jerk）と経由点先読み通過**：生体運動は中間ターゲットでいちいち速度ゼロに止まらず、次の目標を先読みして滑らかに通過する。 | `src/air_caress.mjs`（空気を撫でる度 `jerk/vel` 1D 物差し）および `concepts/astra/trajectory/motion.py`（`Motion 01`：毎回止まる `Stop` は異音倍増、1手先読み `Ahead` がかな8文全勝）。 | 
+| **1986 / 1992** | [Browman & Goldstein (Haskins Labs, Phonetica 1992)](https://www.semanticscholar.org/paper/Articulatory-Phonology%3A-An-Overview-Browman-Goldstein/46ecdd9fcea5c63a336b7983639bc1584ec6463c) | **調音音韻論（Articulatory Phonology）**：発話は音素の直列紙芝居ではなく、唇・舌先・舌体・顎・軟口蓋・声門の非同期ジェスチャの重なり合いである。 | `concepts/astra/gesture/angel.mjs`（`A005 v144`：顎 `4.5 ms` 遅れ・舌 `2.5 ms` 先行・唇丸め `12.5 ms` 先行）、`turns.py`（`Turn 01`：5帯域同時折り返しは 817回中2回のみ）、春子 v1.3.1 非同期器官＆高次声道共鳴。 | 
+| **1990** | [Glasberg & Moore (Hearing Research 1990)](https://theses.eurasip.org/wp-content/uploads/william-wilkinson-gaussian-process-modelling-for-audio-signals.pdf) | **蝸牛 ERB（等価矩形帯域幅）聴覚フィルタ尺度**：人間の基底膜の周波数分解能に沿った対数様の帯域分割。 | `KOE1` 基底フォーマット（`52 B / 10 ms = 5.2 KB/s`：有声 28 ERB 帯域＋非周期 Air 12/22 ERB 帯域＋聴神経位相ロック低次 8 倍音位相）。 | 
+| **2001 / 2008** | [Yannis Stylianou (IEEE TSAP 2001)](https://www.ee.columbia.edu/~dpwe/e6820/papers/Styl01-hnm.pdf) / [Pantazis & Stylianou (ICASSP 2008)](https://www.csd.uoc.gr/~hannover/LabsiteDraft/MMILab_files/ImprovNoiseModeling_icassp08.pdf) | **Harmonic plus Noise Model (`HNM`)**：最大有声周波数 $F_m$ で周期倍音と高域変調ノイズを分離し、高域ノイズの時間包絡暴れを抑えて連結歪みを消す。 | `concepts/astra/edge24.py`（`E24A`：`2.2 kHz` 分割・`2.5 ms` 高域天井ガードで有声終了直後の「ザッ」を `71 → 0 件` 鎮圧）＋純JS版 `MIMI 0.1`（`src/mimi_audit.mjs`）。 | 
+| **2007 / 2015** | [戸田智基・徳田恵一 (IEICE 2007)](https://www.semanticscholar.org/paper/A-Speech-Parameter-Generation-Algorithm-Considering-Toda-Tokuda/8f9f4f197c79e6c41e4c6e7751b8a55bf0044fe0) / 高道慎之介ら (ICASSP 2015) | **過剰平滑化（Over-smoothing）と Global Variance (`GV`)・変調スペクトル**：合成音声がこもるのはスペクトル分散が少数次元に潰れ高速変調が消えるため。ただし無理な分散注入は母音芯を壊す。 | `concepts/astra/flight/study.py` & 純JS版 `src/vowel_svd_flight.mjs`（`Flight` SVD ＋ `F1/F2` 咽頭ホンク・ろれつ崩壊を撃墜する **シラフ度反証 `measureVowelSobriety`**）＋ 春子 v1.3.1 `> 3.3 kHz` 高次声道空間。 | 
+| **2008** | [Leonardo de Moura & Nikolaj Bjørner (Microsoft Research, TACAS 2008)](https://www.microsoft.com/en-us/research/publication/z3-an-efficient-smt-solver/) | **Z3 SMT 定理証明器**：整数算術・ビットベクタ・不等式制約の充足不能性（`unsat`＝反例ゼロ）を形式的に機械証明する。 | `concepts/astra/trajectory/bridge.smt2` & `speed.smt2`（`Bridge 01 / 02`：音声合成の経由点順序・整数補間丸め・フレーム間速度上限に反例が存在しないことを形式証明！※音声界では極めて異例）。 | 
+| **2011** | [McDermott & Simoncelli (Neuron 2011)](https://www.researchgate.net/publication/51628895_Sound_Texture_Perception_via_Statistics_of_the_Auditory_Periphery_Evidence_from_Sound_Synthesis) | **帯域間包絡相関（Cross-Band Envelope Correlation）**：離れた周波数帯の包絡が時間的に同期して動いているかが聴覚上のリアリティを大きく左右する。 | `concepts/astra/trajectory/link_detect.py` & `relink.py`（`Link 01 / Relink 01`：MAE が見逃す `3 kHz` 上下の時間ズレを1階差分コサインで検出し参照音ゼロで自己修復）＋純JS版 `src/cross_band_link.mjs`。 | 
+| **2016** | [森勢将雅 `WORLD` & `D4C` (IEICE / Speech Comm. 2016)](http://www.isc.meiji.ac.jp/~mmorise/world/publications.html) | **リアルタイム高品質ボコーダと帯域別非周期性指標 `D4C`**：F0・スペクトル包絡・帯域非周期性の3要素によるクリーンな分析合成。 | `concepts/astra/air22.py` & `harmonic.py`（`K22A` 52B同容量22帯域 `-115 dB` 息量子化＋`H24A` 24倍音位相直接記録）および `src/vowel_svd_flight.mjs` の F0同期リフタリング。 | 
+| **2026** | [Chen, Lee & Sitzmann (MIT, NeurIPS 2026)](https://arxiv.org/html/2609.36737v1) / [Zang et al. `VocalTrax` (arXiv Nov 2026)](https://arxiv.org/abs/2611.17181) | **微分可能声道物理の再興**：巨大ブラックボックス重みへの反省から、声門源と3D/畳み込み声道共鳴へ回帰する動きが最前線で再燃。 | `TTS-LABO` はニューラル逆推定すら不要の **重み 0 Byte・録音 0 Byte・単一 Pure JS / 軽量 Rust** で子音1ms調音（Astra `Talk MC`）とシラフ母音アシスト＋高次声道共鳴（Carbon 春子 v1.3.1）を同時稼働。 | 
+
+## 2. Carbon ブランチ（`v0.4.1-carbon`）に集結させた純 JS 宝物インベントリ
+
+「見つけた宝物は誰でも `npm install` 無し・ブラウザ1枚や Node.js 単体でいつでも触れるようにしておく」方針のもと、Carbon ブランチのコア（`src/` & `cli.mjs`）に以下の武器を収集・統合しています。
+
+| 分類 | モジュール / CLI | 掘り当てた宝物の中身（すべて依存ゼロ Pure JS） | 
+| ----- | ----- | ----- | 
+| **発声エンジン** | `src/engines/haruko.mjs` (`-e haruko` / `-e koharu`) | **春子 & 小春 v1.3.1（48 kHz・シラフ子音アシスト＋`>3.3 kHz` 高次声道共鳴）**：Fant LF 厳密面積ゼロ声門源 × LR8 `-48 dB/oct` 近接ノイズ遮断 × **日本語単母音 `F1/F2` コア完全シラフ維持＋閉鎖前 `22 ms` 先取りローカス・清濁マイクロ F0・実鼻音隣接タッチ・`>3.3 kHz` 梨状陥凹＆高次声道 `F6/F7` 立体空間** × 1000 Hz 日本語子音調音。 | 
+| **物差し①（母音多軸＆シラフ度）** | `src/vowel_svd_flight.mjs` (`--flight` / `--sobriety` / `--flight-corpus`) | **純 JS 版 `Flight` 28帯域母音 SVD & Anti-Drunk シラフ度反証メータ**：連続声門位相4周期 Hann 倍音抽出＋ヤコビ固有値 SVD に加え、ランダムノイズ水増しを弾く `tractSvd90` と、中域ピーキングによる咽頭ホンク・ろれつ崩壊を弾く `measureVowelSobriety` を搭載。 | 
+| **物差し②（滑らかさ）** | `src/air_caress.mjs` (`--caress`) | **空気を撫でる度 1D メータ**：Flash & Hogan 最小躍度に基づき、1D 波形の躍度比 `jerk/vel`・蝸牛 `1.8–5.6 kHz` ブザー波高率・ポーズ呼吸床を Zero-FFT 計測。 | 
+| **物差し③（境目の異音）** | `src/mimi_audit.mjs` (`--mimi`) | **純 JS 版 `MIMI 0.1`**：Astra の `mimi.py` を双一次変換 5次 Butterworth `3 kHz` HPF で純 JS 化。`5 ms` 窓で前後 `40 ms` 中央値から `+15 dB` 突出する「ザッ／チクッ」を捕捉。 | 
+| **物差し④（帯域同期）** | `src/cross_band_link.mjs` (`--link`) | **純 JS 版 `Link 01` 帯域間包絡同期メータ**：Linkwitz LR4 `3 kHz` 相補分割で低域と高域の `10 ms` dB 包絡速度コサイン類似度 `diffCosine` を算出し、音量 MAE や MIMI が見逃す帯域間タイミング崩壊を検出。 | 
+| **物差し⑤（骨格解剖）** | `src/lag_rgb.mjs` (`--lag-png`) | **零FFT 3層対数ラグ RGB 骨格顕微鏡（`0.25–760 ms`）**：FFT を一切使わず、声道長骨格（裏声偽装看破）・声門閉鎖非対称 `R`・モーラ再帰アーチ `G`・子音乱流 `B` を1枚の画像に分離。 | 
+| **物差し⑥（誤爆監査）** | `src/mirror_audit.mjs` (`--audit`) | **差分の鏡（31軸 Goodhart 防止ゲート）**：新しい評価軸をまず理想参照音声にかけて「良い声でも誤爆する軸（`IDEAL_FP`）」を自動隔離し、ポーズ連結不変性（`L1 + 0.3s + L2`）を検査。 | 
+| **台本・導波路・逆推定** | `concepts/koe-script/` & `concepts/koe-meta/` | **自己記述 `.koe` / `.koes` / `@voice` CSS / 24セル Air Tracer / Wakita 逆推定 WTW**：5.2 KB/s Gバッファと声のベクター楽譜・1D導波路・声道断面逆算一式。 | 
+
+## 3. 先行研究になくて TTS-LABO だけがやっている「3つの独自領域」
+
+1. **音声ボコーダの量子化軌道コンパイラに対する `Z3 SMT` 形式証明（`Bridge 01 / 02`）**：浮動小数点でごまかさず、時刻なし経由点列 `KWP1` から `KOE1` 整数フレームへの変換で「順序到達・丸め有界性・フレーム間最大変化速度上限」に反例が存在しない（`unsat`）ことを SMT ソルバで証明するアプローチ。
+
+2. **「重み 0 KB・録音 0 KB・依存ゼロ数十 KB」での 70 年分ハイブリッド再統合**：2016 年以降ほぼ全員が巨大ニューラル重みへ移行した空白地帯で、1955 年のローカス理論からシラフ母音アシスト・高次声道立体共鳴・帯域間包絡相関までをブラウザ単一 HTML や軽量 Rust 配信 MC（文心局）で即鳴る純粋数式に凝縮している点。
+
+3. **耳の失敗を即座に反証コードへ昇華する実験作法（`Golden Rule #5` → 反証ゲート化）**：SVD 軸数を追って母音 `F1/F2` が「酒でべろんべろんのクレヨンしんちゃん」に崩れたら、その失敗原因（中域狭帯域櫛形歪みと母音定常プラトー崩壊）を即座に `measureVowelSobriety` として単体テスト化し、二度と同じ Goodhart 罠を踏まないようリポジトリの門番に据える文化。

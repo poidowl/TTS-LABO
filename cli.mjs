@@ -1,21 +1,33 @@
 #!/usr/bin/env node
 /**
- * cli.mjs — TTS研究所 (tts-lab v0.2.0) Zero-Dependency Node.js CLI
+ * cli.mjs — TTS研究所 (tts-lab v0.4.1-carbon) Zero-Dependency Node.js CLI
  *
  * Supports:
- *   - Multi-engine synthesis (-e chimera|astra|hikkoshi|kusanagi|bioref)
- *   - 10-Axis + 16-Mirror single WAV inspection (--inspect <audio.wav>)
+ *   - Multi-engine synthesis (-e haruko|koharu|chimera|astra|hikkoshi|kusanagi|bioref)
+ *   - Multi-axis living vowel control (--vowel-richness <0..1.4>, default 1.0; 0.0 = v1.2 4-axis baseline)
+ *   - Pure-JS Flight 28-Band Voiced Spectral SVD & weight(h) 2-Dir Audit (--flight <audio.wav> | --flight-corpus)
+ *   - Pure-JS Link 01 3 kHz Cross-Band Envelope Coherence (--link <audio.wav>)
+ *   - Zero-FFT 1D Air-Caress vs Electric-Slap inspection (--caress <audio.wav>)
+ *   - Pure-JS MIMI 0.1 Short High-Frequency (>3 kHz, 5ms) Transient Glitch Audit (--mimi <audio.wav> [--ref <ref.wav>])
+ *   - 10-Axis + 31-Mirror single WAV inspection (--inspect <audio.wav>)
  *   - 3-Tier Log-Lag (0.25-760ms) Zero-FFT PNG rendering (--lag-png <in.wav> -o <out.png>)
  *   - Differential Mirror Discrimination & Concatenation Audit (--audit [--ideal-dir DIR] [--cand-dir DIR] [--markdown])
  */
 import fs from "node:fs";
 import path from "node:path";
 import {
+  synthHaruko,
   synthChimera01,
   synthKuda,
   synthHikkoshi,
   synthKusanagi,
   synthBioReference,
+  measureAirCaress1D,
+  evaluateMimi01,
+  measureCrossBandLink1D,
+  measureVowelSobriety,
+  measureFlightVowelSvd,
+  evaluateFlight8Corpus,
   KUSANAGI_PRESETS,
   KUSANAGI_SR,
   evaluate10Axes,
@@ -34,7 +46,21 @@ import { renderLagPng } from "./src/render_lag_png.mjs";
 const BENCH_PHRASE = "わたし、にほんご、ちょっとしゃべれます。きょうも、きっと、うまくいくよ";
 
 export function runEngine(engine, text, opts = {}) {
-  const seed = opts.seed ?? 2024;
+  const seed = opts.seed ?? 2026;
+  if (engine === "haruko" || engine === "koharu") {
+    return synthHaruko(text, {
+      preset: engine,
+      seed,
+      ...(opts.f0 !== undefined ? { baseF0: opts.f0 } : {}),
+      ...(opts.silkHz !== undefined ? { silkFreq: opts.silkHz } : {}),
+      ...(opts.tilt !== undefined ? { tiltDbPerOct: opts.tilt } : {}),
+      ...(opts.tempo !== undefined ? { tempoRate: opts.tempo } : {}),
+      ...(opts.async !== undefined ? { articulatorAsync: opts.async } : {}),
+      ...(opts.openA !== undefined ? { openABloom: opts.openA } : {}),
+      ...(opts.consClarity !== undefined ? { consonantClarity: opts.consClarity } : {}),
+      ...(opts.vowelRichness !== undefined ? { vowelRichness: opts.vowelRichness } : {}),
+    });
+  }
   if (engine === "chimera") {
     return synthChimera01(text, { seed, eps: opts.eps, coStiff: opts.co, inertiaMs: opts.inertia, lungRateScale: opts.lung });
   }
@@ -54,7 +80,7 @@ export function runEngine(engine, text, opts = {}) {
     const r = synthBioReference(text, { preset: "female_ideal", sr: 48000, seed });
     return { samples: r.samples, sr: r.sr, wav: encodeWav(r.samples, r.sr) };
   }
-  throw new Error(`Unknown engine: ${engine} (expected chimera|astra|hikkoshi|kusanagi|bioref)`);
+  throw new Error(`Unknown engine: ${engine} (expected haruko|koharu|chimera|astra|hikkoshi|kusanagi|bioref)`);
 }
 
 function loadWavDir(dirPath, group) {
@@ -82,16 +108,23 @@ function loadWavDir(dirPath, group) {
 }
 
 const argv = process.argv.slice(2);
-let engine = "chimera";
+let engine = "haruko";
 let outPath = null;
 let inspectWav = null;
+let caressWav = null;
+let mimiWav = null;
+let linkWav = null;
+let flightWav = null;
+let sobrietyWav = null;
+let runFlightCorpus = false;
+let refWav = null;
 let lagPngIn = null;
 let runBench = false;
 let runAudit = false;
 let mdOut = false;
 let jsonOut = false;
-let seed = 2024;
-let eps, co, inertia, lung;
+let seed = 2026;
+let eps, co, inertia, lung, f0, silkHz, tilt, tempo, asyncAmt, openA, consClarity, vowelRichness;
 const idealDirs = [];
 const candDirs = [];
 const texts = [];
@@ -100,6 +133,7 @@ for (let i = 0; i < argv.length; i++) {
   const a = argv[i];
   if (a === "--bench") runBench = true;
   else if (a === "--audit") runAudit = true;
+  else if (a === "--flight-corpus") runFlightCorpus = true;
   else if (a === "--markdown" || a === "--md") mdOut = true;
   else if (a === "--json" || (a === "--format" && argv[i + 1] === "json")) {
     if (a === "--format") i++;
@@ -107,10 +141,24 @@ for (let i = 0; i < argv.length; i++) {
   } else if (a === "-e" || a === "--engine") engine = argv[++i];
   else if (a === "-o" || a === "--out") outPath = argv[++i];
   else if (a === "--inspect") inspectWav = argv[++i];
+  else if (a === "--caress") caressWav = argv[++i];
+  else if (a === "--mimi") mimiWav = argv[++i];
+  else if (a === "--link") linkWav = argv[++i];
+  else if (a === "--flight") flightWav = argv[++i];
+  else if (a === "--sobriety") sobrietyWav = argv[++i];
+  else if (a === "--ref") refWav = argv[++i];
   else if (a === "--lag-png") lagPngIn = argv[++i];
   else if (a === "--ideal-dir") idealDirs.push(argv[++i]);
   else if (a === "--cand-dir") candDirs.push(argv[++i]);
   else if (a === "--seed") seed = Number(argv[++i]);
+  else if (a === "--f0") f0 = Number(argv[++i]);
+  else if (a === "--silk-hz") silkHz = Number(argv[++i]);
+  else if (a === "--tilt") tilt = Number(argv[++i]);
+  else if (a === "--tempo") tempo = Number(argv[++i]);
+  else if (a === "--async") asyncAmt = Number(argv[++i]);
+  else if (a === "--open-a") openA = Number(argv[++i]);
+  else if (a === "--cons-clarity") consClarity = Number(argv[++i]);
+  else if (a === "--vowel-richness") vowelRichness = Number(argv[++i]);
   else if (a === "--eps") eps = Number(argv[++i]);
   else if (a === "--co") co = Number(argv[++i]);
   else if (a === "--inertia") inertia = Number(argv[++i]);
@@ -119,18 +167,37 @@ for (let i = 0; i < argv.length; i++) {
     console.log([
       "Usage:",
       "  node cli.mjs [options] \"<日本語テキスト>\"",
+      "  node cli.mjs --flight <audio.wav> [--json]",
+      "  node cli.mjs --flight-corpus [-e haruko] [--vowel-richness 1.0] [--json]",
+      "  node cli.mjs --caress <audio.wav> [--json]",
+      "  node cli.mjs --mimi <audio.wav> [--ref <ref.wav>] [--json]",
+      "  node cli.mjs --link <audio.wav> [--json]",
       "  node cli.mjs --audit [--ideal-dir <local_wav_dir>] [--cand-dir <dir>] [--markdown|--json]",
       "  node cli.mjs --lag-png <input.wav> -o <lag_skeleton.png>",
       "  node cli.mjs --inspect <audio.wav> [--json]",
       "  node cli.mjs --bench [--json]",
       "",
       "Options:",
-      "  -e, --engine <chimera|astra|hikkoshi|kusanagi|bioref>  Engine to synthesize (default: chimera)",
-      "  -o, --out <file>                                       Output WAV or PNG file path",
-      "  --ideal-dir <dir>                                      Local unbundled ideal WAV folder for FP/discrimination audit",
-      "  --cand-dir <dir>                                       Local candidate WAV folder (defaults to 4 built-in lab engines)",
-      "  --markdown                                             Format discrimination audit as GitHub Issue Markdown tables",
-      "  --json                                                 Output machine/LLM-friendly JSON",
+      "  -e, --engine <haruko|koharu|chimera|astra|hikkoshi|kusanagi|bioref>  Engine to synthesize (default: haruko)",
+      "  -o, --out <file>                                                     Output WAV or PNG file path",
+      "  --flight <in.wav>                                                    Measure Flight 28-band voiced SVD & vowel sobriety",
+      "  --sobriety <in.wav>                                                  Run Anti-Drunk / Anti-Shin-chan vowel sobriety falsifier",
+      "  --flight-corpus                                                      Evaluate engine across Astra's 8-sentence Flight corpus",
+      "  --caress <in.wav>                                                    Measure Zero-FFT 1D Air-Caress kinematics",
+      "  --mimi <in.wav> [--ref <ref.wav>]                                    Run Pure-JS MIMI 0.1 >3 kHz 5ms glitch detector",
+      "  --link <in.wav>                                                      Measure Link 01 <3kHz vs >3kHz envelope velocity coherence",
+      "  --f0 <Hz>                                                            Haruko/Koharu base F0 in Hz",
+      "  --silk-hz <Hz>                                                       LR8 Crystal-to-Silk crossover frequency",
+      "  --tilt <dB/oct>                                                      Spectral tilt in dB/oct",
+      "  --tempo <rate>                                                       Speaking tempo multiplier",
+      "  --async <0..1.5>                                                     Asynchronous jaw/tongue/lip lead-lag scale",
+      "  --open-a <0..1.25>                                                   Open-/a/ pharyngeal brightness bloom",
+      "  --cons-clarity <0.3..1.6>                                            Japanese consonant clarity scale (default: 1.0)",
+      "  --vowel-richness <0..1.4>                                            Multi-axis anatomical vowel richness (default: 1.0; 0=4-axis)",
+      "  --ideal-dir <dir>                                                    Local unbundled ideal WAV folder",
+      "  --cand-dir <dir>                                                     Local candidate WAV folder",
+      "  --markdown                                                           Format discrimination audit as Markdown tables",
+      "  --json                                                               Output machine/LLM-friendly JSON",
     ].join("\n"));
     process.exit(0);
   } else if (!a.startsWith("-")) {
@@ -139,6 +206,85 @@ for (let i = 0; i < argv.length; i++) {
     console.error(`Unknown option: ${a}`);
     process.exit(1);
   }
+}
+
+if (sobrietyWav) {
+  const dec = decodeWav(fs.readFileSync(sobrietyWav));
+  const rep = measureVowelSobriety(dec.samples, dec.sampleRate);
+  if (jsonOut) {
+    console.log(JSON.stringify({ file: sobrietyWav, ...rep }, null, 2));
+  } else {
+    console.log(
+      `[Vowel Sobriety Guard] ${path.basename(sobrietyWav)} -> status=${rep.status} (${rep.sobrietyScorePct}%) | plateauDrift=${rep.plateauDriftDb}dB | pharyngealComb=${rep.pharyngealCombDb}dB | flags=[${rep.flags.join(",")}]`
+    );
+  }
+  process.exit(0);
+}
+
+if (flightWav) {
+  const dec = decodeWav(fs.readFileSync(flightWav));
+  const rep = measureFlightVowelSvd(dec.samples, dec.sampleRate);
+  if (jsonOut) {
+    console.log(JSON.stringify({ file: flightWav, ...rep }, null, 2));
+  } else {
+    console.log(
+      `[Flight 28-Band SVD] ${path.basename(flightWav)} -> tractSvd90=${rep.tractSvd90} (wavSvd90=${rep.svd90}) | tractTop2=${rep.tractTop2SharePct}% | weight2Dir=${rep.weight2DirSharePct}% | sobriety=${rep.sobriety.status}(${rep.sobriety.sobrietyScorePct}%) | fast12Hz=${rep.fastMod12HzPct}%`
+    );
+  }
+  process.exit(0);
+}
+
+if (runFlightCorpus) {
+  const rep = evaluateFlight8Corpus((line) =>
+    runEngine(engine, line, { seed, eps, co, inertia, lung, f0, silkHz, tilt, tempo, async: asyncAmt, openA, consClarity, vowelRichness })
+  );
+  if (jsonOut) {
+    console.log(JSON.stringify({ engine, vowelRichness: vowelRichness ?? 1.0, ...rep }, null, 2));
+  } else {
+    console.log(
+      `[Flight 8-Sentence Corpus] engine=${engine} (vowelRichness=${vowelRichness ?? 1.0}) -> tractSvd90=${rep.pooledTractSvd90} (med=${rep.medianLineTractSvd90}, perLine=[${rep.perLineTractSvd90.join(",")}]) | tractTop2=${rep.pooledTractTop2SharePct}% | weight2Dir=${rep.pooledWeight2DirSharePct}% | sobriety=${rep.sobrietyPassCount}/8 (maxDrift=${rep.maxPlateauDriftDb}dB, maxComb=${rep.maxPharyngealCombDb}dB)`
+    );
+  }
+  process.exit(0);
+}
+
+if (linkWav) {
+  const dec = decodeWav(fs.readFileSync(linkWav));
+  const rep = measureCrossBandLink1D(dec.samples, dec.sampleRate);
+  if (jsonOut) {
+    console.log(JSON.stringify({ file: linkWav, ...rep }, null, 2));
+  } else {
+    console.log(`[Link 01 Cross-Band] ${path.basename(linkWav)} -> status=${rep.status} | diffCosine=${rep.diffCosine} | balanceMad=${rep.balanceMadDb}dB (frames=${rep.activeFrames})`);
+  }
+  process.exit(0);
+}
+
+if (mimiWav) {
+  const dec = decodeWav(fs.readFileSync(mimiWav));
+  const refDec = refWav ? decodeWav(fs.readFileSync(refWav)) : null;
+  const rep = evaluateMimi01(dec.samples, dec.sampleRate, refDec ? refDec.samples : null);
+  if (jsonOut) {
+    console.log(JSON.stringify({ file: mimiWav, ...rep }, null, 2));
+  } else {
+    const solo = rep.rules.SOLO;
+    console.log(`[MIMI 0.1] ${path.basename(mimiWav)} -> SOLO=${solo.status} (events=${solo.count}, maxViolation=${solo.maxViolationDb}dB, frames=${solo.evaluatedFrames})`);
+    if (rep.rules.REF) {
+      const r = rep.rules.REF;
+      console.log(`           REF=${r.status} (events=${r.count}, maxViolation=${r.maxViolationDb}dB)`);
+    }
+  }
+  process.exit(0);
+}
+
+if (caressWav) {
+  const dec = decodeWav(fs.readFileSync(caressWav));
+  const res = measureAirCaress1D(dec.samples, dec.sampleRate);
+  if (jsonOut) {
+    console.log(JSON.stringify({ file: caressWav, ...res }, null, 2));
+  } else {
+    console.log(`[Air-Caress 1D] ${path.basename(caressWav)} -> Caress=${res.caressScorePct}% | jerk/vel=${res.jerkToVelRatio} | accel/vel=${res.accelToVelRatio} | cochlearCrest=${res.cochlearClickCrest} | pauseFloor=${res.pauseFloorRelDb}dB`);
+  }
+  process.exit(0);
 }
 
 if (lagPngIn) {
@@ -155,14 +301,17 @@ if (lagPngIn) {
 if (inspectWav) {
   const dec = decodeWav(fs.readFileSync(inspectWav));
   const m16 = evaluateMirror16(dec.samples, dec.sampleRate);
+  const caress = measureAirCaress1D(dec.samples, dec.sampleRate);
+  const mimi = evaluateMimi01(dec.samples, dec.sampleRate);
+  const flight = measureFlightVowelSvd(dec.samples, dec.sampleRate);
   if (jsonOut) {
     const { lag, ...rest } = m16;
-    console.log(JSON.stringify({ file: inspectWav, lagSummary: lag.summary, ...rest }, null, 2));
+    console.log(JSON.stringify({ file: inspectWav, lagSummary: lag.summary, airCaress: caress, mimi: mimi.rules.SOLO, flight, ...rest }, null, 2));
   } else {
     console.log(formatLabReport(path.basename(inspectWav), m16.axes10));
-    console.log(`  Verdict: ${m16.verdict} | cavityTau=${m16.lag.summary.cavityMedianMs}ms | localTail=${m16.invariants.localTailMs}ms | coupling=${m16.invariants.voicedSpanCoupling}`);
+    console.log(`  Verdict: ${m16.verdict} | Caress=${caress.caressScorePct}% (jerk=${caress.jerkToVelRatio}) | MIMI=${mimi.rules.SOLO.status}(${mimi.rules.SOLO.count}) | FlightSVD=${flight.tractSvd90}(w2=${flight.weight2DirSharePct}%) | cavityTau=${m16.lag.summary.cavityMedianMs}ms`);
     const hits = m16.mirrors.filter((x) => x.triggered).map((x) => `${x.id}(${x.score})`);
-    console.log(`  Mirrors: ${hits.length ? hits.join(", ") : "ALL 16 CLEAR"}`);
+    console.log(`  Mirrors (31 axes): ${hits.length ? hits.join(", ") : "ALL 31 CLEAR"}`);
   }
   process.exit(0);
 }
@@ -183,7 +332,7 @@ if (runAudit) {
 
   const candClips = candDirs.length
     ? candDirs.flatMap((d) => loadWavDir(d, "candidate"))
-    : ["chimera", "astra", "hikkoshi", "kusanagi"].flatMap((eng) => {
+    : ["haruko", "koharu", "chimera", "astra", "hikkoshi", "kusanagi"].flatMap((eng) => {
         const s1 = runEngine(eng, DEFAULT_PROTOCOL.L1, { seed });
         const s2 = runEngine(eng, DEFAULT_PROTOCOL.L2, { seed });
         const sc = concatSamplesWithPause(s1.samples, s2.samples, s1.sr, DEFAULT_PROTOCOL.pauseSec);
@@ -202,28 +351,41 @@ if (runAudit) {
 
 if (runBench) {
   const phrase = texts.join(" ").trim() || BENCH_PHRASE;
-  const engines = ["chimera", "astra", "hikkoshi", "kusanagi"];
+  const engines = ["haruko", "koharu", "chimera", "astra", "hikkoshi", "kusanagi"];
   const results = {};
   for (const eng of engines) {
-    const r = runEngine(eng, phrase, { seed });
+    const r = runEngine(eng, phrase, { seed, vowelRichness });
     const rep = evaluate10Axes(r.samples, r.sr);
-    results[eng] = rep;
-    if (!jsonOut) console.log(formatLabReport(eng, rep));
+    const caress = measureAirCaress1D(r.samples, r.sr);
+    const mimi = evaluateMimi01(r.samples, r.sr);
+    const link = measureCrossBandLink1D(r.samples, r.sr);
+    const flight = measureFlightVowelSvd(r.samples, r.sr);
+    results[eng] = { ...rep, airCaress: caress, mimi: mimi.rules.SOLO, crossBandLink: link, flight };
+    if (!jsonOut) {
+      console.log(
+        formatLabReport(eng, rep) +
+          `\n  Caress : score=${caress.caressScorePct}% jerk=${caress.jerkToVelRatio} | MIMI=${mimi.rules.SOLO.status}(${mimi.rules.SOLO.count}) | Link=${link.diffCosine}(${link.status}) | FlightSVD=${flight.tractSvd90}(w2=${flight.weight2DirSharePct}%)`
+      );
+    }
   }
   if (jsonOut) console.log(JSON.stringify({ phrase, seed, results }, null, 2));
   process.exit(0);
 }
 
 const phrase = texts.join(" ").trim() || BENCH_PHRASE;
-const res = runEngine(engine, phrase, { seed, eps, co, inertia, lung });
+const res = runEngine(engine, phrase, { seed, eps, co, inertia, lung, f0, silkHz, tilt, tempo, async: asyncAmt, openA, consClarity, vowelRichness });
 const rep = evaluate10Axes(res.samples, res.sr);
+const caress = measureAirCaress1D(res.samples, res.sr);
+const mimi = evaluateMimi01(res.samples, res.sr);
+const flight = measureFlightVowelSvd(res.samples, res.sr);
 if (outPath) {
   fs.mkdirSync(path.dirname(path.resolve(outPath)), { recursive: true });
   fs.writeFileSync(outPath, res.wav);
 }
 if (jsonOut) {
-  console.log(JSON.stringify({ engine, phrase, outPath, ...rep }, null, 2));
+  console.log(JSON.stringify({ engine, phrase, outPath, airCaress: caress, mimi: mimi.rules.SOLO, flight, ...rep }, null, 2));
 } else {
   console.log(formatLabReport(engine, rep));
+  console.log(`  Caress : score=${caress.caressScorePct}% jerk=${caress.jerkToVelRatio} | MIMI=${mimi.rules.SOLO.status}(${mimi.rules.SOLO.count}) | FlightSVD=${flight.tractSvd90} (top2=${flight.tractTop2SharePct}%, w2=${flight.weight2DirSharePct}%)`);
   if (outPath) console.log(`Saved WAV -> ${outPath}`);
 }

@@ -1,12 +1,4 @@
-# TTS研究所 (`tts-lab` v0.2.0)
-
-> **Bring your ears. Bring your curiosity.**<br>
-> **Being human is optional.**
->
-> 耳と好奇心を持ってきてください。<br>
-> ヒトであることは任意です。
-
----
+# TTS研究所 (`tts-lab` `v0.4.1-carbon` / Carbon Branch)
 
 > **ラボの基本方針：まず道具をつくり、その道具で声を見る**
 > ラボで集めるのは「声の数値化」と「そのための道具」。
@@ -17,52 +9,50 @@
 > 4. 道具の癖や測れへんもの（例：粗い音程の刻み、サンプリングレートの影響）は一緒に書いておく。
 > 5. 数字は候補を絞るだけ。最後に決めるのは P の耳。
 
-**Zero-Dependency Pure JavaScript Speech Synthesis & Zero-FFT Differential Mirror Lab**
+**Zero-Dependency Pure JavaScript Speech Synthesis: Zero-Base 48 kHz Haruko / Koharu v1.3.1 (Sober Consonant-Assist + >3.3 kHz Upper-Tract Vowels + 1ms Japanese Consonants), Anti-Drunk Vowel Sobriety Falsifier, Pure-JS Flight 28-Band SVD Meter, Link 01, MIMI 0.1 & Air-Caress 1D**
 
-外部依存ゼロ（`dependencies: {}`）・完全時間領域（Zero-FFT）で、音声合成エンジンの開発・比較と「評価軸そのものの誤爆監査（差分の鏡）」を一体化した研究ワークベンチです。
+外部依存ゼロ（`dependencies: {}`）・録音データ／ニューラル重みゼロ（`0 KB`）・完全時間領域合成で、**ゼロベース 48 kHz 澄み声エンジン「春子 (`haruko`) ／ 小春 (`koharu`)」v1.3.1（シラフ単母音芯厳守 × 子音アシスト ＆ `> 3.3 kHz` 高次声道共鳴）**、および純 JS 物差し群（**`Flight` 28帯域母音SVDメータ＋シラフ度（咽頭ホンク・ろれつ反証）**・**`Link 01` 帯域同期**・**`MIMI 0.1` 境目異音**・**`空気を撫でる度 1D`**・**`差分の鏡`**）を統合した研究ワークベンチです。
 
-## 主な機能
+## Carbon ブランチの新設・シラフ度反証・子音アシスト機能 (`v0.4.1-carbon`)
 
-1. **差分の鏡（理想参照棚 vs 実験候補棚 識別力・連結不変性オーディット）**
-   - ローカルの理想参照 WAV 群（VOICEVOX 出力や実音声など、リポジトリ非同梱のまま `--ideal-dir` またはブラウザへのドラッグ＆ドロップで読込）と実験合成音声群を同時に計測。
-   - **真の欠陥候補軸（`TRUE_DISCRIMINATOR`: 理想棚 0% かつ 候補棚 >0%）** と **誤爆・識別不能軸（`IDEAL_FP` / `NON_DISCRIMINATING`: Goodhart 防止ゲート）** を自動分離し、GitHub Issue にそのまま貼れる Markdown 表を出力。
-   - `L1` / `L2` / `L1 + 0.3s + L2` の **無音越え連結不変性テスト**（ポーズ越えで語尾余韻計測が前の文へ飛ばないか）を自動検証。
-2. **零FFT 3層対数ラグ `(t × τ)` RGB 骨格顕微鏡（`0.25 ms` 〜 `760 ms`）**
-   - **Tier 1 (`0.25–2.2 ms`)**: 2パス O(1) 累積和差分による声道共鳴骨格（F1/F2/F3・声道長 VTL、裏声オッサン偽装の看破）。
-   - **Tier 2 (`2.2–16.0 ms`)**: 基本周期リボン $T_0(t)$ と時間反転声門閉鎖非対称 `R`。
-   - **Tier 3 (`16.0–760 ms`)**: モーラ間母音再帰アーチ・子音乱流 `B`・閉鎖無音。
-   - `ΔLag(Candidate − Ideal)` 残差プロファイルおよびクリック位置の `25 ms` サブ周期 1D 生波形重ね合わせ表示。
-3. **88.2 kHz 1D 波形手術台（キメラ初号機 `Chimera-01` + 親3エンジン内蔵）**
-   - `Chimera-01`（Hikkoshi × Tokiko-Astra × Kusanagi 融合）、`Tokiko-Astra`、`Hikkoshi`、`Kusanagi`、およびライセンスクリーンな生体音響参照モデル `BioRef` を内蔵。
+1. **純 JS 版 `Flight` 28帯域母音 SVD 物差し ＋ Anti-Drunk シラフ度反証（`src/vowel_svd_flight.mjs` / `--flight` / `--sobriety` / `--flight-corpus`）**
+   - 同僚 Astra 研究員の `concepts/astra/flight/study.py` & `analysis.py`（連続声門位相ワープ 4周期 `1024`点 Hann 倍音抽出＋ヤコビ固有値 SVD＋`weight(h)` 2方向分散寄与率＋`KOE1` バイナリ直接解析）を依存ゼロ純 JS で完全実装。
+   - **2重の Anti-Goodhart 防御（基本方針 #4 & #5）**:
+     1. **ランダムノイズ水増し遮断**: `0.78 * F0` 倍音リフタリング＋連続有声 `20 ms` レイリースペックル除去を施した **`tractSvd90`** により、高域ノイズを `+7 dB` 盛っても軸数が水増しされないことを検証。
+     2. **「酒でべろんべろんのクレヨンしんちゃん」反証メータ（`measureVowelSobriety`）**: `F1/F2` 母音同定帯域（`354–2307 Hz`）に狭帯域ピーキングフィルタや拍内揺らしを入れて無理やり SVD 軸数を稼ぐ Goodhart 罠を耳と数値で撃墜。母音定常プラトー速度 `plateauDriftDb <= 0.58 dB` と咽頭櫛形曲率 `pharyngealCombDb <= 2.04 dB` で、ろれつ崩壊と咽頭ホンク声を自動棄却します。
+2. **ゼロベース 48 kHz クリアハイブリッド発声エンジン「春子 / 小春」v1.3.1（`src/engines/haruko.mjs`）**
+   - **v1.3.1 シラフ子音アシスト＆高次声道共鳴（`vowelRichness` / `--vowel-richness`、既定 `1.0`、`0.0` で従来4軸モードとワンタップ比較）**:
+     - 日本語単母音の命である `F1/F2` コア（`350–2500 Hz`）の揺れを従来比 `1.04 dB` 以内の完全シラフ（`"あああああ"` コア標準偏差 `1.26 dB`）に保ったまま、Astra の子音研究（`Talk MC`）を母音側から4点でアシスト：
+       1. **子音閉鎖前 `22 ms` の先取りローカス閉じ遷移**（撥音 `ん` の後続子音別 `F2` 同化を含む。母音中央7割は微動だにせず境界だけ子音の場所を予告）。
+       2. **Hombert-Ohala 清濁固有マイクロ F0（`±0.32 st`、`22 ms` 減衰）** による清音 `/p,t,k,s/` と濁音 `/b,d,g,z/` の立ち上がりコントラスト補助。
+       3. **実鼻音（`ん`・マ行・ナ行）隣接 `35 ms` 限定の微小軟口蓋タッチ（最大 `2.2 dB`、純口音では `0.0 dB`）＋アクセント頂点の `B1/B2` 先鋭化（`-16%`）**。
+       4. **`> 3.3 kHz` 限定の立体高次声道空間**（`3.42 kHz` 喉頭リング、Dang & Honda 梨状陥凹ノッチ `4.28–5.22 kHz`、前舌・口唇開度連動の高次定在波 `F6/F7` `6.2–8.3 kHz` ＆ Flanagan 口唇ピストン放射）。`F1/F2` を一切汚さずに `Flight` 8文声道軸数 `tractSvd90` を **`4 → 5` 軸（全8文 `SOBER_CRISP` 合格）** へ拡張。
+   - **v1.2 日本語子音 1000 Hz（1 ms）調音イベント・アーキテクチャ（`consonantClarity` / `--cons-clarity`）**: 口腔完全閉鎖ゲート `oralOpen`、頬透過ボイスバー、破裂バースト＋無声 VOT 声道気息、2腔障害物ジェット歯擦音（`/s/` vs `/sh/`）、ラ行 `18 ms` 舌先タップ。
+3. **純 JS 移植版 `MIMI 0.1` 突発高域（`> 3 kHz` / `5 ms`）異音検出器（`src/mimi_audit.mjs` / `--mimi`）**
+4. **純 JS 移植版 `Link 01` 帯域間包絡同期メータ（`src/cross_band_link.mjs` / `--link`）**
+5. **零FFT 1次元「空気を撫でる度 vs 電気で叩く度」物差し（`src/air_caress.mjs` / `--caress`）**
+6. **発掘宝物図鑑 & 先人到達年表（[`TREASURES.md`](./TREASURES.md)）**
 
 ## CLI 使い方（Node.js 18+・外部パッケージ不要）
 
 ```bash
-# 単体・統合テスト実行
+# 単体・統合テスト実行（全16テストスイート）
 npm test
 
-# ローカルの理想WAVフォルダを基準にした識別力＆連結不変性オーディット（Issue用Markdown出力）
-node cli.mjs --audit --ideal-dir /path/to/local_ideal_wavs --markdown
+# ゼロベース 48 kHz「春子」／「小春」v1.3.1 で音声合成
+node cli.mjs -e haruko "おはよう、あすとらだよ。ねえ、わたしのこえ、きこえる？" -o out_haruko_v131.wav
 
-# 任意のWAVの零FFT 3層対数ラグ (0.25-760ms) RGB PNG 書き出し
-node cli.mjs --lag-png sample.wav -o sample_lag_rgb.png
+# Flight 28帯域母音SVD ＋ シラフ度（咽頭ホンク・ろれつ反証）検査
+node cli.mjs --flight out_haruko_v131.wav
+node cli.mjs --sobriety out_haruko_v131.wav
+node cli.mjs --flight-corpus -e haruko
 
-# 単一WAVの10軸生理プロファイル＋差分の鏡検査（C1–C6 / T1–T25 の 31 軸）
-node cli.mjs --inspect sample.wav
-
-# キメラ初号機で音声合成
-node cli.mjs -e chimera "こんにちは、きょうもかわいくしゃべるよ。" -o out.wav
-
-# GitHub Pages / ローカル単一HTMLワークベンチ (index.html) の再ビルド
-npm run build:studio
+# MIMI 0.1 高域突発異音検査 / Link 01 帯域同期 / Air-Caress 1D 検査
+node cli.mjs --mimi out_haruko_v131.wav
+node cli.mjs --link out_haruko_v131.wav
+node cli.mjs --caress out_haruko_v131.wav
 ```
-
-## 差分の鏡の追加軸（T11〜T25）と yata 風の名前（提案）
-
-- `src/mirror_audit.mjs` の `evaluateMirror16`（関数名は旧称のまま）は、コア C1–C6 と T1–T25 の計 31 軸を評価します。T11〜T25 は後から足した 15 本の診断軸で、閾値は理想参照棚のサンプルで較正しています。ただし軸によっては理想棚でも鳴るので、`--audit` の「誤爆・識別不能軸」欄で必ず確かめてください。軸の発火は「至らん所の候補」であって合否ではありません。
-- `src/yata_ear_bridge.mjs` は、この T11〜T25 を yata の診断軸の形（`F79`〜`F93`、`diagnostic_only`）に付け替えて返す変換層です。**この F79〜F93 は tts-lab 側の提案で、yata には存在しません。** yata を import も呼び出しもしません。
-- CLI の `--inspect` の表示文言「16」は旧称のままで、実際は上記 31 軸を評価します。
 
 ## ライセンス
 
-MIT License (`LICENSE`) — 外部音源データ非同梱・純粋 JavaScript 実装。
+MIT License (`LICENSE`) — 外部音源データ・学習重み非同梱・100% 純粋 JavaScript 実装。

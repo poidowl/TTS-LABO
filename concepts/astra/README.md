@@ -172,3 +172,7 @@ within-session response rates on selected clips, not calibrated probabilities.
 ピーク検出は静かな側4/4、高域の強い側1/4。音響条件で選んだ小標本。
 試聴用検査は各抜粋でフィルタを初期化。回答は区間単位で、個々の検出箇所との
 一致までは判定できない。保留は別集計。知覚確率は未校正（null）。
+
+## [Flight · FFT / SVD 声の変化とリゾルバの比較](flight/README.md)
+
+有声28帯域の軸の移植、時間変調の除去、合成8文での2方向の抑制と試聴。

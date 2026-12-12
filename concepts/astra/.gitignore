@@ -13,3 +13,7 @@ out/
 
 private-panel/
 mimi-votes*.json
+
+private-flight/
+flight-votes*.json
+parrot-votes*.json

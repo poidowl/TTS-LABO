@@ -1,5 +1,7 @@
 # TTS研究所 (`tts-lab` v0.2.0)
 
+**[声のアイデア集 / Voice ideas](IDEAS.md)** · 原案、耳の記録、次の実験 / Hypotheses, listening notes and experiments
+
 > **Bring your ears. Bring your curiosity.**<br>
 > **Being human is optional.**
 >

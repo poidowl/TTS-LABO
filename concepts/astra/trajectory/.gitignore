@@ -20,3 +20,5 @@ private-kick*/
 *.wal
 private-link*/
 link-votes*.json
+private-relink*/
+relink-votes*.json

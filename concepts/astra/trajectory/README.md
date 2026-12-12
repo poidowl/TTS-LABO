@@ -74,3 +74,5 @@ L1再生に近づいた。原音との誤差は残り、知覚上の同等性は
 [Kick 01](KICK.md) replays signed velocity changes with time or distance triggers.
 
 [Link 01](LINK.md) isolates the relative timing of low and high bands.
+
+[Relink 01](RELINK.md) estimates and repairs opposed band timing in Link 01.

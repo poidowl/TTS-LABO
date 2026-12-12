@@ -665,6 +665,23 @@ fn link_air(sc: &Score, air: &mut [[f64; 12]], g: &[f64; 12], join: bool, soften
     }
 }
 
+// Adjacent vowel spans share a gesture in みにいこう. Resetting at
+// に|い reopens the upper harmonics for two frames in the middle.
+// Frame equality excludes silent gaps and intervening consonants.
+fn i_spans(sc: &Score) -> Vec<std::ops::Range<usize>> {
+    let mut spans: Vec<std::ops::Range<usize>> = Vec::new();
+    let frame = |t: f64| (t / sc.fpz).round() as usize;
+    for e in sc.events.iter().filter(|e| e.v == Some("i") && !e.devoiced) {
+        let span = frame(e.c_end)..frame(e.e);
+        if let Some(last) = spans.last_mut().filter(|x| x.end == span.start) {
+            last.end = span.end;
+        } else {
+            spans.push(span);
+        }
+    }
+    spans
+}
+
 fn resolve(sc: &Score, n: usize, zone: usize) -> Option<Vec<Frame>> {
     let count = n.div_ceil(H);
     let h = grid::<28>(10800.);
@@ -831,6 +848,21 @@ fn resolve(sc: &Score, n: usize, zone: usize) -> Option<Vec<Frame>> {
         }
     }
     link_air(sc, &mut air, &g, cfg!(join_air), cfg!(soft_stop));
+    if cfg!(deess) {
+        // De-ess only the noise source of /s/ and /sh/, including joined
+        // tails. A threshold in dB preserves weak edges and compresses the
+        // strongest bins, keeping each place's original spectrum identifiable.
+        for e in sc.events.iter().filter(|e| matches!(e.c, C::S | C::Sh)) {
+            let end = if e.devoiced { e.e } else { e.c_end };
+            let frame = |t: f64| (t / sc.fpz).round() as usize;
+            for row in &mut air[frame(e.a)..frame(end)] {
+                for (d, hz) in row.iter_mut().zip(g) {
+                    let high = ((hz - 2500.) / 4000.).clamp(0., 1.);
+                    *d -= (0.34 + 0.18 * high) * (*d + 66.).max(0.);
+                }
+            }
+        }
+    }
     for j in 0..4 {
         let v = smooth(&form.iter().map(|z| z[j]).collect::<Vec<_>>(), 1.12);
         for i in 0..count {
@@ -1022,6 +1054,39 @@ fn resolve(sc: &Score, n: usize, zone: usize) -> Option<Vec<Frame>> {
         talk_colour(m, &h, w[i]);
     }
     gestures(sc, &mut rows, &vowel);
+    if cfg!(nasal_body) {
+        // Undo the abrupt 320 Hz switch after register matching so the
+        // phrase-wide noise reference and unrelated vowels stay intact.
+        for (m, [a, ..]) in rows.iter_mut().zip(form) {
+            if hz(m) == 0. || a >= 380. {
+                continue;
+            }
+            let closed = ((380. - a) / 130.).min(1.);
+            let undo = if a < 320. { 12. } else { 0. };
+            let body: [f64; 28] = std::array::from_fn(|j| val(m[4 + j]));
+            let z: [f64; 28] = std::array::from_fn(|j| {
+                body[j]
+                    + (undo - 4. * closed) * ((h[j] - 420.) / 320.).clamp(0., 1.)
+                    + closed * (5. * bell(h[j], 820., 350.) - 3. * bell(h[j], 290., 130.))
+            });
+            let gain = energy(&body, hz(m)) - energy(&z, hz(m));
+            for j in 0..28 {
+                m[4 + j] = q(z[j] + gain);
+            }
+        }
+    }
+    if cfg!(round_i) {
+        for span in i_spans(sc) {
+            let len = span.len();
+            for (i, m) in rows[span].iter_mut().enumerate() {
+                // 20 ms ramps only at the outer edges of a continuous /i/.
+                let w = ((i.min(len - 1 - i) as f64 + 0.5) / 2.).min(1.);
+                for (d, f) in m[4..32].iter_mut().zip(h) {
+                    *d = q(val(*d) - 8. * w * bell(f, 3620., 560.));
+                }
+            }
+        }
+    }
     // Inhalation lives in the payload, including on independent decoders.
     for &(start, len) in &sc.inhales {
         for j in 0..len {
@@ -1093,6 +1158,26 @@ pub fn synth(text: &str, rate: f64) -> Result<(Vec<Frame>, Vec<f32>), String> {
 }
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn sustained_i_respects_breaks() {
+        for rate in [0.65, 1., 1.6] {
+            for (word, n) in [
+                ("みにいこう", 2),
+                ("にいい", 1),
+                ("に、い", 2),
+                ("にっい", 2),
+                ("きみ", 2),
+                ("した", 0),
+            ] {
+                let sc = score(word, rate).unwrap();
+                let spans = i_spans(&sc);
+                assert_eq!(spans.len(), n, "{word}");
+                assert!(spans
+                    .iter()
+                    .all(|r| !r.is_empty() && r.end <= sc.f0_fr.len()));
+            }
+        }
+    }
     #[test]
     fn independent_noise_controls() {
         for rate in [0.65, 1., 1.6] {

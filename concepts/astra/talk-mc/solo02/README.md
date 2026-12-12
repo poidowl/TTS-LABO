@@ -35,7 +35,7 @@ Input is a phonetic reading. Convert kanji, digits and particles before calling.
 
 ## Optional experiment / 無声化した「し・す」の息
 
-The baseline build stays unchanged. To reproduce the two independent controls in `voice.rs::link_air`, add either or both flags to rustc. Tests now include isolation across rates and gaps (21 tests).
+The baseline build stays unchanged. To reproduce the two independent controls in `voice.rs::link_air`, add either or both flags to rustc. Tests now include isolation across rates and gaps (22 tests).
 
 ```sh
 rustc --edition=2021 -O --cfg join_air --cfg soft_stop main.rs -o linked
@@ -50,3 +50,21 @@ rustc --edition=2021 -O --test --cfg join_air --cfg soft_stop main.rs -o linked-
 For the sentence above at speed 1, Hann-windowed band power fell 16.53 dB in the first window with join alone and 11.02 dB in the second with softening alone. Both together reproduced the earlier focused trial's full renderer output for this sentence. Across 60 lines, 57 frames in 3 lines changed, all within the 12 noise bytes. Baseline WAV and KOE files matched the prior build locally.
 
 「あした」の短い異音（ﾋｭｶ）を追う実験。前の試聴では両方を変えた区間で打撃感が弱まったとの感想が一件。各操作の聴感への寄与は未確定。「すき」「しか」「すぱ」でも子音が聞き取れるか確認したい。通常ビルドでは両方とも無効。
+
+## Listening trials / サ行と連続するイ
+
+Build the reproduction of the sibilant trial here. Add `--cfg round_i` to try the separate vowel experiment. All switches default to off.
+
+```sh
+rustc --edition=2021 -O --cfg join_air --cfg soft_stop --cfg nasal_body --cfg deess main.rs -o edge
+./edge 'あした、すきな、けしきを、みにいこう。' sky-edge
+./edge 'さ、し、す、せ、そ。' s-row
+```
+
+* `nasal_body` compensates for the 320 Hz first-formant cutoff after register matching. This affects low first-formant frames including vowels.
+* `deess` compresses strong noise bins in /s/ and /sh/ above a −66 dB source threshold, with more compression at high frequencies. One listener reported less sharpness and apparently intact articulation on matched excerpts. Independent listeners have yet to confirm this.
+* `round_i` attenuates voiced /i/ around 3620 Hz. Resetting the ramp at に|い in みにいこう introduced a brief rebound in an earlier prototype. Merge adjacent /i/ spans and leave breaks intact. This is an unconfirmed listening hypothesis.
+
+Run `python3 probe.py` from this directory for an optional offline check (Python 3.11+, NumPy, SciPy, Rust). It compiles three variants in a temporary directory and prints speed, lines changed by each switch, number of changed vowel spans and min/median/max band-power change in dB. The probe measures 3.1–4.5 kHz across changed spans, including final level control. It cannot score naturalness.
+
+サ行は鋭さが和らぎ、滑舌は保たれたとの試聴報告が一件。イの補正は試聴未確定。74文を各速度で測定し、サ行は46文のノイズ欄、イは61文の有声スペクトル欄に変化。イの変更区間は各116か所。帯域パワーの変化の中央値は0.65倍速で−6.31 dB、等速で−6.14 dB、1.6倍速で−5.46 dB。既定ビルドの60文は fc681c0 と WAV・KOE ともに一致。

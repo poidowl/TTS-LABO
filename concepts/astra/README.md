@@ -176,3 +176,7 @@ within-session response rates on selected clips, not calibrated probabilities.
 ## [Flight · FFT / SVD 声の変化とリゾルバの比較](flight/README.md)
 
 有声28帯域の軸の移植、時間変調の除去、合成8文での2方向の抑制と試聴。
+
+## [Vowel 01 · 「あ」の交換試験とかな合成](vowel/README.md)
+
+音高・音色・息・低次位相を別々に調べる。従来設定を変更しない実験用リゾルバ。

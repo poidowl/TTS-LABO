@@ -1352,7 +1352,7 @@ export function transplantKoe3Persona(targetB, donorA, dials = {}) {
 export function encodeKoe3Binary(koe3) {
   const nCyc = koe3.cycles.length;
   const nEvt = koe3.events.length;
-  const patlBytes = 1024;
+  const patlBytes = 4 * (8 + 6 * 3 + 2 * N_ERB64 + N_PAR16 + 2 * N_HARM24 + 6 * N_ATK_BINS);
   const vphsCellBytes = 176; // 64 (dMacro i8) + 64 (dRelief i8) + 16 (dPar i8) + 24 (dPhase i8) + 8 (slopes/dF)
   const vphsBytes = 6 * N_PROG5 * vphsCellBytes;
   const gcycRecBytes = 256;
@@ -1403,7 +1403,7 @@ export function encodeKoe3Binary(koe3) {
     wrF(at.attackDecayProfiles.decay.h1H2Db[k]);
     wrF(at.attackDecayProfiles.decay.parDb[k]);
   }
-  off = p0 + patlBytes;
+  if (off !== p0 + patlBytes) throw new Error("PATL layout mismatch");
 
   // Chunk 2: VPHS (30 cells x 176 B)
   writeTag("VPHS");
@@ -1498,7 +1498,9 @@ export function decodeKoe3Binary(bytes) {
 
     if (tag === "PATL") {
       let p = bodyStart;
-      const rdF = () => { const v = dv.getFloat32(p, true); p += 4; return v; };
+      const rdF = () => {
+        if (p + 4 > bodyStart + chunkLen) throw new Error("Incomplete PATL, re-extract from source WAV");
+        const v = dv.getFloat32(p, true); p += 4; return v; };
       const f0Stats = { f0MedHz: rdF(), f0IqrSt: rdF(), f0P10Hz: rdF(), f0P90Hz: rdF(), microFlutterRmsSt: rdF() };
       const harmonicTilt = { slopeLowMed: rdF(), slopeHiMed: rdF(), h1H2MedDb: rdF() };
       const vowelPentagon = VOWEL_LABELS.map((label) => ({ label, f1: rdF(), f2: rdF(), f3: rdF() }));

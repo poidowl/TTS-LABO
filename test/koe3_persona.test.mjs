@@ -26,6 +26,13 @@ test("1. WAV -> KOE3 v1.1 Binary (PATL + VPHS + GCYC + EVNT) -> WAV roundtrip fi
   assert.equal(decoded.cycles.length, koe3.cycles.length);
   assert.equal(decoded.vphs.length, 6);
 
+  const curves = a => Object.values(a.attackDecayProfiles).flatMap(group =>
+    Object.values(group).flatMap(values => Array.from(values, Math.fround)));
+  assert.deepEqual(curves(decoded.atlas), curves(koe3.atlas));
+  const broken = bin.slice();
+  new DataView(broken.buffer).setUint32(36, 1024, true);
+  assert.throws(() => decodeKoe3Binary(broken), /Incomplete PATL/);
+
   const recon = renderKoe3ToWav(decoded);
   assert.equal(recon.length, pcm.length);
 

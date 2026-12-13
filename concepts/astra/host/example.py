@@ -1,4 +1,4 @@
-"""Generate an artificial guide and score for exercising the three passes."""
+"""Generate an artificial guide and score for exercising the four passes."""
 import argparse
 from pathlib import Path
 import struct

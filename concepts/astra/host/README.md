@@ -1,14 +1,15 @@
 # MC voice experiments / 司会の声を試す
 
-The three Rust modules in this folder are the same source files as the MC resolver passes in [#130](https://github.com/poidowl/Nice_boat_period/pull/130), [#131](https://github.com/poidowl/Nice_boat_period/pull/131) and [#132](https://github.com/poidowl/Nice_boat_period/pull/132). The small runner accepts an existing KOE1 score, a synthesized dry guide and timed events. It needs no weights. The production station supplies the text frontend, renderer and live routing.
+The four Rust modules in this folder use the same source files as the MC resolver passes in [#130](https://github.com/poidowl/Nice_boat_period/pull/130), [#131](https://github.com/poidowl/Nice_boat_period/pull/131), [#132](https://github.com/poidowl/Nice_boat_period/pull/132) and [#133](https://github.com/poidowl/Nice_boat_period/pull/133). The small runner accepts an existing KOE1 score, a synthesized dry guide and timed events. It needs no weights. The production station supplies the text frontend, renderer and live routing.
 
-司会の発声指示を整える3段の処理を、配信局の外で試せる。既存の KOE1 に合成ガイドと発声時刻を添えて入力する。重みは不要。日本語の読み、波形レンダラ、配信の切り替えは局側が担当する。
+司会の発声指示を整える4段の処理を、配信局の外で試せる。既存の KOE1 に合成ガイドと発声時刻を添えて入力する。重みは不要。日本語の読み、波形レンダラ、配信の切り替えは局側が担当する。
 
 | Pass | Station revision | What changes |
 |---|---|---|
 | [sweet09.rs](sweet09.rs) | [31dd4d4](https://github.com/poidowl/Nice_boat_period/commit/31dd4d4a274f59591b4bf60aa7ff075ae6544e7d) | Measure four pitch periods of the guide and estimate air from the residual between adjacent periods. / ガイドの4周期で響きを測り、隣接周期との差から息を推定する。 |
 | [sweet10.rs](sweet10.rs) | [7f8036a](https://github.com/poidowl/Nice_boat_period/commit/7f8036ae661e85523d22432107f184c5679c8977) | Smooth the vowel weights across adjacent gestures, support a soft opening vowel, slightly widen pitch movement and ease the upper noise bands of selected stops. / 母音の間で響きをつなぎ、出だしと抑揚を支え、一部の破裂音の高域を丸める。 |
 | [sweet11.rs](sweet11.rs) | [ce542bd](https://github.com/poidowl/Nice_boat_period/commit/ce542bd2e85e7c59d81694680071939282aa0c7d) | Ease the harmonics inside vowels and distinguish continuing phrases from direct address. / 母音の内側で倍音を整え、次の言葉につなぐ声と呼びかけの語尾を分ける。 |
+| [sweet12.rs](sweet12.rs) | [45fd69c](https://github.com/poidowl/Nice_boat_period/commit/45fd69c41fa583057ae26939c7c8a95d54837179) | Shape vowel resonances at the original pitch and support a fading end. / 高さを保ち、母音の響きと弱い語尾を整える。 |
 
 ## Run / 試す
 
@@ -20,11 +21,13 @@ Rust 1.85, Python 3.11+, NumPy and SciPy. Run in this folder. Use a new director
     rustc --edition=2021 -O lab.rs -o lab
     python3 example.py demo
     ./lab demo/base.koe demo/guide.f32 demo/pitch.f64 demo/events.tsv demo/current.koe
-    KOE_SWEET11=0 ./lab demo/base.koe demo/guide.f32 demo/pitch.f64 demo/events.tsv demo/previous.koe
-    python3 prosody.py demo/previous.koe demo/current.koe demo/events.tsv
+    KOE_SWEET12=0 ./lab demo/base.koe demo/guide.f32 demo/pitch.f64 demo/events.tsv demo/previous.koe
+    python3 resonance.py demo/previous.koe demo/current.koe demo/events.tsv
     python3 ../astra.py demo/current.koe demo/current.wav
 
-合成した検査用の音で経路を確認する。実際の司会の台詞は含まない。デモ用ディレクトリと出力ファイルは新しい名前を使う。最後の行は LABO の Python 版レンダラを使用し、局の最終波形とは異なる。KOE_SWEET11=0 で10まで、KOE_SWEET10=0 で09まで。KOE_SWEET09=0 または KOE_SWEET05=0 で3段とも停止する。
+Set `KOE_SWEET12=0` for the previous voice. The example synthesizes a tone. Its final command uses the lab renderer and will sound different from the station.
+
+合成した検査用の音で経路を確認する。実際の司会の台詞は含まない。デモ用ディレクトリと出力ファイルは新しい名前を使う。最後の行は LABO の Python 版レンダラを使用し、局の最終波形とは異なる。KOE_SWEET12=0 で11まで、KOE_SWEET11=0 で10まで、KOE_SWEET10=0 で09まで。KOE_SWEET09=0 または KOE_SWEET05=0 で4段とも停止する。
 
 ### Input contract / 入力
 
@@ -43,6 +46,40 @@ Rust 1.85, Python 3.11+, NumPy and SciPy. Run in this folder. Use a new director
 Use guard.py only when the first 40 bytes of each row must stay fixed. Exit 0 means identical scores. Exit 1 means the changed span in the last 12 lanes matches exactly one neighbouring frame shift with at least three changed rows. The direction indicates how to undo it. Exit 2 means changed context, ambiguity or invalid input. The WAV check accepts aligned, equal-length, 24 kHz mono audio. Use 0.3–30 s for whole clips or 0.6–30 s for the local search. A keep decision concerns timing alone.
 
 各行の先頭40バイトを変えない予定の変更で使う。終了値0は譜面が同一、1は末尾12バイトの変更範囲が隣接行に一意に一致して3行以上が変化、2は前提の変化、判定保留または入力不備。方向は元へ戻す向き。波形比較では2 ms刻みで声の芯と高域の動きを追う。意図的に音高を動かす09→10の比較で、譜面の検査が保留になるのは仕様どおり。
+
+## Sweet 12 / 母音の響き
+
+[Sweet 12](sweet12.rs) keeps the pitch, timing, phase and air instructions. It rounds the upper part of /a/ and /o/, separates them around 1.6–1.7 kHz, and brings out /i/ near 3.1 kHz and /e/ near 2.6 kHz. After shaping the envelope we restore harmonic power before quantization. A separate lift of at most 5.5 dB supports a voiced ending when its last vowel trails the strongest vowel in the phrase by more than 12 dB. The lift fades at the end and skips very quiet endings.
+
+音程を固定し、「あ・お」は上の角を丸めつつ、1.6〜1.7 kHzの違いを残す。「い」は3.1 kHz付近、「え」は2.6 kHz付近を前に出し、量子化の前に倍音の合計パワーを戻す。末尾が句中で最も強い母音から12 dBを超えて落ち込んだときは、別に有声部を最大5.5 dB支える。ほぼ無音の語尾は対象外。
+
+[resonance.py](resonance.py) accepts aligned before / after / event triples. It rejects changes outside the 28 voiced magnitude bytes. For each vowel it uses voiced centres more than 19 ms after release and more than 18 ms before the end. At least two centres must remain. It samples the ERB envelope on a common 320 Hz grid up to 4.8 kHz, removes each frame's level, then takes a median across frames. Contrast is the RMS difference in dB between two median vowel profiles. Each pair of reported numbers is ordered before, after.
+
+    python3 resonance.py before.koe after.koe events.tsv
+    python3 resonance.py check0.koe check1.koe check.tsv --calibration fit0.koe fit1.koe fit.tsv
+
+Add more triples on either side of the flag as needed. For the optional nearest-centre check supply a separate calibration set covering all five vowels. The program estimates one centre per vowel and version. It tests how consistently the score encodes the intended vowel. It does not measure human preference, speaker identity or intelligibility.
+
+[resonance.py](resonance.py) に変更前と変更後の譜面、共通のイベント表を3点組で渡す。母音の入口19 msと出口18 msを除き、有声の中心点が2つ以上ある母音を使う。320 Hz刻みで4.8 kHzまでの包絡を読み、各フレームの音量をそろえた後に中央値を取る。母音間の差は15点での二乗平均平方根。出力の2つの値は変更前、変更後の順。別の5母音入りの資料を `--calibration` に渡すと、各版の中心を別々に求め、目的の母音をどれだけ判別できるかを調べる。好みや話者の同一性、文章の聞き取りは別に判定する。
+
+### Station results / 配信局での試験
+
+| 11 → 12 | Lines | Vowels | Nearest-centre errors | Kana | ReazonSpeech | Whisper |
+|---|---:|---:|---:|---:|---:|---:|
+| Calibration / 開発 | 24 | 199 | — | 244 | 104 → 95 | 41 → 44 |
+| Comparison / 比較 | 40 | 452 | 10 → 6 | 540 | 170 → 182 | 57 → 58 |
+| Greetings / 挨拶 | 32 | 313 | 6 → 0 | 384 | 106 → 100 | 35 → 40 |
+| Presenter / 司会 | 48 | 478 | 12 → 5 | 586 | 207 → 220 | 55 → 61 |
+| Difficult / 難文 | 24 | 253 | 10 → 5 | 339 | 207 → 211 | — |
+| Extra / 追加 | 32 | 377 | 5 → 2 | 454 | 194 → 199 | 48 → 54 |
+
+The 200 lines are development material. Some were reused during tuning. Counts describe this run. The isolated example above checks the code path only. Across the 176 lines outside centre calibration, errors fell from 43 to 18 in 1,873 vowel nuclei. Whole sentence kana edits increased from 988 to 1,007 in 2,547 kana with one recognizer and from 236 to 257 in 2,208 with the second, grouped four lines at a time. Both recognizers run offline, outside synthesis. Across 57,764 frames the protected fields matched exactly. All 24 calibration lines had identical station and lab KOE1 payloads under each of five settings, including legacy events and rollback.
+
+200文は調整にも使った手元の開発資料。上のサンプルは処理経路を確認するためのもの。母音の中心を決めた24文を除く1,873個で、取り違えは43→18個。一方、実際の合成波形のかな編集距離は1文ずつの認識で988→1,007 / 2,547、4文ずつの別の認識器で236→257 / 2,208と増加した。どちらも合成には使わない。57,764フレームの保護対象が一致し、旧形式と切り戻しを含む5条件で各24文の譜面が配信局と一致した。
+
+After the station gain stage, the last vowel trailed the strongest vowel by over 10 dB in 36 → 16 of 457 phrases. Local high-band peaks rose from 85 to 97. We counted 3.5–8 kHz maxima more than 12 dB above both flanks at ±25 ms and within 30 dB of the 90th percentile broadband level. For 13 new flags with no earlier flag within 10 ms, the largest peak increase against the earlier local maximum was 0.06 dB. Lower flanks can expose an existing peak. These are flags for investigation.
+
+音量補正後、末尾の母音が句内で最も強い母音より10 dBを超えて弱い句は457句中36→16。3.5〜8 kHzの山が前後25 msより12 dBを超えて高く、全帯域の90パーセンタイルから30 dB以内にある箇所は85→97。前版の前後10 msに警報がなかった13箇所で、近傍の山の高さの増加は最大0.06 dB。周囲の低下でも警報が増える。聞こえるかどうかは未確定。
 
 ## Sweet 11 / 会話の中の母音と語尾
 

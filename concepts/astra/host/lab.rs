@@ -7,6 +7,7 @@ const H: usize = 240;
 mod sweet09;
 mod sweet10;
 mod sweet11;
+mod sweet12;
 
 #[derive(Clone, Copy, PartialEq)]
 enum C {
@@ -183,6 +184,7 @@ fn main() -> std::io::Result<()> {
     // Eight-column events retain the original lab behaviour.
     if sc.events.first().is_some_and(|e| !e.raw.is_empty()) {
         sweet11::apply(&mut rows, &sc);
+        sweet12::apply(&mut rows, &sc);
     }
     file[16..].copy_from_slice(rows.as_flattened());
     fs::File::create_new(Path::new(&paths[4]))?.write_all(&file)

@@ -57,6 +57,25 @@ export const HARUKO_PRESETS = Object.freeze({
     consonantClarity: 0.95,
     vowelRichness: 1.00,
   },
+  sayo: {
+    id: "sayo",
+    label: "紗夜 (Sayo — Neon 地球人の艶・軟発声LF×潤いシルク)",
+    baseF0: 238.0,
+    pitchSpanSt: 4.5,
+    tractScale: 0.965,
+    rdCore: 1.12,
+    edgeRdBoost: 0.50,
+    silkFreq: 1920.0,
+    tiltDbPerOct: -8.2,
+    softAttackMs: 19.5,
+    silkAirDb: -8.8,
+    tempoRate: 0.80,
+    pauseFloorDb: -48.0,
+    articulatorAsync: 1.15,
+    openABloom: 0.78,
+    consonantClarity: 0.92,
+    vowelRichness: 1.05,
+  },
 });
 
 function clamp(x, lo, hi) {
@@ -1440,7 +1459,8 @@ export function synthHaruko(text, opts = {}) {
     jitCur += 0.16 * (jitTarget - jitCur);
     shimCur += 0.15 * (shimTarget - shimCur);
 
-    const rdInst = clamp(P.rdCore + 0.26 * edge + 0.15 * (1.0 - smoothEff), LF_RD_MIN, LF_RD_MAX);
+    const edgeRdBoost = P.edgeRdBoost ?? 0.26;
+    const rdInst = clamp(P.rdCore + edgeRdBoost * edge + 0.15 * (1.0 - smoothEff), LF_RD_MIN, LF_RD_MAX);
     let lfSig = sampleLfTable(lfTab, rdInst, phase) * (1.0 + shimCur) * smoothVoiced * smoothEff;
 
     lfSig = stepBiquad(lfSig, ap1.b0, ap1.b1, 1.0, ap1.a1, ap1.a2, apState, 0);

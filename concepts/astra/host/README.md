@@ -171,6 +171,8 @@ See [predicting front/back energy from a text score](TEXT_TIMING.md) for the pro
 
 [Event check](EVENT_DELTA.md) counts changed samples inside each timed sound, with explicit leading cuts and incomplete coverage. [区間の確認](EVENT_DELTA.md)で、変更が届いた音と届かなかった音を試聴前に確かめる。
 
+[Paired random draws](DRAWS.md) keep silent-row edits from shifting the generator for other sounds. [乱数の対照実験](DRAWS.md)で、語尾の無音行の変更が冒頭の揺らぎに波及する経路を確認できる。
+
 ### Circular interpolation / 位相の補間
 
     rustc --edition=2021 --test phase_arc.rs -o phase_test

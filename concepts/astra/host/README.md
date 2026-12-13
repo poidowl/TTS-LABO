@@ -79,6 +79,29 @@ Pass 12 runs on each result. Interpolation, energy matching, quantization and la
 
 10列の発音表を使い、同じ入力で3条件を作る。環境変数による段階の停止は解除する。第12段階は全て通す。出力の数字は基準から変わった有声行の数。変化を許すのは有声行の `m[4]〜m[31]` だけ。隣の帯域にも変化が及ぶため、指示1個の効果と倍音1本の音量差を区別する。新規の出力先を指定する。
 
+### Change the observer / 同じ音を別の採点方法で調べる
+
+    python3 -m unittest -v test_vowel_axes
+    python3 vowel_axes.py paired.tsv
+    python3 vowel_axes.py separate.tsv --reference paired.tsv
+
+[vowel_axes.py](vowel_axes.py) takes a headerless TSV of paired measurements. Each row has a group ID shared by every occurrence of the same text, a vowel label (`a i u e o`), five levels for the baseline and five for the variant. Use H2 through H6 in dB relative to H1, in that order, measured at the same vowel. Both conditions use identical target labels. Supply these levels separately from the 28 envelope knots and the output of `resonance.py`.
+
+Each condition has its own five nearest-centre classes. Without a reference, hold out the entire text group when fitting the centres. With a reference, reject overlapping groups. The result covers all 31 nonempty subsets of the five features, reports ties, and counts errors both overall and on true /a/ or /o/. Ties break in the order above.
+
+In one offline pass-11 comparison, there were 2,393 vowels in 232 utterances (231 distinct texts). For each steady vowel, four-period windows in the central half supplied relative harmonic levels. These results use the same phase interpolation in both conditions. The table counts classification errors on the 1,355 /a/ and /o/ targets. The classifier can choose any of the five vowels.
+
+| Features / 採点に使う倍音 | Full | No H6 instruction | No vowel pulls |
+|---|---:|---:|---:|
+| H2–H6 | 117 | 95 | 78 |
+| H2–H5 | 116 | 124 | 135 |
+
+With the H6 instruction disabled, 15 of 16 subsets including H6 gave fewer errors. Ten of 15 excluding H6 gave more. These are overlapping measurements of the same audio. Neither direction establishes a change in human perception.
+
+ヘッダなしのタブ区切りで、同文に同じID、母音1文字、変更前の5値、変更後の5値を書く。値は第1倍音に対する第2〜第6倍音の相対レベル。実際の音声から同じ位置で測る。同じ文章はまとめて中心の計算から外す。別の基準群を指定する場合は同文の混入を拒否する。
+
+表は五母音から選ぶ検査で、元の指定が「ア」か「オ」だった1,355例の誤り数。第6倍音への指示を外すと、第6を含む採点で16通り中15通りが改善し、含まない採点で15通り中10通りが悪化した。採点の軸だけで判定が逆転する。人が聞き間違えた回数には換算できない。
+
 ### Does this field reach the waveform? / 書いた値は音まで届くか
 
     python3 lanes.py demo/pulls/full.koe

@@ -47,6 +47,18 @@ Use guard.py only when the first 40 bytes of each row must stay fixed. Exit 0 me
 
 各行の先頭40バイトを変えない予定の変更で使う。終了値0は譜面が同一、1は末尾12バイトの変更範囲が隣接行に一意に一致して3行以上が変化、2は前提の変化、判定保留または入力不備。方向は元へ戻す向き。波形比較では2 ms刻みで声の芯と高域の動きを追う。意図的に音高を動かす09→10の比較で、譜面の検査が保留になるのは仕様どおり。
 
+### Inspect a threshold crossing / 閾値をまたいだ場所を調べる
+
+    python3 peaks.py before.wav after.wav --trace
+
+The optional trace reports both sides of each added or lost flag. It checks the exact same 480 samples at the centre time, the local maximum, and the signed margins above the prominence and level thresholds. A margin must be positive to pass. The original JSON fields and thresholds are unchanged. Compare aligned renders at each stage to find where the change entered.
+
+In an offline vowel ablation, one stop was flagged when its prominence moved from 11.9974 to 12.0028 dB. The original renderer produced identical samples in that 20 ms window. Later gain and output stages changed the final peak by 0.0045 dB. This observation supplies no listening label.
+
+同じ時刻の480サンプル、局所最大の有無、前後との差と音量の閾値からの距離を、新規と消失の両方で表示する。距離が正ならその条件を通る。各段階で時間を合わせて比較すると、どこから差が出たかを追える。従来の出力と閾値はそのまま。
+
+母音補正を切り分けた実験では、ある破裂音の周囲との差が11.9974から12.0028 dBへ動き、警報が増えた。合成直後の20 msは全サンプル一致。音量調整などを通した最終出力の山の変化は0.0045 dB。聴感は未判定。
+
 ## Sweet 12.1 / 破裂音と母音のつなぎ目
 
 Making the high part of a vowel quieter can expose a burst that did not get louder. All 13 new flags in the original 200 lines occurred 9–17 ms before the scored vowel onset after /t/ or /k/. Wait 20 ms before applying the change to the top nine ERB knots, starting at 3,557 Hz. Keep the lower 19 knots intact. The delay applies to the colour change only. If predicted harmonic power would shift by more than 0.2 dB before quantization, retain the original Sweet 12 shaping. Set `KOE_SWEET12_EDGE=0` to return to Sweet 12 or `KOE_SWEET12=0` to return to Sweet 11.

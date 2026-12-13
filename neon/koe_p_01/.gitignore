@@ -1,0 +1,8 @@
+# VOICEVOX:満別花丸 の音声・KOE・KOEP素材は公開リポジトリへ絶対に入れない
+*.koe
+*.koep
+*.wav
+koep_records/
+listening_candidates/
+scratch_restored_koe/
+__pycache__/

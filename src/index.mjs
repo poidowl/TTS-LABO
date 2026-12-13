@@ -45,3 +45,11 @@ export { synthChimera01 };
 export * from "./carbon_v070_index.mjs";
 
 export * from "./koe2_coupled_phase_gestures.mjs";
+
+export {
+  compute960DftPower,
+  measureTreblePeaks24k,
+  traceTrebleCrossings24k,
+  auditKoe2WithAstraPeaks,
+  compareSub10msPhaseOffsetEffect,
+} from "./astra_peaks_trace.mjs";

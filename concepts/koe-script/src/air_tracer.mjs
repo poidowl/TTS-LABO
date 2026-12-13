@@ -1019,6 +1019,7 @@ export function traceGesturePlanToAudio(plan, opts = {}) {
   };
 
   const captureTelemetry = Boolean(opts.captureTelemetry);
+  const telemetryStepSec = clamp(opts.telemetryStepSec ?? 0.008, 0.00025, 0.05);
   const telemetry = [];
   let nextTelemTime = 0.0;
 
@@ -1204,11 +1205,14 @@ export function traceGesturePlanToAudio(plan, opts = {}) {
       const pProf = tube.snapshotPressureProfile();
       telemetry.push({
         t: Number(simTime.toFixed(4)),
+        sampleAbs: Math.round(simTime * sampleRate),
         f0Hz: Number(ctrl.f0Hz.toFixed(1)),
         pSub: Number(ctrl.subglottalPressure.toFixed(3)),
         pOral: Number(tube.pOral.toFixed(3)),
         reynolds: Number(tube.lastReynolds.toFixed(3)),
         glotFlow: Number(tube.lastGlotFlow.toFixed(3)),
+        lipArea: Number(sLip.x.toFixed(3)),
+        oralArea: Number(sOral.x.toFixed(3)),
         velumArea: Number(sVelum.x.toFixed(3)),
         effTractCm: Number(res.effTractCm.toFixed(2)),
         aCT: Number(tube.regState.aCT.toFixed(3)),
@@ -1219,7 +1223,7 @@ export function traceGesturePlanToAudio(plan, opts = {}) {
         areas: Array.from(tube.areas, v => Number(v.toFixed(3))),
         pressure: Array.from(pProf, v => Number(v.toFixed(4)))
       });
-      nextTelemTime += 0.008;
+      nextTelemTime += telemetryStepSec;
     }
 
     while (outIdx < totalSamples) {
@@ -1552,4 +1556,162 @@ export function measureWindowCentroidHz(pcm, sampleRate, tCenterSec, fftSize = 1
     den += p;
   }
   return den > 0 ? num / den : 0.0;
+}
+
+function interpTelemetryField(telemetry, tQuery, field) {
+  if (!telemetry || telemetry.length === 0) return 0.0;
+  if (tQuery <= telemetry[0].t) return telemetry[0][field] ?? 0.0;
+  const last = telemetry[telemetry.length - 1];
+  if (tQuery >= last.t) return last[field] ?? 0.0;
+  let lo = 0;
+  let hi = telemetry.length - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (telemetry[mid].t <= tQuery) lo = mid;
+    else hi = mid;
+  }
+  const a = telemetry[lo];
+  const b = telemetry[hi];
+  const dt = b.t - a.t;
+  const u = dt > 1e-9 ? (tQuery - a.t) / dt : 0.0;
+  const va = a[field] ?? 0.0;
+  const vb = b[field] ?? 0.0;
+  return va + (vb - va) * u;
+}
+
+/**
+ * Analyze 3-timestamp articulatory-to-acoustic lag (IDEAS #31) and 10 ms boundary
+ * acceleration jumps Delta a_k = a(t_k^+) - a(t_k^-) (IDEAS #32) from AirTracer output.
+ */
+export function analyzeAirTracerBoundaryAndTiming(traced, opts = {}) {
+  const pcm = traced?.pcm || new Float32Array(0);
+  const sampleRate = traced?.sampleRate || 24000;
+  const plan = traced?.plan || { consEvents: [], totalDurationSec: pcm.length / sampleRate };
+  const telemetry = traced?.telemetry || [];
+
+  const boundaryStepSec = clamp(opts.boundaryStepSec ?? 0.010, 0.002, 0.050);
+  const inferredTelemDt = telemetry.length >= 2
+    ? Math.max(0.0005, (telemetry[telemetry.length - 1].t - telemetry[0].t) / (telemetry.length - 1))
+    : 0.008;
+  const h = clamp(opts.accelStepSec ?? Math.max(0.001, inferredTelemDt), 0.0005, 0.010);
+
+  // 1) 3-timestamp lag table (IDEAS #31)
+  const timingTable = [];
+  const winSamples = Math.max(12, Math.round(0.002 * sampleRate));
+  const hopSamples = Math.max(4, Math.round(0.0005 * sampleRate));
+  const windowRms = (tCenter) => {
+    const start = clamp(Math.round(tCenter * sampleRate) - (winSamples >> 1), 0, Math.max(0, pcm.length - winSamples));
+    if (pcm.length === 0) return 0.0;
+    let sq = 0.0;
+    const end = Math.min(pcm.length, start + winSamples);
+    for (let i = start; i < end; i++) sq += pcm[i] * pcm[i];
+    return Math.sqrt(sq / Math.max(1, end - start));
+  };
+
+  for (const ce of plan.consEvents || []) {
+    const tCommanded = Number(ce.tOnset.toFixed(4));
+    let tTractMoved = null;
+    if (telemetry.length >= 2) {
+      const baselineT = Math.max(telemetry[0].t, ce.tOnset - 0.028);
+      const trackField = (ce.spec?.velum ?? 0) > 0.1
+        ? 'velumArea'
+        : ce.tier === 'lip'
+          ? 'lipArea'
+          : 'minArea';
+      const baseVal = interpTelemetryField(telemetry, baselineT, trackField);
+      const searchEnd = Math.min(telemetry[telemetry.length - 1].t, ce.tReleaseEnd + 0.010);
+      for (const row of telemetry) {
+        if (row.t < baselineT || row.t > searchEnd) continue;
+        const val = row[trackField] ?? baseVal;
+        const moved = trackField === 'velumArea'
+          ? val > baseVal + 0.04
+          : Math.abs(val - baseVal) > Math.max(0.03, Math.abs(baseVal) * 0.12);
+        if (moved) {
+          tTractMoved = Number(row.t.toFixed(4));
+          break;
+        }
+      }
+    }
+
+    let tAcousticEmerged = null;
+    if (pcm.length >= winSamples) {
+      const manner = ce.spec?.manner || 'stop';
+      const searchStart = (manner === 'stop' || manner === 'affr')
+        ? Math.max(0.0, ce.tHoldEnd - 0.006)
+        : Math.max(0.0, ce.tOnset - 0.010);
+      const searchEnd = Math.min(pcm.length / sampleRate, ce.tReleaseEnd + 0.025);
+      const preRms = windowRms(Math.max(0.0, searchStart - 0.004));
+      let bestT = searchStart;
+      let bestSlope = -Infinity;
+      let prevR = preRms;
+      const dtHop = hopSamples / sampleRate;
+      for (let t = searchStart; t <= searchEnd; t += dtHop) {
+        const r = windowRms(t);
+        const slope = r - prevR;
+        if (slope > bestSlope) {
+          bestSlope = slope;
+          bestT = t;
+        }
+        prevR = r;
+      }
+      if (bestSlope > 1e-4 || windowRms(bestT) > preRms * 1.25 + 1e-4) {
+        tAcousticEmerged = Number(bestT.toFixed(4));
+      }
+    }
+
+    timingTable.push({
+      cons: ce.cons,
+      tier: ce.tier,
+      manner: ce.spec?.manner || '',
+      tCommanded,
+      tTractMoved,
+      tAcousticEmerged,
+      lagTractMs: tTractMoved != null ? Number(((tTractMoved - tCommanded) * 1000.0).toFixed(2)) : null,
+      lagAcousticMs: tAcousticEmerged != null ? Number(((tAcousticEmerged - tCommanded) * 1000.0).toFixed(2)) : null
+    });
+  }
+
+  // 2) 10 ms boundary acceleration jump Delta a_k = a(t_k^+) - a(t_k^-) (IDEAS #32)
+  const boundaries = [];
+  const fields = ['lipArea', 'velumArea', 'minArea'];
+  const maxAbsJump = { lipArea: 0.0, velumArea: 0.0, minArea: 0.0 };
+  if (telemetry.length >= 5) {
+    const tMin = telemetry[0].t + 2.0 * h;
+    const tMax = telemetry[telemetry.length - 1].t - 2.0 * h;
+    const kStart = Math.max(1, Math.ceil(tMin / boundaryStepSec));
+    const kEnd = Math.floor(tMax / boundaryStepSec);
+    const invH2 = 1.0 / (h * h);
+    for (let k = kStart; k <= kEnd; k++) {
+      const tk = k * boundaryStepSec;
+      const entry = { k, t: Number(tk.toFixed(4)) };
+      for (const f of fields) {
+        const xm2 = interpTelemetryField(telemetry, tk - 2.0 * h, f);
+        const xm1 = interpTelemetryField(telemetry, tk - h, f);
+        const x0 = interpTelemetryField(telemetry, tk, f);
+        const xp1 = interpTelemetryField(telemetry, tk + h, f);
+        const xp2 = interpTelemetryField(telemetry, tk + 2.0 * h, f);
+        const aLeft = (x0 - 2.0 * xm1 + xm2) * invH2;
+        const aRight = (xp2 - 2.0 * xp1 + x0) * invH2;
+        const deltaA = aRight - aLeft;
+        entry[f] = {
+          aLeft: Number(aLeft.toFixed(2)),
+          aRight: Number(aRight.toFixed(2)),
+          deltaA: Number(deltaA.toFixed(2))
+        };
+        const absD = Math.abs(deltaA);
+        if (absD > maxAbsJump[f]) maxAbsJump[f] = Number(absD.toFixed(2));
+      }
+      boundaries.push(entry);
+    }
+  }
+
+  return {
+    telemetryCount: telemetry.length,
+    telemetryStepEstSec: Number(inferredTelemDt.toFixed(5)),
+    accelStepSec: Number(h.toFixed(5)),
+    boundaryStepSec,
+    timingTable,
+    boundaries,
+    maxAbsJump
+  };
 }

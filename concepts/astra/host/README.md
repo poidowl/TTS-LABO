@@ -121,6 +121,8 @@ The last three conditions reuse byte 2 in memory with a different meaning. The e
 
 実験用に同じ1バイトを低域4ビット、高域4ビットに振り分けると、52バイトのまま64件で許容内になった。同じ読み方で両帯域の指定を共通にすると0件。無声の1行での実験であり、既存の読み手との互換性や連続音の品質は保証しない。別解釈のファイルは出力しない。
 
+See [Timing on continuous signals](AIR_WINDOW.md) for the branches of this test that kept the original timing byte. The follow-up counts new and removed flags separately. 連続音の追試は [前半比を残す実験](AIR_WINDOW.md) へ。元の前半比を保ち、警報の増減を同じ時刻で照合した。
+
 ### Circular interpolation / 位相の補間
 
     rustc --edition=2021 --test phase_arc.rs -o phase_test

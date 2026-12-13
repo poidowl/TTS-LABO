@@ -6,15 +6,23 @@ import {
   synthHikkoshi,
   synthKusanagi,
   synthBioReference,
+  speakKanaViaKoe2PhaseGestures,
+  auditKoe2WithAstraPeaks,
+  measureTreblePeaks24k,
   KUSANAGI_PRESETS,
   KUSANAGI_SR,
   DEFAULT_PROTOCOL,
   evaluateMirror16,
+  evaluatePreListeningGate,
   computeLagDiff,
   auditDiscrimination,
   formatDiscriminationMarkdown,
   concatSamplesWithPause,
 } from "../src/index.mjs";
+import {
+  traceSpeechToWav,
+  analyzeAirTracerBoundaryAndTiming,
+} from "../concepts/koe-script/src/index.mjs";
 
 test("Bio-Acoustic Reference clears all 16 Zero-FFT Mirrors and preserves L2 -> L1+0.3s+L2 tail invariance", () => {
   const s1 = synthBioReference(DEFAULT_PROTOCOL.L1, { preset: "female_ideal", sr: 48000 });
@@ -77,4 +85,64 @@ test("auditDiscrimination separates True Discriminators from Ideal Shelf and for
   const md = formatDiscriminationMarkdown(audit);
   assert.match(md, /真の欠陥候補軸/);
   assert.match(md, /Goodhart防止ゲート/);
+});
+
+test("Pre-Listening Gate rejects uncalibrated Carbon and passes Astra-upgraded Carbon .koe2 & Air Tracer with 0 Ideal FP", () => {
+  const sIdealL1 = synthBioReference(DEFAULT_PROTOCOL.L1, { preset: "female_ideal", sr: 48000 });
+  const sIdealL2 = synthBioReference(DEFAULT_PROTOCOL.L2, { preset: "female_ideal", sr: 48000 });
+  const sIdealCat = concatSamplesWithPause(sIdealL1.samples, sIdealL2.samples, sIdealL1.sr, 0.3);
+
+  // Uncalibrated pre-Astra koe2 MUST be caught BEFORE listening
+  const koeUnpolished = speakKanaViaKoe2PhaseGestures(DEFAULT_PROTOCOL.L1, { sr: 24000, astraSweet12: false });
+  assert.equal(koeUnpolished.mirrorAudit.preListeningVerdict, "REJECTED_PRE_LISTEN");
+
+  // Astra Sweet 12/12.1 + Solo 02 upgraded koe2 & Air Tracer MUST pass pre-listening gate
+  const koeL1 = speakKanaViaKoe2PhaseGestures(DEFAULT_PROTOCOL.L1, { sr: 24000 });
+  const koeL2 = speakKanaViaKoe2PhaseGestures(DEFAULT_PROTOCOL.L2, { sr: 24000 });
+  const koeCat = concatSamplesWithPause(koeL1.samples, koeL2.samples, koeL1.sr, 0.3);
+
+  assert.equal(koeL2.auditScope, "steady_vowel_nuclei_only");
+  assert.equal(koeL1.mirrorAudit.preListeningVerdict, "PASS_PRE_LISTEN", JSON.stringify(koeL1.mirrorAudit.preListeningReasons));
+  assert.equal(koeL2.mirrorAudit.preListeningVerdict, "PASS_PRE_LISTEN", JSON.stringify(koeL2.mirrorAudit.preListeningReasons));
+  assert.equal(koeL1.audit.verdict, "PASS_SOBER_CLEAN");
+
+  const airL1 = traceSpeechToWav(DEFAULT_PROTOCOL.L1, { sampleRate: 24000 });
+  const airL2 = traceSpeechToWav(DEFAULT_PROTOCOL.L2, { sampleRate: 24000 });
+  const airCat = concatSamplesWithPause(airL1.pcm, airL2.pcm, airL1.sampleRate, 0.3);
+
+  const mAirL1 = evaluateMirror16(airL1.pcm, airL1.sampleRate);
+  const mAirL2 = evaluateMirror16(airL2.pcm, airL2.sampleRate);
+  assert.equal(evaluatePreListeningGate(airL1.pcm, airL1.sampleRate, { mirrorResult: mAirL1 }).verdict, "PASS_PRE_LISTEN");
+  assert.equal(evaluatePreListeningGate(airL2.pcm, airL2.sampleRate, { mirrorResult: mAirL2 }).verdict, "PASS_PRE_LISTEN");
+
+  const idealClips = [
+    { id: "id_l1", voice: "BioRef", group: "ideal", sentenceKey: "L1", mirror: evaluateMirror16(sIdealL1.samples, sIdealL1.sr) },
+    { id: "id_l2", voice: "BioRef", group: "ideal", sentenceKey: "L2", mirror: evaluateMirror16(sIdealL2.samples, sIdealL2.sr) },
+    { id: "id_cat", voice: "BioRef", group: "ideal", sentenceKey: "CONCAT", mirror: evaluateMirror16(sIdealCat, sIdealL1.sr) },
+  ];
+  for (const ic of idealClips) {
+    assert.equal(ic.mirror.preListeningVerdict, "PASS_PRE_LISTEN");
+  }
+
+  const carbonClips = [
+    { id: "koe2_l1", voice: "Carbon-koe2", group: "candidate", sentenceKey: "L1", mirror: evaluateMirror16(koeL1.samples, koeL1.sr) },
+    { id: "koe2_l2", voice: "Carbon-koe2", group: "candidate", sentenceKey: "L2", mirror: evaluateMirror16(koeL2.samples, koeL2.sr) },
+    { id: "koe2_cat", voice: "Carbon-koe2", group: "candidate", sentenceKey: "CONCAT", mirror: evaluateMirror16(koeCat, koeL1.sr) },
+    { id: "air_l1", voice: "Carbon-AirTracer", group: "candidate", sentenceKey: "L1", mirror: mAirL1 },
+    { id: "air_l2", voice: "Carbon-AirTracer", group: "candidate", sentenceKey: "L2", mirror: mAirL2 },
+    { id: "air_cat", voice: "Carbon-AirTracer", group: "candidate", sentenceKey: "CONCAT", mirror: evaluateMirror16(airCat, airL1.sampleRate) },
+  ];
+
+  const disc = auditDiscrimination(idealClips, carbonClips);
+  assert.equal(disc.idealCoreFpClips, 0);
+
+  const koePeaks = auditKoe2WithAstraPeaks(DEFAULT_PROTOCOL.L2);
+  assert.equal(koePeaks.treblePeakCount, 0);
+  assert.equal(koePeaks.cleanFromExposedStopBursts, true);
+
+  const airL2Telem = traceSpeechToWav(DEFAULT_PROTOCOL.L2, { sampleRate: 24000, captureTelemetry: true, telemetryStepSec: 0.001 });
+  const airBoundary = analyzeAirTracerBoundaryAndTiming(airL2Telem);
+  assert.ok(airBoundary && Array.isArray(airBoundary.boundaries) && airBoundary.telemetryCount > 0);
+  const airPeaks = measureTreblePeaks24k(airL2.pcm, { allowLong: true });
+  assert.ok(Array.isArray(airPeaks.indices));
 });

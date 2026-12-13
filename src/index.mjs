@@ -10,6 +10,7 @@ export {
   normalizeJapaneseToHiragana,
 } from "./engines/haruko.mjs";
 export { synthBioReference, makeBioRng } from "./bio_ref.mjs";
+export { renderKoeCarbon, wtwCarbon, synthCarbonKoe } from "./engines/carbon_koe.mjs";
 export { measureAirCaress1D } from "./air_caress.mjs";
 export { evaluateMimi01 } from "./mimi_audit.mjs";
 export { measureCrossBandLink1D, splitCrossBandLr4 } from "./cross_band_link.mjs";
@@ -34,6 +35,7 @@ export {
   DEFAULT_PROTOCOL,
   extractZeroFftInvariants,
   evaluateMirror16,
+  evaluatePreListeningGate,
   computeLagDiff,
   auditDiscrimination,
   formatDiscriminationMarkdown,
@@ -53,3 +55,16 @@ export {
   auditKoe2WithAstraPeaks,
   compareSub10msPhaseOffsetEffect,
 } from "./astra_peaks_trace.mjs";
+
+export {
+  measureWindowErbSpectralMaeDb24k,
+  synthSubPulseNoteGesture24k,
+  runIdea30And31SubPulseNoteDelayExperiment,
+  measureTrajectoryJerkAndBoundaryJumps,
+  reconstructFrom10msKnots,
+  runIdea32ArticulatoryJerkAndHermiteExperiment,
+  encodeKoe1UnvoicedLookahead36B,
+  decodeKoe1UnvoicedLookahead36B,
+  renderKoeToWavWithUnvoicedLookahead,
+  runIdea33UnvoicedLookaheadExperiment,
+} from "./astra_backup_experiments.mjs";

@@ -281,6 +281,7 @@ export class AirTracerTube {
     this.breathiness = clamp(opts.breathiness ?? 0.018, 0.0, 0.65);
     this.tension = clamp(opts.tension ?? 0.56, 0.1, 0.95);
     this.registerMode = opts.registerMode || 'auto';
+    this.mucosalPolish = Boolean(opts.mucosalPolish);
     this.rng = createDeterministicRng(opts.seed ?? 0x6b6f6532);
 
     this.fOral = new Float64Array(N_ORAL_CELLS);
@@ -416,8 +417,8 @@ export class AirTracerTube {
     const fGlotVortex = 1550.0 + 2350.0 * clamp(ctrl.glottalAbduction ?? 0.0, 0.0, 1.0);
     this.alphaGlotTurb = Math.exp(-2.0 * Math.PI * fGlotVortex * this.dt);
     const fStrouhal = minCell >= 20
-      ? clamp(1620.0 / Math.sqrt(Math.max(0.030, minArea)), 2200.0, 7600.0)
-      : clamp(1050.0 / Math.sqrt(Math.max(0.035, minArea)), 1450.0, 4400.0);
+      ? clamp(1280.0 / Math.sqrt(Math.max(0.042, minArea)), 1850.0, 3850.0)
+      : clamp(960.0 / Math.sqrt(Math.max(0.042, minArea)), 1350.0, 3100.0);
     this.alphaJetTurb = Math.exp(-2.0 * Math.PI * fStrouhal * this.dt);
   }
 
@@ -468,16 +469,34 @@ export class AirTracerTube {
     if (phonationDrive > 1e-4) {
       const lowerM = evalSingleMarginOpening(this.glotPhase, oq + 0.03, aTA);
       const upperM = evalSingleMarginOpening(this.glotPhase - reg.mucosalLag, oq + 0.03, aTA);
-      glotPulse = lowerM < upperM ? lowerM : upperM;
+      if (this.mucosalPolish) {
+        const avgM = 0.5 * (lowerM + upperM);
+        const halfDiff = 0.5 * (lowerM - upperM);
+        glotPulse = Math.max(0.0, avgM - Math.sqrt(halfDiff * halfDiff + 0.0018) + 0.0424);
+        if (lowerM <= 1e-6 || upperM <= 1e-6) glotPulse *= Math.min(lowerM, upperM) / 0.045;
+        glotPulse = clamp(glotPulse, 0.0, 1.0);
+      } else {
+        glotPulse = lowerM < upperM ? lowerM : upperM;
+      }
       isGlotOpen = glotPulse > 1e-5;
     }
 
     const shimmerGain = 1.0 + 0.013 * clamp(this.shimmerState, -2.2, 2.2);
     const glotFlow = glotPulse * phonationDrive * dpTrans * shimmerGain;
-    // Head voice (low aTA) has softer collision derivative so high notes never turn shrill or metallic!
     const silkGain = ctrl.silkDb != null ? Math.pow(10.0, clamp(ctrl.silkDb - 2.0, -12.0, 8.0) / 16.0) : 1.0;
-    const derivScale = (0.00010 + 0.00015 * aTA) * silkGain;
-    const glotFlowDeriv = (glotFlow - this.prevGlotFlow) * fSim * derivScale;
+    let glotFlowDeriv;
+    if (this.mucosalPolish) {
+      const accBite = 1.0 + 0.34 * clamp(ctrl.accentDrive ?? 0.0, -0.45, 1.25);
+      const derivScale = (0.000092 + 0.000130 * aTA) * silkGain * accBite;
+      const rawDeriv = (glotFlow - this.prevGlotFlow) * fSim * derivScale;
+      const aDerivLp = 1.0 - Math.exp(-2.0 * Math.PI * 2700.0 * dt);
+      this.smoothGlotDeriv1 = (this.smoothGlotDeriv1 ?? 0.0) + aDerivLp * (rawDeriv - (this.smoothGlotDeriv1 ?? 0.0));
+      this.smoothGlotDeriv = (this.smoothGlotDeriv ?? 0.0) + aDerivLp * (this.smoothGlotDeriv1 - (this.smoothGlotDeriv ?? 0.0));
+      glotFlowDeriv = this.smoothGlotDeriv;
+    } else {
+      const derivScale = (0.00010 + 0.00015 * aTA) * silkGain;
+      glotFlowDeriv = (glotFlow - this.prevGlotFlow) * fSim * derivScale;
+    }
     this.prevGlotFlow = glotFlow;
     this.lastGlotFlow = glotFlow;
 
@@ -489,36 +508,47 @@ export class AirTracerTube {
     const aJ = this.alphaJetTurb;
     this.turbLp1 = (1.0 - aJ) * white + aJ * this.turbLp1;
     this.turbLp2 = (1.0 - aJ) * this.turbLp1 + aJ * this.turbLp2;
-    const jetVortex = this.turbLp2 - 0.72 * this.glotLp2;
+    const jetVortex = this.turbLp2 - (this.mucosalPolish ? 0.32 : 0.72) * this.glotLp2;
 
     const effBreath = clamp(this.breathiness + reg.breathDelta, 0.003, 0.65);
-    const chinkOpening = effBreath * (0.25 + 0.75 * glotPulse) + abd * 0.92;
-    const glotNoise = this.glotLp2 * chinkOpening * dpTrans * 0.034;
-    const rGlot = clamp(0.93 - 0.23 * (isGlotOpen ? glotPulse : 0.0) - 0.26 * abd, 0.52, 0.94);
+    const chinkOpening = effBreath * (0.28 + 0.72 * glotPulse) + abd * 0.92;
+    const glotNoise = this.glotLp2 * chinkOpening * dpTrans * (this.mucosalPolish ? 0.042 : 0.034);
+    const rGlot = clamp((this.mucosalPolish ? 0.88 : 0.93) - 0.24 * (isGlotOpen ? glotPulse : 0.0) - 0.26 * abd, 0.48, 0.94);
 
-    // Smooth Plosive Discharge Burst & Reynolds Constriction Turbulence
     const ventFlow = oralMinCond * this.pOral;
     const dVentDt = (ventFlow - this.prevVentFlow) * fSim;
     this.prevVentFlow = ventFlow;
-    const burstImpulse = dVentDt > 0 ? clamp(dVentDt * 0.00055, 0.0, 0.038) : 0.0;
+    const rawBurst = dVentDt > 0 ? clamp(dVentDt * (this.mucosalPolish ? 0.00040 : 0.00055), 0.0, 0.038) : 0.0;
 
     const localJetFlow = ventFlow + 0.35 * glotFlow * clamp(minArea * 2.0, 0.0, 1.0);
     const reynolds = localJetFlow / (0.085 + Math.sqrt(minArea));
     this.lastReynolds = reynolds;
-    let supraglottalTurb = 0.0;
+    let rawTurb = 0.0;
     if (reynolds > 0.48 && minArea < 0.42) {
       const excess = Math.min(2.4, reynolds - 0.48);
-      const teethGain = ctrl.teethJet ?? (minCell >= 16 && minCell <= 21 ? 1.35 : 0.45);
-      const edgeMix = ctrl.edgeDipole ?? (minCell >= 19 ? 0.80 : minCell >= 16 ? 0.40 : 0.15);
-      const shapedEddy = jetVortex * (0.45 + 0.85 * edgeMix) + this.turbLp2 * (0.55 - 0.35 * edgeMix);
-      supraglottalTurb = shapedEddy * excess * teethGain * 0.058;
+      const teethGain = ctrl.teethJet ?? (minCell >= 16 && minCell <= 21 ? (this.mucosalPolish ? 1.02 : 1.35) : 0.45);
+      const edgeMix = ctrl.edgeDipole ?? (minCell >= 19 ? (this.mucosalPolish ? 0.36 : 0.80) : minCell >= 16 ? (this.mucosalPolish ? 0.20 : 0.40) : 0.12);
+      const shapedEddy = this.mucosalPolish
+        ? jetVortex * (0.20 + 0.38 * edgeMix) + this.turbLp2 * (0.80 - 0.24 * edgeMix) + 0.38 * this.glotLp2
+        : jetVortex * (0.45 + 0.85 * edgeMix) + this.turbLp2 * (0.55 - 0.35 * edgeMix);
+      rawTurb = shapedEddy * excess * teethGain * (this.mucosalPolish ? 0.042 : 0.058);
+    }
+    let burstImpulse = rawBurst;
+    let supraglottalTurb = rawTurb;
+    if (this.mucosalPolish) {
+      const aMoistLp = 1.0 - Math.exp(-2.0 * Math.PI * 1920.0 * dt);
+      this.moistTurb1 = (this.moistTurb1 ?? 0.0) + aMoistLp * ((rawTurb + rawBurst) - (this.moistTurb1 ?? 0.0));
+      this.moistTurb2 = (this.moistTurb2 ?? 0.0) + aMoistLp * (this.moistTurb1 - (this.moistTurb2 ?? 0.0));
+      burstImpulse = 0.0;
+      supraglottalTurb = this.moistTurb2;
     }
 
-    // Power-Normalized Waveguide Scattering
     const f = this.fOral, b = this.bOral, fN = this.fNext, bN = this.bNext;
     const fn = this.fNasal, bn = this.bNasal, fnN = this.fnNext, bnN = this.bnNext;
 
-    fN[0] = (glotFlow * 0.24 + glotFlowDeriv * 0.42 + glotNoise) * this.sqrtA0 + rGlot * b[0];
+    const gFlowW = this.mucosalPolish ? 0.34 : 0.24;
+    const gDerivW = this.mucosalPolish ? 0.41 : 0.42;
+    fN[0] = (glotFlow * gFlowW + glotFlowDeriv * gDerivW + glotNoise) * this.sqrtA0 + rGlot * b[0];
 
     const hasPiri = this.piriformScale > 0.02;
     const rArr = this.rOral, tArr = this.tOral;
@@ -970,11 +1000,12 @@ export function evalProsodyAtTime(plan, t) {
       const prog = clamp((t - sp.tStart) / Math.max(0.2, sp.tEnd - sp.tStart), 0.0, 1.0);
       const declin = 1.0 - 0.14 * prog;
       // Phrase-internal adduction & subglottal effort swing: bloom on accent plateau, relax on phrase tail!
-      const normAcc = clamp(accentResp / 0.18, 0.0, 1.15);
-      const tailRelax = prog > 0.76 && questResp < 0.05 ? -0.42 * ((prog - 0.76) / 0.24) : 0.0;
+      const pitchRatio = clamp(f0Hz / Math.max(80.0, plan.basePitchHz), 0.78, 1.32);
+      const normAcc = clamp((accentResp + 0.55 * phraseResp + 0.65 * questResp) / 0.22, -0.35, 1.20);
+      const tailRelax = prog > 0.74 && questResp < 0.05 ? -0.38 * ((prog - 0.74) / 0.26) : 0.0;
       accentDrive = normAcc * 0.85 + tailRelax;
-      const effortBoost = 1.0 + 0.09 * normAcc + 0.08 * tailRelax;
-      const env = 0.77 * effortBoost * Math.sin(0.5 * Math.PI * attack) * Math.sin(0.5 * Math.PI * decay) * declin;
+      const effortBoost = Math.pow(pitchRatio, 0.96) * (1.0 + 0.13 * normAcc + 0.11 * tailRelax);
+      const env = 0.76 * effortBoost * Math.sin(0.5 * Math.PI * attack) * Math.sin(0.5 * Math.PI * decay) * declin;
       if (env > pSub) pSub = env;
     }
   }
@@ -996,6 +1027,7 @@ export function traceGesturePlanToAudio(plan, opts = {}) {
     breathiness: opts.breathiness ?? 0.018,
     tension: opts.tension ?? 0.56,
     registerMode,
+    mucosalPolish: opts.mucosalPolish ?? false,
     seed: opts.seed ?? 0x6b6f6532
   });
 
@@ -1264,8 +1296,9 @@ export function traceGesturePlanToAudio(plan, opts = {}) {
 }
 
 export function traceSpeechToWav(text, opts = {}) {
-  const plan = compileAirGesturePlan(text, opts);
-  const traced = traceGesturePlanToAudio(plan, opts);
+  const speechOpts = { baseTractCm: 13.8, pitchHz: 226.0, mucosalPolish: true, ...opts };
+  const plan = compileAirGesturePlan(text, speechOpts);
+  const traced = traceGesturePlanToAudio(plan, speechOpts);
   const wavBytes = encodeRiffWav16(traced.pcm, traced.sampleRate);
   return {
     ...traced,

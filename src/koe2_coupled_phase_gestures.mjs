@@ -25,6 +25,7 @@ import { synthAris22Pole2ZeroDecoder } from "./glassbox_pioneers_2026.mjs";
 import { formantsTo44CellAreas } from "./vocaltrax_44_japanese.mjs";
 import { runPowerNormalizedVocalTraxWithProof } from "./formal_dsp_proofs.mjs";
 import { measureHarukoSobrietyAndGap } from "./haruko_gap_audit.mjs";
+import { evaluateMirror16, evaluatePreListeningGate } from "./mirror_audit.mjs";
 
 const DEG2RAD = Math.PI / 180.0;
 const RAD2DEG = 180.0 / Math.PI;
@@ -190,9 +191,10 @@ export function solveCoupledMoraPhaseRing(opts = {}) {
  *   q'' = -K (q - q*) - B q',   K_m = ω_m^2,  B_m = 2 ζ_m ω_m
  * with asymmetric closure/formation (ζ ≈ 0.68..0.78) vs under-damped consonant release (ζ ≈ 0.27..0.36).
  */
-export function stepKirkhamAsymmetric3Mode(state, qTarget, dt, isReleasePhase = false) {
+export function stepKirkhamAsymmetric3Mode(state, qTarget, dt, isReleasePhase = false, omegaScale = 1.0) {
   // Empirical modal parameters anchored to Kirkham & Strycharczuk (2026) Table IV.4
-  const omega = isReleasePhase ? [29.5, 26.0, 31.0] : [23.0, 22.7, 27.3];
+  const baseOmega = isReleasePhase ? [29.5, 26.0, 31.0] : [23.0, 22.7, 27.3];
+  const omega = omegaScale === 1.0 ? baseOmega : [baseOmega[0] * omegaScale, baseOmega[1] * omegaScale, baseOmega[2] * omegaScale];
   const zeta  = isReleasePhase ? [0.34, 0.27, 0.36] : [0.70, 0.68, 0.78];
 
   const subSteps = Math.max(1, Math.ceil(dt / 0.001));
@@ -244,7 +246,7 @@ function evalPhaseRampWindow(thetaDeg, w0, w1, w2, w3) {
  */
 export function compileKanaToKoe2PhaseScore(kanaText, opts = {}) {
   const rawMorae = tokenizeJapaneseKana(kanaText);
-  const baseF0 = opts.baseF0 ?? 252.0;
+  const baseF0 = opts.baseF0 ?? 266.0;
   const enableDevoicing = opts.enableDevoicing ?? true;
   const geminateCoupling = opts.geminateCoupling ?? 2.15;
   const defaultTriggerDeg = opts.nextTriggerDeg ?? 245.0; // Kröger inter-syllable phase overlap (< 360°!)
@@ -521,6 +523,7 @@ export function simulateKoe2DynamicsToFrames(score, opts = {}) {
   const frameSec = opts.frameSec ?? 0.0025; // 2.5 ms ultra-fine boundary resolution (Astra E24A insight!)
   const tractScale = opts.tractScale ?? 1.0;
   const speedScale = opts.speedScale ?? 1.0;
+  const astraSweet12 = opts.astraSweet12 !== false;
 
   if (score.length === 0) return { frames: [], events: [], durationSec: 0 };
 
@@ -550,7 +553,7 @@ export function simulateKoe2DynamicsToFrames(score, opts = {}) {
   // Initialize Kirkham 3-PC lingual state to first mora's vowel or neutral posture
   const firstQ = score[0]?.vocalic?.qTarget ? [...score[0].vocalic.qTarget] : [0.0, 0.0, 0.0];
   const tongue = { q: [...firstQ], v: [0.0, 0.0, 0.0] };
-  let f0Smooth = score[0]?.f0Hz ?? 252.0;
+  let f0Smooth = score[0]?.f0Hz ?? 266.0;
   let prevOralAct = 0.0;
 
   const frames = [];
@@ -668,8 +671,6 @@ export function simulateKoe2DynamicsToFrames(score, opts = {}) {
 
     // Convert 3-PC lingual modes -> physical vocal-tract formants (F1, F2, F3)!
     const fm = modes3PcToFormants(tongue.q, tractScale);
-    // Oral closure further lowers F1 toward Helmholtz wall compliance (~230 Hz) during tight stop occlusion
-    // Only supraglottal oral occlusion pinches F1; "glottal_stop" / "nasal" / "none" channels never do.
     const oralKind = oralSpec?.kind ?? "none";
     const stopPinch = oralSpec && (oralKind.startsWith("stop") || oralKind.startsWith("affr"))
       ? clamp((oralAct - 0.55) / 0.45, 0.0, 1.0)
@@ -678,19 +679,30 @@ export function simulateKoe2DynamicsToFrames(score, opts = {}) {
 
     // Smooth F0 contour + Hombert-Ohala-Ewan consonant release CF0 micro-perturbation
     f0Smooth += (f0Target - f0Smooth) * clamp(frameSec * 22.0, 0.0, 1.0);
-    const f0Now = clamp(f0Smooth * Math.pow(2.0, cf0ShiftSt / 12.0), 75.0, 520.0);
+    const microFlutter = astraSweet12 ? (1.0 + 0.0042 * Math.sin(2.0 * Math.PI * 5.2 * t) + 0.0026 * Math.sin(2.0 * Math.PI * 11.3 * t + 0.9)) : 1.0;
+    const f0Now = clamp(f0Smooth * microFlutter * Math.pow(2.0, cf0ShiftSt / 12.0), 75.0, 520.0);
+
+    // Astra Sweet 11/12 phrase-accent adduction & effort coupling (brighter bite on pitch peak, softer tail fade)
+    const baseRefF0 = opts.baseF0 ?? 266.0;
+    const stRel = 12.0 * Math.log2(Math.max(80.0, f0Now) / Math.max(80.0, baseRefF0));
+    const accentEffort = astraSweet12 ? clamp(stRel / 2.4, -1.0, 1.15) : 0.0;
 
     // E24A 2.5ms continuous voiced/breath envelope & vocal-tract-colored turbulence drive!
     const voiced = clamp((1.0 - glotAbd) * (1.0 - pauseMute), 0.0, 1.0);
-    const rdNow = clamp(rdTarget + 0.62 * glotAbd, 0.38, 2.45);
+    const rdShift = astraSweet12 ? -0.34 * accentEffort : 0.0;
+    const rdNow = clamp(rdTarget + rdShift + 0.62 * glotAbd, 0.38, 2.45);
 
     // Oral stop occlusion attenuates glottal radiation (leaving subtle voiced stop voice-bar on /b, d, g/!)
     const occlusionAtten = 1.0 - (nasalAct > 0.3 ? 0.16 : 0.86) * stopPinch;
-    const gainNow = clamp((1.0 - pauseMute) * occlusionAtten * (0.32 + 0.66 * voiced), 0.0, 1.1);
+    // Equalize narrow-F1 H1 proximity boom (<420 Hz) and couple prosodic effort to glottal intensity
+    const effortGain = astraSweet12 ? clamp(0.88 + 0.38 * accentEffort, 0.48, 1.35) : 1.0;
+    const gainNow = clamp((1.0 - pauseMute) * occlusionAtten * (0.32 + 0.66 * voiced) * effortGain, 0.0, 1.22);
 
     // Continuous turbulent noise: frication during constriction + plosive burst + devoiced vowel whisper!
+    // Astra Solo 02 `quiet_vowel`: attenuate mid-vowel air by -10 dB so harmonic valleys stay crystal clean!
     const fricDrive = oralSpec && oralSpec.fricGain > 0 ? oralSpec.fricGain * Math.pow(oralAct, 1.25) : 0.0;
     const devoicedWhisper = glotAbd > 0.65 && pauseMute < 0.3 && stopPinch < 0.35 ? 0.036 * glotAbd : 0.0;
+    const quietVowelAir = astraSweet12 ? 0.0008 : 0.0025;
 
     frames.push({
       t,
@@ -702,19 +714,37 @@ export function simulateKoe2DynamicsToFrames(score, opts = {}) {
       f1: f1Final,
       f2: fm.f2,
       f3: fm.f3,
-      b1: bBlend[0] + 65.0 * glotAbd,
-      b2: bBlend[1] + 75.0 * glotAbd,
-      b3: bBlend[2] + 80.0 * glotAbd,
+      b1: (astraSweet12 && f1Final < 390.0 ? bBlend[0] * 1.32 : bBlend[0]) + 65.0 * glotAbd,
+      b2: bBlend[1] * (astraSweet12 ? clamp(1.22 - 0.48 * accentEffort, 0.56, 1.75) : 1.0) + 75.0 * glotAbd,
+      b3: bBlend[2] * (astraSweet12 ? clamp(1.25 - 0.52 * accentEffort, 0.54, 1.85) : 1.0) + 80.0 * glotAbd,
       nasalGate: clamp(nasalAct, 0.0, 1.0),
       nz1,
       nz2,
       gain: gainNow,
-      noiseGain: 0.0025 + 0.22 * devoicedWhisper, // Aspirated/devoiced whisper directly excites the full 22-pole tract!
+      noiseGain: quietVowelAir + 0.22 * devoicedWhisper,
       fricHz: oralSpec?.fricHz ?? 0.0,
       tractColoredNoiseGain: fricDrive + releaseBurstPulse + 0.55 * devoicedWhisper,
       oralPlace: oralSpec?.place ?? "none",
       oralAct,
       glotAbd,
+      pauseMute,
+      accentEffort,
+      residualPoles: astraSweet12
+        ? (() => {
+            const qEff = clamp(accentEffort, -0.85, 1.15);
+            const bwMul = clamp(1.35 - 0.58 * qEff, 0.58, 1.95);
+            return [
+              [3350, Math.round(520 * bwMul)],
+              [3980, Math.round(780 * bwMul)],
+              [4720, 1150],
+              [5520, 1550],
+              [6380, 1950],
+              [7280, 2350],
+              [8250, 2750],
+              [9350, 3200],
+            ];
+          })()
+        : undefined,
     });
   }
 
@@ -1075,6 +1105,49 @@ export function speakKanaViaKoe2PhaseGestures(kanaText, opts = {}) {
   let f3Y1 = 0.0, f3Y2 = 0.0;
   let placeY1 = 0.0, placeY2 = 0.0;
 
+  const astraSweet12 = opts.astraSweet12 !== false;
+  // Collect /k, ky, t, ch, ts/ stop release timestamps for Astra Sweet 12.1 20 ms upper-band (>3,557 Hz) rounding delay!
+  const stopReleaseSecs = [];
+  for (const ev of events) {
+    if (ev.kind === "MORA_4CH" && ev.tRelease && ["k", "ky", "t", "ch", "ts"].includes(ev.c)) {
+      stopReleaseSecs.push(ev.tRelease);
+    }
+  }
+
+  // Physical Frame-Energy Governance (eliminates artificial H1==F1 pole-coincidence blowup on /i, u, N/ in all-pole cascade!)
+  // + Prosodic Glottal-Adduction Spectral Tilt + Astra Sweet 12.1 20 ms post-stop hold + Pause-Only Breath Floor
+  const aSubSplit = 1.0 - Math.exp((-2.0 * Math.PI * 440.0) / sr);
+  let subLp1 = 0.0, subLp2 = 0.0;
+  const aBiteSplit = 1.0 - Math.exp((-2.0 * Math.PI * 1120.0) / sr);
+  let f1Lp1 = 0.0, f1Lp2 = 0.0;
+  const aHiSplit = 1.0 - Math.exp((-2.0 * Math.PI * 2220.0) / sr);
+  let hiLp1 = 0.0, hiLp2 = 0.0;
+  const aTurbMoist = 1.0 - Math.exp((-2.0 * Math.PI * 2550.0) / sr);
+  let turbLp1 = 0.0, turbLp2 = 0.0;
+  const rBreath = Math.exp((-Math.PI * 520.0) / sr);
+  const cBreath = 2.0 * rBreath * Math.cos((2.0 * Math.PI * 660.0) / sr);
+  let brY1 = 0.0, brY2 = 0.0, brHpX = 0.0, brHpY = 0.0;
+  const brHpA = Math.exp((-2.0 * Math.PI * 185.0) / sr);
+
+  const frameScale = new Float64Array(frames.length);
+  for (let f = 0; f < frames.length; f++) {
+    let sq = 0.0;
+    const s0 = f * hop;
+    const s1 = Math.min(voicedTractPcm.length, s0 + hop);
+    for (let n = s0; n < s1; n++) sq += voicedTractPcm[n] * voicedTractPcm[n];
+    const r = Math.sqrt(sq / Math.max(1, s1 - s0));
+    const F = frames[f];
+    if (astraSweet12 && engine !== "vocaltrax44" && r > 1e-4 && F.voiced > 0.15) {
+      const mouthAperture = (1.0 - 0.52 * clamp(F.nasalGate ?? 0.0, 0.0, 1.0)) * clamp((F.f1 ?? 500.0) / 530.0, 0.50, 1.34);
+      const targetEnv = F.gain * mouthAperture * (0.21 + 0.07 * clamp(F.accentEffort ?? 0.0, -0.9, 1.15));
+      frameScale[f] = clamp(targetEnv / r, 0.16, 3.20);
+    } else {
+      frameScale[f] = 1.0;
+    }
+  }
+  let smoothFrameScale = frameScale[0] ?? 1.0;
+  let smoothEffort = clamp(0.5 + 0.45 * (frames[0]?.accentEffort ?? 0.0), 0.0, 1.1);
+
   let rng = 0x2026b0a7 >>> 0;
   const nextWhite = () => {
     rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0;
@@ -1085,6 +1158,41 @@ export function speakKanaViaKoe2PhaseGestures(kanaText, opts = {}) {
   for (let n = 0; n < voicedTractPcm.length; n++) {
     const fIdx = Math.min(frames.length - 1, Math.floor(n / hop));
     const F = frames[fIdx];
+    const tSec = n / sr;
+    smoothFrameScale += 0.012 * (frameScale[fIdx] - smoothFrameScale);
+    const targetEff = clamp(0.48 + 0.52 * (F.accentEffort ?? 0.0), 0.0, 1.15) * clamp(F.voiced, 0.0, 1.0);
+    smoothEffort += 0.008 * (targetEff - smoothEffort);
+
+    let vSample = voicedTractPcm[n] * smoothFrameScale;
+    if (astraSweet12 && engine !== "vocaltrax44") {
+      subLp1 += aSubSplit * (vSample - subLp1);
+      subLp2 += aSubSplit * (subLp1 - subLp2);
+      f1Lp1 += aBiteSplit * (vSample - f1Lp1);
+      f1Lp2 += aBiteSplit * (f1Lp1 - f1Lp2);
+      hiLp1 += aHiSplit * (vSample - hiLp1);
+      hiLp2 += aHiSplit * (hiLp1 - hiLp2);
+
+      const subH1 = subLp2;
+      const openF1 = f1Lp2 - subLp2;
+      const oralF2 = hiLp2 - f1Lp2;
+      const hiTwang = vSample - hiLp2;
+
+      let postStopHold = 0.0;
+      for (let k = 0; k < stopReleaseSecs.length; k++) {
+        const dt = tSec - stopReleaseSecs[k];
+        if (dt >= -0.004 && dt <= 0.026) {
+          const w = dt <= 0.018 ? 1.0 : (0.026 - dt) / 0.008;
+          if (w > postStopHold) postStopHold = w;
+        }
+      }
+      const mouthOpen01 = clamp(((F.f1 ?? 500.0) - 320.0) / 320.0, 0.0, 1.0) * (1.0 - 0.75 * clamp(F.nasalGate ?? 0.0, 0.0, 1.0));
+      const add01 = clamp(0.62 * smoothEffort + 0.48 * mouthOpen01, 0.0, 1.25);
+      const subGain = 0.20 - 0.11 * clamp(add01, 0.0, 1.0);
+      const f1Gain = 1.16 + 0.18 * add01;
+      const f2Gain = 0.18 + 4.90 * (add01 * add01 * add01);
+      const hiGain = 0.005 + 0.006 * add01 + 0.075 * postStopHold;
+      vSample = subGain * subH1 + f1Gain * openF1 + f2Gain * oralF2 + hiGain * hiTwang;
+    }
 
     let turb = 0.0;
     if (F.tractColoredNoiseGain > 1e-4) {
@@ -1093,52 +1201,91 @@ export function speakKanaViaKoe2PhaseGestures(kanaText, opts = {}) {
       hpX = w;
       hpY = hp;
 
-      // Resonator 1: Live co-started Vowel F2 cavity coloring!
       const r2 = Math.exp((-Math.PI * (F.b2 * 1.35)) / sr);
       const y2 = (1.0 - r2) * hp + 2.0 * r2 * Math.cos((2.0 * Math.PI * F.f2) / sr) * f2Y1 - r2 * r2 * f2Y2;
       f2Y2 = f2Y1;
       f2Y1 = y2;
 
-      // Resonator 2: Live co-started Vowel F3 cavity coloring!
       const r3 = Math.exp((-Math.PI * (F.b3 * 1.35)) / sr);
       const y3 = (1.0 - r3) * y2 + 2.0 * r3 * Math.cos((2.0 * Math.PI * Math.min(0.44 * sr, F.f3)) / sr) * f3Y1 - r3 * r3 * f3Y2;
       f3Y2 = f3Y1;
       f3Y1 = y3;
 
-      // Resonator 3: Front-cavity constriction place jet (`fricHz`, e.g., alveolar 5600 Hz, bilabial /f/ 2450 Hz)
       let yPlace = y3;
       if (F.fricHz > 320.0) {
-        const fc = Math.min(0.44 * sr, F.fricHz);
-        const rp = Math.exp((-Math.PI * 580.0) / sr);
+        const fc = Math.min(0.44 * sr, astraSweet12 ? Math.min(3800.0, F.fricHz) : F.fricHz);
+        const rp = Math.exp((-Math.PI * 760.0) / sr);
         yPlace = (1.0 - rp) * hp + 2.0 * rp * Math.cos((2.0 * Math.PI * fc) / sr) * placeY1 - rp * rp * placeY2;
         placeY2 = placeY1;
         placeY1 = yPlace;
       }
 
-      // Glottal /h/ and bilabial /f/ rely heavily on the co-started vowel cavity (`y3`), sibilants lean on front jet (`yPlace`)!
       const cavityMix = F.oralPlace === "glottal" || F.oralPlace === "none"
         ? 0.82
         : F.oralPlace === "labial" || F.oralPlace === "velar"
-          ? 0.58
-          : 0.34;
-      turb = (cavityMix * y3 * 1.45 + (1.0 - cavityMix) * yPlace) * F.tractColoredNoiseGain;
+          ? 0.62
+          : 0.48;
+      const rawTurb = (cavityMix * y3 * 1.45 + (1.0 - cavityMix) * yPlace) * F.tractColoredNoiseGain;
+      if (astraSweet12) {
+        turbLp1 += aTurbMoist * (rawTurb - turbLp1);
+        turbLp2 += aTurbMoist * (turbLp1 - turbLp2);
+        turb = (0.86 * turbLp2 + 0.14 * rawTurb) * 0.40;
+      } else {
+        turb = rawTurb;
+      }
     } else {
       f2Y1 *= 0.94; f2Y2 *= 0.94;
       f3Y1 *= 0.94; f3Y2 *= 0.94;
       placeY1 *= 0.94; placeY2 *= 0.94;
+      turbLp1 *= 0.92; turbLp2 *= 0.92;
     }
 
-    const s = voicedTractPcm[n] + turb;
+    const s = vSample + turb;
     out[n] = s;
     const a = Math.abs(s);
     if (a > peak) peak = a;
   }
 
+  if (astraSweet12 && engine !== "vocaltrax44") {
+    peak = 1e-6;
+    let postScaleSmooth = 1.0;
+    for (let f = 0; f < frames.length; f++) {
+      const s0 = f * hop, s1 = Math.min(out.length, s0 + hop);
+      let sq = 0.0;
+      for (let n = s0; n < s1; n++) sq += out[n] * out[n];
+      const r = Math.sqrt(sq / Math.max(1, s1 - s0));
+      const F = frames[f];
+      let gTarget = 1.0;
+      if (F.voiced > 0.25 && r > 1e-4) {
+        const openJaw = clamp(((F.f1 ?? 500.0) - 330.0) / 360.0, 0.0, 1.0);
+        const midOralF2 = Math.max(0.0, 1.0 - Math.abs((F.f2 ?? 1500.0) - 1680.0) / 820.0);
+        const mouthAp = (1.0 - 0.62 * clamp(F.nasalGate ?? 0.0, 0.0, 1.0)) * (0.36 + 1.28 * midOralF2 * (0.35 + 0.65 * openJaw));
+        const wantRms = F.gain * mouthAp * (0.20 + 0.13 * clamp(F.accentEffort ?? 0.0, -0.95, 1.15));
+        gTarget = clamp(wantRms / r, 0.28, 2.60);
+      }
+      for (let n = s0; n < s1; n++) {
+        postScaleSmooth += 0.014 * (gTarget - postScaleSmooth);
+        out[n] *= postScaleSmooth;
+        const a = Math.abs(out[n]);
+        if (a > peak) peak = a;
+      }
+    }
+  }
   const scale = (opts.targetPeak ?? 0.88) / peak;
-  for (let n = 0; n < out.length; n++) out[n] *= scale;
+  for (let n = 0; n < out.length; n++) {
+    let s = out[n] * scale;
+    const F = frames[Math.min(frames.length - 1, Math.floor(n / hop))];
+    if (astraSweet12 && F.pauseMute > 0.25 && n > Math.round(0.03 * sr) && n < out.length - Math.round(0.04 * sr)) {
+      const wb = nextWhite();
+      const hpb = brHpA * (brHpY + wb - brHpX);
+      brHpX = wb; brHpY = hpb;
+      const yb = (1.0 - rBreath) * hpb + cBreath * brY1 - rBreath * rBreath * brY2;
+      brY2 = brY1; brY1 = yb;
+      s += yb * 0.008 * F.pauseMute;
+    }
+    out[n] = s;
+  }
 
-  // Audit up to 3 distinct steady nuclei and report the MEDIAN-severity one: a single 50-80 ms window can still be unlucky
-  // (residual consonant tail, borderline gap read), but slurred / boomy / wobbly speech fails in most of its nuclei and a clean voice in few.
   const auditWindows = selectSteadyVowelAuditWindows(frames, events, { frameSec, winSec: opts.auditWindowSec ?? 0.08 });
   let audit = null;
   let auditWin = null;
@@ -1149,9 +1296,28 @@ export function speakKanaViaKoe2PhaseGestures(kanaText, opts = {}) {
       auditCandidates.push({ win: w, audit: auditSteadyVowelSobriety(out, sr, hop, w, engine, opts) });
     }
     const ranked = [...auditCandidates].sort((a, b) => (severity[a.audit.verdict] ?? 3) - (severity[b.audit.verdict] ?? 3));
-    const pick = ranked[Math.floor((ranked.length - 1) / 2)]; // lower median: failing needs >= half of the nuclei to fail
+    const pick = ranked[Math.floor((ranked.length - 1) / 2)];
     audit = pick.audit;
     auditWin = pick.win;
+  }
+
+  let mirrorAudit = null;
+  if (!opts.skipMirrorAudit && out.length >= Math.round(sr * 0.08)) {
+    const m = evaluateMirror16(out, sr, { sobrietyVerdict: audit?.verdict ?? null });
+    const preGate = evaluatePreListeningGate(out, sr, {
+      mirrorResult: m,
+      sobrietyVerdict: audit?.verdict ?? null,
+    });
+    mirrorAudit = {
+      verdict: m.verdict,
+      preListeningVerdict: preGate.verdict,
+      preListeningReasons: preGate.reasons,
+      coreVetoCount: m.coreVetoCount,
+      diagDefectCount: m.diagDefectCount,
+      total10Pct: m.total10Pct,
+      triggeredMirrors: m.mirrors.filter((x) => x.triggered).map((x) => x.id),
+      invariants: m.invariants,
+    };
   }
 
   return {
@@ -1166,6 +1332,8 @@ export function speakKanaViaKoe2PhaseGestures(kanaText, opts = {}) {
     coarticulationAudit,
     passivityProof,
     audit,
+    auditScope: "steady_vowel_nuclei_only",
+    mirrorAudit,
     auditWindow: auditWin
       ? { kana: auditWin.kana, centerSec: auditWin.centerSec, startSec: auditWin.startSec, endSec: auditWin.endSec, formantMotion: auditWin.formantMotion, steady: auditWin.steady }
       : null,

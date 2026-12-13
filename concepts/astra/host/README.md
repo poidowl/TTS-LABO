@@ -146,6 +146,19 @@ The last three conditions reuse byte 2 in memory with a different meaning. The e
 
 See [Timing on continuous signals](AIR_WINDOW.md) for the branches of this test that kept the original timing byte. The follow-up counts new and removed flags separately. 連続音の追試は [前半比を残す実験](AIR_WINDOW.md) へ。元の前半比を保ち、警報の増減を同じ時刻で照合した。
 
+### Read timing from neighbouring rows / 前後の行から配分を読む
+
+    rustc --edition=2021 --test air_window.rs -o air_test
+    ./air_test
+
+[air_window.rs](air_window.rs) applies this experiment to the noise stem before mixing. It uses the Rust standard library and keeps a single pending row so the filter always sees the original left margin. It adds no pass to the default renderer. Work with aligned, untrimmed, mono 24 kHz float samples and one 52-byte row per 240 samples.
+
+* `Aim::Neighbours` reads the two adjacent noise envelopes. Sum linear power separately for knots 0–6 and 7–11. A log-linear ramp between row centres 20 ms apart predicts a front share of `1 / (1 + (right / left)^0.25)` for two halves centred 5 ms apart. This path takes an ordinary score, with no extra field.
+* `Aim::Marked` uses the two fractions from `mark` on a separate copy of the rows. Byte 4 must be unused on full unvoiced rows. Never save this experimental interpretation or guess its presence from a nonzero byte. `Reversed` and `Even` are negative controls.
+* `redistribute` skips partial rows, the first and last two rows of every unvoiced run, and rows with either noise band at or below −60 dBFS. Half strength moves the target energy shares halfway. Band budgets apply before recombination. Check the final mix separately.
+
+前後の行の雑音12点を低い7点と高い5点に分け、各群のパワーを足す。前後20 msの傾きを使い、5 ms離れた前半と後半の配分を予測する。この経路は既存の譜面だけで動く。比較用の `mark` は仮音声から配分を採り、無声部の空き欄に記録する。どの方式も実験用。低域と高域を足し直した後や音量調整後の山は別に確認する。聞こえ方を判定する機能は含まない。
+
 ### Circular interpolation / 位相の補間
 
     rustc --edition=2021 --test phase_arc.rs -o phase_test

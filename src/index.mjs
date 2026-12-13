@@ -43,3 +43,5 @@ export { YATA_EAR_AXES_F79_F93, evaluateYataEarFalsifiers, exportYataEarPreceden
 export { synthChimera01 };
 
 export * from "./carbon_v070_index.mjs";
+
+export * from "./koe2_coupled_phase_gestures.mjs";

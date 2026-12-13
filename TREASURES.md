@@ -45,3 +45,53 @@
 2. **「重み 0 KB・録音 0 KB・依存ゼロ数十 KB」での 70 年分ハイブリッド再統合**：2016 年以降ほぼ全員が巨大ニューラル重みへ移行した空白地帯で、1955 年のローカス理論からシラフ母音アシスト・高次声道立体共鳴・帯域間包絡相関までをブラウザ単一 HTML や軽量 Rust 配信 MC（文心局）で即鳴る純粋数式に凝縮している点。
 
 3. **耳の失敗を即座に反証コードへ昇華する実験作法（`Golden Rule #5` → 反証ゲート化）**：SVD 軸数を追って母音 `F1/F2` が「酒でべろんべろんのクレヨンしんちゃん」に崩れたら、その失敗原因（中域狭帯域櫛形歪みと母音定常プラトー崩壊）を即座に `measureVowelSobriety` として単体テスト化し、二度と同じ Goodhart 罠を踏まないようリポジトリの門番に据える文化。
+
+---
+
+## 4. 2026年グラスボックスDSP先達マップ（2024〜2026年11月）と TTS-LABO の立ち位置（v0.7.0-carbon 追補）
+
+2025〜2026年にかけて世界のトップ研究室がどこまで来ていて、どこで詰まっているのかを整理した最新勢力図です。
+
+| 研究グループ・最新システム | アプローチ（ハーフ vs フル・グラスボックス） | モデル重み・計算資源 | 文字からの単独発声 | 到達スコアと現在のボトルネック |
+| :--- | :--- | :--- | :--- | :--- |
+| **ライデン大 `ARIS`** ([arXiv:2609.29923](https://arxiv.org/abs/2609.29923), 2026年9月) | **ハーフ**：6層 Conformer エンコーダ ＋ 純DSPデコーダ（LF声門＋明示F1–F3＋8対残差極＋2対鼻音ゼロ） | **9.1M 重み** ＋ RMVPE（GPU 2時間学習） | **不可**（録音のコピー合成・刺激編集専用） | 中国語 MUSHRA **87.5点**（WORLD 73.3点超え）・英語 **62.2点**。ただし録音がないと1音も出せない |
+| **KTH & Aalto 大 `HiFi-Glot`** ([arXiv:2409.14823v2](https://arxiv.org/html/2409.14823v2), 2026年2月) | **ハーフ**：1,664時間学習のニューラル声門ボコーダ ＋ 微分可能全極共振器 | **数千万重み**（LUMI スパコン事前学習） | **不可**（パラメータ再合成） | 英語 MUSHRA **70.5点**・NISQA 4.59。ただし高域に偽ノイズや偽倍音を捏造し MCD は 4.9 dB に悪化 |
+| **QMUL & Sony AI `GOLF` / `DiffVox`** ([arXiv:2306.17252](https://arxiv.org/pdf/2306.17252) / [2504.14735](https://arxiv.org/abs/2504.14735), 2024–2025) | **ハーフ**：LF声門ウェーブテーブル＋時変全極LPCフィルタ（`GOLF`）＋微分可能EQ/Comp/Reverb（`DiffVox`） | DNN エンコーダ重み使用 | 歌唱スコア＋NN（重み必須） | $(k-0.5)F_0$ 倍音谷分離とエフェクト空間の McAdams 音色軸（空間感・明瞭度）対応を解明 |
+| **Smule (Perry Cook) & UBC *Convolutional VocalTrax*** ([arXiv:2611.17181](https://arxiv.org/abs/2611.17181), 2026年11月) | **物理管逆推定**：44セル `Pink Trombone` の厳密周波数応答 $H(\omega)$ を `5.8 ms` ブロックFFT畳み込み化 | 器は重み 0 B（F0にCREPE NN・A100で勾配適合） | **不可**（録音への当てはめ専用） | A100 で従来の24分/秒から **47〜63倍高速化**・波形一致 $6\times 10^{-10}$。だが英数字0–9の分類器認識率は **14.5%** に留まる |
+| **MIT CSAIL (Sitzmann研) & KAIST** ([arXiv:2609.36737](https://arxiv.org/abs/2609.36737), NeurIPS 2026 Spotlight) | **ハーフ**：周波数領域32セルRLC声道流体（70倍速）＋子音乱流ゲート＋**Wav2Vec 2.0 / Neural Fields** | **Wav2Vec 2.0 重み** ＋ MRI拡散モデル | **不可**（11言語音声オートエンコーダ） | `TensorTract2`（英語 WER 11.9%）を上回る **WER 7.3%** で録音から声道断面とMRI動画を自己教師あり復元 |
+| **MIT RLE & マドリード工科大 `ALLIE-PT`** ([arXiv:2606.23220](https://arxiv.org/abs/2606.23220), 2026年6月) | **フル・グラスボックス**：Node.js 移植・14 cm女声化 `Pink Trombone` を音素ルールで直接駆動 | **重み 0 Byte**（純JS） | **英単語のみ可**（20万語ランドマーク生成） | 閉鎖・破裂時刻は厳密だが**完全な無抑揚・棒読み**（比較用の人間話者にわざと棒読みを真似させて STOI 評価） |
+| **日本国内・物理＆PINN勢**（横田・小倉 [arXiv:2606.22364](https://arxiv.org/html/2606.22364v1) 2026年10月 AST / 竹本研 rtMRI） | **PINO / MRI-DNN**：石坂・Flanagan 2質量声帯＋荒井16断面声道管を Physics-Informed Neural Operator で高速化 | PINO / DNN 重み使用 | **定常母音のみ**（PINO） | 物理偏微分方程式に忠実な高速推論を実証したが、論文自身が「現在は定常母音に限定、非定常・子音は今後の課題」と明記 |
+| **UC Berkeley `SPARC` & Yisi Liu `Articulatory DDSP`** ([arXiv:2406.12998](https://arxiv.org/abs/2406.12998) / [2409.02451](https://arxiv.org/abs/2409.02451)) | **ニューラル調音ボコーダ**：EMA 12次元調音軌道＋F0＋音量から HiFi-GAN（`SPARC`）または H+N DDSP で波形合成 | `SPARC`: 数千万重み / `Liu DDSP`: **最小 0.4M 重み** | 不可（EMA 調音軌道入力が必要） | `SPARC` は MOS 3.82・WER 3.73%、`Liu DDSP` は重みを 40万パラメータまで削って MOS 3.74・CPU 4.9倍速を達成 |
+| **TU Dresden `VocalTractLab` & `TensorTract2`** ([vocaltractlab.de](https://www.vocaltractlab.de/) / ICASSP 2025) | `VTL`: フル物理C++ / `TensorTract2`: `wavlm-large` 重みで音声→VTL運動指令へ逆変換 | `VTL`: 0 B / `TT2`: **WavLM-Large 重み** | `VTL` のみ独・英TTS可 | 世界最高峰の解剖学シミュレータだが、近年は逆推定側に巨大NN（`TensorTract2`）を接続する方向へ舵を切っている |
+| **`TTS-LABO`（Carbon 春子 v1.3.1 & Astra Solo 02）** | **純度100% フル・グラスボックス**：かな→藤崎抑揚＆タイムフリー位相調音→LR8シラフ母音＋1ms子音 / `KOE1 52B` | **重み 0 Byte・録音 0 Byte・辞書 0 Byte** | **日本語文章で完全自立稼働**（JS 7000倍速 / Rust 68.7倍速） | 世界の先達が「録音なし・重みゼロでは無理（KlattGrid で MUSHRA 3.6〜7.0点）」と諦めた死角を、物理分離と反証CIゲート群で単独突破中 |
+
+## 5. Carbon `v0.7.0-carbon` グラスボックス・フルスイート構成（追補）
+
+世界の先達の最新論文（2024〜2026年11月）から「重みゼロの純粋数学として本当に優秀な物理機構」を全部抜き出し、さらに春子の反証ゲートと Astra のタイムフリー位相 `.koe` まで一気通貫で配線した **依存ゼロ Pure-JS フルスイート** として統合しました。
+
+1. **`src/glassbox_pioneers_2026.mjs`（2026先達コア3機構）**
+   - `evalWaveguideTransferExact` & `convolveWaveguideFrozenBlocks`（*Convolutional VocalTrax*, 2026年11月）：2倍速44区間 Kelly-Lochbaum 音響管のサンプル毎再帰を廃し、偶数セル厳密式 $H(\omega) = H_h(\omega/2)/4$ と `5.8 ms` ブロック FFT 畳み込みで鳴らす高速エンジン（時間領域ループとの相対誤差 $10^{-9}$ 未満）。
+   - `synthAris22Pole2ZeroDecoder`（*ARIS*, 2026年9月）：LF 声門パルス `Rd` ＋ 明示 `F1〜F3` 共振器 ＋ 高次残差極8対 ＋ ゲート付き鼻音反共振ゼロ2対（計22極4ゼロ）の純 DSP 声道デコーダ。
+   - `measureGolfInterharmonicGap`（*GOLF* 2024 / *ARIS* 2026 / Astra *Audit 11 GAP*）：8周期（1024点）Hann 窓で整数倍音 $k F_0$ の山と半次 $(k - 0.5) F_0$ の谷のパワー比を3帯域（`2 kHz` 未満・`2〜4 kHz`・`4〜8 kHz`）別に測る純 JS 物差し。
+2. **`src/haruko_gap_audit.mjs`（春子シラフ度 × 倍音谷間ギャップ 二重反証CIゲート）**
+   - `measureVowelSobriety`（酔っ払い揺れ・咽頭ブーミー（低中域こもり）検出）と `measureGolfInterharmonicGap`（倍音谷底への気息・風雑音漏れ検出）を合体させた `measureHarukoSobrietyAndGap`。母音核を `PASS_SOBER_CLEAN` / `FAIL_DRUNK_SLUR` / `FAIL_GAP_BREATH_LEAK` の3値で即断します。
+3. **`src/astra_koe_aris_bridge.mjs`（Astra タイムフリー位相 `.koe` × ARIS 22極2零点 日本語単体TTS）**
+   - 日本語かな文字列からタイムフリー位相 `.koe`（子音 `0..1`・母音 `1..2`・半母音グライド `0.58..1.30`）を生成し、撥音「ん」の後続調音点先読み同化（両唇 `[m] nz1=880Hz`・歯茎 `[n] nz1=1060Hz`・軟口蓋 `[ŋ] nz1=1240Hz`）で `ARIS` の鼻音零点ゲートを直接駆動。
+   - Astra `Clock 01` 曲率時間密度＋`Motion 01` 1手先読み単調3次エルミート補間（`Ahead`）＋`Audit 07` 風ガード付き高域子音共振器＋16-bit PCM WAV エンコーダを内蔵。
+4. **`carbon_v070_orchestra_studio.html`（ダブルクリック即試聴・単体オールインワンHTMLスタジオ）**
+   - サーバ不要・依存ゼロでブラウザから直接かな入力→Web Audio 再生・WAV保存・位相 `.koe` 閲覧・シラフ度＆3帯域 $(k-0.5)F_0$ 谷間dBメータ・内蔵セルフテスト全件実行が動く単体スタジオ。
+
+5. **v0.7.0 で追加された残りのモジュール**
+   - `src/vocaltrax_44_japanese.mjs`：奇四分波長コサイン逆射影による44区間物理音響管の日本語 TTS ＆ バイフォニック重唱。
+   - `src/gfm_iaif_wakita_cloner.mjs`：GFM-IAIF（3次声門＋28次声道）＋ Wakita PARCOR 44区間声道断面による 3 秒 WAV 声質クローン器。
+   - `src/diffvox_mcadams_fx.mjs`：DiffVox 流の McAdams 知覚2軸（明るさ × 風ガード空間感）エフェクト。
+   - `src/formal_dsp_proofs.mjs` / `lean/*.lean`：直交散乱の Lyapunov 受動性証明書・Schur-Cohn/WCPG 上限・Borg 偶コサイン零空間・Kirkham 3モード。Lean 4 は `GlassBoxCoreZeroDep.lean`（外部パッケージ不要）と `GlassBoxMathlib.lean`。
+   - `src/avian_syrinx_mindlin.mjs` / `src/physical_instruments.mjs`：Mindlin 双分岐鳴管 4 種と尺八・クラリネット・金管・チェロ、およびそれらを声道トークボックスへ結線。
+   - `rust/`（`std` のみ）と `bunshin/bunshin_spool_bridge.py`：Astra 研究員向け純 Rust 実装と アトミック WAV スプーラ。
+
+### 5.1 v0.7.0 反証ゲートの補正メモ（実測で確認した根本原因）
+- **鳴管**：Mindlin 正規形の符号を `+alpha*g^2 + beta*g^2*x` に統一（旧 `-alpha, -beta` だと alpha<0・beta<0 のスコアで固定点に収束し無音）。加えて記録前ウォームアップでスタートアップ・スパイクがピーク正規化を支配する問題を解消。
+- **シラフ度**：周期ジッタは基本波（F0 帯域通過）の立ち上がりゼロ交差で測る（旧法は F1 が低次倍音に乗る母音や隣接子音で静止母音も 3〜4 % と誤判定）。ブーム（150–450 Hz / 500–2600 Hz）は「同じ母音・同じ F0 の基準合成」との超過分で判定（`i/u` の F1 自体が帯域内で、素のレシオは +9〜+25 dB になるため）。
+- **倍音谷ギャップ**：検出器は `noiseGain` に対して単調。白色アスピレーションは 8 周期コヒーレント利得で約 24 dB 有利になるため `noiseGain 0.22` では谷が約 40 dB 深いまま（人間の声より深い）。ゲート（-18 / -14 dB）を越えるのは `noiseGain` 約 1.5 以上。
+- **既知の限界**：重心ドリフト指標は母音遷移（形式的な調音運動）も拾うため、遷移窓では SLURRED と出ることがある。Rust の `vocaltrax` / `biphonic` エンジンは基準が ARIS 合成なので、既定の `aris` 以外は `FAIL_DRUNK_SLUR` のまま（以前より改善はしているが未解決）。
+

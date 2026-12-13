@@ -59,7 +59,7 @@ export const HARUKO_PRESETS = Object.freeze({
   },
   sayo: {
     id: "sayo",
-    label: "紗夜 (Sayo — Neon 地球人の艶・軟発声LF×潤いシルク)",
+    label: "紗夜 (Sayo — Neon ダウナー系お姉さん・軟発声LF)",
     baseF0: 238.0,
     pitchSpanSt: 4.5,
     tractScale: 0.965,
@@ -75,6 +75,26 @@ export const HARUKO_PRESETS = Object.freeze({
     openABloom: 0.78,
     consonantClarity: 0.92,
     vowelRichness: 1.05,
+  },
+  tsuya_neon: {
+    id: "tsuya_neon",
+    label: "艶ネオン (Tsuya-Neon — 動的Rd張り⇔吐息×潤い艶ハイライト)",
+    baseF0: 244.0,
+    pitchSpanSt: 5.0,
+    tractScale: 0.96,
+    rdCore: 1.04,
+    edgeRdBoost: 0.68,
+    tsuyaGloss: 1.0,
+    silkFreq: 1960.0,
+    tiltDbPerOct: -7.4,
+    softAttackMs: 18.0,
+    silkAirDb: -7.8,
+    tempoRate: 0.84,
+    pauseFloorDb: -48.0,
+    articulatorAsync: 1.16,
+    openABloom: 0.88,
+    consonantClarity: 0.94,
+    vowelRichness: 1.12,
   },
 });
 
@@ -1447,7 +1467,16 @@ export function synthHaruko(text, opts = {}) {
       0
     );
 
-    const f0Inst = clamp(f0Base * (1.0 + jitCur), 75.0, 720.0);
+    const tsuyaGloss = clamp(P.tsuyaGloss ?? 0.0, 0.0, 1.5);
+    let f0Mod = 1.0 + jitCur;
+    if (tsuyaGloss > 1e-3) {
+      // 有機的な遅延マイクロビブラート（2周波のゆらぎ、定常部〜余韻にだけそっと乗る）
+      const tSec = n / sr;
+      const vibGate = smoothVoiced * clamp((smoothEff - 0.35) * 1.4, 0.0, 1.0);
+      const vibSemi = 0.14 * tsuyaGloss * vibGate * (0.65 * Math.sin(2.0 * Math.PI * 5.25 * tSec) + 0.35 * Math.sin(2.0 * Math.PI * 3.7 * tSec));
+      f0Mod *= Math.pow(2.0, vibSemi / 12.0);
+    }
+    const f0Inst = clamp(f0Base * f0Mod, 75.0, 720.0);
     phase += f0Inst / sr;
     if (phase >= 1.0) {
       phase -= 1.0;
@@ -1460,7 +1489,13 @@ export function synthHaruko(text, opts = {}) {
     shimCur += 0.15 * (shimTarget - shimCur);
 
     const edgeRdBoost = P.edgeRdBoost ?? 0.26;
-    const rdInst = clamp(P.rdCore + edgeRdBoost * edge + 0.15 * (1.0 - smoothEff), LF_RD_MIN, LF_RD_MAX);
+    // 艶の動的Rdコントラスト: 母音の芯(smoothEff高・edge低)でキュッと締まって張りが出て、語尾(edge高)で吐息へほどける
+    const coreTight = tsuyaGloss > 1e-3 ? clamp((smoothEff - 0.68) * 3.0, 0.0, 1.0) * (1.0 - edge) : 0.0;
+    const rdInst = clamp(
+      P.rdCore - 0.22 * tsuyaGloss * coreTight + edgeRdBoost * edge + 0.15 * (1.0 - smoothEff),
+      LF_RD_MIN,
+      LF_RD_MAX
+    );
     let lfSig = sampleLfTable(lfTab, rdInst, phase) * (1.0 + shimCur) * smoothVoiced * smoothEff;
 
     lfSig = stepBiquad(lfSig, ap1.b0, ap1.b1, 1.0, ap1.a1, ap1.a2, apState, 0);
@@ -1481,7 +1516,7 @@ export function synthHaruko(text, opts = {}) {
 
     const openEnv = phase < 0.62 ? 0.60 + 0.74 * Math.sin((Math.PI * phase) / 0.62) : 0.36;
     const e24OffsetGuard = tVoiced < 0.15 ? smoothVoiced : 1.0;
-    const talkASilkLift = 1.0 + 0.24 * openA;
+    const talkASilkLift = 1.0 + 0.24 * openA + 0.35 * tsuyaGloss * edge;
     let silkNoise =
       farAir *
       openEnv *
@@ -1512,8 +1547,9 @@ export function synthHaruko(text, opts = {}) {
       f3 = f3 * (1.0 - lw) + lf3 * lw;
     }
 
-    const b1 = smBw[0][c0] * om + smBw[0][c0 + 1] * cf;
-    const b2 = smBw[1][c0] * om + smBw[1][c0 + 1] * cf;
+    const bwGloss = 1.0 + 0.17 * tsuyaGloss;
+    const b1 = (smBw[0][c0] * om + smBw[0][c0 + 1] * cf) * bwGloss;
+    const b2 = (smBw[1][c0] * om + smBw[1][c0 + 1] * cf) * bwGloss;
     const b3 = smBw[2][c0] * om + smBw[2][c0 + 1] * cf;
     const b4 = smBw[3][c0] * om + smBw[3][c0 + 1] * cf;
     const b5 = smBw[4][c0] * om + smBw[4][c0 + 1] * cf;
@@ -1525,9 +1561,10 @@ export function synthHaruko(text, opts = {}) {
       setPeakingCoeffs(cascCoeffs, 0, 340.0 * ts, sr, 2.0,  1.8 * vr * nasTouch);
       setPeakingCoeffs(cascCoeffs, 1, 940.0 * ts, sr, 2.2, -2.2 * vr * nasTouch);
       // > 3.3 kHz 3D mouth space: pitch-coupled 3.42 kHz speaker's ring, moving 4.28..5.22 kHz piriform notch, 8.4 kHz Flanagan lip-aperture radiation
-      setPeakingCoeffs(cascCoeffs, 2, (3420.0 + 130.0 * larRing) * ts, sr, 2.4, 3.4 * vrEdgeSafe * larRing);
+      const glossRingLift = 1.8 * tsuyaGloss * coreTight;
+      setPeakingCoeffs(cascCoeffs, 2, (3420.0 + 130.0 * larRing) * ts, sr, 2.4, (3.4 * vrEdgeSafe * larRing) + glossRingLift);
       setPeakingCoeffs(cascCoeffs, 3, (4750.0 - 470.0 * atrPir) * ts, sr, 3.0, -4.2 * Math.min(1.1, vrEdgeSafe));
-      setPeakingCoeffs(cascCoeffs, 4, (8350.0 + 450.0 * lipAir) * ts, sr, 1.8, 3.6 * vrEdgeSafe * (0.65 * lipAir + 0.35 * openA));
+      setPeakingCoeffs(cascCoeffs, 4, (8350.0 + 450.0 * lipAir) * ts, sr, 1.8, (3.6 + 1.2 * tsuyaGloss * coreTight) * vrEdgeSafe * (0.65 * lipAir + 0.35 * openA));
     }
 
     let crystalShaped = crystalLo;

@@ -95,3 +95,20 @@
 - **倍音谷ギャップ**：検出器は `noiseGain` に対して単調。白色アスピレーションは 8 周期コヒーレント利得で約 24 dB 有利になるため `noiseGain 0.22` では谷が約 40 dB 深いまま（人間の声より深い）。ゲート（-18 / -14 dB）を越えるのは `noiseGain` 約 1.5 以上。
 - **既知の限界**：重心ドリフト指標は母音遷移（形式的な調音運動）も拾うため、遷移窓では SLURRED と出ることがある。Rust の `vocaltrax` / `biphonic` エンジンは基準が ARIS 合成なので、既定の `aris` 以外は `FAIL_DRUNK_SLUR` のまま（以前より改善はしているが未解決）。
 
+
+## 6. Carbon `v0.8.0-carbon` — `.koe2` 4ch 結合振動子フェーズジェスチャ（追補）
+
+`.koe`（子音 `0..1` → 母音 `1..2` の直列リレー）を、**4チャンネル並走の結合振動子 `.koe2`** へ進化させた追補です（Pure-JS・重み 0 Byte・音声バイナリ 0 Byte・`src/koe2_coupled_phase_gestures.mjs`、仕様は `KOE2_PHASE_GESTURE_SPEC.md`）。
+
+- **C-center 蔵本リング**（`solveCoupledMoraPhaseRing`）：母音 V=0° に対し CLO/REL を同相＋逆位相で結合。平衡 `cos φ = K_CV / (2 K_CR)`（単子音 120°・促音 `K_CR = 2.15 K_CV` で 153.1°、Lean 4 `kernel_verified_koe2_c_center_and_geminate` で形式証明）。口蓋化 CCV（きゃ・しゃ…）は C1 と口蓋グライド C2 が V と同相・互いに逆位相（同強度）で、C-center `(C1 + C2)/2` は 0° に厳密収束。
+- **3-PC 舌基底**（`modes3PcToFormants`）：前後・高低・舌尖/唇の3主成分から F1〜F3 を復元（Kirkham & Strycharczuk 2026 型の非対称 2 次アトラクタで時間積分）。
+- **`.koe` 楽器パッド**（`koe_instrument_pad.html` / `koe_instrument_synth.pl`）：時間フリー位相 `.koe` をそのまま楽器にするブラウザ版と純 Perl 48 kHz ステレオレンダラ（出力先は Git 無視の `out/`）。
+- **スタジオ**：`carbon_v080_phase_gesture_studio.html`（ダブルクリックで試聴。独立実装のため、ライブラリ側の補正 3〜5 は未反映）。
+
+### 6.1 v0.8.0 の補正メモ（実測で確認した根本原因）
+- **`ん`・単独 `っ` でクラッシュ**：`oral` チャンネルだけ `kind` を持たず、2.5 ms 動力学ループの `oral.kind.startsWith(...)` が `undefined` を踏んでいた。全モーラ種別の `oral` に `kind`（`nasal` / `glottal_stop` / `none`）を付与し、声門閉鎖が F1 ピンチ（口腔閉鎖専用）を起こさないことも明示。
+- **口蓋化 CCV の C-center −37.6°**：旧モデルは C-C 結合を `0.75·0.45` に減衰（逆位相平衡の必要条件 `K_CC ≥ K_CV/2` を満たせない）し、さらに CLO だけが REL からの反発を受けるため鏡映対称が崩れていた。`{C1=CLO, C2=グライド}` を同形の 2 振動子系（V 引力＋相互逆位相、解放＝グライド開始）に改め、非対称な初期値からでも C-center は `K_CC` に依らず 0° に緩和（RK4 実測 |C-center| < 0.02°）。
+- **`vocaltrax44` が `areaTrajectoryFn is not a function`**：`runPowerNormalizedVocalTraxWithProof(source, areaTrajectoryFn(n), opts)` に「フレーム配列＋hop」を渡し、存在しない `.output` を読んでいた。サンプル毎コールバック（フレーム保持）に直し、戻り値 `{ samples, certificate }` から受動性証明を取得、鼻音ゲートも 44 区間断面へ伝達。
+- **`FAIL_DRUNK_SLUR`（重心ドリフト ~1019 Hz/100 ms）**：原因は3つ。(1) 窓が「最初の長いモーラの 55 %」固定で CV 遷移・次モーラ重なりを跨いでいた→ F0/F1/F2/F3 が最も静止した無声化・鼻音・子音のない母音核（最大3モーラ・中央値判定、遷移窓しか無ければ `INCONCLUSIVE_NO_STEADY_NUCLEUS`）へ。(2) `referenceVowel` 未指定で /i, u/ の F1 を咽頭ブームと誤判定→ ARIS は同母音・同 F0 基準、VocalTrax44 は同エンジンで基準を再合成した超過分で判定。(3) メーターの重心推定は固定 80 Hz グリッドで読むため、F0 倍音列とエイリアスして**完全に静止した /u/ でも窓を 4 ms ずらすだけで 4〜3100 Hz/100 ms と暴れる**→ 倍音 `k·F0` 上で読む重心ドリフトを `.koe2` 側で計算（旧値は `legacyGridCentroidDriftHzPer100ms` に残置、v0.7.0 の `haruko_gap_audit.mjs` は無改変）。閾値（ブーム 6.5 dB・ドリフト 320 Hz/100 ms・ジッタ 2.5 %・ギャップ -18/-14 dB）は据え置きで、フォルマント掃引・低域ブーム・非静止窓は PASS しない（テスト 8）。
+- **子音開放のタイミングとコアーティキュレーション計測**：単子音の開放膝が `22° + 0.46·span`（約 77°）で、リングの REL 位相（`θ_local = span`）と不整合だった（促音側は既に `≈ span`）→ 全モーラで `span` に統一。先行母音は次モーラのトリガ角（Kröger）で譲るように変更。`progressAtRelease` は「V1→V2 軸への射影（V1→V2 遷移の完了率）」で測る（旧式は直前子音の舌位置引力と慣性で 0 に張り付いた）。`/fu/` で 0.40（要件 > 0.35）。
+- **既知の限界**：極端に速い発話では 48 ms 以上の静止母音核が無く `INCONCLUSIVE_NO_STEADY_NUCLEUS`（PASS ではない）になる短文がある。スタジオ HTML は独立実装で、上記 3〜5 のライブラリ修正は未反映。

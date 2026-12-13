@@ -1,6 +1,6 @@
 {
   "name": "tts-lab",
-  "version": "0.7.0-carbon",
+  "version": "0.8.0-carbon",
   "description": "Zero-dependency Pure JS TTS Research Lab (Carbon Branch): Haruko/Koharu v1.3.1 sober voices, Flight 28-band SVD, Link 01, MIMI 0.1 + v0.7.0 Full Glass-Box DSP suite (Astra phase .koe + ARIS 22P/2Z + 44-cell Convolutional VocalTrax + GFM-IAIF/Wakita cloner + DiffVox FX + Mindlin bird syrinx + physical instruments + Lean 4 proofs + pure-Rust handoff)",
   "type": "module",
   "main": "./src/index.mjs",

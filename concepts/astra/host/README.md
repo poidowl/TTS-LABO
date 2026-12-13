@@ -96,6 +96,31 @@ In the MC path at `762503f`, byte 2 was 128 on all 66,740 rows of 232 utterances
 
 配信側の232発話では前半比 `m[2]` が全66,740行で128。24発話で0と255を比べると両実装とも24件で変化した。揺らぎ `m[3]` だけを18に戻すと配信側で0件、研究側で24件が変化。配信側のコードで揺らぎの幅が固定なのも確認した。聴感や可愛さの判定は含まない。上の合成例はPython版で動かせる。
 
+### Two time orders in one row / 同じ行の中で順番を入れ替える
+
+    python3 band_order.py --pairs 1
+    python3 band_order.py
+
+[band_order.py](band_order.py) makes 32 pairs of unvoiced 10 ms signals. Time reversal swaps the low and high packets while keeping the absolute value of every sample unchanged. Each pair encodes identically in KOE1 and in H24A. E24A stores two time-varying ceilings and distinguishes all 32 pairs. No recordings are needed.
+
+For each target, measure how much of each band's energy falls in the first 5 ms. Report the larger of the two absolute errors in percentage points. The original readers get to try **all 256** timing values and keep the best single setting for both bands. Every other byte stays fixed.
+
+| Decoder and timing / 読み方と前半比 | Both errors ≤20 pp / 両帯域とも許容内 | Median worst error / 誤差の中央値 |
+|---|---:|---:|
+| KOE1, best shared byte | 0/64 | 49.50 |
+| H24A, best shared byte | 0/64 | 49.35 |
+| E24A, source ceilings | 64/64 | 5.48 |
+| E24A, same ceilings in reverse order | 0/64 | 97.28 |
+| Experimental 4+4 bits, best equal pair of nibbles | 0/64 | 51.94 |
+| Experimental 4+4 bits, independent fractions | 64/64 | 1.14 |
+| Experimental 4+4 bits, opposite order | 0/64 | 98.72 |
+
+The last three conditions reuse byte 2 in memory with a different meaning. The experimental reader renders neutral timing, splits the noise at 2.2 kHz and redistributes each band's energy between the halves. It conserves the two energies before recombining. The experiment writes no alternate file format. It tests one-row unvoiced timing only. Old readers cannot interpret the new byte, and a 5 ms gain step can create its own discontinuity.
+
+10 msの人工音を32組作り、全サンプルの絶対値を保って低域と高域の出る順番を逆にする。初代では各組の譜面が一致した。各帯域の前半5 msのエネルギー比を測り、誤差の大きい方を採点した。初代の前半比を256通り試しても両方を20ポイント以内にできたのは0件。
+
+実験用に同じ1バイトを低域4ビット、高域4ビットに振り分けると、52バイトのまま64件で許容内になった。同じ読み方で両帯域の指定を共通にすると0件。無声の1行での実験であり、既存の読み手との互換性や連続音の品質は保証しない。別解釈のファイルは出力しない。
+
 ## Sweet 12.1 / 破裂音と母音のつなぎ目
 
 Making the high part of a vowel quieter can expose a burst that did not get louder. All 13 new flags in the original 200 lines occurred 9–17 ms before the scored vowel onset after /t/ or /k/. Wait 20 ms before applying the change to the top nine ERB knots, starting at 3,557 Hz. Keep the lower 19 knots intact. The delay applies to the colour change only. If predicted harmonic power would shift by more than 0.2 dB before quantization, retain the original Sweet 12 shaping. Set `KOE_SWEET12_EDGE=0` to return to Sweet 12 or `KOE_SWEET12=0` to return to Sweet 11.

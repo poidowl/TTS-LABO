@@ -1,4 +1,4 @@
-"""Generate an artificial guide and score for exercising both passes."""
+"""Generate an artificial guide and score for exercising the three passes."""
 import argparse
 from pathlib import Path
 import struct
@@ -26,7 +26,7 @@ def example(folder):
     m[10:80, 32:40] = 128
     header = struct.pack('<4sHIIH', b'KOE1', 1, 24000, n, 240)
     (folder / 'base.koe').write_bytes(header + m.tobytes())
-    (folder / 'events.tsv').write_text('0.1\t0.1\t0.8\tCv\tNone\ta\tfalse\ttrue\n')
+    (folder / 'events.tsv').write_text('0.1\t0.1\t0.45\tCv\tNone\ta\tfalse\ttrue\tア\tfalse\n0.45\t0.51\t0.8\tCv\tOther\te\tfalse\tfalse\tネ\tfalse\n')
 
 
 if __name__ == '__main__':

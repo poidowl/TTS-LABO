@@ -6,6 +6,7 @@ type Frame = [u8; 52];
 const H: usize = 240;
 mod sweet09;
 mod sweet10;
+mod sweet11;
 
 #[derive(Clone, Copy, PartialEq)]
 enum C {
@@ -19,14 +20,24 @@ enum C {
 enum MoraKind {
     Cv,
     Long,
+    Pau,
     Other,
 }
 mod kuda {
+    pub(super) type MoraEvent = super::Mora;
     pub mod text {
         #[derive(Clone, Copy, PartialEq)]
         pub enum Vowel {
             A,
-            Other,
+            I,
+            U,
+            E,
+            O,
+        }
+        impl Vowel {
+            pub fn index(self) -> usize {
+                self as usize
+            }
         }
     }
     // Timing fixtures for the upstream unit tests only. This is not a reader.
@@ -42,6 +53,7 @@ mod kuda {
                 "かたさ。" => "0.42 0.48 0.56 Cv K a false true\n0.56 0.62 0.72 Cv T a false false\n0.72 0.81 0.91 Cv S a false false",
                 "おかえり。" => "0.42 0.42 0.51 Cv None o false true\n0.51 0.58 0.67 Cv K a false false",
                 "あした、きょう。" => "0.42 0.42 0.51 Cv None a false true\n0.51 0.61 0.66 Cv S i true false\n0.66 0.72 0.84 Cv T a false false",
+                "あおうね。" => "0.42 0.42 0.51 Cv None a false true ア false\n0.51 0.51 0.60 Cv None o false false オ false\n0.60 0.60 0.70 Long None o false false ー false\n0.70 0.76 0.90 Cv Other e false false ネ false",
                 _ => panic!("unknown fixture"),
             };
             Score {
@@ -54,6 +66,8 @@ mod kuda {
 }
 use kuda::text::Vowel;
 struct Mora {
+    raw: String,
+    pal: bool,
     a: f64,
     c_end: f64,
     e: f64,
@@ -71,11 +85,13 @@ struct Score {
 
 fn parse_events(s: &str, duration: f64) -> Vec<Mora> {
     let mut last = 0.;
+    let mut cols = None;
     s.lines()
         .filter(|l| !l.trim().is_empty())
         .map(|l| {
             let f: Vec<_> = l.split_whitespace().collect();
-            assert_eq!(f.len(), 8, "expected eight columns");
+            assert!(matches!(f.len(), 8 | 10), "expected eight or ten columns");
+            assert_eq!(*cols.get_or_insert(f.len()), f.len(), "mixed event formats");
             let a: f64 = f[0].parse().unwrap();
             let c_end = f[1].parse().unwrap();
             let e = f[2].parse().unwrap();
@@ -85,12 +101,15 @@ fn parse_events(s: &str, duration: f64) -> Vec<Mora> {
             );
             last = e;
             Mora {
+                raw: f.get(8).unwrap_or(&"").to_string(),
+                pal: f.get(9).is_some_and(|v| v.parse().unwrap()),
                 a,
                 c_end,
                 e,
                 kind: match f[3] {
                     "Cv" => MoraKind::Cv,
                     "Long" => MoraKind::Long,
+                    "Pau" => MoraKind::Pau,
                     _ => MoraKind::Other,
                 },
                 c: match f[4] {
@@ -103,7 +122,10 @@ fn parse_events(s: &str, duration: f64) -> Vec<Mora> {
                 v: match f[5] {
                     "-" => None,
                     "a" => Some(Vowel::A),
-                    "e" | "i" | "o" | "u" => Some(Vowel::Other),
+                    "e" => Some(Vowel::E),
+                    "i" => Some(Vowel::I),
+                    "o" => Some(Vowel::O),
+                    "u" => Some(Vowel::U),
                     _ => panic!("invalid vowel"),
                 },
                 devoiced: f[6].parse().unwrap(),
@@ -158,6 +180,10 @@ fn main() -> std::io::Result<()> {
     };
     sweet09::apply(&mut rows, &sc, &x);
     sweet10::apply(&mut rows, &sc);
+    // Eight-column events retain the original lab behaviour.
+    if sc.events.first().is_some_and(|e| !e.raw.is_empty()) {
+        sweet11::apply(&mut rows, &sc);
+    }
     file[16..].copy_from_slice(rows.as_flattened());
     fs::File::create_new(Path::new(&paths[4]))?.write_all(&file)
 }

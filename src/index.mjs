@@ -23,6 +23,7 @@ export {
 export {
   analyzeClearVoiceKoe,
   applyClearVoiceKoeShader,
+  applyTsuyaVoiceKoeShader,
   encodeKaruiToKoe,
 } from "./neon_clear_koe.mjs";
 export { synthBioReference, makeBioRng } from "./bio_ref.mjs";

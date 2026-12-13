@@ -40,6 +40,22 @@ export const KARUI_PRESETS = Object.freeze({
     tempo: 1.12,
     tilt: 0.18,
   },
+  tsuya: {
+    id: "tsuya",
+    label: "つや (艶・張り＋3.35kHzリング＋潤い息)",
+    baseF0: 262,
+    tractScale: 0.99,
+    breathiness: 0.095,
+    tempo: 0.94,
+    tilt: 0.17,
+    lfTe: 0.52,
+    lfTa: 0.042,
+    ringHz: 3350,
+    ringQ: 4.5,
+    ringGain: 0.28,
+    scoopSt: -0.75,
+    vibDepth: 0.0075,
+  },
 });
 
 function clamp(x, lo, hi) {
@@ -355,7 +371,7 @@ export function synthKarui(text, opts = {}) {
       const frac = phraseMoraCount / Math.max(1, pLen - 1);
       // 1モーラ目は低めから立ち上がり、2モーラ目でピーク、以後ゆるやかに下降
       const accentSt = phraseMoraCount === 0 ? -0.9 : phraseMoraCount === 1 ? 1.8 : 1.4 - 3.6 * frac;
-      segs.push({ ...m, startMs, endMs, accentSt });
+      segs.push({ ...m, startMs, endMs, accentSt, isPhraseStart: phraseMoraCount === 0 });
       phraseMoraCount++;
     }
     totalMs = endMs;
@@ -367,9 +383,10 @@ export function synthKarui(text, opts = {}) {
   const totalSamples = Math.max(1, Math.round((totalMs / 1000) * sr));
   const out = new Float32Array(totalSamples);
 
-  // 4段カスケードフォルマント共振器 + 子音BPF + 息ノイズHPF + ティルトLPF
+  // 4段カスケードフォルマント共振器 + 子音BPF + 3.35kHz艶リングBPF + 息ノイズHPF + ティルトLPF
   const res = [makeResonator(), makeResonator(), makeResonator(), makeResonator()];
   const consBpf = makeBpf();
+  const ringBpf = makeBpf();
   let phase = 0;
   let curF = [...VOWELS.a];
   let curF0 = p.baseF0;
@@ -382,10 +399,16 @@ export function synthKarui(text, opts = {}) {
   let segIdx = 0;
   const ctrlStep = Math.round(sr / 1000); // 1ms ごとにフィルタ係数更新
   const tractScale = p.tractScale || 1.0;
+  const lfTe = p.lfTe ?? 0.56;
+  const lfTa = p.lfTa ?? 0.072;
+  const ringGain = p.ringGain || 0;
+  const scoopSt = p.scoopSt || 0;
+  const vibDepth = p.vibDepth ?? 0.004;
 
   // 初期係数
   for (let k = 0; k < 4; k++) setResonator(res[k], curF[k] * tractScale, curF[k + 4], sr);
   setBpf(consBpf, 3500, 2.0, sr);
+  setBpf(ringBpf, p.ringHz || 3350, p.ringQ || 4.2, sr);
 
   let activeConsNoiseGain = 0;
 
@@ -408,12 +431,15 @@ export function synthKarui(text, opts = {}) {
         const vFmt = VOWELS[seg.v] || VOWELS.a;
         const cDur = cInfo ? Math.min(cInfo.dur / tempo, durMs * 0.55) : 0;
 
-        // ピッチ曲線（句内アクセント＋疑問上昇＋微小ビブラート）
+        // ピッチ曲線（句内アクセント＋句頭すくい上げ＋疑問上昇＋微小ビブラート）
         let st = seg.accentSt;
+        if (scoopSt !== 0 && seg.isPhraseStart && localMs < 55) {
+          st += scoopSt * Math.exp(-localMs / 18);
+        }
         if (seg.rising && localMs > durMs * 0.45) {
           st += 4.5 * ((localMs - durMs * 0.45) / (durMs * 0.55));
         }
-        targetF0 = p.baseF0 * Math.pow(2, st / 12) * (1 + 0.004 * Math.sin(2 * Math.PI * 5.2 * (tMs / 1000)));
+        targetF0 = p.baseF0 * Math.pow(2, st / 12) * (1 + vibDepth * Math.sin(2 * Math.PI * 5.4 * (tMs / 1000)));
 
         if (cInfo && localMs < cDur) {
           const u = localMs / Math.max(1, cDur);
@@ -497,21 +523,25 @@ export function synthKarui(text, opts = {}) {
     phase += (curF0 * jitter) / sr;
     if (phase >= 1) phase -= 1;
 
-    // 声門源：LF 風パルス + 帯域同期高域シルク気息
+    // 声門源：LF 風パルス（つやモードは閉鎖エッジを引き締める）+ 帯域同期高域シルク気息
     const breathHp = white - 0.88 * breathHpPrev;
     breathHpPrev = white;
-    const glottal = lfPulse(phase, 0.56, 0.072) + (p.breathiness || 0.08) * 0.5 * breathHp;
+    const glottal = lfPulse(phase, lfTe, lfTa) + (p.breathiness || 0.08) * 0.5 * breathHp;
 
     // スペクトル傾斜（声の温かみ）
     const tiltAlpha = clamp(p.tilt ?? 0.24, 0.05, 0.8);
     tiltY = (1 - tiltAlpha) * glottal + tiltAlpha * tiltY;
 
     // 4段カスケード声道共振器
-    let sig = tiltY * voiceEnv;
+    const glottalVoiced = tiltY * voiceEnv;
+    let sig = glottalVoiced;
     sig = stepResonator(res[0], sig);
     sig = stepResonator(res[1], sig);
     sig = stepResonator(res[2], sig);
     sig = stepResonator(res[3], sig);
+
+    // 3.35 kHz Speaker's Ring（声門源から並列抽出し、F1/F2 を汚さずに表面の艶・光沢を宿す）
+    const ringSig = ringGain > 0 ? stepBpf(ringBpf, glottalVoiced) * ringGain : 0;
 
     // 母音包絡に同期した高域シルク息（3-7 kHz のみ通して Link 01 同期と Air-Caress 滑らかさを両立）
     silkLp = 0.45 * breathHp + 0.55 * silkLp;
@@ -519,7 +549,7 @@ export function synthKarui(text, opts = {}) {
     const consSig = stepBpf(consBpf, white) * activeConsNoiseGain * 1.15;
 
     // DC 除去ハイパス（~35 Hz）
-    const raw = sig * 0.55 + syncSilk + consSig;
+    const raw = (sig + ringSig) * 0.55 + syncSilk + consSig;
     const dcOut = raw - dcPrevX + 0.995 * dcPrevY;
     dcPrevX = raw;
     dcPrevY = dcOut;

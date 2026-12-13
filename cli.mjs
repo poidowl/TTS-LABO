@@ -77,7 +77,7 @@ export function runEngine(engine, text, opts = {}) {
     const samples = r.samples || r;
     return { samples, sr: KUSANAGI_SR, wav: encodeWav(samples, KUSANAGI_SR) };
   }
-  if (engine === "karui" || engine === "sotto" || engine === "kibi") {
+  if (engine === "karui" || engine === "sotto" || engine === "kibi" || engine === "tsuya") {
     return synthKarui(text, {
       preset: engine,
       seed,
@@ -89,7 +89,7 @@ export function runEngine(engine, text, opts = {}) {
     const r = synthBioReference(text, { preset: "female_ideal", sr: 48000, seed });
     return { samples: r.samples, sr: r.sr, wav: encodeWav(r.samples, r.sr) };
   }
-  throw new Error(`Unknown engine: ${engine} (expected haruko|koharu|karui|sotto|kibi|chimera|astra|hikkoshi|kusanagi|bioref)`);
+  throw new Error(`Unknown engine: ${engine} (expected haruko|koharu|karui|sotto|kibi|tsuya|chimera|astra|hikkoshi|kusanagi|bioref)`);
 }
 
 function loadWavDir(dirPath, group) {

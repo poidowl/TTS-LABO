@@ -97,6 +97,25 @@ node cli.mjs --link out_haruko_v131.wav
 node cli.mjs --caress out_haruko_v131.wav
 ```
 
+## Grok / 声を出す入口
+
+`node grok.mjs` は、このリポジトリにある声を選んで WAV にします。春子ファミリーは `src/engines/haruko.mjs`、Astra はコミット済みの Solo 02 Wasm（かな → モーラ → KOE1 → 24 kHz WAV）です。
+
+```sh
+node grok.mjs -e haruko "あした、すきなけしきをみにいこう。" -o hello.wav
+node grok.mjs -e solo02 "あした、すきなけしきをみにいこう。" -o hello_astra.wav
+node grok.mjs --list
+```
+
+選べるエンジン:
+
+- `haruko` `koharu` `sayo` `tsuya_neon` `tsuya_deep` `tsuya_fresh` — 48 kHz 春子ファミリー
+- `solo02`（別名 `astra`、`astra-solo02`）— Astra Solo 02 Wasm、24 kHz
+
+`-o` を省くと `grok.wav` に書きます。Solo 02 の速度は `--rate`（0.65〜1.6）。春子側の話速は `--tempo`。Solo 02 はかな読みです。春子の辞書 `normalizeJapaneseToHiragana` にある語（今日、春子、空、…）はかなにしてから Wasm に渡します。辞書にない漢字は読みをかなで渡してください。
+
+`node cli.mjs -e solo02` も同じ Solo 02 関数です。`node cli.mjs -e astra` は JS の KUDA プリセットのままです。
+
 ## ライセンス
 
 MIT License (`LICENSE`) — 外部音源データ・学習重み非同梱・100% 純粋 JavaScript 実装。

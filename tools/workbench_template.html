@@ -472,12 +472,40 @@
           </div>
           <div style="font-size:11.3px;color:var(--muted);margin-top:3px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
             <span>内蔵1Dエンジン:</span>
+            <label><input type="checkbox" id="chkSolo02" checked /> Astra Solo 02 (Rust Wasm)</label>
             <label><input type="checkbox" id="chkChimera" checked /> Chimera-01</label>
             <label><input type="checkbox" id="chkAstra" checked /> Tokiko-Astra</label>
             <label><input type="checkbox" id="chkHikkoshi" checked /> Hikkoshi</label>
             <label><input type="checkbox" id="chkKusanagi" checked /> Kusanagi</label>
           </div>
           <div id="candChipList" class="chip-list"></div>
+        </div>
+      </div>
+
+      <!-- Astra Solo 02 (Rust Wasm) Interactive Player -->
+      <div style="margin-top:12px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:rgba(124,92,255,0.06);">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+          <strong>🦀 Astra Solo 02 (Rust WebAssembly · 0-dep 24 kHz) インタラクティブプレーヤー</strong>
+          <span id="solo02Status" style="font-size:11.5px;color:var(--muted);">Wasm ロード中...</span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <input id="solo02Text" type="text" value="こんばんわ、ぶんしんきょくです。いま、わたしの、こえが、きこえますか？" placeholder="ひらがな・カタカナ・長音ー・っ・ん・、。？（最大400ユニット）" style="flex:1;min-width:240px;" />
+          <label style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;white-space:nowrap;">
+            話速 <input id="solo02Rate" type="range" min="0.65" max="1.60" step="0.05" value="1.00" style="width:90px;" />
+            <span id="solo02RateVal" style="font-family:monospace;color:var(--text);">1.00x</span>
+          </label>
+          <button id="solo02PlayBtn" type="button" class="primary">▶ 再生</button>
+          <button id="solo02InspectBtn" type="button">🔬 顕微鏡・差分の鏡へ</button>
+          <button id="solo02WavBtn" type="button">⬇ WAV</button>
+          <button id="solo02KoeBtn" type="button">⬇ .koe</button>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px;font-size:11.5px;">
+          <span style="color:var(--muted);">例文:</span>
+          <button type="button" class="solo02-preset" data-text="こんばんわ、ぶんしんきょくです。いま、わたしの、こえが、きこえますか？">文心局</button>
+          <button type="button" class="solo02-preset" data-text="あしたの、ちゃいろい、そら。">ちゃいろいそら</button>
+          <button type="button" class="solo02-preset" data-text="あした、すきなけしきをみにいこう。">すきなけしき</button>
+          <button type="button" class="solo02-preset" data-text="わたし、にほんご、ちょっとしゃべれます。">にほんご</button>
+          <span id="solo02Err" style="color:var(--bad);margin-left:auto;font-weight:600;"></span>
         </div>
       </div>
     </section>
@@ -781,8 +809,51 @@
     return evaluateMirror16(samples, sr, { lagAnalysis: lag });
   }
 
+  let solo02WasmExports = null;
+  let solo02WasmPromise = null;
+  let lastSolo02Result = null;
+
+  function loadSolo02Wasm() {
+    if (solo02WasmExports) return Promise.resolve(solo02WasmExports);
+    if (solo02WasmPromise) return solo02WasmPromise;
+    if (typeof SOLO02_WASM_B64 !== "string" || !SOLO02_WASM_B64.length) {
+      return Promise.reject(new Error("SOLO02_WASM_B64 not embedded"));
+    }
+    const bin = atob(SOLO02_WASM_B64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    solo02WasmPromise = WebAssembly.instantiate(bytes, {}).then((res) => {
+      solo02WasmExports = res.instance.exports;
+      const st = el("solo02Status");
+      if (st) st.textContent = `Wasm 準備完了 (${(bytes.length / 1024).toFixed(0)} KB · 24 kHz)`;
+      return solo02WasmExports;
+    });
+    return solo02WasmPromise;
+  }
+
+  function synthSolo02WasmSync(text, rate = 1.0) {
+    if (!solo02WasmExports) throw new Error("Solo 02 Wasm はまだ初期化中です");
+    const w = solo02WasmExports;
+    const u8 = new TextEncoder().encode(text);
+    const ptr = w.alloc(u8.length);
+    new Uint8Array(w.memory.buffer, ptr, u8.length).set(u8);
+    const rc = w.synth(ptr, u8.length, rate);
+    w.dealloc(ptr, u8.length);
+    if (rc !== 0) {
+      const err = new TextDecoder().decode(new Uint8Array(w.memory.buffer, w.err_ptr(), w.err_len()));
+      throw new Error(err);
+    }
+    const samples = new Float32Array(w.memory.buffer, w.pcm_ptr(), w.pcm_len()).slice();
+    const koe = new Uint8Array(w.memory.buffer, w.koe_ptr(), w.koe_len()).slice();
+    return { samples, sr: 24000, koe };
+  }
+
   function runBuiltinEngine(eng, text, extra = {}) {
     const seed = 2024;
+    if (eng === "Astra-Solo02-Wasm") {
+      const r = synthSolo02WasmSync(text, extra.rate ?? 1.0);
+      return { samples: r.samples, sr: r.sr };
+    }
     if (eng === "Chimera-01") {
       const r = synthChimera01(text, { seed, ...extra });
       return { samples: r.samples, sr: r.sr };
@@ -827,6 +898,7 @@
 
   function getSelectedEngines() {
     const list = [];
+    if (el("chkSolo02") && el("chkSolo02").checked && solo02WasmExports) list.push("Astra-Solo02-Wasm");
     if (el("chkChimera").checked) list.push("Chimera-01");
     if (el("chkAstra").checked) list.push("Tokiko-Astra");
     if (el("chkHikkoshi").checked) list.push("Hikkoshi");
@@ -1654,7 +1726,102 @@
     showToast(`WAVを書き出しました (${a.download})`);
   });
 
-  window.addEventListener("DOMContentLoaded", initFastBoot);
+  // Astra Solo 02 (Rust Wasm) Interactive Player Handlers
+  async function runSolo02Interactive() {
+    const errEl = el("solo02Err");
+    if (errEl) errEl.textContent = "";
+    try {
+      await loadSolo02Wasm();
+      const text = el("solo02Text").value;
+      const rate = parseFloat(el("solo02Rate").value) || 1.0;
+      const t0 = performance.now();
+      const res = synthSolo02WasmSync(text, rate);
+      const ms = (performance.now() - t0).toFixed(1);
+      lastSolo02Result = { ...res, text, rate };
+      const st = el("solo02Status");
+      if (st) st.textContent = `合成 ${ms}ms · ${(res.samples.length / 24000).toFixed(2)}s · KOE1 ${res.koe.length} B`;
+      return lastSolo02Result;
+    } catch (e) {
+      if (errEl) errEl.textContent = e.message || String(e);
+      return null;
+    }
+  }
+
+  function downloadBlob(bytes, mime, filename) {
+    const blob = new Blob([bytes], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
+  if (el("solo02Rate")) {
+    el("solo02Rate").addEventListener("input", () => {
+      el("solo02RateVal").textContent = `${parseFloat(el("solo02Rate").value).toFixed(2)}x`;
+    });
+  }
+  if (el("solo02PlayBtn")) {
+    el("solo02PlayBtn").addEventListener("click", async () => {
+      const r = await runSolo02Interactive();
+      if (r) playSamples(r.samples, r.sr);
+    });
+  }
+  if (el("solo02Text")) {
+    el("solo02Text").addEventListener("keydown", async (e) => {
+      if (e.key === "Enter") {
+        const r = await runSolo02Interactive();
+        if (r) playSamples(r.samples, r.sr);
+      }
+    });
+  }
+  if (el("solo02WavBtn")) {
+    el("solo02WavBtn").addEventListener("click", async () => {
+      const r = await runSolo02Interactive();
+      if (!r) return;
+      downloadBlob(encodeWav(r.samples, r.sr), "audio/wav", "solo02_wasm.wav");
+      showToast("Solo 02 WAV (24 kHz) を書き出しました");
+    });
+  }
+  if (el("solo02KoeBtn")) {
+    el("solo02KoeBtn").addEventListener("click", async () => {
+      const r = await runSolo02Interactive();
+      if (!r) return;
+      downloadBlob(r.koe, "application/octet-stream", "solo02_wasm.koe");
+      showToast(`Solo 02 KOE1 (${r.koe.length} B) を書き出しました`);
+    });
+  }
+  if (el("solo02InspectBtn")) {
+    el("solo02InspectBtn").addEventListener("click", async () => {
+      const r = await runSolo02Interactive();
+      if (!r) return;
+      const id = `cand_solo02_custom_${Date.now()}`;
+      const clip = buildClipObj(id, "Astra-Solo02-Wasm", "candidate", "CUSTOM", r.samples, r.sr, true);
+      state.candClips.unshift(clip);
+      state.selectedB = id;
+      recomputeAll();
+      setActiveTab("micro");
+      showToast("Solo 02 (Rust Wasm) 出力を対数ラグ顕微鏡＆差分の鏡へ投入しました");
+    });
+  }
+  document.querySelectorAll(".solo02-preset").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      el("solo02Text").value = btn.getAttribute("data-text") || "";
+      const r = await runSolo02Interactive();
+      if (r) playSamples(r.samples, r.sr);
+    });
+  });
+
+  window.addEventListener("DOMContentLoaded", () => {
+    initFastBoot();
+    loadSolo02Wasm().catch((e) => {
+      const st = el("solo02Status");
+      if (st) st.textContent = `Wasm ロード失敗: ${e.message}`;
+    });
+  });
 })();
   </script>
 </body>

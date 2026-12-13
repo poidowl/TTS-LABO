@@ -48,7 +48,7 @@ const BENCH_PHRASE = "わたし、にほんご、ちょっとしゃべれます�
 
 export function runEngine(engine, text, opts = {}) {
   const seed = opts.seed ?? 2026;
-  if (engine === "haruko" || engine === "koharu" || engine === "sayo" || engine === "tsuya_neon" || engine === "tsuya_deep") {
+  if (engine === "haruko" || engine === "koharu" || engine === "sayo" || engine === "tsuya_neon" || engine === "tsuya_deep" || engine === "tsuya_fresh") {
     return synthHaruko(text, {
       preset: engine,
       seed,

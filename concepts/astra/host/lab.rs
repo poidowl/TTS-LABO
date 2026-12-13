@@ -8,6 +8,7 @@ mod sweet09;
 mod sweet10;
 mod sweet11;
 mod sweet12;
+mod sweet13;
 
 #[derive(Clone, Copy, PartialEq)]
 enum C {
@@ -136,12 +137,50 @@ fn parse_events(s: &str, duration: f64) -> Vec<Mora> {
         .collect()
 }
 
+fn host(rows: &mut [Frame], sc: &Score, text: &str) {
+    // Sweet 13 starts from 09. Never stack the two voice designs.
+    let style = std::env::var("KOE_SWEET13").unwrap_or_default();
+    if style == "0"
+        || [
+            "KOE_SWEET05",
+            "KOE_SWEET09",
+            "KOE_SWEET10",
+            "KOE_SWEET11",
+            "KOE_SWEET12",
+        ]
+        .iter()
+        .any(|key| std::env::var(key).as_deref() == Ok("0"))
+    {
+        sweet10::apply(rows, sc);
+        sweet11::apply(rows, sc);
+        sweet12::apply(rows, sc);
+    } else if style != "09" {
+        let cues: Vec<_> = sc
+            .events
+            .iter()
+            .map(|e| sweet13::Cue {
+                start: e.a,
+                vowel: e.c_end,
+                end: e.e,
+                voiced: !e.devoiced && e.v.is_some(),
+                stop: matches!(e.c, C::K | C::T),
+                pause: e.kind == MoraKind::Pau,
+                front: matches!(e.v, Some(Vowel::E | Vowel::I)),
+                address: matches!(e.raw.as_str(), "ネ" | "ヨ" | "ね" | "よ"),
+            })
+            .collect();
+        sweet13::speak(rows, &cues, text, &grid::<28>(10800.), energy);
+        if std::env::var("KOE_SWEET13_AIR").as_deref() != Ok("0") {
+            sweet10::vowel_air(rows, sc);
+        }
+    }
+}
+
 fn main() -> std::io::Result<()> {
     let paths: Vec<_> = std::env::args_os().skip(1).collect();
-    assert_eq!(
-        paths.len(),
-        5,
-        "lab base.koe guide.f32 pitch.f64 events.tsv out.koe"
+    assert!(
+        matches!(paths.len(), 5 | 6),
+        "lab base.koe guide.f32 pitch.f64 events.tsv out.koe [utterance]"
     );
     let mut file = fs::read(&paths[0])?;
     assert!(
@@ -180,11 +219,24 @@ fn main() -> std::io::Result<()> {
         fpz: 0.005,
     };
     sweet09::apply(&mut rows, &sc, &x);
-    sweet10::apply(&mut rows, &sc);
-    // Eight-column events retain the original lab behaviour.
-    if sc.events.first().is_some_and(|e| !e.raw.is_empty()) {
-        sweet11::apply(&mut rows, &sc);
-        sweet12::apply(&mut rows, &sc);
+    // No sixth argument keeps the old lab CLI and all archived commands.
+    if let Some(line) = paths.get(5) {
+        let text = line.to_str().expect("expected a UTF-8 utterance");
+        assert!(
+            !text.trim().is_empty(),
+            "provide the utterance, including punctuation"
+        );
+        assert!(
+            sc.events.first().is_some_and(|e| !e.raw.is_empty()),
+            "Sweet 13 needs ten-column events"
+        );
+        host(&mut rows, &sc, text);
+    } else {
+        sweet10::apply(&mut rows, &sc);
+        if sc.events.first().is_some_and(|e| !e.raw.is_empty()) {
+            sweet11::apply(&mut rows, &sc);
+            sweet12::apply(&mut rows, &sc);
+        }
     }
     file[16..].copy_from_slice(rows.as_flattened());
     fs::File::create_new(Path::new(&paths[4]))?.write_all(&file)

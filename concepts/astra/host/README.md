@@ -1,8 +1,8 @@
 # MC voice experiments / 司会の声を試す
 
-The four Rust modules in this folder use the same source files as the MC resolver passes in [#130](https://github.com/poidowl/Nice_boat_period/pull/130), [#131](https://github.com/poidowl/Nice_boat_period/pull/131), [#132](https://github.com/poidowl/Nice_boat_period/pull/132), [#133](https://github.com/poidowl/Nice_boat_period/pull/133) and [#134](https://github.com/poidowl/Nice_boat_period/pull/134). The small runner accepts an existing KOE1 score, a synthesized dry guide and timed events. It needs no weights. The production station supplies the text frontend, renderer and live routing.
+The five Sweet modules in this folder use the same source files as the MC resolver passes in [#130](https://github.com/poidowl/Nice_boat_period/pull/130), [#131](https://github.com/poidowl/Nice_boat_period/pull/131), [#132](https://github.com/poidowl/Nice_boat_period/pull/132), [#133](https://github.com/poidowl/Nice_boat_period/pull/133), [#134](https://github.com/poidowl/Nice_boat_period/pull/134), [#135](https://github.com/poidowl/Nice_boat_period/pull/135) and [#136](https://github.com/poidowl/Nice_boat_period/pull/136). The small runner accepts an existing KOE1 score, a synthesized dry guide and timed events. It needs no weights. The production station supplies the text frontend, renderer and live routing.
 
-司会の発声指示を整える4段の処理を、配信局の外で試せる。既存の KOE1 に合成ガイドと発声時刻を添えて入力する。重みは不要。日本語の読み、波形レンダラ、配信の切り替えは局側が担当する。
+司会の発声指示を整える5つのモジュールを、配信局の外で試せる。既存の KOE1 に合成ガイドと発声時刻を添えて入力する。重みは不要。日本語の読み、波形レンダラ、配信の切り替えは局側が担当する。
 
 | Pass | Station revision | What changes |
 |---|---|---|
@@ -10,6 +10,7 @@ The four Rust modules in this folder use the same source files as the MC resolve
 | [sweet10.rs](sweet10.rs) | [7f8036a](https://github.com/poidowl/Nice_boat_period/commit/7f8036ae661e85523d22432107f184c5679c8977) | Smooth the vowel weights across adjacent gestures, support a soft opening vowel, slightly widen pitch movement and ease the upper noise bands of selected stops. / 母音の間で響きをつなぎ、出だしと抑揚を支え、一部の破裂音の高域を丸める。 |
 | [sweet11.rs](sweet11.rs) | [ce542bd](https://github.com/poidowl/Nice_boat_period/commit/ce542bd2e85e7c59d81694680071939282aa0c7d) | Ease the harmonics inside vowels and distinguish continuing phrases from direct address. / 母音の内側で倍音を整え、次の言葉につなぐ声と呼びかけの語尾を分ける。 |
 | [sweet12.rs](sweet12.rs) | [762503f](https://github.com/poidowl/Nice_boat_period/commit/762503fbfc0bc670e9615627b81a783d2502f3a2), [45fd69c](https://github.com/poidowl/Nice_boat_period/commit/45fd69c41fa583057ae26939c7c8a95d54837179) | Shape vowel resonances at the original pitch and support a fading end. / 高さを保ち、母音の響きと弱い語尾を整える。 |
+| [sweet13.rs](sweet13.rs) | [1ccf948](https://github.com/poidowl/Nice_boat_period/commit/1ccf9489627727489b8457f5c31802e74b2d5c08), [#136](https://github.com/poidowl/Nice_boat_period/pull/136) | Start after 09, let the voice lift and then brighten the vowel. Adjust vowel air separately in 13.1. / 09 を起点に声が弾んだ後で母音の色を変える。13.1 では母音の息を別に調整する。 |
 
 ## Run / 試す
 
@@ -25,7 +26,16 @@ Rust 1.85, Python 3.11+, NumPy and SciPy. Run in this folder. Use a new director
     python3 resonance.py demo/previous.koe demo/current.koe demo/events.tsv
     python3 ../astra.py demo/current.koe demo/current.wav
 
-Set `KOE_SWEET12_EDGE=0` for Sweet 12 and `KOE_SWEET12=0` for Sweet 11. The example synthesizes a tone. Its final command uses the lab renderer and will sound different from the station.
+[Sweet 13 and 13.1](SMILE.md) use a sixth argument with ten-column events. This example exercises the phrase controls on a synthetic tone. Supply the same utterance as the event file when using speech.
+
+[Sweet 13 と 13.1](SMILE.md) は10列の時刻表と第6引数で使う。下の例は人工音で呼びかけの処理を確認する。実際の発話では時刻表と同じ台詞を指定する。
+
+    KOE_SWEET13=09 ./lab demo/base.koe demo/guide.f32 demo/pitch.f64 demo/events.tsv demo/09.koe 'あね！'
+    KOE_SWEET13_AIR=0 ./lab demo/base.koe demo/guide.f32 demo/pitch.f64 demo/events.tsv demo/13.koe 'あね！'
+    ./lab demo/base.koe demo/guide.f32 demo/pitch.f64 demo/events.tsv demo/13-1.koe 'あね！'
+    python3 ../astra.py demo/13-1.koe demo/13-1.wav
+
+For the original five-argument command, set `KOE_SWEET12_EDGE=0` for Sweet 12 and `KOE_SWEET12=0` for Sweet 11. The example synthesizes a tone. Its final command uses the lab renderer and will sound different from the station.
 
 合成した検査用の音で経路を確認する。実際の司会の台詞は含まない。デモ用ディレクトリと出力ファイルは新しい名前を使う。最後の行は LABO の Python 版レンダラを使用し、局の最終波形とは異なる。KOE_SWEET12_EDGE=0 で12まで、KOE_SWEET12=0 で11まで、KOE_SWEET11=0 で10まで、KOE_SWEET10=0 で09まで。KOE_SWEET09=0 または KOE_SWEET05=0 で4段とも停止する。
 
@@ -36,6 +46,7 @@ Set `KOE_SWEET12_EDGE=0` for Sweet 12 and `KOE_SWEET12=0` for Sweet 11. The exam
 3. Headerless little-endian float64 guide F0 in Hz every 5 ms. ガイド側の音高。出力の音高とは別。
 4. Ten whitespace-separated fields per event. Use seconds for onset, consonant end and end. Then supply kind (Cv, Long, Pau or another type), consonant (None, K, T, S or another consonant), vowel (a/i/u/e/o or -), devoiced flag, phrase-start flag, raw katakana mora and palatalization flag. Write booleans as true/false. The previous eight-column format omits the last two fields and stops at pass 10. Keep a consistent column count. 開始秒、子音終端秒、終了秒、モーラ種、子音、母音、無声化、句頭、カタカナのモーラ、拗音フラグ。休止は Pau と書き、旧8列では10まで処理する。
 5. A new KOE1 output path. 既存ファイルは上書きしない。
+6. Optional original UTF-8 utterance with punctuation. Selects the Sweet 13 branch. Requires ten-column events. 任意の第6引数に台詞を渡すと 13 系に切り替わる。10列の時刻表が必要。
 
 ## Regression checks / 変更点を検査する
 

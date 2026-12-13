@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TTS-LABO Carbon v0.8.0 — 4ch並走位相ジェスチャ (.koe2) 音声スタジオ</title>
+<style>
+  :root {
+    --bg: #090c14;
+    --panel: #121829;
+    --border: #273558;
+    --accent: #ffb84d;
+    --cyan: #4deeea;
+    --pink: #ff5e99;
+    --green: #50e389;
+    --text: #eef2ff;
+    --muted: #95a4cb;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 22px;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+    background: radial-gradient(circle at 18% 0%, #1b2448 0%, var(--bg) 70%);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  .wrap { max-width: 1060px; margin: 0 auto; }
+  h1 {
+    margin: 0 0 6px;
+    font-size: 1.55rem;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .badge {
+    font-size: 0.74rem;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(77, 238, 234, 0.15);
+    color: var(--cyan);
+    border: 1px solid rgba(77, 238, 234, 0.45);
+  }
+  .sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 18px; line-height: 1.5; }
+  .card {
+    background: rgba(18, 24, 41, 0.94);
+    border: 1px solid var(--border);
+    border-radius: 15px;
+    padding: 16px 18px;
+    margin-bottom: 16px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.36);
+  }
+  .card h2 { margin: 0 0 12px; font-size: 1.02rem; color: var(--accent); }
+  .input-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  input[type="text"] {
+    flex: 1 1 380px;
+    background: #0b101d;
+    color: var(--text);
+    border: 1px solid #384d80;
+    border-radius: 10px;
+    padding: 11px 14px;
+    font-size: 1.02rem;
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .chip {
+    background: #18213a;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 0.78rem;
+    cursor: pointer;
+  }
+  .chip:hover { color: var(--text); border-color: var(--cyan); }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .btn-v2 {
+    background: linear-gradient(135deg, #ffb84d, #ff5e99);
+    color: #090c14;
+    font-weight: 800;
+    font-size: 0.98rem;
+    border: none;
+    border-radius: 12px;
+    padding: 12px 20px;
+    cursor: pointer;
+  }
+  .btn-v1 {
+    background: rgba(255,255,255,0.08);
+    color: var(--text);
+    border: 1px solid var(--border);
+    font-weight: 600;
+    font-size: 0.9rem;
+    border-radius: 12px;
+    padding: 11px 16px;
+    cursor: pointer;
+  }
+  .btn-dl {
+    background: rgba(77, 238, 234, 0.14);
+    color: var(--cyan);
+    border: 1px solid rgba(77, 238, 234, 0.45);
+    font-weight: 700;
+    font-size: 0.85rem;
+    border-radius: 10px;
+    padding: 10px 14px;
+    text-decoration: none;
+  }
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-top: 14px;
+  }
+  @media (max-width: 820px) { .controls { grid-template-columns: repeat(2, 1fr); } }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: 0.78rem; color: var(--muted); }
+  select, input[type="range"] {
+    width: 100%;
+    background: #0b101d;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 8px;
+  }
+  canvas {
+    width: 100%;
+    height: 240px;
+    background: #070a11;
+    border-radius: 11px;
+    border: 1px solid var(--border);
+    display: block;
+  }
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-top: 12px;
+  }
+  @media (max-width: 820px) { .metrics { grid-template-columns: repeat(2, 1fr); } }
+  .metric-box {
+    background: #0c111f;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .metric-label { font-size: 0.74rem; color: var(--muted); }
+  .metric-val { font-size: 1.08rem; font-weight: 700; color: var(--cyan); margin-top: 3px; }
+  pre {
+    margin: 0;
+    padding: 12px;
+    background: #070a11;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    color: #9ef0c8;
+    font-size: 0.76rem;
+    overflow-x: auto;
+    max-height: 210px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>TTS-LABO Carbon v0.8.0 <span class="badge">4ch Coupled Phase-Gesture (.koe2) Studio</span></h1>
+  <div class="sub">
+    重み 0 Byte・録音素片 0 Byte。頭子音と母音の <code>0°</code> 同位相同時起動 ＋ C-Center 競合振動子（単子音 <code>120°</code> / 促音 <code>153°</code>）＋ Kirkham (2026/10) 非対称3モード減衰バネ ＋ 声道色づき子音乱流を単体HTMLに完全実装した A/B 比較スタジオやで。
+  </div>
+
+  <div class="card">
+    <h2>1. 日本語かな入力 ＆ 旧直列 (.koe v1) vs 4ch並走位相ジェスチャ (.koe2 v2) 聴き比べ</h2>
+    <div class="input-row">
+      <input type="text" id="kanaInput" value="きっぷとふうせん、しゃっきりはるこです！" />
+    </div>
+    <div class="chips">
+      <span class="chip" data-text="きっぷとふうせん、しゃっきりはるこです！">促音・無声化・フ検証：きっぷとふうせん…</span>
+      <span class="chip" data-text="ぱぴぷぺぽと、ふぁふぃふふぇふぉ。">Solo 01 難所：パ行＆フ行</span>
+      <span class="chip" data-text="さんぽとさんかと、あんないです。">撥音「ん」3種先読み同化 [m/ŋ/n]</span>
+      <span class="chip" data-text="こんにちは、ぶんしんきょくのほうそうです！">文心局挨拶フレーズ</span>
+    </div>
+    <div class="actions">
+      <button class="btn-v2" id="playV2Btn">▶ v2 再生：4ch並走位相ジェスチャ (.koe2)</button>
+      <button class="btn-v1" id="playV1Btn">▶ v1 比較再生：旧・直列レンガ積み (.koe)</button>
+      <a class="btn-dl" id="dlWav" download="koe2_phase_gesture.wav" href="#">WAV保存</a>
+      <a class="btn-dl" id="dlKoe2" download="utterance.koe2" href="#">.koe2 スコア保存</a>
+      <audio id="player" controls style="height:36px; flex:1 1 240px;"></audio>
+    </div>
+
+    <div class="controls">
+      <label>
+        キャスト (声道スケール &amp; F0)
+        <select id="castSel">
+          <option value="haruko">春子基準 (F0=252Hz, α=1.00)</option>
+          <option value="maru3">丸三つぬくみ (F0=268Hz, α=1.06)</option>
+          <option value="robo">ロボアンカ (F0=196Hz, α=0.92)</option>
+          <option value="nukumi">着替えぬくみ (F0=238Hz, α=1.02)</option>
+        </select>
+      </label>
+      <label>
+        次モーラ先読み発火角 (Kröger θ_trig): <span id="trigVal">245°</span>
+        <input type="range" id="trigDeg" min="185" max="340" step="5" value="245" />
+      </label>
+      <label>
+        促音「っ」逆位相バネ比 (K_CR/K_CV): <span id="gemVal">2.15</span>
+        <input type="range" id="gemK" min="1.20" max="3.00" step="0.05" value="2.15" />
+      </label>
+      <label>
+        開放バネ減衰比 ζ_rel (小さいほど鋭い開放): <span id="zetaVal">0.30</span>
+        <input type="range" id="zetaRel" min="0.16" max="0.80" step="0.02" value="0.30" />
+      </label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>2. 4チャンネル並走ジェスチャ軌道 ＆ フォルマント動態ビジュアライザ</h2>
+    <canvas id="trajCanvas" width="1000" height="240"></canvas>
+    <div class="metrics">
+      <div class="metric-box">
+        <div class="metric-label">単子音 C-Center 閉鎖〜開放角</div>
+        <div class="metric-val" id="mSing">120.0° (-60°..+60°)</div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-label">促音「っ」競合拡張角 (2 arccos)</div>
+        <div class="metric-val" id="mGem">153.1°</div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-label">子音開放時点の母音先行到達率</div>
+        <div class="metric-val" id="mCoart">-- %</div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-label">東京方言 高母音無声化モーラ数</div>
+        <div class="metric-val" id="mDev">0 モーラ</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>3. 生成された時間フリー 4ch 位相ジェスチャ譜 (.koe2)</h2>
+    <pre id="koe2Out"></pre>
+  </div>
+</div>
+
+<script>
+const SR = 24000;
+const PI = Math.PI;
+function clamp(x, lo, hi) { return x < lo ? lo : (x > hi ? hi : x); }
+
+const VOWEL_3PC = {
+  a: { q: [-0.35, -0.95,  0.02], rd: 0.88, b: [128, 162, 218] },
+  i: { q: [ 0.98,  0.88,  0.62], rd: 0.84, b: [ 94, 152, 208] },
+  u: { q: [-0.16,  0.75, -0.52], rd: 0.90, b: [104, 158, 218] },
+  e: { q: [ 0.55,  0.08,  0.34], rd: 0.86, b: [114, 158, 218] },
+  o: { q: [-0.66,  0.16, -0.78], rd: 0.90, b: [114, 148, 214] },
+  N: { q: [-0.08,  0.86, -0.15], rd: 1.06, b: [185, 235, 280] }
+};
+const PLACE_MASK = {
+  none:[0,0,0], glottal:[0,0,0], labial:[0.10,0.42,1.00],
+  alveolar:[0.45,0.78,1.00], palatal:[0.82,0.85,0.85], velar:[0.35,1.00,0.35], uvular:[0.40,0.80,0.35]
+};
+
+function modesToFormants(q, scale) {
+  const q1 = clamp(q[0], -1.6, 1.6), q2 = clamp(q[1], -1.6, 1.6), q3 = clamp(q[2], -1.6, 1.6);
+  return {
+    f1: clamp((534 - 242 * q2 - 18 * q1 * q2) * scale, 220, 1080),
+    f2: clamp((1625 + 845 * q1 + 148 * q3 + 42 * q1 * q2) * scale, 720, 3380),
+    f3: clamp((2945 + 215 * q3 + 235 * Math.max(0, q1) + 95 * Math.max(0, -q1) * Math.max(0, -q3)) * scale, 2250, 4400)
+  };
+}
+
+const CSPECS = {
+  "":  { kind:"none", place:"none", vl:false, q:null, cg:0, cf0:0, fHz:0, bg:0, fg:0, nas:0 },
+  k:   { kind:"stop", place:"velar", vl:true, q:[-0.15,0.92,0.05], cg:0.96, cf0:0.32, fHz:2350, bg:0.085, fg:0.025, nas:0, vc:0.55 },
+  ky:  { kind:"stop_pal", place:"palatal", vl:true, q:[0.88,0.94,0.55], cg:0.96, cf0:0.34, fHz:3150, bg:0.09, fg:0.035, nas:0 },
+  g:   { kind:"stop", place:"velar", vl:false, q:[-0.15,0.88,0.05], cg:0.86, cf0:-0.26, fHz:2050, bg:0.035, fg:0.01, nas:0, vc:0.55 },
+  gy:  { kind:"stop_pal", place:"palatal", vl:false, q:[0.84,0.90,0.52], cg:0.86, cf0:-0.26, fHz:2800, bg:0.04, fg:0.014, nas:0 },
+  s:   { kind:"fric", place:"alveolar", vl:true, q:[0.24,0.82,0.48], cg:0.88, cf0:0.30, fHz:5600, bg:0, fg:0.105, nas:0 },
+  sh:  { kind:"fric_pal", place:"palatal", vl:true, q:[0.78,0.86,0.60], cg:0.90, cf0:0.30, fHz:3650, bg:0, fg:0.108, nas:0 },
+  z:   { kind:"fric", place:"alveolar", vl:false, q:[0.22,0.78,0.44], cg:0.76, cf0:-0.24, fHz:5200, bg:0, fg:0.052, nas:0 },
+  j:   { kind:"fric_pal", place:"palatal", vl:false, q:[0.75,0.82,0.56], cg:0.78, cf0:-0.24, fHz:3450, bg:0.018, fg:0.056, nas:0 },
+  t:   { kind:"stop", place:"alveolar", vl:true, q:[0.22,0.94,0.45], cg:0.97, cf0:0.32, fHz:4100, bg:0.088, fg:0.025, nas:0 },
+  ts:  { kind:"affr", place:"alveolar", vl:true, q:[0.25,0.92,0.50], cg:0.95, cf0:0.34, fHz:5350, bg:0.055, fg:0.102, nas:0 },
+  ch:  { kind:"affr_pal", place:"palatal", vl:true, q:[0.80,0.92,0.62], cg:0.95, cf0:0.34, fHz:3580, bg:0.055, fg:0.102, nas:0 },
+  d:   { kind:"stop", place:"alveolar", vl:false, q:[0.20,0.88,0.42], cg:0.86, cf0:-0.28, fHz:3750, bg:0.036, fg:0.01, nas:0 },
+  n:   { kind:"nasal", place:"alveolar", vl:false, q:[0.18,0.86,0.38], cg:0.78, cf0:-0.06, fHz:0, bg:0, fg:0, nas:0.84, nz1:1060, nz2:2120 },
+  ny:  { kind:"nasal", place:"palatal", vl:false, q:[0.76,0.88,0.55], cg:0.80, cf0:-0.06, fHz:0, bg:0, fg:0, nas:0.86, nz1:1160, nz2:2260 },
+  h:   { kind:"glottal", place:"glottal", vl:true, q:null, cg:0.45, cf0:0.24, fHz:2100, bg:0, fg:0.078, nas:0 },
+  hy:  { kind:"fric_pal", place:"palatal", vl:true, q:[0.85,0.84,0.58], cg:0.78, cf0:0.28, fHz:3200, bg:0, fg:0.088, nas:0 },
+  f:   { kind:"fric", place:"labial", vl:true, q:[-0.42,0.76,-0.75], cg:0.74, cf0:0.26, fHz:2450, bg:0, fg:0.082, nas:0 },
+  p:   { kind:"stop", place:"labial", vl:true, q:[-0.62,0.94,-0.82], cg:0.98, cf0:0.32, fHz:1480, bg:0.082, fg:0.02, nas:0 },
+  py:  { kind:"stop_pal", place:"labial", vl:true, q:[0.35,0.92,-0.35], cg:0.98, cf0:0.34, fHz:2150, bg:0.085, fg:0.026, nas:0 },
+  b:   { kind:"stop", place:"labial", vl:false, q:[-0.58,0.88,-0.78], cg:0.86, cf0:-0.28, fHz:1380, bg:0.036, fg:0.01, nas:0 },
+  by:  { kind:"stop_pal", place:"labial", vl:false, q:[0.32,0.88,-0.30], cg:0.86, cf0:-0.28, fHz:1980, bg:0.038, fg:0.014, nas:0 },
+  m:   { kind:"nasal", place:"labial", vl:false, q:[-0.55,0.86,-0.76], cg:0.80, cf0:-0.06, fHz:0, bg:0, fg:0, nas:0.86, nz1:880, nz2:1860 },
+  my:  { kind:"nasal", place:"labial", vl:false, q:[0.30,0.86,-0.25], cg:0.82, cf0:-0.06, fHz:0, bg:0, fg:0, nas:0.86, nz1:940, nz2:1980 },
+  y:   { kind:"glide", place:"palatal", vl:false, q:[0.92,0.82,0.58], cg:0.42, cf0:0, fHz:0, bg:0, fg:0, nas:0 },
+  r:   { kind:"tap", place:"alveolar", vl:false, q:[0.14,0.76,0.36], cg:0.68, cf0:-0.08, fHz:2550, bg:0.022, fg:0.008, nas:0 },
+  ry:  { kind:"tap_pal", place:"palatal", vl:false, q:[0.68,0.80,0.52], cg:0.72, cf0:-0.08, fHz:2850, bg:0.025, fg:0.01, nas:0 },
+  w:   { kind:"glide", place:"labial", vl:false, q:[-0.68,0.65,-0.82], cg:0.42, cf0:0, fHz:0, bg:0, fg:0, nas:0 }
+};
+
+const DIGRAPHS = {
+  きゃ:["ky","a"],きゅ:["ky","u"],きょ:["ky","o"],ぎゃ:["gy","a"],ぎゅ:["gy","u"],ぎょ:["gy","o"],
+  しゃ:["sh","a"],しゅ:["sh","u"],しょ:["sh","o"],じゃ:["j","a"],じゅ:["j","u"],じょ:["j","o"],
+  ちゃ:["ch","a"],ちゅ:["ch","u"],ちょ:["ch","o"],にゃ:["ny","a"],にゅ:["ny","u"],にょ:["ny","o"],
+  ひゃ:["hy","a"],ひゅ:["hy","u"],ひょ:["hy","o"],びゃ:["by","a"],びゅ:["by","u"],びょ:["by","o"],
+  ぴゃ:["py","a"],ぴゅ:["py","u"],ぴょ:["py","o"],みゃ:["my","a"],みゅ:["my","u"],みょ:["my","o"],
+  りゃ:["ry","a"],りゅ:["ry","u"],りょ:["ry","o"],
+  ふぁ:["f","a"],ふぃ:["f","i"],ふぇ:["f","e"],ふぉ:["f","o"],てぃ:["t","i"],でぃ:["d","i"]
+};
+const MONOGRAPHS = {
+  あ:["","a"],い:["","i"],う:["","u"],え:["","e"],お:["","o"],
+  か:["k","a"],き:["k","i"],く:["k","u"],け:["k","e"],こ:["k","o"],
+  が:["g","a"],ぎ:["g","i"],ぐ:["g","u"],げ:["g","e"],ご:["g","o"],
+  さ:["s","a"],し:["sh","i"],す:["s","u"],せ:["s","e"],そ:["s","o"],
+  ざ:["z","a"],じ:["j","i"],ず:["z","u"],ぜ:["z","e"],ぞ:["z","o"],
+  た:["t","a"],ち:["ch","i"],つ:["ts","u"],て:["t","e"],と:["t","o"],
+  だ:["d","a"],ぢ:["j","i"],づ:["z","u"],で:["d","e"],ど:["d","o"],
+  な:["n","a"],に:["n","i"],ぬ:["n","u"],ね:["n","e"],の:["n","o"],
+  は:["h","a"],ひ:["hy","i"],ふ:["f","u"],へ:["h","e"],ほ:["h","o"],
+  ば:["b","a"],び:["b","i"],ぶ:["b","u"],べ:["b","e"],ぼ:["b","o"],
+  ぱ:["p","a"],ぴ:["p","i"],ぷ:["p","u"],ぺ:["p","e"],ぽ:["p","o"],
+  ま:["m","a"],み:["m","i"],む:["m","u"],め:["m","e"],も:["m","o"],
+  や:["y","a"],ゆ:["y","u"],よ:["y","o"],ら:["r","a"],り:["r","i"],る:["r","u"],れ:["r","e"],ろ:["r","o"],
+  わ:["w","a"],を:["","o"]
+};
+
+function tokenizeKana(str) {
+  let h = "";
+  for (let i = 0; i < str.length; i++) {
+    const c = str.charCodeAt(i);
+    h += (c >= 0x30a1 && c <= 0x30f6) ? String.fromCharCode(c - 0x60) : str[i];
+  }
+  const out = [];
+  let lastV = "a";
+  for (let i = 0; i < h.length; i++) {
+    const p = i + 1 < h.length ? h.slice(i, i + 2) : "";
+    if (p && DIGRAPHS[p]) { out.push({ kana:p, kind:"CV", c:DIGRAPHS[p][0], v:DIGRAPHS[p][1] }); lastV = DIGRAPHS[p][1]; i++; continue; }
+    const ch = h[i];
+    if (MONOGRAPHS[ch]) { out.push({ kana:ch, kind:"CV", c:MONOGRAPHS[ch][0], v:MONOGRAPHS[ch][1] }); lastV = MONOGRAPHS[ch][1]; continue; }
+    if (ch === "ん") { out.push({ kana:"ん", kind:"N", c:"N", v:"N" }); continue; }
+    if (ch === "っ") { out.push({ kana:"っ", kind:"Q", c:"Q", v:lastV }); continue; }
+    if (ch === "ー") { out.push({ kana:"ー", kind:"LONG", c:"", v:lastV }); continue; }
+    if ("、，, ".includes(ch)) { out.push({ kana:"、", kind:"PAUSE_SHORT" }); continue; }
+    if ("。．.！？!?".includes(ch)) { out.push({ kana:ch, kind:"PAUSE_FULL", q:(ch==="？"||ch==="?") }); continue; }
+  }
+  return out;
+}
+
+function solveRingRK4(kCv, kCr) {
+  let c = -0.85, r = 0.85;
+  const dt = 0.08;
+  const f = (cc, rr) => [
+    kCv * Math.sin(-cc) + kCr * Math.sin(rr - cc - PI),
+    kCv * Math.sin(-rr) + kCr * Math.sin(cc - rr - PI)
+  ];
+  for (let i = 0; i < 240; i++) {
+    const [k1c, k1r] = f(c, r);
+    const [k2c, k2r] = f(c + 0.5*dt*k1c, r + 0.5*dt*k1r);
+    const [k3c, k3r] = f(c + 0.5*dt*k2c, r + 0.5*dt*k2r);
+    const [k4c, k4r] = f(c + dt*k3c, r + dt*k3r);
+    c += (dt/6)*(k1c + 2*k2c + 2*k3c + k4c);
+    r += (dt/6)*(k1r + 2*k2r + 2*k3r + k4r);
+  }
+  return { cloDeg: c * 180 / PI, relDeg: r * 180 / PI, spanDeg: (r - c) * 180 / PI };
+}
+
+function rampWin(th, w0, w1, w2, w3) {
+  if (th <= w0 || th >= w3) return 0;
+  if (th >= w1 && th <= w2) return 1;
+  if (th < w1) return 0.5 - 0.5 * Math.cos(PI * (th - w0) / Math.max(1e-4, w1 - w0));
+  return 0.5 + 0.5 * Math.cos(PI * (th - w2) / Math.max(1e-4, w3 - w2));
+}
+
+function lfPulse(rdIn, ph) {
+  const rd = clamp(rdIn, 0.35, 2.5);
+  const ra = clamp((-1 + 4.8 * rd) / 100, 0.008, 0.16);
+  const rk = clamp((22.4 + 11.8 * rd) / 100, 0.24, 0.60);
+  const den = Math.max(0.08, 4 * ((0.11 * rd) / (0.5 + 1.2 * rk) - ra));
+  const rg = clamp(rk / den, 0.68, 1.70);
+  const tp = 1 / (2 * rg);
+  const te = clamp(tp * (1 + rk), 0.36, 0.88);
+  const ta = clamp(ra, 0.008, 0.92 * (1 - te));
+  const wg = PI / tp, eps = 1 / ta;
+  if (ph <= te) {
+    let s = Math.sin(wg * te); if (Math.abs(s) < 0.08) s = 0.08;
+    return -Math.exp(1.8 * (ph - te)) * (Math.sin(wg * ph) / s);
+  }
+  return -(1 / (eps * ta * 3.2)) * (Math.exp(-eps * (ph - te)) - Math.exp(-eps * (1 - te)));
+}
+
+function synthesizeUtterance(text, mode, cfg) {
+  const raw = tokenizeKana(text);
+  const units = [];
+  for (let i = 0; i < raw.length; i++) {
+    if (mode === "v2" && raw[i].kind === "Q" && i + 1 < raw.length && raw[i+1].kind === "CV" && raw[i+1].c) {
+      units.push({ ...raw[i+1], kana: "っ" + raw[i+1].kana, isGem: true });
+      i++; continue;
+    }
+    units.push({ ...raw[i], isGem: false });
+  }
+
+  const score = [];
+  let moraIdx = 0;
+  for (let i = 0; i < units.length; i++) {
+    const u = units[i], nxt = i + 1 < units.length ? units[i+1] : null;
+    if (u.kind === "PAUSE_SHORT" || u.kind === "PAUSE_FULL") {
+      score.push({ kana:u.kana, kind:"PAUSE", c:"", v:"a", isGem:false, dev:true, f0:cfg.baseF0*0.86, omega:u.kind==="PAUSE_FULL"?1400:2150, trig:340, span:0, qT:[0,-0.1,0], rd:1.5, b:[200,240,300], oral:{cg:0,win:[0,0,0,0],fHz:0,bg:0,fg:0,place:"none"}, vel:{max:0,win:[0,0,0,0],nz1:980,nz2:1980}, glot:{max:1,win:[0,15,345,360],cf0:0} });
+      moraIdx = 0; continue;
+    }
+    const accent = moraIdx === 0 ? -1.2 : (moraIdx === 1 ? 1.85 : Math.max(-2.5, 1.4 - 0.42 * moraIdx));
+    const qRise = nxt && nxt.q ? 3.6 : 0;
+    const f0 = cfg.baseF0 * Math.pow(2, (accent + qRise) / 12);
+    const isTail = !nxt || nxt.kind.startsWith("PAUSE");
+
+    if (u.kind === "N") {
+      const ns = nxt && nxt.c ? CSPECS[nxt.c] : null;
+      let nz1 = 960, nz2 = 1960, qN = [-0.08, 0.86, -0.15];
+      if (ns?.place === "labial") { nz1 = 880; nz2 = 1850; qN = [-0.48, 0.86, -0.72]; }
+      else if (ns?.place === "alveolar") { nz1 = 1060; nz2 = 2120; qN = [0.16, 0.86, 0.36]; }
+      else if (ns?.place === "palatal") { nz1 = 1160; nz2 = 2240; qN = [0.70, 0.88, 0.52]; }
+      else if (ns?.place === "velar") { nz1 = 1240; nz2 = 2350; qN = [-0.15, 0.90, 0.05]; }
+      score.push({ kana:"ん", kind:"NASAL", c:"N", v:"N", isGem:false, dev:false, f0, omega:2150, trig:cfg.trigDeg, span:180, qT:qN, rd:1.08, b:[185,235,280], oral:{cg:0.5,win:[0,35,220,285],fHz:0,bg:0,fg:0,place:ns?.place||"uvular"}, vel:{max:0.9,win:[0,28,250,330],nz1,nz2}, glot:{max:0,win:[0,0,0,0],cf0:-0.05} });
+      moraIdx++; continue;
+    }
+    if (u.kind === "Q") {
+      score.push({ kana:"っ", kind:"Q", c:"Q", v:u.v, isGem:true, dev:true, f0, omega:2200, trig:310, span:150, qT:[...VOWEL_3PC[u.v].q], rd:0.8, b:VOWEL_3PC[u.v].b, oral:{cg:0.98,win:[0,15,260,300],fHz:0,bg:0,fg:0,place:"glottal"}, vel:{max:0,win:[0,0,0,0],nz1:980,nz2:1980}, glot:{max:0.98,win:[0,18,265,305],cf0:0} });
+      moraIdx++; continue;
+    }
+
+    const vk = u.v || "a", vm = VOWEL_3PC[vk] || VOWEL_3PC.a;
+    const ck = u.kind === "LONG" ? "" : (u.c || "");
+    const cs = CSPECS[ck] || CSPECS[""];
+    const ring = ck ? solveRingRK4(1.0, u.isGem ? cfg.gemK : 1.0) : { spanDeg: 0 };
+    const nxtSpec = nxt && nxt.c ? CSPECS[nxt.c] : null;
+    const prevDev = score.length > 0 && score[score.length - 1].dev && score[score.length - 1].kind === "MORA";
+    const dev = mode === "v2" && (vk === "i" || vk === "u") && cs.vl && (Boolean(nxtSpec?.vl) || isTail) && !prevDev && accent < 1.75;
+
+    const c1 = u.isGem ? 18 : 22;
+    const c2 = c1 + (u.isGem ? ring.spanDeg * 0.88 : ring.spanDeg * 0.46);
+    const c3 = c2 + (cs.kind.startsWith("fric") || cs.kind.startsWith("affr") ? 46 : 32);
+
+    let qLoc = null;
+    if (cs.q) {
+      const bl = mode === "v2" ? (cs.vc ?? 0.20) : 0.0;
+      qLoc = [cs.q[0]*(1-bl)+vm.q[0]*bl, cs.q[1], cs.q[2]*(1-bl)+vm.q[2]*bl];
+    }
+
+    // Key v1 vs v2 difference:
+    // v2 starts vowel at 0° simultaneously with consonant & overlaps morae at trigDeg!
+    // v1 waits until consonant finishes (vStartDeg = c3) and runs morae serially (trig = 355°)!
+    const vStart = (mode === "v2" || !ck) ? 0 : c2 + 8;
+    const trig = mode === "v2" ? (u.isGem ? 285 : (isTail ? 330 : cfg.trigDeg)) : 352;
+
+    score.push({
+      kana: u.kana, kind: "MORA", c: ck, v: vk, isGem: u.isGem, dev, f0,
+      omega: u.isGem ? 1320 : 2050, trig, span: ring.spanDeg,
+      vStart, qT: [...vm.q], rd: isTail ? vm.rd + 0.32 : vm.rd, b: vm.b,
+      oral: { cg: ck ? cs.cg : 0, win: ck ? [0, c1, c2, c3] : [0,0,0,0], qLoc, kind: cs.kind, place: cs.place, fHz: cs.fHz, bg: cs.bg, fg: cs.fg },
+      vel: { max: cs.nas, win: cs.nas > 0 ? [0, 18, c2+8, c3+22] : [0,0,0,0], nz1: cs.nz1||980, nz2: cs.nz2||1980 },
+      glot: { max: dev ? 0.94 : (cs.vl ? 0.95 : 0), win: dev ? [0,16,255,295] : (cs.vl ? [0,14,c2+10,c3+14] : [0,0,0,0]), cf0: cs.cf0 }
+    });
+    moraIdx += u.isGem ? 2 : 1;
+  }
+
+  // Simulate 2.5 ms dynamical frames
+  const dt = 0.0025;
+  let tCur = 0;
+  const evs = score.map(s => {
+    const dur = 360 / s.omega;
+    const ev = { ...s, t0: tCur, t1: tCur + dur, qStart: null, qRel: null, relDone: false };
+    tCur += (s.trig / 360) * dur;
+    return ev;
+  });
+  const totSec = (evs.length ? evs[evs.length - 1].t1 : 0.2) + 0.04;
+  const NF = Math.max(1, Math.ceil(totSec / dt));
+  const q = score[0] ? [...score[0].qT] : [0,0,0], v = [0,0,0];
+  let f0Sm = cfg.baseF0, prevOral = 0;
+  const frames = [];
+
+  for (let f = 0; f < NF; f++) {
+    const t = (f + 0.5) * dt;
+    let vw = 0, qb = [0,0,0], bb = [115,160,220], rdT = 0.9, f0T = f0Sm, pMute = 0;
+    let oAct = 0, oSpec = null, burst = 0, relNow = false;
+    let nAct = 0, nz1 = 980, nz2 = 1980, gAbd = 0, cf0 = 0;
+
+    for (const ev of evs) {
+      if (t < ev.t0 || t > ev.t1) continue;
+      const th = (t - ev.t0) * ev.omega;
+      if (!ev.qStart) ev.qStart = [...q];
+      if (ev.kind === "PAUSE") {
+        const pa = rampWin(th, 0, 25, 320, 360);
+        pMute = Math.max(pMute, pa); gAbd = Math.max(gAbd, pa); continue;
+      }
+      const va = rampWin(th, ev.vStart || 0, (ev.vStart || 0) + 42, 290, 360);
+      if (va > 1e-4) {
+        vw += va; qb[0] += va*ev.qT[0]; qb[1] += va*ev.qT[1]; qb[2] += va*ev.qT[2];
+        bb = ev.b; rdT = ev.rd; f0T = ev.f0;
+      }
+      if (ev.oral.cg > 1e-4) {
+        const [w0,w1,w2,w3] = ev.oral.win;
+        const ca = ev.oral.cg * rampWin(th, w0, w1, w2, w3);
+        if (ca > oAct) { oAct = ca; oSpec = ev.oral; relNow = th > w2 && th <= w3 + 18; }
+        if (!ev.relDone && th >= w2) { ev.relDone = true; ev.qRel = [...q]; }
+        if (ev.oral.bg > 0 && th >= w2 - 4 && th <= w2 + 24) {
+          const u = (th - (w2 - 4)) / 28;
+          burst = Math.max(burst, ev.oral.bg * Math.sin(PI * u) * Math.exp(-2.2 * u));
+        }
+      }
+      if (ev.vel.max > 1e-4) {
+        const [n0,n1,n2,n3] = ev.vel.win;
+        const na = ev.vel.max * rampWin(th, n0, n1, n2, n3);
+        if (na > nAct) { nAct = na; nz1 = ev.vel.nz1; nz2 = ev.vel.nz2; }
+      }
+      if (ev.glot.max > 1e-4) {
+        const [g0,g1,g2,g3] = ev.glot.win;
+        gAbd = Math.max(gAbd, ev.glot.max * rampWin(th, g0, g1, g2, g3));
+      }
+      if (Math.abs(ev.glot.cf0) > 1e-3 && th >= ev.oral.win[2] - 10 && th <= ev.oral.win[3] + 55) {
+        cf0 += ev.glot.cf0 * Math.exp(-Math.max(0, th - ev.oral.win[2]) / 38);
+      }
+    }
+
+    const qV = vw > 1e-4 ? [qb[0]/vw, qb[1]/vw, qb[2]/vw] : [...q];
+    const qNow = [...qV];
+    if (oSpec && oSpec.qLoc && oAct > 1e-3) {
+      const mask = mode === "v2" ? (PLACE_MASK[oSpec.place] || [0.55,0.75,0.75]) : [1,1,1];
+      const pull = clamp(oAct * (mode === "v2" ? 0.72 : 0.90), 0, 0.90);
+      for (let m = 0; m < 3; m++) { const pm = pull * mask[m]; qNow[m] = qV[m]*(1-pm) + oSpec.qLoc[m]*pm; }
+    }
+
+    const releasing = mode === "v2" && (relNow || oAct < prevOral - 0.015);
+    const om = releasing ? [29.5, 26.0, 31.0] : [23.0, 22.7, 27.3];
+    const zt = releasing ? [cfg.zetaRel, cfg.zetaRel*0.85, cfg.zetaRel*1.05] : [0.70, 0.68, 0.78];
+    for (let s = 0; s < 3; s++) {
+      const h = dt / 3;
+      for (let m = 0; m < 3; m++) {
+        const a = -(om[m]*om[m])*(q[m]-qNow[m]) - 2*zt[m]*om[m]*v[m];
+        v[m] = clamp(v[m] + h * a, -45, 45);
+        q[m] = clamp(q[m] + h * v[m], -1.55, 1.55);
+      }
+    }
+    prevOral = oAct;
+
+    const fm = modesToFormants(q, cfg.scale);
+    const pinch = oSpec && (oSpec.kind?.startsWith("stop") || oSpec.kind?.startsWith("affr")) ? clamp((oAct-0.55)/0.45, 0, 1) : 0;
+    const f1 = fm.f1 * (1 - 0.36 * pinch) + 235 * 0.36 * pinch;
+    f0Sm += (f0T - f0Sm) * clamp(dt * 22, 0, 1);
+    const f0Now = clamp(f0Sm * Math.pow(2, cf0 / 12), 75, 520);
+    const voiced = clamp((1 - gAbd) * (1 - pMute), 0, 1);
+    const occ = 1 - (nAct > 0.3 ? 0.16 : 0.86) * pinch;
+    const gain = clamp((1 - pMute) * occ * (0.30 + 0.68 * voiced), 0, 1.1);
+    const fric = oSpec && oSpec.fg > 0 ? oSpec.fg * Math.pow(oAct, 1.25) : 0;
+    const whisp = mode === "v2" && gAbd > 0.65 && pMute < 0.3 && pinch < 0.35 ? 0.036 * gAbd : 0;
+
+    frames.push({ t, f0:f0Now, voiced, rd:clamp(rdT + 0.62*gAbd, 0.38, 2.45), f1, f2:fm.f2, f3:fm.f3, b1:bb[0]+65*gAbd, b2:bb[1]+75*gAbd, b3:bb[2]+80*gAbd, nas:nAct, nz1, nz2, gain, fHz:oSpec?.fHz||0, noise:fric+burst+0.55*whisp, place:oSpec?.place||"none", oAct, gAbd });
+  }
+
+  // Synthesize waveform
+  const hop = Math.round(SR * dt);
+  const N = frames.length * hop;
+  const pcm = new Float32Array(N);
+  const py1 = new Float64Array(6), py2 = new Float64Array(6);
+  let zx1 = 0, zx2 = 0, ph = 0, hpX = 0, hpY = 0, f2y1 = 0, f2y2 = 0, f3y1 = 0, f3y2 = 0, ply1 = 0, ply2 = 0;
+  const hpA = Math.exp(-2 * PI * 340 / SR);
+  let rng = 0x2026b0a7 >>> 0;
+  const white = () => { rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0; return -1 + 2 * (rng / 4294967296); };
+  let peak = 1e-6;
+
+  for (let n = 0; n < N; n++) {
+    const F = frames[Math.min(frames.length - 1, (n / hop) | 0)];
+    ph += F.f0 / SR; if (ph >= 1) ph -= 1;
+    let sig = (lfPulse(F.rd, ph) * F.voiced + white() * 0.003) * F.gain;
+
+    if (F.nas > 0.01) {
+      const rz = 0.93 * F.nas;
+      const b1z = -2 * rz * Math.cos(2 * PI * F.nz1 / SR), b2z = rz * rz;
+      const y = (sig + b1z * zx1 + b2z * zx2) / (1 + Math.abs(b1z) + b2z);
+      zx2 = zx1; zx1 = sig; sig = y;
+    } else { zx1 = sig; zx2 = sig; }
+
+    const fs = [F.f1, F.f2, F.f3, 3450 * cfg.scale, 4450 * cfg.scale, 5400 * cfg.scale];
+    const bs = [F.b1, F.b2, F.b3, 210, 280, 360];
+    for (let p = 0; p < 6; p++) {
+      const ri = Math.min(0.994, Math.exp(-PI * bs[p] / SR));
+      const a1 = 2 * ri * Math.cos(2 * PI * Math.min(0.45*SR, fs[p]) / SR), a2 = -ri * ri;
+      const dc = Math.max(0.035, 1 - a1 - a2);
+      const y = dc * sig + a1 * py1[p] + a2 * py2[p];
+      py2[p] = py1[p]; py1[p] = y; sig = y;
+    }
+
+    let turb = 0;
+    if (F.noise > 1e-4) {
+      const w = white();
+      const hp = hpA * (hpY + w - hpX); hpX = w; hpY = hp;
+      const r2 = Math.exp(-PI * (F.b2 * 1.35) / SR);
+      const y2 = (1 - r2) * hp + 2 * r2 * Math.cos(2 * PI * F.f2 / SR) * f2y1 - r2 * r2 * f2y2;
+      f2y2 = f2y1; f2y1 = y2;
+      const r3 = Math.exp(-PI * (F.b3 * 1.35) / SR);
+      const y3 = (1 - r3) * y2 + 2 * r3 * Math.cos(2 * PI * Math.min(0.44*SR, F.f3) / SR) * f3y1 - r3 * r3 * f3y2;
+      f3y2 = f3y1; f3y1 = y3;
+      let yPl = y3;
+      if (F.fHz > 320) {
+        const rp = Math.exp(-PI * 580 / SR);
+        yPl = (1 - rp) * hp + 2 * rp * Math.cos(2 * PI * Math.min(0.44*SR, F.fHz) / SR) * ply1 - rp * rp * ply2;
+        ply2 = ply1; ply1 = yPl;
+      }
+      const mix = mode === "v1" ? 0.0 : (F.place === "glottal" || F.place === "none" ? 0.82 : (F.place === "labial" || F.place === "velar" ? 0.58 : 0.34));
+      turb = (mix * y3 * 1.45 + (1 - mix) * yPl) * F.noise;
+    }
+    const s = sig + turb;
+    pcm[n] = s;
+    if (Math.abs(s) > peak) peak = Math.abs(s);
+  }
+
+  const norm = 0.88 / peak;
+  const ab = new ArrayBuffer(44 + N * 2);
+  const dv = new DataView(ab);
+  const ws = (o, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(o + i, s.charCodeAt(i)); };
+  ws(0,"RIFF"); dv.setUint32(4, 36 + N*2, true); ws(8,"WAVE"); ws(12,"fmt ");
+  dv.setUint32(16,16,true); dv.setUint16(20,1,true); dv.setUint16(22,1,true);
+  dv.setUint32(24,SR,true); dv.setUint32(28,SR*2,true); dv.setUint16(32,2,true); dv.setUint16(34,16,true);
+  ws(36,"data"); dv.setUint32(40, N*2, true);
+  for (let i = 0; i < N; i++) dv.setInt16(44 + i*2, clamp(pcm[i]*norm, -1, 1) * 32767, true);
+
+  const lines = ["# KOE2-PHASE-GESTURE v2.0 (4-Channel Coupled-Oscillator Ring 0..360°)", "# idx\tkana\tC||V@0°\tspanDeg\ttrigDeg\tstate\tf0Hz\tqTarget"];
+  evs.forEach((e, idx) => {
+    lines.push(`${idx}\t${e.kana}\t${e.c||"-"}||${e.v}@${e.vStart||0}°\t${e.span.toFixed(1)}°\t${e.trig}°\t${e.dev?"DEVOICED":"VOICED"}\t${e.f0.toFixed(1)}\t[${e.qT.map(x=>x.toFixed(2)).join(",")}]`);
+  });
+
+  return { wavBlob: new Blob([ab], { type: "audio/wav" }), koe2Text: lines.join("\n"), frames, evs };
+}
+
+function drawTrajectories(frames, evs) {
+  const c = document.getElementById("trajCanvas");
+  const ctx = c.getContext("2d");
+  const W = c.width, H = c.height;
+  ctx.fillStyle = "#070a11"; ctx.fillRect(0, 0, W, H);
+  if (!frames.length) return;
+
+  // Mora trigger vertical guides
+  ctx.strokeStyle = "rgba(255,255,255,0.12)";
+  ctx.font = "12px sans-serif";
+  ctx.fillStyle = "#95a4cb";
+  evs.forEach(e => {
+    const x = (e.t0 / frames[frames.length-1].t) * W;
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+    ctx.fillText(e.kana + (e.dev ? "(無)" : ""), x + 4, 15);
+  });
+
+  const plotLine = (fn, color, lw) => {
+    ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.beginPath();
+    frames.forEach((F, i) => {
+      const x = (i / (frames.length - 1)) * W;
+      const y = fn(F);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  };
+
+  // Top band (22..145): F1 (cyan), F2 (gold), F3 (pink)
+  plotLine(F => 145 - ((F.f1 - 200) / 3400) * 120, "#4deeea", 2.0);
+  plotLine(F => 145 - ((F.f2 - 200) / 3400) * 120, "#ffb84d", 2.4);
+  plotLine(F => 145 - ((F.f3 - 200) / 3400) * 120, "#ff5e99", 1.6);
+
+  // Bottom band (158..230): Oral Constriction (blue), Nasal (green), Glottal Abduction (red-orange)
+  plotLine(F => 228 - F.oAct * 62, "#6ea8ff", 2.0);
+  plotLine(F => 228 - F.nas * 62, "#50e389", 2.0);
+  plotLine(F => 228 - F.gAbd * 62, "#ff7b54", 1.6);
+}
+
+function getCfg() {
+  const cast = document.getElementById("castSel").value;
+  const map = { haruko:[252,1.00], maru3:[268,1.06], robo:[196,0.92], nukumi:[238,1.02] };
+  return {
+    baseF0: map[cast][0],
+    scale: map[cast][1],
+    trigDeg: parseFloat(document.getElementById("trigDeg").value),
+    gemK: parseFloat(document.getElementById("gemK").value),
+    zetaRel: parseFloat(document.getElementById("zetaRel").value)
+  };
+}
+
+function runAndPlay(mode, autoPlay) {
+  const cfg = getCfg();
+  const text = document.getElementById("kanaInput").value;
+  const res = synthesizeUtterance(text, mode, cfg);
+  const url = URL.createObjectURL(res.wavBlob);
+  const player = document.getElementById("player");
+  player.src = url;
+  document.getElementById("dlWav").href = url;
+  document.getElementById("dlKoe2").href = URL.createObjectURL(new Blob([res.koe2Text], { type: "text/plain" }));
+  document.getElementById("koe2Out").textContent = res.koe2Text;
+  drawTrajectories(res.frames, res.evs);
+
+  const gemSpan = 2 * Math.acos(1 / (2 * cfg.gemK)) * 180 / PI;
+  document.getElementById("mGem").textContent = gemSpan.toFixed(1) + "°";
+  const devCnt = res.evs.filter(e => e.kind === "MORA" && e.dev).length;
+  document.getElementById("mDev").textContent = devCnt + " モーラ";
+
+  const progs = [];
+  res.evs.forEach(e => {
+    if (e.kind === "MORA" && e.c && e.qStart && e.qRel) {
+      const d0 = Math.hypot(e.qT[0]-e.qStart[0], e.qT[1]-e.qStart[1], e.qT[2]-e.qStart[2]);
+      const d1 = Math.hypot(e.qT[0]-e.qRel[0], e.qT[1]-e.qRel[1], e.qT[2]-e.qRel[2]);
+      if (d0 > 0.08) progs.push(clamp(1 - d1/d0, 0, 1));
+    }
+  });
+  const meanP = progs.length ? (progs.reduce((a,b)=>a+b,0)/progs.length)*100 : 0;
+  document.getElementById("mCoart").textContent = meanP.toFixed(1) + " %";
+
+  if (autoPlay) player.play().catch(()=>{});
+}
+
+document.querySelectorAll(".chip").forEach(el => {
+  el.addEventListener("click", () => {
+    document.getElementById("kanaInput").value = el.dataset.text;
+    runAndPlay("v2", true);
+  });
+});
+document.getElementById("playV2Btn").addEventListener("click", () => runAndPlay("v2", true));
+document.getElementById("playV1Btn").addEventListener("click", () => runAndPlay("v1", true));
+["trigDeg","gemK","zetaRel"].forEach(id => {
+  document.getElementById(id).addEventListener("input", () => {
+    document.getElementById("trigVal").textContent = document.getElementById("trigDeg").value + "°";
+    document.getElementById("gemVal").textContent = parseFloat(document.getElementById("gemK").value).toFixed(2);
+    document.getElementById("zetaVal").textContent = parseFloat(document.getElementById("zetaRel").value).toFixed(2);
+  });
+});
+runAndPlay("v2", false);
+</script>
+</body>
+</html>

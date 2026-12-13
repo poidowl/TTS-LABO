@@ -79,6 +79,23 @@ Pass 12 runs on each result. Interpolation, energy matching, quantization and la
 
 10列の発音表を使い、同じ入力で3条件を作る。環境変数による段階の停止は解除する。第12段階は全て通す。出力の数字は基準から変わった有声行の数。変化を許すのは有声行の `m[4]〜m[31]` だけ。隣の帯域にも変化が及ぶため、指示1個の効果と倍音1本の音量差を区別する。新規の出力先を指定する。
 
+### Does this field reach the waveform? / 書いた値は音まで届くか
+
+    python3 lanes.py demo/pulls/full.koe
+    python3 -m unittest -v test_lanes
+
+[lanes.py](lanes.py) counts distinct bytes in the original score. It resets just one column, compares 0 with 255 and also checks each endpoint against the original. It uses the adjacent [Python renderer](../astra.py). To check another implementation, call `lanes.probe(path, render)` with a deterministic function returning the sample rate and the full mono array for a KOE1 path. Each renderer is compared with itself. The script checks repeated renders, input duration and sample format.
+
+The component counts use nonzero noise codes for byte 2 and nonzero pitch for byte 3. These masks describe the input only. Overlap, interpolation and output quantization can affect the result. Zero changed samples in one test cannot prove a field is ignored. Try both mixed and isolated sources in [test_lanes.py](test_lanes.py).
+
+元の譜面の値の種類、1列だけを基準値に戻したときの変化、0と255に振ったときの変化を分けて数える。2は雑音の符号、3は音高の符号がゼロ以外の行も数える。前後の行との重なりや丸めがあるため、差が出ない原因は1回の試験だけでは決まらない。同じレンダラの中で比べ、出力の再現性や長さが変わったら検査を止める。
+
+#### Offline observations / 手元で調べた結果
+
+In the MC path at `762503f`, byte 2 was 128 on all 66,740 rows of 232 utterances. On a 24-utterance subset, switching between 0 and 255 changed the audio in all 24 for both Rust and Python. Byte 3 was written by the resolver. Resetting just that column to 18 changed 0/24 Rust renders and 24/24 Python renders at `f53cc18`. Source inspection confirmed that the Rust path used a fixed modulation width. These results concern those versions. The synthetic fixture exercises the Python path only.
+
+配信側の232発話では前半比 `m[2]` が全66,740行で128。24発話で0と255を比べると両実装とも24件で変化した。揺らぎ `m[3]` だけを18に戻すと配信側で0件、研究側で24件が変化。配信側のコードで揺らぎの幅が固定なのも確認した。聴感や可愛さの判定は含まない。上の合成例はPython版で動かせる。
+
 ## Sweet 12.1 / 破裂音と母音のつなぎ目
 
 Making the high part of a vowel quieter can expose a burst that did not get louder. All 13 new flags in the original 200 lines occurred 9–17 ms before the scored vowel onset after /t/ or /k/. Wait 20 ms before applying the change to the top nine ERB knots, starting at 3,557 Hz. Keep the lower 19 knots intact. The delay applies to the colour change only. If predicted harmonic power would shift by more than 0.2 dB before quantization, retain the original Sweet 12 shaping. Set `KOE_SWEET12_EDGE=0` to return to Sweet 12 or `KOE_SWEET12=0` to return to Sweet 11.

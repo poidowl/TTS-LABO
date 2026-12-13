@@ -121,6 +121,19 @@ The last three conditions reuse byte 2 in memory with a different meaning. The e
 
 実験用に同じ1バイトを低域4ビット、高域4ビットに振り分けると、52バイトのまま64件で許容内になった。同じ読み方で両帯域の指定を共通にすると0件。無声の1行での実験であり、既存の読み手との互換性や連続音の品質は保証しない。別解釈のファイルは出力しない。
 
+### Circular interpolation / 位相の補間
+
+    rustc --edition=2021 --test phase_arc.rs -o phase_test
+    ./phase_test
+
+[phase_arc.rs](phase_arc.rs) isolates the resolver operation that interpolates an 8-bit phase over four steps. One turn spans 256 codes. Going from 250 to 4, the direct numerical midpoint is 127. The short arc passes through 255. Keep the fractional value until blending, then wrap. The tests cover all 65,536 ordered endpoint pairs, all five positions and a change of angular origin. A half-turn tie uses the negative arc.
+
+In a separate offline check, 15 intermediate phase values across five wrap intervals had a mean absolute angular error of 118.78° with linear interpolation and 2.02° with the short arc. The remaining 801 values were unchanged. The reference was the synthetic vowel before subsampling. This is a check of reconstruction, with no listening result attached.
+
+1周256の位相を4分割する。250から4へ進む途中で、番号を直線補間すると127を通る。短い弧をたどると255を通る。全65,536組の両端と各5地点について、角度の原点をずらしても結果が同じか確認する。ちょうど半周は負の向き。音量と揺らぎにはこの計算を使わない。
+
+手元で元の合成母音と比較したところ、0をまたぐ5区間の中間15点の平均絶対誤差は118.78度から2.02度に縮まり、残り801点は変わらなかった。元の動きを復元できたかどうかの検査。既存の配信コードと4段の処理は変更しない。
+
 ## Sweet 12.1 / 破裂音と母音のつなぎ目
 
 Making the high part of a vowel quieter can expose a burst that did not get louder. All 13 new flags in the original 200 lines occurred 9–17 ms before the scored vowel onset after /t/ or /k/. Wait 20 ms before applying the change to the top nine ERB knots, starting at 3,557 Hz. Keep the lower 19 knots intact. The delay applies to the colour change only. If predicted harmonic power would shift by more than 0.2 dB before quantization, retain the original Sweet 12 shaping. Set `KOE_SWEET12_EDGE=0` to return to Sweet 12 or `KOE_SWEET12=0` to return to Sweet 11.

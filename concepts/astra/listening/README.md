@@ -56,3 +56,5 @@ def edit_db(before, after):
 |日付・ID / Date and ID|素材の種類と提示範囲 / Scope|変えたもの・固定したもの / Intervention and controls|数値の単位・集計範囲 / Metric and scope|識別 / Discrimination|明瞭さ・好み / Clarity and preference|未確認点・追試 / Open questions|
 |---|---|---|---|---|---|---|
 |YYYY-MM-DD · NN| | | |未検査 / Untested|未検査 / Untested| |
+
+[次の実験・耳の判断を再現できるか / Next experiment · Can a score reproduce a listening decision?](earcheck/README.md)

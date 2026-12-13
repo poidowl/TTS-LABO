@@ -9,7 +9,10 @@ import sys
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from edge24 import split
+try:
+    from edge24 import split
+finally:
+    sys.path.pop(0)
 
 
 def _check(wave, rows):

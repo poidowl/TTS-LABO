@@ -1,5 +1,8 @@
 """Timing controls use no speech or external files."""
 import unittest
+import subprocess
+import sys
+from pathlib import Path
 
 import numpy as np
 
@@ -7,6 +10,13 @@ import band_order as order
 
 
 class BandOrder(unittest.TestCase):
+    def test_imports_leave_the_callers_search_path_alone(self):
+        for name in ('band_order', 'air_window'):
+            code = ('import sys; before = list(sys.path); '
+                    f'import {name}; assert sys.path == before')
+            subprocess.run([sys.executable, '-B', '-c', code],
+                           cwd=Path(__file__).resolve().parent, check=True)
+
     def test_locked_envelope_and_opposite_bands(self):
         for i in range(32):
             x, y = order.pair(i)

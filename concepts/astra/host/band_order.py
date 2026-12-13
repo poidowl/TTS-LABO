@@ -10,11 +10,14 @@ from scipy.io import wavfile
 
 # Use the lab codecs in the parent of this directory.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from air22 import pack
-from analysis import encode
-from astra import decode
-from edge24 import encode_edge, separate, split
-from harmonic import encode_h24
+try:
+    from air22 import pack
+    from analysis import encode
+    from astra import decode
+    from edge24 import encode_edge, separate, split
+    from harmonic import encode_h24
+finally:
+    sys.path.pop(0)
 
 
 def pair(index):

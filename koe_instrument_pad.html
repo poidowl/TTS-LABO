@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>声器 KOE-INSTRUMENT — Track 01「都節・桜幻想」＆ライブ鍵盤スタジオ</title>
+<style>
+  :root {
+    --bg: #090c14;
+    --panel: #121829;
+    --border: #283659;
+    --accent: #ffb84d;
+    --cyan: #4deeea;
+    --pink: #ff5e99;
+    --text: #eef2ff;
+    --muted: #96a5cc;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 20px;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+    background: radial-gradient(circle at 20% 0%, #1d2547 0%, var(--bg) 68%);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  .hero {
+    background: linear-gradient(135deg, rgba(255, 94, 153, 0.18), rgba(77, 238, 234, 0.14));
+    border: 2px solid var(--accent);
+    border-radius: 18px;
+    padding: 20px 22px;
+    margin-bottom: 18px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    box-shadow: 0 14px 36px rgba(255, 184, 77, 0.18);
+  }
+  .hero-left { flex: 1 1 340px; }
+  .hero h1 {
+    margin: 0 0 6px;
+    font-size: 1.45rem;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .badge {
+    font-size: 0.74rem;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(77, 238, 234, 0.16);
+    color: var(--cyan);
+    border: 1px solid rgba(77, 238, 234, 0.45);
+  }
+  .hero-sub { color: var(--muted); font-size: 0.88rem; line-height: 1.45; }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .big-play {
+    background: linear-gradient(135deg, #ffb84d, #ff5e99);
+    color: #090c14;
+    font-weight: 800;
+    font-size: 1.08rem;
+    border: none;
+    border-radius: 14px;
+    padding: 15px 24px;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(255, 94, 153, 0.4);
+    transition: transform 0.08s ease, box-shadow 0.12s ease;
+  }
+  .big-play:hover { transform: translateY(-1px); box-shadow: 0 10px 28px rgba(255, 184, 77, 0.55); }
+  .big-play:active { transform: translateY(1px) scale(0.99); }
+  .medley-btn {
+    background: rgba(77, 238, 234, 0.16);
+    color: var(--cyan);
+    border: 1px solid rgba(77, 238, 234, 0.55);
+    font-weight: 700;
+    font-size: 0.94rem;
+    border-radius: 14px;
+    padding: 14px 18px;
+    cursor: pointer;
+  }
+  .status-pill {
+    margin-top: 8px;
+    font-size: 0.82rem;
+    color: #9ef0c8;
+  }
+  .grid { display: grid; grid-template-columns: 1.08fr 0.92fr; gap: 16px; margin-bottom: 16px; }
+  @media (max-width: 780px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: rgba(18, 24, 41, 0.94);
+    border: 1px solid var(--border);
+    border-radius: 15px;
+    padding: 16px 18px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+  }
+  .card h2 {
+    margin: 0 0 12px;
+    font-size: 1.02rem;
+    color: var(--accent);
+  }
+  .track-row {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .track-row:last-child { border-bottom: none; }
+  .track-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .track-title { font-weight: 700; font-size: 0.92rem; }
+  .dl-link {
+    font-size: 0.76rem;
+    color: var(--cyan);
+    text-decoration: none;
+    border: 1px solid rgba(77, 238, 234, 0.4);
+    padding: 2px 8px;
+    border-radius: 6px;
+  }
+  .track-desc { color: var(--muted); font-size: 0.79rem; }
+  audio { width: 100%; height: 34px; margin-top: 3px; }
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.79rem;
+    color: var(--muted);
+  }
+  select, input[type="range"] {
+    width: 100%;
+    background: #0c111f;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 8px;
+    font-size: 0.85rem;
+  }
+  canvas {
+    width: 100%;
+    height: 116px;
+    background: #070a11;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    display: block;
+  }
+  pre {
+    margin: 10px 0 0;
+    padding: 9px 11px;
+    background: #070a11;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    color: #9ef0c8;
+    font-size: 0.74rem;
+    overflow-x: auto;
+    max-height: 112px;
+  }
+  .pads {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-top: 8px;
+  }
+  .pad {
+    background: linear-gradient(160deg, #1d2744, #12182b);
+    border: 1px solid #334675;
+    border-radius: 12px;
+    padding: 13px 8px;
+    color: var(--text);
+    cursor: pointer;
+    text-align: center;
+    user-select: none;
+    transition: transform 0.06s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+  }
+  .pad:hover { border-color: var(--cyan); }
+  .pad:active, .pad.active {
+    transform: translateY(2px) scale(0.98);
+    border-color: var(--accent);
+    box-shadow: 0 0 18px rgba(255, 184, 77, 0.45);
+    background: linear-gradient(160deg, #33291e, #1b182c);
+  }
+  .pad .note { font-size: 1.08rem; font-weight: 700; color: var(--cyan); }
+  .pad .koe { font-size: 0.76rem; color: var(--accent); margin-top: 3px; }
+  .pad .key { font-size: 0.69rem; color: var(--muted); margin-top: 3px; }
+  .phrase-bar { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+  .btn {
+    background: linear-gradient(135deg, #ff9d3b, #ff5e99);
+    color: #090c14;
+    font-weight: 700;
+    border: none;
+    border-radius: 10px;
+    padding: 9px 14px;
+    cursor: pointer;
+    font-size: 0.86rem;
+  }
+  .btn.secondary {
+    background: rgba(77, 238, 234, 0.15);
+    color: var(--cyan);
+    border: 1px solid rgba(77, 238, 234, 0.45);
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div class="hero-left">
+      <h1>声器 KOE-INSTRUMENT <span class="badge">48kHz / 16-bit True Stereo Self-Contained</span></h1>
+      <div class="hero-sub">
+        外部ファイル参照ゼロで <code>.koe</code> 物理声道シンセ（Fant LF声門波 ＋ 5フォルマント ＋ 鼻音ゼロ点 ＋ Moorerステレオホール残響）をメモリ上に完全合成済みやで！右のボタンをポチッと押した瞬間、このMacのスピーカーが鳴るで。
+      </div>
+      <div class="status-pill" id="renderStatus">48kHz ステレオ音源3曲をメモリ合成中...</div>
+    </div>
+    <div class="hero-actions">
+      <button class="big-play" id="heroPlay01">▶ ポチッと再生：Track 01「都節・桜幻想」</button>
+      <button class="medley-btn" id="heroMedley">♫ 3曲連続メドレー再生</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>1. 声器組曲 3トラック（単体HTML内 48kHz WAV 完全内蔵）</h2>
+      <div class="track-row">
+        <div class="track-head">
+          <div class="track-title">Track 01: 都節・桜幻想 (8.2s)</div>
+          <a class="dl-link" id="dl01" download="01_koe_miyako_genso.wav" href="#">WAV保存</a>
+        </div>
+        <div class="track-desc">尺八息シフ <code>f(0..1)</code> ＋ 母音移動 <code>u→a→i(1..2)</code> × 声道コト撥弦 <code>k(0..1)</code> × 喉ベース <code>m(0..1)</code></div>
+        <audio id="aud01" controls></audio>
+      </div>
+      <div class="track-row">
+        <div class="track-head">
+          <div class="track-title">Track 02: 泣きの母音チェロ × トークボックス・ワウ (7.4s)</div>
+          <a class="dl-link" id="dl02" download="02_koe_singing_cello_wah.wav" href="#">WAV保存</a>
+        </div>
+        <div class="track-desc">擦弦 Helmholtz スティックスリップ <code>bow(0..1)</code> が母音 <code>u→a→i→o(1..2)</code> を歌う</div>
+        <audio id="aud02" controls></audio>
+      </div>
+      <div class="track-row">
+        <div class="track-head">
+          <div class="track-title">Track 03: 倍音ホーミー聖歌隊 (7.6s)</div>
+          <a class="dl-link" id="dl03" download="03_koe_biphonic_overtone_choir.wav" href="#">WAV保存</a>
+        </div>
+        <div class="track-desc">極狭帯域 F2 (<code>B2 = 26 Hz</code>) が第6〜12倍音をメロディとしてロックオン ＋ 天上ソプラノ</div>
+        <audio id="aud03" controls></audio>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2. リアルタイム波形モニタ &amp; ライブシンセ設定</h2>
+      <div class="controls">
+        <label>
+          楽器プリセット (.koe Attack 0..1)
+          <select id="preset">
+            <option value="f">尺八ブレス・リード [f(0..1)]</option>
+            <option value="k">声道コト撥弦 [k(0..1)]</option>
+            <option value="bow">泣きの母音チェロ [bow(0..1)]</option>
+            <option value="khoomei">倍音ホーミー [m(0..1) + High-Q F2]</option>
+          </select>
+        </label>
+        <label>
+          母音モーフィング (.koe Morph 1..2)
+          <select id="trajectory">
+            <option value="u-a">u → a（深く開く）</option>
+            <option value="a-i">a → i（鮮やかに輝く）</option>
+            <option value="o-a">o → a（朗々と響く）</option>
+            <option value="e-u">e → u（余韻へ閉じる）</option>
+          </select>
+        </label>
+        <label>
+          声道スケール α: <span id="alphaVal">1.02</span>
+          <input type="range" id="alpha" min="0.78" max="1.22" step="0.01" value="1.02" />
+        </label>
+        <label>
+          DiffVox ホール残響: <span id="revVal">0.34</span>
+          <input type="range" id="reverb" min="0.0" max="0.65" step="0.01" value="0.34" />
+        </label>
+      </div>
+      <canvas id="scope" width="440" height="116"></canvas>
+      <pre id="koeLog"># 上のオレンジボタンか下の鍵盤パッド [A S D F G H J K] をポチッと押してな！</pre>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>3. 都節（陰音階）8パッドライブ鍵盤 — マウスでもキーボード [A〜K] でも即演奏</h2>
+    <div class="pads" id="pads"></div>
+    <div class="phrase-bar">
+      <button class="btn" id="playPhraseBtn">▶ ライブ自動演奏「都節・夜桜アルペジオ」</button>
+      <button class="btn secondary" id="chordBtn">♫ 倍音ヴォイス和音（D-Eb-A-D）</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SR = 48000;
+const PI = Math.PI;
+
+function clamp(x, lo, hi) { return x < lo ? lo : (x > hi ? hi : x); }
+function midiToHz(m) { return 440.0 * Math.pow(2.0, (m - 69.0) / 12.0); }
+
+const VOWEL = {
+  u: [330, 1180, 2620, 95,  140, 210],
+  o: [470,  920, 2740, 105, 135, 205],
+  a: [760, 1320, 2880, 120, 155, 215],
+  e: [500, 2080, 2960, 105, 150, 210],
+  i: [295, 2580, 3340, 88,  145, 205],
+  y: [310, 1880, 2450, 70,   95, 180]
+};
+
+// Exact Fant LF glottal flow derivative pulse (ported 1:1 from koe_instrument_synth.pl)
+function lfPulse(rdIn, ph) {
+  const rd = clamp(rdIn, 0.35, 2.5);
+  const ra = clamp((-1.0 + 4.8 * rd) / 100.0, 0.008, 0.16);
+  const rk = clamp((22.4 + 11.8 * rd) / 100.0, 0.24, 0.60);
+  let denom = 4.0 * ((0.11 * rd) / (0.5 + 1.2 * rk) - ra);
+  if (denom < 0.08) denom = 0.08;
+  const rg = clamp(rk / denom, 0.68, 1.70);
+  const tp = 1.0 / (2.0 * rg);
+  const te = clamp(tp * (1.0 + rk), 0.36, 0.88);
+  const ta = clamp(ra, 0.008, 0.92 * (1.0 - te));
+  const wg = PI / tp;
+  const eps = 1.0 / ta;
+  if (ph <= te) {
+    let s = Math.sin(wg * te);
+    if (Math.abs(s) < 0.08) s = 0.08;
+    return -Math.exp(1.8 * (ph - te)) * (Math.sin(wg * ph) / s);
+  }
+  return -(1.0 / (eps * ta * 3.2)) * (Math.exp(-eps * (ph - te)) - Math.exp(-eps * (1.0 - te)));
+}
+
+let rngState = 0x2026CAFE >>> 0;
+function nextNoise() {
+  rngState = (Math.imul(1664525, rngState) + 1013904223) >>> 0;
+  return -1.0 + 2.0 * (rngState / 4294967296.0);
+}
+
+function renderKoeNote(mixL, mixR, nTot, note) {
+  const i0 = Math.floor(note.t0 * SR);
+  let len = Math.floor(note.dur * SR);
+  if (i0 >= nTot || len < 64) return;
+  if (i0 + len > nTot) len = nTot - i0;
+
+  const atk = note.attack || "f";
+  const V0 = VOWEL[note.v0 || "o"];
+  const V1 = VOWEL[note.v1 || "a"];
+  const sc = note.scale !== undefined ? note.scale : 1.0;
+  const rdBase = note.rd !== undefined ? note.rd : 0.82;
+  const pan = clamp(note.pan || 0.0, -0.9, 0.9);
+  const gain = note.gain !== undefined ? note.gain : 0.35;
+  const gL = gain * Math.sqrt(0.5 * (1.0 - pan));
+  const gR = gain * Math.sqrt(0.5 * (1.0 + pan));
+  const isPluck = atk === "k";
+  const isBow = atk === "bow";
+  const isKhoo = !!note.khoomei;
+
+  const py1 = new Float64Array(5);
+  const py2 = new Float64Array(5);
+  let zx1 = 0, zx2 = 0, bp1 = 0, bp2 = 0, hpx = 0, hpy = 0;
+  const hpA = Math.exp(-2.0 * PI * 380.0 / SR);
+  let phase = 0.0, phaseSub = 0.0;
+  const midi1 = note.midi1 !== undefined ? note.midi1 : note.midi0;
+  const vibStMag = note.vibSt !== undefined ? note.vibSt : 0.18;
+  const vibHz = note.vibHz !== undefined ? note.vibHz : 5.3;
+
+  for (let k = 0; k < len; k++) {
+    const t = k / SR;
+    const u = k / len;
+    const atkSec = isPluck ? 0.018 : 0.065;
+    const bodyDen = (note.dur - atkSec) > 0.02 ? (note.dur - atkSec) : 0.02;
+    const koePhase = t < atkSec ? (t / atkSec) : (1.0 + (t - atkSec) / bodyDen);
+
+    let glideU = u < 0.22 ? (u / 0.22) : 1.0;
+    glideU = glideU * glideU * (3.0 - 2.0 * glideU);
+    const midiNow = note.midi0 + (midi1 - note.midi0) * glideU;
+    const vibEnv = clamp((t - 0.14) / 0.25, 0.0, 1.0);
+    const vibSt = vibStMag * vibEnv * Math.sin(2.0 * PI * vibHz * t);
+    const f0 = midiToHz(midiNow + vibSt);
+
+    let ampEnv;
+    if (isPluck) {
+      const att = clamp(t / 0.004, 0.0, 1.0);
+      const rel = (t > note.dur - 0.04) ? clamp((note.dur - t) / 0.04, 0.0, 1.0) : 1.0;
+      ampEnv = att * Math.exp(-2.4 * t / (note.dur * 0.85)) * rel;
+    } else {
+      const att = clamp(t / 0.055, 0.0, 1.0);
+      const rel = (t > note.dur - 0.09) ? clamp((note.dur - t) / 0.09, 0.0, 1.0) : 1.0;
+      const swell = 0.82 + 0.18 * Math.sin(PI * clamp(u, 0.0, 1.0));
+      ampEnv = att * swell * rel;
+    }
+
+    const vu = clamp(koePhase - 1.0, 0.0, 1.0);
+    const vs = vu * vu * (3.0 - 2.0 * vu);
+    const f1 = (V0[0] + (V1[0] - V0[0]) * vs) * sc;
+    let f2   = (V0[1] + (V1[1] - V0[1]) * vs) * sc;
+    const f3 = (V0[2] + (V1[2] - V0[2]) * vs) * sc;
+    const b1 = V0[3] + (V1[3] - V0[3]) * vs;
+    let b2   = V0[4] + (V1[4] - V0[4]) * vs;
+    const b3 = V0[5] + (V1[5] - V0[5]) * vs;
+
+    if (isKhoo) {
+      const harmSweep = 6.0 + 6.0 * Math.sin(PI * u);
+      f2 = clamp(f0 * harmSweep, 700.0, 3900.0);
+      b2 = 26.0;
+    }
+
+    phase += f0 / SR;
+    if (phase >= 1.0) phase -= Math.floor(phase);
+    const rdDyn = isPluck ? (rdBase + 0.65 * (1.0 - ampEnv)) : (rdBase + 0.18 * (1.0 - ampEnv));
+
+    let exc;
+    if (isBow) {
+      const saw = 2.0 * phase - 1.0;
+      const fly = -Math.sin(PI * Math.pow(phase, 4)) * 0.65;
+      exc = 0.58 * (saw + fly) + 0.42 * lfPulse(rdDyn, phase);
+    } else {
+      exc = lfPulse(rdDyn, phase);
+      if (note.biphonic) {
+        phaseSub += (f0 * 1.4983) / SR;
+        if (phaseSub >= 1.0) phaseSub -= Math.floor(phaseSub);
+        exc = 0.72 * exc + 0.28 * lfPulse(rdDyn * 0.88, phaseSub);
+      }
+    }
+
+    const nasalGate = (atk === "m" && koePhase < 1.0) ? (0.86 * (1.0 - koePhase)) : 0.0;
+    let sig = exc + nextNoise() * 0.003;
+    if (nasalGate > 0.01) {
+      const rz = 0.94 * nasalGate;
+      const b1z = -2.0 * rz * Math.cos(2.0 * PI * 960.0 / SR);
+      const b2z = rz * rz;
+      const y = (sig + b1z * zx1 + b2z * zx2) / (1.0 + Math.abs(b1z) + b2z);
+      zx2 = zx1; zx1 = sig; sig = y;
+    } else {
+      zx1 = sig; zx2 = sig;
+    }
+
+    const fs0 = f1, fs1 = f2, fs2 = f3, fs3 = 3420.0 * sc, fs4 = 4480.0 * sc;
+    const bs0 = b1, bs1 = b2, bs2 = b3, bs3 = 210.0, bs4 = 290.0;
+    const fsArr = [fs0, fs1, fs2, fs3, fs4];
+    const bsArr = [bs0, bs1, bs2, bs3, bs4];
+    for (let p = 0; p < 5; p++) {
+      let ri = Math.exp(-PI * bsArr[p] / SR);
+      if (ri > 0.994) ri = 0.994;
+      const a1 = 2.0 * ri * Math.cos(2.0 * PI * fsArr[p] / SR);
+      const a2 = -ri * ri;
+      let dc = 1.0 - a1 - a2;
+      if (dc < 0.035) dc = 0.035;
+      const y = dc * sig + a1 * py1[p] + a2 * py2[p];
+      py2[p] = py1[p];
+      py1[p] = y;
+      sig = y;
+    }
+
+    let chiff = 0.0;
+    if (koePhase < 1.0 && (atk === "f" || atk === "k")) {
+      const w = nextNoise();
+      const hp = hpA * (hpy + w - hpx);
+      hpx = w; hpy = hp;
+      const fc = atk === "k" ? 2650.0 : 2950.0;
+      const rc = Math.exp(-PI * 700.0 / SR);
+      const yc = (1.0 - rc) * hp + 2.0 * rc * Math.cos(2.0 * PI * fc / SR) * bp1 - rc * rc * bp2;
+      bp2 = bp1; bp1 = yc;
+      const cEnv = atk === "k" ? Math.exp(-6.0 * koePhase) * 0.42 : Math.sin(PI * koePhase) * 0.16;
+      chiff = yc * cEnv;
+    }
+
+    const sample = sig * ampEnv + chiff;
+    mixL[i0 + k] += sample * gL;
+    mixR[i0 + k] += sample * gR;
+  }
+}
+
+function finalizeStereoHallToWavBlob(mixL, mixR, nTot, space) {
+  const wetL = new Float32Array(nTot);
+  const wetR = new Float32Array(nTot);
+  const send = new Float32Array(nTot);
+  const hpA = Math.exp(-2.0 * PI * 330.0 / SR);
+  let hx = 0, hy = 0;
+  for (let i = 0; i < nTot; i++) {
+    const x = 0.5 * (mixL[i] + mixR[i]);
+    const y = hpA * (hy + x - hx);
+    hx = x; hy = y;
+    send[i] = y;
+  }
+
+  const combs = [[1429, 1783, 1973, 2111], [1493, 1831, 2017, 2161]];
+  const aps = [[241, 83], [257, 97]];
+  const fb = 0.62 + 0.22 * space;
+
+  for (let side = 0; side < 2; side++) {
+    const wRef = side === 0 ? wetL : wetR;
+    for (const dl of combs[side]) {
+      const line = new Float32Array(dl);
+      let ptr = 0, lp = 0;
+      for (let i = 0; i < nTot; i++) {
+        const d = line[ptr];
+        lp = 0.68 * d + 0.32 * lp;
+        line[ptr] = send[i] + lp * fb;
+        ptr++; if (ptr >= dl) ptr = 0;
+        wRef[i] += 0.25 * d;
+      }
+    }
+    for (const dl of aps[side]) {
+      const line = new Float32Array(dl);
+      let ptr = 0;
+      for (let i = 0; i < nTot; i++) {
+        const x = wRef[i];
+        const bo = line[ptr];
+        const v = x + 0.5 * bo;
+        line[ptr] = v;
+        ptr++; if (ptr >= dl) ptr = 0;
+        wRef[i] = bo - 0.5 * v;
+      }
+    }
+  }
+
+  const pre = Math.floor(0.016 * SR);
+  let peak = 1e-6;
+  for (let i = 0; i < nTot; i++) {
+    const wl = i >= pre ? wetL[i - pre] : 0.0;
+    const wr = i >= pre ? wetR[i - pre] : 0.0;
+    mixL[i] = (1.0 - 0.12 * space) * mixL[i] + (0.38 * space) * wl;
+    mixR[i] = (1.0 - 0.12 * space) * mixR[i] + (0.38 * space) * wr;
+    const al = Math.abs(mixL[i]); if (al > peak) peak = al;
+    const ar = Math.abs(mixR[i]); if (ar > peak) peak = ar;
+  }
+
+  const norm = 0.89 / peak;
+  const dataBytes = nTot * 4;
+  const ab = new ArrayBuffer(44 + dataBytes);
+  const dv = new DataView(ab);
+  const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(off + i, s.charCodeAt(i)); };
+  writeStr(0, "RIFF");
+  dv.setUint32(4, 36 + dataBytes, true);
+  writeStr(8, "WAVE");
+  writeStr(12, "fmt ");
+  dv.setUint32(16, 16, true);
+  dv.setUint16(20, 1, true);
+  dv.setUint16(22, 2, true);
+  dv.setUint32(24, SR, true);
+  dv.setUint32(28, SR * 4, true);
+  dv.setUint16(32, 4, true);
+  dv.setUint16(34, 16, true);
+  writeStr(36, "data");
+  dv.setUint32(40, dataBytes, true);
+
+  let off = 44;
+  for (let i = 0; i < nTot; i++) {
+    const l = clamp(mixL[i] * norm, -1.0, 1.0);
+    const r = clamp(mixR[i] * norm, -1.0, 1.0);
+    dv.setInt16(off, (l * 32767) | 0, true);
+    dv.setInt16(off + 2, (r * 32767) | 0, true);
+    off += 4;
+  }
+  return new Blob([ab], { type: "audio/wav" });
+}
+
+function buildAllThreeTracks() {
+  const tStart = performance.now();
+  rngState = 0x2026CAFE >>> 0;
+
+  // Track 01: 都節・桜幻想
+  {
+    const N = Math.floor(8.2 * SR);
+    const L = new Float32Array(N), R = new Float32Array(N);
+    for (const b of [[0.0,2.0,38,"o","a"],[2.0,2.0,34,"u","o"],[4.0,2.0,36,"o","a"],[6.0,2.1,38,"u","a"]]) {
+      renderKoeNote(L, R, N, { t0:b[0], dur:b[1], midi0:b[2], attack:"m", v0:b[3], v1:b[4], rd:0.68, scale:0.78, vibSt:0.08, pan:0, gain:0.34 });
+    }
+    const arp = [62,63,67,69,74,70,69,67, 58,62,67,69,70,69,67,63, 60,63,67,69,72,69,67,63, 62,67,69,74,75,74,69,74];
+    const vows = ["o","a","i","u","e"];
+    for (let i = 0; i < arp.length; i++) {
+      renderKoeNote(L, R, N, { t0:i*0.24, dur:0.58, midi0:arp[i], attack:"k", v0:vows[i%5], v1:"u", rd:0.66, scale:1.06, vibSt:0.04, pan:(i%2===0?-0.52:0.52), gain:0.23 });
+    }
+    for (const m of [
+      [0.24,1.35,69,69,"u","a",-0.15],
+      [1.62,0.48,70,69,"a","i",-0.10],
+      [2.12,1.45,67,67,"o","a", 0.12],
+      [3.60,0.45,63,62,"e","u", 0.15],
+      [4.08,1.15,67,69,"u","a",-0.12],
+      [5.25,0.75,74,75,"a","i", 0.10],
+      [6.02,2.05,74,74,"o","a", 0.00]
+    ]) {
+      renderKoeNote(L, R, N, { t0:m[0], dur:m[1], midi0:m[2], midi1:m[3], attack:"f", v0:m[4], v1:m[5], rd:0.84, scale:1.02, vibHz:5.4, vibSt:0.24, pan:m[6], gain:0.40 });
+    }
+    const blob1 = finalizeStereoHallToWavBlob(L, R, N, 0.34);
+    const url1 = URL.createObjectURL(blob1);
+    document.getElementById("aud01").src = url1;
+    document.getElementById("dl01").href = url1;
+  }
+
+  // Track 02: 泣きの母音チェロ × トークボックス・ワウ
+  {
+    const N = Math.floor(7.4 * SR);
+    const L = new Float32Array(N), R = new Float32Array(N);
+    const chords = [
+      [0.0,1.8,[45,52,57,60,64],"u","o"],
+      [1.8,1.8,[41,48,57,60,64],"o","a"],
+      [3.6,1.8,[43,50,55,59,62],"u","e"],
+      [5.4,1.9,[45,52,57,61,64],"o","a"]
+    ];
+    for (const c of chords) {
+      c[2].forEach((midi, j) => {
+        renderKoeNote(L, R, N, { t0:c[0], dur:c[1], midi0:midi, attack:"m", v0:c[3], v1:c[4], rd:1.05, scale:0.94, vibSt:0.09, pan:-0.6+0.3*j, gain:0.15 });
+      });
+    }
+    for (const m of [
+      [0.15,1.45,57,64,"u","a"],
+      [1.65,0.90,67,65,"a","i"],
+      [2.58,0.98,64,60,"e","o"],
+      [3.62,1.15,62,67,"u","a"],
+      [4.80,0.62,69,71,"a","i"],
+      [5.44,1.85,69,69,"o","a"]
+    ]) {
+      renderKoeNote(L, R, N, { t0:m[0], dur:m[1], midi0:m[2], midi1:m[3], attack:"bow", v0:m[4], v1:m[5], rd:0.72, scale:0.88, vibHz:5.6, vibSt:0.28, pan:0.05, gain:0.46 });
+    }
+    const blob2 = finalizeStereoHallToWavBlob(L, R, N, 0.30);
+    const url2 = URL.createObjectURL(blob2);
+    document.getElementById("aud02").src = url2;
+    document.getElementById("dl02").href = url2;
+  }
+
+  // Track 03: 倍音ホーミー聖歌隊
+  {
+    const N = Math.floor(7.6 * SR);
+    const L = new Float32Array(N), R = new Float32Array(N);
+    renderKoeNote(L, R, N, { t0:0.0, dur:7.4, midi0:38, midi1:38, attack:"m", v0:"o", v1:"a", rd:0.58, scale:0.82, vibSt:0.04, pan:0, gain:0.36, biphonic:true });
+    renderKoeNote(L, R, N, { t0:0.3, dur:6.9, midi0:50, midi1:50, attack:"m", v0:"y", v1:"y", rd:0.60, scale:1.0, vibSt:0.03, pan:-0.38, gain:0.32, khoomei:true });
+    renderKoeNote(L, R, N, { t0:1.1, dur:6.1, midi0:57, midi1:57, attack:"f", v0:"y", v1:"y", rd:0.62, scale:1.05, vibSt:0.05, pan:0.38, gain:0.30, khoomei:true });
+    for (const s of [[1.8,1.8,74,"u","a"],[3.7,1.7,76,"a","i"],[5.4,2.0,74,"o","a"]]) {
+      renderKoeNote(L, R, N, { t0:s[0], dur:s[1], midi0:s[2], attack:"f", v0:s[3], v1:s[4], rd:1.10, scale:1.10, vibHz:5.1, vibSt:0.22, pan:0, gain:0.26 });
+    }
+    const blob3 = finalizeStereoHallToWavBlob(L, R, N, 0.45);
+    const url3 = URL.createObjectURL(blob3);
+    document.getElementById("aud03").src = url3;
+    document.getElementById("dl03").href = url3;
+  }
+
+  const ms = Math.round(performance.now() - tStart);
+  document.getElementById("renderStatus").textContent = `準備完了！48kHz ステレオ3曲（計23.2秒）を ${ms} ms でブラウザ内合成済み`;
+}
+
+// WebAudio routing for scope + live pads
+let actx = null, analyser = null, liveGain = null;
+const connectedEls = new WeakSet();
+
+function ensureAudio() {
+  if (!actx) {
+    actx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: SR });
+    analyser = actx.createAnalyser();
+    analyser.fftSize = 1024;
+    liveGain = actx.createGain();
+    liveGain.gain.value = 0.9;
+    liveGain.connect(analyser);
+    analyser.connect(actx.destination);
+
+    ["aud01", "aud02", "aud03"].forEach(id => {
+      const el = document.getElementById(id);
+      if (!connectedEls.has(el)) {
+        const node = actx.createMediaElementSource(el);
+        node.connect(analyser);
+        connectedEls.add(el);
+      }
+    });
+    drawScope();
+  }
+  if (actx.state === "suspended") actx.resume();
+}
+
+function stopAllTracks() {
+  ["aud01", "aud02", "aud03"].forEach(id => {
+    const el = document.getElementById(id);
+    el.pause();
+    el.currentTime = 0;
+    el.onended = null;
+  });
+}
+
+document.getElementById("heroPlay01").addEventListener("click", () => {
+  ensureAudio();
+  stopAllTracks();
+  const a1 = document.getElementById("aud01");
+  a1.play();
+  document.getElementById("renderStatus").textContent = "再生中：Track 01「都節・桜幻想」(48kHz Stereo)";
+});
+
+document.getElementById("heroMedley").addEventListener("click", () => {
+  ensureAudio();
+  stopAllTracks();
+  const a1 = document.getElementById("aud01");
+  const a2 = document.getElementById("aud02");
+  const a3 = document.getElementById("aud03");
+  a1.onended = () => { document.getElementById("renderStatus").textContent = "再生中：Track 02「泣きの母音チェロ」"; a2.play(); };
+  a2.onended = () => { document.getElementById("renderStatus").textContent = "再生中：Track 03「倍音ホーミー聖歌隊」"; a3.play(); };
+  a3.onended = () => { document.getElementById("renderStatus").textContent = "3曲メドレー完奏！"; };
+  document.getElementById("renderStatus").textContent = "メドレー再生中 (1/3)：Track 01「都節・桜幻想」";
+  a1.play();
+});
+
+const PAD_NOTES = [
+  { note: "D3",  midi: 50, key: "A", label: "低・壱越" },
+  { note: "Eb3", midi: 51, key: "S", label: "低・断金" },
+  { note: "G3",  midi: 55, key: "D", label: "低・双調" },
+  { note: "A3",  midi: 57, key: "F", label: "低・黄鐘" },
+  { note: "D4",  midi: 62, key: "G", label: "壱越" },
+  { note: "Eb4", midi: 63, key: "H", label: "断金" },
+  { note: "G4",  midi: 67, key: "J", label: "双調" },
+  { note: "A4",  midi: 69, key: "K", label: "黄鐘" }
+];
+
+function triggerLivePad(padObj, durSec) {
+  ensureAudio();
+  const preset = document.getElementById("preset").value;
+  const [v0, v1] = document.getElementById("trajectory").value.split("-");
+  const scale = parseFloat(document.getElementById("alpha").value);
+  const space = parseFloat(document.getElementById("reverb").value);
+  const dur = durSec || (preset === "k" ? 0.95 : 1.35);
+  const N = Math.floor((dur + 0.35) * SR);
+  const L = new Float32Array(N), R = new Float32Array(N);
+
+  renderKoeNote(L, R, N, {
+    t0: 0, dur, midi0: padObj.midi, midi1: padObj.midi,
+    attack: preset === "khoomei" ? "m" : preset,
+    v0: preset === "khoomei" ? "y" : v0,
+    v1: preset === "khoomei" ? "y" : v1,
+    rd: preset === "k" ? 0.66 : 0.80,
+    scale, vibSt: preset === "k" ? 0.04 : 0.22, pan: 0.0, gain: 0.5,
+    khoomei: preset === "khoomei"
+  });
+
+  // Fast light stereo echo for live pad immediacy
+  const buf = actx.createBuffer(2, N, SR);
+  const outL = buf.getChannelData(0), outR = buf.getChannelData(1);
+  const d1 = 1613, d2 = 2179;
+  for (let i = 0; i < N; i++) {
+    const eL = i >= d1 ? outL[i - d1] * 0.35 * space : 0;
+    const eR = i >= d2 ? outR[i - d2] * 0.35 * space : 0;
+    outL[i] = Math.tanh((L[i] + eR) * 1.4) * 0.75;
+    outR[i] = Math.tanh((R[i] + eL) * 1.4) * 0.75;
+  }
+  const src = actx.createBufferSource();
+  src.buffer = buf;
+  src.connect(liveGain);
+  src.start();
+
+  const log = document.getElementById("koeLog");
+  const line = `note=${padObj.note}(${midiToHz(padObj.midi).toFixed(1)}Hz)\tattack=${preset}(0..1)\tmorph=${v0}->${v1}(1..2)\talpha=${scale.toFixed(2)}`;
+  log.textContent = line + "\n" + log.textContent.split("\n").slice(0, 4).join("\n");
+}
+
+function buildPads() {
+  const container = document.getElementById("pads");
+  PAD_NOTES.forEach(p => {
+    const el = document.createElement("div");
+    el.className = "pad";
+    el.dataset.key = p.key;
+    el.innerHTML = `<div class="note">${p.note}</div><div class="koe">${p.label} (${midiToHz(p.midi).toFixed(0)}Hz)</div><div class="key">Key [${p.key}]</div>`;
+    el.addEventListener("pointerdown", () => {
+      el.classList.add("active");
+      triggerLivePad(p);
+      setTimeout(() => el.classList.remove("active"), 180);
+    });
+    container.appendChild(el);
+  });
+}
+
+window.addEventListener("keydown", e => {
+  if (e.repeat) return;
+  const found = PAD_NOTES.find(p => p.key === e.key.toUpperCase());
+  if (found) {
+    const el = document.querySelector(`.pad[data-key="${found.key}"]`);
+    if (el) { el.classList.add("active"); setTimeout(() => el.classList.remove("active"), 180); }
+    triggerLivePad(found);
+  }
+});
+
+document.getElementById("alpha").addEventListener("input", e => {
+  document.getElementById("alphaVal").textContent = parseFloat(e.target.value).toFixed(2);
+});
+document.getElementById("reverb").addEventListener("input", e => {
+  document.getElementById("revVal").textContent = parseFloat(e.target.value).toFixed(2);
+});
+
+document.getElementById("playPhraseBtn").addEventListener("click", () => {
+  [4, 5, 6, 7, 6, 5, 4, 1, 0].forEach((idx, step) => {
+    setTimeout(() => {
+      const p = PAD_NOTES[idx];
+      const el = document.querySelector(`.pad[data-key="${p.key}"]`);
+      if (el) { el.classList.add("active"); setTimeout(() => el.classList.remove("active"), 200); }
+      triggerLivePad(p, step === 8 ? 1.8 : 0.62);
+    }, step * 300);
+  });
+});
+
+document.getElementById("chordBtn").addEventListener("click", () => {
+  [0, 3, 4, 5].forEach((idx, i) => setTimeout(() => triggerLivePad(PAD_NOTES[idx], 1.9), i * 55));
+});
+
+function drawScope() {
+  const canvas = document.getElementById("scope");
+  const ctx = canvas.getContext("2d");
+  const data = new Uint8Array(analyser.fftSize);
+  (function loop() {
+    requestAnimationFrame(loop);
+    analyser.getByteTimeDomainData(data);
+    ctx.fillStyle = "#070a11";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = "#4deeea";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i < data.length; i++) {
+      const x = (i / data.length) * canvas.width;
+      const y = (data[i] / 255) * canvas.height;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  })();
+}
+
+buildPads();
+setTimeout(() => {
+  buildAllThreeTracks();
+  // Try immediate autoplay if host WebView permits; otherwise hero button is ready in 1 click!
+  const a1 = document.getElementById("aud01");
+  a1.play().then(() => {
+    document.getElementById("renderStatus").textContent = "自動再生スタート：Track 01「都節・桜幻想」";
+  }).catch(() => {});
+}, 20);
+</script>
+</body>
+</html>

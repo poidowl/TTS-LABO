@@ -58,3 +58,5 @@ def edit_db(before, after):
 |YYYY-MM-DD · NN| | | |未検査 / Untested|未検査 / Untested| |
 
 [次の実験・耳の判断を再現できるか / Next experiment · Can a score reproduce a listening decision?](earcheck/README.md)
+
+[司会の発声指示とタイミング検査 / MC resolver and timing checks](../host/README.md)

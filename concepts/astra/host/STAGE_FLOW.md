@@ -42,3 +42,30 @@ A global gain or a smoothed level controller can still propagate a local edit. C
 `depth.rs` は仮鳴らし用の譜面で `m[3]` を18と書く実装に限った比較用の読み方。元の滑らかな乱数の深さに補間値を18で割った値を掛ける。18が続けば元と完全に同じ。18に特別な意味を持たせる規定を形式に加えてはいない。後続の音量制御による波及は別途調べる。比較用に旧出力の音量設定を使う操作はオフラインの実験に限る。
 
 The [cycle probe](CYCLE_PROBE.md) also shows why the measured size of a cycle difference alone cannot prescribe an amount of randomness. Neither diagnostic changes the default renderer.
+
+## A controlled example / 同じ入力での観測
+
+In an isolated Japanese text experiment the preview assigned 18 to byte 3 in every row. The finished writer varied that byte in 19,572 of 66,740 rows at normal speed. The existing player used a fixed random depth of 0.012. We compared it with a depth of `0.20 * code / 255`, keeping the player’s own interpolation, smoothing, draw sequence and phase clock. At 18 this produces about 0.01412, so even the **constant** preview is affected. The table reports changes just after synthesis, before local and global gain. The dB reference is the sum of baseline energies across utterances in each set.
+
+| Synthetic inputs / 合成条件 | Changed scores via preview / 変わった譜面 | Changed rows / 行 | Changed bytes / バイト | Playback only / 本発声だけ | Preview only / 仮鳴らしだけ | Interaction / 交互作用 |
+|---|---:|---:|---:|---:|---:|---:|
+| Normal, 232 utterances | 230 | 3,657 | 14,803 | −53.19 dB | −42.39 dB | −97.50 dB |
+| 1.15×, 32 utterances | 31 | 518 | 1,836 | −53.30 dB | −43.14 dB | −99.78 dB |
+
+The playback-only switch left all scores unchanged. The preview switch changed only bytes 4 through 31 in the finished scores. In the normal set, the RMS of the preview-only change was 3.47 times that of the playback-only change. Both changes were small relative to the baseline signal. A downstream operation can magnify an integer change at a zero boundary. In one example two versions of a single field went from 0 and 1 to 0 and 11. Swapping that final byte alone added no peak under the [local detector](peaks.py).
+
+With the neutral control above, toggling just the preview left the score and waveform unchanged on all 264 inputs. Toggling playback still affected voiced samples. For the 232 normal utterances, we counted signed 16-bit PCM values that differed in the unvoiced part of the original score.
+
+| Level processing / 音量調整 | Changed unvoiced samples / 変わった無声のサンプル数 | Maximum difference in PCM counts / 最大差 |
+|---|---:|---:|
+| Both controls free / 通常 | 116,010 | 3 |
+| Hold final gain / 全体音量を固定 | 23,065 | 2 |
+| Hold final and local gains / 全体と局所を固定 | 0 | 0 |
+
+We aligned the untrimmed clocks before counting the common portion. The leading cut shifted in one normal utterance by 65 samples. This is an offline attribution test on one voice. There are 231 distinct texts in the normal set. The faster set uses 32 separate texts, so this comparison does not isolate speed. Counts are sensitive to quantization. Neither a preference nor the audibility of a particular difference follows from these measurements.
+
+日本語の合成例で、仮鳴らしでは全行に18が書かれ、通常の最終譜面では66,740行中19,572行が18から動いた。従来の乱数の深さ0.012を `0.20 × 欄の値 ÷ 255` に置き換えると、18でも約0.01412になる。同じ乱数と時計を使って仮鳴らしと本発声を別々に切り替えた。上表の dB は局所音量調整の前、変更前の合成波形の総エネルギーを基準にした値。
+
+本発声だけの切り替えでは全譜面が一致した。仮鳴らしを切り替えると、完成した譜面の4〜31番だけに差が出た。通常速度での波形差の実効値は、本発声だけを変えた場合の3.47倍。差の絶対量は小さい。ある値が0か1かの違いを、後段が0か11かに広げた例もあった。この1バイトだけを交換しても、局所的な山は増えなかった。
+
+18で従来と同じ深さになる対照では、仮鳴らしだけを変えても264発話すべてで譜面と波形が一致した。本発声の有声部分を変えると、後の音量制御を通じて無声部分にも差が及ぶ。下表は元の時計をそろえ、両方に残った区間を比較した。通常の1発話で先頭の切り出しが65サンプル動いた。通常232発話には同じ文が1組ある。早口32発話には別の32文を使ったため、速度だけの差は求められない。一つの合成音声について、値が伝わる経路を確かめた実験。聴感や声の好みは検査していない。

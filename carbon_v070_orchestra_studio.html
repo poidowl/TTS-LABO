@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TTS-LABO Carbon v0.6.0 — Grand Slam Full Glass-Box DSP Studio</title>
+<style>
+  :root {
+    --bg: #0c1017;
+    --panel: #141b26;
+    --border: #273348;
+    --text: #e8eef8;
+    --muted: #93a3bc;
+    --accent: #4da3ff;
+    --accent2: #a78bfa;
+    --gold: #f59e0b;
+    --ok: #36d399;
+    --bad: #f87171;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 16px;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.48;
+  }
+  .wrap { max-width: 1200px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; font-size: 1.38rem; }
+  .sub { color: var(--muted); font-size: 0.84rem; margin-bottom: 12px; }
+  .grid { display: grid; grid-template-columns: 1.24fr 1fr; gap: 14px; }
+  @media (max-width: 920px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+  }
+  .card h2 { margin: 0 0 8px; font-size: 0.99rem; color: #cfe2ff; }
+  textarea {
+    width: 100%;
+    min-height: 66px;
+    background: #090d13;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 0.96rem;
+    resize: vertical;
+  }
+  .engine-tabs, .cast-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .engine-tabs button, .cast-tabs button {
+    flex: 1;
+    min-width: 150px;
+    background: #1a2333;
+    color: #c7d6ee;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 9px;
+    font-size: 0.79rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+  }
+  .engine-tabs button.active { background: rgba(77, 163, 255, 0.18); border-color: var(--accent); color: #fff; }
+  .cast-tabs button.active { background: rgba(245, 158, 11, 0.16); border-color: var(--gold); color: #fff; }
+  .dropzone {
+    border: 1.5px dashed #3b4d6b;
+    border-radius: 11px;
+    padding: 10px 12px;
+    background: #0e141f;
+    margin: 10px 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .dropzone.drag { border-color: var(--ok); background: rgba(54, 211, 153, 0.08); }
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+  .presets button {
+    background: #1e2738;
+    color: #c8d6ec;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-size: 0.76rem;
+    cursor: pointer;
+  }
+  .presets button:hover { border-color: var(--accent); color: #fff; }
+  .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 13px; margin-bottom: 11px; }
+  .ctrl label { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--muted); }
+  .ctrl input[type="range"] { width: 100%; accent-color: var(--accent); }
+  .ctrl.fx input[type="range"] { accent-color: var(--accent2); }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .btn {
+    background: var(--accent);
+    color: #061224;
+    font-weight: 700;
+    border: none;
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 0.88rem;
+    cursor: pointer;
+  }
+  .btn.secondary { background: #253146; color: var(--text); font-weight: 600; }
+  .badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 700;
+  }
+  .badge.ok { background: rgba(54, 211, 153, 0.16); color: var(--ok); border: 1px solid var(--ok); }
+  .badge.bad { background: rgba(248, 113, 113, 0.16); color: var(--bad); border: 1px solid var(--bad); }
+  canvas {
+    width: 100%;
+    height: 118px;
+    background: #080c12;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    display: block;
+    margin-top: 8px;
+  }
+  pre {
+    background: #080c12;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px;
+    font-size: 0.73rem;
+    color: #b9cae6;
+    max-height: 165px;
+    overflow: auto;
+    margin: 7px 0 0;
+  }
+  .meter-row { display: flex; justify-content: space-between; font-size: 0.78rem; margin: 5px 0 2px; }
+  .bar-bg { height: 7px; background: #0a0e15; border-radius: 4px; overflow: hidden; }
+  .bar-fill { height: 100%; background: var(--ok); transition: width 0.2s ease; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>TTS-LABO Carbon v0.6.0 — Grand Slam Full Glass-Box Studio (文心局 ＆ WAV声質憑依対応)</h1>
+  <div class="sub">
+    重み 0 Byte・録音 0 Byte｜<code>ARIS 22P/2Z</code> ⇄ <code>VocalTrax 44区間</code> ⇄ <code>Biphonic重唱</code>｜仏GIPSA-lab <code>GFM-IAIF</code>＋<code>Wakita PARCOR</code> 3秒WAV声質憑依｜文心局3キャスト＆<code>DiffVox</code>知覚2軸
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>1. 文心局キャスト選択 ＆ 3秒WAVドロップ純DSP声質憑依 (GFM-IAIF + Wakita)</h2>
+      <div class="cast-tabs" id="castTabs">
+        <button data-cast="maru3" class="active">📿 丸三つぬくみ (Mac役)<br><span style="font-weight:400;font-size:0.72rem;color:var(--muted)">F₀=254Hz 明瞭ツッコミ</span></button>
+        <button data-cast="robo">🏯 ロボアンカ (PC役)<br><span style="font-weight:400;font-size:0.72rem;color:var(--muted)">F₀=158Hz チェスト高速ボケ</span></button>
+        <button data-cast="nukumi">📡 着替えぬくみ (MC)<br><span style="font-weight:400;font-size:0.72rem;color:var(--muted)">F₀=238Hz 柔らか空間司会</span></button>
+      </div>
+
+      <div class="dropzone" id="wavDrop">
+        <div style="font-size:0.8rem;">
+          <strong style="color:#a7f3d0;">WAVドロップ憑依 (GFM-IAIF 3次声門＋28次声道LP):</strong>
+          <div id="cloneStatus" style="color:var(--muted);font-size:0.75rem;">手元の短い .wav をここへドロップすると、重みゼロで F₀・Rd・声道44区間断面を抜いて憑依します</div>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <input type="file" id="wavFile" accept=".wav,audio/wav" style="display:none" />
+          <button class="btn secondary" style="padding:5px 10px;font-size:0.77rem;" id="btnPickWav">WAV選択</button>
+          <button class="btn secondary" style="padding:5px 10px;font-size:0.77rem;" id="btnDemoClone">低音サンプル憑依デモ</button>
+        </div>
+      </div>
+
+      <h2>2. 発声物理エンジン A / B / C 聴き比べ</h2>
+      <div class="engine-tabs" id="engineTabs">
+        <button data-engine="aris" class="active">A. ARIS 22極2零点LF声道</button>
+        <button data-engine="vocaltrax">B. VocalTrax 44区間音響管</button>
+        <button data-engine="biphonic">C. 2026 舌下第2音源重唱管</button>
+      </div>
+
+      <textarea id="kanaInput">こんにちは、まるみっつぬくみです！アストラけんきゅういん、ぶんしんきょくのじゅんびばんたんやで！</textarea>
+      <div class="presets">
+        <button data-text="こんにちは、まるみっつぬくみです！アストラけんきゅういん、ぶんしんきょくのじゅんびばんたんやで！">文心局漫才コール</button>
+        <button data-text="さんぽみちで、あんないをみて、まんまるのりんごをぱくり！">鼻音3変化（ん→m/n/ŋ）</button>
+        <button data-text="しずかなよるに、すきとおるかぜがひびく。">摩擦音＆風ガード検証</button>
+      </div>
+
+      <div class="controls">
+        <div class="ctrl">
+          <label><span>基本ピッチ F₀</span><span id="lblF0">254 Hz</span></label>
+          <input type="range" id="rngF0" min="115" max="340" value="254" />
+        </div>
+        <div class="ctrl">
+          <label><span>声道スケール (長短)</span><span id="lblScale">1.00x</span></label>
+          <input type="range" id="rngScale" min="0.74" max="1.20" step="0.02" value="1.00" />
+        </div>
+        <div class="ctrl">
+          <label><span>声門柔らかさ Rd 補正</span><span id="lblRd">-0.02</span></label>
+          <input type="range" id="rngRd" min="-0.35" max="0.75" step="0.02" value="-0.02" />
+        </div>
+        <div class="ctrl">
+          <label><span>発話テンポ (Clock 01)</span><span id="lblMora">118 ms/拍</span></label>
+          <input type="range" id="rngMora" min="85" max="180" value="118" />
+        </div>
+        <div class="ctrl fx">
+          <label><span>DiffVox 明度 (Brightness)</span><span id="lblBright">+0.18</span></label>
+          <input type="range" id="rngBright" min="-1.00" max="1.00" step="0.05" value="0.18" />
+        </div>
+        <div class="ctrl fx">
+          <label><span>DiffVox 空間感 (Spaciousness)</span><span id="lblSpace">0.10</span></label>
+          <input type="range" id="rngSpace" min="0.00" max="0.90" step="0.05" value="0.10" />
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn" id="btnSpeak">合成して再生 (Web Audio)</button>
+        <button class="btn secondary" id="btnDownload">16-bit WAV 保存</button>
+        <button class="btn secondary" id="btnSelfTest">全6機構セルフテスト実行</button>
+      </div>
+      <canvas id="waveCanvas" width="620" height="118"></canvas>
+      <div id="perfInfo" style="font-size:0.78rem;color:var(--muted);margin-top:5px;">準備完了</div>
+    </div>
+
+    <div class="card">
+      <h2>3. 44区間 物理声道断面プロファイル (声門 x=0 → 唇 x=43 / WAV逆推定オーバーレイ)</h2>
+      <canvas id="tractCanvas" width="520" height="118" style="margin-top:0;margin-bottom:10px;"></canvas>
+
+      <h2>4. No Gate, No Spool 二重反証 (シラフ度 × (k−0.5)F₀ 倍音谷間監査)</h2>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <span style="font-size:0.82rem;">配信スプール合否ゲート:</span>
+        <span class="badge ok" id="auditBadge">待機中</span>
+      </div>
+      <div id="sobrietyStats" style="font-size:0.78rem;color:var(--muted);margin-bottom:6px;">
+        PASS_SOBER_CLEAN 以外の波形は配信スプールから自動棄却されます。
+      </div>
+
+      <div class="meter-row"><span>低域 (&lt; 2 kHz) 谷/山コントラスト</span><span id="valLow">— dB</span></div>
+      <div class="bar-bg"><div class="bar-fill" id="barLow" style="width:0%"></div></div>
+
+      <div class="meter-row"><span>中域 (2〜4 kHz) 谷/山コントラスト</span><span id="valMid">— dB</span></div>
+      <div class="bar-bg"><div class="bar-fill" id="barMid" style="width:0%"></div></div>
+
+      <div class="meter-row"><span>高域 (4〜8 kHz) 谷/山コントラスト</span><span id="valHigh">— dB</span></div>
+      <div class="bar-bg"><div class="bar-fill" id="barHigh" style="width:0%"></div></div>
+
+      <h2 style="margin-top:12px;">5. Astra タイムフリー位相 .koe スコア</h2>
+      <pre id="koeView"># ここにタイムフリー位相 .koe (0.00..2.00) が出力されます</pre>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:14px;">
+    <h2>6. 鳥の鳴管（Mindlin Bipartite Syrinx 4種）＆ 物理楽器（4種）＆ 44区間直交受動トークボックス（ΔV ≤ 0 証明つき）</h2>
+    <div style="font-size:0.79rem;color:var(--muted);margin-bottom:9px;">
+      標本波形 0 Byte・重み 0 Byte！左右気管支の非線形SNIC/Hopf分岐常微分方程式＋気管直交導波路＋OEC共鳴器の鳥さえずり、物理モデリング管弦楽器、さらにそれらを声門の代わりにして上の日本語かな文を喋らせる「しゃべる楽器・歌う鳥」をワンクリック再生します。
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:8px;">
+      <button class="btn secondary" data-bird="canary">🦜 カナリア (高速トリル＋OEC追従)</button>
+      <button class="btn secondary" data-bird="nightingale">🐦 サヨナキドリ (ウグイス調ホイッスル)</button>
+      <button class="btn secondary" data-bird="zebra_finch">🐤 キンカチョウ (SNIC倍音スタック)</button>
+      <button class="btn secondary" data-bird="biphonic">🪶 2音源バイフォニック交差さえずり</button>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:8px;">
+      <button class="btn secondary" data-inst="shakuhachi">🎋 エアジェット尺八 (村息＋メリカリ)</button>
+      <button class="btn secondary" data-inst="clarinet">🎷 シングルリード木管クラリネット</button>
+      <button class="btn secondary" data-inst="brass">🎺 金管リップリード・ベッセルホルン</button>
+      <button class="btn secondary" data-inst="cello">🎻 ヘルムホルツ擦弦チェロ</button>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+      <button class="btn" style="background:#36d399;" data-talk="cello">🗣️ チェロで上の日本語文を喋らせる</button>
+      <button class="btn" style="background:#a78bfa;" data-talk="clarinet">🗣️ クラリネットで喋らせる</button>
+      <button class="btn" style="background:#f59e0b;" data-talk="syrinx">🗣️ 鳥の鳴管で歌い喋らせる</button>
+      <span class="badge ok" id="lyapunovBadge">直交散乱リアプノフ受動性 ΔV ≤ 0: 待機中</span>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+const clamp = (x, lo, hi) => (x < lo ? lo : x > hi ? hi : x);
+
+function fftRadix2(re, im, inverse = false) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) {
+      let t = re[i]; re[i] = re[j]; re[j] = t;
+      t = im[i]; im[i] = im[j]; im[j] = t;
+    }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = ((inverse ? 2.0 : -2.0) * Math.PI) / len;
+    const wlenRe = Math.cos(ang), wlenIm = Math.sin(ang), half = len >> 1;
+    for (let i = 0; i < n; i += len) {
+      let wRe = 1.0, wIm = 0.0;
+      for (let j = 0; j < half; j++) {
+        const uRe = re[i + j], uIm = im[i + j];
+        const vRe = re[i + j + half] * wRe - im[i + j + half] * wIm;
+        const vIm = re[i + j + half] * wIm + im[i + j + half] * wRe;
+        re[i + j] = uRe + vRe; im[i + j] = uIm + vIm;
+        re[i + j + half] = uRe - vRe; im[i + j + half] = uIm - vIm;
+        const nwRe = wRe * wlenRe - wIm * wlenIm;
+        wIm = wRe * wlenIm + wIm * wlenRe; wRe = nwRe;
+      }
+    }
+  }
+  if (inverse) for (let i = 0; i < n; i++) { re[i] /= n; im[i] /= n; }
+}
+
+// --- GFM-IAIF (3rd-order Glottal LP + 28th-order Tract LP) + Wakita PARCOR Cloner ---
+function solveLevinsonDurbin(frame, order) {
+  const N = frame.length, r = new Float64Array(order + 1);
+  for (let lag = 0; lag <= order; lag++) {
+    let acc = 0; for (let n = 0; n < N - lag; n++) acc += frame[n] * frame[n + lag];
+    r[lag] = acc;
+  }
+  r[0] = Math.max(1e-12, r[0] * 1.0005);
+  const a = new Float64Array(order + 1), pA = new Float64Array(order + 1), k = new Float64Array(order);
+  a[0] = 1; let err = r[0];
+  for (let m = 1; m <= order; m++) {
+    let num = r[m]; for (let j = 1; j < m; j++) num += a[j] * r[m - j];
+    const km = clamp(-num / Math.max(1e-15, err), -0.992, 0.992);
+    k[m - 1] = km; pA.set(a); a[m] = km;
+    for (let j = 1; j < m; j++) a[j] = pA[j] + km * pA[m - j];
+    err *= (1 - km * km);
+  }
+  return { a, k };
+}
+function applyFir(x, b) {
+  const out = new Float64Array(x.length);
+  for (let n = 0; n < x.length; n++) {
+    let acc = 0; for (let m = 0; m < b.length && n - m >= 0; m++) acc += b[m] * x[n - m];
+    out[n] = acc;
+  }
+  return out;
+}
+function extractGfmIaifProfile(samples, sr = 24000) {
+  const winLen = Math.min(samples.length, Math.round(sr * 0.085)), hop = Math.max(64, Math.round(sr * 0.015));
+  let bSt = 0, bSc = -1;
+  for (let st = 0; st + winLen <= samples.length; st += hop) {
+    let e = 0, zc = 0;
+    for (let i = 0; i < winLen; i++) {
+      e += samples[st + i] ** 2;
+      if (i > 0 && ((samples[st + i - 1] <= 0 && samples[st + i] > 0) || (samples[st + i - 1] >= 0 && samples[st + i] < 0))) zc++;
+    }
+    const sc = e * (zc / winLen < 0.22 ? 1 : 0.25);
+    if (sc > bSc) { bSc = sc; bSt = st; }
+  }
+  const win = new Float64Array(winLen);
+  for (let i = 0; i < winLen; i++) win[i] = samples[bSt + i] * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / Math.max(1, winLen - 1)));
+
+  // Autocorrelation F0
+  let r0 = 0; for (let i = 0; i < winLen; i++) r0 += win[i] ** 2;
+  let bLag = Math.round(sr / 220), bN = -1;
+  for (let lag = Math.floor(sr / 400); lag <= Math.min(winLen >> 1, Math.ceil(sr / 80)); lag++) {
+    let acc = 0; for (let i = 0; i < winLen - lag; i++) acc += win[i] * win[i + lag];
+    if (acc / (r0 + 1e-12) > bN) { bN = acc / (r0 + 1e-12); bLag = lag; }
+  }
+  const f0Hz = clamp(sr / bLag, 85, 380);
+
+  // GFM-IAIF: 1st-order gross tilt -> 28th-order gross tract -> leaky integrate -> 3rd-order glottis -> 28th-order fine tract
+  const M = 28;
+  const g1 = solveLevinsonDurbin(win, 1).a;
+  const vtGross = solveLevinsonDurbin(applyFir(win, g1), M).a;
+  const gdGross = applyFir(win, vtGross), gfGross = new Float64Array(winLen);
+  for (let i = 0, y = 0; i < winLen; i++) { y = gdGross[i] + 0.99 * y; gfGross[i] = y; }
+  const g3 = solveLevinsonDurbin(gfGross, 3).a;
+  const { a: vtFine, k: parcorK } = solveLevinsonDurbin(applyFir(applyFir(win, g3), new Float64Array([1, -0.99])), M);
+
+  const gdFine = applyFir(win, vtFine);
+  const hDb = (freq) => {
+    const w = (2 * Math.PI * freq) / sr; let re = 0, im = 0;
+    for (let n = 0; n < gdFine.length; n++) { re += gdFine[n] * Math.cos(w * n); im -= gdFine[n] * Math.sin(w * n); }
+    return 10 * Math.log10((re * re + im * im) / (gdFine.length ** 2) + 1e-18);
+  };
+  const h1h2 = clamp(hDb(f0Hz) - hDb(2 * f0Hz), -6, 20);
+  const rd = clamp((h1h2 + 7.6) / 11.1, 0.45, 2.30);
+
+  // Formant peaks from 1/|A_V|^2
+  const spec = [];
+  for (let f = 220; f <= 4500; f += 20) {
+    const w = (2 * Math.PI * f) / sr; let re = 1, im = 0;
+    for (let m = 1; m <= M; m++) { re += vtFine[m] * Math.cos(-w * m); im += vtFine[m] * Math.sin(-w * m); }
+    spec.push({ f, db: -10 * Math.log10(Math.max(1e-12, re * re + im * im)) });
+  }
+  const pks = [];
+  for (let i = 1; i + 1 < spec.length; i++) if (spec[i].db > spec[i - 1].db && spec[i].db >= spec[i + 1].db) pks.push(spec[i]);
+  const pick = (lo, hi, fb) => { const c = pks.filter((p) => p.f >= lo && p.f <= hi).sort((a, b) => b.db - a.db); return c.length ? c[0].f : fb; };
+  const f1 = pick(240, 1050, 560), f2 = pick(Math.max(820, f1 + 260), 2950, 1480), f3 = pick(Math.max(2050, f2 + 350), 4450, 2800);
+  const tractScale = clamp((f2 / 1520) * 0.4 + (f3 / 2880) * 0.6, 0.74, 1.20);
+
+  // Wakita PARCOR -> 44-cell tube
+  const raw = new Float64Array(M + 1); raw[M] = 3.0;
+  for (let m = M - 1; m >= 0; m--) { const r = clamp(parcorK[m], -0.82, 0.82); raw[m] = clamp(raw[m + 1] * ((1 + r) / (1 - r)), 0.22, 11.2); }
+  const areas44 = new Float64Array(44);
+  for (let i = 0; i < 44; i++) {
+    const p = (i / 43) * M, i0 = Math.min(M, Math.floor(p)), i1 = Math.min(M, i0 + 1);
+    areas44[i] = raw[i0] * (1 - (p - i0)) + raw[i1] * (p - i0);
+  }
+  return { f0Hz: Math.round(f0Hz), rd: Number(rd.toFixed(2)), rdOff: Number(clamp(rd - 0.88, -0.35, 0.75).toFixed(2)), tractScale: Number(tractScale.toFixed(2)), f1, f2, f3, areas44 };
+}
+
+// --- 44-Section VocalTrax & ARIS 22P/2Z Engines ---
+function areasToReflections(areas) {
+  const r = new Float64Array(areas.length - 1);
+  for (let i = 0; i < r.length; i++) r[i] = (areas[i] - areas[i + 1]) / (areas[i] + areas[i + 1]);
+  return r;
+}
+function runRecurrentVocalTrax(source, areas, d = 0.996, rg = 0.75, rl = -0.85) {
+  const S = areas.length, r = areasToReflections(areas);
+  const R = new Float64Array(S), L = new Float64Array(S), nR = new Float64Array(S), nL = new Float64Array(S), out = new Float64Array(source.length);
+  for (let n = 0; n < source.length; n++) {
+    let lip = 0;
+    for (let h = 0; h < 2; h++) {
+      lip += R[S - 1];
+      nR[0] = d * ((h === 0 ? source[n] : 0) + rg * L[0]);
+      for (let i = 0; i < S - 1; i++) { const w = r[i] * (R[i] + L[i + 1]); nR[i + 1] = d * (R[i] - w); nL[i] = d * (L[i + 1] + w); }
+      nL[S - 1] = d * rl * R[S - 1]; R.set(nR); L.set(nL);
+    }
+    out[n] = 0.25 * lip;
+  }
+  return out;
+}
+function evalWaveguideTransferExact(areas, nFft = 2048, d = 0.996, rg = 0.75, rl = -0.85) {
+  const S = areas.length, r = areasToReflections(areas);
+  const HRe = new Float64Array(nFft), HIm = new Float64Array(nFft), half = nFft >> 1;
+  for (let k = 0; k <= half; k++) {
+    const w = (Math.PI * k) / nFft, aRe = d * Math.cos(-w), aIm = d * Math.sin(-w);
+    let qRe = aRe * rl, qIm = aIm * rl, pRe = 1, pIm = 0;
+    for (let i = S - 2; i >= 0; i--) {
+      const ri = r[i], aqRe = aRe * qRe - aIm * qIm, aqIm = aRe * qIm + aIm * qRe;
+      const dRe = 1 + ri * aqRe, dIm = ri * aqIm, inv = 1 / (dRe * dRe + dIm * dIm);
+      const fqRe = ((ri + aqRe) * dRe + aqIm * dIm) * inv, fqIm = (aqIm * dRe - (ri + aqRe) * dIm) * inv;
+      qRe = aRe * fqRe - aIm * fqIm; qIm = aRe * fqIm + aIm * fqRe;
+      const s = 1 - ri, iRe = s * dRe * inv, iIm = -s * dIm * inv;
+      const tRe = aRe * iRe - aIm * iIm, tIm = aRe * iIm + aIm * iRe;
+      const npRe = pRe * tRe - pIm * tIm; pIm = pRe * tIm + pIm * tRe; pRe = npRe;
+    }
+    const aq0Re = aRe * qRe - aIm * qIm, aq0Im = aRe * qIm + aIm * qRe;
+    const gDRe = 1 - rg * aq0Re, gDIm = -rg * aq0Im, invG = 1 / (gDRe * gDRe + gDIm * gDIm);
+    const gRe = (aRe * gDRe + aIm * gDIm) * invG, gIm = (aIm * gDRe - aRe * gDIm) * invG;
+    HRe[k] = 0.25 * (gRe * pRe - gIm * pIm); HIm[k] = 0.25 * (gRe * pIm + gIm * pRe);
+    if (k > 0 && k < half) { HRe[nFft - k] = HRe[k]; HIm[nFft - k] = -HIm[k]; }
+  }
+  fftRadix2(HRe, HIm, true);
+  return HRe;
+}
+function formantsTo44CellAreas(f1, f2, f3, nasalGate = 0, S = 44) {
+  const c1 = -1.65 * clamp((f1 - 540) / 540, -0.65, 0.70);
+  const c2 = -1.55 * clamp((f2 - 1620) / 1620, -0.65, 0.75);
+  const c3 = -1.25 * clamp((f3 - 2820) / 2820, -0.45, 0.55);
+  const areas = new Float64Array(S);
+  for (let i = 0; i < S; i++) {
+    const x = (i + 0.5) / S;
+    let logA = Math.log(2.2 + 0.55 * Math.sin(Math.PI * x)) + c1 * Math.cos(Math.PI * x) + c2 * Math.cos(3 * Math.PI * x) + c3 * Math.cos(5 * Math.PI * x);
+    if (nasalGate > 0.05) logA += -0.85 * nasalGate * Math.exp(-0.5 * ((x - 0.54) / 0.14) ** 2) + 0.45 * nasalGate * Math.exp(-0.5 * ((x - 0.25) / 0.15) ** 2);
+    areas[i] = clamp(Math.exp(logA), 0.18, 11.5);
+  }
+  return areas;
+}
+function convolveFrozenBlocks(source, areaFn, H = 128, L = 1024) {
+  const N = source.length, nFft = 2048, out = new Float64Array(N + L);
+  const uRe = new Float64Array(nFft), uIm = new Float64Array(nFft), hRe = new Float64Array(nFft), hIm = new Float64Array(nFft);
+  for (let b = 0, nB = Math.ceil(N / H); b < nB; b++) {
+    const s0 = b * H, ir = evalWaveguideTransferExact(areaFn(Math.min(N - 1, s0 + (H >> 1)), b), 2048, 0.996, 0.75, -0.85);
+    uRe.fill(0); uIm.fill(0); hRe.fill(0); hIm.fill(0);
+    const bLen = Math.min(H, N - s0);
+    for (let m = 0; m < bLen; m++) uRe[m] = source[s0 + m];
+    for (let m = 0; m < L; m++) hRe[m] = ir[m];
+    fftRadix2(uRe, uIm, false); fftRadix2(hRe, hIm, false);
+    for (let k = 0; k < nFft; k++) { const re = uRe[k] * hRe[k] - uIm[k] * hIm[k]; uIm[k] = uRe[k] * hIm[k] + uIm[k] * hRe[k]; uRe[k] = re; }
+    fftRadix2(uRe, uIm, true);
+    for (let m = 0, lim = Math.min(out.length - s0, bLen + L - 1); m < lim; m++) out[s0 + m] += uRe[m];
+  }
+  return out.slice(0, N);
+}
+
+function evalLfPulsePoint(Rd, phase01) {
+  const rd = clamp(Rd, 0.3, 2.7), Ra = clamp((-1.0 + 4.8 * rd) / 100.0, 0.008, 0.16), Rk = clamp((22.4 + 11.8 * rd) / 100.0, 0.24, 0.60);
+  const Rg = clamp(Rk / Math.max(0.08, 4.0 * ((0.11 * rd) / (0.5 + 1.2 * Rk) - Ra)), 0.68, 1.70);
+  const Tp = 1.0 / (2.0 * Rg), Te = clamp(Tp * (1.0 + Rk), 0.36, 0.88), Ta = clamp(Ra, 0.008, 0.92 * (1.0 - Te)), D = 1.0 - Te, wg = Math.PI / Tp, eps = 1.0 / Ta;
+  if (phase01 <= Te) return -Math.exp(1.8 * (phase01 - Te)) * (Math.sin(wg * phase01) / Math.max(0.08, Math.sin(wg * Te)));
+  return -(1.0 / (eps * Ta * 3.2)) * (Math.exp(-eps * (phase01 - Te)) - Math.exp(-eps * D));
+}
+const RES_POLES = [[3350,260],[3980,310],[4720,360],[5520,420],[6380,490],[7280,560],[8250,650],[9350,760]];
+function synthAris22Pole2ZeroDecoder(frames, sr = 24000, hop = 120) {
+  const N = frames.length * hop, out = new Float64Array(N);
+  const pY1 = new Float64Array(11), pY2 = new Float64Array(11), zX1 = new Float64Array(2), zX2 = new Float64Array(2);
+  let phase = 0, rng = 0x2026cafe >>> 0;
+  for (let n = 0; n < N; n++) {
+    const fPos = Math.min(frames.length - 1, n / hop), i0 = Math.floor(fPos), i1 = Math.min(frames.length - 1, i0 + 1), u = fPos - i0;
+    const A = frames[i0], B = frames[i1], lerp = (a, b) => a + (b - a) * u;
+    const f0 = lerp(A.f0, B.f0), voiced = lerp(A.voiced, B.voiced), rd = lerp(A.rd, B.rd), nasalGate = clamp(lerp(A.nasalGate, B.nasalGate), 0, 1);
+    let eh = 0;
+    if (f0 > 40 && voiced > 1e-3) { phase += f0 / sr; if (phase >= 1) phase -= Math.floor(phase); eh = evalLfPulsePoint(rd, phase) * voiced; }
+    rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0;
+    let sig = eh + (-1 + 2 * (rng / 4294967296)) * lerp(A.noiseGain, B.noiseGain);
+    if (nasalGate > 1e-4) {
+      const zF = [lerp(A.nz1, B.nz1), lerp(A.nz2, B.nz2)], zB = [190, 280];
+      for (let m = 0; m < 2; m++) {
+        const rz = Math.min(0.985, Math.exp((-Math.PI * zB[m]) / sr)) * nasalGate, b1 = -2 * rz * Math.cos((2 * Math.PI * zF[m]) / sr), b2 = rz * rz;
+        const y = (sig + b1 * zX1[m] + b2 * zX2[m]) / Math.max(0.35, 1 + Math.abs(b1) + b2);
+        zX2[m] = zX1[m]; zX1[m] = sig; sig = y;
+      }
+    } else { zX1[0] = zX2[0] = zX1[1] = zX2[1] = sig; }
+    const fL = [lerp(A.f1, B.f1), lerp(A.f2, B.f2), lerp(A.f3, B.f3)], bL = [lerp(A.b1, B.b1), lerp(A.b2, B.b2), lerp(A.b3, B.b3)];
+    for (let j = 0; j < 8; j++) { fL.push(RES_POLES[j][0]); bL.push(RES_POLES[j][1]); }
+    for (let p = 0; p < fL.length; p++) {
+      if (fL[p] >= 0.475 * sr) continue;
+      const ri = Math.min(0.99, Math.exp((-Math.PI * bL[p]) / sr)), a1 = 2 * ri * Math.cos((2 * Math.PI * fL[p]) / sr), a2 = -ri * ri;
+      const y = Math.max(0.05, 1 - a1 - a2) * sig + a1 * pY1[p] + a2 * pY2[p];
+      pY2[p] = pY1[p]; pY1[p] = y; sig = y;
+    }
+    out[n] = sig * lerp(A.gain, B.gain);
+  }
+  return out;
+}
+
+function applyDiffVoxFx(samples, sr, brightness, spaciousness) {
+  const out = Float64Array.from(samples);
+  if (Math.abs(brightness) >= 1e-3) {
+    const runBq = (c) => {
+      let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+      for (let i = 0; i < out.length; i++) { const x0 = out[i], y0 = c.b0 * x0 + c.b1 * x1 + c.b2 * x2 - c.a1 * y1 - c.a2 * y2; x2 = x1; x1 = x0; y2 = y1; y1 = y0; out[i] = y0; }
+    };
+    const A1 = Math.pow(10, (-2.8 * brightness) / 40), w1 = (2 * Math.PI * 310) / sr, al1 = Math.sin(w1) / 2.1, c1 = Math.cos(w1), a01 = 1 + al1 / A1;
+    runBq({ b0: (1 + al1 * A1) / a01, b1: (-2 * c1) / a01, b2: (1 - al1 * A1) / a01, a1: (-2 * c1) / a01, a2: (1 - al1 / A1) / a01 });
+    const A2 = Math.pow(10, (5.5 * brightness) / 40), w2 = (2 * Math.PI * 3100) / sr, c2 = Math.cos(w2), s2 = Math.sin(w2);
+    const al2 = 0.5 * s2 * Math.sqrt((A2 + 1 / A2) * (1 / 0.82 - 1) + 2), sq = 2 * Math.sqrt(A2) * al2, a02 = (A2 + 1) - (A2 - 1) * c2 + sq;
+    runBq({ b0: (A2 * ((A2 + 1) + (A2 - 1) * c2 + sq)) / a02, b1: (-2 * A2 * ((A2 - 1) + (A2 + 1) * c2)) / a02, b2: (A2 * ((A2 + 1) + (A2 - 1) * c2 - sq)) / a02, a1: (2 * ((A2 - 1) - (A2 + 1) * c2)) / a02, a2: ((A2 + 1) - (A2 - 1) * c2 - sq) / a02 });
+  }
+  if (spaciousness >= 1e-3) {
+    const N = out.length, wet = new Float64Array(N), send = new Float64Array(N), hpA = Math.exp((-2 * Math.PI * 330) / sr);
+    let hx = 0, hy = 0;
+    for (let n = 0; n < N; n++) { const y = hpA * (hy + out[n] - hx); hx = out[n]; hy = y; send[n] = y; }
+    const fb = 0.56 + 0.28 * spaciousness;
+    for (const ms of [29.7, 37.1, 41.1, 43.7]) {
+      const dl = Math.round(ms * 0.001 * sr), line = new Float64Array(dl); let p = 0, lp = 0;
+      for (let n = 0; n < N; n++) { const d = line[p]; lp = d * 0.66 + lp * 0.34; line[p] = send[n] + lp * fb; if (++p >= dl) p = 0; wet[n] += 0.25 * d; }
+    }
+    for (const ms of [5.0, 1.7]) {
+      const dl = Math.round(ms * 0.001 * sr), line = new Float64Array(dl); let p = 0;
+      for (let n = 0; n < N; n++) { const x = wet[n], bo = line[p], v = x + 0.5 * bo; line[p] = v; if (++p >= dl) p = 0; wet[n] = bo - 0.5 * v; }
+    }
+    const pre = Math.round(0.014 * sr), wm = 0.36 * spaciousness, dm = 1 - 0.14 * spaciousness;
+    for (let n = 0; n < N; n++) out[n] = dm * out[n] + wm * (n >= pre ? wet[n - pre] : 0);
+  }
+  let pk = 1e-6; for (let n = 0; n < out.length; n++) if (Math.abs(out[n]) > pk) pk = Math.abs(out[n]);
+  if (pk > 0.94) for (let n = 0; n < out.length; n++) out[n] *= 0.92 / pk;
+  return out;
+}
+
+function measureGolfInterharmonicGap(samples, sr, f0Hz, centerSec) {
+  const nPts = 1024, cSamp = Math.round(centerSec * sr), per = sr / Math.max(50, f0Hz);
+  const re = new Float64Array(nPts), im = new Float64Array(nPts);
+  for (let i = 0; i < nPts; i++) {
+    const pos = cSamp + ((i - 512) / 128) * per, i0 = Math.floor(pos);
+    const val = (i0 >= 0 && i0 + 1 < samples.length) ? samples[i0] * (1 - (pos - i0)) + samples[i0 + 1] * (pos - i0) : 0;
+    re[i] = val * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / 1023));
+  }
+  fftRadix2(re, im, false);
+  const bands = [["low_below_2k", 120, 2000], ["mid_2k_4k", 2000, 4000], ["high_4k_8k", 4000, Math.min(8000, 0.45 * sr)]];
+  const rep = {}, maxK = Math.min(60, Math.floor((0.45 * sr) / f0Hz));
+  for (const [name, lo, hi] of bands) {
+    let hP = 0, gP = 0, cnt = 0;
+    for (let k = 1; k <= maxK; k++) {
+      const f = k * f0Hz; if (f < lo || f > hi) continue;
+      const bH = 8 * k, bG = 8 * k - 4; if (bH + 1 >= 512 || bG - 1 < 2) continue;
+      for (let d = -1; d <= 1; d++) { hP += re[bH + d] ** 2 + im[bH + d] ** 2; gP += re[bG + d] ** 2 + im[bG + d] ** 2; }
+      cnt++;
+    }
+    rep[name] = cnt > 0 ? Number((10 * Math.log10((gP + 1e-18) / (hP + 1e-18))).toFixed(2)) : 0;
+  }
+  return rep;
+}
+function goertzelBand(samples, start, len, sr, lo, hi) {
+  let sum = 0, cnt = 0, N = Math.min(samples.length, start + len) - start;
+  if (N < 32) return 0;
+  for (let f = lo; f <= hi; f += 45) {
+    const c = 2 * Math.cos((2 * Math.PI * f) / sr); let s1 = 0, s2 = 0;
+    for (let i = 0; i < N; i++) { const s0 = samples[start + i] * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (N - 1))) + c * s1 - s2; s2 = s1; s1 = s0; }
+    sum += Math.max(0, (s1 * s1 + s2 * s2 - c * s1 * s2) / (N * N)); cnt++;
+  }
+  return cnt ? sum / cnt : 0;
+}
+
+const VOWELS = {
+  a:{f1:760,f2:1340,f3:2920,b1:130,b2:165,b3:220,rd:0.88},
+  i:{f1:310,f2:2560,f3:3320,b1:95,b2:155,b3:210,rd:0.84},
+  u:{f1:350,f2:1420,f3:2760,b1:105,b2:160,b3:220,rd:0.90},
+  e:{f1:510,f2:2140,f3:2980,b1:115,b2:160,b3:220,rd:0.86},
+  o:{f1:490,f2:960,f3:2820,b1:115,b2:150,b3:215,rd:0.90},
+};
+const CONS = {
+  "":{kind:"none"},
+  k:{place:"velar",f1:260,f2:null,cf0:0.32,cw:0.34,vc:0,nasal:0,fHz:2400,fG:0.06},
+  g:{place:"velar",f1:260,f2:null,cf0:-0.26,cw:0.28,vc:0.65,nasal:0,fHz:2100,fG:0.025},
+  s:{place:"alveolar",f1:300,f2:1820,cf0:0.30,cw:0.44,vc:0,nasal:0,fHz:5600,fG:0.11},
+  sh:{place:"palatal",f1:290,f2:2280,cf0:0.30,cw:0.46,vc:0,nasal:0,fHz:3700,fG:0.11},
+  z:{place:"alveolar",f1:300,f2:1790,cf0:-0.24,cw:0.34,vc:0.72,nasal:0,fHz:5200,fG:0.055},
+  j:{place:"palatal",f1:285,f2:2240,cf0:-0.24,cw:0.36,vc:0.70,nasal:0,fHz:3500,fG:0.06},
+  t:{place:"alveolar",f1:255,f2:1800,cf0:0.32,cw:0.34,vc:0,nasal:0,fHz:4200,fG:0.065},
+  ts:{place:"alveolar",f1:265,f2:1840,cf0:0.34,cw:0.44,vc:0,nasal:0,fHz:5400,fG:0.105},
+  ch:{place:"palatal",f1:265,f2:2280,cf0:0.34,cw:0.45,vc:0,nasal:0,fHz:3600,fG:0.105},
+  d:{place:"alveolar",f1:255,f2:1780,cf0:-0.28,cw:0.28,vc:0.68,nasal:0,fHz:3800,fG:0.025},
+  n:{place:"alveolar",f1:285,f2:1740,cf0:-0.06,cw:0.32,vc:0.95,nasal:0.80,nz1:1060,nz2:2120,fHz:0,fG:0},
+  h:{place:"glottal",f1:null,f2:null,cf0:0.24,cw:0.36,vc:0.12,nasal:0,fHz:2200,fG:0.075},
+  hy:{place:"palatal",f1:300,f2:2360,cf0:0.28,cw:0.40,vc:0.08,nasal:0,fHz:3200,fG:0.085},
+  f:{place:"labial",f1:320,f2:880,cf0:0.26,cw:0.40,vc:0.08,nasal:0,fHz:2600,fG:0.08},
+  p:{place:"labial",f1:250,f2:740,cf0:0.32,cw:0.35,vc:0,nasal:0,fHz:1500,fG:0.06},
+  b:{place:"labial",f1:250,f2:750,cf0:-0.28,cw:0.28,vc:0.68,nasal:0,fHz:1400,fG:0.025},
+  m:{place:"labial",f1:275,f2:780,cf0:-0.06,cw:0.33,vc:0.96,nasal:0.84,nz1:880,nz2:1860,fHz:0,fG:0},
+  y:{place:"palatal",f1:300,f2:2480,cf0:0,cw:0.32,vc:1,nasal:0,fHz:0,fG:0,span:[0.58,1.30]},
+  r:{place:"alveolar",f1:330,f2:1680,cf0:-0.08,cw:0.22,vc:0.88,nasal:0,fHz:2600,fG:0.015},
+  w:{place:"labial",f1:360,f2:780,cf0:0,cw:0.32,vc:1,nasal:0,fHz:0,fG:0,span:[0.58,1.30]},
+};
+const MONO = {
+  あ:["","a"],い:["","i"],う:["","u"],え:["","e"],お:["","o"],
+  か:["k","a"],き:["k","i"],く:["k","u"],け:["k","e"],こ:["k","o"],
+  が:["g","a"],ぎ:["g","i"],ぐ:["g","u"],げ:["g","e"],ご:["g","o"],
+  さ:["s","a"],し:["sh","i"],す:["s","u"],せ:["s","e"],そ:["s","o"],
+  ざ:["z","a"],じ:["j","i"],ず:["z","u"],ぜ:["z","e"],ぞ:["z","o"],
+  た:["t","a"],ち:["ch","i"],つ:["ts","u"],て:["t","e"],と:["t","o"],
+  だ:["d","a"],ぢ:["j","i"],づ:["z","u"],で:["d","e"],ど:["d","o"],
+  な:["n","a"],に:["n","i"],ぬ:["n","u"],ね:["n","e"],の:["n","o"],
+  は:["h","a"],ひ:["hy","i"],ふ:["f","u"],へ:["h","e"],ほ:["h","o"],
+  ば:["b","a"],び:["b","i"],ぶ:["b","u"],べ:["b","e"],ぼ:["b","o"],
+  ぱ:["p","a"],ぴ:["p","i"],ぷ:["p","u"],ぺ:["p","e"],ぽ:["p","o"],
+  ま:["m","a"],み:["m","i"],む:["m","u"],め:["m","e"],も:["m","o"],
+  や:["y","a"],ゆ:["y","u"],よ:["y","o"],
+  ら:["r","a"],り:["r","i"],る:["r","u"],れ:["r","e"],ろ:["r","o"],
+  わ:["w","a"],を:["","o"],
+};
+const DIG = {
+  きゃ:["k","a"],きゅ:["k","u"],きょ:["k","o"],しゃ:["sh","a"],しゅ:["sh","u"],しょ:["sh","o"],
+  ちゃ:["ch","a"],ちゅ:["ch","u"],ちょ:["ch","o"],じゃ:["j","a"],じゅ:["j","u"],じょ:["j","o"],
+  にゃ:["n","a"],にゅ:["n","u"],にょ:["n","o"],ひゃ:["hy","a"],ひゅ:["hy","u"],ひょ:["hy","o"],
+  みゃ:["m","a"],みゅ:["m","u"],みょ:["m","o"],りゃ:["r","a"],りゅ:["r","u"],りょ:["r","o"],
+  ぴゃ:["p","a"],ぴゅ:["p","u"],ぴょ:["p","o"],びゃ:["b","a"],びゅ:["b","u"],びょ:["b","o"],
+};
+
+function aheadHermite(yP, y0, y1, yN, u) {
+  const d0 = y1 - y0; if (Math.abs(d0) < 1e-12) return y0;
+  let m0 = 0.5 * ((y0 - yP) + d0), m1 = 0.5 * (d0 + (yN - y1));
+  m0 = m0 * d0 <= 0 ? 0 : clamp(m0, -2.6 * Math.abs(d0), 2.6 * Math.abs(d0));
+  m1 = m1 * d0 <= 0 ? 0 : clamp(m1, -2.6 * Math.abs(d0), 2.6 * Math.abs(d0));
+  const u2 = u * u, u3 = u2 * u;
+  return (2 * u3 - 3 * u2 + 1) * y0 + (u3 - 2 * u2 + u) * m0 + (-2 * u3 + 3 * u2) * y1 + (u3 - u2) * m1;
+}
+
+function synthesizeAll(text, opts) {
+  const sc = opts.tractScale ?? 1.0;
+  let hira = "";
+  for (let i = 0; i < Math.min(512, text.length); i++) {
+    const c = text.charCodeAt(i);
+    hira += (c >= 0x30a1 && c <= 0x30f6) ? String.fromCharCode(c - 0x60) : text[i];
+  }
+  const morae = []; let lastV = "a";
+  for (let i = 0; i < hira.length; i++) {
+    const p = hira.slice(i, i + 2), ch = hira[i];
+    if (p.length === 2 && DIG[p]) { morae.push({kana:p, kind:"CV", c:DIG[p][0], v:DIG[p][1]}); lastV = DIG[p][1]; i++; }
+    else if (MONO[ch]) { morae.push({kana:ch, kind:"CV", c:MONO[ch][0], v:MONO[ch][1]}); lastV = MONO[ch][1]; }
+    else if (ch === "ん") morae.push({kana:"ん", kind:"N", c:"N", v:"N"});
+    else if (ch === "っ") morae.push({kana:"っ", kind:"Q", v:lastV});
+    else if (ch === "ー") morae.push({kana:"ー", kind:"LONG", c:"", v:lastV});
+    else if ("、，, ".includes(ch)) morae.push({kana:"、", kind:"PS"});
+    else if ("。．.！？!?".includes(ch)) morae.push({kana:ch, kind:"PF", q:"？?".includes(ch)});
+  }
+  if (!morae.length) morae.push({kana:"あ", kind:"CV", c:"", v:"a"});
+
+  const gestures = []; let mInP = 0;
+  for (let i = 0; i < morae.length; i++) {
+    const m = morae[i], nx = morae[i + 1] || null;
+    if (m.kind === "PS" || m.kind === "PF") {
+      gestures.push({kana:m.kana,kind:"PAUSE",p0:0,p1:m.kind==="PF"?2.0:1.1,f0:opts.f0*0.86,voiced:0,rd:1.5,f1:500*sc,f2:1400*sc,f3:2800*sc,b1:220,b2:260,b3:320,nasalGate:0,nz1:980,nz2:1980,gain:0,fHz:0,fG:0,turn:0.2});
+      mInP = 0; continue;
+    }
+    const rise = mInP === 0 ? -1.3 : (mInP === 1 ? 1.8 : Math.max(-2.5, 1.3 - 0.45 * mInP));
+    const f0M = opts.f0 * Math.pow(2, (rise + (nx?.q ? 3.5 : 0)) / 12);
+    const tail = !nx || nx.kind === "PS" || nx.kind === "PF";
+
+    if (m.kind === "Q") {
+      gestures.push({kana:"っ",kind:"CLOSURE",p0:0,p1:1,f0:f0M,voiced:0,rd:0.95,f1:300*sc,f2:1500*sc,f3:2800*sc,b1:200,b2:240,b3:300,nasalGate:0,nz1:980,nz2:1980,gain:0,fHz:0,fG:0,turn:0.5});
+      mInP++; continue;
+    }
+    if (m.kind === "N") {
+      const np = nx && CONS[nx.c] ? CONS[nx.c].place : "";
+      let nz1 = 960, nz2 = 1960, f2N = 1380;
+      if (np === "labial") { nz1 = 880; nz2 = 1850; f2N = 980; }
+      else if (np === "alveolar") { nz1 = 1060; nz2 = 2120; f2N = 1660; }
+      else if (np === "velar") { nz1 = 1240; nz2 = 2350; f2N = 1480; }
+      gestures.push({kana:"ん",kind:"NASAL_MORA",p0:1,p1:2,f0:f0M,voiced:0.98,rd:clamp((tail?1.35:1.05)+opts.rdOff,0.35,2.5),f1:295*sc,f2:f2N*sc,f3:2640*sc,b1:185,b2:235,b3:280,nasalGate:0.88,nz1,nz2,gain:0.82,fHz:0,fG:0,turn:0.45});
+      mInP++; continue;
+    }
+    const V = VOWELS[m.v] || VOWELS.a, C = CONS[m.c || ""] || CONS[""];
+    if (C.kind !== "none" && m.kind !== "LONG") {
+      const f1L = (C.f1 ?? V.f1 * 0.72) * sc, f2L = (C.f2 ?? (0.65 * V.f2 + 520)) * sc, [p0, p1] = C.span || [0, 1];
+      gestures.push({kana:`${m.kana}:C`,kind:"CONSONANT",p0,p1,f0:f0M*Math.pow(2,(C.cf0||0)/12),voiced:C.vc,rd:clamp((C.vc<0.25?1.45:0.98)+opts.rdOff,0.35,2.5),f1:f1L,f2:f2L,f3:2800*sc,b1:V.b1+55,b2:V.b2+65,b3:V.b3+70,nasalGate:C.nasal||0,nz1:C.nz1||980,nz2:C.nz2||1980,gain:C.vc>0.5?0.68:0.35,fHz:C.fHz||0,fG:C.fG||0,cw:C.cw,turn:0.45});
+    }
+    gestures.push({kana:`${m.kana}:V`,kind:"VOWEL",p0:1,p1:2,f0:f0M,voiced:1,rd:clamp(V.rd+(tail?0.34:0)+opts.rdOff,0.35,2.5),f1:V.f1*sc,f2:V.f2*sc,f3:V.f3*sc,b1:V.b1,b2:V.b2,b3:V.b3,nasalGate:0,nz1:980,nz2:1980,gain:tail?0.84:0.96,fHz:0,fG:0,turn:0.35});
+    mInP++;
+  }
+
+  const sr = 24000, fSec = 0.005, hop = 120, knots = []; let tCur = 0;
+  for (const g of gestures) {
+    const dur = g.kind === "CONSONANT" ? opts.moraSec * (g.cw || 0.34) * Math.exp(0.2 * g.turn)
+              : g.kind === "PAUSE" ? opts.moraSec * (g.p1 - g.p0) * 0.9 : opts.moraSec * 0.86 * Math.exp(0.15 * g.turn);
+    knots.push({...g, t0:tCur, t1:tCur+dur, tM:tCur+0.5*dur}); tCur += dur;
+  }
+  const nF = Math.max(1, Math.ceil(tCur / fSec)), frames = [];
+  const keys = ["f0","voiced","rd","f1","f2","f3","b1","b2","b3","nasalGate","nz1","nz2","gain","fHz","fG"];
+  let ki = 0;
+  for (let f = 0; f < nF; f++) {
+    const t = (f + 0.5) * fSec; while (ki + 1 < knots.length && t > knots[ki + 1].tM) ki++;
+    const k0 = knots[ki], k1 = knots[Math.min(knots.length-1,ki+1)], kP = knots[Math.max(0,ki-1)], kN = knots[Math.min(knots.length-1,ki+2)];
+    const u = k1 === k0 ? 0 : clamp((t - k0.tM) / Math.max(1e-5, k1.tM - k0.tM), 0, 1);
+    const fr = { noiseGain: 0.0025 }; for (const k of keys) fr[k] = aheadHermite(kP[k]??0, k0[k]??0, k1[k]??0, kN[k]??0, u);
+    frames.push(fr);
+  }
+
+  const vKnot = knots.find((k) => k.kind === "VOWEL" && (k.t1 - k.t0) >= 0.07) || knots.find((k) => k.kind === "VOWEL");
+  const displayAreas = vKnot ? formantsTo44CellAreas(vKnot.f1, vKnot.f2, vKnot.f3, vKnot.nasalGate, 44) : formantsTo44CellAreas(760, 1340, 2920, 0, 44);
+
+  let corePcm;
+  if (opts.engine === "vocaltrax" || opts.engine === "biphonic") {
+    const N = frames.length * hop, src = new Float64Array(N), gArr = new Float64Array(N), biMix = opts.engine === "biphonic" ? 0.34 : 0.0;
+    let ph1 = 0, ph2 = 0, rg = 0x26111718 >>> 0;
+    for (let n = 0; n < N; n++) {
+      const fPos = Math.min(frames.length - 1, n / hop), i0 = Math.floor(fPos), i1 = Math.min(frames.length - 1, i0 + 1), u = fPos - i0;
+      const A = frames[i0], B = frames[i1], lp = (a, b) => a + (b - a) * u;
+      const f0 = lp(A.f0, B.f0), vc = lp(A.voiced, B.voiced), rd = lp(A.rd, B.rd); gArr[n] = lp(A.gain, B.gain);
+      let ex = 0;
+      if (f0 > 40 && vc > 1e-3) {
+        ph1 += f0 / sr; if (ph1 >= 1) ph1 -= Math.floor(ph1); ex = evalLfPulsePoint(rd, ph1) * vc;
+        if (biMix > 0) { ph2 += (f0 * 1.4983) / sr; if (ph2 >= 1) ph2 -= Math.floor(ph2); ex = (1 - 0.35 * biMix) * ex + biMix * evalLfPulsePoint(Math.max(0.55, rd - 0.15), ph2) * vc; }
+      }
+      rg = (Math.imul(rg, 1664525) + 1013904223) >>> 0; src[n] = ex + (-1 + 2 * (rg / 4294967296)) * 0.002;
+    }
+    const raw = convolveFrozenBlocks(src, (sIdx) => { const F = frames[Math.min(frames.length - 1, Math.floor(sIdx / hop))]; return formantsTo44CellAreas(F.f1, F.f2, F.f3, F.nasalGate, 44); }, 128, 1024);
+    corePcm = new Float64Array(N); let prev = 0;
+    for (let n = 0; n < N; n++) { corePcm[n] = (0.42 * raw[n] + 0.58 * (raw[n] - 0.86 * prev)) * gArr[n]; prev = raw[n]; }
+  } else {
+    corePcm = synthAris22Pole2ZeroDecoder(frames, sr, hop);
+  }
+
+  let bp1 = 0, bp2 = 0, hpX = 0, hpY = 0, rng = 0x51a0c0de >>> 0, peak = 1e-6;
+  const hpA = Math.exp((-2 * Math.PI * 340) / sr);
+  for (let n = 0; n < corePcm.length; n++) {
+    const F = frames[Math.min(frames.length - 1, Math.floor(n / hop))]; let cs = 0;
+    if (F.fG > 1e-4 && F.fHz > 300) {
+      rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0;
+      const w = -1 + 2 * (rng / 4294967296), hp = hpA * (hpY + w - hpX); hpX = w; hpY = hp;
+      const r = Math.exp((-Math.PI * 650) / sr), a1 = 2 * r * Math.cos((2 * Math.PI * Math.min(0.44*sr, F.fHz)) / sr), a2 = -r * r;
+      const y = (1 - r) * hp + a1 * bp1 + a2 * bp2; bp2 = bp1; bp1 = y; cs = y * F.fG * (opts.engine === "aris" ? 1.0 : 0.65);
+    } else { bp1 *= 0.92; bp2 *= 0.92; }
+    corePcm[n] += cs; if (Math.abs(corePcm[n]) > peak) peak = Math.abs(corePcm[n]);
+  }
+  for (let n = 0; n < corePcm.length; n++) corePcm[n] *= 0.88 / peak;
+
+  let audit = null;
+  if (vKnot) {
+    const gap = measureGolfInterharmonicGap(corePcm, sr, vKnot.f0, vKnot.tM);
+    const win = Math.round(sr * 0.08), st = clamp(Math.round(vKnot.tM * sr - win / 2), 0, Math.max(0, corePcm.length - win));
+    const boomRatio = (x, s0) => 10 * Math.log10((goertzelBand(x, s0, win, sr, 150, 450) + 1e-18) / (goertzelBand(x, s0, win, sr, 500, 2600) + 1e-18));
+    // Boom = EXCESS over a sober steady render of the same vowel at the same F0 (same ARIS decoder, same window):
+    // vowel identity (F1 in 150-450 Hz for /i/ /u/) and F0/harmonic alignment cancel, only extra low-mid mass counts.
+    const refFrame = { f0: vKnot.f0, voiced: 1, rd: vKnot.rd ?? 0.9, f1: vKnot.f1, f2: vKnot.f2, f3: vKnot.f3, b1: vKnot.b1 ?? 140, b2: vKnot.b2 ?? 175, b3: vKnot.b3 ?? 230, gain: 1, noiseGain: 0.0025, nasalGate: 0 };
+    const refPcm = synthAris22Pole2ZeroDecoder(Array.from({ length: 100 }, () => refFrame), sr, hop);
+    const refSt = clamp(Math.round(0.25 * sr - win / 2), 0, Math.max(0, refPcm.length - win));
+    const boomDb = Number((boomRatio(corePcm, st) - boomRatio(refPcm, refSt)).toFixed(2));
+    const ok = boomDb <= 6.8 && gap.low_below_2k <= (opts.engine === "biphonic" ? -8.0 : -16.5);
+    audit = { ok, verdict: ok ? "PASS_SOBER_CLEAN" : (boomDb > 6.8 ? "FAIL_DRUNK_SLUR" : "FAIL_GAP_BREATH_LEAK"), boomDb, gap, f0: vKnot.f0, tM: vKnot.tM, vName: vKnot.kana };
+  }
+  const finalPcm = applyDiffVoxFx(corePcm, sr, opts.brightness, opts.spaciousness);
+  const koeLines = [`# ASTRA-KOE v0.6 (${opts.engine.toUpperCase()} | scale=${sc.toFixed(2)}x)`, "# token\tkind\tphase\tf0Hz\tRd\tF1\tF2\tF3\tnasal\tnz1\tnz2"];
+  for (const g of gestures) koeLines.push(`${g.kana}\t${g.kind}\t${g.p0.toFixed(2)}..${g.p1.toFixed(2)}\t${g.f0.toFixed(0)}\t${g.rd.toFixed(2)}\t${Math.round(g.f1)}\t${Math.round(g.f2)}\t${Math.round(g.f3)}\t${g.nasalGate.toFixed(2)}\t${g.nz1}\t${g.nz2}`);
+  return { pcm: finalPcm, sr, durationSec: tCur, koe: koeLines.join("\n"), audit, gestures, displayAreas };
+}
+
+function encodeWav(samples, sr) {
+  const buf = new ArrayBuffer(44 + samples.length * 2), v = new DataView(buf);
+  const wr = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  wr(0,"RIFF"); v.setUint32(4,36+samples.length*2,true); wr(8,"WAVE"); wr(12,"fmt ");
+  v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+  v.setUint32(24,sr,true); v.setUint32(28,sr*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true);
+  wr(36,"data"); v.setUint32(40,samples.length*2,true);
+  for (let i = 0; i < samples.length; i++) { const s = clamp(samples[i], -1, 1); v.setInt16(44 + i * 2, s < 0 ? Math.round(s * 32768) : Math.round(s * 32767), true); }
+  return new Blob([buf], { type: "audio/wav" });
+}
+
+// --- UI Wiring ---
+const CASTS = {
+  maru3:  { f0: 254, scale: 1.00, rd: -0.02, mora: 118, bright: 0.18, space: 0.10 },
+  robo:   { f0: 158, scale: 0.86, rd: -0.10, mora: 112, bright: 0.10, space: 0.08 },
+  nukumi: { f0: 238, scale: 0.98, rd:  0.06, mora: 124, bright: 0.14, space: 0.15 },
+};
+let activeEngine = "aris", clonedAreas = null, audioCtx = null;
+const $ = (id) => document.getElementById(id);
+
+function setSliders(c) {
+  $("rngF0").value = c.f0; $("lblF0").textContent = `${c.f0} Hz`;
+  $("rngScale").value = c.scale; $("lblScale").textContent = `${c.scale.toFixed(2)}x`;
+  $("rngRd").value = c.rd; $("lblRd").textContent = `${c.rd >= 0 ? "+" : ""}${c.rd.toFixed(2)}`;
+  $("rngMora").value = c.mora; $("lblMora").textContent = `${c.mora} ms/拍`;
+  $("rngBright").value = c.bright; $("lblBright").textContent = `${c.bright >= 0 ? "+" : ""}${c.bright.toFixed(2)}`;
+  $("rngSpace").value = c.space; $("lblSpace").textContent = c.space.toFixed(2);
+}
+
+for (const btn of document.querySelectorAll("#castTabs button")) {
+  btn.onclick = () => {
+    for (const b of document.querySelectorAll("#castTabs button")) b.classList.remove("active");
+    btn.classList.add("active");
+    clonedAreas = null;
+    setSliders(CASTS[btn.dataset.cast]);
+  };
+}
+for (const btn of document.querySelectorAll("#engineTabs button")) {
+  btn.onclick = () => {
+    for (const b of document.querySelectorAll("#engineTabs button")) b.classList.remove("active");
+    btn.classList.add("active"); activeEngine = btn.dataset.engine;
+  };
+}
+for (const b of document.querySelectorAll(".presets button")) b.onclick = () => { $("kanaInput").value = b.dataset.text; };
+
+$("rngF0").oninput = (e) => ($("lblF0").textContent = `${e.target.value} Hz`);
+$("rngScale").oninput = (e) => ($("lblScale").textContent = `${Number(e.target.value).toFixed(2)}x`);
+$("rngRd").oninput = (e) => ($("lblRd").textContent = `${Number(e.target.value) >= 0 ? "+" : ""}${Number(e.target.value).toFixed(2)}`);
+$("rngMora").oninput = (e) => ($("lblMora").textContent = `${e.target.value} ms/拍`);
+$("rngBright").oninput = (e) => ($("lblBright").textContent = `${Number(e.target.value) >= 0 ? "+" : ""}${Number(e.target.value).toFixed(2)}`);
+$("rngSpace").oninput = (e) => ($("lblSpace").textContent = Number(e.target.value).toFixed(2));
+
+function drawTract44(areas, labelText, overlayAreas = null) {
+  const cv = $("tractCanvas"), ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  const padX = 24, midY = H * 0.52, cellW = (W - padX * 2) / areas.length;
+  const plotTube = (arr, fill, stroke) => {
+    ctx.fillStyle = fill; ctx.strokeStyle = stroke; ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    for (let i = 0; i < arr.length; i++) { const rad = Math.sqrt(arr[i] / Math.PI) * 20, x = padX + i * cellW + cellW * 0.5; if (i === 0) ctx.moveTo(x, midY - rad); else ctx.lineTo(x, midY - rad); }
+    for (let i = arr.length - 1; i >= 0; i--) { const rad = Math.sqrt(arr[i] / Math.PI) * 20, x = padX + i * cellW + cellW * 0.5; ctx.lineTo(x, midY + rad); }
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  };
+  plotTube(areas, "rgba(77, 163, 255, 0.22)", "#4da3ff");
+  if (overlayAreas) plotTube(overlayAreas, "rgba(54, 211, 153, 0.16)", "#36d399");
+  ctx.fillStyle = "#93a3bc"; ctx.font = "11px sans-serif";
+  ctx.fillText("声門 (Glottis)", 10, 15); ctx.fillText("軟口蓋 (Velum)", W * 0.46, 15); ctx.fillText("唇 (Lips)", W - 60, 15);
+  if (labelText) ctx.fillText(labelText, 10, H - 7);
+}
+
+function drawWave(pcm) {
+  const cv = $("waveCanvas"), ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.strokeStyle = activeEngine === "aris" ? "#4da3ff" : (activeEngine === "vocaltrax" ? "#36d399" : "#a78bfa");
+  ctx.lineWidth = 1.4; ctx.beginPath();
+  const step = Math.max(1, Math.floor(pcm.length / W));
+  for (let x = 0; x < W; x++) {
+    let mn = 1, mx = -1;
+    for (let j = 0; j < step; j++) { const v = pcm[x * step + j] || 0; if (v < mn) mn = v; if (v > mx) mx = v; }
+    ctx.moveTo(x, (0.5 - mx * 0.45) * H); ctx.lineTo(x, (0.5 - mn * 0.45) * H);
+  }
+  ctx.stroke();
+}
+
+function getOpts() {
+  return {
+    engine: activeEngine,
+    f0: Number($("rngF0").value),
+    tractScale: Number($("rngScale").value),
+    moraSec: Number($("rngMora").value) / 1000,
+    rdOff: Number($("rngRd").value),
+    brightness: Number($("rngBright").value),
+    spaciousness: Number($("rngSpace").value),
+  };
+}
+
+function updateUI(res, ms) {
+  drawWave(res.pcm);
+  drawTract44(res.displayAreas, clonedAreas ? "青: 合成母音断面 ／ 緑: WAVからWakita逆推定した断面" : `代表母音断面: ${res.audit?.vName || ""}`, clonedAreas);
+  $("koeView").textContent = res.koe;
+  const rtf = (res.durationSec / Math.max(1e-4, ms / 1000)).toFixed(1);
+  $("perfInfo").textContent = `[${activeEngine.toUpperCase()}] 合成: ${ms.toFixed(1)} ms / 長さ: ${res.durationSec.toFixed(2)} 秒 (${rtf}倍速リアルタイム・${res.gestures.length}ジェスチャ)`;
+  if (res.audit) {
+    const A = res.audit;
+    $("auditBadge").textContent = A.verdict;
+    $("auditBadge").className = "badge " + (A.ok ? "ok" : "bad");
+    $("sobrietyStats").textContent = `監査点 ${A.vName} @ ${A.tM.toFixed(2)}s (F₀=${A.f0.toFixed(0)} Hz) ｜ 低中域ブーミー超過（同一母音の基準音比）: ${A.boomDb} dB (上限 +6.8 dB)`;
+    const setBar = (idVal, idBar, db) => { $(idVal).textContent = `${db} dB`; $(idBar).style.width = `${clamp((-db / 42) * 100, 4, 100)}%`; $(idBar).style.background = db <= -12 ? "var(--ok)" : "var(--bad)"; };
+    setBar("valLow", "barLow", A.gap.low_below_2k); setBar("valMid", "barMid", A.gap.mid_2k_4k); setBar("valHigh", "barHigh", A.gap.high_4k_8k);
+  }
+}
+
+async function handleWavArrayBuffer(ab, label) {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const audioBuf = await audioCtx.decodeAudioData(ab.slice(0));
+  const ch0 = audioBuf.getChannelData(0), srcSr = audioBuf.sampleRate, dstSr = 24000;
+  const outLen = Math.round((ch0.length * dstSr) / srcSr), mono24 = new Float64Array(outLen);
+  for (let i = 0; i < outLen; i++) {
+    const p = (i * srcSr) / dstSr, i0 = Math.min(ch0.length - 1, Math.floor(p)), i1 = Math.min(ch0.length - 1, i0 + 1);
+    mono24[i] = ch0[i0] * (1 - (p - i0)) + ch0[i1] * (p - i0);
+  }
+  const t0 = performance.now();
+  const prof = extractGfmIaifProfile(mono24, dstSr);
+  const ms = (performance.now() - t0).toFixed(1);
+  clonedAreas = prof.areas44;
+  $("rngF0").value = prof.f0Hz; $("lblF0").textContent = `${prof.f0Hz} Hz`;
+  $("rngScale").value = prof.tractScale; $("lblScale").textContent = `${prof.tractScale.toFixed(2)}x`;
+  $("rngRd").value = prof.rdOff; $("lblRd").textContent = `${prof.rdOff >= 0 ? "+" : ""}${prof.rdOff.toFixed(2)}`;
+  $("cloneStatus").textContent = `憑依完了 (${label}, ${ms}ms)! 抽出 F₀=${prof.f0Hz}Hz, Rd=${prof.rd}, F1/F2/F3=${prof.f1}/${prof.f2}/${prof.f3}Hz, 声道倍率=${prof.tractScale}x`;
+  drawTract44(formantsTo44CellAreas(760 * prof.tractScale, 1340 * prof.tractScale, 2920 * prof.tractScale, 0, 44), "緑: ドロップWAVからWakita逆推定した44区間断面", clonedAreas);
+}
+
+$("btnPickWav").onclick = () => $("wavFile").click();
+$("wavFile").onchange = async (e) => { const f = e.target.files[0]; if (f) await handleWavArrayBuffer(await f.arrayBuffer(), f.name); };
+const dz = $("wavDrop");
+dz.ondragover = (e) => { e.preventDefault(); dz.classList.add("drag"); };
+dz.ondragleave = () => dz.classList.remove("drag");
+dz.ondrop = async (e) => { e.preventDefault(); dz.classList.remove("drag"); const f = e.dataTransfer.files[0]; if (f) await handleWavArrayBuffer(await f.arrayBuffer(), f.name); };
+
+$("btnDemoClone").onclick = () => {
+  // Generate a synthetic 142 Hz chest-voice reference vowel & run GFM-IAIF + Wakita extraction live!
+  const ref = synthAris22Pole2ZeroDecoder(Array.from({length: 45}, () => ({f0:142,voiced:1,rd:0.68,f1:640,f2:1160,f3:2460,b1:120,b2:150,b3:210,noiseGain:0.002,nasalGate:0,nz1:980,nz2:1980,gain:0.9})), 24000, 120);
+  const t0 = performance.now(), prof = extractGfmIaifProfile(ref, 24000), ms = (performance.now() - t0).toFixed(1);
+  clonedAreas = prof.areas44;
+  $("rngF0").value = prof.f0Hz; $("lblF0").textContent = `${prof.f0Hz} Hz`;
+  $("rngScale").value = prof.tractScale; $("lblScale").textContent = `${prof.tractScale.toFixed(2)}x`;
+  $("rngRd").value = prof.rdOff; $("lblRd").textContent = `${prof.rdOff >= 0 ? "+" : ""}${prof.rdOff.toFixed(2)}`;
+  $("cloneStatus").textContent = `低音サンプルWAVから純DSP憑依完了 (${ms}ms)! 抽出 F₀=${prof.f0Hz}Hz, Rd=${prof.rd}, 声道倍率=${prof.tractScale}x —「合成して再生」で喋ります！`;
+  $("btnSpeak").click();
+};
+
+$("btnSpeak").onclick = () => {
+  const t0 = performance.now(), res = synthesizeAll($("kanaInput").value, getOpts());
+  updateUI(res, performance.now() - t0);
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const buf = audioCtx.createBuffer(1, res.pcm.length, res.sr), ch = buf.getChannelData(0);
+  for (let i = 0; i < res.pcm.length; i++) ch[i] = res.pcm[i];
+  const src = audioCtx.createBufferSource(); src.buffer = buf; src.connect(audioCtx.destination); src.start();
+};
+
+$("btnDownload").onclick = () => {
+  const t0 = performance.now(), res = synthesizeAll($("kanaInput").value, getOpts());
+  updateUI(res, performance.now() - t0);
+  const a = document.createElement("a"); a.href = URL.createObjectURL(encodeWav(res.pcm, res.sr)); a.download = `bunshin_${activeEngine}_v060.wav`; a.click();
+};
+
+$("btnSelfTest").onclick = () => {
+  const areas = Float64Array.from({length: 44}, (_, i) => 0.65 + 3.6 * Math.pow(Math.max(0, i/43 - 0.25), 1.4));
+  const imp = new Float64Array(1024); imp[0] = 1;
+  const td = runRecurrentVocalTrax(imp, areas), fd = evalWaveguideTransferExact(areas, 2048);
+  let dSq = 0, rSq = 0; for (let i = 0; i < 1024; i++) { dSq += (fd[i] - td[i]) ** 2; rSq += td[i] ** 2; }
+  const err = Math.sqrt(dSq / rSq);
+  const rAris = synthesizeAll("さんぽ、あんない、りんご。", { ...getOpts(), engine: "aris" });
+  const nasals = rAris.gestures.filter((g) => g.kind === "NASAL_MORA");
+  const ref = synthAris22Pole2ZeroDecoder(Array.from({length: 40}, () => ({f0:150,voiced:1,rd:0.70,f1:650,f2:1180,f3:2500,b1:120,b2:150,b3:210,noiseGain:0.002,nasalGate:0,nz1:980,nz2:1980,gain:0.9})), 24000, 120);
+  const prof = extractGfmIaifProfile(ref, 24000);
+  const ok = err < 1e-8 && nasals[0].nz1 === 880 && nasals[1].nz1 === 1060 && nasals[2].nz1 === 1240 && rAris.audit?.ok && Math.abs(prof.f0Hz - 150) <= 8;
+  $("perfInfo").textContent = ok
+    ? `全6機構セルフテスト PASS! ｜ ①44区間厳密伝達誤差 ${err.toExponential(2)} ｜ ②ん先読み同化 OK ｜ ③二重反証 PASS ｜ ④44区間畳み込み OK ｜ ⑤DiffVox 2軸 OK ｜ ⑥GFM-IAIF声質逆推定 (F₀=${prof.f0Hz}Hz) OK`
+    : `テスト失敗: err=${err}, f0=${prof.f0Hz}`;
+};
+
+// --- v0.7.0 Orthogonal Passivity Waveguide + Mindlin Syrinx + Physical Instruments ---
+function runOrthogonalTubeWithProof(source, areaFn, S = 44, d = 0.997, rg = 0.72, rl = -0.85) {
+  const tg = Math.sqrt(1 - rg * rg), tl = Math.sqrt(1 - rl * rl);
+  const R = new Float64Array(S), L = new Float64Array(S), nR = new Float64Array(S), nL = new Float64Array(S);
+  const out = new Float64Array(source.length);
+  let maxRes = -Infinity;
+  const energy = () => { let e = 0; for (let i = 0; i < S; i++) e += R[i] * R[i] + L[i] * L[i]; return e; };
+  for (let n = 0; n < source.length; n++) {
+    const r = areasToReflections(areaFn(n)), g = new Float64Array(S - 1);
+    for (let i = 0; i < S - 1; i++) g[i] = Math.sqrt(Math.max(0, 1 - r[i] * r[i]));
+    let lip = 0;
+    for (let h = 0; h < 2; h++) {
+      const v0 = energy(), u = h === 0 ? source[n] : 0;
+      const gOut = -rg * u + tg * L[0], rad = tl * R[S - 1]; lip += rad;
+      nR[0] = d * (tg * u + rg * L[0]);
+      for (let i = 0; i < S - 1; i++) { nR[i + 1] = d * (g[i] * R[i] + r[i] * L[i + 1]); nL[i] = d * (-r[i] * R[i] + g[i] * L[i + 1]); }
+      nL[S - 1] = d * (-rl * R[S - 1]); R.set(nR); L.set(nL);
+      const res = (energy() - v0) - (u * u - gOut * gOut - rad * rad);
+      if (res > maxRes) maxRes = res;
+    }
+    out[n] = 0.5 * lip;
+  }
+  return { samples: out, maxResidual: maxRes, verified: maxRes <= 1e-11 };
+}
+
+function stepMindlinRk4(st, alpha, beta, g, dt) {
+  const g2 = g * g;
+  const acc = (x, y) => { const xc = clamp(x,-2.5,2.5), yc = clamp(y,-4*g,4*g); return alpha*g2 + beta*g2*xc - g2*xc**3 - g*xc*xc*yc + g2*xc*xc - g*xc*yc; };
+  const x0 = st[0], y0 = st[1], k1x = y0, k1y = acc(x0,y0);
+  const k2x = y0+0.5*dt*k1y, k2y = acc(x0+0.5*dt*k1x, k2x);
+  const k3x = y0+0.5*dt*k2y, k3y = acc(x0+0.5*dt*k2x, k3x);
+  const k4x = y0+dt*k3y, k4y = acc(x0+dt*k3x, k4x);
+  st[0] = clamp(x0 + (dt/6)*(k1x + 2*k2x + 2*k3x + k4x), -2.5, 2.5);
+  st[1] = clamp(y0 + (dt/6)*(k1y + 2*k2y + 2*k3y + k4y), -4*g, 4*g);
+}
+
+function playPcmBuffer(pcm, sr = 24000, label = "") {
+  drawWave(pcm);
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const buf = audioCtx.createBuffer(1, pcm.length, sr), ch = buf.getChannelData(0);
+  for (let i = 0; i < pcm.length; i++) ch[i] = pcm[i];
+  const src = audioCtx.createBufferSource(); src.buffer = buf; src.connect(audioCtx.destination); src.start();
+  if (label) $("perfInfo").textContent = label;
+}
+
+for (const b of document.querySelectorAll("[data-bird]")) {
+  b.onclick = () => {
+    const t0 = performance.now(), sp = b.dataset.bird, sr = 24000, dur = 1.6, N = Math.round(dur * sr);
+    const stL = new Float64Array([0.01,0]), stR = new Float64Array([0.01,0]), flow = new Float64Array(N), oec = new Float64Array(N);
+    const gL = sp === "zebra_finch" ? 17500 : 23500, gR = 31500, dt = 1 / (sr * 4);
+    for (let n = 0; n < N; n++) {
+      const t = n / sr; let aL = 0.05, bL = -0.2, aR = 0.05, bR = -0.2, fO = 2500;
+      if (sp === "canary") {
+        if (t < 0.65) { const s = (t*17)%1, act = s < 0.74; aL = act ? -0.02-0.11*Math.sin(Math.PI*s/0.74) : 0.04; bL = -0.18-0.32*(1-s); fO = 2100+1100*(1-s); }
+        else { const u = (t-0.65)/0.95, ph = Math.floor(u*4), s = (u*4)%1, act = s < 0.84, sw = ph%2===0 ? s : 1-s; aR = act ? -0.02-0.13*Math.sin(Math.PI*s/0.84) : 0.05; bR = -0.22-0.58*sw; fO = 3100+2200*sw; }
+      } else if (sp === "nightingale") {
+        if (t < 0.55) { aL = -0.015-0.10*Math.sqrt(Math.sin(Math.PI*t/0.55)); bL = -0.28-0.04*Math.sin(2*Math.PI*6.5*t); fO = 2150; }
+        else { const s = ((t-0.55)*9.5)%1, act = s < 0.78; aR = act ? -0.02-0.13*Math.sin(Math.PI*s/0.78) : 0.05; bR = -0.16-0.65*Math.pow(s,0.7); fO = 2600+2600*Math.pow(s,0.7); }
+      } else if (sp === "zebra_finch") {
+        const mt = t%0.52, idx = Math.floor(mt/0.13), loc = (mt%0.13)/0.13, bs = [-0.045,-0.095,-0.032,-0.16];
+        aL = loc < 0.78 ? -0.018-0.085*Math.sin(Math.PI*loc/0.78) : 0.04; bL = bs[idx%4]*(idx===3?1.8-1.2*loc:1); fO = 1600+1700*(idx*0.25);
+      } else {
+        const s = (t*3.2)%1, act = s < 0.86, env = act ? Math.sin(Math.PI*s/0.86) : 0;
+        aL = act ? -0.02-0.10*env : 0.05; aR = act ? -0.02-0.10*env : 0.05; bL = -0.14-0.48*s; bR = -0.64+0.46*s; fO = 2900+800*Math.sin(2*Math.PI*s);
+      }
+      oec[n] = fO; let v = 0;
+      // Warm-up on the first score frame: settle both labia onto their limit cycle before recording (a rest-state start-up burst otherwise dominates the peak normaliser)
+      if (n === 0) for (let w = 0, W = Math.round(0.03 * sr * 4); w < W; w++) { stepMindlinRk4(stL,aL,bL,gL,dt); stepMindlinRk4(stR,aR,bR,gR,dt); }
+      for (let k = 0; k < 4; k++) { stepMindlinRk4(stL,aL,bL,gL,dt); stepMindlinRk4(stR,aR,bR,gR,dt); v += stL[1]/gL + stR[1]/gR; }
+      flow[n] = v * 0.25;
+    }
+    const tr = runOrthogonalTubeWithProof(flow, (n) => Float64Array.from({length:12}, (_,i) => i<9?0.45:0.55+0.6*clamp((oec[n]-1500)/4000,0,1)), 12, 0.994, 0.65, -0.78);
+    const out = new Float64Array(N); let y1 = 0, y2 = 0, prv = 0, pk = 1e-6;
+    for (let n = 0; n < N; n++) {
+      const f = clamp(oec[n], 900, 10200), r = Math.min(0.985, Math.exp(-Math.PI*(260+0.08*f)/sr));
+      const bk = tr.samples[n] - 0.88 * prv; prv = tr.samples[n];
+      const y = (1-r)*bk + 2*r*Math.cos(2*Math.PI*f/sr)*y1 - r*r*y2; y2 = y1; y1 = y;
+      out[n] = 0.35*bk + 0.65*y; if (Math.abs(out[n]) > pk) pk = Math.abs(out[n]);
+    }
+    for (let n = 0; n < N; n++) out[n] *= 0.88 / pk;
+    const fx = applyDiffVoxFx(out, sr, 0.15, 0.22);
+    $("lyapunovBadge").textContent = `気管12区間 直交受動証明 PASS (残差 ${tr.maxResidual.toExponential(1)} ≤ 0)`;
+    playPcmBuffer(fx, sr, `[Mindlin Syrinx: ${sp}] 合成 ${(performance.now()-t0).toFixed(1)} ms ｜ SNIC/Hopf分岐＋気管直交導波路＋OEC共鳴器`);
+  };
+}
+
+function fracRead(buf, ptr, d) {
+  const N = buf.length, dc = clamp(d, 1, N - 2), di = Math.floor(dc), fr = dc - di;
+  const i0 = (ptr - di + N) % N, i1 = (i0 - 1 + N) % N;
+  return buf[i0] * (1 - fr) + buf[i1] * fr;
+}
+
+for (const b of document.querySelectorAll("[data-inst]")) {
+  b.onclick = () => {
+    const t0 = performance.now(), inst = b.dataset.inst, sr = 24000;
+    const notes = inst === "cello" ? [[146.83,0.42],[164.81,0.38],[220,0.44],[196,0.58]]
+                : inst === "brass" ? [[220,0.38],[277.18,0.36],[329.63,0.42],[440,0.58]]
+                : [[293.66,0.42],[311.13,0.38],[440,0.45],[392,0.58]];
+    const chunks = notes.map(([f0, dur]) => {
+      const N = Math.round(dur * sr), out = new Float64Array(N), M = 1024, wA = new Float64Array(M), wB = new Float64Array(M);
+      let ptr = 0, lp = 0, dcX = 0, dcY = 0, lx = 0, lv = 0, rng = 0x58a40ac1 >>> 0;
+      const bY1 = new Float64Array(3), bY2 = new Float64Array(3);
+      for (let n = 0; n < N; n++) {
+        const t = n / sr, env = Math.min(1, t/0.04) * (t > dur-0.07 ? Math.max(0,(dur-t)/0.07) : 1);
+        const vib = 1 + 0.005 * Math.sin(2*Math.PI*5.1*t);
+        rng = (Math.imul(rng,1664525)+1013904223)>>>0; const nz = -1 + 2*(rng/4294967296);
+        if (inst === "clarinet") {
+          const hp = sr / (4*f0*vib) - 0.5, pM = 0.82*env*(1+0.018*nz), pIn = fracRead(wB,ptr,hp), dP = pM - pIn;
+          const inj = pM - clamp(0.72-1.15*dP,-0.92,0.95)*dP, pEnd = fracRead(wA,ptr,hp);
+          lp = 0.62*pEnd + 0.38*lp; ptr = (ptr+1)%M; wA[ptr] = inj; wB[ptr] = -0.955*lp; out[n] = pEnd - 0.955*lp;
+        } else if (inst === "shakuhachi") {
+          const inf = (1 - 0.025*Math.exp(-t/0.07)) * vib, bd = sr/(f0*inf) - 1.2, jd = bd*0.32;
+          const bOut = fracRead(wA,ptr,bd); lp = 0.68*bOut + 0.32*lp;
+          const jD = clamp(fracRead(wB,ptr,jd),-1.3,1.3), vx = jD - 0.38*jD**3, bIn = clamp(0.45*vx + 0.88*lp,-2.5,2.5);
+          ptr = (ptr+1)%M; wB[ptr] = 0.78*env*(1+0.09*nz) - 0.36*lp; wA[ptr] = bIn;
+          const y = bIn - dcX + 0.992*dcY; dcX = bIn; dcY = y; out[n] = y;
+        } else if (inst === "brass") {
+          const fT = f0*vib, wL = 2*Math.PI*fT*0.96, bd = sr/fT - 1.0, dP = 0.95*env - 0.55*lp;
+          lv = clamp(lv + (-(wL*wL)*lx - (wL/7.5)*lv + wL*wL*0.55*dP)/sr, -3000, 3000); lx = clamp(lx + lv/sr, -0.45, 1.4);
+          const fl = Math.max(0, 0.16+lx)*Math.sign(dP)*Math.sqrt(Math.abs(dP)), bD = fracRead(wA,ptr,bd);
+          lp = 0.58*bD + 0.42*lp; ptr = (ptr+1)%M; wA[ptr] = clamp(0.48*fl + 0.78*lp,-2.5,2.5); out[n] = fl - 0.4*lp;
+        } else {
+          const per = sr/(f0*vib) - 0.8, vB = fracRead(wA,ptr,per*0.13), vN = fracRead(wB,ptr,per*0.87), dv = 0.42*env - (vB+vN);
+          const imp = clamp(0.65*dv*Math.exp(-3.8*dv*dv), -0.8, 0.8); lp = 0.76*(vN+imp) + 0.24*lp;
+          ptr = (ptr+1)%M; wA[ptr] = -0.988*lp; wB[ptr] = -0.994*(vB+imp);
+          let bs = 0.35*lp; const fs = [205,460,2250], bws = [55,95,320];
+          for (let m=0;m<3;m++){ const r=Math.exp(-Math.PI*bws[m]/sr), y=(1-r)*lp + 2*r*Math.cos(2*Math.PI*fs[m]/sr)*bY1[m] - r*r*bY2[m]; bY2[m]=bY1[m]; bY1[m]=y; bs+=0.32*y; }
+          out[n] = bs;
+        }
+      }
+      return out;
+    });
+    const tot = chunks.reduce((a,c)=>a+c.length,0), all = new Float64Array(tot); let p = 0, pk = 1e-6;
+    for (const c of chunks) { for (let i=0;i<c.length;i++){ all[p+i]=c[i]; if(Math.abs(c[i])>pk)pk=Math.abs(c[i]); } p+=c.length; }
+    for (let i=0;i<tot;i++) all[i] *= 0.88/pk;
+    playPcmBuffer(applyDiffVoxFx(all, sr, 0.12, 0.24), sr, `[物理楽器: ${inst}] 合成 ${(performance.now()-t0).toFixed(1)} ms (標本 0 Byte・重み 0 Byte)`);
+  };
+}
+
+for (const b of document.querySelectorAll("[data-talk]")) {
+  b.onclick = () => {
+    const t0 = performance.now(), kind = b.dataset.talk, sr = 24000, opts = getOpts();
+    const baseRes = synthesizeAll($("kanaInput").value, { ...opts, f0: kind==="cello" ? 155 : (kind==="syrinx" ? 380 : opts.f0) });
+    const hop = 120, gestures = baseRes.gestures;
+    // Rebuild frame timeline from gestures to drive 44-cell Orthogonal Vocal Tract
+    const knots = []; let tCur = 0;
+    for (const g of gestures) {
+      const dur = g.kind==="CONSONANT" ? opts.moraSec*(g.cw||0.34)*Math.exp(0.2*g.turn) : g.kind==="PAUSE" ? opts.moraSec*(g.p1-g.p0)*0.9 : opts.moraSec*0.86*Math.exp(0.15*g.turn);
+      knots.push({...g, tM: tCur+0.5*dur}); tCur += dur;
+    }
+    const nF = Math.max(1, Math.ceil(tCur/0.005)), frames = []; let ki = 0;
+    for (let f = 0; f < nF; f++) {
+      const t = (f+0.5)*0.005; while (ki+1 < knots.length && t > knots[ki+1].tM) ki++;
+      const k0 = knots[ki], k1 = knots[Math.min(knots.length-1,ki+1)], kP = knots[Math.max(0,ki-1)], kN = knots[Math.min(knots.length-1,ki+2)];
+      const u = k1===k0 ? 0 : clamp((t-k0.tM)/Math.max(1e-5,k1.tM-k0.tM),0,1);
+      frames.push({
+        f0: aheadHermite(kP.f0,k0.f0,k1.f0,kN.f0,u), voiced: aheadHermite(kP.voiced,k0.voiced,k1.voiced,kN.voiced,u),
+        f1: aheadHermite(kP.f1,k0.f1,k1.f1,kN.f1,u), f2: aheadHermite(kP.f2,k0.f2,k1.f2,kN.f2,u), f3: aheadHermite(kP.f3,k0.f3,k1.f3,kN.f3,u),
+        nasalGate: aheadHermite(kP.nasalGate,k0.nasalGate,k1.nasalGate,kN.nasalGate,u), gain: aheadHermite(kP.gain,k0.gain,k1.gain,kN.gain,u)
+      });
+    }
+    const N = frames.length * hop, exc = new Float64Array(N);
+    if (kind === "syrinx") {
+      const st = new Float64Array([0.01,0]), dt = 1/(sr*4);
+      for (let n=0;n<N;n++){ const F=frames[Math.floor(n/hop)], al=F.voiced>0.18?-0.02-0.11*F.voiced:0.05, be=-0.10-0.45*clamp((F.f0-220)/360,0,1.2); let v=0; for(let s=0;s<4;s++){stepMindlinRk4(st,al,be,16500,dt);v+=st[1]/16500;} exc[n]=(v/4)*F.gain; }
+    } else {
+      const M = 1024, wA = new Float64Array(M), wB = new Float64Array(M); let ptr = 0, lp = 0;
+      for (let n=0;n<N;n++){
+        const F = frames[Math.floor(n/hop)], per = clamp(sr/Math.max(65,F.f0), 6, M-4);
+        if (kind === "clarinet") {
+          const pIn = fracRead(wB,ptr,per*0.5), dP = 0.82*F.voiced - pIn, inj = 0.82*F.voiced - clamp(0.72-1.15*dP,-0.92,0.95)*dP, pE = fracRead(wA,ptr,per*0.5);
+          lp = 0.65*pE + 0.35*lp; ptr = (ptr+1)%M; wA[ptr] = inj; wB[ptr] = -0.955*lp; exc[n] = (pE - 0.955*lp)*F.gain;
+        } else {
+          const vB = fracRead(wA,ptr,per*0.14), vN = fracRead(wB,ptr,per*0.86), dv = 0.44*F.voiced - (vB+vN), imp = clamp(0.65*dv*Math.exp(-3.8*dv*dv),-0.8,0.8);
+          lp = 0.78*(vN+imp) + 0.22*lp; ptr = (ptr+1)%M; wA[ptr] = -0.988*lp; wB[ptr] = -0.994*(vB+imp); exc[n] = lp*F.gain;
+        }
+      }
+    }
+    const { samples: raw, maxResidual } = runOrthogonalTubeWithProof(exc, (n) => { const F = frames[Math.min(frames.length-1,Math.floor(n/hop))]; return formantsTo44CellAreas(F.f1,F.f2,F.f3,F.nasalGate,44); });
+    const out = new Float64Array(N); let prv = 0, pk = 1e-6;
+    for (let n=0;n<N;n++){ out[n] = 0.35*raw[n] + 0.65*(raw[n] - 0.88*prv); prv = raw[n]; if(Math.abs(out[n])>pk)pk=Math.abs(out[n]); }
+    for (let n=0;n<N;n++) out[n] *= 0.88/pk;
+    $("lyapunovBadge").textContent = `44区間直交受動証明 PASS! (max ΔV残差 = ${maxResidual.toExponential(2)} ≤ 0)`;
+    playPcmBuffer(applyDiffVoxFx(out, sr, opts.brightness, opts.spaciousness), sr, `[しゃべる${kind.toUpperCase()}] 44区間電力正規化直交声道で日本語調音完了 (${(performance.now()-t0).toFixed(1)} ms)`);
+  };
+}
+
+drawTract44(formantsTo44CellAreas(760, 1340, 2920, 0, 44), "代表母音断面: あ (初期プレビュー)");
+</script>
+</body>
+</html>

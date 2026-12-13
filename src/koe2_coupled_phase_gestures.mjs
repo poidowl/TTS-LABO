@@ -1,4 +1,178 @@
-[... earlier output omitted: 175 lines, 13432 characters dropped from the start ...]
+/**
+ * src/koe2_coupled_phase_gestures.mjs — Next-Gen 4-Channel Coupled-Oscillator Phase-Gesture Engine (`.koe2`)
+ *
+ * Bridges 3 milestones into 100% Zero-Weight, Zero-Sample, Zero-Dependency Full Glass-Box Japanese Speech:
+ *   1. Coupled-Oscillator Articulatory Phonology (Browman & Goldstein; Saltzman & Byrd 2000; Split-Gesture C-Center):
+ *        dθ_i/dt = ω_0 + Σ_j K_ij sin(θ_j - θ_i - ψ_ij)
+ *      - CV onset in-phase coupling (ψ = 0°) + CLO/REL anti-phase coupling (ψ = 180°)
+ *      - Closed-form & RK4 equilibrium: cos(φ) = K_CV / (2 * K_CR)
+ *        -> Singleton CV (K_CR = K_CV): φ = 60°, Δθ_CLO->REL = 120° symmetric around vowel initiation (0°)!
+ *        -> Geminate `っ` (compiler default K_CR = 2.15 * K_CV): φ = 76.55°, Δθ_CLO->REL = 153.1° natural closure stretch (K_CR = 2.0: 75.52° / 151.04°)!
+ *        -> Palatalized CCV (`きゃ, しゃ, ちゃ, ぴゃ`): C1 & glide C2 are in-phase with V and mutually anti-phase (equal K), so they straddle V0 symmetrically (exact C-center invariance)!
+ *   2. Bernd J. Kröger (Nov 2026, arXiv:2611.22499) Inter-Syllable Phase Trigger & 4-Channel Ramp Recruitment:
+ *      - Channels: [1] VOCALIC (3-PC tongue modes), [2] ORAL_CONSTRICTION, [3] VELOPHARYNGEAL, [4] GLOTTAL
+ *      - Next-mora oscillator fires at θ_trigger ≈ 240° (before 360° completion) so adjacent morae overlap smoothly!
+ *   3. Sam Kirkham & Patrycja Strycharczuk (Oct 2026, arXiv:2610.23456) 3-Mode Holistic Tongue Attractor:
+ *        q'' = -K (q - q*) - B q'
+ *      - Asymmetric damping: near-critically damped closure/vowel formation (ζ ≈ [0.70, 0.68, 0.78], ω ≈ [23.0, 22.7, 27.3] rad/s)
+ *        vs crisp under-damped consonant release (ζ ≈ [0.34, 0.27, 0.36], ω ≈ [29.5, 26.0, 31.0] rad/s)!
+ *      - Solves Astra `Solo 01` floating consonant noise: because VOCALIC starts at θ = 0° alongside ORAL_CONSTRICTION,
+ *        plosive bursts and fricatives (`/fu/`, `/pa/`, `/ha/`) pass through the already half-formed target vowel cavity!
+ */
+
+import { tokenizeJapaneseKana, encodeWav16Bit } from "./astra_koe_aris_bridge.mjs";
+import { synthAris22Pole2ZeroDecoder } from "./glassbox_pioneers_2026.mjs";
+import { formantsTo44CellAreas } from "./vocaltrax_44_japanese.mjs";
+import { runPowerNormalizedVocalTraxWithProof } from "./formal_dsp_proofs.mjs";
+import { measureHarukoSobrietyAndGap } from "./haruko_gap_audit.mjs";
+
+const DEG2RAD = Math.PI / 180.0;
+const RAD2DEG = 180.0 / Math.PI;
+
+function clamp(x, lo, hi) {
+  return x < lo ? lo : x > hi ? hi : x;
+}
+
+function wrapSignedRad(rad) {
+  let r = (rad + Math.PI) % (2.0 * Math.PI);
+  if (r < 0) r += 2.0 * Math.PI;
+  return r - Math.PI;
+}
+
+/**
+ * 3-Mode Holistic Lingual Coordinate Basis (inspired by Kirkham & Strycharczuk Oct 2026):
+ *   q1 (PC1): Front-Palatal (+1) vs Back-Pharyngeal (-1) advancement -> governs F2 (and F3 coupling)
+ *   q2 (PC2): High-Close (+1) vs Low-Open (-1) dorsum/jaw arch       -> governs F1
+ *   q3 (PC3): Apical/Alveolar-Palatal (+1) vs Labial-Rounded (-1)     -> governs F3 & lip rounding shift
+ */
+export const VOWEL_3PC_MODES = Object.freeze({
+  a: { q: [-0.35, -0.95,  0.02], rd: 0.88, b: [128, 162, 218] },
+  i: { q: [ 0.98,  0.88,  0.62], rd: 0.84, b: [ 94, 152, 208] },
+  u: { q: [-0.16,  0.75, -0.52], rd: 0.90, b: [104, 158, 218] }, // Tokyo unrounded/compressed [ɯᵝ]
+  e: { q: [ 0.55,  0.08,  0.34], rd: 0.86, b: [114, 158, 218] },
+  o: { q: [-0.66,  0.16, -0.78], rd: 0.90, b: [114, 148, 214] },
+  N: { q: [-0.08,  0.86, -0.15], rd: 1.06, b: [185, 235, 280] },
+});
+
+// Organ-Specific Articulatory Dominance Mask [m_PC1_FrontBack, m_PC2_HighLow, m_PC3_TipLips]:
+// Labials (p,b,m,f) constrict the LIPS (PC3), leaving Tongue Body (PC1) 90% free for the co-started vowel!
+export const PLACE_ORGAN_MASK = Object.freeze({
+  none:     [0.00, 0.00, 0.00],
+  glottal:  [0.00, 0.00, 0.00],
+  labial:   [0.10, 0.42, 1.00],
+  alveolar: [0.45, 0.78, 1.00],
+  palatal:  [0.82, 0.85, 0.85],
+  velar:    [0.35, 1.00, 0.35],
+  uvular:   [0.40, 0.80, 0.35],
+});
+
+/**
+ * Maps 3-Mode Lingual Posture q = [q1, q2, q3] -> Acoustic Formants (F1, F2, F3) in Hz (Haruko Female Scale = 1.0).
+ * Verified against Haruko 5-vowel targets:
+ *   /a/ -> ~(759, 1341, 2918), /i/ -> ~(311, 2562, 3316), /u/ -> ~(349, 1421, 2758),
+ *   /e/ -> ~(511, 2138, 2985), /o/ -> ~(489, 962, 2816)
+ */
+export function modes3PcToFormants(q, tractScale = 1.0) {
+  const q1 = clamp(q[0], -1.6, 1.6);
+  const q2 = clamp(q[1], -1.6, 1.6);
+  const q3 = clamp(q[2], -1.6, 1.6);
+
+  const f1 = (534.0 - 242.0 * q2 - 18.0 * q1 * q2) * tractScale;
+  const f2 = (1625.0 + 845.0 * q1 + 148.0 * q3 + 42.0 * q1 * q2) * tractScale;
+  const f3 = (2945.0 + 215.0 * q3 + 235.0 * Math.max(0, q1) + 95.0 * Math.max(0, -q1) * Math.max(0, -q3)) * tractScale;
+
+  return {
+    f1: clamp(f1, 220.0, 1080.0),
+    f2: clamp(f2, 720.0, 3380.0),
+    f3: clamp(f3, 2250.0, 4400.0),
+  };
+}
+
+// Consonant 4-Channel Gestural Specifications (Place 3-PC Perturbation + Constriction Degree + Glottal/Velic Targets)
+export const CONSONANT_GESTURE_SPECS = Object.freeze({
+  "":  { kind: "none",    place: "none",     voiceless: false, qLocus: null,                 cGain: 0.0,  cf0St:  0.00, fricHz:    0, burstGain: 0.000, fricGain: 0.000, nasal: 0.0 },
+  k:   { kind: "stop",    place: "velar",    voiceless: true,  qLocus: [-0.15,  0.92,  0.05], cGain: 0.96, cf0St:  0.32, fricHz: 2350, burstGain: 0.085, fricGain: 0.025, nasal: 0.0, velarCoartic: 0.55 },
+  ky:  { kind: "stop_pal",place: "palatal",  voiceless: true,  qLocus: [ 0.88,  0.94,  0.55], cGain: 0.96, cf0St:  0.34, fricHz: 3150, burstGain: 0.090, fricGain: 0.035, nasal: 0.0 },
+  g:   { kind: "stop",    place: "velar",    voiceless: false, qLocus: [-0.15,  0.88,  0.05], cGain: 0.86, cf0St: -0.26, fricHz: 2050, burstGain: 0.035, fricGain: 0.010, nasal: 0.0, velarCoartic: 0.55 },
+  gy:  { kind: "stop_pal",place: "palatal",  voiceless: false, qLocus: [ 0.84,  0.90,  0.52], cGain: 0.86, cf0St: -0.26, fricHz: 2800, burstGain: 0.040, fricGain: 0.014, nasal: 0.0 },
+  s:   { kind: "fric",    place: "alveolar", voiceless: true,  qLocus: [ 0.24,  0.82,  0.48], cGain: 0.88, cf0St:  0.30, fricHz: 5600, burstGain: 0.000, fricGain: 0.105, nasal: 0.0 },
+  sh:  { kind: "fric_pal",place: "palatal",  voiceless: true,  qLocus: [ 0.78,  0.86,  0.60], cGain: 0.90, cf0St:  0.30, fricHz: 3650, burstGain: 0.000, fricGain: 0.108, nasal: 0.0 },
+  z:   { kind: "fric",    place: "alveolar", voiceless: false, qLocus: [ 0.22,  0.78,  0.44], cGain: 0.76, cf0St: -0.24, fricHz: 5200, burstGain: 0.000, fricGain: 0.052, nasal: 0.0 },
+  j:   { kind: "fric_pal",place: "palatal",  voiceless: false, qLocus: [ 0.75,  0.82,  0.56], cGain: 0.78, cf0St: -0.24, fricHz: 3450, burstGain: 0.018, fricGain: 0.056, nasal: 0.0 },
+  t:   { kind: "stop",    place: "alveolar", voiceless: true,  qLocus: [ 0.22,  0.94,  0.45], cGain: 0.97, cf0St:  0.32, fricHz: 4100, burstGain: 0.088, fricGain: 0.025, nasal: 0.0 },
+  ts:  { kind: "affr",    place: "alveolar", voiceless: true,  qLocus: [ 0.25,  0.92,  0.50], cGain: 0.95, cf0St:  0.34, fricHz: 5350, burstGain: 0.055, fricGain: 0.102, nasal: 0.0 },
+  ch:  { kind: "affr_pal",place: "palatal",  voiceless: true,  qLocus: [ 0.80,  0.92,  0.62], cGain: 0.95, cf0St:  0.34, fricHz: 3580, burstGain: 0.055, fricGain: 0.102, nasal: 0.0 },
+  d:   { kind: "stop",    place: "alveolar", voiceless: false, qLocus: [ 0.20,  0.88,  0.42], cGain: 0.86, cf0St: -0.28, fricHz: 3750, burstGain: 0.036, fricGain: 0.010, nasal: 0.0 },
+  n:   { kind: "nasal",   place: "alveolar", voiceless: false, qLocus: [ 0.18,  0.86,  0.38], cGain: 0.78, cf0St: -0.06, fricHz:    0, burstGain: 0.000, fricGain: 0.000, nasal: 0.84, nz1: 1060, nz2: 2120 },
+  ny:  { kind: "nasal",   place: "palatal",  voiceless: false, qLocus: [ 0.76,  0.88,  0.55], cGain: 0.80, cf0St: -0.06, fricHz:    0, burstGain: 0.000, fricGain: 0.000, nasal: 0.86, nz1: 1160, nz2: 2260 },
+  h:   { kind: "glottal", place: "glottal",  voiceless: true,  qLocus: null,                 cGain: 0.45, cf0St:  0.24, fricHz: 2100, burstGain: 0.000, fricGain: 0.078, nasal: 0.0 }, // Pure 100% vowel-shaped cavity aspiration!
+  hy:  { kind: "fric_pal",place: "palatal",  voiceless: true,  qLocus: [ 0.85,  0.84,  0.58], cGain: 0.78, cf0St:  0.28, fricHz: 3200, burstGain: 0.000, fricGain: 0.088, nasal: 0.0 },
+  f:   { kind: "fric",    place: "labial",   voiceless: true,  qLocus: [-0.42,  0.76, -0.75], cGain: 0.74, cf0St:  0.26, fricHz: 2450, burstGain: 0.000, fricGain: 0.082, nasal: 0.0 }, // Bilabial [ɸ] colored by co-started /u/!
+  p:   { kind: "stop",    place: "labial",   voiceless: true,  qLocus: [-0.62,  0.94, -0.82], cGain: 0.98, cf0St:  0.32, fricHz: 1480, burstGain: 0.082, fricGain: 0.020, nasal: 0.0 },
+  py:  { kind: "stop_pal",place: "labial",   voiceless: true,  qLocus: [ 0.35,  0.92, -0.35], cGain: 0.98, cf0St:  0.34, fricHz: 2150, burstGain: 0.085, fricGain: 0.026, nasal: 0.0 },
+  b:   { kind: "stop",    place: "labial",   voiceless: false, qLocus: [-0.58,  0.88, -0.78], cGain: 0.86, cf0St: -0.28, fricHz: 1380, burstGain: 0.036, fricGain: 0.010, nasal: 0.0 },
+  by:  { kind: "stop_pal",place: "labial",   voiceless: false, qLocus: [ 0.32,  0.88, -0.30], cGain: 0.86, cf0St: -0.28, fricHz: 1980, burstGain: 0.038, fricGain: 0.014, nasal: 0.0 },
+  m:   { kind: "nasal",   place: "labial",   voiceless: false, qLocus: [-0.55,  0.86, -0.76], cGain: 0.80, cf0St: -0.06, fricHz:    0, burstGain: 0.000, fricGain: 0.000, nasal: 0.86, nz1:  880, nz2: 1860 },
+  my:  { kind: "nasal",   place: "labial",   voiceless: false, qLocus: [ 0.30,  0.86, -0.25], cGain: 0.82, cf0St: -0.06, fricHz:    0, burstGain: 0.000, fricGain: 0.000, nasal: 0.86, nz1:  940, nz2: 1980 },
+  y:   { kind: "glide",   place: "palatal",  voiceless: false, qLocus: [ 0.92,  0.82,  0.58], cGain: 0.42, cf0St:  0.00, fricHz:    0, burstGain: 0.000, fricGain: 0.000, nasal: 0.0 },
+  r:   { kind: "tap",     place: "alveolar", voiceless: false, qLocus: [ 0.14,  0.76,  0.36], cGain: 0.68, cf0St: -0.08, fricHz: 2550, burstGain: 0.022, fricGain: 0.008, nasal: 0.0 },
+  ry:  { kind: "tap_pal", place: "palatal",  voiceless: false, qLocus: [ 0.68,  0.80,  0.52], cGain: 0.72, cf0St: -0.08, fricHz: 2850, burstGain: 0.025, fricGain: 0.010, nasal: 0.0 },
+  w:   { kind: "glide",   place: "labial",   voiceless: false, qLocus: [-0.68,  0.65, -0.82], cGain: 0.42, cf0St:  0.00, fricHz:    0, burstGain: 0.000, fricGain: 0.000, nasal: 0.0 },
+});
+
+/**
+ * Solves the Coupled-Oscillator Articulatory Planning Network via 4th-Order Runge-Kutta:
+ *   dθ_i/dt = Σ_j K_ij sin(θ_j - θ_i - ψ_ij)   (in the co-rotating frame where θ_V ≡ 0°)
+ *
+ * Two topologies (both exactly mirror-symmetric about the vowel at 0°, so the C-center invariant is exact):
+ *
+ *   (a) Singleton / geminate CV — oscillators {CLO, REL}:
+ *         CLO, REL each in-phase (ψ = 0) with V, and anti-phase (ψ = π) with each other (K_CR).
+ *         Stable split: CLO = -φ, REL = +φ with cos φ = K_CV / (2 K_CR).
+ *         K_CR = K_CV -> 60° (span 120°); K_CR = 2.15 K_CV (geminate) -> ~76.6° (span ~153°).
+ *
+ *   (b) Palatalized CCV (きゃ, しゃ, ぴゃ, ...) — oscillators {C1 = CLO, C2 = palatal glide}:
+ *         Browman-Goldstein / Saltzman-Byrd competitive C-C coupling: C1 and C2 are BOTH in-phase with V and
+ *         anti-phase with EACH OTHER with the same strength K_CC = palatalCouplingRatio * K_CR.
+ *         The release of the palatalized stop IS the glide onset, so REL is not a separate oscillator here (relDeg ≡ glideDeg).
+ *         Equal and opposite forces on C1 / C2 give  d(θ_C1 + θ_C2)/dt = -2 K_CV sin(θ_c) cos(Δ/2) -> the C-center
+ *         (θ_C1 + θ_C2)/2 relaxes to exactly 0° regardless of K_CC and of the initial condition (C-center invariance).
+ */
+export function solveCoupledMoraPhaseRing(opts = {}) {
+  const kCv = opts.kCv ?? 1.0;
+  const kCr = opts.kCr ?? (opts.isGeminate ? 2.0 : 1.0);
+  const hasPalatalGlide = Boolean(opts.hasPalatalGlide);
+  const palatalCouplingRatio = opts.palatalCouplingRatio ?? 1.15; // CCV clusters are slightly more strongly competitive than a lone CLO/REL pair
+  const steps = opts.steps ?? 260;
+  const dt = opts.dt ?? 0.08;
+
+  // Two relative-phase oscillators [θ_a, θ_b] relative to θ_V = 0 (a = CLO; b = REL, or palatal glide for CCV).
+  // Both topologies share the very same form of equation: V-attraction + mutual anti-phase repulsion.
+  const kPair = hasPalatalGlide ? palatalCouplingRatio * kCr : kCr;
+  let thA = -0.85;
+  let thB = hasPalatalGlide ? 0.35 : 0.85; // deliberately asymmetric start for the palatal case: invariance is emergent, not pre-baked
+
+  const deriv = (a, b) => [
+    kCv * Math.sin(0.0 - a - 0.0) + kPair * Math.sin(b - a - Math.PI),
+    kCv * Math.sin(0.0 - b - 0.0) + kPair * Math.sin(a - b - Math.PI),
+  ];
+
+  for (let s = 0; s < steps; s++) {
+    const [k1a, k1b] = deriv(thA, thB);
+    const [k2a, k2b] = deriv(thA + 0.5 * dt * k1a, thB + 0.5 * dt * k1b);
+    const [k3a, k3b] = deriv(thA + 0.5 * dt * k2a, thB + 0.5 * dt * k2b);
+    const [k4a, k4b] = deriv(thA + dt * k3a, thB + dt * k3b);
+    thA = wrapSignedRad(thA + (dt / 6.0) * (k1a + 2 * k2a + 2 * k3a + k4a));
+    thB = wrapSignedRad(thB + (dt / 6.0) * (k1b + 2 * k2b + 2 * k3b + k4b));
+  }
+
+  const cloDeg = thA * RAD2DEG;
+  const bDeg = thB * RAD2DEG;
+  const glideDeg = hasPalatalGlide ? bDeg : null;
+  const relDeg = bDeg; // palatal case: release == glide onset
+  const exactAnalyticPhiDeg = kCv <= 2.0 * kPair
+    ? Math.acos(kCv / (2.0 * kPair)) * RAD2DEG
+    : null;
 
   return {
     vDeg: 0.0,

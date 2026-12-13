@@ -165,6 +165,10 @@ See [predicting front/back energy from a text score](TEXT_TIMING.md) for the pro
 
 [Cycle probe](CYCLE_PROBE.md) checks the two-cycle quantity in byte 3. Shifting a periodic 200 Hz control by 60 samples changes 18 to 0. The diagnostic includes negative controls and sensitivity limits. [日本語の検査結果](CYCLE_PROBE.md)では音量の傾き、一周期ごとの強弱、位相変化、雑音を切り分ける。試験用の波形はその場で生成する。
 
+### Split calibration from playback / 仮鳴らしと本発声を分ける
+
+[Four-way comparison](STAGE_FLOW.md) checks whether a renderer edit changes the score through an earlier calibration pass. The Rust control keeps the writer's default depth bit-exact. [使い方](STAGE_FLOW.md)には、譜面の変化と音量処理による波及を分けて測る手順と、仮鳴らしの標準値を保つ比較用コードを収録。
+
 ### Circular interpolation / 位相の補間
 
     rustc --edition=2021 --test phase_arc.rs -o phase_test

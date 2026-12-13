@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  js-tests:
+    name: Pure-JS Tests (Zero-Dependency)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run root tts-lab tests
+        run: npm test
+
+      - name: Run koe-rgb-lag tests
+        run: npm --prefix koe-rgb-lag test
+
+      - name: Run concepts/koe tests
+        run: npm --prefix concepts/koe test
+
+      - name: Run concepts/koe-script tests
+        run: npm --prefix concepts/koe-script test
+
+      - name: Run concepts/koe-meta tests
+        run: npm --prefix concepts/koe-meta test
+
+  astra-interop:
+    name: Astra Python & JS Interop
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: concepts/astra/requirements.txt
+
+      - name: Install Astra Python dependencies
+        run: python -m pip install -r concepts/astra/requirements.txt
+
+      - name: Run Astra unit and JS/Python interop tests
+        working-directory: concepts/astra
+        run: python -m unittest test_astra test_interop

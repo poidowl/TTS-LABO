@@ -9,6 +9,11 @@ export {
   makeHarukoRng,
   normalizeJapaneseToHiragana,
 } from "./engines/haruko.mjs";
+export {
+  synthCarbonKoe,
+  renderKoeCarbon,
+  wtwCarbon,
+} from "./engines/carbon_koe.mjs";
 export { synthBioReference, makeBioRng } from "./bio_ref.mjs";
 export { measureAirCaress1D } from "./air_caress.mjs";
 export { evaluateMimi01 } from "./mimi_audit.mjs";

@@ -27,7 +27,7 @@ Listen to the **し** in **あした**. Does the breath sound natural? A MIMI pa
 ### Explore the research / 研究の入口
 
 - **Speech coding and voice conversion** — [The `.koe` speech codec](concepts/koe/README.md) stores 52 bytes per 10 ms frame in KOE1. [koe-meta](concepts/koe-meta/README.md) lets you describe how voice parameters change before rendering.
-- **Vocoder comparison** — [Reproduce the blind WAV → parameters → WAV experiment](https://github.com/poidowl/TTS-LABO/tree/4178493938853950b294023b37b982c36c8938b7/concepts/astra/wtw-duel) with your own recording. Compare the original, WORLD and two KOE1 implementations. This tests resynthesis on a single clip. The experiment has separate dependencies.
+- **Vocoder comparison** — [Reproduce the blind WAV → parameters → WAV experiment](concepts/astra/wtw-duel/README.md) with your own recording. Compare the original, WORLD and two KOE1 implementations. This tests resynthesis on a single clip. The experiment has separate dependencies.
 - **Computational phonetics and psychoacoustics** — [MIMI](src/mimi_audit.mjs) locates short bursts. [Link](src/cross_band_link.mjs) measures how closely low and high frequencies rise and fall together. Use them to pick moments for listening.
 - **Prior art and citation** — Browse the [research timeline](TREASURES.md), read the [defensive publication](DEFENSIVE_PUBLICATION.md) or [cite the software](CITATION.cff). Include the commit you tested.
 
@@ -70,10 +70,15 @@ Listen to the **し** in **あした**. Does the breath sound natural? A MIMI pa
 5. **零FFT 1次元「空気を撫でる度 vs 電気で叩く度」物差し（`src/air_caress.mjs` / `--caress`）**
 6. **発掘宝物図鑑 & 先人到達年表（[`TREASURES.md`](./TREASURES.md)）**
 
+## ブラウザで試す（オフライン単一 HTML）
+
+- [`haruko_voice_studio.html`](haruko_voice_studio.html) — 最新の「春子 / 小春」v1.3.1 音声スタジオ（ブラウザ単体で合成・試聴）
+- [`index.html`](index.html) — 複数エンジン比較・零FFT 計測ワークベンチ（`npm run build:studio` / `tools/build_workbench.mjs` で再生成）
+
 ## CLI 使い方（Node.js 18+・外部パッケージ不要）
 
 ```bash
-# 単体・統合テスト実行（全16テストスイート）
+# 単体・統合テスト実行（全テストスイート）
 npm test
 
 # ゼロベース 48 kHz「春子」／「小春」v1.3.1 で音声合成

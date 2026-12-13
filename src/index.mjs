@@ -63,3 +63,5 @@ export {
   formatUnifiedGateReport,
 } from "./unified_gate.mjs";
 export { synthChimera01 };
+export { synthSolo02, SOLO02_SR } from "./engines/solo02.mjs";
+export { synthGrok, GROK_ENGINES, resolveGrokEngine, formatGrokEngines } from "./grok.mjs";

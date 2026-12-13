@@ -3,7 +3,7 @@
  * cli.mjs — TTS研究所 (tts-lab v0.4.1-carbon) Zero-Dependency Node.js CLI
  *
  * Supports:
- *   - Multi-engine synthesis (-e haruko|koharu|chimera|astra|hikkoshi|kusanagi|bioref)
+ *   - Multi-engine synthesis (-e haruko|koharu|sayo|tsuya_*|solo02|chimera|astra|hikkoshi|kusanagi|bioref)
  *   - Multi-axis living vowel control (--vowel-richness <0..1.4>, default 1.0; 0.0 = v1.2 4-axis baseline)
  *   - Pure-JS Flight 28-Band Voiced Spectral SVD & weight(h) 2-Dir Audit (--flight <audio.wav> | --flight-corpus)
  *   - Pure-JS Link 01 3 kHz Cross-Band Envelope Coherence (--link <audio.wav>)
@@ -16,7 +16,6 @@
 import fs from "node:fs";
 import path from "node:path";
 import {
-  synthHaruko,
   synthKarui,
   synthChimera01,
   synthKuda,
@@ -41,6 +40,8 @@ import {
   encodeWav,
   decodeWav,
   concatSamplesWithPause,
+  synthGrok,
+  resolveGrokEngine,
   evaluateUnifiedGate,
   formatUnifiedGateReport,
 } from "./src/index.mjs";
@@ -50,19 +51,9 @@ const BENCH_PHRASE = "わたし、にほんご、ちょっとしゃべれます�
 
 export function runEngine(engine, text, opts = {}) {
   const seed = opts.seed ?? 2026;
-  if (engine === "haruko" || engine === "koharu" || engine === "sayo" || engine === "tsuya_neon" || engine === "tsuya_deep" || engine === "tsuya_fresh") {
-    return synthHaruko(text, {
-      preset: engine,
-      seed,
-      ...(opts.f0 !== undefined ? { baseF0: opts.f0 } : {}),
-      ...(opts.silkHz !== undefined ? { silkFreq: opts.silkHz } : {}),
-      ...(opts.tilt !== undefined ? { tiltDbPerOct: opts.tilt } : {}),
-      ...(opts.tempo !== undefined ? { tempoRate: opts.tempo } : {}),
-      ...(opts.async !== undefined ? { articulatorAsync: opts.async } : {}),
-      ...(opts.openA !== undefined ? { openABloom: opts.openA } : {}),
-      ...(opts.consClarity !== undefined ? { consonantClarity: opts.consClarity } : {}),
-      ...(opts.vowelRichness !== undefined ? { vowelRichness: opts.vowelRichness } : {}),
-    });
+  // Haruko family and Astra Solo 02 share synthGrok. `astra` stays the KUDA preset below.
+  if (resolveGrokEngine(engine)) {
+    return synthGrok(text, { ...opts, engine });
   }
   if (engine === "chimera") {
     return synthChimera01(text, { seed, eps: opts.eps, coStiff: opts.co, inertiaMs: opts.inertia, lungRateScale: opts.lung });
@@ -91,7 +82,7 @@ export function runEngine(engine, text, opts = {}) {
     const r = synthBioReference(text, { preset: "female_ideal", sr: 48000, seed });
     return { samples: r.samples, sr: r.sr, wav: encodeWav(r.samples, r.sr) };
   }
-  throw new Error(`Unknown engine: ${engine} (expected haruko|koharu|karui|sotto|kibi|tsuya|chimera|astra|hikkoshi|kusanagi|bioref)`);
+  throw new Error(`Unknown engine: ${engine} (expected haruko|koharu|sayo|tsuya_neon|tsuya_deep|tsuya_fresh|solo02|karui|sotto|kibi|tsuya|chimera|astra|hikkoshi|kusanagi|bioref)`);
 }
 
 function loadWavDir(dirPath, group) {
@@ -199,7 +190,7 @@ for (let i = 0; i < argv.length; i++) {
       "  node cli.mjs --bench [--json]",
       "",
       "Options:",
-      "  -e, --engine <haruko|koharu|sayo|tsuya_neon|tsuya_deep|tsuya_fresh|karui|chimera|astra|hikkoshi|kusanagi|bioref>",
+      "  -e, --engine <haruko|koharu|sayo|tsuya_neon|tsuya_deep|tsuya_fresh|solo02|karui|chimera|astra|hikkoshi|kusanagi|bioref>  Engine (default: haruko). solo02 is Astra Solo 02 wasm. astra is the JS KUDA preset. node grok.mjs speaks the same Haruko and Solo 02 paths.",
       "  -o, --out <file>                                                     Output WAV or PNG file path",
       "  --gate [in.wav]                                                      Run strict Unified Quality Gate (all 8 checks, exit 1 on REJECT)",
       "  --flight <in.wav>                                                    Measure Flight 28-band voiced SVD & vowel sobriety",

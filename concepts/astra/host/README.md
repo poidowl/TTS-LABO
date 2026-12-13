@@ -159,6 +159,8 @@ See [Timing on continuous signals](AIR_WINDOW.md) for the branches of this test 
 
 前後の行の雑音12点を低い7点と高い5点に分け、各群のパワーを足す。前後20 msの傾きを使い、5 ms離れた前半と後半の配分を予測する。この経路は既存の譜面だけで動く。比較用の `mark` は仮音声から配分を採り、無声部の空き欄に記録する。どの方式も実験用。低域と高域を足し直した後や音量調整後の山は別に確認する。聞こえ方を判定する機能は含まない。
 
+See [predicting front/back energy from a text score](TEXT_TIMING.md) for the protected `Aim::Interior` option, repeated-seed controls and the cost of moving a shared timing byte. [日本語の測定結果](TEXT_TIMING.md)には立ち上がりを守る条件、乱数を変えた対照、従来の前半比だけを変えた場合を記録した。
+
 ### Circular interpolation / 位相の補間
 
     rustc --edition=2021 --test phase_arc.rs -o phase_test

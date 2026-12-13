@@ -1,0 +1,9 @@
+[package]
+name = "tts_labo_glassbox_v060"
+version = "0.6.0"
+edition = "2021"
+description = "Zero-crate pure-Rust std Full Glass-Box DSP TTS & Falsifier Engine (Astra Phase .koe + ARIS 22P/2Z + 44-Cell Convolutional VocalTrax + DiffVox 2-Axis FX + Bunshinkyoku Cast Presets)"
+license = "MIT"
+
+[dependencies]
+# Strictly zero external crates — 100% compatible with Astra Solo 02 & Nice_boat_period!

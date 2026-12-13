@@ -1,6 +1,6 @@
 # MC voice experiments / 司会の声を試す
 
-The four Rust modules in this folder use the same source files as the MC resolver passes in [#130](https://github.com/poidowl/Nice_boat_period/pull/130), [#131](https://github.com/poidowl/Nice_boat_period/pull/131), [#132](https://github.com/poidowl/Nice_boat_period/pull/132) and [#133](https://github.com/poidowl/Nice_boat_period/pull/133). The small runner accepts an existing KOE1 score, a synthesized dry guide and timed events. It needs no weights. The production station supplies the text frontend, renderer and live routing.
+The four Rust modules in this folder use the same source files as the MC resolver passes in [#130](https://github.com/poidowl/Nice_boat_period/pull/130), [#131](https://github.com/poidowl/Nice_boat_period/pull/131), [#132](https://github.com/poidowl/Nice_boat_period/pull/132), [#133](https://github.com/poidowl/Nice_boat_period/pull/133) and [#134](https://github.com/poidowl/Nice_boat_period/pull/134). The small runner accepts an existing KOE1 score, a synthesized dry guide and timed events. It needs no weights. The production station supplies the text frontend, renderer and live routing.
 
 司会の発声指示を整える4段の処理を、配信局の外で試せる。既存の KOE1 に合成ガイドと発声時刻を添えて入力する。重みは不要。日本語の読み、波形レンダラ、配信の切り替えは局側が担当する。
 
@@ -9,7 +9,7 @@ The four Rust modules in this folder use the same source files as the MC resolve
 | [sweet09.rs](sweet09.rs) | [31dd4d4](https://github.com/poidowl/Nice_boat_period/commit/31dd4d4a274f59591b4bf60aa7ff075ae6544e7d) | Measure four pitch periods of the guide and estimate air from the residual between adjacent periods. / ガイドの4周期で響きを測り、隣接周期との差から息を推定する。 |
 | [sweet10.rs](sweet10.rs) | [7f8036a](https://github.com/poidowl/Nice_boat_period/commit/7f8036ae661e85523d22432107f184c5679c8977) | Smooth the vowel weights across adjacent gestures, support a soft opening vowel, slightly widen pitch movement and ease the upper noise bands of selected stops. / 母音の間で響きをつなぎ、出だしと抑揚を支え、一部の破裂音の高域を丸める。 |
 | [sweet11.rs](sweet11.rs) | [ce542bd](https://github.com/poidowl/Nice_boat_period/commit/ce542bd2e85e7c59d81694680071939282aa0c7d) | Ease the harmonics inside vowels and distinguish continuing phrases from direct address. / 母音の内側で倍音を整え、次の言葉につなぐ声と呼びかけの語尾を分ける。 |
-| [sweet12.rs](sweet12.rs) | [45fd69c](https://github.com/poidowl/Nice_boat_period/commit/45fd69c41fa583057ae26939c7c8a95d54837179) | Shape vowel resonances at the original pitch and support a fading end. / 高さを保ち、母音の響きと弱い語尾を整える。 |
+| [sweet12.rs](sweet12.rs) | [762503f](https://github.com/poidowl/Nice_boat_period/commit/762503fbfc0bc670e9615627b81a783d2502f3a2), [45fd69c](https://github.com/poidowl/Nice_boat_period/commit/45fd69c41fa583057ae26939c7c8a95d54837179) | Shape vowel resonances at the original pitch and support a fading end. / 高さを保ち、母音の響きと弱い語尾を整える。 |
 
 ## Run / 試す
 
@@ -25,9 +25,9 @@ Rust 1.85, Python 3.11+, NumPy and SciPy. Run in this folder. Use a new director
     python3 resonance.py demo/previous.koe demo/current.koe demo/events.tsv
     python3 ../astra.py demo/current.koe demo/current.wav
 
-Set `KOE_SWEET12=0` for the previous voice. The example synthesizes a tone. Its final command uses the lab renderer and will sound different from the station.
+Set `KOE_SWEET12_EDGE=0` for Sweet 12 and `KOE_SWEET12=0` for Sweet 11. The example synthesizes a tone. Its final command uses the lab renderer and will sound different from the station.
 
-合成した検査用の音で経路を確認する。実際の司会の台詞は含まない。デモ用ディレクトリと出力ファイルは新しい名前を使う。最後の行は LABO の Python 版レンダラを使用し、局の最終波形とは異なる。KOE_SWEET12=0 で11まで、KOE_SWEET11=0 で10まで、KOE_SWEET10=0 で09まで。KOE_SWEET09=0 または KOE_SWEET05=0 で4段とも停止する。
+合成した検査用の音で経路を確認する。実際の司会の台詞は含まない。デモ用ディレクトリと出力ファイルは新しい名前を使う。最後の行は LABO の Python 版レンダラを使用し、局の最終波形とは異なる。KOE_SWEET12_EDGE=0 で12まで、KOE_SWEET12=0 で11まで、KOE_SWEET11=0 で10まで、KOE_SWEET10=0 で09まで。KOE_SWEET09=0 または KOE_SWEET05=0 で4段とも停止する。
 
 ### Input contract / 入力
 
@@ -46,6 +46,35 @@ Set `KOE_SWEET12=0` for the previous voice. The example synthesizes a tone. Its 
 Use guard.py only when the first 40 bytes of each row must stay fixed. Exit 0 means identical scores. Exit 1 means the changed span in the last 12 lanes matches exactly one neighbouring frame shift with at least three changed rows. The direction indicates how to undo it. Exit 2 means changed context, ambiguity or invalid input. The WAV check accepts aligned, equal-length, 24 kHz mono audio. Use 0.3–30 s for whole clips or 0.6–30 s for the local search. A keep decision concerns timing alone.
 
 各行の先頭40バイトを変えない予定の変更で使う。終了値0は譜面が同一、1は末尾12バイトの変更範囲が隣接行に一意に一致して3行以上が変化、2は前提の変化、判定保留または入力不備。方向は元へ戻す向き。波形比較では2 ms刻みで声の芯と高域の動きを追う。意図的に音高を動かす09→10の比較で、譜面の検査が保留になるのは仕様どおり。
+
+## Sweet 12.1 / 破裂音と母音のつなぎ目
+
+Making the high part of a vowel quieter can expose a burst that did not get louder. All 13 new flags in the original 200 lines occurred 9–17 ms before the scored vowel onset after /t/ or /k/. Wait 20 ms before applying the change to the top nine ERB knots, starting at 3,557 Hz. Keep the lower 19 knots intact. The delay applies to the colour change only. If predicted harmonic power would shift by more than 0.2 dB before quantization, retain the original Sweet 12 shaping. Set `KOE_SWEET12_EDGE=0` to return to Sweet 12 or `KOE_SWEET12=0` to return to Sweet 11.
+
+母音の高域を丸めると、直前の破裂音が大きくなっていなくても相対的に目立つ。元の200文で追加された13件はすべて、/t/ または /k/ に続く母音開始の9〜17 ms前にあった。そこで上の9点だけ、響きの変更を20 ms遅らせる。量子化前の倍音パワーの差が0.2 dBを超える場合は12の処理を保つ。発音時刻や下の19点は動かさない。`KOE_SWEET12_EDGE=0` で12、`KOE_SWEET12=0` で11に戻る。
+
+    python3 peaks.py earlier.wav later.wav
+
+[peaks.py](peaks.py) expects equal-length, time-aligned 24 kHz mono PCM16 files. Restore any known leading trim before comparison. It uses a 20 ms Hann window every 5 ms and the treble peak rule in the Sweet 12 results below. Flags within ±10 ms match. For each new flag it reports the peak change against the earlier local maximum, and the change in the louder of the two flanks. A lower flank can increase prominence even if the peak stays put. The test suite includes both a new burst and a fixed peak with quieter flanks.
+
+[peaks.py](peaks.py) は24 kHzモノラルの16ビットPCMを比較する。冒頭を削った場合は既知の長さだけ戻して波形の時刻と長さをそろえる。20 msのハン窓を5 msごとに動かし、下記の12の基準で山を探す。前後10 msに対応する山がない場合に、山の高さの変化と両脇の高い側の変化を別々に出す。新しい音を足した対照と、山の高さを保って両脇だけを下げた対照の両方を検査する。
+
+| Material | Peaks 11 → 12 → 12.1 | Added vs 11, 12 → 12.1 | ReazonSpeech 12 → 12.1 | Whisper 12 → 12.1 |
+|---|---:|---:|---:|---:|
+| Original 200 lines / 既存200文 | 85 → 97 → 83 | 13 → 0 | 1,007 → 996 / 2,547 | 257 → 271 / 2,208 |
+| 32 more lines with stops / 破裂音を含む追加32文 | 17 → 20 → 17 | 3 → 0 | 145 → 138 / 401 | 29 → 28 / 401 |
+
+Across both sets, 2,528 of 66,740 rows changed. Only voiced high magnitudes changed, with no change in PCM duration. The largest observed change in predicted frame power after quantization was 0.085 dB. The 176 lines outside vowel calibration had 17 nearest-centre errors in 1,873 nuclei. The 32 additional lines helped select the variant and are part of development. No listening verdict follows from a peak count or a recognizer score.
+
+両組で66,740行のうち2,528行が変化。変更は有声部の高域に限られ、合成後の音声の長さも同一。量子化後のフレームごとの推定パワー差は最大約0.085 dB。母音の中心の推定に使わなかった176文では1,873個中17個を取り違えた。追加32文も案の選択に使った。警報の減少と、実際に気になる異音が減るかどうかは別の判断になる。
+
+For an offline test we restored known leading trim, padded each line to the next 800-sample boundary plus 3,200 samples of silence, and encoded the audio at the station settings (AAC 128 kb/s, 48 kHz stereo). We decoded it to 24 kHz mono and removed the measured 512-sample delay. Across 200 lines the peak counts became 86 → 95 → 81, with 11 → 0 new flags relative to 11. In the 32-line set, starting the encoder at three different offsets gave zero new flags in 12.1 relative to 11. This checks one local codec pass. It cannot confirm the live stream or any further platform encoding.
+
+手元で既知の冒頭の切り詰めを戻し、各文を800サンプル単位にそろえて3,200サンプルの無音を足した。配信設定のAAC 128 kb/s・48 kHzステレオを通し、24 kHzモノラルに戻して実測の512サンプルの遅れを除いた。200文の警報は86→95→81件、11に対する新規は11→0件。追加32文では開始位置を3通り変えても12.1の新規はゼロ。配信サービスでの再変換や実機の出音は未確認。
+
+Recognition is sensitive to silence. Adding 0, 5, 20 and 50 ms to the same 200 utterances before individual recognition gave 1,007 / 1,008 / 1,021 / 1,006 edits with 12 and 996 / 1,011 / 1,053 / 1,019 with 12.1. These results do not establish an intelligibility gain.
+
+同じ200文でも、先頭に足す無音を0、5、20、50 msと変えると、1文ずつの認識で新旧の成績は逆転する。警報が減っても滑舌が改善したとは言えない。
 
 ## Sweet 12 / 母音の響き
 

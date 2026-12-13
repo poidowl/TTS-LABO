@@ -14,6 +14,17 @@ export {
   renderKoeCarbon,
   wtwCarbon,
 } from "./engines/carbon_koe.mjs";
+export {
+  synthKarui,
+  KARUI_PRESETS,
+  KARUI_SR,
+  toHiragana as karuiToHiragana,
+} from "./engines/karui.mjs";
+export {
+  analyzeClearVoiceKoe,
+  applyClearVoiceKoeShader,
+  encodeKaruiToKoe,
+} from "./neon_clear_koe.mjs";
 export { synthBioReference, makeBioRng } from "./bio_ref.mjs";
 export { measureAirCaress1D } from "./air_caress.mjs";
 export { evaluateMimi01 } from "./mimi_audit.mjs";

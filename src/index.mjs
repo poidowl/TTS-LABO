@@ -41,3 +41,5 @@ export {
 export { encodeWav, decodeWav, resampleTo, concatSamplesWithPause } from "./wav.mjs";
 export { YATA_EAR_AXES_F79_F93, evaluateYataEarFalsifiers, exportYataEarPrecedentsJson } from "./yata_ear_bridge.mjs";
 export { synthChimera01 };
+
+export * from "./carbon_v070_index.mjs";

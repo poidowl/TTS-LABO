@@ -169,6 +169,8 @@ See [predicting front/back energy from a text score](TEXT_TIMING.md) for the pro
 
 [Four-way comparison](STAGE_FLOW.md) checks whether a renderer edit changes the score through an earlier calibration pass. The Rust control keeps the writer's default depth bit-exact. [使い方](STAGE_FLOW.md)には、譜面の変化と音量処理による波及を分けて測る手順と、仮鳴らしの標準値を保つ比較用コードを収録。
 
+[Event check](EVENT_DELTA.md) counts changed samples inside each timed sound, with explicit leading cuts and incomplete coverage. [区間の確認](EVENT_DELTA.md)で、変更が届いた音と届かなかった音を試聴前に確かめる。
+
 ### Circular interpolation / 位相の補間
 
     rustc --edition=2021 --test phase_arc.rs -o phase_test

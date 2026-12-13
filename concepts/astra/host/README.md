@@ -161,6 +161,10 @@ See [Timing on continuous signals](AIR_WINDOW.md) for the branches of this test 
 
 See [predicting front/back energy from a text score](TEXT_TIMING.md) for the protected `Aim::Interior` option, repeated-seed controls and the cost of moving a shared timing byte. [日本語の測定結果](TEXT_TIMING.md)には立ち上がりを守る条件、乱数を変えた対照、従来の前半比だけを変えた場合を記録した。
 
+### Shift the cycle boundary / 同じ音の測定位置を変える
+
+[Cycle probe](CYCLE_PROBE.md) checks the two-cycle quantity in byte 3. Shifting a periodic 200 Hz control by 60 samples changes 18 to 0. The diagnostic includes negative controls and sensitivity limits. [日本語の検査結果](CYCLE_PROBE.md)では音量の傾き、一周期ごとの強弱、位相変化、雑音を切り分ける。試験用の波形はその場で生成する。
+
 ### Circular interpolation / 位相の補間
 
     rustc --edition=2021 --test phase_arc.rs -o phase_test

@@ -17,6 +17,7 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   synthHaruko,
+  synthKarui,
   synthChimera01,
   synthKuda,
   synthHikkoshi,
@@ -47,7 +48,7 @@ const BENCH_PHRASE = "わたし、にほんご、ちょっとしゃべれます�
 
 export function runEngine(engine, text, opts = {}) {
   const seed = opts.seed ?? 2026;
-  if (engine === "haruko" || engine === "koharu") {
+  if (engine === "haruko" || engine === "koharu" || engine === "sayo" || engine === "tsuya_neon" || engine === "tsuya_deep" || engine === "tsuya_fresh") {
     return synthHaruko(text, {
       preset: engine,
       seed,
@@ -76,11 +77,19 @@ export function runEngine(engine, text, opts = {}) {
     const samples = r.samples || r;
     return { samples, sr: KUSANAGI_SR, wav: encodeWav(samples, KUSANAGI_SR) };
   }
+  if (engine === "karui" || engine === "sotto" || engine === "kibi" || engine === "tsuya") {
+    return synthKarui(text, {
+      preset: engine,
+      seed,
+      ...(opts.f0 !== undefined ? { baseF0: opts.f0 } : {}),
+      ...(opts.tempo !== undefined ? { tempo: opts.tempo } : {}),
+    });
+  }
   if (engine === "bioref") {
     const r = synthBioReference(text, { preset: "female_ideal", sr: 48000, seed });
     return { samples: r.samples, sr: r.sr, wav: encodeWav(r.samples, r.sr) };
   }
-  throw new Error(`Unknown engine: ${engine} (expected haruko|koharu|chimera|astra|hikkoshi|kusanagi|bioref)`);
+  throw new Error(`Unknown engine: ${engine} (expected haruko|koharu|karui|sotto|kibi|tsuya|chimera|astra|hikkoshi|kusanagi|bioref)`);
 }
 
 function loadWavDir(dirPath, group) {

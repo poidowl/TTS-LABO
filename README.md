@@ -14,6 +14,8 @@
 We build non-neural text-to-speech (TTS) tools for local, resource-constrained devices.
 Our zero-dependency JavaScript engine uses parametric speech synthesis to turn Japanese kana into 48 kHz audio without recorded voice samples or trained model weights.
 
+- **Try in browser (GitHub Pages)**: [Astra Solo 02 Rust Wasm Player & Zero-FFT Workbench](https://poidowl.github.io/TTS-LABO/) / [Haruko & Koharu Voice Studio](https://poidowl.github.io/TTS-LABO/haruko_voice_studio.html)
+
 Try the lab's listening test phrase from the repository root with Node.js 18+.
 The first command makes a voice. The second flags sudden bursts of high-frequency energy.
 
@@ -70,10 +72,10 @@ Listen to the **し** in **あした**. Does the breath sound natural? A MIMI pa
 5. **零FFT 1次元「空気を撫でる度 vs 電気で叩く度」物差し（`src/air_caress.mjs` / `--caress`）**
 6. **発掘宝物図鑑 & 先人到達年表（[`TREASURES.md`](./TREASURES.md)）**
 
-## ブラウザで試す（オフライン単一 HTML）
+## ブラウザで試す（GitHub Pages / オフライン単一 HTML）
 
-- [`haruko_voice_studio.html`](haruko_voice_studio.html) — 最新の「春子 / 小春」v1.3.1 音声スタジオ（ブラウザ単体で合成・試聴）
-- [`index.html`](index.html) — 複数エンジン比較・零FFT 計測ワークベンチ（`npm run build:studio` / `tools/build_workbench.mjs` で再生成）
+- **[Astra Solo 02 (Rust Wasm) プレーヤー ＆ 零FFT 計測ワークベンチ（ブラウザで開く）](https://poidowl.github.io/TTS-LABO/)**（ソース: [`index.html`](index.html) / `npm run build:studio` で再生成）
+- **[春子 / 小春 v1.3.1 音声スタジオ（ブラウザで開く）](https://poidowl.github.io/TTS-LABO/haruko_voice_studio.html)**（ソース: [`haruko_voice_studio.html`](haruko_voice_studio.html)）
 
 ## CLI 使い方（Node.js 18+・外部パッケージ不要）
 

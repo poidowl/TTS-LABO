@@ -59,6 +59,26 @@ In an offline vowel ablation, one stop was flagged when its prominence moved fro
 
 母音補正を切り分けた実験では、ある破裂音の周囲との差が11.9974から12.0028 dBへ動き、警報が増えた。合成直後の20 msは全サンプル一致。音量調整などを通した最終出力の山の変化は0.0045 dB。聴感は未判定。
 
+### Isolate a vowel instruction / 母音の補正を一つずつ外す
+
+After the example above, run
+
+    python3 ablate.py demo demo/pulls
+    cmp demo/current.koe demo/pulls/full.koe
+    python3 resonance.py demo/pulls/full.koe demo/pulls/no_h6.koe demo/events.tsv
+
+[ablate.py](ablate.py) compiles a temporary copy of the lab. It snapshots the four input files, requires ten event fields and enables the normal passes regardless of inherited pass switches. The printed counts are changed voiced rows relative to `full.koe`. Header, pitch, timing, shimmer, phases, noise and all unvoiced rows must remain identical. The original Rust files stay unchanged.
+
+| File | What runs at pass 11 / 第11段階で残す処理 |
+|---|---|
+| `full.koe` | All processing / 全処理 |
+| `no_h6.koe` | Set only the sixth harmonic **correction** to zero before smoothing. The harmonic remains present. / 平滑化前の第6倍音への補正だけをゼロにする。倍音自体は残る。 |
+| `no_tone.koe` | Skip the vowel correction. Keep phrase shaping. / 母音の響きの補正を外して抑揚を残す。 |
+
+Pass 12 runs on each result. Interpolation, energy matching, quantization and later processing can all redistribute changes across the envelope. A single disabled directive does not imply only one output harmonic changed. Use a fresh output directory. The test compares the baseline to an unmodified lab build byte for byte.
+
+10列の発音表を使い、同じ入力で3条件を作る。環境変数による段階の停止は解除する。第12段階は全て通す。出力の数字は基準から変わった有声行の数。変化を許すのは有声行の `m[4]〜m[31]` だけ。隣の帯域にも変化が及ぶため、指示1個の効果と倍音1本の音量差を区別する。新規の出力先を指定する。
+
 ## Sweet 12.1 / 破裂音と母音のつなぎ目
 
 Making the high part of a vowel quieter can expose a burst that did not get louder. All 13 new flags in the original 200 lines occurred 9–17 ms before the scored vowel onset after /t/ or /k/. Wait 20 ms before applying the change to the top nine ERB knots, starting at 3,557 Hz. Keep the lower 19 knots intact. The delay applies to the colour change only. If predicted harmonic power would shift by more than 0.2 dB before quantization, retain the original Sweet 12 shaping. Set `KOE_SWEET12_EDGE=0` to return to Sweet 12 or `KOE_SWEET12=0` to return to Sweet 11.

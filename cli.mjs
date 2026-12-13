@@ -41,6 +41,8 @@ import {
   encodeWav,
   decodeWav,
   concatSamplesWithPause,
+  evaluateUnifiedGate,
+  formatUnifiedGateReport,
 } from "./src/index.mjs";
 import { renderLagPng } from "./src/render_lag_png.mjs";
 
@@ -130,6 +132,8 @@ let refWav = null;
 let lagPngIn = null;
 let runBench = false;
 let runAudit = false;
+let runGate = false;
+let gateWav = null;
 let mdOut = false;
 let jsonOut = false;
 let seed = 2026;
@@ -142,6 +146,12 @@ for (let i = 0; i < argv.length; i++) {
   const a = argv[i];
   if (a === "--bench") runBench = true;
   else if (a === "--audit") runAudit = true;
+  else if (a === "--gate") {
+    runGate = true;
+    if (argv[i + 1] && !argv[i + 1].startsWith("-") && /\.wav$/i.test(argv[i + 1])) {
+      gateWav = argv[++i];
+    }
+  }
   else if (a === "--flight-corpus") runFlightCorpus = true;
   else if (a === "--markdown" || a === "--md") mdOut = true;
   else if (a === "--json" || (a === "--format" && argv[i + 1] === "json")) {
@@ -176,6 +186,8 @@ for (let i = 0; i < argv.length; i++) {
     console.log([
       "Usage:",
       "  node cli.mjs [options] \"<日本語テキスト>\"",
+      "  node cli.mjs --gate <audio.wav> [--json]",
+      "  node cli.mjs --gate -e <engine> [\"<テキスト>\"] [--json]",
       "  node cli.mjs --flight <audio.wav> [--json]",
       "  node cli.mjs --flight-corpus [-e haruko] [--vowel-richness 1.0] [--json]",
       "  node cli.mjs --caress <audio.wav> [--json]",
@@ -187,8 +199,9 @@ for (let i = 0; i < argv.length; i++) {
       "  node cli.mjs --bench [--json]",
       "",
       "Options:",
-      "  -e, --engine <haruko|koharu|chimera|astra|hikkoshi|kusanagi|bioref>  Engine to synthesize (default: haruko)",
+      "  -e, --engine <haruko|koharu|sayo|tsuya_neon|tsuya_deep|tsuya_fresh|karui|chimera|astra|hikkoshi|kusanagi|bioref>",
       "  -o, --out <file>                                                     Output WAV or PNG file path",
+      "  --gate [in.wav]                                                      Run strict Unified Quality Gate (all 8 checks, exit 1 on REJECT)",
       "  --flight <in.wav>                                                    Measure Flight 28-band voiced SVD & vowel sobriety",
       "  --sobriety <in.wav>                                                  Run Anti-Drunk / Anti-Shin-chan vowel sobriety falsifier",
       "  --flight-corpus                                                      Evaluate engine across Astra's 8-sentence Flight corpus",
@@ -215,6 +228,30 @@ for (let i = 0; i < argv.length; i++) {
     console.error(`Unknown option: ${a}`);
     process.exit(1);
   }
+}
+
+if (runGate) {
+  let samples, sr, label;
+  if (gateWav) {
+    const dec = decodeWav(fs.readFileSync(gateWav));
+    samples = dec.samples;
+    sr = dec.sampleRate;
+    label = path.basename(gateWav);
+  } else {
+    const phrase = texts.length ? texts.join(" ") : "あした、すきなけしきをみにいこう。";
+    const r = runEngine(engine, phrase, { seed, eps, co, inertia, lung, f0, silkHz, tilt, tempo, async: asyncAmt, openA, consClarity, vowelRichness });
+    samples = r.samples;
+    sr = r.sr;
+    label = `${engine} ("${phrase.slice(0, 18)}")`;
+  }
+  const rep = evaluateUnifiedGate(samples, sr);
+  if (jsonOut) {
+    const { raw, ...summary } = rep;
+    console.log(JSON.stringify({ label, ...summary }, null, 2));
+  } else {
+    console.log(formatUnifiedGateReport(rep, label));
+  }
+  process.exit(rep.passed ? 0 : 1);
 }
 
 if (sobrietyWav) {

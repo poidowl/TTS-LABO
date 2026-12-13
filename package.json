@@ -12,6 +12,7 @@
     "bench": "node cli.mjs --bench",
     "flight": "node cli.mjs --flight-corpus",
     "audit": "node cli.mjs --audit --markdown",
+    "gate": "node cli.mjs --gate",
     "build:studio": "node tools/build_workbench.mjs"
   },
   "keywords": [

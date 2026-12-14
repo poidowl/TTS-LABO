@@ -27,53 +27,50 @@ import {
 export const CRYSTAL_SR = 48000;
 
 export const CRYSTAL_PRESETS = Object.freeze({
-  /** Clean open-throat crystal render of Solo 02 with lifted curtain */
-  crystal_open: Object.freeze({
+  /** Zero-buzzer Crystal-to-Silk crossover: periodic rolls off >3.6kHz, voiced-locked Silk Air carries 3.8-10kHz openness */
+  crystal_silk: Object.freeze({
     pitchSt: 0.0,
     iqrScale: 1.08,
     formantScale: 1.0,
-    tiltDbPerOct: 0.15,
-    h1WarmthDb: 0.4,
-    chestCutDb: -0.5,
-    nasalCutDb: -5.5,
-    openShelfDb: 3.2,
-    silkCutHz: 8500,
-    airGainDb: 0.5,
-    airSheenDb: 8.5,
-    consonantSoftness: 1.02,
-    attackMs: 4.5,
+    tiltDbPerOct: -0.5,
+    h1WarmthDb: 0.6,
+    chestCutDb: -0.4,
+    nasalCutDb: -6.0,
+    silkCutHz: 3600,
+    silkAirMix: 0.07,
+    airGainDb: -0.8,
+    consonantSoftness: 1.0,
+    attackMs: 5.5,
   }),
-  /** Open-projection, crystal-clear cute voice ("抜け" + unity) */
-  kawaii_clear: Object.freeze({
+  /** Soft, zero-buzzer, airy cute voice */
+  kawaii_silk_clear: Object.freeze({
     pitchSt: 0.0,
     iqrScale: 1.16,
     formantScale: 1.04,
-    tiltDbPerOct: 0.25,
-    h1WarmthDb: 1.0,
-    chestCutDb: -1.0,
-    nasalCutDb: -6.0,
-    openShelfDb: 4.2,
-    silkCutHz: 8800,
-    airGainDb: 1.0,
-    airSheenDb: 9.5,
-    consonantSoftness: 1.02,
-    attackMs: 4.5,
+    tiltDbPerOct: -0.6,
+    h1WarmthDb: 1.2,
+    chestCutDb: -0.8,
+    nasalCutDb: -6.2,
+    silkCutHz: 3500,
+    silkAirMix: 0.10,
+    airGainDb: -0.5,
+    consonantSoftness: 0.98,
+    attackMs: 5.5,
   }),
-  /** Bright, airy, forward-projecting sweet cute voice */
-  kawaii_sweet: Object.freeze({
+  /** Brighter, breathier, zero-buzzer sweet cute voice */
+  kawaii_silk_sweet: Object.freeze({
     pitchSt: 0.0,
-    iqrScale: 1.24,
-    formantScale: 1.07,
-    tiltDbPerOct: 0.35,
-    h1WarmthDb: 1.4,
-    chestCutDb: -1.4,
+    iqrScale: 1.22,
+    formantScale: 1.06,
+    tiltDbPerOct: -0.7,
+    h1WarmthDb: 1.8,
+    chestCutDb: -1.1,
     nasalCutDb: -6.5,
-    openShelfDb: 5.0,
-    silkCutHz: 9200,
-    airGainDb: 1.6,
-    airSheenDb: 10.5,
-    consonantSoftness: 1.00,
-    attackMs: 4.0,
+    silkCutHz: 3500,
+    silkAirMix: 0.12,
+    airGainDb: -0.3,
+    consonantSoftness: 0.96,
+    attackMs: 5.0,
   }),
 });
 
@@ -169,29 +166,18 @@ export function renderKoe1Crystal48k(koeBytes, presetOrOpts = "kawaii_clear") {
       const f = VOICED_HZ_GRID[b];
       // Layer 2: harmonic tilt around 1.5 kHz pivot
       db += opts.tiltDbPerOct * Math.log2(Math.max(120, f) / 1500);
-      // Layer 0: gentle chest cut (340 Hz) + focused nasal carve (1150 Hz, 0.45 oct) + smooth open-projection shelf (> 3.0 kHz)
+      // Layer 0: gentle chest cut (340 Hz) + focused nasal carve (1150 Hz, 0.45 oct) — ZERO periodic high boost (no buzzer!)
       db += opts.chestCutDb * Math.exp(-0.5 * Math.pow(Math.log2(f / 340) / 0.50, 2));
-      db += (opts.nasalCutDb ?? -5.5) * Math.exp(-0.5 * Math.pow(Math.log2(f / 1150) / 0.45, 2));
-      if (f > 2800 && (opts.openShelfDb ?? 0) !== 0) {
-        const uOpen = Math.min(1.0, Math.log2(f / 2800) / Math.log2(6500 / 2800));
-        db += (opts.openShelfDb ?? 0) * (uOpen * uOpen * (3 - 2 * uOpen)); // Smooth S-curve shelf
-      }
-      // Keep harmonics clear up to 11 kHz
-      if (f > 11000) db -= 4.0 * Math.log2(f / 11000);
+      db += (opts.nasalCutDb ?? -6.0) * Math.exp(-0.5 * Math.pow(Math.log2(f / 1150) / 0.45, 2));
+      if (f > 9500) db -= 6.0 * Math.log2(f / 9500);
       voicedEnv[i][b] = db;
     }
 
     for (let b = 0; b < N_AIR_ERB; b++) {
       let db = fr.airBinDb[b] + opts.airGainDb;
       const f = AIR_HZ_GRID[b];
-      // Suppress muddy low-band air noise (< 1.5 kHz) during voiced speech
-      if (fr.f0 > 60 && f < 1500) {
-        db -= 16.0 * (1.0 - f / 1500);
-      }
-      // Open-mouth air brilliance shelf above 3.8 kHz (lifts the -9 dB curtain!)
-      if (f > 3600) {
-        const uAir = Math.min(1.0, Math.log2(f / 3600) / Math.log2(8800 / 3600));
-        db += (opts.airSheenDb ?? 8.5) * uAir;
+      if (fr.f0 > 60 && f < 1600) {
+        db -= 16.0 * (1.0 - f / 1600);
       }
       airEnv[i][b] = db;
     }
@@ -203,7 +189,6 @@ export function renderKoe1Crystal48k(koeBytes, presetOrOpts = "kawaii_clear") {
     if (f0Arr[i] > 60) lastF0 = f0Arr[i];
     else f0Arr[i] = lastF0;
   }
-  // Smooth F0 gently on voiced interiors (prevents 10 ms F0 staircase)
   const f0Smooth = new Float64Array(f0Arr);
   for (let i = 1; i + 1 < nFrames; i++) {
     if (voicedFlag[i - 1] > 0.5 && voicedFlag[i] > 0.5 && voicedFlag[i + 1] > 0.5) {
@@ -211,13 +196,12 @@ export function renderKoe1Crystal48k(koeBytes, presetOrOpts = "kawaii_clear") {
     }
   }
 
-  // Lighter temporal smoothing (0.12 / 0.76 / 0.12) preserves crisp forward consonant/vowel articulation
   const vEnvSm = Array.from({ length: nFrames }, (_, i) => new Float64Array(voicedEnv[i]));
   const aEnvSm = Array.from({ length: nFrames }, (_, i) => new Float64Array(airEnv[i]));
   for (let i = 1; i + 1 < nFrames; i++) {
     if (voicedFlag[i - 1] === voicedFlag[i] && voicedFlag[i + 1] === voicedFlag[i]) {
       for (let b = 0; b < N_VOICED_ERB; b++) {
-        vEnvSm[i][b] = 0.12 * voicedEnv[i - 1][b] + 0.76 * voicedEnv[i][b] + 0.12 * voicedEnv[i + 1][b];
+        vEnvSm[i][b] = 0.14 * voicedEnv[i - 1][b] + 0.72 * voicedEnv[i][b] + 0.14 * voicedEnv[i + 1][b];
       }
     }
     for (let b = 0; b < N_AIR_ERB; b++) {
@@ -225,17 +209,18 @@ export function renderKoe1Crystal48k(koeBytes, presetOrOpts = "kawaii_clear") {
     }
   }
 
-  // 3) Build 12-band smooth continuous biquad filter bank for silky zero-click air & consonants
+  // 3) 12-band smooth air bank + 2 dedicated voiced-locked Silk Air bands (4.5 kHz & 7.4 kHz, wide Q=1.3 -> silky breath, zero hiss!)
   const airFilters = Array.from({ length: N_AIR_ERB }, (_, b) => makeBiquadBP(sr, AIR_HZ_GRID[b], 2.2));
+  const silkBand1 = makeBiquadBP(sr, 4500, 1.3);
+  const silkBand2 = makeBiquadBP(sr, 7400, 1.4);
 
-  // Deterministic smooth xorshift RNG
   let rng = 0x51a7c319 >>> 0;
   const nextNoise = () => {
     rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0;
     return (rng / 4294967296.0) * 2.0 - 1.0;
   };
 
-  // Natural open-oral phase on H1..H5, smooth quadratic dispersion on H6+
+  // Natural open-oral phase on H1..H5, smooth dispersion on H6+
   const MAX_H = 52;
   const harmDispPhase = new Float64Array(MAX_H + 1);
   for (let h = 1; h <= MAX_H; h++) {
@@ -245,12 +230,11 @@ export function renderKoe1Crystal48k(koeBytes, presetOrOpts = "kawaii_clear") {
 
   const out = new Float32Array(totalSamples);
   let phase = 0.0;
-  let vGate = 0.0; // Crisp yet cushioned CV-handoff voicing gate (4.5 ms attack -> forward projection without clicks!)
-  const atkSec = (opts.attackMs ?? 4.5) * 0.001;
+  let vGate = 0.0;
+  const atkSec = (opts.attackMs ?? 5.5) * 0.001;
   const gateAtk = 1.0 - Math.exp(-1.0 / (atkSec * sr));
-  const gateRel = 1.0 - Math.exp(-1.0 / (0.011 * sr));
+  const gateRel = 1.0 - Math.exp(-1.0 / (0.012 * sr));
 
-  // Pre-allocated harmonic amplitude interpolation buffers (per hop)
   const curHAmps = new Float64Array(MAX_H + 1);
   const nxtHAmps = new Float64Array(MAX_H + 1);
   const curAirG = new Float64Array(N_AIR_ERB);
@@ -265,10 +249,10 @@ export function renderKoe1Crystal48k(koeBytes, presetOrOpts = "kawaii_clear") {
       const fh = h * f0;
       let db = interpLogGrid(VOICED_HZ_GRID, envDb, fh);
       if (h === 1) db += opts.h1WarmthDb;
-      // Gentle Crystal-to-Silk crossover above silkCutHz
+      // TRUE Crystal-to-Silk crossover: steep -10 dB/oct rolloff on periodic harmonics above silkCutHz (3.5 kHz) -> ZERO BUZZER!
       if (fh > opts.silkCutHz) {
         const oct = Math.log2(fh / opts.silkCutHz);
-        db -= 5.0 * oct;
+        db -= 10.0 * oct;
       }
       dst[h] = Math.pow(10.0, db / 20.0);
     }
@@ -280,22 +264,24 @@ export function renderKoe1Crystal48k(koeBytes, presetOrOpts = "kawaii_clear") {
       if (db <= -90.0) {
         dst[b] = 0.0;
       } else {
-        // Scale air gently so voiced speech stays crystal clear and consonants stay crisp without harshness
-        const scale = isVoiced ? 0.42 : (0.58 * opts.consonantSoftness);
+        const scale = isVoiced ? 0.36 : (0.58 * opts.consonantSoftness);
         dst[b] = Math.pow(10.0, db / 20.0) * scale;
       }
     }
   }
 
-  // Gentle velvet room-air pink filter state (eliminates vacuumPauseFlag = true with inaudible -58 dB warmth)
   let pink1 = 0.0, pink2 = 0.0;
-  // Subtle DC blocker + 1-pole de-harshness lowpass at 12.5 kHz
+  let voicedEnvFollow = 0.0;
+  const envAtk = 1.0 - Math.exp(-1.0 / (0.006 * sr));
+  const envRel = 1.0 - Math.exp(-1.0 / (0.018 * sr));
   let lpOut = 0.0;
-  const lpAlpha = 1.0 - Math.exp((-2 * Math.PI * 12500) / sr);
+  const lpAlpha = 1.0 - Math.exp((-2 * Math.PI * 11500) / sr);
   let dcX1 = 0.0, dcY1 = 0.0;
 
   computeHarmAmps(f0Smooth[0], vEnvSm[0], curHAmps);
   computeAirGains(aEnvSm[0], voicedFlag[0] > 0.5, curAirG);
+
+  const silkMix = opts.silkAirMix ?? 0.16;
 
   for (let fi = 0; fi < nFrames; fi++) {
     const ni = Math.min(nFrames - 1, fi + 1);
@@ -309,18 +295,15 @@ export function renderKoe1Crystal48k(koeBytes, presetOrOpts = "kawaii_clear") {
     for (let s = 0; s < hop; s++) {
       const u = s / hop;
       const f0 = f0A + (f0B - f0A) * u;
-      // Smooth natural micro-vibrato/breathiness (< 0.12% F0) prevents sterile synth buzz
       const tSec = (fi * hop + s) / sr;
       const f0Inst = f0 * (1.0 + 0.0018 * Math.sin(2 * Math.PI * 5.2 * tSec));
 
-      // Smooth voicing gate (cushioned CV handoff!)
       const gAlpha = vTarget > vGate ? gateAtk : gateRel;
       vGate += gAlpha * (vTarget - vGate);
 
       phase += (2 * Math.PI * f0Inst) / sr;
       if (phase > Math.PI) phase -= 2 * Math.PI;
 
-      // Pure crystal additive harmonic core (sample-interpolated amplitudes -> ZERO frame-edge clicks!)
       let voicedSample = 0.0;
       if (vGate > 1e-4) {
         for (let h = 1; h <= activeMaxH; h++) {
@@ -332,8 +315,14 @@ export function renderKoe1Crystal48k(koeBytes, presetOrOpts = "kawaii_clear") {
         voicedSample *= vGate * 2.2;
       }
 
-      // Silky continuous filtered air / consonant band bank (zero IFFT block-edge artifacts!)
+      // Track voiced envelope smoothly so Silk Air is 100% glued to the voice (unity + CBL!)
+      const absV = Math.abs(voicedSample);
+      voicedEnvFollow += (absV > voicedEnvFollow ? envAtk : envRel) * (absV - voicedEnvFollow);
+
       const wn = nextNoise();
+      // Voiced-locked silky open-mouth air (4.5 kHz + 7.4 kHz) replacing harsh periodic harmonics!
+      const sAir = (stepBiquad(silkBand1, wn) * 0.65 + stepBiquad(silkBand2, wn) * 0.55) * voicedEnvFollow * silkMix;
+
       let airSample = 0.0;
       for (let b = 0; b < N_AIR_ERB; b++) {
         const g = curAirG[b] + (nxtAirG[b] - curAirG[b]) * u;
@@ -341,13 +330,11 @@ export function renderKoe1Crystal48k(koeBytes, presetOrOpts = "kawaii_clear") {
         if (g > 1e-6) airSample += filt * g * 2.8;
       }
 
-      // Ultra-soft velvet pink room floor (~ -56 dB) to prevent sterile digital vacuum pause flag
       pink1 = 0.96 * pink1 + 0.04 * wn;
       pink2 = 0.85 * pink2 + 0.15 * pink1;
       const roomAir = pink2 * 0.0016;
 
-      let y = voicedSample + airSample + roomAir;
-      // Gentle de-harshness 12.5 kHz LP + DC block
+      let y = voicedSample + sAir + airSample + roomAir;
       lpOut += lpAlpha * (y - lpOut);
       const dc = lpOut - dcX1 + 0.996 * dcY1;
       dcX1 = lpOut;

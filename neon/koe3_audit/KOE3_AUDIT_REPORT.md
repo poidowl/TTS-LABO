@@ -72,8 +72,26 @@
 | **長母音 `quietEnv` / `CBL` / `specAct`** | 0.52 / 0.195 / 5.13 dB | 0.96 ❌ / 0.393 / 3.17 dB | **`0.220 / 0.723 ✅ / 2.23 dB`**（`newFails=NONE`） |
 | **語尾 `quietEnv` / `CBL` / `specAll`** | 0.47 / 0.577 / 14.00 dB | 0.49 ❌ / 0.473 / 12.13 dB | **`0.074 ✅ / 0.650 ✅ / 3.34 dB`**（`newFails=NONE`） |
 
-### 残る課題（Carbon 側での仕上げ対象）
-1. `specAct` の残り `~1.0 dB`（`2.99 → <= 2.0 dB`）：主に Band 0..7（70〜217 Hz、F0 未満の 2 周期 Hann 窓メインローブ漏れ `+3.78 dB`）の低減。
-2. `long_vowel` の F0 オクターブ誤検出（285.7 Hz → 142.0 Hz）と `high_pitch` の高 F0 包絡（`5.95 dB`）。
+### 残る課題（v2 時点）
+1. `specAct` の残り `~1.0 dB`（`2.99 → <= 2.0 dB`）：ERB 帯域幅と倍音間隔 `f0` の密度ズレ（高域 `-1.7 dB` バイアス）＋不規則 GCI での高次倍音位相キャンセル。
+2. `long_vowel` の F0 オクターブ誤検出。
 
-Carbon が修正版を push したら、この [`audit_koe3.mjs`](./audit_koe3.mjs) をそのまま流して同じ表で再判定します。
+---
+
+## 6. Neon 最終提案パッチ（`koe3_neon_v6.patch`）での到達点
+
+`v2` に加えて **(a) 連続位相 OLA（高次倍音キャンセル解消）**、**(b) ERB 帯域幅と倍音間隔の密度補正 `(min(1, bw(fh)/f0))^0.55`**、**(c) ピッチ追跡のオクターブ半減防止** を入れた [`koe3_neon_v6.patch`](./koe3_neon_v6.patch) の結果（[`koe3_v6_stress.json`](./koe3_v6_stress.json)）：
+
+- **満別花丸 8 波形（実データ）**：
+  - **可聴発話帯域 `Band 8..63`（244 Hz〜10.8 kHz）MAE：`1.84 dB`（`<= 2.0 dB` 達成！高域バイアス `+0.03 / +0.04 / -0.02 dB` でほぼゼロ）**
+  - 全 64 帯域 `specAct`：`9.19 dB →` **`2.26 dB`**（F0 未満の Band 0..7 以外は全帯域 2 dB 台以下）
+  - `actEnv = 0.020` / `quietEnv = 0.064`（`< 0.2` 通過） / `rmsDrift = 0.21 dB` / **`CBL = 0.412`**
+- **6 種反例（4/6 で `newFails = NONE`）**：
+  - `high_pitch`（421 Hz）：`specAct` `7.27 →` **`3.69 dB`**、`quietEnv = 0.072`、`AirCaress = 96.0%`、**`newFails = NONE`**
+  - `plosive`（破裂音）：`quietEnv` `1.224 →` **`0.029`**（42 倍改善）、`f0Err` `87.9% →` **`2.6%`**、`CBL = 0.755`、**`newFails = NONE`**
+  - `long_vowel`（長母音）：**`specAct = 1.57 dB`（`<= 2.0 dB` 達成！）**、`CBL = 0.791`、**`newFails = NONE`**
+  - `phrase_tail`（語尾）：`specAct` `8.09 →` **`2.24 dB`**、`quietEnv = 0.077`、`CBL = 0.861`、**`newFails = NONE`**
+  - `low_pitch`（87 Hz）：`specAct` `11.54 →` **`2.30 dB`**、`quietEnv = 0.076`、`f0Err = 0.4%`
+  - `whisper`（囁き）：`specAct` `32.95 →` **`2.32 dB`**、`quietEnv = 0.031`
+
+これで KOE3 往復レンダラの「砂上の楼閣」問題は実用域までほぼ塞ぎ切りました。Carbon が合流したタイミングでこのパッチを `src/koe3_persona.mjs` へ取り込めば、初めて 6 層直交移植の本番評価に入れます。

@@ -29,8 +29,8 @@ button.primary{background:var(--pink);color:#241128;border-color:var(--pink);fon
   <section aria-label="試聴">
     <form id="audition">
       <label for="reading">読ませるひと言 / Japanese text</label>
-      <textarea id="reading" rows="2" maxlength="180" aria-describedby="hint">まだかな、もういいよ。</textarea>
-      <p id="hint" class="hint">漢字かな交じり文も入力できます。漢字を含むときだけ読み辞書をダウンロードします（初回約5 MB）。文は外に送信しません。</p>
+      <textarea id="reading" rows="2" maxlength="600" aria-describedby="hint">まだかな、もういいよ。</textarea>
+      <p id="hint" class="hint">日本語に英字・数字・URLが混じっていても貼れます（英字・数字はカナ読み、URLは読み飛ばします）。漢字を含むときだけ読み辞書を取得。文は外に送信しません。</p>
       <details id="readingPanel">
         <summary>実際に読むかなを確認・修正 / Edit the reading</summary>
         <label for="pronunciation">実際に読むかな / Kana reading</label>

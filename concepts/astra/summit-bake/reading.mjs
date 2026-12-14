@@ -1,6 +1,9 @@
 import { getTokenizer } from "./vendor/kuromojin-3.1.0.mjs";
 
-export const TEXT_LIMIT = 180;
+import { preparePaste } from "./mixed-input.mjs";
+
+export const TEXT_LIMIT = 360;
+const PASTE_LIMIT = 600;
 const HAN = /\p{Script=Han}/u;
 const KANA = /[\p{Script=Hiragana}\p{Script=Katakana}]/u;
 const PRONOUNCEABLE = /^[\p{Script=Hiragana}\p{Script=Katakana}ー、。，,.！？!?・… ]+$/u;
@@ -17,7 +20,7 @@ export function normalizeInput(value) {
 
 export function kanaReading(value) {
   const text = normalizeInput(value);
-  if ([...text].length > TEXT_LIMIT) throw new Error("読みが180文字を超えています。少し短くしてください。");
+  if ([...text].length > TEXT_LIMIT) throw new Error("読みが360文字を超えています。少し短くしてください。");
   if (!KANA.test(text) || !PRONOUNCEABLE.test(text)) {
     throw new Error("「実際に読むかな」に、ひらがな・カタカナと句読点で読みを入れてください。");
   }
@@ -63,9 +66,10 @@ function loadTokenizer() {
 }
 
 export async function makeReading(value, tokenizerLoader = loadTokenizer) {
-  const text = normalizeInput(value);
+  if ([...String(value)].length > PASTE_LIMIT) throw new Error("入力は600文字までです。");
+  const text = normalizeInput(preparePaste(value));
   if (!text) throw new Error("読ませたい日本語を入力してください。");
-  if ([...text].length > TEXT_LIMIT) throw new Error("入力は180文字までです。");
+  if ([...text].length > TEXT_LIMIT) throw new Error("読みが長すぎます。文を分けてお試しください。");
   if (!needsDictionary(text)) return text;
   const tokenizer = await tokenizerLoader();
   return tokenizer.tokenize(text).map(spokenToken).join("");

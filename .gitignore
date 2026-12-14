@@ -2,3 +2,15 @@
 node_modules/
 out/
 .DS_Store
+
+# 非公開音声素材・研究キット・派生バイナリの混入防止（GUARDRAILS.md）
+*.koep
+*.wav
+*.mp3
+*.mp4
+*.flac
+*.zip
+*_69.koe
+*_72.koe
+KOE-P-01*/
+A031*/

@@ -62,7 +62,7 @@ test("Astra Solo 02 Rust Wasm synthesizes valid 24 kHz PCM and KOE1 v1 binary wi
   assert.ok(slow.pcm.length > fast.pcm.length * 1.3);
 });
 
-test("Astra Solo 02 Rust Wasm reports clear UTF-8 errors for unsupported inputs and embeds into index.html", async () => {
+test("Astra Solo 02 Rust Wasm reports clear UTF-8 errors for unsupported inputs and embeds into workbench.html", async () => {
   const { synth } = await loadSolo02();
   const kanji = synth("漢字", 1.0);
   assert.equal(kanji.rc, -1);
@@ -75,7 +75,15 @@ test("Astra Solo 02 Rust Wasm reports clear UTF-8 errors for unsupported inputs 
   const leadLong = synth("ーあ", 1.0);
   assert.equal(leadLong.rc, -1);
 
-  const indexHtml = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
-  assert.ok(indexHtml.includes("const SOLO02_WASM_B64 = \""), "index.html must embed SOLO02_WASM_B64");
-  assert.ok(indexHtml.includes("Astra-Solo02-Wasm"), "index.html must register Astra-Solo02-Wasm");
+  const workbenchHtml = fs.readFileSync(path.join(ROOT, "workbench.html"), "utf8");
+  assert.ok(workbenchHtml.includes("const SOLO02_WASM_B64 = \""), "workbench.html must embed SOLO02_WASM_B64");
+  assert.ok(workbenchHtml.includes("Astra-Solo02-Wasm"), "workbench.html must register Astra-Solo02-Wasm");
+});
+
+test("the front page offers Summit Bake without losing the workbench link", () => {
+  const landing = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+  assert.ok(landing.includes("concepts/astra/summit-bake/browser.mjs"));
+  assert.ok(landing.includes('href="./workbench.html"'));
+  const alias = fs.readFileSync(path.join(ROOT, "summit-bake.html"), "utf8");
+  assert.ok(alias.includes('content="0; url=./"'));
 });

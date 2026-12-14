@@ -1,0 +1,187 @@
+--- /home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/a11930da-6f0a-4b70-880a-a4d87f94dae1/koe3_vs_koep_arena/koe3_persona.mjs	2026-12-14 00:31:24.614899710 +0000
++++ /home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/a11930da-6f0a-4b70-880a-a4d87f94dae1/koe3_vs_koep_arena/koe3_persona_neon_v2.mjs	2026-12-14 01:52:30.152988431 +0000
+@@ -639,8 +639,20 @@
+       winPower += v * v * hw;
+       normW += hw;
+     }
+-    const rmsLin = Math.sqrt(winPower / Math.max(1e-9, normW));
+-    const rmsDb = 20.0 * Math.log10(Math.max(1e-5, rmsLin));
++    let rmsLin = Math.sqrt(winPower / Math.max(1e-9, normW));
++    if (anc.voiced <= 0.2) {
++      const localHalf = Math.max(16, Math.round(0.5 * anc.dtSec * sr));
++      let locSq = 0.0, locW = 0.0;
++      for (let m = -localHalf; m < localHalf; m++) {
++        const sIdx = anc.sampleIdx + m;
++        const hw = 0.5 + 0.5 * Math.cos((Math.PI * m) / localHalf);
++        const v = sIdx >= 0 && sIdx < samples.length ? samples[sIdx] : 0.0;
++        locSq += v * v * hw;
++        locW += hw;
++      }
++      rmsLin = Math.sqrt(locSq / Math.max(1e-9, locW));
++    }
++    const rmsDb = 20.0 * Math.log10(Math.max(1e-6, rmsLin));
+     const subharmAlt = anc.voiced > 0.2 && prevCycleAmp > 1e-5
+       ? clamp(Math.abs(rmsLin - prevCycleAmp) / (rmsLin + prevCycleAmp), 0.0, 1.0)
+       : 0.0;
+@@ -970,9 +982,11 @@
+  * Strictly partitions total power P_tot(f) into Periodic Harmonics (rho_m * P_tot) and Aperiodic Noise ((1 - rho_m) * P_tot)!
+  */
+ export function renderKoe3ToWav(koe3, opts = {}) {
+-  const sr = opts.sampleRate ?? koe3.sampleRate;
+-  const totalSamples = Math.max(1, Math.round((koe3.totalSamples / koe3.sampleRate) * sr));
+-  const out = new Float32Array(totalSamples);
++  const sr = koe3.sampleRate;
++  const totalSamples = koe3.totalSamples || Math.max(1, Math.round((koe3.cycles.length ? koe3.cycles[koe3.cycles.length - 1].tSec + 0.02 : 0.1) * sr));
++  const outPer = new Float64Array(totalSamples);
++  const outAper = new Float64Array(totalSamples);
++  const wAperPow = new Float64Array(totalSamples);
+   const erbCenters = koe3.erbCenters || buildErbGrid64(sr);
+ 
+   const fftN = 1024;
+@@ -984,23 +998,23 @@
+     return -Math.PI + (2.0 * Math.PI * rng) / 4294967296.0;
+   };
+ 
+-  let runningPhi1 = 0.0;
+-  const driftPhase = new Float64Array(64);
++  const driftPhase = new Float64Array(65);
+   const envBuf = new Float64Array(N_ERB64);
+   const parCenters = new Float64Array(N_PAR16);
+   for (let m = 0; m < N_PAR16; m++) parCenters[m] = 0.5 * (erbCenters[m * 4] + erbCenters[Math.min(N_ERB64 - 1, m * 4 + 3)]);
++  const df = sr / fftN;
+ 
+   for (let idx = 0; idx < koe3.cycles.length; idx++) {
+     const c = koe3.cycles[idx];
+     const centerIdx = Math.round(c.tSec * sr);
++    if (c.rmsDb <= -95.0) continue; // Silence gate
++    const targetRms = Math.pow(10.0, c.rmsDb / 20.0);
+     composeCycleTotalEnvelope64(erbCenters, c, envBuf);
+ 
+     if (c.voiced > 0.25 && c.f0Hz >= 70.0) {
+       const T0 = sr / c.f0Hz;
+-      const halfW = Math.max(16, Math.round(T0)); // 2-period Hann COLA kernel
+-      runningPhi1 = wrapPi(runningPhi1 + 2.0 * Math.PI * c.f0Hz * c.dtSec);
+-
+-      const maxH = Math.min(56, Math.floor((0.465 * sr) / c.f0Hz));
++      const halfW = Math.max(16, Math.round(T0));
++      const maxH = Math.min(64, Math.floor((0.465 * sr) / c.f0Hz));
+       const hAmps = new Float64Array(maxH + 1);
+       const hRelPhases = new Float64Array(maxH + 1);
+       const altScale = 1.0 + ((idx & 1) === 0 ? 0.35 : -0.35) * clamp(c.subharmAlt, 0.0, 0.45);
+@@ -1017,7 +1031,7 @@
+         }
+         const totPow = Math.pow(10.0, totDb / 10.0);
+         const parDb = interpArrayAtHz(parCenters, c.bandParDb16, fh);
+-        const rhoPer = 1.0 / (1.0 + Math.pow(10.0, -parDb / 10.0)); // Exact periodic power fraction in (0, 1)!
++        const rhoPer = 1.0 / (1.0 + Math.pow(10.0, -parDb / 10.0));
+         const perPow = rhoPer * totPow;
+         hAmps[h] = Math.sqrt(2.0 * perPow) * altScale;
+         totalHarmaperPow += totPow;
+@@ -1025,14 +1039,12 @@
+ 
+         const relPsi = h <= N_HARM24 ? c.gciRelPhase24[h - 1] : c.gciRelPhase24[N_HARM24 - 1];
+         const coh = h <= N_HARM24 ? c.phaseCoherence24[h - 1] : 0.45;
+-        driftPhase[h] = wrapPi(0.75 * driftPhase[h] + 0.25 * nextUniformPhase());
++        driftPhase[h] = wrapPi(0.80 * driftPhase[h] + 0.20 * nextUniformPhase());
+         hRelPhases[h] = relPsi + Math.sqrt(Math.max(0.0, 1.0 - coh * coh)) * driftPhase[h];
+       }
+ 
+-      const targetRms = Math.pow(10.0, c.rmsDb / 20.0);
+-      const gainFix = clamp(targetRms / Math.sqrt(Math.max(1e-12, totalHarmaperPow)), 0.15, 6.5);
++      const gainFix = totalHarmaperPow > 1e-24 ? Math.min(targetRms / Math.sqrt(totalHarmaperPow), 1e6) : 0.0;
+       const w0 = (2.0 * Math.PI * c.f0Hz) / sr;
+-
+       for (let m = -halfW; m < halfW; m++) {
+         const dst = centerIdx + m;
+         if (dst < 0 || dst >= totalSamples) continue;
+@@ -1042,17 +1054,17 @@
+         for (let h = 1; h <= maxH; h++) {
+           s += hAmps[h] * Math.cos(h * baseTh + hRelPhases[h]);
+         }
+-        out[dst] += s * gainFix * hw;
++        outPer[dst] += s * gainFix * hw;
+       }
+ 
+-      // Aperiodic component on voiced cycle: exact (1 - rho_m) * P_tot(f) spectral-shaped noise!
+-      const aperShare = 1.0 - periodicShareWeighted / Math.max(1e-12, totalHarmaperPow);
+-      if (aperShare > 0.002) {
++      const aperShare = 1.0 - periodicShareWeighted / Math.max(1e-24, totalHarmaperPow);
++      if (aperShare > 0.001) {
+         nRe.fill(0.0);
+         nIm.fill(0.0);
+         const maxK = Math.floor(0.465 * fftN);
+-        for (let k = 2; k < maxK; k++) {
+-          const fk = (k * sr) / fftN;
++        const minK = Math.max(2, Math.floor((0.72 * c.f0Hz) / df)); // Suppress sub-F0 rumble!
++        for (let k = minK; k < maxK; k++) {
++          const fk = k * df;
+           const totPow = Math.pow(10.0, interpArrayAtHz(erbCenters, envBuf, fk) / 10.0);
+           const parDb = interpArrayAtHz(parCenters, c.bandParDb16, fk);
+           const rhoPer = 1.0 / (1.0 + Math.pow(10.0, -parDb / 10.0));
+@@ -1064,30 +1076,30 @@
+           nIm[fftN - k] = -nIm[k];
+         }
+         fftRadix2(nRe, nIm, true);
++        const nhW = Math.min(fftN >> 1, Math.max(halfW, Math.round(0.008 * sr)));
+         let tdSq = 0.0;
+-        const nhW = Math.min(fftN >> 1, halfW);
+         for (let m = -nhW; m < nhW; m++) {
+           const v = nRe[m >= 0 ? m : fftN + m];
+           tdSq += v * v;
+         }
+         const wantAperRms = targetRms * Math.sqrt(clamp(aperShare, 0.0, 1.0));
+-        const gN = tdSq > 1e-12 ? clamp(wantAperRms / Math.sqrt(tdSq / (2 * nhW)), 0.0, 6.0) : 0.0;
++        const gN = tdSq > 1e-24 ? wantAperRms / Math.sqrt(tdSq / (2 * nhW)) : 0.0;
+         for (let m = -nhW; m < nhW; m++) {
+           const dst = centerIdx + m;
+           if (dst < 0 || dst >= totalSamples) continue;
+           const hw = 0.5 + 0.5 * Math.cos((Math.PI * m) / nhW);
+-          out[dst] += nRe[m >= 0 ? m : fftN + m] * gN * hw;
++          outAper[dst] += nRe[m >= 0 ? m : fftN + m] * gN * hw;
++          wAperPow[dst] += hw * hw;
+         }
+       }
+     } else {
+-      // Pure unvoiced cycle
+       const hopSamples = Math.max(16, Math.round(c.dtSec * sr));
+       const halfW = Math.min(fftN >> 1, hopSamples);
+       nRe.fill(0.0);
+       nIm.fill(0.0);
+       const maxK = Math.floor(0.465 * fftN);
+       for (let k = 2; k < maxK; k++) {
+-        const fk = (k * sr) / fftN;
++        const fk = k * df;
+         const mag = Math.pow(10.0, interpArrayAtHz(erbCenters, envBuf, fk) / 20.0);
+         const ph = nextUniformPhase();
+         nRe[k] = mag * Math.cos(ph);
+@@ -1096,22 +1108,27 @@
+         nIm[fftN - k] = -nIm[k];
+       }
+       fftRadix2(nRe, nIm, true);
+-      const targetRms = Math.pow(10.0, c.rmsDb / 20.0);
+       let tdSq = 0.0;
+       for (let m = -halfW; m < halfW; m++) {
+         const v = nRe[m >= 0 ? m : fftN + m];
+         tdSq += v * v;
+       }
+-      const g = tdSq > 1e-12 ? clamp(targetRms / Math.sqrt(tdSq / (2 * halfW)), 0.0, 8.0) : 0.0;
++      const g = tdSq > 1e-24 ? targetRms / Math.sqrt(tdSq / (2 * halfW)) : 0.0;
+       for (let m = -halfW; m < halfW; m++) {
+         const dst = centerIdx + m;
+         if (dst < 0 || dst >= totalSamples) continue;
+         const hw = 0.5 + 0.5 * Math.cos((Math.PI * m) / halfW);
+-        out[dst] += nRe[m >= 0 ? m : fftN + m] * g * hw;
++        outAper[dst] += nRe[m >= 0 ? m : fftN + m] * g * hw;
++        wAperPow[dst] += hw * hw;
+       }
+     }
+   }
+ 
++  const out = new Float32Array(totalSamples);
++  for (let i = 0; i < totalSamples; i++) {
++    const a = wAperPow[i] > 1e-6 ? outAper[i] / Math.sqrt(wAperPow[i]) : 0.0;
++    out[i] = outPer[i] + a;
++  }
+   return out;
+ }
+ 

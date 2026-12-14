@@ -50,3 +50,17 @@ test("the pasted kana instructions with parentheses synthesize without a diction
   assert.ok(out.samples.some(x => Math.abs(x) > 0.01));
   assert.ok(out.wav.length > 44);
 });
+
+test("the browser supports akina_mc (MC / TTS B) voice baking and selects it in index.html", async () => {
+  const { instance } = await WebAssembly.instantiate(readFileSync(wasmUrl), {});
+  const text = "まだ、かえらへんよ。";
+  const mc = synthBake(instance.exports, text, "akina_mc");
+  const raw = synthSolo02(text, { rate: 0.85 }).koe;
+  assert.deepEqual(mc.koe, bake(raw, "akina_mc"));
+  assert.deepEqual(mc.samples, play(mc.koe).samples);
+  assert.equal(mc.sr, 48000);
+  assert.ok(mc.samples.every(Number.isFinite) && mc.samples.some(x => Math.abs(x) > 0.01));
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /<option value="akina_mc" selected>/);
+  assert.match(html, /<option value="mirai">/);
+});

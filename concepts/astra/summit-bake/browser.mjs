@@ -78,13 +78,16 @@ el("audition").addEventListener("submit", async event => {
     status("読みを表示しました。音声を合成中…");
     // Let the browser paint the editable reading before a long synthesis.
     await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+    const voice = el("voice")?.value || "akina_mc";
     const start = performance.now();
-    take = synthBake(w, text);
+    take = synthBake(w, text, voice);
     const elapsed = Math.round(performance.now() - start);
     const duration = (take.samples.length / take.sr).toFixed(2);
     urls = [URL.createObjectURL(new Blob([take.wav], { type: "audio/wav" })),
       URL.createObjectURL(new Blob([take.koe], { type: "application/octet-stream" }))];
     [el("wav").href, el("koe").href] = urls;
+    el("wav").download = `summit-bake-${voice}.wav`;
+    el("koe").download = `summit-bake-${voice}.koe`;
     el("downloads").hidden = false;
     el("replay").disabled = false;
     status("焼き込み完了 · " + elapsed + " ms · " + duration + " 秒 · " + take.koe.length.toLocaleString() + " B .koe");
@@ -107,6 +110,10 @@ el("reading").addEventListener("input", () => {
 el("pronunciation").addEventListener("input", () => {
   resetTake();
   status("読みを変更しました。もう一度ボタンを押すと、この読みで合成します。");
+});
+el("voice")?.addEventListener("change", () => {
+  resetTake();
+  status("声色を変更しました。もう一度ボタンを押すと、この声色で焼き込みます。");
 });
 el("stop").addEventListener("click", stop);
 el("replay").addEventListener("click", async () => {

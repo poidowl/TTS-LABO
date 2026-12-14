@@ -96,6 +96,66 @@ const profile = Object.freeze({
     consonantSoftness: 1.0,
   });
 
+// MC / Host voice (TTS B: Akina Hybrid) — baked purely into KOE1 frames so play() stays fixed.
+// Low alto chest (~230 Hz) x slender youthful female vocal tract (F1 1.12 / F2 1.19)
+// x 26 Hz organic glottal shimmer x 3.35 kHz Idol Ring x 6.2 kHz glassy air x SPL P(t) dynamics.
+const akinaMcProfile = Object.freeze({
+    rate: 0.85,
+    pitchSt: -3.6,
+    iqrScale: 0.97,
+    f1Scale: 1.12,
+    f2Scale: 1.19,
+    finalDropSt: -2.6,
+    finalDropMs: 300,
+    smileMidDb: 1.8,
+    smileMidHz: 1850,
+    smileBrightDb: 3.6,
+    smileBrightHz: 3350,
+    smileBrightOct: 0.45,
+    glassAirDb: 2.6,
+    glassAirHz: 6200,
+    tiltDbPerOct: -0.55,
+    h1WarmthDb: 5.0,
+    h2GlossDb: -1.0,
+    chestCutDb: -5.2,
+    nasalCutDb: -6.5,
+    silkCutHz: 2850,
+    silkSlope: 10.5,
+    midBalanceDb: 7.8,
+    midHiA: 1800,
+    midHiB: 2600,
+    harmHighBalanceDb: 7.4,
+    daftCutHz: 2850,
+    highBalanceDb: 10.6,
+    hiLoA: 3200,
+    hiLoB: 5000,
+    airGainDb: 0.55,
+    voicedAirScale: 0.36,
+    unvoicedAirScale: 0.58,
+    consonantSoftness: 1.0,
+    splSoftDropDb: -4.2,
+    splTailDropDb: -8.2,
+    splSecondPhraseDb: -3.2,
+    splBreathLowPBoostDb: 3.4,
+    frameShimmerDb: 0.95,
+    frameShimmerHz: 26.0,
+  });
+
+export const BAKE_PROFILES = Object.freeze({
+  mirai: profile,
+  akina_mc: akinaMcProfile,
+});
+
+function resolveBakeProfile(voiceOrOpts) {
+  if (!voiceOrOpts) return profile;
+  if (typeof voiceOrOpts === "string") {
+    const found = BAKE_PROFILES[voiceOrOpts];
+    if (!found) throw new Error(`Unknown Summit Bake voice: ${voiceOrOpts}`);
+    return found;
+  }
+  return { ...profile, ...voiceOrOpts };
+}
+
 function readRows(bytes) {
   const parsed = parseKoeBytes(bytes);
   if (!parsed.nFrames || (parsed.byteLength - HEADER_BYTES) % FRAME_BYTES)
@@ -178,6 +238,22 @@ function prepare(koeBytes, opts) {
     }
   }
 
+  // Optional phrase-final sighing drop (used by akina_mc; 0 for mirai)
+  const finalDropSt = opts.finalDropSt ?? 0.0;
+  const finalDropMs = opts.finalDropMs ?? 300;
+  let lastVoicedIdx = -1;
+  for (let i = 0; i < nFrames; i++) if (voicedFlag[i] > 0.5) lastVoicedIdx = i;
+  if (finalDropSt !== 0 && lastVoicedIdx >= 0) {
+    const dropFrames = Math.max(4, Math.round(finalDropMs / 10));
+    const startIdx = Math.max(0, lastVoicedIdx - dropFrames + 1);
+    for (let i = startIdx; i <= lastVoicedIdx; i++) {
+      if (voicedFlag[i] > 0.5) {
+        const u = (i - startIdx + 1) / dropFrames;
+        smilePitchSt[i] += finalDropSt * (u * u * (3 - 2 * u));
+      }
+    }
+  }
+
   // 2) Smooth F0 trajectory & optional accent-peak spark
   const f0Arr = new Float64Array(nFrames);
   const accentSparkDb = new Float64Array(nFrames);
@@ -217,11 +293,81 @@ function prepare(koeBytes, opts) {
     }
   }
 
+  // Optional continuous subglottal pressure P(t) SPL dynamics & organic 26 Hz vocal-cord shimmer (0 for mirai)
+  const splSoftDropDb = opts.splSoftDropDb ?? 0.0;
+  const splTailDropDb = opts.splTailDropDb ?? 0.0;
+  const splSecondPhraseDb = opts.splSecondPhraseDb ?? 0.0;
+  const splBreathLowPBoostDb = opts.splBreathLowPBoostDb ?? 0.0;
+  const frameShimmerDb = opts.frameShimmerDb ?? 0.0;
+  const frameShimmerHz = opts.frameShimmerHz ?? 26.0;
+  const splGainDb = new Float64Array(nFrames);
+  const splAirBoostDb = new Float64Array(nFrames);
+  if (splSoftDropDb !== 0 || splTailDropDb !== 0 || splSecondPhraseDb !== 0 || frameShimmerDb !== 0) {
+    // Detect first phrase pause (>= 120 ms unvoiced gap between voiced runs)
+    let firstPauseEnd = -1;
+    let seenVoiced = false;
+    let gap = 0;
+    for (let i = 0; i < nFrames; i++) {
+      if (voicedFlag[i] > 0.5) {
+        if (seenVoiced && gap >= 12 && firstPauseEnd < 0) firstPauseEnd = i;
+        seenVoiced = true;
+        gap = 0;
+      } else if (seenVoiced) {
+        gap++;
+      }
+    }
+    const pCurve = new Float64Array(nFrames);
+    for (let i = 0; i < nFrames; i++) {
+      if (voicedFlag[i] > 0.5) {
+        let s = 0;
+        for (let b = 2; b <= 10; b++) s += frames[i].voicedDb[b];
+        const relDb = (s / 9) - lowMedDb;
+        const stRel = 12 * Math.log2(frames[i].f0 / f0Med);
+        let p = clamp(0.62 + 0.032 * relDb + 0.035 * stRel, 0.15, 1.0);
+        if (firstPauseEnd >= 0 && i >= firstPauseEnd && splSecondPhraseDb !== 0) {
+          p *= 0.86;
+        }
+        pCurve[i] = p;
+      } else {
+        pCurve[i] = 0.25;
+      }
+    }
+    // Smooth P(t)
+    const pSm = new Float64Array(pCurve);
+    for (let i = 1; i + 1 < nFrames; i++) {
+      pSm[i] = 0.2 * pCurve[i - 1] + 0.6 * pCurve[i] + 0.2 * pCurve[i + 1];
+    }
+    const tailFrames = Math.max(6, Math.round(320 / 10));
+    const tailStart = Math.max(0, lastVoicedIdx - tailFrames + 1);
+    for (let i = 0; i < nFrames; i++) {
+      const lowP = 1.0 - pSm[i];
+      let gDb = splSoftDropDb * lowP;
+      if (firstPauseEnd >= 0 && i >= firstPauseEnd) gDb += splSecondPhraseDb;
+      if (lastVoicedIdx >= 0 && i >= tailStart && i <= lastVoicedIdx) {
+        const u = (i - tailStart + 1) / tailFrames;
+        gDb += splTailDropDb * (u * u);
+      }
+      if (frameShimmerDb !== 0 && voicedFlag[i] > 0.5) {
+        const t = i * 0.01;
+        const softWeight = 0.55 + 0.45 * lowP;
+        const osc = 0.68 * Math.sin(2 * Math.PI * frameShimmerHz * t + 0.35 * Math.sin(2 * Math.PI * 3.1 * t))
+                  + 0.32 * Math.sin(2 * Math.PI * (frameShimmerHz * 1.43) * t + 1.1);
+        gDb += frameShimmerDb * softWeight * osc;
+      }
+      splGainDb[i] = gDb;
+      splAirBoostDb[i] = splBreathLowPBoostDb * lowP;
+    }
+  }
+
   // Frame envelopes
   const adductionCpl = opts.adductionCoupling ?? 0.0;
   const useNonLinear = opts.f1Scale != null && opts.f2Scale != null;
+  const smileMidDb = opts.smileMidDb ?? 0.0;
+  const smileMidHz = opts.smileMidHz ?? 1850;
   const smileBrightDb = opts.smileBrightDb ?? 0.0;
   const smileBrightHz = opts.smileBrightHz ?? 2300;
+  const glassAirDb = opts.glassAirDb ?? 0.0;
+  const glassAirHz = opts.glassAirHz ?? 6200;
   const voicedEnv = Array.from({ length: nFrames }, () => new Float64Array(N_VOICED_ERB));
   const airEnv = Array.from({ length: nFrames }, () => new Float64Array(N_AIR_ERB));
 
@@ -244,11 +390,14 @@ function prepare(koeBytes, opts) {
       db += (opts.tiltDbPerOct + adductionTilt) * Math.log2(Math.max(120, f) / 1500);
       db += opts.chestCutDb * Math.exp(-0.5 * Math.pow(Math.log2(f / 340) / 0.50, 2));
       db += (opts.nasalCutDb ?? -6.0) * Math.exp(-0.5 * Math.pow(Math.log2(f / 1150) / 0.45, 2));
+      if (smileMidDb !== 0) {
+        db += smileMidDb * Math.exp(-0.5 * Math.pow(Math.log2(f / smileMidHz) / 0.48, 2));
+      }
       if (smileBrightDb > 0) {
         const oct = opts.smileBrightOct ?? 0.65;
         db += smileBrightDb * Math.exp(-0.5 * Math.pow(Math.log2(f / smileBrightHz) / oct, 2));
       }
-      db += hystGainDb[i] + bounceDb[i] + accentSparkDb[i];
+      db += hystGainDb[i] + bounceDb[i] + accentSparkDb[i] + splGainDb[i];
       if (f > 9500) db -= 6.0 * Math.log2(f / 9500);
       voicedEnv[i][b] = db;
     }
@@ -266,6 +415,12 @@ function prepare(koeBytes, opts) {
           : f / (opts.formantScale ?? 1);
         const after = interpLogGrid(VOICED_HZ_GRID, fr.voicedDb, src);
         db += clamp(after - before, -6, 6);
+        if (glassAirDb !== 0 && f >= 3200 && f <= 10500) {
+          db += glassAirDb * Math.exp(-0.5 * Math.pow(Math.log2(f / glassAirHz) / 0.55, 2));
+        }
+        if (splAirBoostDb[i] !== 0 && f >= 1650) {
+          db += splAirBoostDb[i];
+        }
       }
       airEnv[i][b] = fr.airBinDb[b] <= -95 ? -95 : db;
     }
@@ -334,8 +489,8 @@ function prepare(koeBytes, opts) {
 
 // Deposit segment-locked gains at instantaneous harmonic locations.
 // A few local projections fit the log-linear ERB interpolation used at playback.
-export function bake(bytes) {
-  const opts=profile, passes=5;
+export function bake(bytes, voiceOrOpts = "mirai") {
+  const opts=resolveBakeProfile(voiceOrOpts), passes=5;
   const state=prepare(bytes,opts);
   const {f0Smooth, voicedFlag, vEnvSm, aEnvSm, segMedF0, harmBalanceDb, airBalanceDb, frames}=state;
   const out=Uint8Array.from(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)), dv=new DataView(out.buffer);

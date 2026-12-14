@@ -15,6 +15,7 @@ section{padding:clamp(1rem,4vw,1.65rem);border:1px solid var(--line);border-radi
 label{display:block;font-weight:650;margin-bottom:.35rem}
 textarea{width:100%;resize:vertical;min-height:5rem;border:1px solid var(--line);border-radius:.65rem;background:#100c19;color:var(--ink);padding:.65rem .75rem;font:inherit}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:.65rem;margin:.8rem 0}
+select{min-height:44px;border:1px solid var(--line);border-radius:.62rem;padding:.45rem .75rem;background:#100c19;color:var(--ink);font:inherit;cursor:pointer}
 button{min-height:44px;border:1px solid var(--line);border-radius:.62rem;padding:.55rem .9rem;background:#251a32;color:var(--ink);font:inherit;cursor:pointer}
 button.primary{background:var(--pink);color:#241128;border-color:var(--pink);font-weight:750}button:disabled{opacity:.6;cursor:default}
 :focus-visible{outline:2px solid #a5edfb;outline-offset:3px}.hint,#status,footer{color:var(--muted);font-size:.9rem}.hint{margin:.35rem 0}
@@ -28,6 +29,13 @@ button.primary{background:var(--pink);color:#241128;border-color:var(--pink);fon
   <p class="facts">録音素材なし · ニューラル重みなし · 48 kHz</p>
   <section aria-label="試聴">
     <form id="audition">
+      <label for="voice">声色 / Voice</label>
+      <div class="row">
+        <select id="voice" name="voice">
+          <option value="akina_mc" selected>司会の声 · 明菜ハイブリッド（TTS B）</option>
+          <option value="mirai">ミライ（Summit Bake 02）</option>
+        </select>
+      </div>
       <label for="reading">読ませるひと言 / Japanese text</label>
       <textarea id="reading" rows="2" maxlength="600" aria-describedby="hint">まだかな、もういいよ。</textarea>
       <p id="hint" class="hint">日本語に英字・数字・URLが混じっていても貼れます（英字・数字はカナ読み、URLや太字の記号は読み飛ばします）。漢字を含むときだけ読み辞書を取得。文は外に送信しません。</p>

@@ -1,15 +1,15 @@
-import {play} from './bake.mjs';
+import {BAKE_PROFILES, bake, play} from './bake.mjs';
 import fs from 'node:fs';
-import {bake} from './bake.mjs';
-const [mode, input, output] = process.argv.slice(2);
+const [mode, input, output, voice = 'mirai'] = process.argv.slice(2);
 if (!input || !output || !['say','bake','play'].includes(mode)) {
-  throw new Error("Usage: node demo.mjs say KANA out.koe | bake in.koe out.koe | play in.koe out.wav");
+  throw new Error("Usage: node demo.mjs say KANA out.koe [voice] | bake in.koe out.koe [voice] | play in.koe out.wav");
 }
 if (mode === 'say') {
   const {synthSolo02} = await import('../../../src/engines/solo02.mjs');
-  fs.writeFileSync(output, bake(synthSolo02(input, {rate:1}).koe), {flag:'wx'});
+  const rate = BAKE_PROFILES[voice]?.rate ?? 1;
+  fs.writeFileSync(output, bake(synthSolo02(input, {rate}).koe, voice), {flag:'wx'});
 } else if (mode === 'bake') {
-  fs.writeFileSync(output, bake(fs.readFileSync(input)), {flag:'wx'});
+  fs.writeFileSync(output, bake(fs.readFileSync(input), voice), {flag:'wx'});
 } else {
 const {samples,sr}=play(fs.readFileSync(input));
 const n=samples.length*2,b=Buffer.alloc(n+44);

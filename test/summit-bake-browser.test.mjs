@@ -34,3 +34,19 @@ test("long demo inputs join baked frames into a valid portable .koe", async () =
   assert.equal(result.samples.length, frames * 480);
   assert.deepEqual(result.samples, play(result.koe).samples);
 });
+
+test("the pasted kana instructions with parentheses synthesize without a dictionary", async () => {
+  const { makeReading } = await import("../concepts/astra/summit-bake/reading.mjs");
+  const pasted = 'ニホンゴにエイジ・スージ・ユーアールエルがマジッていてもハレます(エイジ・スージわカナヨミ、ユーアールエルやフトジのキゴーわヨミトバシます)。カンジおフクムときだけヨミジショおシュトク。ブンわソトにソーシンしません。';
+  const noDictionary = () => assert.fail("kana must not load a dictionary");
+  const reading = await makeReading(pasted, noDictionary);
+  assert.match(reading, /ハレます、エイジ・スージ/);
+  assert.match(reading, /ヨミトバシます。カンジ/);
+  assert.equal(kanaReading("（あのね）"), "あのね");
+  assert.equal(kanaReading("あのね(きいて)うん"), "あのね、きいて、うん");
+  const { instance } = await WebAssembly.instantiate(readFileSync(wasmUrl), {});
+  const out = synthBake(instance.exports, reading);
+  assert.equal(out.sr, 48000);
+  assert.ok(out.samples.some(x => Math.abs(x) > 0.01));
+  assert.ok(out.wav.length > 44);
+});

@@ -17,6 +17,10 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   synthHaruko,
+  synthAkina,
+  AKINA_PRESETS,
+  evaluateAkinaHusky,
+  formatAkinaAuditMarkdown,
   synthChimera01,
   synthKuda,
   synthHikkoshi,
@@ -63,6 +67,23 @@ export function runEngine(engine, text, opts = {}) {
       ...(opts.vowelRichness !== undefined ? { vowelRichness: opts.vowelRichness } : {}),
     });
   }
+  if (Object.prototype.hasOwnProperty.call(AKINA_PRESETS, engine)) {
+    return synthAkina(text, {
+      preset: engine,
+      seed,
+      ...(opts.f0 !== undefined ? { baseF0: opts.f0 } : {}),
+      ...(opts.silkHz !== undefined ? { silkFreq: opts.silkHz } : {}),
+      ...(opts.tilt !== undefined ? { tiltDbPerOct: opts.tilt } : {}),
+      ...(opts.tempo !== undefined ? { tempoRate: opts.tempo } : {}),
+      ...(opts.async !== undefined ? { articulatorAsync: opts.async } : {}),
+      ...(opts.openA !== undefined ? { openABloom: opts.openA } : {}),
+      ...(opts.consClarity !== undefined ? { consonantClarity: opts.consClarity } : {}),
+      ...(opts.vowelRichness !== undefined ? { vowelRichness: opts.vowelRichness } : {}),
+      ...(opts.huskyBreath !== undefined ? { huskyBreath: opts.huskyBreath } : {}),
+      ...(opts.chirimenCents !== undefined ? { chirimenDepthCents: opts.chirimenCents } : {}),
+      ...(opts.swing !== undefined ? { whisperToEdgeSwing: opts.swing } : {}),
+    });
+  }
   if (engine === "chimera") {
     return synthChimera01(text, { seed, eps: opts.eps, coStiff: opts.co, inertiaMs: opts.inertia, lungRateScale: opts.lung });
   }
@@ -82,7 +103,7 @@ export function runEngine(engine, text, opts = {}) {
     const r = synthBioReference(text, { preset: "female_ideal", sr: 48000, seed });
     return { samples: r.samples, sr: r.sr, wav: encodeWav(r.samples, r.sr) };
   }
-  throw new Error(`Unknown engine: ${engine} (expected haruko|koharu|chimera|astra|hikkoshi|kusanagi|bioref)`);
+  throw new Error(`Unknown engine: ${engine} (expected haruko|koharu|akina|akina_desire|akina_velvet|akina_whisper|chimera|astra|hikkoshi|kusanagi|bioref)`);
 }
 
 function loadWavDir(dirPath, group) {
@@ -113,6 +134,8 @@ const argv = process.argv.slice(2);
 let engine = "haruko";
 let outPath = null;
 let inspectWav = null;
+let akinaAuditWav = null;
+let akinaWhisperMode = false;
 let caressWav = null;
 let mimiWav = null;
 let linkWav = null;
@@ -129,7 +152,7 @@ let runAudit = false;
 let mdOut = false;
 let jsonOut = false;
 let seed = 2026;
-let eps, co, inertia, lung, f0, silkHz, tilt, tempo, asyncAmt, openA, consClarity, vowelRichness;
+let eps, co, inertia, lung, f0, silkHz, tilt, tempo, asyncAmt, openA, consClarity, vowelRichness, huskyBreath, chirimenCents, swing;
 const idealDirs = [];
 const candDirs = [];
 const texts = [];
@@ -149,6 +172,8 @@ for (let i = 0; i < argv.length; i++) {
   } else if (a === "-e" || a === "--engine") engine = argv[++i];
   else if (a === "-o" || a === "--out") outPath = argv[++i];
   else if (a === "--inspect") inspectWav = argv[++i];
+  else if (a === "--akina-audit") akinaAuditWav = argv[++i];
+  else if (a === "--whisper-mode") akinaWhisperMode = true;
   else if (a === "--caress") caressWav = argv[++i];
   else if (a === "--mimi") mimiWav = argv[++i];
   else if (a === "--link") linkWav = argv[++i];
@@ -167,6 +192,9 @@ for (let i = 0; i < argv.length; i++) {
   else if (a === "--open-a") openA = Number(argv[++i]);
   else if (a === "--cons-clarity") consClarity = Number(argv[++i]);
   else if (a === "--vowel-richness") vowelRichness = Number(argv[++i]);
+  else if (a === "--husky-breath") huskyBreath = Number(argv[++i]);
+  else if (a === "--chirimen-cents") chirimenCents = Number(argv[++i]);
+  else if (a === "--swing") swing = Number(argv[++i]);
   else if (a === "--eps") eps = Number(argv[++i]);
   else if (a === "--co") co = Number(argv[++i]);
   else if (a === "--inertia") inertia = Number(argv[++i]);
@@ -175,6 +203,8 @@ for (let i = 0; i < argv.length; i++) {
     console.log([
       "Usage:",
       "  node cli.mjs [options] \"<日本語テキスト>\"",
+      "  node cli.mjs -e akina \"恋なんて、もう、知らないわー。\" -o akina.wav",
+      "  node cli.mjs --akina-audit <audio.wav> [--whisper-mode] [--markdown|--json]",
       "  node cli.mjs --flight <audio.wav> [--json]",
       "  node cli.mjs --flight-corpus [-e haruko] [--vowel-richness 1.0] [--json]",
       "  node cli.mjs --caress <audio.wav> [--json]",
@@ -227,6 +257,21 @@ if (runKoe3Bench) {
   process.exit(rep.summary.allPass ? 0 : 1);
 }
 
+if (akinaAuditWav) {
+  const dec = decodeWav(fs.readFileSync(akinaAuditWav));
+  const rep = evaluateAkinaHusky(dec.samples, dec.sampleRate, { whisperMode: akinaWhisperMode });
+  if (jsonOut) {
+    console.log(JSON.stringify({ file: akinaAuditWav, ...rep }, null, 2));
+  } else if (mdOut) {
+    console.log(formatAkinaAuditMarkdown(rep, path.basename(akinaAuditWav)));
+  } else {
+    console.log(
+      `[Akina 5-Axis Audit] ${path.basename(akinaAuditWav)} -> verdict=${rep.verdict} (${rep.akinaScorePct}%, axes=${rep.passedAxesCount}/5, gates=${rep.allGatesClear ? "ALL_CLEAR" : "FLAGGED"}) | F0=${rep.metrics.medianF0Hz}Hz | swing=${rep.metrics.adductionSwingDb}dB | chirimen=${rep.metrics.chirimenEarlyCents}c->${rep.metrics.chirimenLateCents}c(${rep.metrics.chirimenRateHz}Hz) | air4-10k=${rep.metrics.highBand4k10kPct}% | tailLift=+${rep.metrics.tailExhaleLiftDb}dB`
+    );
+  }
+  process.exit(0);
+}
+
 if (sobrietyWav) {
   const dec = decodeWav(fs.readFileSync(sobrietyWav));
   const rep = measureVowelSobriety(dec.samples, dec.sampleRate);
@@ -255,7 +300,7 @@ if (flightWav) {
 
 if (runFlightCorpus) {
   const rep = evaluateFlight8Corpus((line) =>
-    runEngine(engine, line, { seed, eps, co, inertia, lung, f0, silkHz, tilt, tempo, async: asyncAmt, openA, consClarity, vowelRichness })
+    runEngine(engine, line, { seed, eps, co, inertia, lung, f0, silkHz, tilt, tempo, async: asyncAmt, openA, consClarity, vowelRichness, huskyBreath, chirimenCents, swing })
   );
   if (jsonOut) {
     console.log(JSON.stringify({ engine, vowelRichness: vowelRichness ?? 1.0, ...rep }, null, 2));
@@ -392,7 +437,7 @@ if (runBench) {
 }
 
 const phrase = texts.join(" ").trim() || BENCH_PHRASE;
-const res = runEngine(engine, phrase, { seed, eps, co, inertia, lung, f0, silkHz, tilt, tempo, async: asyncAmt, openA, consClarity, vowelRichness });
+const res = runEngine(engine, phrase, { seed, eps, co, inertia, lung, f0, silkHz, tilt, tempo, async: asyncAmt, openA, consClarity, vowelRichness, huskyBreath, chirimenCents, swing });
 const rep = evaluate10Axes(res.samples, res.sr);
 const caress = measureAirCaress1D(res.samples, res.sr);
 const mimi = evaluateMimi01(res.samples, res.sr);

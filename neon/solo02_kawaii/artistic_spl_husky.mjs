@@ -124,6 +124,12 @@ const ARTISTIC_SPL_BASE = {
   shimmerLowP: 0.0,
   useOuPhaseWander: false,
   coherentBreathAm: true,
+  adductionTiltScale: 3.8,
+  adductionPivotHz: 1500.0,
+  presSwingScale: 3.2,
+  breathReleaseMs: 25.0,
+  openAirRelDb: null,
+  tailVoiceAbduct: 0.0,
 };
 
 export const ARTISTIC_SPL_PRESETS = {
@@ -180,48 +186,54 @@ export const ARTISTIC_SPL_PRESETS = {
     ...ARTISTIC_SPL_BASE,
     rate: 0.79,
     pitchSt: -4.2,
-    iqrScale: 1.04,
+    iqrScale: 1.06,
     f1Scale: 0.960,
     f2Scale: 0.975,
-    tiltDbPerOct: -0.52,
-    chestCutDb: 0.8,
+    tiltDbPerOct: -0.45,
+    chestCutDb: 0.6,
     nasalCutDb: -5.4,
-    presence23kDb: 3.0,
+    presence23kDb: 3.1,
     h1WarmthDb: 4.8,
     h2GlossDb: -1.4,
-    silkCutHz: 2700,
-    daftCutHz: 2750,
-    silkSlope: 10.2,
+    silkCutHz: 2850,
+    daftCutHz: 3450,
+    silkSlope: 9.4,
     midHarmBoostDb: 7.8,
-    harmHighBalanceDb: 7.4,
-    highBalanceDb: 11.6,
-    airGainDb: 1.4,
-    voicedAirScale: 0.62,
-    unvoicedAirScale: 0.64,
+    harmHighBalanceDb: 8.2,
+    highBalanceDb: 13.6,
+    airGainDb: 1.8,
+    voicedAirScale: 0.72,
+    unvoicedAirScale: 0.74,
     masterSplDb: 0.0,
-    softDropDb: -6.8,
-    tailDropDb: -13.0,
-    secondPhraseIntimateDb: -3.2,
+    softDropDb: -7.2,
+    tailDropDb: -13.4,
+    secondPhraseIntimateDb: -3.4,
     extraMidPauseMs: 180,
-    finalDropSt: -3.0,
+    finalDropSt: -2.8,
     finalDropMs: 360,
-    breathAtHighP: 0.16,
-    breathAtLowP: 0.72,
-    slopeAtHighP: 1.15,
-    slopeAtLowP: 2.65,
+    breathAtHighP: 0.12,
+    breathAtLowP: 0.42,
+    slopeAtHighP: 0.65,
+    slopeAtLowP: 3.85,
     vibDepth: 0.0155,
     vibRateHz: 6.5,
-    vibDelayMs: 110,
-    vibOnsetFloor: 0.08,
-    vibAmDepth: 0.060,
-    breathMinHz: 1300,
+    vibDelayMs: 125,
+    vibOnsetFloor: 0.0,
+    vibAmDepth: 0.055,
+    breathMinHz: 2450,
     breathQ: 4.2,
-    breathLpHz: 6200,
-    tailBreathHoldDb: 3.8,
-    jitterLowP: 0.0034,
-    shimmerLowP: 0.028,
+    breathLpHz: 7200,
+    tailBreathHoldDb: 9.5,
+    jitterLowP: 0.0028,
+    shimmerLowP: 0.024,
     useOuPhaseWander: true,
     coherentBreathAm: false,
+    adductionTiltScale: 6.2,
+    adductionPivotHz: 380.0,
+    presSwingScale: 5.8,
+    breathReleaseMs: 240.0,
+    openAirRelDb: -12.5,
+    tailVoiceAbduct: 0.92,
   },
 
   /**
@@ -232,48 +244,54 @@ export const ARTISTIC_SPL_PRESETS = {
     ...ARTISTIC_SPL_BASE,
     rate: 0.80,
     pitchSt: -3.3,
-    iqrScale: 1.02,
+    iqrScale: 1.04,
     f1Scale: 0.975,
     f2Scale: 0.990,
-    tiltDbPerOct: -0.45,
+    tiltDbPerOct: -0.40,
     chestCutDb: 0.2,
     nasalCutDb: -5.8,
-    presence23kDb: 3.1,
+    presence23kDb: 3.2,
     h1WarmthDb: 4.9,
     h2GlossDb: -1.2,
-    silkCutHz: 2800,
-    daftCutHz: 2800,
-    silkSlope: 10.0,
+    silkCutHz: 2920,
+    daftCutHz: 3500,
+    silkSlope: 9.2,
     midHarmBoostDb: 8.0,
-    harmHighBalanceDb: 7.6,
-    highBalanceDb: 11.8,
-    airGainDb: 1.3,
-    voicedAirScale: 0.60,
-    unvoicedAirScale: 0.64,
+    harmHighBalanceDb: 8.4,
+    highBalanceDb: 13.5,
+    airGainDb: 1.7,
+    voicedAirScale: 0.70,
+    unvoicedAirScale: 0.74,
     masterSplDb: 0.0,
-    softDropDb: -6.2,
-    tailDropDb: -12.0,
-    secondPhraseIntimateDb: -2.0,
+    softDropDb: -6.6,
+    tailDropDb: -12.6,
+    secondPhraseIntimateDb: -2.4,
     extraMidPauseMs: 130,
-    finalDropSt: -2.6,
+    finalDropSt: -2.5,
     finalDropMs: 330,
-    breathAtHighP: 0.14,
-    breathAtLowP: 0.66,
-    slopeAtHighP: 1.12,
-    slopeAtLowP: 2.55,
-    vibDepth: 0.0130,
+    breathAtHighP: 0.11,
+    breathAtLowP: 0.38,
+    slopeAtHighP: 0.65,
+    slopeAtLowP: 3.70,
+    vibDepth: 0.0135,
     vibRateHz: 6.3,
-    vibDelayMs: 100,
-    vibOnsetFloor: 0.10,
+    vibDelayMs: 120,
+    vibOnsetFloor: 0.0,
     vibAmDepth: 0.048,
-    breathMinHz: 1400,
+    breathMinHz: 2500,
     breathQ: 4.4,
-    breathLpHz: 6400,
-    tailBreathHoldDb: 3.2,
-    jitterLowP: 0.0024,
-    shimmerLowP: 0.022,
+    breathLpHz: 7400,
+    tailBreathHoldDb: 9.0,
+    jitterLowP: 0.0022,
+    shimmerLowP: 0.020,
     useOuPhaseWander: true,
     coherentBreathAm: false,
+    adductionTiltScale: 5.8,
+    adductionPivotHz: 380.0,
+    presSwingScale: 5.5,
+    breathReleaseMs: 235.0,
+    openAirRelDb: -12.5,
+    tailVoiceAbduct: 0.90,
   },
 
   /**
@@ -284,48 +302,54 @@ export const ARTISTIC_SPL_PRESETS = {
     ...ARTISTIC_SPL_BASE,
     rate: 0.76,
     pitchSt: -4.7,
-    iqrScale: 0.98,
+    iqrScale: 1.00,
     f1Scale: 0.955,
     f2Scale: 0.970,
-    tiltDbPerOct: -0.60,
-    chestCutDb: 1.1,
+    tiltDbPerOct: -0.52,
+    chestCutDb: 0.9,
     nasalCutDb: -5.0,
-    presence23kDb: 2.8,
+    presence23kDb: 2.9,
     h1WarmthDb: 5.0,
     h2GlossDb: -1.6,
-    silkCutHz: 2600,
-    daftCutHz: 2650,
-    silkSlope: 10.6,
+    silkCutHz: 2750,
+    daftCutHz: 3350,
+    silkSlope: 9.6,
     midHarmBoostDb: 7.4,
-    harmHighBalanceDb: 7.0,
-    highBalanceDb: 12.0,
-    airGainDb: 1.6,
-    voicedAirScale: 0.68,
-    unvoicedAirScale: 0.68,
+    harmHighBalanceDb: 7.8,
+    highBalanceDb: 13.9,
+    airGainDb: 2.0,
+    voicedAirScale: 0.66,
+    unvoicedAirScale: 0.72,
     masterSplDb: -3.5,
-    softDropDb: -7.0,
-    tailDropDb: -13.8,
+    softDropDb: -7.4,
+    tailDropDb: -14.0,
     secondPhraseIntimateDb: -4.2,
     extraMidPauseMs: 220,
-    finalDropSt: -3.3,
+    finalDropSt: -3.1,
     finalDropMs: 390,
-    breathAtHighP: 0.20,
-    breathAtLowP: 0.84,
-    slopeAtHighP: 1.22,
-    slopeAtLowP: 2.85,
-    vibDepth: 0.0175,
-    vibRateHz: 6.7,
-    vibDelayMs: 120,
-    vibOnsetFloor: 0.06,
-    vibAmDepth: 0.068,
-    breathMinHz: 1250,
-    breathQ: 4.0,
-    breathLpHz: 6000,
-    tailBreathHoldDb: 4.6,
-    jitterLowP: 0.0040,
-    shimmerLowP: 0.034,
+    breathAtHighP: 0.14,
+    breathAtLowP: 0.48,
+    slopeAtHighP: 0.72,
+    slopeAtLowP: 3.95,
+    vibDepth: 0.0165,
+    vibRateHz: 6.6,
+    vibDelayMs: 130,
+    vibOnsetFloor: 0.0,
+    vibAmDepth: 0.062,
+    breathMinHz: 2350,
+    breathQ: 4.1,
+    breathLpHz: 7000,
+    tailBreathHoldDb: 10.2,
+    jitterLowP: 0.0032,
+    shimmerLowP: 0.028,
     useOuPhaseWander: true,
     coherentBreathAm: false,
+    adductionTiltScale: 6.0,
+    adductionPivotHz: 380.0,
+    presSwingScale: 5.6,
+    breathReleaseMs: 250.0,
+    openAirRelDb: -13.2,
+    tailVoiceAbduct: 0.94,
   },
 };
 
@@ -368,6 +392,12 @@ export function renderArtisticSplHusky48k(koeBytes, optsIn = {}) {
   const shimmerLowP = opts.shimmerLowP ?? 0.0;
   const useOuPhaseWander = opts.useOuPhaseWander ?? false;
   const coherentBreathAm = opts.coherentBreathAm ?? true;
+  const adductionTiltScale = opts.adductionTiltScale ?? 3.8;
+  const adductionPivotHz = opts.adductionPivotHz ?? 1500.0;
+  const presSwingScale = opts.presSwingScale ?? 3.2;
+  const breathReleaseMs = opts.breathReleaseMs ?? 25.0;
+  const openAirRelDb = opts.openAirRelDb ?? null;
+  const tailVoiceAbduct = opts.tailVoiceAbduct ?? 0.0;
 
   const voicedF0s = [];
   const voicedLows = [];
@@ -502,16 +532,19 @@ export function renderArtisticSplHusky48k(koeBytes, optsIn = {}) {
     splGainArr[i] = Math.pow(10.0, splDb / 20.0);
 
     dynSlope[i] = slopeAtLowP + (slopeAtHighP - slopeAtLowP) * pVal;
-    dynBreathScale[i] = breathAtHighP + (breathAtLowP - breathAtHighP) * Math.pow(1.0 - pVal, 1.15);
+    dynBreathScale[i] = (breathAtHighP + (breathAtLowP - breathAtHighP) * Math.pow(1.0 - pVal, 1.15)) * (1.0 + 4.8 * tailVoiceAbduct * Math.pow(tailProg[i], 0.65));
 
-    const adductionTilt = (pVal - 0.5) * 3.8;
-    const presSwingDb = (pVal - 0.5) * 3.2;
+    const adductionTilt = (pVal - 0.5) * adductionTiltScale;
+    const presSwingDb = (pVal - 0.5) * presSwingScale;
 
     for (let b = 0; b < N_VOICED_ERB; b++) {
       const f = VOICED_HZ_GRID[b];
       const srcF = warpFreqNonLinear(f, opts.f1Scale, opts.f2Scale);
       let db = interpLogGrid(VOICED_HZ_GRID, fr.voicedDb, srcF);
-      db += (opts.tiltDbPerOct + adductionTilt) * Math.log2(Math.max(120, f) / 1500);
+      const adductionOct = adductionPivotHz < 1000.0
+        ? Math.max(0.0, Math.log2(Math.max(120, f) / adductionPivotHz))
+        : Math.log2(Math.max(120, f) / adductionPivotHz);
+      db += opts.tiltDbPerOct * Math.log2(Math.max(120, f) / 1500) + adductionTilt * adductionOct;
       db += opts.chestCutDb * Math.exp(-0.5 * Math.pow(Math.log2(f / 340) / 0.5, 2));
       db += opts.nasalCutDb * Math.exp(-0.5 * Math.pow(Math.log2(f / 1150) / 0.45, 2));
       db += opts.presence23kDb * Math.exp(-0.5 * Math.pow(Math.log2(f / 2550) / 0.36, 2));
@@ -525,9 +558,15 @@ export function renderArtisticSplHusky48k(koeBytes, optsIn = {}) {
     }
     for (let b = 0; b < N_AIR_ERB; b++) {
       const f = AIR_HZ_GRID[b];
-      let db = fr.airBinDb[b] + opts.airGainDb;
+      let rawAirDb = fr.airBinDb[b];
+      if (openAirRelDb !== null && isVoiced && f >= 4350 && f <= 9600) {
+        const vRef = interpLogGrid(VOICED_HZ_GRID, fr.voicedDb, 2600);
+        const floorAir = Math.max(-82, Math.min(-24, vRef + openAirRelDb + pVal * 2.5));
+        rawAirDb = Math.max(rawAirDb, floorAir);
+      }
+      let db = rawAirDb + opts.airGainDb;
       if (isVoiced && f < 1600) db -= 16.0 * (1.0 - f / 1600);
-      if (isVoiced && fr.airBinDb[b] > -95) {
+      if (isVoiced && rawAirDb > -95) {
         const before = interpLogGrid(VOICED_HZ_GRID, fr.voicedDb, f);
         const after = interpLogGrid(
           VOICED_HZ_GRID,
@@ -536,7 +575,7 @@ export function renderArtisticSplHusky48k(koeBytes, optsIn = {}) {
         );
         db += clamp(after - before, -6, 6);
       }
-      airEnv[i][b] = fr.airBinDb[b] <= -95 ? -95 : db;
+      airEnv[i][b] = rawAirDb <= -95 ? -95 : db;
     }
   }
 
@@ -617,8 +656,11 @@ export function renderArtisticSplHusky48k(koeBytes, optsIn = {}) {
   const outRaw = new Float32Array(totalSamples);
   let phase = 0.0;
   let vGate = 0.0;
+  let bGate = 0.0;
+  const decoupledBreathTail = breathReleaseMs > 25.5;
   const gateAtk = 1.0 - Math.exp(-1.0 / (12.5 * 0.001 * sr));
   const gateRel = 1.0 - Math.exp(-1.0 / (25.0 * 0.001 * sr));
+  const bGateRel = 1.0 - Math.exp(-1.0 / (breathReleaseMs * 0.001 * sr));
 
   const curHAmps = new Float64Array(MAX_H + 1);
   const nxtHAmps = new Float64Array(MAX_H + 1);
@@ -626,15 +668,20 @@ export function renderArtisticSplHusky48k(koeBytes, optsIn = {}) {
   const nxtAirG = new Float64Array(N_AIR_ERB);
   const curBrG = new Float64Array(nBB);
   const nxtBrG = new Float64Array(nBB);
+  const holdBrG = new Float64Array(nBB);
 
-  function computeHarmAmps(f0, envDb, refF0, slopeOct, dst) {
+  function computeHarmAmps(f0, envDb, refF0, slopeOct, pValFrame, tProgFrame, dst) {
     dst.fill(0.0);
     if (f0 < 60) return;
     const maxH = Math.min(MAX_H, Math.floor((0.44 * sr) / f0));
+    const lowAbductDb = tailVoiceAbduct > 0 && tProgFrame > 0.04
+      ? -34.0 * tailVoiceAbduct * Math.pow((tProgFrame - 0.04) / 0.96, 0.72)
+      : 0.0;
     for (let h = 1; h <= maxH; h++) {
       const fh = h * f0;
       let db = interpLogGrid(VOICED_HZ_GRID, envDb, fh);
-      if (h === 1) db += opts.h1WarmthDb;
+      if (h <= 3 && lowAbductDb < 0.0) db += lowAbductDb * (h === 1 ? 1.15 : h === 2 ? 0.85 : 0.45);
+      if (h === 1) db += opts.h1WarmthDb * (1.0 - tailVoiceAbduct * tProgFrame);
       else {
         db -= slopeOct * Math.log2(h);
         if (h === 2) db += opts.h2GlossDb;
@@ -656,7 +703,7 @@ export function renderArtisticSplHusky48k(koeBytes, optsIn = {}) {
     }
   }
 
-  function computeBreathGains(envDb, isVoiced, scale, dst) {
+  function computeBreathGains(envDb, isVoiced, scale, sighFloorActive, dst) {
     dst.fill(0.0);
     if (!isVoiced || scale <= 0.001) return;
     let sumDb = 0;
@@ -668,7 +715,8 @@ export function renderArtisticSplHusky48k(koeBytes, optsIn = {}) {
         cnt++;
       }
     }
-    const meanDb = cnt ? sumDb / cnt : -50;
+    const rawMean = cnt ? sumDb / cnt : -50;
+    const meanDb = sighFloorActive ? Math.max(rawMean, lowMedDb - 9.5) : rawMean;
     for (let k = 0; k < nBB; k++) {
       const b = breathBandIdx[k];
       const f = VOICED_HZ_GRID[b];
@@ -686,10 +734,11 @@ export function renderArtisticSplHusky48k(koeBytes, optsIn = {}) {
   let dcY1 = 0.0;
 
   const v0Act = voicedFlag[0] > 0.5 && frames[0].voicedDb.some((x) => x > -95);
-  computeHarmAmps(f0Smooth[0], vEnvSm[0], segMedF0[0], dynSlope[0], curHAmps);
+  computeHarmAmps(f0Smooth[0], vEnvSm[0], segMedF0[0], dynSlope[0], pValArr[0], tailProg[0], curHAmps);
   if (!v0Act) curHAmps.fill(0);
   computeAirGains(aEnvSm[0], voicedFlag[0] > 0.5, curAirG);
-  computeBreathGains(vEnvSm[0], v0Act, dynBreathScale[0], curBrG);
+  computeBreathGains(vEnvSm[0], v0Act, dynBreathScale[0], false, curBrG);
+  if (v0Act) holdBrG.set(curBrG);
 
   for (let fi = 0; fi < nFrames; fi++) {
     const ni = Math.min(nFrames - 1, fi + 1);
@@ -706,10 +755,14 @@ export function renderArtisticSplHusky48k(koeBytes, optsIn = {}) {
     const tP0 = tailProg[fi];
     const tP1 = tailProg[ni];
 
-    computeHarmAmps(f0B, vEnvSm[ni], segMedF0[ni], dynSlope[ni], nxtHAmps);
+    computeHarmAmps(f0B, vEnvSm[ni], segMedF0[ni], dynSlope[ni], pValArr[ni], tailProg[ni], nxtHAmps);
     if (!vnAct) nxtHAmps.fill(0);
     computeAirGains(aEnvSm[ni], voicedFlag[ni] > 0.5, nxtAirG);
-    computeBreathGains(vEnvSm[ni], vnAct, dynBreathScale[ni], nxtBrG);
+    const anchorVowIdx = decoupledBreathTail && lastVoicedIdx > 10 && (tP1 > 0.20 || !vnAct)
+      ? Math.max(0, lastVoicedIdx - 12)
+      : ni;
+    const sighActive = decoupledBreathTail && (vnAct || (fi >= lastVoicedIdx && bGate > 1e-3));
+    computeBreathGains(vEnvSm[anchorVowIdx], sighActive || vnAct, sighActive ? Math.max(dynBreathScale[ni], breathAtLowP * 1.35) : dynBreathScale[ni], decoupledBreathTail && (tP1 > 0.15 || !vnAct), nxtBrG);
 
     const activeMaxH = Math.min(MAX_H, Math.floor((0.44 * sr) / Math.max(70, Math.min(f0A, f0B))));
     for (let s = 0; s < hop; s++) {
@@ -739,6 +792,9 @@ export function renderArtisticSplHusky48k(koeBytes, optsIn = {}) {
       const f0Inst = f0 * (1.0 + vibDepth * vEnvVib * vibSin) * jitterFactor;
 
       vGate += (vTarget > vGate ? gateAtk : gateRel) * (vTarget - vGate);
+      bGate = decoupledBreathTail
+        ? bGate + (vTarget > bGate ? gateAtk : bGateRel) * (vTarget - bGate)
+        : vGate;
       phase += (2 * Math.PI * f0Inst) / sr;
       if (phase > Math.PI) phase -= 2 * Math.PI;
 
@@ -765,7 +821,8 @@ export function renderArtisticSplHusky48k(koeBytes, optsIn = {}) {
         }
         const vibAm = vibAmDepth > 0 ? 1.0 + vibAmDepth * vEnvVib * Math.sin(vibPhase - 0.4) : 1.0;
         const shimFactor = 1.0 + shimmerLowP * lowPW * clamp(shimState, -1.5, 1.5);
-        voicedSample *= vGate * 2.2 * vibAm * shimFactor;
+        const abductFade = tailVoiceAbduct > 0 ? Math.max(0.08, 1.0 - tailVoiceAbduct * Math.pow(tP, 0.85)) : 1.0;
+        voicedSample *= vGate * 2.2 * vibAm * shimFactor * abductFade;
       }
 
       let airSample = 0.0;
@@ -776,7 +833,7 @@ export function renderArtisticSplHusky48k(koeBytes, optsIn = {}) {
       }
 
       let breathSample = 0.0;
-      if (vGate > 1e-4) {
+      if (bGate > 1e-4) {
         const glottalMod = coherentBreathAm
           ? 0.88 + 0.12 * (0.5 + 0.5 * Math.cos(phase - 0.55))
           : 1.0 + 0.08 * clamp(shimState, -1.2, 1.2);
@@ -785,13 +842,20 @@ export function renderArtisticSplHusky48k(koeBytes, optsIn = {}) {
           const bfilt = stepBiquad(breathFilters[k], wnBreath);
           if (bg > 1e-6) breathSample += bfilt * bg;
         }
-        breathSample *= vGate * glottalMod;
+        breathSample *= bGate * glottalMod;
       }
 
       const spl = splA + (splB - splA) * u;
-      // Whisper-tail separation: keep breath/air cushion as vocal folds fade on phrase tail
-      const tailBreathBoost = tailBreathHoldDb > 0 ? Math.pow(10.0, (tailBreathHoldDb * tP) / 20.0) : 1.0;
-      const y = (voicedSample + (airSample + breathSample) * tailBreathBoost) * spl;
+      // Whisper-tail separation: keep breath/air cushion as vocal folds fade on phrase tail & post-voicing sigh
+      const inFinalSigh = decoupledBreathTail && (tP > 0.25 || (vTarget < 0.5 && fi >= lastVoicedIdx - 2));
+      const postVoiceEnv = decoupledBreathTail && vTarget < 0.5 && fi >= lastVoicedIdx ? Math.sin(Math.PI * Math.pow(clamp(bGate, 0.0, 1.0), 0.65)) : 0.0;
+      const sighHold = inFinalSigh ? Math.max(tP, postVoiceEnv) : tP;
+      const tailBreathBoost = tailBreathHoldDb > 0 ? Math.pow(10.0, (tailBreathHoldDb * sighHold) / 20.0) : 1.0;
+      const breathSpl = inFinalSigh ? Math.max(spl, 0.46 * Math.max(postVoiceEnv, Math.pow(tP, 0.75))) : spl;
+      const voiceSighFade = decoupledBreathTail && tP > 0.35
+        ? Math.max(0.04, Math.pow(1.0 - (tP - 0.35) / 0.65, 1.35))
+        : (decoupledBreathTail && vTarget < 0.5 && fi >= lastVoicedIdx ? vGate * vGate * 0.08 : 1.0);
+      const y = voicedSample * spl * voiceSighFade + (airSample + breathSample) * tailBreathBoost * breathSpl;
       lpOut += lpAlpha * (y - lpOut);
       const dc = lpOut - dcX1 + 0.996 * dcY1;
       dcX1 = lpOut;

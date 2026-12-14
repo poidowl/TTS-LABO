@@ -4,6 +4,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { measureAirCaress1D } from "../src/air_caress.mjs";
+import { evaluateMirror16 } from "../src/mirror_audit.mjs";
+import { measureHuskyAirAndTailExhale } from "../src/akina_husky_audit.mjs";
 import { encodeWavToKoe } from "../concepts/koe/src/koe_codec.mjs";
 import {
   ARTISTIC_SPL_PRESETS,
@@ -108,7 +110,7 @@ test("artistic_spl_husky: spl_2_intimate_arc inserts hesitation pause and preser
 });
 
 for (const preset of ["akina_1_nanpasen_deep", "akina_2_slow_motion_velvet", "akina_3_midnight_whisper"]) {
-  test(`artistic_spl_husky: ${preset} renders Akina-style husky voice passing AirCaress & SPL dynamics`, async () => {
+  test(`artistic_spl_husky: ${preset} passes Akina glottal adduction swing, 4-10 kHz open air, sighing tail, & AirCaress`, async () => {
     const getKoe = await loadKoeProvider();
     const s02 = getKoe("こいなんて、もう、しらないわ。", ARTISTIC_SPL_PRESETS[preset].rate);
     const ren = renderArtisticSplHusky48k(s02.koe, { preset });
@@ -117,9 +119,25 @@ for (const preset of ["akina_1_nanpasen_deep", "akina_2_slow_motion_velvet", "ak
 
     const caress = measureAirCaress1D(ren.samples, ren.sr);
     assert.equal(caress.electricClickFlag, false, `${preset}: must not trigger electricClickFlag`);
-    assert.ok(caress.caressScorePct >= 75, `${preset}: expected AirCaress >= 75%, got ${caress.caressScorePct}%`);
+    assert.ok(caress.caressScorePct >= 78, `${preset}: expected AirCaress >= 78%, got ${caress.caressScorePct}%`);
+
+    const mirror = evaluateMirror16(ren.samples, ren.sr);
+    assert.ok(
+      mirror.invariants.adductionSwingDb >= 3.8,
+      `${preset}: expected positive glottal adductionSwingDb >= 3.8 dB, got ${mirror.invariants.adductionSwingDb} dB`
+    );
+
+    const airTail = measureHuskyAirAndTailExhale(ren.samples, ren.sr);
+    assert.ok(
+      airTail.highBand4k10kPct >= 0.30,
+      `${preset}: expected 4.2-10.5 kHz open air >= 0.30% (Anti-KOMORU), got ${airTail.highBand4k10kPct}%`
+    );
+    assert.ok(
+      airTail.tailExhaleLiftDb >= 1.8,
+      `${preset}: expected sighing tailExhaleLiftDb >= +1.8 dB, got ${airTail.tailExhaleLiftDb} dB`
+    );
 
     const dyn = measureDynRangeDb(ren.samples, ren.sr);
-    assert.ok(dyn >= 10.0, `${preset}: expected living dynamic range >= 10 dB, got ${dyn} dB`);
+    assert.ok(dyn >= 12.0, `${preset}: expected living dynamic range >= 12 dB, got ${dyn} dB`);
   });
 }

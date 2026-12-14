@@ -9,6 +9,19 @@ export {
   makeHarukoRng,
   normalizeJapaneseToHiragana,
 } from "./engines/haruko.mjs";
+export {
+  synthAkina,
+  AKINA_PRESETS,
+  AKINA_SR,
+  makeAkinaRng,
+  normalizeAkinaTextToHiragana,
+} from "./engines/akina.mjs";
+export {
+  evaluateAkinaHusky,
+  measureChirimenVibrato,
+  measureHuskyAirAndTailExhale,
+  formatAkinaAuditMarkdown,
+} from "./akina_husky_audit.mjs";
 export { synthBioReference, makeBioRng } from "./bio_ref.mjs";
 export { renderKoeCarbon, wtwCarbon, synthCarbonKoe } from "./engines/carbon_koe.mjs";
 export { measureAirCaress1D } from "./air_caress.mjs";

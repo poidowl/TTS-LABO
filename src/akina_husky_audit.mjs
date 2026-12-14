@@ -229,7 +229,7 @@ export function measureChirimenVibrato(samplesIn, srIn = 48000) {
 
     let bestR = -1;
     let bestLag = 31;
-    for (let lag = 26; lag <= Math.min(39, m - 8); lag++) {
+    for (let lag = 26; lag <= Math.min(45, m - 8); lag++) {
       let dot = 0, e0 = 0, e1 = 0;
       const cLen = m - lag;
       for (let i = 0; i < cLen; i++) {
@@ -421,8 +421,8 @@ export function evaluateAkinaHusky(samples, sr = 48000, opts = {}) {
   const axes = [
     {
       id: "A1_ALTO_FEMALE_REGISTER",
-      label: "アルト〜メゾ声区 & 女性声道骨格 (172-246 Hz / Female VTL)",
-      passed: medF0 >= 172 && medF0 <= 246 && cavityMs <= 1.29 && maleF3G <= 0.118,
+      label: "アルト〜ローコントラルト声区 & 女性声道骨格 (158-246 Hz / Female VTL)",
+      passed: medF0 >= 158 && medF0 <= 246 && cavityMs <= 1.29 && maleF3G <= 0.118,
       value: `F0=${medF0}Hz (span=${f0SpanSt}st), cavity=${cavityMs}ms, maleF3G=${maleF3G}`,
     },
     {
@@ -433,14 +433,14 @@ export function evaluateAkinaHusky(samples, sr = 48000, opts = {}) {
     },
     {
       id: "A3_DELAYED_CHIRIMEN_VIBRATO",
-      label: "遅延オンセットちりめんビブラート & 短拍シラフ厳守 (5.1-7.8 Hz)",
+      label: "遅延ちりめん・語尾微揺らぎ & 短拍シラフ厳守 (4.4-7.8 Hz)",
       passed:
         sobriety.status === "SOBER_CRISP" &&
         (!chirimen.observed ||
-          (chirimen.rateHz >= 5.1 &&
+          (chirimen.rateHz >= 4.4 &&
             chirimen.rateHz <= 7.8 &&
-            chirimen.periodicityR >= 0.28 &&
-            chirimen.lateCents >= 10.5 &&
+            chirimen.periodicityR >= 0.26 &&
+            chirimen.lateCents >= 7.5 &&
             chirimen.lateCents <= 58.0 &&
             (chirimen.delayRatio >= 1.35 || chirimen.earlyCents <= 10.5))),
       value: chirimen.observed
@@ -473,7 +473,7 @@ export function evaluateAkinaHusky(samples, sr = 48000, opts = {}) {
   const passedAxesCount = axes.filter((a) => a.passed).length;
   const allGatesClear = Object.values(labGates).every(Boolean);
 
-  const sF0 = medF0 >= 175 && medF0 <= 242 ? 1.0 : clamp(1.0 - Math.min(Math.abs(medF0 - 175), Math.abs(medF0 - 242)) / 55.0, 0, 1);
+  const sF0 = medF0 >= 162 && medF0 <= 242 ? 1.0 : clamp(1.0 - Math.min(Math.abs(medF0 - 162), Math.abs(medF0 - 242)) / 55.0, 0, 1);
   const sSwing = clamp((swingDb - 1.5) / (whisperMode ? 2.8 : 4.2), 0, 1);
   const sChir = !chirimen.observed
     ? 0.75

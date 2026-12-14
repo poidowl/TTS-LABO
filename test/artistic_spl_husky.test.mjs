@@ -109,7 +109,7 @@ test("artistic_spl_husky: spl_2_intimate_arc inserts hesitation pause and preser
   assert.ok(caress.caressScorePct >= 75, `expected AirCaress >= 75%, got ${caress.caressScorePct}%`);
 });
 
-for (const preset of ["akina_1_nanpasen_deep", "akina_2_slow_motion_velvet", "akina_3_midnight_whisper"]) {
+for (const preset of ["akina_1_nanpasen_deep", "akina_2_slow_motion_velvet", "akina_3_midnight_whisper", "akina_4_cool_talk_175hz"]) {
   test(`artistic_spl_husky: ${preset} passes Akina glottal adduction swing, 4-10 kHz open air, sighing tail, & AirCaress`, async () => {
     const getKoe = await loadKoeProvider();
     const s02 = getKoe("こいなんて、もう、しらないわ。", ARTISTIC_SPL_PRESETS[preset].rate);

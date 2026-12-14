@@ -223,7 +223,7 @@ export const ARTISTIC_SPL_PRESETS = {
     breathMinHz: 2450,
     breathQ: 4.2,
     breathLpHz: 7200,
-    tailBreathHoldDb: 9.5,
+    tailBreathHoldDb: 11.2,
     jitterLowP: 0.0028,
     shimmerLowP: 0.024,
     useOuPhaseWander: true,
@@ -350,6 +350,66 @@ export const ARTISTIC_SPL_PRESETS = {
     breathReleaseMs: 250.0,
     openAirRelDb: -13.2,
     tailVoiceAbduct: 0.94,
+  },
+
+  /**
+   * Akina-style Late-80s / 90s Cool Talk Voice (Vocoder Approach 2A: 170-180 Hz, 70% pitch span)
+   * - Low contralto talk register (pitchSt: -6.8 -> ~172 Hz), 70% compressed intonation (iqrScale: 0.70)
+   * - Half-closed mouth F1 (f1Scale: 0.935), female VTL (f2Scale: 0.985), subtle 900 Hz sweet nasal notch
+   * - Shallow 4.9 Hz tail-only micro-undulation & rapid phrase-final whisper-breath dissolve
+   */
+  akina_4_cool_talk_175hz: {
+    ...ARTISTIC_SPL_BASE,
+    rate: 0.84,
+    pitchSt: -6.8,
+    iqrScale: 0.70,
+    f1Scale: 0.935,
+    f2Scale: 0.985,
+    tiltDbPerOct: -0.58,
+    chestCutDb: 0.4,
+    nasalCutDb: -6.8,
+    presence23kDb: 2.4,
+    h1WarmthDb: 4.8,
+    h2GlossDb: -1.5,
+    silkCutHz: 2700,
+    daftCutHz: 3300,
+    silkSlope: 9.8,
+    midHarmBoostDb: 7.4,
+    harmHighBalanceDb: 7.6,
+    highBalanceDb: 13.6,
+    airGainDb: 1.8,
+    voicedAirScale: 0.68,
+    unvoicedAirScale: 0.74,
+    masterSplDb: -1.5,
+    softDropDb: -7.0,
+    tailDropDb: -14.2,
+    secondPhraseIntimateDb: -3.2,
+    extraMidPauseMs: 160,
+    finalDropSt: -3.2,
+    finalDropMs: 360,
+    breathAtHighP: 0.14,
+    breathAtLowP: 0.46,
+    slopeAtHighP: 0.75,
+    slopeAtLowP: 3.90,
+    vibDepth: 0.0085,
+    vibRateHz: 4.9,
+    vibDelayMs: 145,
+    vibOnsetFloor: 0.0,
+    vibAmDepth: 0.040,
+    breathMinHz: 2250,
+    breathQ: 4.2,
+    breathLpHz: 4600,
+    tailBreathHoldDb: 9.2,
+    jitterLowP: 0.0014,
+    shimmerLowP: 0.016,
+    useOuPhaseWander: true,
+    coherentBreathAm: false,
+    adductionTiltScale: 6.0,
+    adductionPivotHz: 380.0,
+    presSwingScale: 5.6,
+    breathReleaseMs: 245.0,
+    openAirRelDb: -15.5,
+    tailVoiceAbduct: 0.92,
   },
 };
 
@@ -532,7 +592,7 @@ export function renderArtisticSplHusky48k(koeBytes, optsIn = {}) {
     splGainArr[i] = Math.pow(10.0, splDb / 20.0);
 
     dynSlope[i] = slopeAtLowP + (slopeAtHighP - slopeAtLowP) * pVal;
-    dynBreathScale[i] = (breathAtHighP + (breathAtLowP - breathAtHighP) * Math.pow(1.0 - pVal, 1.15)) * (1.0 + 4.8 * tailVoiceAbduct * Math.pow(tailProg[i], 0.65));
+    dynBreathScale[i] = (breathAtHighP + (breathAtLowP - breathAtHighP) * Math.pow(1.0 - pVal, 1.15)) * (1.0 + 17.5 * tailVoiceAbduct * Math.pow(tailProg[i], 0.52));
 
     const adductionTilt = (pVal - 0.5) * adductionTiltScale;
     const presSwingDb = (pVal - 0.5) * presSwingScale;
@@ -623,9 +683,10 @@ export function renderArtisticSplHusky48k(koeBytes, optsIn = {}) {
     rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0;
     return (rng / 4294967296.0) * 2.0 - 1.0;
   };
-  const bLpA = 1.0 - Math.exp((-2 * Math.PI * breathLpHz) / sr);
+  const bLpA = 1.0 - Math.exp((-2 * Math.PI * Math.min(4300, breathLpHz)) / sr);
   let bLp1 = 0.0;
   let bLp2 = 0.0;
+  let bLp3 = 0.0;
 
   const MAX_H = 52;
   const harmDispPhase = new Float64Array(MAX_H + 1);
@@ -675,12 +736,12 @@ export function renderArtisticSplHusky48k(koeBytes, optsIn = {}) {
     if (f0 < 60) return;
     const maxH = Math.min(MAX_H, Math.floor((0.44 * sr) / f0));
     const lowAbductDb = tailVoiceAbduct > 0 && tProgFrame > 0.04
-      ? -34.0 * tailVoiceAbduct * Math.pow((tProgFrame - 0.04) / 0.96, 0.72)
+      ? -44.0 * tailVoiceAbduct * Math.pow((tProgFrame - 0.04) / 0.96, 0.56)
       : 0.0;
     for (let h = 1; h <= maxH; h++) {
       const fh = h * f0;
       let db = interpLogGrid(VOICED_HZ_GRID, envDb, fh);
-      if (h <= 3 && lowAbductDb < 0.0) db += lowAbductDb * (h === 1 ? 1.15 : h === 2 ? 0.85 : 0.45);
+      if (h <= 4 && lowAbductDb < 0.0) db += lowAbductDb * (h === 1 ? 1.25 : h === 2 ? 1.00 : h === 3 ? 0.70 : 0.35);
       if (h === 1) db += opts.h1WarmthDb * (1.0 - tailVoiceAbduct * tProgFrame);
       else {
         db -= slopeOct * Math.log2(h);
@@ -774,7 +835,8 @@ export function renderArtisticSplHusky48k(koeBytes, optsIn = {}) {
       const wn = nextNoise();
       bLp1 += bLpA * (wn - bLp1);
       bLp2 += bLpA * (bLp1 - bLp2);
-      const wnBreath = bLp2 * 2.1;
+      bLp3 += bLpA * (bLp2 - bLp3);
+      const wnBreath = bLp3 * 3.85;
 
       // Smooth aperiodic micro-jitter/shimmer & vibrato rate wander
       jitState += jitAlpha * (nextNoise() * 3.2 - jitState);
@@ -877,13 +939,28 @@ export function renderArtisticSplHusky48k(koeBytes, optsIn = {}) {
   }
 
   let pk = 0.0;
+  let actSq = 0.0, actCnt = 0;
   for (let i = 0; i < out.length; i++) {
     const a = Math.abs(out[i]);
     if (a > pk) pk = a;
+    if (a > 1e-4) {
+      actSq += out[i] * out[i];
+      actCnt++;
+    }
   }
   const targetPk = 0.72 * Math.pow(10.0, masterSplDb / 20.0);
   const gain = pk > 1e-7 ? targetPk / pk : 1.0;
-  for (let i = 0; i < out.length; i++) out[i] = clamp(out[i] * gain, -0.95, 0.95);
+  const actRmsOut = Math.sqrt(actSq / Math.max(1, actCnt)) * gain;
+  const roomFloorAmp = Math.max(1.2e-4, actRmsOut * Math.pow(10.0, -47.5 / 20.0));
+  let roomLp = 0.0, roomHpPrev = 0.0;
+  const roomLpA = 1.0 - Math.exp((-2 * Math.PI * 2400.0) / sr);
+  for (let i = 0; i < out.length; i++) {
+    const rn = nextNoise();
+    const rHp = rn - 0.94 * roomHpPrev;
+    roomHpPrev = rn;
+    roomLp += roomLpA * (rHp - roomLp);
+    out[i] = clamp(out[i] * gain + roomLp * roomFloorAmp * 1.9, -0.95, 0.95);
+  }
 
   return { samples: out, sr };
 }

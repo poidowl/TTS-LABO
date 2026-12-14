@@ -1,12 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { kanaReading, makeReading } from "../concepts/astra/summit-bake/reading.mjs";
+import { kanaReading, makeReading, splitReading } from "../concepts/astra/summit-bake/reading.mjs";
 
 test("kana, half-width kana and ordinary punctuation do not need a dictionary", async () => {
   const offline = () => { throw new Error("must not load"); };
   assert.equal(await makeReading("ﾏﾀﾞ, かえるよ.\nまたね！", offline), "マダ, かえるよ.、またね！");
   assert.equal(kanaReading("マダ, かえるよ."), "マダ, かえるよ.");
-  assert.throws(() => kanaReading("あ".repeat(361)), /360文字/);
+  assert.throws(() => kanaReading("あ".repeat(1201)), /1200文字/);
 });
 
 test("kanji reading keeps particles and leaves unknown tokens visible for correction", async () => {
@@ -38,4 +38,15 @@ test("link labels, grouped numerals, decimals, full-width Latin and units normal
   assert.equal(kanaReading(reading),reading);
   await assert.rejects(makeReading("https://example.com/example"), /読ませたい日本語/);
   await assert.rejects(makeReading("あ".repeat(601)), /600文字/);
+});
+
+test("paste markup is removed while long normalized readings are retained and split", async () => {
+  const raw = "**あしたも、いいてんきですね。** ".repeat(26) + "\u0060かな\u0060 [とうきょう](https://example.com/test)";
+  const reading = await makeReading(raw);
+  assert.ok(reading.length > 360);
+  assert.doesNotMatch(reading, /[A-Za-z*\u0060]/);
+  const parts = splitReading(reading);
+  assert.ok(parts.length > 1);
+  assert.ok(parts.every(p => p.length <= 320));
+  assert.equal(parts.join(""), reading);
 });

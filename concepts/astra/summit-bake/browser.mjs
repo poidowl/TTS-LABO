@@ -65,7 +65,7 @@ el("audition").addEventListener("submit", async event => {
   speak.disabled = true;
   input.readOnly = editor.readOnly = true;
   const useDictionary = !manual && needsDictionary(source);
-  if (useDictionary) el("readingPanel").open = true;
+  el("readingPanel").open = true;
   status(useDictionary ? "読み辞書を用意しています…" : "合成中…");
   try {
     const Audio = window.AudioContext || window.webkitAudioContext;
@@ -75,6 +75,9 @@ el("audition").addEventListener("submit", async event => {
     const [, w, draft] = await Promise.all([context.resume(), loadEngine(), manual || makeReading(source)]);
     editor.value = draft;
     const text = kanaReading(draft);
+    status("読みを表示しました。音声を合成中…");
+    // Let the browser paint the editable reading before a long synthesis.
+    await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
     const start = performance.now();
     take = synthBake(w, text);
     const elapsed = Math.round(performance.now() - start);

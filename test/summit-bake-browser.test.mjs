@@ -21,5 +21,16 @@ test("the browser exports the canonical baked KOE1 and plays it without the sour
 
 test("the browser validates and normalizes kana", () => {
   assert.equal(kanaReading(" か\u3099！ "), "が！");
-  for (const s of ["", "！？", "きょうは晴れ", "あ".repeat(361)]) assert.throws(() => kanaReading(s));
+  for (const s of ["", "！？", "きょうは晴れ", "あ".repeat(1201)]) assert.throws(() => kanaReading(s));
+});
+
+test("long demo inputs join baked frames into a valid portable .koe", async () => {
+  const { instance } = await WebAssembly.instantiate(readFileSync(wasmUrl), {});
+  const text = "あしたも、いいてんきですね。".repeat(27);
+  const result = synthBake(instance.exports, text);
+  const frames = (result.koe.length - 16) / 52;
+  const header = new DataView(result.koe.buffer, result.koe.byteOffset);
+  assert.equal(header.getUint32(10, true), frames * header.getUint16(14, true));
+  assert.equal(result.samples.length, frames * 480);
+  assert.deepEqual(result.samples, play(result.koe).samples);
 });

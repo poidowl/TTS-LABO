@@ -6,7 +6,7 @@ const LETTER = [
 const DIGIT = ["ゼロ","いち","に","さん","よん","ご","ろく","なな","はち","きゅう"];
 const WORD = {
   pr:"ピーアール", cli:"シーエルアイ", bake:"ベイク", summit:"サミット",
-  github:"ギットハブ", tts:"ティーティーエス", wav:"ウェーブ", wasm:"ワズム",
+  github:"ギットハブ", chrome:"クローム", solo:"ソロ", tts:"ティーティーエス", wav:"ウエーブ", wasm:"ワズム",
   js:"ジェーエス", html:"エイチティーエムエル", api:"エーピーアイ", openai:"オープンエーアイ",
 };
 const UNIT = {
@@ -45,6 +45,7 @@ export function preparePaste(value) {
     .replace(/\(\s*https?:\/\/[^)\r\n]+\)/giu, "")
     .replace(/https?:\/\/[\x21-\x7E]+/giu, "")
     .replace(/[ \t]*[#＃][ \t]*(?=\d)/gu, "")
+    .replace(/[\u0060*]/gu, "")
     .replace(/[「」『』【】“”‘”"]/gu, "")
     .replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, "")
     .replace(/(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?(?:[ \t]*(kHz|MHz|GHz|Hz|KB|MB|GB|TB|dB|ms|%)(?![A-Za-z]))?/gi,

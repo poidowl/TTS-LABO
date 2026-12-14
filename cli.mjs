@@ -40,6 +40,8 @@ import {
   encodeWav,
   decodeWav,
   concatSamplesWithPause,
+  runKoe3CommonBenchmark,
+  formatKoe3CommonScorecardMarkdown,
 } from "./src/index.mjs";
 import { renderLagPng } from "./src/render_lag_png.mjs";
 
@@ -120,6 +122,9 @@ let runFlightCorpus = false;
 let refWav = null;
 let lagPngIn = null;
 let runBench = false;
+let runKoe3Bench = false;
+let koe3BenchWav = null;
+let koe3BenchFast = false;
 let runAudit = false;
 let mdOut = false;
 let jsonOut = false;
@@ -132,6 +137,9 @@ const texts = [];
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i];
   if (a === "--bench") runBench = true;
+  else if (a === "--koe3-bench") runKoe3Bench = true;
+  else if (a === "--koe3-wav") koe3BenchWav = argv[++i];
+  else if (a === "--koe3-fast") koe3BenchFast = true;
   else if (a === "--audit") runAudit = true;
   else if (a === "--flight-corpus") runFlightCorpus = true;
   else if (a === "--markdown" || a === "--md") mdOut = true;
@@ -176,6 +184,7 @@ for (let i = 0; i < argv.length; i++) {
       "  node cli.mjs --lag-png <input.wav> -o <lag_skeleton.png>",
       "  node cli.mjs --inspect <audio.wav> [--json]",
       "  node cli.mjs --bench [--json]",
+      "  node cli.mjs --koe3-bench [--koe3-wav <sample_all_talk.wav>] [--koe3-fast] [--markdown|--json]",
       "",
       "Options:",
       "  -e, --engine <haruko|koharu|chimera|astra|hikkoshi|kusanagi|bioref>  Engine to synthesize (default: haruko)",
@@ -206,6 +215,16 @@ for (let i = 0; i < argv.length; i++) {
     console.error(`Unknown option: ${a}`);
     process.exit(1);
   }
+}
+
+if (runKoe3Bench) {
+  const rep = runKoe3CommonBenchmark({
+    ...(koe3BenchWav ? { wavPath: koe3BenchWav } : {}),
+    fast: koe3BenchFast,
+  });
+  if (jsonOut) console.log(JSON.stringify(rep, null, 2));
+  else console.log(formatKoe3CommonScorecardMarkdown(rep));
+  process.exit(rep.summary.allPass ? 0 : 1);
 }
 
 if (sobrietyWav) {

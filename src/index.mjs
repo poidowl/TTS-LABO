@@ -68,3 +68,35 @@ export {
   renderKoeToWavWithUnvoicedLookahead,
   runIdea33UnvoicedLookaheadExperiment,
 } from "./astra_backup_experiments.mjs";
+
+export {
+  KOE3_MAGIC,
+  KOE3_VERSION,
+  N_ERB64,
+  N_PAR16,
+  N_HARM24,
+  N_PROG5,
+  VOWEL_LABELS,
+  buildErbGrid64,
+  evalHarmonicTiltAtHz,
+  decomposeFrequencyIntensityDiff64,
+  evalConditionedVowelPhaseDiff,
+  extractWavToKoe3,
+  composeCycleTotalEnvelope64,
+  renderKoe3ToWav,
+  swapKoe3Layers,
+  transplantKoe3Persona,
+  encodeKoe3Binary,
+  decodeKoe3Binary,
+} from "./koe3_persona.mjs";
+
+export {
+  DEFAULT_CARBON_KOE3_STAGE,
+  DEFAULT_NEON_AUDIT_STAGE,
+  DEFAULT_ASTRA_RENDER_STAGE,
+  auditKoe3SignalPair,
+  runWorkbenchVoicePipeline,
+  makeKoe3AdversarialSuite,
+  runKoe3CommonBenchmark,
+  formatKoe3CommonScorecardMarkdown,
+} from "./koe3_common_bench.mjs";

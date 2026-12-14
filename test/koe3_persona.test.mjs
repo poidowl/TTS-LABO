@@ -7,11 +7,15 @@ import {
   renderKoe3ToWav,
   swapKoe3Layers,
   transplantKoe3Persona,
-} from "../src/koe3_persona.mjs";
+  auditKoe3SignalPair,
+  runWorkbenchVoicePipeline,
+  runKoe3CommonBenchmark,
+  formatKoe3CommonScorecardMarkdown,
+} from "../src/index.mjs";
 import { synthHaruko } from "../src/engines/haruko.mjs";
 import { synthBioReference } from "../src/bio_ref.mjs";
 
-test("1. WAV -> KOE3 v1.1 Binary (PATL + VPHS + GCYC + EVNT) -> WAV roundtrip fidelity", () => {
+test("1. WAV -> KOE3 v1.1 Binary (PATL + VPHS + GCYC + EVNT) -> WAV roundtrip fidelity (specAct <= 2.0 dB, quietEnv < 0.2)", () => {
   const src = synthHaruko("こんにちは、あたらしいこえのせっけいです。", { preset: "haruko" });
   const sr = src.sampleRate || 48000;
   const pcm = src.samples;
@@ -26,8 +30,10 @@ test("1. WAV -> KOE3 v1.1 Binary (PATL + VPHS + GCYC + EVNT) -> WAV roundtrip fi
   assert.equal(decoded.cycles.length, koe3.cycles.length);
   assert.equal(decoded.vphs.length, 6);
 
-  const curves = a => Object.values(a.attackDecayProfiles).flatMap(group =>
-    Object.values(group).flatMap(values => Array.from(values, Math.fround)));
+  const curves = (a) =>
+    Object.values(a.attackDecayProfiles).flatMap((group) =>
+      Object.values(group).flatMap((values) => Array.from(values, Math.fround))
+    );
   assert.deepEqual(curves(decoded.atlas), curves(koe3.atlas));
   const broken = bin.slice();
   new DataView(broken.buffer).setUint32(36, 1024, true);
@@ -35,22 +41,84 @@ test("1. WAV -> KOE3 v1.1 Binary (PATL + VPHS + GCYC + EVNT) -> WAV roundtrip fi
 
   const recon = renderKoe3ToWav(decoded);
   assert.equal(recon.length, pcm.length);
-
-  let sqOrig = 0.0, sqRec = 0.0;
-  for (let i = 0; i < pcm.length; i++) {
+  for (let i = 0; i < recon.length; i++) {
     assert.ok(Number.isFinite(recon[i]), "reconstructed sample must be finite");
-    sqOrig += pcm[i] * pcm[i];
-    sqRec += recon[i] * recon[i];
   }
-  const rmsDiffDb = Math.abs(10.0 * Math.log10((sqRec + 1e-12) / (sqOrig + 1e-12)));
-  assert.ok(rmsDiffDb < 2.2, `expected WAV->KOE3->WAV RMS drift < 2.2 dB, got ${rmsDiffDb.toFixed(2)} dB`);
 
-  const reExtracted = extractWavToKoe3(recon, sr);
-  const f0ErrPct = Math.abs(reExtracted.atlas.f0Stats.f0MedHz - koe3.atlas.f0Stats.f0MedHz) / koe3.atlas.f0Stats.f0MedHz;
-  assert.ok(f0ErrPct < 0.06, `expected median F0 error < 6%, got ${(f0ErrPct * 100).toFixed(2)}%`);
+  const audit = auditKoe3SignalPair(pcm, recon, sr);
+  assert.ok(audit.specActDb <= 2.0, `expected specAct <= 2.0 dB, got ${audit.specActDb} dB`);
+  assert.ok(audit.quietEnv < 0.2, `expected quietEnv < 0.2, got ${audit.quietEnv}`);
+  assert.ok(Math.abs(audit.rmsDiffDb) < 0.8, `expected RMS drift < 0.8 dB, got ${audit.rmsDiffDb} dB`);
+  assert.ok(audit.f0ErrPct < 3.0, `expected median F0 error < 3%, got ${audit.f0ErrPct}%`);
+  assert.ok(audit.envCorr > 0.99, `expected time envelope correlation > 0.99, got ${audit.envCorr}`);
+
+  // Digital silence exact preservation (zero floor hiss)
+  const sil = new Float32Array(12000);
+  const silRec = renderKoe3ToWav(decodeKoe3Binary(encodeKoe3Binary(extractWavToKoe3(sil, 24000))));
+  let maxSil = 0.0;
+  for (let i = 0; i < silRec.length; i++) maxSil = Math.max(maxSil, Math.abs(silRec[i]));
+  assert.equal(maxSil, 0.0, "digital silence must reconstruct to exact 0.0");
 });
 
-test("2. Independent Orthogonal Layer Swapping: each of the 5 requested layers swaps without corrupting unrelated layers", () => {
+test("2. Handle #1 Common Benchmark Scorecard: real voice + Haruko + 6 adversarial counterexamples all clear specAct <= 2.0 dB & quietEnv < 0.2", () => {
+  const rep = runKoe3CommonBenchmark({ fast: true });
+  const md = formatKoe3CommonScorecardMarkdown(rep);
+  assert.ok(md.includes("KOE3 共通ベンチ 1枚表"), "scorecard markdown header must render");
+  assert.ok(rep.rows.length >= 7, "expected Haruko + 6 counterexamples (+ real voice when present)");
+
+  for (const row of rep.rows) {
+    assert.ok(row.specActDb <= 2.0, `${row.id}: expected specAct <= 2.0 dB, got ${row.specActDb} dB`);
+    assert.ok(row.quietEnv < 0.2, `${row.id}: expected quietEnv < 0.2, got ${row.quietEnv}`);
+    assert.equal(row.lenMatch, true, `${row.id}: expected exact duration preservation`);
+    assert.ok(Math.abs(row.rmsDiffDb) <= 1.0, `${row.id}: expected |rmsDiffDb| <= 1.0 dB, got ${row.rmsDiffDb} dB`);
+    assert.equal(row.passGate, true, `${row.id}: expected common benchmark gate PASS`);
+  }
+  assert.equal(rep.summary.allPass, true);
+});
+
+test("3. Handle #3 Unified 3-Researcher Plug-in Workbench IF (Carbon -> Neon -> Astra hot-swap contract)", () => {
+  const src = synthBioReference("あいうえお。", { preset: "female_ideal", sr: 24000 });
+  let neonCalled = 0;
+  let astraCalled = 0;
+
+  const customNeon = {
+    name: "neon-custom-frame-auditor",
+    selectAndCompress({ repr, bytes, sampleRate, carbonStage }) {
+      neonCalled++;
+      // Verify Neon can inspect/prune/re-decode Carbon's binary packet cleanly through the single port
+      const decoded = carbonStage.decode(bytes);
+      return { repr: decoded, bytes, byteLength: bytes.byteLength, sampleRate };
+    },
+    audit(orig, rec, sr) {
+      return auditKoe3SignalPair(orig, rec, sr);
+    },
+  };
+
+  const customAstra = {
+    name: "astra-custom-mc-renderer",
+    synthesize({ repr, sampleRate }) {
+      astraCalled++;
+      return { samples: renderKoe3ToWav(repr, { sampleRate }), sampleRate };
+    },
+  };
+
+  const res = runWorkbenchVoicePipeline({
+    samples: src.samples,
+    sampleRate: 24000,
+    neonStage: customNeon,
+    astraStage: customAstra,
+  });
+
+  assert.equal(neonCalled, 1);
+  assert.equal(astraCalled, 1);
+  assert.equal(res.stages.neon, "neon-custom-frame-auditor");
+  assert.equal(res.stages.astra, "astra-custom-mc-renderer");
+  assert.equal(res.samples.length, src.samples.length);
+  assert.ok(res.audit.specActDb <= 2.0);
+  assert.ok(res.audit.quietEnv < 0.2);
+});
+
+test("4. Independent Orthogonal Layer Swapping: each of the 5 requested layers swaps without corrupting unrelated layers", () => {
   const spkB = synthBioReference("あいうえお、かきくけこ。", { preset: "male_chest", sr: 24000 });
   const spkA = synthBioReference("さしすせそ、たちつてと。", { preset: "female_ideal", sr: 24000 });
 

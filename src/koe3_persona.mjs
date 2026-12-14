@@ -1,7 +1,7 @@
 /**
  * src/koe3_persona.mjs — Reference Codec, Lightweight Renderer & Orthogonal Layer-Swap Engine for KOE-P (`.koe3` v1.1)
  *
- * Carbon Researcher Independent Design (incorporating Additional Order):
+ * Carbon Researcher Independent Design (incorporating Additional Order & Carbon v1.1 Physical Fix):
  *   Alongside the Mean Macro Spectral Envelope (`meanMacroEnv64`), independently describes & swaps:
  *     1. Frequency-direction intensity differentials (`freqGrad64` dV/df & `freqRelief64` peak-valley contrast + 6P/2Z peaks)
  *     2. Harmonic series spectral tilt (`harmTilt`: piecewise low/high harmonic-comb slope [dB/oct] & H1-H2 [dB])
@@ -26,6 +26,7 @@ export const N_ATK_BINS = 8;
 export const ATK_SPAN_MS = 64.0;
 export const REL_SPAN_MS = 80.0;
 export const TILT_PIVOT_HZ = 2000.0;
+export const PSD_REF_BW_HZ = 50.0;
 export const VOWEL_LABELS = Object.freeze(["a", "i", "u", "e", "o", "N"]);
 
 function clamp(x, lo, hi) {
@@ -44,6 +45,16 @@ function hzToErb(hz) {
 
 function erbToHz(erb) {
   return (Math.pow(10.0, erb / 21.4) - 1.0) / 0.00437;
+}
+
+function evalColaFadeOut(uRaw, cliffMode = 0) {
+  let u = clamp(uRaw, 0.0, 1.0);
+  if (cliffMode > 0) {
+    u = clamp((u - 0.62) / 0.38, 0.0, 1.0);
+  } else if (cliffMode < 0) {
+    u = clamp(u / 0.38, 0.0, 1.0);
+  }
+  return 0.5 + 0.5 * Math.cos(Math.PI * u);
 }
 
 export function buildErbGrid64(sr) {
@@ -68,6 +79,7 @@ function quantile(arr, q) {
 }
 
 function interpArrayAtHz(erbCenters, vals, hz) {
+  if (!erbCenters.length) return 0.0;
   if (hz <= erbCenters[0]) return vals[0];
   const last = erbCenters.length - 1;
   if (hz >= erbCenters[last]) return vals[last];
@@ -88,22 +100,11 @@ function interpProfile8(prof, u01) {
   return prof[i0] * (1.0 - f) + prof[i0 + 1] * f;
 }
 
-/**
- * Evaluates piecewise harmonic-series tilt L_harm(f) in dB around TILT_PIVOT_HZ = 2000 Hz.
- */
 export function evalHarmonicTiltAtHz(fHz, baseAtPivotDb, slopeLowDbOct, slopeHiDbOct) {
-  const oct = Math.log2(Math.max(50.0, fHz) / TILT_PIVOT_HZ);
+  const oct = clamp(Math.log2(Math.max(50.0, fHz) / TILT_PIVOT_HZ), -3.2, 2.5);
   return baseAtPivotDb + (oct <= 0.0 ? slopeLowDbOct * oct : slopeHiDbOct * oct);
 }
 
-/**
- * Separates a tilt-free vocal-tract spectrum V[0..63] into:
- *   - macroEnv64: smooth 9-band Gaussian macro vocal-tract envelope
- *   - freqRelief64: local peak-to-valley contrast D_f[b] = V[b] - macroEnv64[b]
- *   - freqGrad64: 1st frequency-axis intensity difference dV[b] = V[b] - V[b-1] (dV[0] = 0)
- * Exact identities:
- *   V[b] === macroEnv64[b] + freqRelief64[b] === V[0] + sum_{j=1..b} freqGrad64[j]
- */
 export function decomposeFrequencyIntensityDiff64(tractV64) {
   const macroEnv64 = new Float64Array(N_ERB64);
   const freqRelief64 = new Float64Array(N_ERB64);
@@ -199,14 +200,14 @@ function fitPolesAndZerosFromRelief(erbCenters, tractV64, sr) {
 
 function trackPitchAndGciCycles(samples, sr) {
   const n = samples.length;
-  const hop = Math.max(1, Math.round(0.005 * sr));
-  const win = Math.max(64, Math.round(0.025 * sr));
-  const minLag = Math.max(8, Math.floor(sr / 540.0));
-  const maxLag = Math.min(win >> 1, Math.ceil(sr / 72.0));
+  const hop = Math.max(1, Math.round(0.004 * sr));
+  const win = Math.max(64, Math.round(0.036 * sr));
+  const absMinLag = Math.max(6, Math.floor(sr / 600.0));
+  const absMaxLag = Math.min(win >> 1, Math.ceil(sr / 62.0));
 
   const lp = new Float32Array(n);
-  const aLp = 1.0 - Math.exp((-2.0 * Math.PI * 1100.0) / sr);
-  let y1 = 0.0, y2 = 0.0, globalPeak = 1e-9;
+  const aLp = 1.0 - Math.exp((-2.0 * Math.PI * 1300.0) / sr);
+  let y1 = 0.0, y2 = 0.0, globalPeak = 0.0;
   for (let i = 0; i < n; i++) {
     y1 += aLp * (samples[i] - y1);
     y2 += aLp * (y1 - y2);
@@ -214,99 +215,233 @@ function trackPitchAndGciCycles(samples, sr) {
     const a = Math.abs(samples[i]);
     if (a > globalPeak) globalPeak = a;
   }
+  if (globalPeak < 1e-8) {
+    const anchors = [];
+    for (let cursor = Math.round(0.002 * sr); cursor < n; cursor += hop) {
+      const prevIdx = anchors.length ? anchors[anchors.length - 1].sampleIdx : Math.max(0, cursor - hop);
+      anchors.push({ sampleIdx: cursor, tSec: cursor / sr, dtSec: Math.max(6, cursor - prevIdx) / sr, f0Hz: 0.0, voiced: 0.0 });
+    }
+    return anchors;
+  }
 
-  const rawF0 = [];
-  const rawVoiced = [];
-  const activeRmsThr = globalPeak * 0.014;
-  for (let s0 = 0; s0 < n; s0 += hop) {
-    const end = Math.min(n, s0 + win);
-    const len = end - s0;
-    if (len < maxLag * 2) { rawF0.push(0); rawVoiced.push(0); continue; }
-    let sq = 0.0, zc = 0;
-    for (let k = 0; k < len; k++) {
-      const v = samples[s0 + k];
-      sq += v * v;
-      if (k > 0 && (v >= 0) !== (samples[s0 + k - 1] >= 0)) zc++;
+  const normalRmsThr = globalPeak * 0.012;
+  const softTailRmsThr = Math.max(1e-7, globalPeak * 0.0007);
+
+  const evalNormCorr = (s0, lag, cLen, step = 1) => {
+    let dot = 0.0, a2 = 0.0, b2 = 0.0;
+    for (let k = 0; k < cLen; k += step) {
+      const u = lp[s0 + k], v = lp[s0 + lag + k];
+      dot += u * v; a2 += u * u; b2 += v * v;
     }
-    if (Math.sqrt(sq / len) < activeRmsThr || zc / len > 0.34) {
-      rawF0.push(0); rawVoiced.push(0); continue;
-    }
-    const cLen = Math.min(len - maxLag, Math.round(0.014 * sr));
-    let bestR = 0.0, bestLag = 0;
-    for (let lag = minLag; lag <= maxLag; lag += 2) {
-      let dot = 0.0, a2 = 0.0, b2 = 0.0;
-      for (let k = 0; k < cLen; k += 2) {
-        const u = lp[s0 + k], v = lp[s0 + lag + k];
-        dot += u * v; a2 += u * u; b2 += v * v;
+    return a2 > 1e-16 && b2 > 1e-16 ? dot / Math.sqrt(a2 * b2) : 0.0;
+  };
+
+  const detectFramesWithBounds = (minLag, maxLag) => {
+    const f0Arr = [];
+    const vArr = [];
+    const anchorCands = [];
+    let prevVoiced = false;
+    const lagSpan = Math.max(1, maxLag - minLag);
+    for (let s0 = 0; s0 < n; s0 += hop) {
+      const center = Math.min(n - 1, s0 + (hop >> 1));
+      const halfWin = win >> 1;
+      const w0 = Math.max(0, Math.min(Math.max(0, n - win), center - halfWin));
+      const end = Math.min(n, w0 + win);
+      const len = end - w0;
+      if (len <= maxLag + minLag) { f0Arr.push(0); vArr.push(0); prevVoiced = false; continue; }
+
+      const localHalf = Math.max(16, hop);
+      const l0 = Math.max(0, center - localHalf), l1 = Math.min(n, center + localHalf);
+      let sq = 0.0, zc = 0;
+      for (let i = l0; i < l1; i++) {
+        const v = samples[i];
+        sq += v * v;
+        if (i > l0 && (v >= 0) !== (samples[i - 1] >= 0)) zc++;
       }
-      const r = a2 > 1e-12 && b2 > 1e-12 ? dot / Math.sqrt(a2 * b2) : 0.0;
-      if (r > bestR) { bestR = r; bestLag = lag; }
-    }
-    if (bestLag > minLag) {
-      for (const cand of [bestLag - 1, bestLag + 1]) {
-        if (cand < minLag || cand > maxLag) continue;
-        let dot = 0.0, a2 = 0.0, b2 = 0.0;
-        for (let k = 0; k < cLen; k++) {
-          const u = lp[s0 + k], v = lp[s0 + cand + k];
-          dot += u * v; a2 += u * u; b2 += v * v;
+      const localLen = Math.max(1, l1 - l0);
+      const localRms = Math.sqrt(sq / localLen);
+      if (localRms < softTailRmsThr || zc / localLen > 0.45) {
+        f0Arr.push(0); vArr.push(0); prevVoiced = false; continue;
+      }
+
+      const cLen = Math.max(minLag * 2, Math.min(len - maxLag, Math.round(0.018 * sr)));
+      let bestScore = 0.0, bestR = 0.0, bestLag = 0;
+      for (let lag = minLag; lag <= maxLag; lag++) {
+        const r = evalNormCorr(w0, lag, cLen, 2);
+        const score = r * (1.0 - 0.055 * ((lag - minLag) / lagSpan));
+        if (score > bestScore) {
+          bestScore = score;
+          bestR = r;
+          bestLag = lag;
         }
-        const r = a2 > 1e-12 && b2 > 1e-12 ? dot / Math.sqrt(a2 * b2) : 0.0;
-        if (r > bestR) { bestR = r; bestLag = cand; }
       }
-      const halfLag = bestLag >> 1;
-      if (halfLag >= minLag) {
-        let dot = 0.0, a2 = 0.0, b2 = 0.0;
-        for (let k = 0; k < cLen; k++) {
-          const u = lp[s0 + k], v = lp[s0 + halfLag + k];
-          dot += u * v; a2 += u * u; b2 += v * v;
+      if (bestLag >= minLag) {
+        let fineLag = bestLag, fineR = evalNormCorr(w0, bestLag, cLen, 1);
+        for (const cand of [bestLag - 1, bestLag + 1]) {
+          if (cand < minLag || cand > maxLag) continue;
+          const r = evalNormCorr(w0, cand, cLen, 1);
+          if (r > fineR) { fineR = r; fineLag = cand; }
         }
-        const rHalf = a2 > 1e-12 && b2 > 1e-12 ? dot / Math.sqrt(a2 * b2) : 0.0;
-        if (rHalf >= bestR * 0.91) { bestR = rHalf; bestLag = halfLag; }
+        bestLag = fineLag;
+        bestR = fineR;
+        for (const div of [5, 4, 3, 2]) {
+          const subBase = Math.round(bestLag / div);
+          if (subBase < minLag || sr / subBase > 560.0) continue;
+          let subR = -1.0, subLag = subBase;
+          for (let d = -1; d <= 1; d++) {
+            const cand = subBase + d;
+            if (cand < minLag || cand > maxLag) continue;
+            const r = evalNormCorr(w0, cand, cLen, 1);
+            if (r > subR) { subR = r; subLag = cand; }
+          }
+          const reqRatio = div === 2 ? 0.91 : 0.945;
+          if (subR >= Math.max(0.78, bestR * reqRatio)) {
+            bestR = subR;
+            bestLag = subLag;
+            break;
+          }
+        }
+      }
+      const minReqR = localRms >= normalRmsThr ? 0.60 : (prevVoiced ? 0.64 : 0.72);
+      if (bestR >= minReqR && bestLag > 0) {
+        const f0Now = sr / bestLag;
+        f0Arr.push(f0Now);
+        vArr.push(clamp((bestR - 0.48) / 0.47, 0.28, 1.0));
+        if (bestR >= 0.78 && localRms >= globalPeak * 0.035) anchorCands.push({ frameIdx: f0Arr.length - 1, f0: f0Now });
+        prevVoiced = true;
+      } else {
+        f0Arr.push(0);
+        vArr.push(0);
+        prevVoiced = false;
       }
     }
-    if (bestR >= 0.62 && bestLag > 0) {
-      rawF0.push(sr / bestLag);
-      rawVoiced.push(clamp((bestR - 0.5) / 0.45, 0.25, 1.0));
-    } else {
-      rawF0.push(0);
-      rawVoiced.push(0);
+    return { f0Arr, vArr, anchorCands };
+  };
+
+  // Pass 1 discovers speaker's pitch register; Pass 2 applies a sliding +-1.8s local median register
+  // [0.46*localMed, 2.20*localMed] to eliminate 1/4-1/5 subharmonic boundary spikes while tracking multi-style registers
+  let { f0Arr: rawF0, vArr: rawVoiced, anchorCands } = detectFramesWithBounds(absMinLag, absMaxLag);
+  if (anchorCands.length >= 6) {
+    const globalMed = quantile(anchorCands.map((x) => x.f0), 0.5);
+    const halfRegFrames = Math.max(25, Math.round(1.8 / (hop / sr)));
+    const nFrames = rawF0.length;
+    const minLagPerFrame = new Int32Array(nFrames);
+    const maxLagPerFrame = new Int32Array(nFrames);
+    for (let fi = 0; fi < nFrames; fi++) {
+      const localVals = [];
+      for (let k = 0; k < anchorCands.length; k++) {
+        if (Math.abs(anchorCands[k].frameIdx - fi) <= halfRegFrames) localVals.push(anchorCands[k].f0);
+      }
+      const refMed = localVals.length >= 6 ? quantile(localVals, 0.5) : globalMed;
+      const locMinF0 = Math.max(62.0, 0.46 * refMed);
+      const locMaxF0 = Math.min(600.0, 2.20 * refMed);
+      minLagPerFrame[fi] = Math.max(absMinLag, Math.floor(sr / locMaxF0));
+      maxLagPerFrame[fi] = Math.min(absMaxLag, Math.ceil(sr / locMinF0));
+    }
+    for (let fi = 0; fi < nFrames; fi++) {
+      const f0 = rawF0[fi];
+      const minL = minLagPerFrame[fi], maxL = maxLagPerFrame[fi];
+      if (maxL - minL < 8) continue;
+      const curLag = f0 > 0 ? sr / f0 : 0;
+      if (f0 > 0 && curLag >= minL && curLag <= maxL) continue;
+      const s0 = fi * hop;
+      const center = Math.min(n - 1, s0 + (hop >> 1));
+      const w0 = Math.max(0, Math.min(Math.max(0, n - win), center - (win >> 1)));
+      const len = Math.min(n, w0 + win) - w0;
+      if (len <= maxL + minL) continue;
+      const localHalf = Math.max(16, hop);
+      const l0 = Math.max(0, center - localHalf), l1 = Math.min(n, center + localHalf);
+      let sq = 0.0, zc = 0;
+      for (let i = l0; i < l1; i++) {
+        const v = samples[i]; sq += v * v;
+        if (i > l0 && (v >= 0) !== (samples[i - 1] >= 0)) zc++;
+      }
+      const localLen = Math.max(1, l1 - l0);
+      const localRms = Math.sqrt(sq / localLen);
+      if (localRms < softTailRmsThr || zc / localLen > 0.45) continue;
+      const cLen = Math.max(minL * 2, Math.min(len - maxL, Math.round(0.018 * sr)));
+      const lagSpan = Math.max(1, maxL - minL);
+      let bestScore = 0.0, bestR = 0.0, bestLag = 0;
+      for (let lag = minL; lag <= maxL; lag++) {
+        const r = evalNormCorr(w0, lag, cLen, 2);
+        const score = r * (1.0 - 0.055 * ((lag - minL) / lagSpan));
+        if (score > bestScore) { bestScore = score; bestR = r; bestLag = lag; }
+      }
+      if (bestLag >= minL) {
+        let fineLag = bestLag, fineR = evalNormCorr(w0, bestLag, cLen, 1);
+        for (const cand of [bestLag - 1, bestLag + 1]) {
+          if (cand < minL || cand > maxL) continue;
+          const r = evalNormCorr(w0, cand, cLen, 1);
+          if (r > fineR) { fineR = r; fineLag = cand; }
+        }
+        bestLag = fineLag; bestR = fineR;
+        for (const div of [4, 3, 2]) {
+          const subBase = Math.round(bestLag / div);
+          if (subBase < minL || sr / subBase > 560.0) continue;
+          let subR = -1.0, subLag = subBase;
+          for (let d = -1; d <= 1; d++) {
+            const cand = subBase + d;
+            if (cand >= minL && cand <= maxL) {
+              const r = evalNormCorr(w0, cand, cLen, 1);
+              if (r > subR) { subR = r; subLag = cand; }
+            }
+          }
+          if (subR >= Math.max(0.78, bestR * (div === 2 ? 0.91 : 0.945))) { bestR = subR; bestLag = subLag; break; }
+        }
+      }
+      const prevV = fi > 0 && rawVoiced[fi - 1] > 0.2;
+      const minReqR = localRms >= normalRmsThr ? 0.60 : (prevV ? 0.64 : 0.72);
+      if (bestR >= minReqR && bestLag > 0) {
+        rawF0[fi] = sr / bestLag;
+        rawVoiced[fi] = clamp((bestR - 0.48) / 0.47, 0.28, 1.0);
+      } else {
+        rawF0[fi] = 0;
+        rawVoiced[fi] = 0;
+      }
     }
   }
 
   const smF0 = rawF0.slice();
-  for (let i = 1; i + 1 < rawF0.length; i++) {
-    if (rawF0[i] > 0 && rawF0[i - 1] > 0 && rawF0[i + 1] > 0) {
-      smF0[i] = [rawF0[i - 1], rawF0[i], rawF0[i + 1]].sort((a, b) => a - b)[1];
+  for (let i = 0; i < rawF0.length; i++) {
+    if (rawF0[i] <= 0) continue;
+    const winVals = [];
+    for (let d = -2; d <= 2; d++) {
+      const j = i + d;
+      if (j >= 0 && j < rawF0.length && rawF0[j] > 0) winVals.push(rawF0[j]);
+    }
+    if (winVals.length >= 3) {
+      winVals.sort((a, b) => a - b);
+      smF0[i] = winVals[winVals.length >> 1];
     }
   }
 
   const anchors = [];
-  let cursor = Math.round(0.0025 * sr);
+  let cursor = Math.round(0.002 * sr);
   while (cursor < n) {
     const fIdx = Math.min(smF0.length - 1, Math.floor(cursor / hop));
     const f0 = smF0[fIdx], pv = rawVoiced[fIdx];
-    if (f0 >= 72.0 && pv > 0.2) {
-      const T0 = Math.round(sr / f0);
-      const searchRad = Math.max(2, Math.round(0.36 * T0));
+    if (f0 >= 62.0 && pv > 0.2) {
+      const T0 = Math.max(8, Math.round(sr / f0));
+      const searchRad = Math.max(2, Math.round(0.32 * T0));
       const lo = Math.max(1, cursor - searchRad), hi = Math.min(n - 2, cursor + searchRad);
       let bestIdx = cursor, minDeriv = Infinity;
       for (let i = lo; i <= hi; i++) {
         const d = lp[i] - lp[i - 1];
         if (d < minDeriv) { minDeriv = d; bestIdx = i; }
       }
-      if (anchors.length && bestIdx <= anchors[anchors.length - 1].sampleIdx + Math.max(4, Math.round(0.45 * T0))) {
+      if (anchors.length && bestIdx <= anchors[anchors.length - 1].sampleIdx + Math.max(4, Math.round(0.55 * T0))) {
         bestIdx = cursor;
       }
       const prevIdx = anchors.length ? anchors[anchors.length - 1].sampleIdx : Math.max(0, bestIdx - T0);
-      const dtSamples = Math.max(8, bestIdx - prevIdx);
-      const instF0 = anchors.length && anchors[anchors.length - 1].voiced > 0.2 && Math.abs(sr / dtSamples - f0) / f0 < 0.28
-        ? sr / dtSamples
-        : f0;
+      const dtSamples = Math.max(6, bestIdx - prevIdx);
+      const instF0 = anchors.length && anchors[anchors.length - 1].voiced > 0.2 && Math.abs(sr / dtSamples - f0) / f0 < 0.14
+        ? clamp(sr / dtSamples, Math.max(62.0, 0.90 * f0), Math.min(600.0, 1.10 * f0))
+        : clamp(f0, 62.0, 600.0);
       anchors.push({ sampleIdx: bestIdx, tSec: bestIdx / sr, dtSec: dtSamples / sr, f0Hz: instF0, voiced: pv });
       cursor = bestIdx + T0;
     } else {
       const prevIdx = anchors.length ? anchors[anchors.length - 1].sampleIdx : Math.max(0, cursor - hop);
-      anchors.push({ sampleIdx: cursor, tSec: cursor / sr, dtSec: Math.max(8, cursor - prevIdx) / sr, f0Hz: 0.0, voiced: 0.0 });
+      anchors.push({ sampleIdx: cursor, tSec: cursor / sr, dtSec: Math.max(6, cursor - prevIdx) / sr, f0Hz: 0.0, voiced: 0.0 });
       cursor += hop;
     }
   }
@@ -378,9 +513,6 @@ function evalVowelBarycentricSimplex(poles, pentagon) {
   return out;
 }
 
-/**
- * Assigns intra-vowel progression tau in [0, 1] and voiced-span onsetElapsedMs / offsetRemainMs to every cycle.
- */
 function assignVowelProgressionAndSpanTimers(cycles) {
   let i = 0;
   while (i < cycles.length) {
@@ -397,7 +529,6 @@ function assignVowelProgressionAndSpanTimers(cycles) {
 
     const tSpan0 = cycles[i].tSec;
     const tSpan1 = cycles[spanEnd].tSec;
-    // Smooth dominant vowel index across the voiced span (3-cycle majority filter)
     const rawDom = [];
     for (let k = i; k <= spanEnd; k++) {
       let bestV = 0;
@@ -411,7 +542,6 @@ function assignVowelProgressionAndSpanTimers(cycles) {
     }
     for (let m = 0; m < rawDom.length; m++) cycles[i + m].domVowel = rawDom[m];
 
-    // Sub-segment contiguous same-dominant-vowel nuclei to assign intra-vowel progression tau in [0, 1]!
     let vStart = i;
     while (vStart <= spanEnd) {
       let vEnd = vStart;
@@ -427,9 +557,6 @@ function assignVowelProgressionAndSpanTimers(cycles) {
   }
 }
 
-/**
- * Builds the `VPHS` (6 Vowels x 5 Progression Phases) Conditioned Differential Tensor away from global speaker means!
- */
 function buildVowelPhaseDifferentialTensor(cycles, globalMeans) {
   const cells = Array.from({ length: 6 }, () =>
     Array.from({ length: N_PROG5 }, () => ({
@@ -448,7 +575,7 @@ function buildVowelPhaseDifferentialTensor(cycles, globalMeans) {
   );
 
   for (const c of cycles) {
-    if (c.voiced <= 0.45 || c.f0Hz <= 70) continue;
+    if (c.voiced <= 0.45 || c.f0Hz <= 60) continue;
     const pBin = Math.min(N_PROG5 - 1, Math.floor(clamp(c.vowelProg01, 0.0, 0.9999) * N_PROG5));
     for (let v = 0; v < 6; v++) {
       const w = c.vowelSimplex6[v];
@@ -476,11 +603,10 @@ function buildVowelPhaseDifferentialTensor(cycles, globalMeans) {
     }
   }
 
-  // Normalize with shrinkage prior toward 0 when sample weight is sparse
   for (let v = 0; v < 6; v++) {
     for (let p = 0; p < N_PROG5; p++) {
       const cell = cells[v][p];
-      const denom = cell.count + 1.5; // Empirical Bayes shrinkage keeps unobserved vowel-phase cells neutral (0 differential)
+      const denom = cell.count + 1.5;
       for (let b = 0; b < N_ERB64; b++) {
         cell.dMacroEnv64[b] /= denom;
         cell.dFreqRelief64[b] /= denom;
@@ -498,9 +624,6 @@ function buildVowelPhaseDifferentialTensor(cycles, globalMeans) {
   return cells;
 }
 
-/**
- * Evaluates a speaker's `(vowel simplex u, progression tau)` conditioned differential smoothly across the 5 progression bins.
- */
 export function evalConditionedVowelPhaseDiff(vphsCells, vowelSimplex6, tau01) {
   const pos = clamp(tau01, 0.0, 1.0) * (N_PROG5 - 1);
   const p0 = Math.min(N_PROG5 - 2, pos | 0);
@@ -555,7 +678,6 @@ function buildAttackAndDecayProfiles(cycles) {
   const relPar = new Float64Array(N_ATK_BINS);
   const relCnt = new Float64Array(N_ATK_BINS);
 
-  // Reference interior steady averages
   const interior = cycles.filter((c) => c.voiced > 0.5 && c.onsetElapsedMs >= ATK_SPAN_MS && c.offsetRemainMs >= REL_SPAN_MS);
   if (interior.length < 4) {
     return {
@@ -600,13 +722,10 @@ function buildAttackAndDecayProfiles(cycles) {
   };
 }
 
-/**
- * Extracts a full Orthogonal 6-Layer + Vowel-Progression Conditioned KOE3 v1.1 Object from mono PCM samples.
- */
 export function extractWavToKoe3(samples, sr) {
   const erbCenters = buildErbGrid64(sr);
   const anchors = trackPitchAndGciCycles(samples, sr);
-  const fftN = 2048;
+  const fftN = 4096;
   const re = new Float64Array(fftN);
   const im = new Float64Array(fftN);
 
@@ -615,155 +734,344 @@ export function extractWavToKoe3(samples, sr) {
     const fc = erbCenters[b];
     const bw = Math.max(38.0, 24.7 * (4.37e-3 * fc + 1.0));
     const k0 = Math.max(1, Math.floor(((fc - 0.55 * bw) * fftN) / sr));
-    const k1 = Math.min(fftN >> 1, Math.ceil(((fc + 0.55 * bw) * fftN) / sr));
+    const k1 = Math.min((fftN >> 1) - 1, Math.ceil(((fc + 0.55 * bw) * fftN) / sr));
     erbBins.push([k0, Math.max(k0, k1)]);
   }
 
   const cycles = [];
-  let prevCycleAmp = 0.0;
+  let prevAmp1 = 0.0;
+  let prevAmp2 = 0.0;
 
   for (let idx = 0; idx < anchors.length; idx++) {
     const anc = anchors[idx];
-    const T0 = anc.f0Hz > 0 ? sr / anc.f0Hz : 0.010 * sr;
-    const halfW = Math.min(fftN >> 1, Math.max(Math.round(0.008 * sr), Math.round(1.25 * T0)));
+    let isVoiced = anc.voiced > 0.2 && anc.f0Hz >= 62.0;
+    let T0 = isVoiced ? sr / anc.f0Hz : 0.004 * sr;
+
+    const spanL = idx > 0 ? Math.max(6, anc.sampleIdx - anchors[idx - 1].sampleIdx) : Math.max(6, Math.round(T0));
+    const spanR = idx + 1 < anchors.length ? Math.max(6, anchors[idx + 1].sampleIdx - anc.sampleIdx) : Math.max(6, Math.round(T0));
+    const maxLocalSpan = isVoiced ? Math.round(1.05 * T0) : Math.round(0.0045 * sr);
+    const rmsL = Math.max(6, Math.min(spanL, maxLocalSpan));
+    const rmsR = Math.max(6, Math.min(spanR, maxLocalSpan));
+    let powL = 0.0, sumL = 0.0, powR = 0.0, sumR = 0.0;
+    for (let m = -rmsL; m < 0; m++) {
+      const sIdx = anc.sampleIdx + m;
+      const hw = 0.5 + 0.5 * Math.cos((Math.PI * m) / rmsL);
+      const v = sIdx >= 0 && sIdx < samples.length ? samples[sIdx] : 0.0;
+      powL += v * v * hw; sumL += hw;
+    }
+    for (let m = 0; m < rmsR; m++) {
+      const sIdx = anc.sampleIdx + m;
+      const hw = 0.5 + 0.5 * Math.cos((Math.PI * m) / rmsR);
+      const v = sIdx >= 0 && sIdx < samples.length ? samples[sIdx] : 0.0;
+      powR += v * v * hw; sumR += hw;
+    }
+    const msL = powL / Math.max(1e-12, sumL);
+    const msR = powR / Math.max(1e-12, sumR);
+    let meanSq = (powL + powR) / Math.max(1e-12, sumL + sumR);
+    const isBoundaryCliff = Math.max(msL, msR) > (isVoiced ? 250.0 : 6.0) * Math.max(1e-16, Math.min(msL, msR));
+    let isUnvCliff = !isVoiced && isBoundaryCliff;
+    let isQuietSideCliff = false;
+    if (isBoundaryCliff) {
+      const coreW = isVoiced ? Math.max(6, Math.round(0.35 * T0)) : Math.max(3, Math.round(0.00045 * sr));
+      let cPow = 0.0, cSum = 0.0;
+      for (let m = -coreW; m <= coreW; m++) {
+        const sIdx = anc.sampleIdx + m;
+        const hw = 0.5 + 0.5 * Math.cos((Math.PI * m) / (coreW + 1));
+        const v = sIdx >= 0 && sIdx < samples.length ? samples[sIdx] : 0.0;
+        cPow += v * v * hw; cSum += hw;
+      }
+      const coreMeanSq = cPow / Math.max(1e-12, cSum);
+      if (isVoiced && coreMeanSq < 0.008 * Math.max(msL, msR)) {
+        isVoiced = false;
+        isUnvCliff = true;
+        isQuietSideCliff = true;
+        T0 = 0.004 * sr;
+        meanSq = coreMeanSq;
+      } else if (!isVoiced) {
+        meanSq = coreMeanSq;
+        isQuietSideCliff = meanSq < 0.06 * Math.max(msL, msR);
+      }
+    }
+    const rmsLin = Math.sqrt(Math.max(0.0, meanSq));
+    const rmsDb = 20.0 * Math.log10(Math.max(1e-8, rmsLin));
+
+    let subharmAlt = 0.0;
+    if (isVoiced && prevAmp1 > 1e-6 && prevAmp2 > 1e-6) {
+      const d1 = rmsLin - prevAmp1;
+      const d2 = prevAmp1 - prevAmp2;
+      if (d1 * d2 < 0.0) {
+        subharmAlt = clamp(Math.min(Math.abs(d1), Math.abs(d2)) / (rmsLin + prevAmp1), 0.0, 1.0);
+      }
+    }
+    if (isVoiced) { prevAmp2 = prevAmp1; prevAmp1 = rmsLin; } else { prevAmp1 = 0.0; prevAmp2 = 0.0; }
+
+    let unvHalfSec = isQuietSideCliff ? 0.0006 : (isUnvCliff ? 0.0020 : 0.0075);
+    if (!isVoiced && !isUnvCliff) {
+      const chkW = Math.max(8, Math.round(0.004 * sr));
+      let pFarL = 0.0, pFarR = 0.0;
+      for (let m = 0; m < chkW; m++) {
+        const vL = anc.sampleIdx - rmsL - m;
+        const vR = anc.sampleIdx + rmsR + m;
+        if (vL >= 0 && vL < samples.length) pFarL += samples[vL] * samples[vL];
+        if (vR >= 0 && vR < samples.length) pFarR += samples[vR] * samples[vR];
+      }
+      pFarL /= chkW; pFarR /= chkW;
+      if (Math.max(meanSq, pFarL, pFarR) > 6.0 * Math.max(1e-16, Math.min(meanSq, pFarL, pFarR))) {
+        unvHalfSec = meanSq < 0.06 * Math.max(pFarL, pFarR) ? 0.0016 : 0.0036;
+      }
+    }
+    const kPeriods = isVoiced ? Math.max(2, Math.round((0.0095 * sr) / T0)) : 2;
+    const specHalfW = isVoiced
+      ? Math.min(fftN >> 1, Math.max(32, Math.round(kPeriods * T0)))
+      : Math.min(fftN >> 1, Math.max(8, Math.round(unvHalfSec * sr)));
     re.fill(0.0);
     im.fill(0.0);
-
-    let winPower = 0.0, normW = 0.0;
-    for (let m = -halfW; m < halfW; m++) {
+    let winSqSum = 0.0, normW = 0.0;
+    for (let m = -specHalfW; m < specHalfW; m++) {
       const sIdx = anc.sampleIdx + m;
-      const hw = 0.5 + 0.5 * Math.cos((Math.PI * m) / halfW);
+      const hw = 0.5 + 0.5 * Math.cos((Math.PI * m) / specHalfW);
       const v = sIdx >= 0 && sIdx < samples.length ? samples[sIdx] : 0.0;
       const dst = m >= 0 ? m : fftN + m;
       re[dst] = v * hw;
-      winPower += v * v * hw;
+      winSqSum += hw * hw;
       normW += hw;
     }
-    const rmsLin = Math.sqrt(winPower / Math.max(1e-9, normW));
-    const rmsDb = 20.0 * Math.log10(Math.max(1e-5, rmsLin));
-    const subharmAlt = anc.voiced > 0.2 && prevCycleAmp > 1e-5
-      ? clamp(Math.abs(rmsLin - prevCycleAmp) / (rmsLin + prevCycleAmp), 0.0, 1.0)
-      : 0.0;
-    if (anc.voiced > 0.2) prevCycleAmp = rmsLin;
-
     fftRadix2(re, im, false);
-    const scale2 = 4.0 / Math.max(1.0, normW * normW);
+
+    const binPowScale = 2.0 / Math.max(1e-12, fftN * winSqSum);
+    const binHz = sr / fftN;
+    const psdRefScale = binPowScale * (PSD_REF_BW_HZ / binHz);
+    const peakScale2 = 4.0 / Math.max(1.0, normW * normW);
+
+    const readErbbandPsdDb = (b) => {
+      const [k0, k1] = erbBins[b];
+      if (k1 > k0 + 1) {
+        let pSum = 0.0;
+        for (let k = k0; k <= k1; k++) pSum += (re[k] * re[k] + im[k] * im[k]) * psdRefScale;
+        return 10.0 * Math.log10(Math.max(1e-18, pSum / (k1 - k0 + 1)));
+      }
+      const kf = clamp((erbCenters[b] * fftN) / sr, 1.0, (fftN >> 1) - 2);
+      const ki = Math.floor(kf), frac = kf - ki;
+      const p0 = (re[ki] * re[ki] + im[ki] * im[ki]) * psdRefScale;
+      const p1 = (re[ki + 1] * re[ki + 1] + im[ki + 1] * im[ki + 1]) * psdRefScale;
+      return 10.0 * Math.log10(Math.max(1e-18, p0 * (1.0 - frac) + p1 * frac));
+    };
 
     const erbEnv64 = new Float64Array(N_ERB64);
-    for (let b = 0; b < N_ERB64; b++) {
-      const [k0, k1] = erbBins[b];
-      let pSum = 0.0;
-      for (let k = k0; k <= k1; k++) pSum += (re[k] * re[k] + im[k] * im[k]) * scale2;
-      erbEnv64[b] = clamp(10.0 * Math.log10(Math.max(1e-11, pSum / (k1 - k0 + 1))), -100.0, 27.5);
-    }
-
     const gciRelPhase24 = new Float64Array(N_HARM24);
     const groupDelaySlope24 = new Float64Array(N_HARM24);
-    const bandParDb16 = new Float64Array(N_PAR16).fill(anc.voiced > 0.2 ? 14.0 : -18.0);
+    const bandParDb16 = new Float64Array(N_PAR16).fill(isVoiced ? 16.0 : -22.0);
     let h1H2Db = 6.0;
     let harmTiltBaseDb = rmsDb - 8.0;
     let harmTiltSlopeLow = -7.5;
     let harmTiltSlopeHi = -12.0;
+    let effF0Hz = anc.f0Hz;
 
-    if (anc.voiced > 0.2 && anc.f0Hz >= 72.0) {
+    if (isVoiced) {
       const readBinComplex = (fHz) => {
         const kf = (fHz * fftN) / sr;
         const k0 = Math.floor(kf);
-        if (k0 < 1 || k0 + 1 >= (fftN >> 1)) return { pow: 1e-12, db: -110.0, ph: 0.0 };
+        if (k0 < 1 || k0 + 1 >= (fftN >> 1)) return { pow: 1e-18, psdRef: 1e-18, db: -165.0, ph: 0.0 };
         const frac = kf - k0;
         const r = re[k0] * (1.0 - frac) + re[k0 + 1] * frac;
         const ii = im[k0] * (1.0 - frac) + im[k0 + 1] * frac;
-        const pow = Math.max(1e-12, (r * r + ii * ii) * scale2);
-        return { pow, db: 10.0 * Math.log10(pow), ph: Math.atan2(ii, r) };
+        const mag2 = r * r + ii * ii;
+        return {
+          pow: Math.max(1e-18, mag2 * peakScale2),
+          psdRef: Math.max(1e-18, mag2 * psdRefScale),
+          db: 10.0 * Math.log10(Math.max(1e-18, mag2 * peakScale2)),
+          ph: Math.atan2(ii, r),
+        };
       };
 
-      const maxH = Math.min(64, Math.floor((0.46 * sr) / anc.f0Hz));
-      const hDb = new Float64Array(maxH + 1);
-      const hPow = new Float64Array(maxH + 1);
-      const vPow = new Float64Array(maxH + 1);
+      const combMaxH = Math.min(10, Math.max(2, Math.floor((0.44 * sr) / effF0Hz)));
+      const combScores = new Float64Array(9);
+      let bestCombIdx = 4;
+      for (let d = -4; d <= 4; d++) {
+        const fCand = effF0Hz * (1.0 + 0.009 * d);
+        let sc = 0.0;
+        for (let h = 1; h <= combMaxH; h++) sc += readBinComplex(h * fCand).pow / Math.sqrt(h);
+        combScores[d + 4] = sc;
+        if (sc > combScores[bestCombIdx]) bestCombIdx = d + 4;
+      }
+      let fracShift = bestCombIdx - 4;
+      if (bestCombIdx > 0 && bestCombIdx < 8) {
+        const yL = Math.log(Math.max(1e-18, combScores[bestCombIdx - 1]));
+        const yC = Math.log(Math.max(1e-18, combScores[bestCombIdx]));
+        const yR = Math.log(Math.max(1e-18, combScores[bestCombIdx + 1]));
+        const den = yL - 2.0 * yC + yR;
+        if (den < -1e-6) fracShift += clamp(0.5 * (yL - yR) / den, -0.5, 0.5);
+      }
+      effF0Hz = clamp(effF0Hz * (1.0 + 0.009 * fracShift), 62.0, 600.0);
 
-      const c1 = readBinComplex(anc.f0Hz);
-      const c2 = readBinComplex(2.0 * anc.f0Hz);
-      h1H2Db = clamp(c1.db - c2.db, -20.0, 35.0);
+      const maxH = Math.max(1, Math.min(192, Math.floor((0.468 * sr) / effF0Hz)));
+      const hFreqs = new Float64Array(maxH);
+      const hCellPsdDb = new Float64Array(maxH);
+      const hCellTotPow = new Float64Array(maxH + 1);
+      const hAperPow = new Float64Array(maxH + 1);
+
+      const c1 = readBinComplex(effF0Hz);
+      const c2PsdRef = maxH >= 2 ? readBinComplex(2.0 * effF0Hz).psdRef : 0.0;
       const phi1 = c1.ph;
 
       for (let h = 1; h <= maxH; h++) {
-        const ch = readBinComplex(h * anc.f0Hz);
-        hDb[h] = ch.db;
-        hPow[h] = ch.pow;
-        const cv = readBinComplex((h + 0.5) * anc.f0Hz);
-        vPow[h] = cv.pow;
+        const fh = h * effF0Hz;
+        hFreqs[h - 1] = fh;
+        const kfLo = ((h - 0.5) * effF0Hz * fftN) / sr;
+        const kfHi = Math.min((fftN >> 1) - 1, ((h + 0.5) * effF0Hz * fftN) / sr);
+        const kStart = Math.max(1, Math.floor(kfLo));
+        const kEnd = Math.max(kStart, Math.ceil(kfHi));
+        let cellPow = 0.0;
+        for (let k = kStart; k <= kEnd; k++) {
+          const segLo = Math.max(kfLo, k - 0.5);
+          const segHi = Math.min(kfHi, k + 0.5);
+          const wFrac = Math.max(0.0, segHi - segLo);
+          if (wFrac > 0.0) cellPow += wFrac * (re[k] * re[k] + im[k] * im[k]) * binPowScale;
+        }
+        cellPow = Math.max(1e-18, cellPow);
+        hCellTotPow[h] = cellPow;
+        hCellPsdDb[h - 1] = 10.0 * Math.log10(Math.max(1e-18, (cellPow / effF0Hz) * PSD_REF_BW_HZ));
+
+        const vHi = readBinComplex(Math.min(0.475 * sr, (h + 0.5) * effF0Hz)).psdRef;
+        const vLo = h > 1 ? readBinComplex((h - 0.5) * effF0Hz).psdRef : vHi;
+        const valleyPsdRef = Math.min(vLo, vHi);
+        hAperPow[h] = valleyPsdRef * (effF0Hz / PSD_REF_BW_HZ);
+
         if (h <= N_HARM24) {
+          const ch = readBinComplex(fh);
           const rel = h === 1 ? 0.0 : wrapPi(ch.ph - h * phi1);
           gciRelPhase24[h - 1] = rel;
           groupDelaySlope24[h - 1] = h === 1 ? 0.0 : wrapPi(rel - gciRelPhase24[h - 2]);
         }
       }
 
-      // Layer 2: Harmonic Series Piecewise Spectral Tilt (strictly regressed on harmonic peaks h*F0!)
+      h1H2Db = maxH >= 2
+        ? clamp(10.0 * Math.log10(hCellTotPow[1] / Math.max(1e-18, hCellTotPow[2])), -20.0, 35.0)
+        : 6.0;
+
+      const evalHannKernel2 = (dfHz) => {
+        const delta = Math.abs(dfHz) * ((2.0 * specHalfW) / sr);
+        if (delta < 1e-4) return 1.0;
+        if (Math.abs(delta - 1.0) < 1e-4) return 0.25;
+        if (delta < 1.65) {
+          const num = Math.sin(Math.PI * delta);
+          const den = Math.PI * delta * (1.0 - delta * delta);
+          return (num * num) / (den * den);
+        }
+        const den = Math.PI * delta * (delta * delta - 1.0);
+        return 0.54 / (den * den);
+      };
+
+      for (let b = 0; b < N_ERB64; b++) {
+        const fc = erbCenters[b];
+        const bw = Math.max(38.0, 24.7 * (4.37e-3 * fc + 1.0));
+        if (fc < 0.88 * effF0Hz) {
+          const rawLin = Math.pow(10.0, readErbbandPsdDb(b) / 10.0);
+          const leakLin = c1.psdRef * (evalHannKernel2(fc - effF0Hz) + evalHannKernel2(fc + effF0Hz))
+            + c2PsdRef * evalHannKernel2(fc - 2.0 * effF0Hz);
+          const trueSubLin = Math.max(1e-18, rawLin - 2.8 * leakLin);
+          erbEnv64[b] = clamp(10.0 * Math.log10(trueSubLin), Math.max(-96.0, hCellPsdDb[0] - 66.0), hCellPsdDb[0] - 3.0);
+        } else if (fc < 0.98 * effF0Hz) {
+          erbEnv64[b] = hCellPsdDb[0];
+        } else if (bw >= 1.65 * effF0Hz) {
+          erbEnv64[b] = readErbbandPsdDb(b);
+        } else if (bw > 1.25 * effF0Hz) {
+          let pLinSum = 0.0, cnt = 0;
+          for (let h = 0; h < maxH; h++) {
+            if (hFreqs[h] >= fc - 0.55 * bw && hFreqs[h] <= fc + 0.55 * bw) {
+              pLinSum += Math.pow(10.0, hCellPsdDb[h] / 10.0);
+              cnt++;
+            }
+          }
+          const combDb = cnt > 0 ? 10.0 * Math.log10(pLinSum / cnt) : interpArrayAtHz(hFreqs, hCellPsdDb, fc);
+          const uBlend = (bw / effF0Hz - 1.25) / 0.40;
+          erbEnv64[b] = combDb * (1.0 - uBlend) + readErbbandPsdDb(b) * uBlend;
+        } else {
+          erbEnv64[b] = interpArrayAtHz(hFreqs, hCellPsdDb, fc);
+        }
+      }
+
       let pivSum = 0.0, pivW = 0.0;
-      for (let h = 1; h <= maxH; h++) {
-        const oct = Math.log2((h * anc.f0Hz) / TILT_PIVOT_HZ);
+      for (let h = 0; h < maxH; h++) {
+        const oct = Math.log2(hFreqs[h] / TILT_PIVOT_HZ);
         const w = Math.exp(-2.0 * oct * oct);
-        pivSum += w * hDb[h];
+        pivSum += w * hCellPsdDb[h];
         pivW += w;
       }
-      harmTiltBaseDb = pivW > 1e-6 ? pivSum / pivW : rmsDb - 8.0;
+      harmTiltBaseDb = pivW > 1e-6 ? pivSum / pivW : interpArrayAtHz(erbCenters, erbEnv64, TILT_PIVOT_HZ);
 
       let numLo = 0.0, denLo = 0.0, numHi = 0.0, denHi = 0.0;
-      for (let h = 1; h <= maxH; h++) {
-        const fh = h * anc.f0Hz;
-        const oct = Math.log2(fh / TILT_PIVOT_HZ);
-        const dy = hDb[h] - harmTiltBaseDb;
+      for (let h = 0; h < maxH; h++) {
+        const oct = clamp(Math.log2(hFreqs[h] / TILT_PIVOT_HZ), -3.2, 2.5);
+        const dy = hCellPsdDb[h] - harmTiltBaseDb;
         if (oct <= 0.0) { numLo += oct * dy; denLo += oct * oct; }
         else { numHi += oct * dy; denHi += oct * oct; }
       }
-      if (denLo > 0.05) harmTiltSlopeLow = clamp(numLo / denLo, -28.0, 14.0);
-      if (denHi > 0.05) harmTiltSlopeHi  = clamp(numHi / denHi, -34.0, 10.0);
+      if (denLo > 0.05) harmTiltSlopeLow = clamp(numLo / denLo, -28.0, 22.0);
+      if (denHi > 0.05) harmTiltSlopeHi  = clamp(numHi / denHi, -56.0, 14.0);
 
-      // Layer 3: 16-Band Periodic-to-Aperiodic Ratio (PAR in dB: harmonic peak power vs inter-harmonic valley power!)
       for (let m = 0; m < N_PAR16; m++) {
         const fLoB = erbCenters[m * 4];
         const fHiB = erbCenters[Math.min(N_ERB64 - 1, m * 4 + 3)];
-        let pSum = 0.0, aSum = 0.0, cnt = 0;
+        let totSum = 0.0, aSum = 0.0, cnt = 0;
         for (let h = 1; h <= maxH; h++) {
-          const fh = h * anc.f0Hz;
-          if (fh >= fLoB - 0.5 * anc.f0Hz && fh <= fHiB + 0.5 * anc.f0Hz) {
-            pSum += hPow[h];
-            aSum += vPow[h];
+          const fh = h * effF0Hz;
+          if (fh >= fLoB - 0.55 * effF0Hz && fh <= fHiB + 0.55 * effF0Hz) {
+            totSum += hCellTotPow[h];
+            aSum += hAperPow[h];
             cnt++;
           }
         }
         if (cnt > 0) {
-          // Correct for Hann mainlobe leakage floor (~32 dB ceiling)
-          const rawRatioDb = 10.0 * Math.log10(Math.max(1e-12, pSum - 0.5 * aSum) / Math.max(1e-12, aSum));
+          const perPow = Math.max(1e-18, totSum - aSum);
+          const rawRatioDb = 10.0 * Math.log10(perPow / Math.max(1e-18, aSum));
           bandParDb16[m] = clamp(rawRatioDb, -22.0, 38.0);
         } else {
-          bandParDb16[m] = m > 0 ? bandParDb16[m - 1] - 1.5 : 18.0;
+          bandParDb16[m] = m > 0 ? bandParDb16[m - 1] : 24.0;
         }
       }
     } else {
-      // Unvoiced spectrum tilt baseline + pure aperiodic PAR (-22 dB => rho_per < 0.006)
-      harmTiltBaseDb = interpArrayAtHz(erbCenters, erbEnv64, Math.min(TILT_PIVOT_HZ, 0.42 * sr));
-      harmTiltSlopeLow = -4.0;
-      harmTiltSlopeHi = -4.0;
+      for (let b = 0; b < N_ERB64; b++) erbEnv64[b] = readErbbandPsdDb(b);
       bandParDb16.fill(-22.0);
     }
 
-    // Subtract Layer 2 (Harmonic Series Tilt) -> pure Vocal-Tract Shape V[0..63]
+    for (let b = 0; b < N_ERB64; b++) erbEnv64[b] = clamp(erbEnv64[b], -155.0, 32.0);
+
+    if (!isVoiced) {
+      harmTiltBaseDb = interpArrayAtHz(erbCenters, erbEnv64, Math.min(TILT_PIVOT_HZ, 0.42 * sr));
+      let numLo = 0.0, denLo = 0.0, numHi = 0.0, denHi = 0.0;
+      for (let b = 0; b < N_ERB64; b++) {
+        const oct = clamp(Math.log2(erbCenters[b] / TILT_PIVOT_HZ), -3.2, 2.5);
+        const dy = erbEnv64[b] - harmTiltBaseDb;
+        if (oct <= 0.0) { numLo += oct * dy; denLo += oct * oct; }
+        else { numHi += oct * dy; denHi += oct * oct; }
+      }
+      harmTiltSlopeLow = denLo > 0.05 ? clamp(numLo / denLo, -26.0, 26.0) : -4.0;
+      harmTiltSlopeHi  = denHi > 0.05 ? clamp(numHi / denHi, -34.0, 26.0) : -4.0;
+    }
+
     const tractV64 = new Float64Array(N_ERB64);
     for (let b = 0; b < N_ERB64; b++) {
-      tractV64[b] = erbEnv64[b] - evalHarmonicTiltAtHz(erbCenters[b], harmTiltBaseDb, harmTiltSlopeLow, harmTiltSlopeHi);
+      tractV64[b] = clamp(
+        erbEnv64[b] - evalHarmonicTiltAtHz(erbCenters[b], harmTiltBaseDb, harmTiltSlopeLow, harmTiltSlopeHi),
+        -94.0,
+        94.0
+      );
     }
-    // Layer 0 + Layer 1: Smooth Macro Envelope + Frequency-Direction Intensity Differentials (freqRelief64 & freqGrad64)
     const { macroEnv64, freqRelief64, freqGrad64 } = decomposeFrequencyIntensityDiff64(tractV64);
+    for (let b = 0; b < N_ERB64; b++) {
+      macroEnv64[b] = clamp(macroEnv64[b], -63.0, 63.0);
+      freqRelief64[b] = clamp(tractV64[b] - macroEnv64[b], -31.25, 31.25);
+      macroEnv64[b] = clamp(tractV64[b] - freqRelief64[b], -63.0, 63.0);
+      freqGrad64[b] = b === 0 ? 0.0 : (macroEnv64[b] + freqRelief64[b]) - (macroEnv64[b - 1] + freqRelief64[b - 1]);
+    }
     const { poles, zeros } = fitPolesAndZerosFromRelief(erbCenters, tractV64, sr);
 
     cycles.push({
       tSec: anc.tSec,
       dtSec: anc.dtSec,
-      f0Hz: anc.f0Hz,
-      voiced: anc.voiced,
+      f0Hz: isVoiced ? effF0Hz : 0.0,
+      voiced: isVoiced ? anc.voiced : 0.0,
       rmsDb,
       h1H2Db,
       harmTiltBaseDb,
@@ -778,7 +1086,7 @@ export function extractWavToKoe3(samples, sr) {
       zeros,
       gciRelPhase24,
       groupDelaySlope24,
-      phaseCoherence24: new Float64Array(N_HARM24).fill(anc.voiced > 0.2 ? 0.88 : 0.0),
+      phaseCoherence24: new Float64Array(N_HARM24).fill(isVoiced ? 0.88 : 0.0),
       subharmAlt,
       f0PhraseSt: 0.0,
       f0SyllMicroSt: 0.0,
@@ -791,8 +1099,46 @@ export function extractWavToKoe3(samples, sr) {
     });
   }
 
-  // Circular coherence across +/-2 cycles & phrase/micro pitch split
-  const voicedF0s = cycles.filter((c) => c.voiced > 0.4 && c.f0Hz > 70).map((c) => c.f0Hz);
+  // Stationary unvoiced Welch 3-tap PSD denoising (reduces chi^2_2 speckle on whisper/fricatives while tracking 20ms formant motion)
+  const rawUnvEnvs = cycles.map((c) => (c.voiced <= 0.2 ? Float64Array.from(c.erbEnv64) : null));
+  for (let i = 1; i + 1 < cycles.length; i++) {
+    const c = cycles[i];
+    if (c.voiced > 0.2 || !rawUnvEnvs[i - 1] || !rawUnvEnvs[i + 1]) continue;
+    if (Math.abs(cycles[i - 1].rmsDb - c.rmsDb) > 4.5 || Math.abs(cycles[i + 1].rmsDb - c.rmsDb) > 4.5) continue;
+    for (let b = 0; b < N_ERB64; b++) {
+      const pLin = 0.25 * Math.pow(10.0, rawUnvEnvs[i - 1][b] / 10.0)
+        + 0.50 * Math.pow(10.0, rawUnvEnvs[i][b] / 10.0)
+        + 0.25 * Math.pow(10.0, rawUnvEnvs[i + 1][b] / 10.0);
+      c.erbEnv64[b] = clamp(10.0 * Math.log10(Math.max(1e-18, pLin)), -155.0, 32.0);
+    }
+    c.harmTiltBaseDb = interpArrayAtHz(erbCenters, c.erbEnv64, Math.min(TILT_PIVOT_HZ, 0.42 * sr));
+    let numLo = 0.0, denLo = 0.0, numHi = 0.0, denHi = 0.0;
+    for (let b = 0; b < N_ERB64; b++) {
+      const oct = clamp(Math.log2(erbCenters[b] / TILT_PIVOT_HZ), -3.2, 2.5);
+      const dy = c.erbEnv64[b] - c.harmTiltBaseDb;
+      if (oct <= 0.0) { numLo += oct * dy; denLo += oct * oct; }
+      else { numHi += oct * dy; denHi += oct * oct; }
+    }
+    c.harmTiltSlopeLow = denLo > 0.05 ? clamp(numLo / denLo, -26.0, 26.0) : -4.0;
+    c.harmTiltSlopeHi  = denHi > 0.05 ? clamp(numHi / denHi, -34.0, 26.0) : -4.0;
+    const tractV64 = new Float64Array(N_ERB64);
+    for (let b = 0; b < N_ERB64; b++) {
+      tractV64[b] = clamp(
+        c.erbEnv64[b] - evalHarmonicTiltAtHz(erbCenters[b], c.harmTiltBaseDb, c.harmTiltSlopeLow, c.harmTiltSlopeHi),
+        -94.0,
+        94.0
+      );
+    }
+    const dec = decomposeFrequencyIntensityDiff64(tractV64);
+    for (let b = 0; b < N_ERB64; b++) {
+      c.macroEnv64[b] = clamp(dec.macroEnv64[b], -63.0, 63.0);
+      c.freqRelief64[b] = clamp(tractV64[b] - c.macroEnv64[b], -31.25, 31.25);
+      c.macroEnv64[b] = clamp(tractV64[b] - c.freqRelief64[b], -63.0, 63.0);
+      c.freqGrad64[b] = b === 0 ? 0.0 : (c.macroEnv64[b] + c.freqRelief64[b]) - (c.macroEnv64[b - 1] + c.freqRelief64[b - 1]);
+    }
+  }
+
+  const voicedF0s = cycles.filter((c) => c.voiced > 0.4 && c.f0Hz > 60).map((c) => c.f0Hz);
   const f0Med = voicedF0s.length ? quantile(voicedF0s, 0.5) : 240.0;
   for (let i = 0; i < cycles.length; i++) {
     const c = cycles[i];
@@ -810,11 +1156,11 @@ export function extractWavToKoe3(samples, sr) {
         c.phaseCoherence24[h] = nC >= 2 ? Math.hypot(cs, sn) / nC : 0.88;
       }
     }
-    if (c.f0Hz > 70) {
+    if (c.f0Hz > 60) {
       const stNow = 12.0 * Math.log2(c.f0Hz / f0Med);
       let stSum = 0.0, wSum = 0.0;
       for (let j = Math.max(0, i - 25); j <= Math.min(cycles.length - 1, i + 25); j++) {
-        if (cycles[j].f0Hz > 70 && Math.abs(cycles[j].tSec - c.tSec) <= 0.14) {
+        if (cycles[j].f0Hz > 60 && Math.abs(cycles[j].tSec - c.tSec) <= 0.14) {
           stSum += 12.0 * Math.log2(cycles[j].f0Hz / f0Med);
           wSum += 1.0;
         }
@@ -824,14 +1170,12 @@ export function extractWavToKoe3(samples, sr) {
     }
   }
 
-  // Vowel Pentagon + Barycentric Simplex + Intra-Vowel Progression tau in [0, 1]
   const vowelPentagon = buildSpeakerVowelPentagon(cycles);
   for (const c of cycles) {
     if (c.voiced > 0.2) c.vowelSimplex6 = evalVowelBarycentricSimplex(c.poles, vowelPentagon);
   }
   assignVowelProgressionAndSpanTimers(cycles);
 
-  // Events (EVNT)
   const peakRmsDb = cycles.length ? Math.max(...cycles.map((c) => c.rmsDb)) : -12.0;
   const events = [];
   for (let i = 1; i + 1 < cycles.length; i++) {
@@ -865,8 +1209,7 @@ export function extractWavToKoe3(samples, sr) {
     }
   }
 
-  // Global Speaker Means (PATL)
-  const vCycles = cycles.filter((c) => c.voiced > 0.45 && c.f0Hz > 70 && c.rmsDb > peakRmsDb - 28.0);
+  const vCycles = cycles.filter((c) => c.voiced > 0.45 && c.f0Hz > 60 && c.rmsDb > peakRmsDb - 28.0);
   const meanMacroEnv64 = new Float64Array(N_ERB64);
   const meanFreqRelief64 = new Float64Array(N_ERB64);
   const meanBandPar16 = new Float64Array(N_PAR16);
@@ -900,7 +1243,7 @@ export function extractWavToKoe3(samples, sr) {
   const slopeHiMed  = vCycles.length ? quantile(vCycles.map((c) => c.harmTiltSlopeHi), 0.5) : -12.0;
   const h1H2MedDb   = vCycles.length ? quantile(vCycles.map((c) => c.h1H2Db), 0.5) : 6.0;
   const f0IqrSt = vCycles.length >= 4
-    ? 12.0 * Math.log2(Math.max(80, quantile(vCycles.map((c) => c.f0Hz), 0.75)) / Math.max(80, quantile(vCycles.map((c) => c.f0Hz), 0.25)))
+    ? 12.0 * Math.log2(Math.max(60, quantile(vCycles.map((c) => c.f0Hz), 0.75)) / Math.max(60, quantile(vCycles.map((c) => c.f0Hz), 0.25)))
     : 3.0;
 
   const attackDecayProfiles = buildAttackAndDecayProfiles(cycles);
@@ -954,10 +1297,6 @@ export function extractWavToKoe3(samples, sr) {
   };
 }
 
-/**
- * Reconstructs total 64-band log power E_tot[0..63] from the factored layers of one cycle:
- *   E_tot[b] = macroEnv64[b] + freqRelief64[b] + L_harm(f_b; harmTiltBaseDb, harmTiltSlopeLow, harmTiltSlopeHi)
- */
 export function composeCycleTotalEnvelope64(erbCenters, c, out = new Float64Array(N_ERB64)) {
   for (let b = 0; b < N_ERB64; b++) {
     out[b] = c.macroEnv64[b] + c.freqRelief64[b] + evalHarmonicTiltAtHz(erbCenters[b], c.harmTiltBaseDb, c.harmTiltSlopeLow, c.harmTiltSlopeHi);
@@ -967,168 +1306,356 @@ export function composeCycleTotalEnvelope64(erbCenters, c, out = new Float64Arra
 
 /**
  * Lightweight Pitch-Synchronous Orthogonal Multi-Layer Renderer: KOE3 -> Float32Array PCM.
- * Strictly partitions total power P_tot(f) into Periodic Harmonics (rho_m * P_tot) and Aperiodic Noise ((1 - rho_m) * P_tot)!
+ * Uses:
+ *   1. 2-period COLA-normalized voiced harmonic OLA with continuous sample-level fundamental phase Phi_1[n],
+ *   2. Cliff-localized silent-closure transitions (zero pre/post-echo into pauses),
+ *   3. Shared continuous flat-spectrum stochastic excitation filtered per grain by zero-phase H_i[k]:
+ *      by linearity of convolution (sum_i (w_i * e) * h_i = e * h when sum_i w_i === 1), adjacent noise grains
+ *      add coherently without inter-grain OLA phase-cancellation holes or 6.0 / 8.0 IFFT gain clamping.
  */
 export function renderKoe3ToWav(koe3, opts = {}) {
   const sr = opts.sampleRate ?? koe3.sampleRate;
   const totalSamples = Math.max(1, Math.round((koe3.totalSamples / koe3.sampleRate) * sr));
   const out = new Float32Array(totalSamples);
-  const erbCenters = koe3.erbCenters || buildErbGrid64(sr);
+  const M = koe3.cycles.length;
+  if (M === 0) return out;
 
-  const fftN = 1024;
-  const nRe = new Float64Array(fftN);
-  const nIm = new Float64Array(fftN);
+  const erbCenters = koe3.erbCenters && koe3.sampleRate === sr ? koe3.erbCenters : buildErbGrid64(sr);
+  const convFftN = sr > 32000 ? 4096 : 2048;
+  const binHz = sr / convFftN;
+  const maxK = Math.min((convFftN >> 1) - 1, Math.floor(0.47 * convFftN));
+  const nRe = new Float64Array(convFftN);
+  const nIm = new Float64Array(convFftN);
+
   let rng = 0x2026c0e3 >>> 0;
   const nextUniformPhase = () => {
     rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0;
     return -Math.PI + (2.0 * Math.PI * rng) / 4294967296.0;
   };
 
-  let runningPhi1 = 0.0;
-  const driftPhase = new Float64Array(64);
+  // Build one continuous unit-variance flat-magnitude stochastic excitation stream excit[0..totalSamples-1]
+  // via 50%-overlapped sin-windowed constant-modulus 21ms blocks (matches 20ms auditory frame for low-speckle PSD!)
+  const exBlock = sr > 32000 ? 1024 : 512;
+  const exHop = exBlock >> 1;
+  const exRe = new Float64Array(exBlock);
+  const exIm = new Float64Array(exBlock);
+  const exWin = new Float64Array(exBlock);
+  for (let m = 0; m < exBlock; m++) exWin[m] = Math.sin((Math.PI * (m + 0.5)) / exBlock);
+  const excit = new Float32Array(totalSamples + exBlock);
+  const exMag = Math.sqrt(exBlock);
+  for (let b0 = -exHop; b0 < totalSamples; b0 += exHop) {
+    exRe.fill(0.0);
+    exIm.fill(0.0);
+    for (let k = 1; k < exHop; k++) {
+      const ph = nextUniformPhase();
+      exRe[k] = exMag * Math.cos(ph);
+      exIm[k] = exMag * Math.sin(ph);
+      exRe[exBlock - k] = exRe[k];
+      exIm[exBlock - k] = -exIm[k];
+    }
+    fftRadix2(exRe, exIm, true);
+    for (let m = 0; m < exBlock; m++) {
+      const dst = b0 + m;
+      if (dst >= 0 && dst < excit.length) excit[dst] += exRe[m] * exWin[m];
+    }
+  }
+
+  const centers = new Int32Array(M);
+  let peakCycleRmsDb = -155.0;
+  for (let i = 0; i < M; i++) {
+    let ci = clamp(Math.round(koe3.cycles[i].tSec * sr), 0, totalSamples - 1);
+    if (i > 0 && ci <= centers[i - 1]) ci = Math.min(totalSamples - 1, centers[i - 1] + 1);
+    centers[i] = ci;
+    if (koe3.cycles[i].rmsDb > peakCycleRmsDb) peakCycleRmsDb = koe3.cycles[i].rmsDb;
+  }
+  const quietPauseFloorDb = peakCycleRmsDb - 34.0;
+  const spanL = new Int32Array(M);
+  const spanR = new Int32Array(M);
+  const intervalCliff = new Int8Array(M);
+  const maxEdgeSamples = Math.round(0.020 * sr);
+  for (let i = 0; i < M; i++) {
+    spanL[i] = i > 0
+      ? Math.max(1, centers[i] - centers[i - 1])
+      : Math.max(1, centers[0] <= maxEdgeSamples ? centers[0] : Math.round(koe3.cycles[0].dtSec * sr));
+    spanR[i] = i + 1 < M
+      ? Math.max(1, centers[i + 1] - centers[i])
+      : Math.max(1, totalSamples - centers[M - 1] <= maxEdgeSamples ? totalSamples - centers[M - 1] : Math.round(koe3.cycles[M - 1].dtSec * sr));
+    if (i + 1 < M) {
+      const dRms = koe3.cycles[i + 1].rmsDb - koe3.cycles[i].rmsDb;
+      intervalCliff[i] = dRms > 12.0 ? 1 : (dRms < -12.0 ? -1 : 0);
+    }
+  }
+
+  const isVoicedArr = new Uint8Array(M);
+  for (let i = 0; i < M; i++) {
+    const c = koe3.cycles[i];
+    isVoicedArr[i] = c.voiced > 0.25 && c.f0Hz >= 60.0 && c.rmsDb > -155.0 ? 1 : 0;
+  }
+
+  const harmSpanL = new Int32Array(M);
+  const harmSpanR = new Int32Array(M);
+  const harmWSum = new Float32Array(totalSamples);
+  const harmRaw = new Float32Array(totalSamples);
+  const aperRaw = new Float32Array(totalSamples);
+
+  const phi1Sample = new Float64Array(totalSamples);
+  let rStart = 0;
+  while (rStart < M) {
+    if (!isVoicedArr[rStart]) { rStart++; continue; }
+    let rEnd = rStart;
+    while (rEnd + 1 < M && isVoicedArr[rEnd + 1]) rEnd++;
+
+    for (let i = rStart; i <= rEnd; i++) {
+      harmSpanL[i] = i >= rStart + 2 && intervalCliff[i - 2] === 0 && intervalCliff[i - 1] === 0
+        ? Math.max(1, centers[i] - centers[i - 2])
+        : spanL[i];
+      harmSpanR[i] = i + 2 <= rEnd && intervalCliff[i] === 0 && intervalCliff[i + 1] === 0
+        ? Math.max(1, centers[i + 2] - centers[i])
+        : spanR[i];
+      const ci = centers[i], hL = harmSpanL[i], hR = harmSpanR[i];
+      const clL = i === rStart && i > 0 ? intervalCliff[i - 1] : 0;
+      const clR = i === rEnd && i + 1 < M ? intervalCliff[i] : 0;
+      const m0 = Math.max(-hL, -ci), m1 = Math.min(hR, totalSamples - ci);
+      for (let m = m0; m < 0; m++) harmWSum[ci + m] += 1.0 - evalColaFadeOut((hL + m) / hL, clL);
+      for (let m = 0; m < m1; m++) harmWSum[ci + m] += evalColaFadeOut(m / hR, clR);
+    }
+
+    const sMin = Math.max(0, centers[rStart] - harmSpanL[rStart]);
+    const sMax = Math.min(totalSamples - 1, centers[rEnd] + harmSpanR[rEnd]);
+    let segPtr = rStart;
+    let ph = 0.0;
+    phi1Sample[sMin] = 0.0;
+    for (let n = sMin; n < sMax; n++) {
+      while (segPtr < rEnd && centers[segPtr + 1] <= n) segPtr++;
+      let f0Now;
+      if (n <= centers[rStart]) {
+        f0Now = koe3.cycles[rStart].f0Hz;
+      } else if (n >= centers[rEnd]) {
+        f0Now = koe3.cycles[rEnd].f0Hz;
+      } else {
+        const c0 = centers[segPtr], c1 = centers[segPtr + 1];
+        const u = (n - c0) / Math.max(1, c1 - c0);
+        f0Now = koe3.cycles[segPtr].f0Hz * (1.0 - u) + koe3.cycles[segPtr + 1].f0Hz * u;
+      }
+      ph = wrapPi(ph + (2.0 * Math.PI * f0Now) / sr);
+      phi1Sample[n + 1] = ph;
+    }
+    rStart = rEnd + 1;
+  }
+
+  const atlasTailPhase = koe3.atlas?.phasePortrait?.relPhase24?.[N_HARM24 - 1] ?? 0.0;
   const envBuf = new Float64Array(N_ERB64);
   const parCenters = new Float64Array(N_PAR16);
   for (let m = 0; m < N_PAR16; m++) parCenters[m] = 0.5 * (erbCenters[m * 4] + erbCenters[Math.min(N_ERB64 - 1, m * 4 + 3)]);
+  const hFilter = new Float64Array(maxK + 1);
+  const maxTailPad = Math.min(384, Math.round(0.008 * sr));
 
-  for (let idx = 0; idx < koe3.cycles.length; idx++) {
+  // Window-then-Filter coherent excitation convolution: ((hw_i * excit) * h_i)[n].
+  // Filtering AFTER windowing enforces exact sub-F0 & fricative stopbands (zero time-window sidelobe smearing),
+  // while zeroing padL/padR at intensity cliffs prevents any filter ringing into silent stop closures!
+  const addFilteredExcitationGrain = (targetBuf, centerIdx, L, R, cliffLeft, cliffRight, padL, padR, wantVar) => {
+    if (wantVar <= 1e-18) return;
+    const effL = Math.min(L, (convFftN >> 1) - maxTailPad - 4);
+    const effR = Math.min(R, (convFftN >> 1) - maxTailPad - 4);
+    if (effL + effR < 2) return;
+    nRe.fill(0.0);
+    nIm.fill(0.0);
+    let effSpan = 0.0;
+    for (let m = -effL; m < 0; m++) {
+      const sIdx = centerIdx + m;
+      if (sIdx < 0 || sIdx >= totalSamples) continue;
+      const hw = 1.0 - evalColaFadeOut((effL + m) / effL, cliffLeft);
+      nRe[convFftN + m] = excit[sIdx] * hw;
+      effSpan += hw;
+    }
+    for (let m = 0; m < effR; m++) {
+      const sIdx = centerIdx + m;
+      if (sIdx < 0 || sIdx >= totalSamples) continue;
+      const hw = evalColaFadeOut(m / effR, cliffRight);
+      nRe[m] = excit[sIdx] * hw;
+      effSpan += hw;
+    }
+    if (effSpan < 0.5) return;
+
+    fftRadix2(nRe, nIm, false);
+    nRe[0] = 0.0; nIm[0] = 0.0;
+    nRe[convFftN >> 1] = 0.0; nIm[convFftN >> 1] = 0.0;
+    for (let k = 1; k <= maxK; k++) {
+      const hk = hFilter[k];
+      nRe[k] *= hk;
+      nIm[k] *= hk;
+      nRe[convFftN - k] = nRe[k];
+      nIm[convFftN - k] = -nIm[k];
+    }
+    for (let k = maxK + 1; k < (convFftN >> 1); k++) {
+      nRe[k] = 0.0; nIm[k] = 0.0;
+      nRe[convFftN - k] = 0.0; nIm[convFftN - k] = 0.0;
+    }
+    fftRadix2(nRe, nIm, true);
+
+    const activeLo = cliffLeft > 0 ? -Math.max(1, Math.round(0.38 * effL)) : -effL;
+    const activeHi = cliffRight < 0 ? Math.max(1, Math.round(0.38 * effR)) : effR;
+    const outLo = activeLo - padL;
+    const outHi = activeHi + padR;
+    for (let m = outLo; m < outHi; m++) {
+      const dst = centerIdx + m;
+      if (dst < 0 || dst >= totalSamples) continue;
+      let edgeW = 1.0;
+      if (m < activeLo && padL > 0) {
+        edgeW = 0.5 + 0.5 * Math.cos((Math.PI * (activeLo - m)) / padL);
+      } else if (m >= activeHi && padR > 0) {
+        edgeW = 0.5 + 0.5 * Math.cos((Math.PI * (m - activeHi + 1)) / padR);
+      }
+      targetBuf[dst] += nRe[m >= 0 ? m : convFftN + m] * edgeW;
+    }
+  };
+
+  for (let idx = 0; idx < M; idx++) {
     const c = koe3.cycles[idx];
-    const centerIdx = Math.round(c.tSec * sr);
+    if (c.rmsDb <= -155.0) continue;
+
+    const centerIdx = centers[idx];
+    const L = spanL[idx];
+    const R = spanR[idx];
+    const cliffLeft = idx > 0 ? intervalCliff[idx - 1] : 0;
+    const cliffRight = idx + 1 < M ? intervalCliff[idx] : 0;
+    const computeSafePadL = (baseSpanL) => {
+      if (cliffLeft !== 0) return 0;
+      let allow = maxTailPad;
+      for (let j = idx - 1; j >= Math.max(0, idx - 6); j--) {
+        if (koe3.cycles[j].rmsDb <= quietPauseFloorDb || c.rmsDb - koe3.cycles[j].rmsDb > 14.0) {
+          const stopSample = centers[j] + Math.round(0.42 * spanR[j]);
+          allow = Math.min(allow, Math.max(0, (centerIdx - baseSpanL) - stopSample));
+          break;
+        }
+      }
+      return allow;
+    };
+    const computeSafePadR = (baseSpanR) => {
+      if (cliffRight !== 0) return 0;
+      let allow = maxTailPad;
+      for (let j = idx + 1; j <= Math.min(M - 1, idx + 6); j++) {
+        if (koe3.cycles[j].rmsDb <= quietPauseFloorDb || c.rmsDb - koe3.cycles[j].rmsDb > 14.0) {
+          const stopSample = centers[j] - Math.round(0.42 * spanL[j]);
+          allow = Math.min(allow, Math.max(0, stopSample - (centerIdx + baseSpanR)));
+          break;
+        }
+      }
+      return allow;
+    };
+    const padL = computeSafePadL(L);
+    const padR = computeSafePadR(R);
+    const targetVar = Math.pow(10.0, c.rmsDb / 10.0);
     composeCycleTotalEnvelope64(erbCenters, c, envBuf);
 
-    if (c.voiced > 0.25 && c.f0Hz >= 70.0) {
-      const T0 = sr / c.f0Hz;
-      const halfW = Math.max(16, Math.round(T0)); // 2-period Hann COLA kernel
-      runningPhi1 = wrapPi(runningPhi1 + 2.0 * Math.PI * c.f0Hz * c.dtSec);
-
-      const maxH = Math.min(56, Math.floor((0.465 * sr) / c.f0Hz));
+    if (isVoicedArr[idx]) {
+      const maxH = Math.max(1, Math.min(192, Math.floor((0.468 * sr) / c.f0Hz)));
       const hAmps = new Float64Array(maxH + 1);
       const hRelPhases = new Float64Array(maxH + 1);
-      const altScale = 1.0 + ((idx & 1) === 0 ? 0.35 : -0.35) * clamp(c.subharmAlt, 0.0, 0.45);
+      const cellScale = c.f0Hz / PSD_REF_BW_HZ;
+      const baseTailPh = c.gciRelPhase24[N_HARM24 - 1] ?? atlasTailPhase;
+      let firstF0Center = c.f0Hz;
+      for (let b = 0; b < N_ERB64; b++) {
+        if (erbCenters[b] >= 0.95 * c.f0Hz) { firstF0Center = Math.max(c.f0Hz, erbCenters[b]); break; }
+      }
 
-      let totalHarmaperPow = 0.0;
-      let periodicShareWeighted = 0.0;
-
+      let sumPerPow = 0.0;
       for (let h = 1; h <= maxH; h++) {
         const fh = h * c.f0Hz;
-        let totDb = interpArrayAtHz(erbCenters, envBuf, fh);
-        if (h === 1) {
-          const db2 = interpArrayAtHz(erbCenters, envBuf, Math.min(0.46 * sr, 2.0 * c.f0Hz));
-          totDb = 0.5 * totDb + 0.5 * (db2 + c.h1H2Db);
+        let totDb = interpArrayAtHz(erbCenters, envBuf, h === 1 ? firstF0Center : fh);
+        if (h === 1 && maxH >= 2) {
+          const db2 = interpArrayAtHz(erbCenters, envBuf, Math.min(0.468 * sr, 2.0 * c.f0Hz));
+          totDb = 0.45 * totDb + 0.55 * (db2 + c.h1H2Db);
         }
-        const totPow = Math.pow(10.0, totDb / 10.0);
+        const totPow = Math.pow(10.0, totDb / 10.0) * cellScale;
         const parDb = interpArrayAtHz(parCenters, c.bandParDb16, fh);
-        const rhoPer = 1.0 / (1.0 + Math.pow(10.0, -parDb / 10.0)); // Exact periodic power fraction in (0, 1)!
+        const rhoPer = 1.0 / (1.0 + Math.pow(10.0, -parDb / 10.0));
         const perPow = rhoPer * totPow;
-        hAmps[h] = Math.sqrt(2.0 * perPow) * altScale;
-        totalHarmaperPow += totPow;
-        periodicShareWeighted += perPow;
-
-        const relPsi = h <= N_HARM24 ? c.gciRelPhase24[h - 1] : c.gciRelPhase24[N_HARM24 - 1];
-        const coh = h <= N_HARM24 ? c.phaseCoherence24[h - 1] : 0.45;
-        driftPhase[h] = wrapPi(0.75 * driftPhase[h] + 0.25 * nextUniformPhase());
-        hRelPhases[h] = relPsi + Math.sqrt(Math.max(0.0, 1.0 - coh * coh)) * driftPhase[h];
+        hAmps[h] = Math.sqrt(2.0 * perPow);
+        sumPerPow += perPow;
+        hRelPhases[h] = h <= N_HARM24
+          ? c.gciRelPhase24[h - 1]
+          : wrapPi(baseTailPh + 0.30 * Math.sin(h * 1.618034));
       }
 
-      const targetRms = Math.pow(10.0, c.rmsDb / 20.0);
-      const gainFix = clamp(targetRms / Math.sqrt(Math.max(1e-12, totalHarmaperPow)), 0.15, 6.5);
-      const w0 = (2.0 * Math.PI * c.f0Hz) / sr;
+      const binScale = binHz / PSD_REF_BW_HZ;
+      const fSub0 = Math.max(40.0, Math.min(0.72 * c.f0Hz, c.f0Hz - 78.0));
+      const fSub1 = Math.max(fSub0 + 14.0, Math.min(0.86 * c.f0Hz, c.f0Hz - 44.0));
+      let sumAperPow = 0.0;
+      for (let k = 1; k <= maxK; k++) {
+        const fk = k * binHz;
+        const totBinPow = Math.pow(10.0, interpArrayAtHz(erbCenters, envBuf, fk) / 10.0) * binScale;
+        const parDb = interpArrayAtHz(parCenters, c.bandParDb16, Math.max(c.f0Hz, fk));
+        const baseRhoPer = 1.0 / (1.0 + Math.pow(10.0, -parDb / 10.0));
+        let aperFrac;
+        if (fk <= fSub0) {
+          aperFrac = 0.65 + 0.35 * (1.0 - baseRhoPer);
+        } else if (fk < fSub1) {
+          const u = (fk - fSub0) / (fSub1 - fSub0);
+          aperFrac = (1.0 - u) * 0.65 + u * (1.0 - baseRhoPer);
+        } else {
+          aperFrac = 1.0 - baseRhoPer;
+        }
+        const aperBinPow = Math.max(0.0, aperFrac * totBinPow);
+        sumAperPow += aperBinPow;
+        hFilter[k] = Math.sqrt(0.5 * convFftN * aperBinPow);
+      }
 
-      for (let m = -halfW; m < halfW; m++) {
+      const totalModelPow = Math.max(1e-30, sumPerPow + sumAperPow);
+      const powerScale = clamp(targetVar / totalModelPow, 0.02, 50.0);
+      const gainFix = Math.sqrt(powerScale);
+
+      const hL = harmSpanL[idx], hR = harmSpanR[idx];
+      const isRunHead = idx === 0 || !isVoicedArr[idx - 1];
+      const isRunTail = idx + 1 === M || !isVoicedArr[idx + 1];
+      const clHL = isRunHead && idx > 0 ? intervalCliff[idx - 1] : 0;
+      const clHR = isRunTail && idx + 1 < M ? intervalCliff[idx] : 0;
+      const hm0 = Math.max(-hL, -centerIdx), hm1 = Math.min(hR, totalSamples - centerIdx);
+      for (let m = hm0; m < hm1; m++) {
         const dst = centerIdx + m;
-        if (dst < 0 || dst >= totalSamples) continue;
-        const hw = 0.5 + 0.5 * Math.cos((Math.PI * m) / halfW);
+        const hw = m < 0 ? 1.0 - evalColaFadeOut((hL + m) / hL, clHL) : evalColaFadeOut(m / hR, clHR);
+        if (hw <= 0.0) continue;
+        const phi1 = phi1Sample[dst];
         let s = 0.0;
-        const baseTh = w0 * m;
         for (let h = 1; h <= maxH; h++) {
-          s += hAmps[h] * Math.cos(h * baseTh + hRelPhases[h]);
+          s += hAmps[h] * Math.cos(h * phi1 + hRelPhases[h]);
         }
-        out[dst] += s * gainFix * hw;
+        harmRaw[dst] += s * gainFix * hw;
       }
 
-      // Aperiodic component on voiced cycle: exact (1 - rho_m) * P_tot(f) spectral-shaped noise!
-      const aperShare = 1.0 - periodicShareWeighted / Math.max(1e-12, totalHarmaperPow);
-      if (aperShare > 0.002) {
-        nRe.fill(0.0);
-        nIm.fill(0.0);
-        const maxK = Math.floor(0.465 * fftN);
-        for (let k = 2; k < maxK; k++) {
-          const fk = (k * sr) / fftN;
-          const totPow = Math.pow(10.0, interpArrayAtHz(erbCenters, envBuf, fk) / 10.0);
-          const parDb = interpArrayAtHz(parCenters, c.bandParDb16, fk);
-          const rhoPer = 1.0 / (1.0 + Math.pow(10.0, -parDb / 10.0));
-          const mag = Math.sqrt(Math.max(0.0, (1.0 - rhoPer) * totPow));
-          const ph = nextUniformPhase();
-          nRe[k] = mag * Math.cos(ph);
-          nIm[k] = mag * Math.sin(ph);
-          nRe[fftN - k] = nRe[k];
-          nIm[fftN - k] = -nIm[k];
-        }
-        fftRadix2(nRe, nIm, true);
-        let tdSq = 0.0;
-        const nhW = Math.min(fftN >> 1, halfW);
-        for (let m = -nhW; m < nhW; m++) {
-          const v = nRe[m >= 0 ? m : fftN + m];
-          tdSq += v * v;
-        }
-        const wantAperRms = targetRms * Math.sqrt(clamp(aperShare, 0.0, 1.0));
-        const gN = tdSq > 1e-12 ? clamp(wantAperRms / Math.sqrt(tdSq / (2 * nhW)), 0.0, 6.0) : 0.0;
-        for (let m = -nhW; m < nhW; m++) {
-          const dst = centerIdx + m;
-          if (dst < 0 || dst >= totalSamples) continue;
-          const hw = 0.5 + 0.5 * Math.cos((Math.PI * m) / nhW);
-          out[dst] += nRe[m >= 0 ? m : fftN + m] * gN * hw;
-        }
+      const wantAperVar = sumAperPow * powerScale;
+      if (wantAperVar > 1e-18) {
+        for (let k = 1; k <= maxK; k++) hFilter[k] *= gainFix;
+        const vPadL = isRunHead ? computeSafePadL(hL) : maxTailPad;
+        const vPadR = isRunTail ? computeSafePadR(hR) : maxTailPad;
+        addFilteredExcitationGrain(aperRaw, centerIdx, hL, hR, clHL, clHR, vPadL, vPadR, wantAperVar);
       }
     } else {
-      // Pure unvoiced cycle
-      const hopSamples = Math.max(16, Math.round(c.dtSec * sr));
-      const halfW = Math.min(fftN >> 1, hopSamples);
-      nRe.fill(0.0);
-      nIm.fill(0.0);
-      const maxK = Math.floor(0.465 * fftN);
-      for (let k = 2; k < maxK; k++) {
-        const fk = (k * sr) / fftN;
-        const mag = Math.pow(10.0, interpArrayAtHz(erbCenters, envBuf, fk) / 20.0);
-        const ph = nextUniformPhase();
-        nRe[k] = mag * Math.cos(ph);
-        nIm[k] = mag * Math.sin(ph);
-        nRe[fftN - k] = nRe[k];
-        nIm[fftN - k] = -nIm[k];
+      const binScale = binHz / PSD_REF_BW_HZ;
+      let sumUnvPow = 0.0;
+      for (let k = 1; k <= maxK; k++) {
+        const fk = k * binHz;
+        const binPow = Math.max(0.0, Math.pow(10.0, interpArrayAtHz(erbCenters, envBuf, fk) / 10.0) * binScale);
+        sumUnvPow += binPow;
+        hFilter[k] = Math.sqrt(0.5 * convFftN * binPow);
       }
-      fftRadix2(nRe, nIm, true);
-      const targetRms = Math.pow(10.0, c.rmsDb / 20.0);
-      let tdSq = 0.0;
-      for (let m = -halfW; m < halfW; m++) {
-        const v = nRe[m >= 0 ? m : fftN + m];
-        tdSq += v * v;
-      }
-      const g = tdSq > 1e-12 ? clamp(targetRms / Math.sqrt(tdSq / (2 * halfW)), 0.0, 8.0) : 0.0;
-      for (let m = -halfW; m < halfW; m++) {
-        const dst = centerIdx + m;
-        if (dst < 0 || dst >= totalSamples) continue;
-        const hw = 0.5 + 0.5 * Math.cos((Math.PI * m) / halfW);
-        out[dst] += nRe[m >= 0 ? m : fftN + m] * g * hw;
-      }
+      const unvGain = sumUnvPow > 1e-30 ? Math.sqrt(clamp(targetVar / sumUnvPow, 0.01, 100.0)) : 0.0;
+      for (let k = 1; k <= maxK; k++) hFilter[k] *= unvGain;
+      addFilteredExcitationGrain(out, centerIdx, L, R, cliffLeft, cliffRight, padL, padR, targetVar);
+    }
+  }
+
+  for (let n = 0; n < totalSamples; n++) {
+    const ws = harmWSum[n];
+    if (ws > 1e-6) {
+      const vSum = harmRaw[n] + aperRaw[n];
+      out[n] += ws > 1.0 ? vSum / ws : vSum;
     }
   }
 
   return out;
 }
 
-/**
- * Orthogonal Layer-by-Layer Swap & Persona Transplant Operator (`swapKoe3Layers` / `transplantKoe3Persona`).
- *
- * Each physical layer can be swapped INDEPENDENTLY (`0.0` = keep Target B, `1.0` = swap Donor A):
- *   - `meanEnvelope`      : Mean macro vocal-tract envelope (`meanMacroEnv64`)
- *   - `freqIntensityDiff` : Frequency-direction intensity diffs / peak-valley relief (`freqRelief64` & `freqGrad64`)
- *   - `harmonicTilt`      : Harmonic series spectral tilt (`harmTiltSlopeLow`, `harmTiltSlopeHi`, `h1H2Db`)
- *   - `bandPeriodicRatio` : 16-band periodic-to-aperiodic ratio (`bandParDb16`)
- *   - `relativePhase`     : Fundamental-referenced relative harmonic phase (`gciRelPhase24` & `phaseCoherence24`)
- *   - `attackDecay`       : Temporal onset attack (0..64ms) & offset decay (80..0ms) curves
- *   - `vowelPentagon`     : Horizontal frequency-axis warp between 5-vowel+N pentagons (optional)
- *   - `pitch`             : F0 median, IQR & micro-flutter retargeting with GCI period relocking (optional)
- *   - `conditioned`       : If true (default), includes `(vowel v, progression tau in [0,1])` conditioned differentials from `VPHS`!
- */
 export function swapKoe3Layers(targetB, donorA, opts = {}) {
   const atB = targetB.atlas;
   const atA = donorA.atlas;
@@ -1144,8 +1671,8 @@ export function swapKoe3Layers(targetB, donorA, opts = {}) {
   const wPitch = clamp(opts.pitch ?? 0.0, 0.0, 1.0);
 
   const erbCenters = targetB.erbCenters || buildErbGrid64(targetB.sampleRate);
-  const f0MedB = Math.max(80.0, atB.f0Stats.f0MedHz);
-  const f0MedA = Math.max(80.0, atA.f0Stats.f0MedHz);
+  const f0MedB = Math.max(60.0, atB.f0Stats.f0MedHz);
+  const f0MedA = Math.max(60.0, atA.f0Stats.f0MedHz);
   const iqrRatio = clamp(atA.f0Stats.f0IqrSt / Math.max(0.8, atB.f0Stats.f0IqrSt), 0.45, 2.2);
   const flutterRatio = clamp(atA.f0Stats.microFlutterRmsSt / Math.max(0.05, atB.f0Stats.microFlutterRmsSt), 0.4, 2.4);
 
@@ -1164,11 +1691,10 @@ export function swapKoe3Layers(targetB, donorA, opts = {}) {
     let slopeHiNew = c.harmTiltSlopeHi;
     let h1H2New = c.h1H2Db;
 
-    if (c.voiced > 0.25 && c.f0Hz > 70.0) {
+    if (c.voiced > 0.25 && c.f0Hz > 60.0) {
       const condA = useCond ? evalConditionedVowelPhaseDiff(donorA.vphs, c.vowelSimplex6, c.vowelProg01) : null;
       const condB = useCond ? evalConditionedVowelPhaseDiff(targetB.vphs, c.vowelSimplex6, c.vowelProg01) : null;
 
-      // 0. Mean Macro Spectral Envelope (+ vowel-phase conditioned macro motion if enabled)
       if (wMean > 0.0) {
         for (let b = 0; b < N_ERB64; b++) {
           const dGlobal = atA.meanMacroEnv64[b] - atB.meanMacroEnv64[b];
@@ -1177,7 +1703,6 @@ export function swapKoe3Layers(targetB, donorA, opts = {}) {
         }
       }
 
-      // Optional horizontal Vowel-Pentagon Frequency Warp (keeps Japanese vowel identity invariant!)
       if (wVowel > 0.0) {
         let dF1 = 0.0, dF2 = 0.0, dF3 = 0.0;
         for (let v = 0; v < 6; v++) {
@@ -1204,7 +1729,6 @@ export function swapKoe3Layers(targetB, donorA, opts = {}) {
         }
       }
 
-      // 1. Frequency-Direction Intensity Differentials (Peak-Valley Relief & dV/df)
       if (wDiff > 0.0) {
         for (let b = 0; b < N_ERB64; b++) {
           const dGlobal = atA.meanFreqRelief64[b] - atB.meanFreqRelief64[b];
@@ -1213,14 +1737,12 @@ export function swapKoe3Layers(targetB, donorA, opts = {}) {
         }
       }
 
-      // 2. Harmonic Series Spectral Tilt (Low/High piecewise slope & H1-H2)
       if (wTilt > 0.0) {
         slopeLowNew += wTilt * ((atA.harmonicTilt.slopeLowMed - atB.harmonicTilt.slopeLowMed) + (useCond ? condA.dSlopeLow - condB.dSlopeLow : 0.0));
         slopeHiNew  += wTilt * ((atA.harmonicTilt.slopeHiMed - atB.harmonicTilt.slopeHiMed)   + (useCond ? condA.dSlopeHi - condB.dSlopeHi : 0.0));
         h1H2New     += wTilt * ((atA.harmonicTilt.h1H2MedDb - atB.harmonicTilt.h1H2MedDb)     + (useCond ? condA.dH1H2 - condB.dH1H2 : 0.0));
       }
 
-      // 3. Band-Wise Periodic-to-Aperiodic Ratio (16-Band PAR in dB — preserves total energy E_tot!)
       if (wPar > 0.0) {
         for (let m = 0; m < N_PAR16; m++) {
           const dGlobal = atA.meanBandPar16[m] - atB.meanBandPar16[m];
@@ -1229,7 +1751,6 @@ export function swapKoe3Layers(targetB, donorA, opts = {}) {
         }
       }
 
-      // 4. Fundamental-Referenced Relative Harmonic Phase (psi_h = phi_h - h*phi_1)
       if (wPhase > 0.0) {
         for (let h = 0; h < N_HARM24; h++) {
           const targetPsiA = wrapPi(atA.phasePortrait.relPhase24[h] + (useCond ? condA.dRelPhase24[h] : 0.0));
@@ -1244,14 +1765,13 @@ export function swapKoe3Layers(targetB, donorA, opts = {}) {
         }
       }
 
-      // 5. Attack & Decay Temporal Characteristics (De-apply B's boundary curve, apply A's boundary curve!)
       if (wAtk > 0.0) {
         if (c.onsetElapsedMs < ATK_SPAN_MS) {
           const uOn = c.onsetElapsedMs / ATK_SPAN_MS;
           const dG = interpProfile8(atA.attackDecayProfiles.attack.gainDb, uOn) - interpProfile8(atB.attackDecayProfiles.attack.gainDb, uOn);
           const dS = interpProfile8(atA.attackDecayProfiles.attack.slopeHiDbOct, uOn) - interpProfile8(atB.attackDecayProfiles.attack.slopeHiDbOct, uOn);
           const dH = interpProfile8(atA.attackDecayProfiles.attack.h1H2Db, uOn) - interpProfile8(atB.attackDecayProfiles.attack.h1H2Db, uOn);
-          rmsDbNew = clamp(rmsDbNew + wAtk * dG, -95.0, 6.0);
+          rmsDbNew = clamp(rmsDbNew + wAtk * dG, -150.0, 6.0);
           slopeHiNew += wAtk * dS;
           h1H2New += wAtk * dH;
         }
@@ -1260,22 +1780,20 @@ export function swapKoe3Layers(targetB, donorA, opts = {}) {
           const dG = interpProfile8(atA.attackDecayProfiles.decay.gainDb, uOff) - interpProfile8(atB.attackDecayProfiles.decay.gainDb, uOff);
           const dH = interpProfile8(atA.attackDecayProfiles.decay.h1H2Db, uOff) - interpProfile8(atB.attackDecayProfiles.decay.h1H2Db, uOff);
           const dP = interpProfile8(atA.attackDecayProfiles.decay.parDb, uOff) - interpProfile8(atB.attackDecayProfiles.decay.parDb, uOff);
-          rmsDbNew = clamp(rmsDbNew + wAtk * dG, -95.0, 6.0);
+          rmsDbNew = clamp(rmsDbNew + wAtk * dG, -150.0, 6.0);
           h1H2New += wAtk * dH;
           for (let m = 4; m < N_PAR16; m++) bandParDb16[m] = clamp(bandParDb16[m] + wAtk * dP, -22.0, 38.0);
         }
       }
 
-      // Pitch baseline & modulation transplant
       if (wPitch > 0.0) {
         const phraseScaled = c.f0PhraseSt * ((1.0 - wPitch) + wPitch * iqrRatio);
         const microScaled = c.f0SyllMicroSt * ((1.0 - wPitch) + wPitch * flutterRatio);
         const baseMed = f0MedB * Math.pow(f0MedA / f0MedB, wPitch);
-        f0New = clamp(baseMed * Math.pow(2.0, (phraseScaled + microScaled) / 12.0), 72.0, 560.0);
+        f0New = clamp(baseMed * Math.pow(2.0, (phraseScaled + microScaled) / 12.0), 62.0, 600.0);
       }
     }
 
-    // Recompute frequency-axis 1st difference freqGrad64 consistently with updated macro + relief!
     const freqGrad64 = new Float64Array(N_ERB64);
     for (let b = 1; b < N_ERB64; b++) {
       freqGrad64[b] = (macroEnv64[b] + freqRelief64[b]) - (macroEnv64[b - 1] + freqRelief64[b - 1]);
@@ -1307,7 +1825,6 @@ export function swapKoe3Layers(targetB, donorA, opts = {}) {
     };
   });
 
-  // If pitch remained unchanged (wPitch === 0), preserve exact GCI cycle timestamps 1:1 for pure single-layer comparison!
   let finalCycles = mappedCycles;
   if (wPitch > 0.001 && mappedCycles.length > 0) {
     finalCycles = [];
@@ -1317,9 +1834,9 @@ export function swapKoe3Layers(targetB, donorA, opts = {}) {
     while (tCursor <= tEnd + 1e-6) {
       while (ptr + 1 < mappedCycles.length && mappedCycles[ptr + 1].tSec <= tCursor) ptr++;
       const cur = mappedCycles[ptr];
-      const dt = cur.voiced > 0.25 && cur.f0Hz >= 70.0 ? 1.0 / cur.f0Hz : cur.dtSec;
+      const dt = cur.voiced > 0.25 && cur.f0Hz >= 60.0 ? 1.0 / cur.f0Hz : cur.dtSec;
       finalCycles.push({ ...cur, tSec: tCursor, dtSec: dt });
-      tCursor += Math.max(0.0018, dt);
+      tCursor += Math.max(0.0016, dt);
     }
   }
 
@@ -1329,9 +1846,6 @@ export function swapKoe3Layers(targetB, donorA, opts = {}) {
   };
 }
 
-/**
- * Full Persona Transplant convenience wrapper enabling all orthogonal layers + vowel-phase conditioning.
- */
 export function transplantKoe3Persona(targetB, donorA, dials = {}) {
   return swapKoe3Layers(targetB, donorA, {
     meanEnvelope: dials.meanEnvelope ?? 0.5,
@@ -1346,14 +1860,11 @@ export function transplantKoe3Persona(targetB, donorA, dials = {}) {
   });
 }
 
-/**
- * Binary Serializer & Deserializer (`KOE3` v1.1: Header + `PATL` + `VPHS` + `GCYC` + `EVNT`).
- */
 export function encodeKoe3Binary(koe3) {
   const nCyc = koe3.cycles.length;
   const nEvt = koe3.events.length;
   const patlBytes = 4 * (8 + 6 * 3 + 2 * N_ERB64 + N_PAR16 + 2 * N_HARM24 + 6 * N_ATK_BINS);
-  const vphsCellBytes = 176; // 64 (dMacro i8) + 64 (dRelief i8) + 16 (dPar i8) + 24 (dPhase i8) + 8 (slopes/dF)
+  const vphsCellBytes = 176;
   const vphsBytes = 6 * N_PROG5 * vphsCellBytes;
   const gcycRecBytes = 256;
   const evntRecBytes = 40;
@@ -1381,7 +1892,6 @@ export function encodeKoe3Binary(koe3) {
   dv.setUint16(off, N_PAR16, true); off += 2;
   dv.setUint16(off, N_PROG5, true); off += 2;
 
-  // Chunk 1: PATL
   writeTag("PATL");
   dv.setUint32(off, patlBytes, true); off += 4;
   const p0 = off;
@@ -1405,7 +1915,6 @@ export function encodeKoe3Binary(koe3) {
   }
   if (off !== p0 + patlBytes) throw new Error("PATL layout mismatch");
 
-  // Chunk 2: VPHS (30 cells x 176 B)
   writeTag("VPHS");
   dv.setUint32(off, vphsBytes, true); off += 4;
   for (let v = 0; v < 6; v++) {
@@ -1424,7 +1933,6 @@ export function encodeKoe3Binary(koe3) {
     }
   }
 
-  // Chunk 3: GCYC (256 B / cycle)
   writeTag("GCYC");
   dv.setUint32(off, nCyc * gcycRecBytes, true); off += 4;
   for (let i = 0; i < nCyc; i++) {
@@ -1437,11 +1945,11 @@ export function encodeKoe3Binary(koe3) {
     u8[off++] = Math.round(clamp(c.subharmAlt, 0, 1) * 255);
     u8[off++] = Math.round(clamp(c.vowelProg01, 0, 1) * 255);
     u8[off++] = (c.domVowel + 1) & 255;
-    dv.setInt16(off, Math.round(c.rmsDb * 100), true); off += 2;
-    dv.setInt16(off, Math.round(c.h1H2Db * 100), true); off += 2;
-    dv.setInt16(off, Math.round(c.harmTiltBaseDb * 100), true); off += 2;
-    dv.setInt16(off, Math.round(c.harmTiltSlopeLow * 100), true); off += 2;
-    dv.setInt16(off, Math.round(c.harmTiltSlopeHi * 100), true); off += 2;
+    dv.setInt16(off, Math.round(clamp(c.rmsDb * 100, -32767, 32767)), true); off += 2;
+    dv.setInt16(off, Math.round(clamp(c.h1H2Db * 100, -32767, 32767)), true); off += 2;
+    dv.setInt16(off, Math.round(clamp(c.harmTiltBaseDb * 100, -32767, 32767)), true); off += 2;
+    dv.setInt16(off, Math.round(clamp(c.harmTiltSlopeLow * 100, -32767, 32767)), true); off += 2;
+    dv.setInt16(off, Math.round(clamp(c.harmTiltSlopeHi * 100, -32767, 32767)), true); off += 2;
     dv.setUint16(off, Math.round(clamp(c.onsetElapsedMs, 0, 6553)), true); off += 2;
     dv.setUint16(off, Math.round(clamp(c.offsetRemainMs, 0, 6553)), true); off += 2;
     dv.setInt16(off, Math.round(clamp(c.f0PhraseSt * 100, -32767, 32767)), true); off += 2;
@@ -1457,7 +1965,6 @@ export function encodeKoe3Binary(koe3) {
     off = r0 + gcycRecBytes;
   }
 
-  // Chunk 4: EVNT
   writeTag("EVNT");
   dv.setUint32(off, nEvt * evntRecBytes, true); off += 4;
   for (let i = 0; i < nEvt; i++) {

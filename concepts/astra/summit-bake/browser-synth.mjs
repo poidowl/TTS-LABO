@@ -1,21 +1,13 @@
 import { bake, play } from "./bake.mjs";
 import { encodeWav } from "../../../src/wav.mjs";
+import { splitReading } from "./reading.mjs";
+import { FRAME_BYTES, HEADER_BYTES } from "../../koe/src/koe_codec.mjs";
+export { kanaReading } from "./reading.mjs";
 
 export const wasmUrl = new URL("../talk-mc/solo02/solo02.wasm", import.meta.url);
 
-export function kanaReading(value) {
-  const text = String(value).normalize("NFC").trim();
-  if (!/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(text)) {
-    throw new Error("ひらがなかカタカナを入力してください。");
-  }
-  if ([...text].length > 90 || !/^[\p{Script=Hiragana}\p{Script=Katakana}ー、。！？!?・…\s]+$/u.test(text)) {
-    throw new Error("かなと句読点で、90文字まで入力してください。");
-  }
-  return text;
-}
-
-export function synthBake(w, input) {
-  const data = new TextEncoder().encode(kanaReading(input));
+function scoreKana(w, reading) {
+  const data = new TextEncoder().encode(reading);
   const ptr = w.alloc(data.length);
   if (!ptr) throw new Error("合成器が入力を確保できませんでした。");
   let rc;
@@ -29,8 +21,28 @@ export function synthBake(w, input) {
     const message = new TextDecoder().decode(new Uint8Array(w.memory.buffer, w.err_ptr(), w.err_len()));
     throw new Error(message || "かなを声に変換できませんでした。");
   }
-  const source = new Uint8Array(w.memory.buffer, w.koe_ptr(), w.koe_len()).slice();
-  const koe = bake(source);
+  return new Uint8Array(w.memory.buffer, w.koe_ptr(), w.koe_len()).slice();
+}
+
+// Stitch already baked frame payloads, retaining a single KOE1 header.
+function joinBaked(parts) {
+  if (parts.length === 1) return parts[0];
+  const size = parts.reduce((n, part) => n + part.length - HEADER_BYTES, HEADER_BYTES);
+  const out = new Uint8Array(size);
+  out.set(parts[0].subarray(0, HEADER_BYTES));
+  const header = new DataView(out.buffer);
+  header.setUint32(10, ((size - HEADER_BYTES) / FRAME_BYTES) * header.getUint16(14, true), true);
+  let offset = HEADER_BYTES;
+  for (const part of parts) {
+    const payload = part.subarray(HEADER_BYTES);
+    out.set(payload, offset);
+    offset += payload.length;
+  }
+  return out;
+}
+
+export function synthBake(w, input) {
+  const koe = joinBaked(splitReading(input).map(reading => bake(scoreKana(w, reading))));
   const { samples, sr } = play(koe);
   if (!samples.length) throw new Error("音声を生成できませんでした。");
   return { koe, samples, sr, wav: encodeWav(samples, sr) };

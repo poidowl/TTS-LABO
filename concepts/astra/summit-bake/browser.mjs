@@ -1,4 +1,5 @@
-import { kanaReading, synthBake, wasmUrl } from "./browser-synth.mjs";
+import { synthBake, wasmUrl } from "./browser-synth.mjs";
+import { kanaReading, makeReading, needsDictionary, normalizeInput } from "./reading.mjs";
 
 const el = id => document.getElementById(id);
 let engine, context, playing, take, urls = [];
@@ -55,21 +56,28 @@ function play() {
 el("audition").addEventListener("submit", async event => {
   event.preventDefault();
   const speak = el("speak");
-  const reading = el("reading");
+  const input = el("reading");
+  const editor = el("pronunciation");
+  const manual = editor.value.trim();
+  const source = normalizeInput(input.value);
   if (speak.disabled) return;
   resetTake();
-  let text;
-  try { text = kanaReading(reading.value); }
-  catch (error) { status(error.message); reading.focus(); return; }
   speak.disabled = true;
-  reading.readOnly = true;
-  status("合成中…");
+  input.readOnly = editor.readOnly = true;
+  const useDictionary = !manual && needsDictionary(source);
+  el("readingPanel").open = true;
+  status(useDictionary ? "読み辞書を用意しています…" : "合成中…");
   try {
     const Audio = window.AudioContext || window.webkitAudioContext;
     if (!Audio) throw new Error("このブラウザではWeb Audioを使えません。");
     context ??= new Audio();
     // Resume on the gesture before the first WASM fetch.
-    const [, w] = await Promise.all([context.resume(), loadEngine()]);
+    const [, w, draft] = await Promise.all([context.resume(), loadEngine(), manual || makeReading(source)]);
+    editor.value = draft;
+    const text = kanaReading(draft);
+    status("読みを表示しました。音声を合成中…");
+    // Let the browser paint the editable reading before a long synthesis.
+    await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
     const start = performance.now();
     take = synthBake(w, text);
     const elapsed = Math.round(performance.now() - start);
@@ -83,14 +91,23 @@ el("audition").addEventListener("submit", async event => {
     play();
   } catch (error) {
     resetTake();
+    el("readingPanel").open = true;
     status(error.message || "試聴に失敗しました。");
   } finally {
     speak.disabled = false;
-    reading.readOnly = false;
+    input.readOnly = editor.readOnly = false;
   }
 });
 
-el("reading").addEventListener("input", () => { resetTake(); status("まだこの入力の音声はありません。"); });
+el("reading").addEventListener("input", () => {
+  el("pronunciation").value = "";
+  resetTake();
+  status("まだこの入力の音声はありません。");
+});
+el("pronunciation").addEventListener("input", () => {
+  resetTake();
+  status("読みを変更しました。もう一度ボタンを押すと、この読みで合成します。");
+});
 el("stop").addEventListener("click", stop);
 el("replay").addEventListener("click", async () => {
   try { await context.resume(); if (take) play(); }

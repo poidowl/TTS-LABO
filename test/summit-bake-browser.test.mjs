@@ -21,5 +21,5 @@ test("the browser exports the canonical baked KOE1 and plays it without the sour
 
 test("the browser validates and normalizes kana", () => {
   assert.equal(kanaReading(" か\u3099！ "), "が！");
-  for (const s of ["", "！？", "きょうは晴れ", "あ".repeat(91)]) assert.throws(() => kanaReading(s));
+  for (const s of ["", "！？", "きょうは晴れ", "あ".repeat(181)]) assert.throws(() => kanaReading(s));
 });

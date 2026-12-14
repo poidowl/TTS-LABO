@@ -24,13 +24,19 @@ button.primary{background:var(--pink);color:#241128;border-color:var(--pink);fon
   <nav aria-label="関連ページ"><a href="./workbench.html">Astra Solo 02・研究ワークベンチ →</a></nav>
   <p class="kicker" lang="en">TTS-LABO / VOICE IN A FILE</p>
   <h1>Summit Bake 02</h1>
-  <p class="lead">かなから、持ち運べる声を作る。声色を <code>.koe</code> に焼き込み、そのファイルだけで鳴らします。<br><span lang="en">Type kana, bake the voice into .koe, and play it back live.</span></p>
+  <p class="lead">日本語の一文から、持ち運べる声を作る。声色を <code>.koe</code> に焼き込み、そのファイルだけで鳴らします。<br><span lang="en">Enter Japanese text, bake the voice into .koe, and play it back live.</span></p>
   <p class="facts">録音素材なし · ニューラル重みなし · 48 kHz</p>
   <section aria-label="試聴">
     <form id="audition">
-      <label for="reading">読ませるひと言 / Kana</label>
-      <textarea id="reading" rows="2" maxlength="90" aria-describedby="hint">まだかな、もういいよ。</textarea>
-      <p id="hint" class="hint">ひらがな・カタカナで入力。漢字は読みに直してください。入力は送信されません。</p>
+      <label for="reading">読ませるひと言 / Japanese text</label>
+      <textarea id="reading" rows="2" maxlength="180" aria-describedby="hint">まだかな、もういいよ。</textarea>
+      <p id="hint" class="hint">漢字かな交じり文も入力できます。漢字を含むときだけ読み辞書をダウンロードします（初回約5 MB）。文は外に送信しません。</p>
+      <details id="readingPanel">
+        <summary>実際に読むかなを確認・修正 / Edit the reading</summary>
+        <label for="pronunciation">実際に読むかな / Kana reading</label>
+        <textarea id="pronunciation" rows="2" aria-describedby="readingHint"></textarea>
+        <p id="readingHint" class="hint">読み違いや固有名詞はここで修正。空にすると次回は入力から読みを作ります。</p>
+      </details>
       <div class="row">
         <button class="primary" id="speak" type="submit">声色を焼き込んで聴く</button>
         <button id="replay" type="button" disabled>もう一度</button>
@@ -44,7 +50,7 @@ button.primary{background:var(--pink);color:#241128;border-color:var(--pink);fon
     </div>
     <noscript><p>試聴にはJavaScriptが必要です。</p></noscript>
   </section>
-  <footer>かな → Solo 02 (Wasm) → KOE1 → 声色を焼き込み → 固定プレイヤー。保存する .koe には波形を含みません。<br>
-  <a href="https://github.com/poidowl/TTS-LABO">ソース / Source</a> · <a href="https://github.com/poidowl/TTS-LABO/tree/63e868493b84eabe2100bfb9f2ea10d3a38816ac/concepts/astra/summit-bake">手順と仕組み / Method</a></footer>
+  <footer>読み仮名 → Solo 02 (Wasm) → KOE1 → 声色を焼き込み → 固定プレイヤー。保存する .koe には波形を含みません。<br>
+  <a href="https://github.com/poidowl/TTS-LABO">ソース / Source</a> · <a href="https://github.com/poidowl/TTS-LABO/tree/63e868493b84eabe2100bfb9f2ea10d3a38816ac/concepts/astra/summit-bake">手順と仕組み / Method</a> · <a href="https://github.com/textlint/kuromojin/tree/v3.1.0">読み辞書 / Kuromojin</a></footer>
 </main>
 <script type="module" src="./concepts/astra/summit-bake/browser.mjs"></script>

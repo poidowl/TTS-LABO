@@ -5,7 +5,7 @@
 
 **▶ [Summit Bake 02をブラウザで聴く / Hear Summit Bake 02](https://poidowl.github.io/TTS-LABO/)**
 
-かなから声色を焼き込んだ `.koe` を作って、そのファイルだけで鳴らす。録音素材なし。 / Type kana, bake the voice into `.koe`, and hear it rendered from that file alone.
+日本語の一文から `.koe` に声色を焼き込み、そのファイルだけで鳴らす。ブラウザデモは漢字入力に対応。音声エンジンには読み仮名を渡します。 / Enter Japanese text in the demo. It resolves a kana reading, then bakes the voice into `.koe` for playback.
 
 録音から拾った声も、かなから作った声も、同じ [`.koe`](concepts/koe/README.md) に。音の高さ・響き・息を書き換えて、もう一度声にする。ニューラル推論なしの、日本語の声の研究室です。
 

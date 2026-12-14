@@ -335,6 +335,44 @@ export const CRYSTAL_PRESETS = Object.freeze({
     releaseMs: 16.0,
     recommendedRate: 0.93,
   }),
+  /** "マジカルミライ" (Magical Mirai): Daft-Punk-free bright Miku diva (+3.8st F#4, F1=1.04/F2=1.15, >4.6kHz periodic cut + clean synced air, recommended rate 1.09) */
+  magical_mirai: Object.freeze({
+    pitchSt: 3.8,
+    iqrScale: 1.32,
+    f1Scale: 1.04,
+    f2Scale: 1.15,
+    smileEndSt: 1.5,
+    smileBrightDb: 2.2,
+    smileBrightHz: 3250,
+    smileBrightOct: 0.50,
+    tiltDbPerOct: -0.18,
+    h1WarmthDb: 1.1,
+    h2GlossDb: 1.0,
+    chestCutDb: -1.7,
+    nasalCutDb: -5.6,
+    silkCutHz: 4600,
+    silkSlope: 12.0,
+    midBalanceDb: 10.8,
+    midHiA: 1800,
+    midHiB: 2600,
+    harmHighBalanceDb: 13.5,
+    daftCutHz: 4600,
+    highBalanceDb: 22.0,
+    hiLoA: 3200,
+    hiLoB: 5000,
+    lockBalancePerSegment: true,
+    phaseLinearSlope: -0.22,
+    phaseLinearMaxH: 4,
+    phaseDriftHz: 0.0,
+    microJitter: 0.0045,
+    airGainDb: 1.4,
+    voicedAirScale: 0.58,
+    unvoicedAirScale: 0.65,
+    consonantSoftness: 1.0,
+    attackMs: 2.8,
+    releaseMs: 8.8,
+    recommendedRate: 1.09,
+  }),
 });
 
 function clamp(x, lo, hi) {
@@ -537,7 +575,8 @@ export function renderKoe1Crystal48k(koeBytes, presetOrOpts = "astra_summit_v2")
       db += opts.chestCutDb * Math.exp(-0.5 * Math.pow(Math.log2(f / 340) / 0.50, 2));
       db += (opts.nasalCutDb ?? -6.0) * Math.exp(-0.5 * Math.pow(Math.log2(f / 1150) / 0.45, 2));
       if (smileBrightDb > 0) {
-        db += smileBrightDb * Math.exp(-0.5 * Math.pow(Math.log2(f / smileBrightHz) / 0.65, 2));
+        const oct = opts.smileBrightOct ?? 0.65;
+        db += smileBrightDb * Math.exp(-0.5 * Math.pow(Math.log2(f / smileBrightHz) / oct, 2));
       }
       db += hystGainDb[i] + bounceDb[i] + accentSparkDb[i];
       if (f > 9500) db -= 6.0 * Math.log2(f / 9500);
@@ -593,7 +632,7 @@ export function renderKoe1Crystal48k(koeBytes, presetOrOpts = "astra_summit_v2")
     }
   }
 
-  // 3) Astra smooth spectral balance plateaus
+  // 3) Astra smooth spectral balance plateaus (supports split harm/air high-band for Daft-Punk-free Miku)
   const midDb = opts.midBalanceDb ?? 0.0;
   const highDb = opts.highBalanceDb ?? 0.0;
   const midHiA = opts.midHiA ?? 1800;
@@ -601,6 +640,7 @@ export function renderKoe1Crystal48k(koeBytes, presetOrOpts = "astra_summit_v2")
   const hiLoA = opts.hiLoA ?? 3300;
   const hiLoB = opts.hiLoB ?? 5200;
   const locked = opts.lockBalancePerSegment ?? true;
+  const useSplitBal = opts.harmHighBalanceDb != null && opts.daftCutHz != null;
   const ramp = (f, l, h) => {
     const t = clamp((f - l) / (h - l), 0, 1);
     return t * t * (3 - 2 * t);
@@ -608,6 +648,16 @@ export function renderKoe1Crystal48k(koeBytes, presetOrOpts = "astra_summit_v2")
   const balanceDb = (f) =>
     midDb * (ramp(f, 560, 950) - ramp(f, midHiA, midHiB)) +
     highDb * (ramp(f, hiLoA, hiLoB) - ramp(f, 9000, 11200));
+  const harmBalanceDb = useSplitBal
+    ? (f) =>
+        midDb * (ramp(f, 560, 950) - ramp(f, midHiA, midHiB)) +
+        opts.harmHighBalanceDb * (ramp(f, 2600, 3800) - ramp(f, opts.daftCutHz, opts.daftCutHz + 1800))
+    : balanceDb;
+  const airBalanceDb = useSplitBal
+    ? (f) =>
+        midDb * 0.5 * (ramp(f, 560, 950) - ramp(f, midHiA, midHiB)) +
+        highDb * (ramp(f, hiLoA, hiLoB) - ramp(f, 9200, 11400))
+    : balanceDb;
 
   // 4) 12-band smooth air bank
   const airFilters = Array.from({ length: N_AIR_ERB }, (_, b) => makeBiquadBP(sr, AIR_HZ_GRID[b], 2.2));
@@ -617,9 +667,10 @@ export function renderKoe1Crystal48k(koeBytes, presetOrOpts = "astra_summit_v2")
     return (rng / 4294967296.0) * 2.0 - 1.0;
   };
 
-  // 5) Golden-angle phase dispersion on H6+ + incommensurate high-band phase micro-dispersion
+  // 5) Golden-angle phase dispersion on H6+ + optional high-band phase micro-dispersion
   const MAX_H = 52;
   const phaseSlope = opts.phaseLinearSlope ?? -0.35;
+  const phaseLinearMaxH = opts.phaseLinearMaxH ?? 5;
   const phaseDriftHz = opts.phaseDriftHz ?? 42.0;
   const driftStartHz = opts.driftStartHz ?? 2300;
   const driftDepth = opts.driftDepth ?? 1.85;
@@ -627,7 +678,7 @@ export function renderKoe1Crystal48k(koeBytes, presetOrOpts = "astra_summit_v2")
   const driftRate = new Float64Array(MAX_H + 1);
   const driftPh = new Float64Array(MAX_H + 1);
   for (let h = 1; h <= MAX_H; h++) {
-    if (h <= 5) {
+    if (h <= phaseLinearMaxH) {
       harmDispPhase[h] = phaseSlope * (h - 1);
     } else {
       harmDispPhase[h] = ((h * 2.399963229728653) + (h * h * 0.41887902)) % (2 * Math.PI);
@@ -650,6 +701,9 @@ export function renderKoe1Crystal48k(koeBytes, presetOrOpts = "astra_summit_v2")
   const nxtAirG = new Float64Array(N_AIR_ERB);
 
   const silkSlope = opts.silkSlope ?? 5.0;
+  const h2Gloss = opts.h2GlossDb ?? 0.0;
+  const vAirScale = opts.voicedAirScale ?? 0.42;
+  const uAirScale = opts.unvoicedAirScale ?? 0.58;
   function computeHarmAmps(f0, envDb, refF0, dst) {
     dst.fill(0.0);
     if (f0 < 60) return;
@@ -659,11 +713,12 @@ export function renderKoe1Crystal48k(koeBytes, presetOrOpts = "astra_summit_v2")
       const fh = h * f0;
       let db = interpLogGrid(VOICED_HZ_GRID, envDb, fh);
       if (h === 1) db += opts.h1WarmthDb;
+      else if (h === 2) db += h2Gloss;
       if (fh > opts.silkCutHz) {
         db -= silkSlope * Math.log2(fh / opts.silkCutHz);
       }
       if (midDb !== 0 || highDb !== 0) {
-        db += balanceDb(locked ? h * refF0 : fh);
+        db += harmBalanceDb(locked ? h * refF0 : fh);
       }
       dst[h] = Math.pow(10.0, db / 20.0);
     }
@@ -675,15 +730,18 @@ export function renderKoe1Crystal48k(koeBytes, presetOrOpts = "astra_summit_v2")
       if (db <= -90.0) {
         dst[b] = 0.0;
       } else {
-        const scale = isVoiced ? 0.42 : (0.58 * (opts.consonantSoftness ?? 1.0));
-        const extra = (midDb !== 0 || highDb !== 0) ? balanceDb(AIR_HZ_GRID[b]) : 0.0;
+        const scale = isVoiced ? vAirScale : (uAirScale * (opts.consonantSoftness ?? 1.0));
+        const extra = (midDb !== 0 || highDb !== 0) ? airBalanceDb(AIR_HZ_GRID[b]) : 0.0;
         dst[b] = Math.pow(10.0, (db + extra) / 20.0) * scale;
       }
     }
   }
 
+  let jitLp = 0.0;
   let lpOut = 0.0;
   const lpAlpha = 1.0 - Math.exp((-2 * Math.PI * 11500) / sr);
+  const jitAlpha = 1.0 - Math.exp((-2 * Math.PI * 18) / sr);
+  const microJitter = opts.microJitter ?? 0.0;
   let dcX1 = 0.0, dcY1 = 0.0;
 
   computeHarmAmps(f0Smooth[0], vEnvSm[0], segMedF0[0], curHAmps);
@@ -704,7 +762,14 @@ export function renderKoe1Crystal48k(koeBytes, presetOrOpts = "astra_summit_v2")
       const u = s / hop;
       const f0 = f0A + (f0B - f0A) * u;
       const tSec = (fi * hop + s) / sr;
-      const f0Inst = f0 * (1.0 + 0.0018 * Math.sin(2 * Math.PI * 5.2 * tSec));
+      const wn = nextNoise();
+      let f0Inst;
+      if (microJitter > 0) {
+        jitLp += jitAlpha * (wn - jitLp);
+        f0Inst = f0 * (1.0 + microJitter * jitLp);
+      } else {
+        f0Inst = f0 * (1.0 + 0.0018 * Math.sin(2 * Math.PI * 5.2 * tSec));
+      }
 
       const gAlpha = vTarget > vGate ? gateAtk : gateRel;
       vGate += gAlpha * (vTarget - vGate);
@@ -729,7 +794,6 @@ export function renderKoe1Crystal48k(koeBytes, presetOrOpts = "astra_summit_v2")
         voicedSample *= vGate * 2.2;
       }
 
-      const wn = nextNoise();
       let airSample = 0.0;
       for (let b = 0; b < N_AIR_ERB; b++) {
         const g = curAirG[b] + (nxtAirG[b] - curAirG[b]) * u;

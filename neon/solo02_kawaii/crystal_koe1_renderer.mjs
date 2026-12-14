@@ -9,6 +9,7 @@
  *   - Natural loudness-coupled glottal adduction tilt + pitch-velocity subglottal effort hysteresis (v2)
  *   - Natural H1..H5 oral phase + golden-angle phase dispersion on H6+ (eliminates F91 cochlear crest lock)
  *   - Gentle incommensurate high-band phase micro-dispersion (eliminates F79 comb lock without changing timbre)
+ *   - Optional F1-anchored non-linear formant warping + smile/hatsuratsu prosody presets (hatsuratsu_smile, asagaeri_miku)
  *
  * Zero neural weights, zero external dependencies, pure JavaScript ES Module.
  */
@@ -52,6 +53,7 @@ export const CRYSTAL_PRESETS = Object.freeze({
     airGainDb: -0.3,
     consonantSoftness: 1.0,
     attackMs: 5.5,
+    releaseMs: 12.0,
   }),
   /** Original Astra-Crystal Summit v1 (b69001c) */
   astra_summit: Object.freeze({
@@ -81,6 +83,7 @@ export const CRYSTAL_PRESETS = Object.freeze({
     airGainDb: -0.5,
     consonantSoftness: 1.0,
     attackMs: 5.5,
+    releaseMs: 12.0,
   }),
   /** Exact Astra Fit brightness (8/8 PASS_ALL_GATES on 00) */
   astra_summit_clear: Object.freeze({
@@ -110,6 +113,7 @@ export const CRYSTAL_PRESETS = Object.freeze({
     airGainDb: -0.5,
     consonantSoftness: 1.0,
     attackMs: 5.5,
+    releaseMs: 12.0,
   }),
   /** Slightly sweeter, softer cute variant */
   astra_summit_sweet: Object.freeze({
@@ -139,6 +143,83 @@ export const CRYSTAL_PRESETS = Object.freeze({
     airGainDb: -0.4,
     consonantSoftness: 0.98,
     attackMs: 5.5,
+    releaseMs: 12.0,
+  }),
+  /** Anti-Yopparai natural hatsuratsu smile (F1 anchored 1.01, F2/F3 warped 1.09, +1.6st, recommended rate 1.05) */
+  hatsuratsu_smile: Object.freeze({
+    pitchSt: 1.6,
+    iqrScale: 1.32,
+    f1Scale: 1.01,
+    f2Scale: 1.09,
+    headLiftSt: 1.0,
+    smileEndSt: 1.4,
+    onsetBounceDb: 1.3,
+    accentSparkDb: 1.4,
+    smileBrightDb: 2.0,
+    smileBrightHz: 2300,
+    tiltDbPerOct: -0.25,
+    h1WarmthDb: 1.0,
+    chestCutDb: -1.1,
+    nasalCutDb: -5.8,
+    silkCutHz: 3500,
+    silkSlope: 5.0,
+    midBalanceDb: 10.6,
+    midHiA: 1800,
+    midHiB: 2600,
+    highBalanceDb: 18.6,
+    hiLoA: 3300,
+    hiLoB: 5200,
+    lockBalancePerSegment: true,
+    phaseLinearSlope: -0.35,
+    phaseDriftHz: 42.0,
+    driftStartHz: 2300,
+    driftDepth: 1.85,
+    adductionCoupling: 1.35,
+    hystGainPerSt: -0.45,
+    hystMaxDb: 1.8,
+    airGainDb: 0.1,
+    consonantSoftness: 1.0,
+    attackMs: 3.8,
+    releaseMs: 9.5,
+    recommendedRate: 1.05,
+  }),
+  /** "朝帰り初音ミク" (Asagaeri Miku): F1 anchored 1.02, F2/F3 warped 1.11, +2.2st, bright energetic smile (recommended rate 1.07) */
+  asagaeri_miku: Object.freeze({
+    pitchSt: 2.2,
+    iqrScale: 1.38,
+    f1Scale: 1.02,
+    f2Scale: 1.11,
+    headLiftSt: 1.2,
+    smileEndSt: 1.6,
+    onsetBounceDb: 1.5,
+    accentSparkDb: 1.7,
+    smileBrightDb: 2.3,
+    smileBrightHz: 2350,
+    tiltDbPerOct: -0.20,
+    h1WarmthDb: 1.0,
+    chestCutDb: -1.2,
+    nasalCutDb: -5.6,
+    silkCutHz: 3500,
+    silkSlope: 5.0,
+    midBalanceDb: 10.6,
+    midHiA: 1800,
+    midHiB: 2600,
+    highBalanceDb: 18.8,
+    hiLoA: 3300,
+    hiLoB: 5200,
+    lockBalancePerSegment: true,
+    phaseLinearSlope: -0.35,
+    phaseDriftHz: 42.0,
+    driftStartHz: 2300,
+    driftDepth: 1.85,
+    adductionCoupling: 1.35,
+    hystGainPerSt: -0.45,
+    hystMaxDb: 1.8,
+    airGainDb: 0.2,
+    consonantSoftness: 1.0,
+    attackMs: 3.6,
+    releaseMs: 9.0,
+    recommendedRate: 1.07,
   }),
 });
 
@@ -159,6 +240,16 @@ function interpLogGrid(hzGrid, dbArr, fHz) {
   const f0 = hzGrid[lo], f1 = hzGrid[hi];
   const u = (Math.log(fHz) - Math.log(f0)) / Math.max(1e-9, Math.log(f1) - Math.log(f0));
   return dbArr[lo] * (1 - u) + dbArr[hi] * u;
+}
+
+function warpFreqNonLinear(f, f1Scale, f2Scale) {
+  const ramp = (x, l, h) => {
+    const t = clamp((x - l) / (h - l), 0, 1);
+    return t * t * (3 - 2 * t);
+  };
+  const wMid = ramp(f, 850, 1450) * (1 - 0.5 * ramp(f, 4000, 7500));
+  const scale = f1Scale + (f2Scale - f1Scale) * wMid;
+  return f / scale;
 }
 
 function makeBiquadBP(sr, fc, Q) {
@@ -200,11 +291,13 @@ export function renderKoe1Crystal48k(koeBytes, presetOrOpts = "astra_summit_v2")
   const hop = Math.round(hopSec * sr);
   const totalSamples = nFrames * hop;
 
-  // 1) Median voiced F0 & median voiced low-band energy (for natural glottal adduction coupling)
+  // 1) Median voiced F0 & median voiced low-band energy
   const voicedF0s = [];
   const voicedLows = [];
+  const voicedFlag = new Float64Array(nFrames);
   for (let i = 0; i < nFrames; i++) {
     if (frames[i].f0 > 60) {
+      voicedFlag[i] = 1.0;
       voicedF0s.push(frames[i].f0);
       let s = 0;
       for (let b = 2; b <= 10; b++) s += frames[i].voicedDb[b];
@@ -216,14 +309,63 @@ export function renderKoe1Crystal48k(koeBytes, presetOrOpts = "astra_summit_v2")
   const f0Med = voicedF0s.length ? voicedF0s[voicedF0s.length >> 1] : 280.0;
   const lowMedDb = voicedLows.length ? voicedLows[voicedLows.length >> 1] : -30.0;
 
-  // 2) Smooth F0 trajectory first (needed for pitch-velocity effort hysteresis)
+  // Optional phrase-head/end smile prosody & onset bounce (active when configured)
+  const smilePitchSt = new Float64Array(nFrames);
+  const bounceDb = new Float64Array(nFrames);
+  const headLiftSt = opts.headLiftSt ?? 0.0;
+  const smileEndSt = opts.smileEndSt ?? 0.0;
+  const onsetBounceDb = opts.onsetBounceDb ?? 0.0;
+  if (headLiftSt > 0 || smileEndSt > 0 || onsetBounceDb > 0) {
+    const runs = [];
+    for (let i = 0; i < nFrames;) {
+      if (voicedFlag[i] > 0.5) {
+        let j = i;
+        while (j < nFrames && voicedFlag[j] > 0.5) j++;
+        runs.push([i, j]);
+        i = j;
+      } else {
+        i++;
+      }
+    }
+    for (let r = 0; r < runs.length; r++) {
+      const [s, e] = runs[r];
+      const len = e - s;
+      if (onsetBounceDb > 0 && len >= 3) {
+        const bLen = Math.min(4, len);
+        for (let k = 0; k < bLen; k++) bounceDb[s + k] += onsetBounceDb * Math.sin((Math.PI * (k + 0.5)) / bLen);
+      }
+      const prevGap = r === 0 ? 99 : s - runs[r - 1][1];
+      if (headLiftSt > 0 && prevGap >= 7 && len >= 4) {
+        const hLen = Math.min(7, len);
+        for (let k = 0; k < hLen; k++) {
+          const u = 1.0 - k / hLen;
+          smilePitchSt[s + k] += headLiftSt * u * u;
+        }
+      }
+      const nextGap = r === runs.length - 1 ? 99 : runs[r + 1][0] - e;
+      if (smileEndSt > 0 && nextGap >= 7 && len >= 5) {
+        const isFinal = r === runs.length - 1;
+        const tailLen = Math.min(isFinal ? 14 : 9, len);
+        const lift = isFinal ? smileEndSt : smileEndSt * 0.65;
+        for (let k = 0; k < tailLen; k++) {
+          const u = (k + 1) / tailLen;
+          smilePitchSt[e - tailLen + k] += lift * (u * u * (3 - 2 * u));
+        }
+      }
+    }
+  }
+
+  // 2) Smooth F0 trajectory & optional accent-peak spark
   const f0Arr = new Float64Array(nFrames);
-  const voicedFlag = new Float64Array(nFrames);
+  const accentSparkDb = new Float64Array(nFrames);
+  const accentSparkCfg = opts.accentSparkDb ?? 0.0;
   for (let i = 0; i < nFrames; i++) {
-    if (frames[i].f0 > 60) {
-      voicedFlag[i] = 1.0;
+    if (voicedFlag[i] > 0.5) {
       const st = 12 * Math.log2(frames[i].f0 / f0Med);
-      f0Arr[i] = clamp(f0Med * Math.pow(2, (st * opts.iqrScale + (opts.pitchSt ?? 0)) / 12), 75, 620);
+      f0Arr[i] = clamp(f0Med * Math.pow(2, (st * opts.iqrScale + (opts.pitchSt ?? 0) + smilePitchSt[i]) / 12), 75, 620);
+      if (accentSparkCfg > 0 && st > 0) {
+        accentSparkDb[i] = clamp(st / 4.0, 0, 1) * accentSparkCfg;
+      }
     }
   }
   let lastF0 = f0Med * Math.pow(2, (opts.pitchSt ?? 0) / 12);
@@ -254,6 +396,9 @@ export function renderKoe1Crystal48k(koeBytes, presetOrOpts = "astra_summit_v2")
 
   // Frame envelopes
   const adductionCpl = opts.adductionCoupling ?? 0.0;
+  const useNonLinear = opts.f1Scale != null && opts.f2Scale != null;
+  const smileBrightDb = opts.smileBrightDb ?? 0.0;
+  const smileBrightHz = opts.smileBrightHz ?? 2300;
   const voicedEnv = Array.from({ length: nFrames }, () => new Float64Array(N_VOICED_ERB));
   const airEnv = Array.from({ length: nFrames }, () => new Float64Array(N_AIR_ERB));
 
@@ -268,13 +413,18 @@ export function renderKoe1Crystal48k(koeBytes, presetOrOpts = "astra_summit_v2")
     }
 
     for (let b = 0; b < N_VOICED_ERB; b++) {
-      const srcF = VOICED_HZ_GRID[b] / opts.formantScale;
-      let db = interpLogGrid(VOICED_HZ_GRID, fr.voicedDb, srcF);
       const f = VOICED_HZ_GRID[b];
+      const srcF = useNonLinear
+        ? warpFreqNonLinear(f, opts.f1Scale, opts.f2Scale)
+        : (f / (opts.formantScale ?? 1.0));
+      let db = interpLogGrid(VOICED_HZ_GRID, fr.voicedDb, srcF);
       db += (opts.tiltDbPerOct + adductionTilt) * Math.log2(Math.max(120, f) / 1500);
       db += opts.chestCutDb * Math.exp(-0.5 * Math.pow(Math.log2(f / 340) / 0.50, 2));
       db += (opts.nasalCutDb ?? -6.0) * Math.exp(-0.5 * Math.pow(Math.log2(f / 1150) / 0.45, 2));
-      db += hystGainDb[i];
+      if (smileBrightDb > 0) {
+        db += smileBrightDb * Math.exp(-0.5 * Math.pow(Math.log2(f / smileBrightHz) / 0.65, 2));
+      }
+      db += hystGainDb[i] + bounceDb[i] + accentSparkDb[i];
       if (f > 9500) db -= 6.0 * Math.log2(f / 9500);
       voicedEnv[i][b] = db;
     }
@@ -364,8 +514,9 @@ export function renderKoe1Crystal48k(koeBytes, presetOrOpts = "astra_summit_v2")
   let phase = 0.0;
   let vGate = 0.0;
   const atkSec = (opts.attackMs ?? 5.5) * 0.001;
+  const relSec = (opts.releaseMs ?? 12.0) * 0.001;
   const gateAtk = 1.0 - Math.exp(-1.0 / (atkSec * sr));
-  const gateRel = 1.0 - Math.exp(-1.0 / (0.012 * sr));
+  const gateRel = 1.0 - Math.exp(-1.0 / (relSec * sr));
 
   const curHAmps = new Float64Array(MAX_H + 1);
   const nxtHAmps = new Float64Array(MAX_H + 1);

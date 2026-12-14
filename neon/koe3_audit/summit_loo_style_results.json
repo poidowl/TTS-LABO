@@ -1,0 +1,112 @@
+[
+  {
+    "label": "orig69 (do nothing)",
+    "spec8_63": 4.673,
+    "shape8_63": 3.353,
+    "actEnv": 0.1247,
+    "cbl": 0.482,
+    "air": 41.5,
+    "winsSpec": 0,
+    "winsShape": 0
+  },
+  {
+    "label": "rt69 (KOE3 v6 roundtrip)",
+    "spec8_63": 4.913,
+    "shape8_63": 3.569,
+    "actEnv": 0.1197,
+    "cbl": 0.506,
+    "air": 42.1,
+    "winsSpec": 0,
+    "winsShape": 0
+  },
+  {
+    "label": "LOO +harmonicTilt (uncond)",
+    "spec8_63": 4.455,
+    "shape8_63": 3.474,
+    "actEnv": 0.1194,
+    "cbl": 0.46,
+    "air": 45.2,
+    "winsSpec": 9,
+    "winsShape": 3
+  },
+  {
+    "label": "LOO +harmonicTilt (cond)",
+    "spec8_63": 4.497,
+    "shape8_63": 3.474,
+    "actEnv": 0.1199,
+    "cbl": 0.46,
+    "air": 44.3,
+    "winsSpec": 9,
+    "winsShape": 3
+  },
+  {
+    "label": "LOO +meanEnvelope (uncond)",
+    "spec8_63": 4.877,
+    "shape8_63": 3.462,
+    "actEnv": 0.1192,
+    "cbl": 0.502,
+    "air": 42.4,
+    "winsSpec": 0,
+    "winsShape": 1
+  },
+  {
+    "label": "LOO +meanEnvelope (cond)",
+    "spec8_63": 4.837,
+    "shape8_63": 3.458,
+    "actEnv": 0.1197,
+    "cbl": 0.506,
+    "air": 42.3,
+    "winsSpec": 1,
+    "winsShape": 2
+  },
+  {
+    "label": "LOO +bandPeriodicRatio",
+    "spec8_63": 4.915,
+    "shape8_63": 3.574,
+    "actEnv": 0.1203,
+    "cbl": 0.512,
+    "air": 42.7,
+    "winsSpec": 0,
+    "winsShape": 0
+  },
+  {
+    "label": "LOO +tilt+env (uncond)",
+    "spec8_63": 4.419,
+    "shape8_63": 3.375,
+    "actEnv": 0.1201,
+    "cbl": 0.452,
+    "air": 45.6,
+    "winsSpec": 10,
+    "winsShape": 4
+  },
+  {
+    "label": "LOO +tilt+env+par (uncond)",
+    "spec8_63": 4.41,
+    "shape8_63": 3.368,
+    "actEnv": 0.1199,
+    "cbl": 0.454,
+    "air": 44.8,
+    "winsSpec": 10,
+    "winsShape": 5
+  },
+  {
+    "label": "LOO +tilt+env+par (cond)",
+    "spec8_63": 4.421,
+    "shape8_63": 3.369,
+    "actEnv": 0.12,
+    "cbl": 0.455,
+    "air": 44.7,
+    "winsSpec": 10,
+    "winsShape": 5
+  },
+  {
+    "label": "LOO ALL 8 layers (uncond)",
+    "spec8_63": 4.535,
+    "shape8_63": 3.505,
+    "actEnv": 0.1093,
+    "cbl": 0.472,
+    "air": 43.9,
+    "winsSpec": 7,
+    "winsShape": 2
+  }
+]

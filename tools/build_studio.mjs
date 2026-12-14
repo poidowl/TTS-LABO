@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * tools/build_studio.mjs — Builds standalone GitHub Pages single-file index.html from src/
+ * tools/build_studio.mjs — Builds standalone GitHub Pages single-file legacy-studio.html from src/
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -33,6 +33,6 @@ tpl = tpl
   .replace("/* __INJECT_PD_REF__ */", () => `const PD_REF = ${JSON.stringify(PD_REF)};`)
   .replace("/* __INJECT_PARENT_ENGINES__ */", () => bundle);
 
-const outFile = path.join(ROOT, "index.html");
+const outFile = path.join(ROOT, "legacy-studio.html");
 fs.writeFileSync(outFile, tpl);
 console.log(`Built ${outFile} (${(Buffer.byteLength(tpl) / 1024).toFixed(1)} KB)`);

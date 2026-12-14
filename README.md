@@ -1,5 +1,10 @@
 # TTS-LABO · 声をファイルに、ファイルを声に
 
+## ▶ [マジカルミライを聴く / Hear Magical Mirai](https://poidowl.github.io/TTS-LABO/magical-mirai.html)
+
+**押してから、あなたの一文が声になる。** かなを入力して、その場で48 kHzの声を合成。録音素材もニューラル重みも使いません。  
+**Type your own kana and hear it synthesized live at 48 kHz.** No prerecorded voice or neural weights.
+
 **声をどこまで削っても、同じひと言に聞こえる？**  
 **How much of a voice can you leave out before the ear notices?**
 

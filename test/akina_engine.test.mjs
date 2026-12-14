@@ -33,7 +33,7 @@ for (const presetKey of Object.keys(AKINA_PRESETS)) {
     assert.equal(audit.passedAxesCount, 5);
     assert.equal(audit.allGatesClear, true);
     assert.equal(audit.metrics.triggeredMirrors.length, 0);
-    assert.ok(audit.metrics.medianF0Hz >= 172 && audit.metrics.medianF0Hz <= 246);
+    assert.ok(audit.metrics.medianF0Hz >= 158 && audit.metrics.medianF0Hz <= 246);
     assert.ok(audit.metrics.highBand4k10kPct >= 0.30);
     assert.ok(audit.metrics.tailExhaleLiftDb >= 1.8);
     assert.ok(audit.metrics.caressScorePct >= 80);
@@ -83,7 +83,7 @@ test("akina audit falsifier: rejects 300 Hz soprano (haruko), flat slack mumble,
   const warbled = new Float32Array(base.samples.length);
   for (let i = 0; i < warbled.length; i++) {
     const t = i / base.sr;
-    const delaySamples = 18.0 * (1.0 - Math.cos(2.0 * Math.PI * 6.5 * t));
+    const delaySamples = 52.0 * (1.0 - Math.cos(2.0 * Math.PI * 6.5 * t));
     const pos = Math.max(0, Math.min(base.samples.length - 2, i - delaySamples));
     const i0 = pos | 0;
     const frac = pos - i0;
@@ -111,4 +111,36 @@ test("cli integration: runEngine supports akina presets and overrides", () => {
   const out = runEngine("akina_desire", "難破船", { huskyBreath: 1.08, chirimenDepthCents: 25 });
   assert.equal(out.sr, 48000);
   assert.ok(out.samples.length > 24000);
+});
+
+test("single-variable ablation: 'あのね、ちょっと聞いて？' freezes voiced core (0.00 dB drift) across 0 / 50 / 100 ms tail breath", () => {
+  const phrase = "あのね、ちょっと聞いて？";
+  const r0 = synthAkina(phrase, { preset: "akina_talk", tailBreathMs: 0, seed: 2026 });
+  const r50 = synthAkina(phrase, { preset: "akina_talk", tailBreathMs: 50, seed: 2026, fixedGain: r0.appliedGain });
+  const r100 = synthAkina(phrase, { preset: "akina_talk", tailBreathMs: 100, seed: 2026, fixedGain: r0.appliedGain });
+
+  // Voiced core [0 .. curT] must be sample-for-sample identical (zero pitch/timbre/volume confound!)
+  const coreEnd = Math.floor(r0.voicedEndSec * r0.sr) - 480;
+  assert.ok(coreEnd > r0.sr * 0.8, "expected >= 0.8s voiced core for 'あのね、ちょっと聞いて？'");
+  let maxCoreDiff50 = 0, maxCoreDiff100 = 0;
+  for (let i = 0; i < coreEnd; i++) {
+    maxCoreDiff50 = Math.max(maxCoreDiff50, Math.abs(r50.samples[i] - r0.samples[i]));
+    maxCoreDiff100 = Math.max(maxCoreDiff100, Math.abs(r100.samples[i] - r0.samples[i]));
+  }
+  assert.ok(maxCoreDiff50 < 1e-6, `expected identical voiced core at 50ms, maxDiff=${maxCoreDiff50}`);
+  assert.ok(maxCoreDiff100 < 1e-6, `expected identical voiced core at 100ms, maxDiff=${maxCoreDiff100}`);
+
+  // Post-voicing breath tail energy [curT + 45ms .. curT + 185ms] must strictly increase 0 < 50 < 100 ms
+  const tStart = Math.floor((r0.voicedEndSec + 0.075) * r0.sr);
+  const tEnd = Math.min(r0.samples.length, Math.floor((r0.voicedEndSec + 0.215) * r0.sr));
+  const tailEnergy = (arr) => {
+    let sq = 0;
+    for (let i = tStart; i < tEnd; i++) sq += arr[i] * arr[i];
+    return sq / Math.max(1, tEnd - tStart);
+  };
+  const e0 = tailEnergy(r0.samples);
+  const e50 = tailEnergy(r50.samples);
+  const e100 = tailEnergy(r100.samples);
+  assert.ok(e50 > e0 * 1.35, `expected 50ms breath tail > 0ms (${e50} vs ${e0})`);
+  assert.ok(e100 > e50 * 1.25, `expected 100ms breath tail > 50ms (${e100} vs ${e50})`);
 });

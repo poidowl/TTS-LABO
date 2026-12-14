@@ -80,7 +80,11 @@ export function runEngine(engine, text, opts = {}) {
       ...(opts.consClarity !== undefined ? { consonantClarity: opts.consClarity } : {}),
       ...(opts.vowelRichness !== undefined ? { vowelRichness: opts.vowelRichness } : {}),
       ...(opts.huskyBreath !== undefined ? { huskyBreath: opts.huskyBreath } : {}),
-      ...(opts.chirimenCents !== undefined ? { chirimenDepthCents: opts.chirimenCents } : {}),
+      ...((opts.chirimenCents ?? opts.chirimenDepthCents) !== undefined ? { chirimenDepthCents: opts.chirimenCents ?? opts.chirimenDepthCents } : {}),
+      ...(opts.jawClose !== undefined ? { jawClose: opts.jawClose } : {}),
+      ...(opts.nasalVeil !== undefined ? { sweetNasalVeil: opts.nasalVeil } : {}),
+      ...(opts.tsuyaGloss !== undefined ? { tsuyaGloss: opts.tsuyaGloss } : {}),
+      ...(opts.tailBreathMs !== undefined ? { tailBreathMs: opts.tailBreathMs } : {}),
       ...(opts.swing !== undefined ? { whisperToEdgeSwing: opts.swing } : {}),
     });
   }
@@ -103,7 +107,7 @@ export function runEngine(engine, text, opts = {}) {
     const r = synthBioReference(text, { preset: "female_ideal", sr: 48000, seed });
     return { samples: r.samples, sr: r.sr, wav: encodeWav(r.samples, r.sr) };
   }
-  throw new Error(`Unknown engine: ${engine} (expected haruko|koharu|akina|akina_desire|akina_velvet|akina_whisper|chimera|astra|hikkoshi|kusanagi|bioref)`);
+  throw new Error(`Unknown engine: ${engine} (expected haruko|koharu|akina|akina_talk|akina_tsuya|akina_desire|akina_velvet|akina_whisper|chimera|astra|hikkoshi|kusanagi|bioref)`);
 }
 
 function loadWavDir(dirPath, group) {
@@ -152,7 +156,7 @@ let runAudit = false;
 let mdOut = false;
 let jsonOut = false;
 let seed = 2026;
-let eps, co, inertia, lung, f0, silkHz, tilt, tempo, asyncAmt, openA, consClarity, vowelRichness, huskyBreath, chirimenCents, swing;
+let eps, co, inertia, lung, f0, silkHz, tilt, tempo, asyncAmt, openA, consClarity, vowelRichness, huskyBreath, chirimenCents, swing, jawClose, nasalVeil, tsuyaGloss, tailBreathMs;
 const idealDirs = [];
 const candDirs = [];
 const texts = [];
@@ -195,6 +199,10 @@ for (let i = 0; i < argv.length; i++) {
   else if (a === "--husky-breath") huskyBreath = Number(argv[++i]);
   else if (a === "--chirimen-cents") chirimenCents = Number(argv[++i]);
   else if (a === "--swing") swing = Number(argv[++i]);
+  else if (a === "--jaw-close") jawClose = Number(argv[++i]);
+  else if (a === "--nasal-veil") nasalVeil = Number(argv[++i]);
+  else if (a === "--tsuya-gloss") tsuyaGloss = Number(argv[++i]);
+  else if (a === "--tail-breath-ms") tailBreathMs = Number(argv[++i]);
   else if (a === "--eps") eps = Number(argv[++i]);
   else if (a === "--co") co = Number(argv[++i]);
   else if (a === "--inertia") inertia = Number(argv[++i]);
@@ -300,7 +308,7 @@ if (flightWav) {
 
 if (runFlightCorpus) {
   const rep = evaluateFlight8Corpus((line) =>
-    runEngine(engine, line, { seed, eps, co, inertia, lung, f0, silkHz, tilt, tempo, async: asyncAmt, openA, consClarity, vowelRichness, huskyBreath, chirimenCents, swing })
+    runEngine(engine, line, { seed, eps, co, inertia, lung, f0, silkHz, tilt, tempo, async: asyncAmt, openA, consClarity, vowelRichness, huskyBreath, chirimenCents, swing, jawClose, nasalVeil, tsuyaGloss, tailBreathMs })
   );
   if (jsonOut) {
     console.log(JSON.stringify({ engine, vowelRichness: vowelRichness ?? 1.0, ...rep }, null, 2));
@@ -437,7 +445,7 @@ if (runBench) {
 }
 
 const phrase = texts.join(" ").trim() || BENCH_PHRASE;
-const res = runEngine(engine, phrase, { seed, eps, co, inertia, lung, f0, silkHz, tilt, tempo, async: asyncAmt, openA, consClarity, vowelRichness, huskyBreath, chirimenCents, swing });
+const res = runEngine(engine, phrase, { seed, eps, co, inertia, lung, f0, silkHz, tilt, tempo, async: asyncAmt, openA, consClarity, vowelRichness, huskyBreath, chirimenCents, swing, jawClose, nasalVeil, tsuyaGloss, tailBreathMs });
 const rep = evaluate10Axes(res.samples, res.sr);
 const caress = measureAirCaress1D(res.samples, res.sr);
 const mimi = evaluateMimi01(res.samples, res.sr);

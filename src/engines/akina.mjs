@@ -128,6 +128,62 @@ export const AKINA_PRESETS = Object.freeze({
     tailExhaleBoost: 1.20,
     whisperMode: true,
   },
+  akina_talk: {
+    id: "akina_talk",
+    label: "明菜 トーク・喋り声 (Akina Talk — 80s-90s 低音クールMC・半開き口元 179Hz)",
+    baseF0: 183.0,
+    pitchSpanSt: 4.4,
+    tractScale: 0.988,
+    rdCore: 1.06,
+    tsuyaGloss: 0.10,
+    silkFreq: 3140.0,
+    tiltDbPerOct: -9.10,
+    softAttackMs: 17.2,
+    silkAirDb: -8.00,
+    tempoRate: 0.90,
+    pauseFloorDb: -48.0,
+    articulatorAsync: 1.02,
+    openABloom: 0.44,
+    consonantClarity: 0.94,
+    vowelRichness: 1.00,
+    huskyBreath: 1.08,
+    whisperToEdgeSwing: 1.25,
+    chirimenDepthCents: 24.0,
+    chirimenRateHz: 5.20,
+    chirimenDelayMs: 130.0,
+    tailExhaleBoost: 1.18,
+    whisperMode: false,
+    jawClose: 0.14,
+    sweetNasalVeil: 0.0,
+  },
+  akina_tsuya: {
+    id: "akina_tsuya",
+    label: "明菜 艶・ディープ (Akina Tsuya-Deep — 3.4kHz喉頭リング×動的Rd見本 198Hz)",
+    baseF0: 198.0,
+    pitchSpanSt: 5.5,
+    tractScale: 0.989,
+    rdCore: 1.05,
+    tsuyaGloss: 0.48,
+    silkFreq: 3130.0,
+    tiltDbPerOct: -9.06,
+    softAttackMs: 16.8,
+    silkAirDb: -8.00,
+    tempoRate: 0.85,
+    pauseFloorDb: -48.0,
+    articulatorAsync: 1.04,
+    openABloom: 0.58,
+    consonantClarity: 0.94,
+    vowelRichness: 1.00,
+    huskyBreath: 1.07,
+    whisperToEdgeSwing: 1.15,
+    chirimenDepthCents: 23.0,
+    chirimenRateHz: 5.45,
+    chirimenDelayMs: 120.0,
+    tailExhaleBoost: 1.15,
+    whisperMode: false,
+    jawClose: 0.06,
+    sweetNasalVeil: 0.0,
+  },
 });
 
 function clamp(x, lo, hi) {
@@ -279,6 +335,8 @@ const KANJI_LEXICON = [
   ["こんにちは", "こんにちわ"], ["こんばんは", "こんばんわ"], ["ありがとう", "ありがとお"],
   ["おはよう", "おはよお"], ["おやすみ", "おやすみ"], ["よろしく", "よろしく"],
   ["いつまでも", "いつまでも"], ["聞いていたい", "きいていたい"], ["聴いていたい", "きいていたい"],
+  ["聞いて", "きいて"], ["聴いて", "きいて"], ["聞く", "きく"], ["聴く", "きく"],
+  ["照れ", "てれ"], ["冗談", "じょおだん"], ["秘密", "ひみつ"], ["今夜", "こんや"], ["普通", "ふつう"], ["歌", "うた"],
   ["空気を撫でる", "くうきをなでる"], ["空気", "くうき"], ["撫でる", "なでる"],
   ["新入り", "しんいり"], ["研究員", "けんきゅういん"], ["研究所", "けんきゅうじょ"],
   ["同僚", "どおりょお"], ["のぞき見", "のぞきみ"], ["いいアイデア", "いいあいであ"],
@@ -618,9 +676,18 @@ export function synthAkina(text, opts = {}) {
   const huskyBreath = clamp(P.huskyBreath ?? 1.0, 0.2, 2.0);
   const swingScale = clamp(P.whisperToEdgeSwing ?? 1.0, 0.0, 1.6);
   const chirimenDepthSt = clamp(P.chirimenDepthCents ?? 24.0, 0.0, 60.0) / 100.0;
-  const chirimenRateHz = clamp(P.chirimenRateHz ?? 6.45, 5.1, 7.8);
+  const chirimenRateHz = clamp(P.chirimenRateHz ?? 6.45, 4.4, 7.8);
   const chirimenDelaySec = clamp(P.chirimenDelayMs ?? 115.0, 30.0, 320.0) * 0.001;
   const tailExhaleBoost = clamp(P.tailExhaleBoost ?? 1.0, 0.0, 2.0);
+  const jawClose = clamp(P.jawClose ?? 0.0, 0.0, 0.55);
+  const sweetNasalVeil = clamp(P.sweetNasalVeil ?? 0.0, 0.0, 0.75);
+  const tsuyaGloss = clamp(P.tsuyaGloss ?? 0.0, 0.0, 1.5);
+  const bwLowF0 = P.baseF0 < 205.0 ? clamp(214.0 / P.baseF0, 1.0, 1.20) : 1.0;
+  const hasExplicitTailMs = typeof P.tailBreathMs === "number" && Number.isFinite(P.tailBreathMs);
+  const tailBreathSec = hasExplicitTailMs ? clamp(P.tailBreathMs, 0.0, 260.0) * 0.001 : null;
+  const enableLarynxRing = P.enableLarynxRing !== false;
+  const enablePiriformNotch = P.enablePiriformNotch !== false;
+  const enableGlottalAm = P.enableGlottalAm !== false;
 
   const tokens = parseAkinaTokens(text, P.tempoRate);
 
@@ -768,8 +835,9 @@ export function synthAkina(text, opts = {}) {
     if (!seg || t < leadSec || seg.kind === "pause" || seg.kind === "geminate" || t > curT) {
       const vt = VOWEL_TARGETS[lastVowel] || VOWEL_TARGETS.a;
       for (let k = 0; k < 5; k++) {
-        ctrlF[k][c] = vt.f[k] * P.tractScale;
-        ctrlBw[k][c] = vt.bw[k];
+        const fBase = k === 0 && jawClose > 0 ? vt.f[0] - jawClose * Math.max(0.0, vt.f[0] - 335.0) : vt.f[k];
+        ctrlF[k][c] = fBase * P.tractScale;
+        ctrlBw[k][c] = vt.bw[k] * (k < 3 ? bwLowF0 : 1.0);
       }
       ctrlAtrPir[c] = vt.atr;
       ctrlLipAir[c] = vt.spread;
@@ -780,10 +848,14 @@ export function synthAkina(text, opts = {}) {
         ctrlEffort[c] = 0.0;
         continue;
       }
-      const sinceEnd = t > curT ? t - curT : seg && seg.kind === "pause" ? t - seg.t0 : 9.0;
-      const voiceRelSec = 0.115;
-      const breathRelSec = t > curT ? 0.200 : 0.170;
-      if (sinceEnd >= 0 && sinceEnd < breathRelSec && t >= leadSec) {
+      const isFinalTail = t > curT;
+      const useExplicitFinal = hasExplicitTailMs && isFinalTail;
+      const sinceEnd = isFinalTail ? t - curT : seg && seg.kind === "pause" ? t - seg.t0 : 9.0;
+      const voiceRelSec = useExplicitFinal ? 0.080 : 0.115;
+      const breathRelSec = useExplicitFinal
+        ? voiceRelSec + tailBreathSec
+        : (isFinalTail ? 0.200 : 0.170);
+      if (sinceEnd >= 0 && sinceEnd < Math.max(voiceRelSec, breathRelSec) && t >= leadSec) {
         if (sinceEnd < voiceRelSec) {
           const uVRel = sinceEnd / voiceRelSec;
           const exV = Math.pow(0.5 + 0.5 * Math.cos(Math.PI * uVRel), 1.45);
@@ -793,9 +865,18 @@ export function synthAkina(text, opts = {}) {
           ctrlVowMask[c] = exV;
           ctrlChirimenEnv[c] = 0.80 * exV;
         }
-        const uBRel = sinceEnd / breathRelSec;
-        const sighEnv = Math.sin(Math.PI * Math.pow(uBRel, 0.72)) * (1.0 - 0.35 * uBRel);
-        ctrlTailBreath[c] = tailExhaleBoost * sighEnv;
+        if (useExplicitFinal) {
+          if (tailBreathSec > 1e-4 && sinceEnd >= 0.036) {
+            const sighSpan = Math.max(0.012, tailBreathSec + (voiceRelSec - 0.036));
+            const uSigh = clamp((sinceEnd - 0.036) / sighSpan, 0.0, 1.0);
+            const sighEnv = Math.sin(Math.PI * Math.pow(uSigh, 0.68)) * (1.0 - 0.30 * uSigh);
+            ctrlTailBreath[c] = tailExhaleBoost * 1.25 * sighEnv;
+          }
+        } else if (sinceEnd < breathRelSec) {
+          const uBRel = sinceEnd / breathRelSec;
+          const sighEnv = Math.sin(Math.PI * Math.pow(uBRel, 0.72)) * (1.0 - 0.35 * uBRel);
+          ctrlTailBreath[c] = tailExhaleBoost * sighEnv;
+        }
       } else {
         ctrlVoiced[c] = 0.0;
         ctrlEffort[c] = 0.0;
@@ -815,8 +896,9 @@ export function synthAkina(text, opts = {}) {
     const vt = VOWEL_TARGETS[vKey] || VOWEL_TARGETS.a;
 
     for (let k = 0; k < 5; k++) {
-      ctrlF[k][c] = vt.f[k] * P.tractScale;
-      ctrlBw[k][c] = vt.bw[k];
+      const fBase = k === 0 && jawClose > 0 ? vt.f[0] - jawClose * Math.max(0.0, vt.f[0] - 335.0) : vt.f[k];
+      ctrlF[k][c] = fBase * P.tractScale;
+      ctrlBw[k][c] = vt.bw[k] * (k < 3 ? bwLowF0 : 1.0);
     }
     ctrlVowMask[c] = 1.0;
 
@@ -908,15 +990,18 @@ export function synthAkina(text, opts = {}) {
         const uTail = (uV - 0.54) / 0.46;
         eff *= 1.0 - 0.46 * uTail * uTail;
         ctrlAdduct[c] = moraAdduct * (1.0 - 0.42 * uTail * uTail);
-        ctrlTailBreath[c] = tailExhaleBoost * 0.58 * uTail * uTail;
+        const isUtteranceFinalPhrase = Math.abs(seg.phraseEnd - curT) < 1e-4;
+        if (!(hasExplicitTailMs && isUtteranceFinalPhrase)) {
+          ctrlTailBreath[c] = tailExhaleBoost * 0.58 * uTail * uTail;
+        }
       }
       ctrlVoiced[c] = 1.0;
       ctrlEffort[c] = clamp(eff, 0.28, 1.24);
 
       if (vr > 1e-3) {
         const coreFocus = plateau * Math.max(0.0, accentNorm);
-        ctrlBw[0][c] = vt.bw[0] * clamp(1.0 - 0.22 * vr * coreFocus + 0.08 * vr * ctrlNasalTouch[c], 0.74, 1.18);
-        ctrlBw[1][c] = vt.bw[1] * clamp(1.0 - 0.20 * vr * coreFocus, 0.76, 1.16);
+        ctrlBw[0][c] = vt.bw[0] * bwLowF0 * clamp(1.0 - 0.22 * vr * coreFocus + 0.08 * vr * ctrlNasalTouch[c], 0.74, 1.18);
+        ctrlBw[1][c] = vt.bw[1] * bwLowF0 * clamp(1.0 - 0.20 * vr * coreFocus, 0.76, 1.16);
       }
 
       if (vKey === "a" && openABloom > 0.01) {
@@ -1213,7 +1298,7 @@ export function synthAkina(text, opts = {}) {
         } else {
           w = loc.pull * Math.exp(-(t - tGlideStart) / effTau);
         }
-        w *= 0.05;
+        w *= 0.12;
         if (w > msLocW[i]) {
           msLocW[i] = w;
           msLocF1[i] = l1;
@@ -1557,7 +1642,9 @@ export function synthAkina(text, opts = {}) {
     const edge = smEdge[c0] * om + smEdge[c0 + 1] * cf;
     const openA = smOpenA[c0] * om + smOpenA[c0 + 1] * cf;
 
-    const nasTouch = (smNasalTouch[c0] * om + smNasalTouch[c0 + 1] * cf) * (1.0 - nasMix);
+    const rawNasTouch = smNasalTouch[c0] * om + smNasalTouch[c0 + 1] * cf;
+    const veilTouch = sweetNasalVeil > 1e-3 ? sweetNasalVeil * clamp(1.15 - 0.65 * tAdduct, 0.25, 1.0) : 0.0;
+    const nasTouch = clamp(Math.max(rawNasTouch, veilTouch), 0.0, 1.0) * (1.0 - nasMix);
     const larRing  = smLarynxRing[c0] * om + smLarynxRing[c0 + 1] * cf;
     const atrPir   = smAtrPir[c0] * om + smAtrPir[c0 + 1] * cf;
     const lipAir   = smLipAir[c0] * om + smLipAir[c0 + 1] * cf;
@@ -1595,8 +1682,13 @@ export function synthAkina(text, opts = {}) {
     jitCur += 0.16 * (jitTarget - jitCur);
     shimCur += 0.15 * (shimTarget - shimCur);
 
+    const coreTight = tsuyaGloss > 1e-3 ? clamp((smoothEff - 0.58) * 2.6, 0.0, 1.0) * (1.0 - edge) : 0.0;
     const rdSwing = swingScale * (0.48 * (0.82 - smoothAdduct));
-    const rdInst = clamp(P.rdCore + rdSwing + 0.24 * edge, LF_RD_MIN, LF_RD_MAX);
+    const rdInst = clamp(
+      P.rdCore - 0.18 * tsuyaGloss * coreTight + rdSwing + (0.24 + 0.16 * tsuyaGloss) * edge,
+      LF_RD_MIN,
+      LF_RD_MAX
+    );
     const chirAm = 1.0 + 0.042 * chirEnv * chirSin;
     let lfSig = sampleLfTable(lfTab, rdInst, phase) * (1.0 + shimCur) * chirAm * smoothVoiced * smoothEff;
 
@@ -1622,8 +1714,10 @@ export function synthAkina(text, opts = {}) {
     lfHi = stepBiquad(lfHi, c1.hpB0, c1.hpB1, c1.hpB0, c1.a1, c1.a2, lrHpState, 2);
     lfHi = stepBiquad(lfHi, c2.hpB0, c2.hpB1, c2.hpB0, c2.a1, c2.a2, lrHpState, 3);
 
-    const openEnv = phase < 0.64 ? 0.62 + 0.72 * Math.sin((Math.PI * phase) / 0.64) : 0.40;
-    const talkASilkLift = 1.0 + 0.24 * openA;
+    const openEnv = enableGlottalAm
+      ? (phase < 0.64 ? 0.62 + 0.72 * Math.sin((Math.PI * phase) / 0.64) : 0.40)
+      : 0.9128;
+    const talkASilkLift = 1.0 + 0.24 * openA + 0.28 * tsuyaGloss * edge;
     const voicedChinkDrive =
       openEnv *
       (0.68 + 0.52 * edge + 0.36 * lowEffHusk) *
@@ -1660,11 +1754,14 @@ export function synthAkina(text, opts = {}) {
 
     if (vr > 1e-3 && (n & 7) === 0) {
       const vrEdgeSafe = vr * (1.0 - 0.65 * edge);
-      setPeakingCoeffs(cascCoeffs, 0, 330.0 * ts, sr, 2.0,  1.8 * vr * nasTouch);
-      setPeakingCoeffs(cascCoeffs, 1, 930.0 * ts, sr, 2.2, -2.2 * vr * nasTouch);
-      setPeakingCoeffs(cascCoeffs, 2, (3380.0 + 130.0 * larRing) * ts, sr, 2.4, 3.2 * vrEdgeSafe * larRing);
-      setPeakingCoeffs(cascCoeffs, 3, (4720.0 - 450.0 * atrPir) * ts, sr, 3.0, -4.2 * Math.min(1.1, vrEdgeSafe));
-      setPeakingCoeffs(cascCoeffs, 4, (5350.0 + 340.0 * lipAir) * ts, sr, 1.6, 3.6 * vrEdgeSafe * (0.60 * lipAir + 0.40 * openA));
+      const glossRingLift = 1.65 * tsuyaGloss * coreTight;
+      const ringGainDb = enableLarynxRing ? (3.2 * vrEdgeSafe * larRing + glossRingLift) : 0.0;
+      const pirGainDb = enablePiriformNotch ? (-4.2 * Math.min(1.1, vrEdgeSafe)) : 0.0;
+      setPeakingCoeffs(cascCoeffs, 0, 285.0 * ts, sr, 1.9,  1.45 * vr * nasTouch);
+      setPeakingCoeffs(cascCoeffs, 1, 905.0 * ts, sr, 2.1, -1.65 * vr * nasTouch);
+      setPeakingCoeffs(cascCoeffs, 2, (3380.0 + 130.0 * larRing) * ts, sr, 2.4, ringGainDb);
+      setPeakingCoeffs(cascCoeffs, 3, (4720.0 - 450.0 * atrPir) * ts, sr, 3.0, pirGainDb);
+      setPeakingCoeffs(cascCoeffs, 4, (5350.0 + 340.0 * lipAir) * ts, sr, 1.6, (3.6 + 1.1 * tsuyaGloss * coreTight) * vrEdgeSafe * (0.60 * lipAir + 0.40 * openA));
     }
 
     let crystalShaped = crystalLo;
@@ -1835,18 +1932,19 @@ export function synthAkina(text, opts = {}) {
     out[n] = voicedOut * 0.54 + consOut + roomAir;
   }
 
+  const normEnd = hasExplicitTailMs ? Math.min(N, Math.max(600, Math.round(curT * sr))) : N;
   let maxAbs = 1e-6;
   const hist = new Uint32Array(256);
-  for (let i = 0; i < N; i++) {
+  for (let i = 0; i < normEnd; i++) {
     const a = Math.abs(out[i]);
     if (a > maxAbs) maxAbs = a;
   }
-  for (let i = 0; i < N; i++) {
+  for (let i = 0; i < normEnd; i++) {
     const b = Math.min(255, Math.floor((Math.abs(out[i]) / maxAbs) * 255));
     hist[b]++;
   }
   let acc = 0;
-  const targetCnt = Math.floor(N * 0.9985);
+  const targetCnt = Math.floor(normEnd * 0.9985);
   let p998Bin = 255;
   for (let b = 0; b < 256; b++) {
     acc += hist[b];
@@ -1856,7 +1954,7 @@ export function synthAkina(text, opts = {}) {
     }
   }
   const refPeak = maxAbs * (p998Bin / 255.0);
-  const gain = 0.74 / Math.max(1e-6, refPeak);
+  const gain = typeof P.fixedGain === "number" && P.fixedGain > 0 ? P.fixedGain : 0.74 / Math.max(1e-6, refPeak);
   const fade = Math.min(Math.round(0.015 * sr), N >> 3);
   for (let i = 0; i < N; i++) {
     let w = 1.0;
@@ -1871,6 +1969,8 @@ export function synthAkina(text, opts = {}) {
     sr,
     sampleRate: sr,
     preset: presetKey,
+    voicedEndSec: curT,
+    appliedGain: gain,
     wav: encodeWav(out, sr),
   };
 }

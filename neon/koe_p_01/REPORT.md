@@ -106,12 +106,50 @@ python3 neon/koe_p_01/test_neon.py /path/to/KOE-P-01
 
 ---
 
-## 7. 同梱ファイル（コード・集計結果のみ）
+## 7. Phase 2 セルフ研究：パレート制約付き探索と 4 帯域分解
+
+Phase 1 で見つかった「`paired_best` が主目的 `score` を稼ぐ一方で `rank_spearman`・MAE・復元波形包絡（`env_d72`）を悪化させる」現象について、**上乗せ利得のうち何%がハックではなく本物か**（実験 A）と、**全 40 列共通 `ids` 制約がどの帯域の足を引っ張っているか**（実験 B）を追加検証しました（[`self_study_pareto.py`](./self_study_pareto.py)、[`pareto_study.json`](./pareto_study.json)、[`pareto_audio_audit.json`](./pareto_audio_audit.json)）。
+
+### 実験 A：パレート制約付き `paired` 探索（全 12 文平均）
+
+`base_only`（69 有声均一）の `rank_spearman` と `mae_byte` を下回らない制約付き探索（`pareto_hard`）および多目的探索（`multiobj`: `0.50 * score + 0.50 * rank_spearman`）を無制約探索（`unconstrained`）と比較しました。
+
+| レート | 手法 | `score` | `opp_dir` | `rank_spearman` | `mae_byte` | 復元包絡距離 `env_d72` (4文平均) |
+| :---: | :--- | :---: | :---: | :---: | :---: | :---: |
+| **60** | `base_only`（69 有声均一） | 0.5853 | 0.4651 | 0.9332 | 8.24 | 0.1476 |
+| **60** | `unconstrained`（主目的のみ） | 0.7240 | 0.6620 | 0.8858 | 9.72 | 0.1629（悪化） |
+| **60** | `pareto_hard`（順位/MAE下限維持） | **0.7019** | **0.6218** | **0.9350** | **8.15** | 0.1475 |
+| **60** | **`multiobj`（score + spearman）** | **0.7085** | **0.6345** | **0.9397** | **8.23** | **0.1446（最良）** |
+| **20** | `base_only`（69 有声均一） | 0.3162 | 0.0912 | 0.7617 | 12.94 | 0.1963 |
+| **20** | `unconstrained`（主目的のみ） | 0.4075 | 0.2051 | 0.6408 | 15.79 | 0.2140（悪化） |
+| **20** | `pareto_hard`（順位/MAE下限維持） | **0.3762** | **0.1597** | **0.7712** | **12.52** | 0.1742 |
+| **20** | **`multiobj`（score + spearman）** | **0.3603** | **0.1358** | **0.8273** | **11.43** | **0.1619（最良）** |
+
+- **結論 A1（本物の利得の残存率）**：`paired` の上乗せ利得のうち **`rate=60` で 84.1%、`rate=20` で 65.7%** は Goodhart ハックではなく本物の利得であり、`multiobj` に切り替えるだけで**復元波形の対 72 包絡距離（`env_d72`）も全手法中最良**（難文 `s04` r20 でも `0.1140` で `grid` の `0.1239` を上回る）へ改善しました。
+- **結論 A2（69 局所特徴量との無相関）**：`base_only` から `pareto_hard` へ追加された点と除外された点の 69 特徴量差（`flux / turn / f0_jump / band_async`）は、両レートともほぼゼロまたは微負（`rate=60`: `±0.004` 以内、`rate=20`: `flux = -0.0171`）でした。すなわち、**パレート最適点が捉えているのは「69 の急変点」ではなく「72 固有の抑揚・母音定常部タイミング」**であり、69 単体の局所微分特徴量だけでこれ以上大きく迫るのは構造的に難しいことが裏付けられました。
+
+### 実験 B：4 帯域グループ別 時点分解（代表 4 文 `s00, s01, s04, s07`）
+
+低域響き（4..15）・中域響き（16..23）・高域響き（24..31）・息（40..51）をそれぞれ独立に最適化したときの帯域間 Jaccard 一致率と、`shared`（全 40 列共通 `ids`）からの利得差を計測しました。
+
+| レート | 帯域間 Jaccard 一致率 | `low_voiced` (4..15) `opp_dir` | `mid_voiced` (16..23) `opp_dir` | `high_voiced` (24..31) `opp_dir` | `air` (40..51) `opp_dir` |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| **60** | 0.457〜0.527 | 0.6948 → **0.8652** (+0.1704) | 0.6076 → **0.7489** (+0.1413) | 0.6059 → 0.6940 (+0.0881) | 0.6403 → 0.7035 (+0.0632) |
+| **20** | **0.123〜0.205** | 0.2170 → **0.4502** (+0.2332) | 0.1373 → **0.2684** (+0.1311) | 0.1594 → 0.1941 (+0.0347) | 0.1450 → 0.2187 (+0.0737) |
+
+- **結論 B（Carbon / 次期仕様への設計示唆）**：低予算（`rate=20`）では 4 帯域が欲しがる時点集合の Jaccard 一致率が **12〜20%** まで低下し、全 40 列を 1 つの `ids` に束ねる制約によって**最も損をしているのは息ではなく低域・中域響き（`low_voiced` で `opp_dir +0.2332` 損失）**でした。将来仕様で時点集合を「低・中域響き」と「高域響き・息」の 2 系統に分離できれば、低予算域の再現上限を大きく引き上げられる見込みがあります。
+
+---
+
+## 8. 同梱ファイル（コード・集計結果のみ）
 
 - [`neon.py`](./neon.py) — `select(base_bytes, k, seed)` / `select_paired(base_bytes, target_bytes, k, seed)`
-- [`run_experiments.py`](./run_experiments.py) — 全実験ランナー
+- [`run_experiments.py`](./run_experiments.py) — Phase 1 全実験ランナー
+- [`self_study_pareto.py`](./self_study_pareto.py) — Phase 2 パレート制約付き探索・4 帯域分解スクリプト
 - [`test_neon.py`](./test_neon.py) — 仕様・ビット一致・`koe_p.audit` 自動テスト
-- [`results.csv`](./results.csv) — 共通列形式 `sentence,method,rate,seed,inputs,metric,value`（4,104 行）
-- [`summary.json`](./summary.json) — 12 文の上位解・共通時点・探索回数・所要時間・アブレーション・LOO 詳細
-- [`audio_audit.json`](./audio_audit.json) — 復元音声メータ・包絡距離監査結果
+- [`results.csv`](./results.csv) — Phase 1 共通列形式 `sentence,method,rate,seed,inputs,metric,value`（4,104 行）
+- [`summary.json`](./summary.json) — Phase 1 12 文詳細
+- [`audio_audit.json`](./audio_audit.json) — Phase 1 復元音声メータ監査結果
+- [`pareto_study.json`](./pareto_study.json) — Phase 2 パレート探索・4 帯域分解詳細
+- [`pareto_audio_audit.json`](./pareto_audio_audit.json) — Phase 2 復元音声包絡距離監査結果
 - [`.gitignore`](./.gitignore) — 音声・KOE・KOEP 素材の混入防止ガード

@@ -401,6 +401,7 @@ export function renderKoe1Crystal48k(koeBytes, presetOrOpts = "astra_summit_v2")
   const { frames, hop: srcHop, sr: srcSr } = parsed;
   const nFrames = frames.length;
   const sr = CRYSTAL_SR;
+  if (!nFrames) return { samples: new Float32Array(0), sr, sampleRate: sr };
   const hopSec = srcHop / srcSr;
   const hop = Math.round(hopSec * sr);
   const totalSamples = nFrames * hop;
@@ -547,7 +548,17 @@ export function renderKoe1Crystal48k(koeBytes, presetOrOpts = "astra_summit_v2")
       let db = fr.airBinDb[b] + opts.airGainDb;
       const f = AIR_HZ_GRID[b];
       if (fr.f0 > 60 && f < 1600) db -= 16.0 * (1.0 - f / 1600);
-      airEnv[i][b] = db;
+      // Transport only the CHANGE in the vocal tract at this frequency.
+      // The measured 12-band air already carries its original coloration.
+      // Leave unvoiced articulation and absent excitation alone.
+      if (voicedFlag[i] && fr.airBinDb[b] > -95) {
+        const before = interpLogGrid(VOICED_HZ_GRID, fr.voicedDb, f);
+        const src = useNonLinear ? warpFreqNonLinear(f, opts.f1Scale, opts.f2Scale)
+          : f / (opts.formantScale ?? 1);
+        const after = interpLogGrid(VOICED_HZ_GRID, fr.voicedDb, src);
+        db += clamp(after - before, -6, 6);
+      }
+      airEnv[i][b] = fr.airBinDb[b] <= -95 ? -95 : db;
     }
   }
 
@@ -577,6 +588,7 @@ export function renderKoe1Crystal48k(koeBytes, presetOrOpts = "astra_summit_v2")
       }
     }
     for (let b = 0; b < N_AIR_ERB; b++) {
+      if (frames[i].airBinDb[b] <= -95) continue;
       aEnvSm[i][b] = 0.15 * airEnv[i - 1][b] + 0.70 * airEnv[i][b] + 0.15 * airEnv[i + 1][b];
     }
   }
@@ -670,12 +682,12 @@ export function renderKoe1Crystal48k(koeBytes, presetOrOpts = "astra_summit_v2")
     }
   }
 
-  let pink1 = 0.0, pink2 = 0.0;
   let lpOut = 0.0;
   const lpAlpha = 1.0 - Math.exp((-2 * Math.PI * 11500) / sr);
   let dcX1 = 0.0, dcY1 = 0.0;
 
   computeHarmAmps(f0Smooth[0], vEnvSm[0], segMedF0[0], curHAmps);
+  if (!voicedFlag[0] || !frames[0].voicedDb.some(x => x > -95)) curHAmps.fill(0);
   computeAirGains(aEnvSm[0], voicedFlag[0] > 0.5, curAirG);
 
   for (let fi = 0; fi < nFrames; fi++) {
@@ -683,6 +695,7 @@ export function renderKoe1Crystal48k(koeBytes, presetOrOpts = "astra_summit_v2")
     const f0A = f0Smooth[fi], f0B = f0Smooth[ni];
     const vTarget = voicedFlag[fi];
     computeHarmAmps(f0B, vEnvSm[ni], segMedF0[ni], nxtHAmps);
+    if (!voicedFlag[ni] || !frames[ni].voicedDb.some(x => x > -95)) nxtHAmps.fill(0);
     computeAirGains(aEnvSm[ni], voicedFlag[ni] > 0.5, nxtAirG);
 
     const activeMaxH = Math.min(MAX_H, Math.floor((0.44 * sr) / Math.max(70, Math.min(f0A, f0B))));
@@ -724,11 +737,7 @@ export function renderKoe1Crystal48k(koeBytes, presetOrOpts = "astra_summit_v2")
         if (g > 1e-6) airSample += filt * g * 2.8;
       }
 
-      pink1 = 0.96 * pink1 + 0.04 * wn;
-      pink2 = 0.85 * pink2 + 0.15 * pink1;
-      const roomAir = pink2 * 0.0016;
-
-      const y = voicedSample + airSample + roomAir;
+      const y = voicedSample + airSample;
       lpOut += lpAlpha * (y - lpOut);
       const dc = lpOut - dcX1 + 0.996 * dcY1;
       dcX1 = lpOut;

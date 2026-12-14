@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, Carbon, Neon, Astra]
+    branches: [main, Carbon, Neon, Astra, Summit]
   pull_request:
 
 jobs:

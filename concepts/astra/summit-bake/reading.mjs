@@ -23,8 +23,18 @@ export function normalizeInput(value) {
     .replace(/ *[\r\n]+ */gu, "、").replace(/\s+/gu, " ");
 }
 
+// Keep the words in parentheses, using a pause where needed.
+function normalizeParentheses(text) {
+  const pause = /[、。，,.！？!?・…()（）]/u;
+  return text.replace(/ *[()（）] */gu, (match, i, all) => {
+    const before = all[i - 1];
+    const after = all[i + match.length];
+    return !before || !after || pause.test(before) || pause.test(after) ? "" : "、";
+  });
+}
+
 export function kanaReading(value) {
-  const text = normalizeInput(value);
+  const text = normalizeParentheses(normalizeInput(value));
   if ([...text].length > TEXT_LIMIT) throw new Error("読みが1200文字を超えています。少し短くしてください。");
   if (!KANA.test(text) || !PRONOUNCEABLE.test(text)) {
     throw new Error("「実際に読むかな」に、ひらがな・カタカナと句読点で読みを入れてください。");
@@ -72,7 +82,7 @@ function loadTokenizer() {
 
 export async function makeReading(value, tokenizerLoader = loadTokenizer) {
   if ([...String(value)].length > PASTE_LIMIT) throw new Error("入力は600文字までです。");
-  const text = normalizeInput(preparePaste(value));
+  const text = normalizeParentheses(normalizeInput(preparePaste(value)));
   if (!text) throw new Error("読ませたい日本語を入力してください。");
   if (!needsDictionary(text)) return text;
   const tokenizer = await tokenizerLoader();

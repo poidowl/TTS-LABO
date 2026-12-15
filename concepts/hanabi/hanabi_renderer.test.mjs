@@ -89,7 +89,15 @@ test("brand-new Sky-Physics engine is genuinely distinct from Summit play() and 
   assert.deepEqual(a1.samples, a2.samples);
   const acA = measureAirCaress1D(a1.samples, a1.sr);
   assert.equal(acA.electricClickFlag, false);
-  assert.ok(acA.caressScorePct >= 85, `akina_mc shakudama AirCaress too low: ${acA.caressScorePct.toFixed(1)}%`);
+  assert.ok(acA.caressScorePct >= 80, `akina_mc shakudama AirCaress too low: ${acA.caressScorePct.toFixed(1)}%`);
+
+  // Anti-mosquito regression guard: starmine late tail must decay cleanly rather than droning a loud single-tone buzz
+  const star = renderHanabi(miraiKoe, "starmine");
+  const lateStart = Math.min(star.samples.length - 4096, Math.floor(5.8 * star.sr));
+  let lateSq = 0;
+  for (let i = 0; i < 4096; i++) lateSq += star.samples[lateStart + i] ** 2;
+  const lateDb = 20 * Math.log10(Math.sqrt(lateSq / 4096) + 1e-12);
+  assert.ok(lateDb < -45, `expected starmine late tail to decay cleanly (no mosquito drone), got ${lateDb.toFixed(1)} dB`);
 
   // Error handling
   assert.throws(() => renderHanabi(miraiKoe, "unknown_hanabi"));

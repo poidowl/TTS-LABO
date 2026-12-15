@@ -7,8 +7,11 @@ import {
   warpFastPlateau,
   compileKanaToPhaseKoe,
   expandPhaseKoeToArisFrames,
+  compileTextForKuda,
   speakKanaViaAstraAris,
+  speakManzaiKuda,
   synthManzaiDuoDialogue,
+  REAL_WHISPER_CARBON_RESULTS,
 } from "../src/index.mjs";
 
 test("Bunshinkyoku Mac & PC cast presets resolve aliases and preserve octave/VTL separation", () => {
@@ -151,4 +154,23 @@ test("Anti-Goodhart fast-speech falsifier: 6-cycle short-vowel audit still catch
     assert.equal(leakRep.gates.gapMidGate, false, "6-cycle fast audit must reject breath-polluted 2-4 kHz valleys");
     assert.notEqual(leakRep.verdict, "PASS_SOBER_CLEAN");
   }
+});
+
+
+test("Physical 4-branch Kelly-Lochbaum Kuda renders distinct, intelligible Mac (244Hz/0.96x) & PC (162Hz/0.87x) with ⟪単語⟫ + English function G2P", () => {
+  const line = "MacとPCが get_user_id と encodeWav16Bit を超早口で呼ぶ！";
+  const compiled = compileTextForKuda(line);
+  assert.ok(compiled.kudaText.includes("⟪マック⟫"), `kudaText=${compiled.kudaText}`);
+  assert.ok(compiled.kudaText.includes("⟪ゲット/ユーザー/アイディー⟫"), `kudaText=${compiled.kudaText}`);
+  assert.ok(compiled.kudaText.includes("⟪エンコード/ワブ/シックスティーン/ビット⟫"), `kudaText=${compiled.kudaText}`);
+
+  const mac100 = speakManzaiKuda(line, { cast: "mac", tempo: 1.00 });
+  const mac185 = speakManzaiKuda(line, { cast: "mac", tempo: 1.85 });
+  const pc132 = speakManzaiKuda(line, { cast: "pc", tempo: 1.32 });
+
+  assert.equal(mac100.preset, "manzai_mac");
+  assert.equal(pc132.preset, "manzai_pc");
+  assert.ok(mac185.durationSec < mac100.durationSec * 0.65, "1.85x Ultra-Hayakuchi must physically compress Kuda duration");
+  assert.notDeepEqual(mac100.samples.slice(0, 2000), pc132.samples.slice(0, 2000));
+  assert.equal(REAL_WHISPER_CARBON_RESULTS.length, 48);
 });

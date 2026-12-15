@@ -1,19 +1,20 @@
 #!/usr/bin/env node
 /**
- * bunshin/bench_hayakuchi_asr.mjs — 1-Command Ultra-Hayakuchi × High-ASR-Score CLI Scorecard
+ * bunshin/bench_hayakuchi_asr.mjs — Ultra-Hayakuchi × Real External ASR (`faster-whisper`) & Falsifier CLI
  *
  * Usage:
  *   /usr/local/bin/node bunshin/bench_hayakuchi_asr.mjs
  *   /usr/local/bin/node bunshin/bench_hayakuchi_asr.mjs --json
- *   /usr/local/bin/node bunshin/bench_hayakuchi_asr.mjs --asr "cmd:whisper --model base --language ja {wav}"
- *   /usr/local/bin/node bunshin/bench_hayakuchi_asr.mjs --write-wav-dir /tmp/hayakuchi_wavs
+ *   /usr/local/bin/node bunshin/bench_hayakuchi_asr.mjs --write-wav-dir /tmp/hayakuchi_kuda_wavs
+ *   /usr/local/bin/node bunshin/bench_hayakuchi_asr.mjs --asr "cmd:faster-whisper {wav}"
  */
 
 import fs from "node:fs";
 import path from "node:path";
 import { execSync } from "node:child_process";
 import {
-  encodeWav16Bit,
+  REAL_WHISPER_CARBON_RESULTS,
+  synthHayakuchiKudaCorpus,
   runHayakuchiAsrBenchmark,
   formatHayakuchiAsrScorecardMarkdown,
 } from "../src/index.mjs";
@@ -30,31 +31,39 @@ for (let i = 0; i < args.length; i++) {
 }
 
 const report = runHayakuchiAsrBenchmark();
+report.realWhisperCarbonResults = REAL_WHISPER_CARBON_RESULTS;
 
 if (wavDir || asrMode) {
-  const outDir = wavDir || "/tmp/ttslabo_hayakuchi_asr_bench";
+  const outDir = wavDir || "/tmp/ttslabo_hayakuchi_kuda_bench";
   fs.mkdirSync(outDir, { recursive: true });
-  for (const s of report.tempoSummaries) {
-    for (let idx = 0; idx < s.rows.length; idx++) {
-      const r = s.rows[idx];
-      const wavPath = path.join(outDir, `carbon_${r.cast}_${s.tempo.toFixed(2)}x_${idx}.wav`);
-      fs.writeFileSync(wavPath, encodeWav16Bit(r.samples, r.sr));
-      r.wavPath = wavPath;
-
-      if (asrMode && asrMode.startsWith("cmd:")) {
-        const tmpl = asrMode.slice(4);
-        const cmd = tmpl.includes("{wav}") ? tmpl.replace(/\{wav\}/g, wavPath) : `${tmpl} "${wavPath}"`;
-        try {
-          r.externalAsrText = execSync(cmd, { encoding: "utf8", timeout: 30000 }).trim();
-        } catch (err) {
-          r.externalAsrError = String(err.message || err).split("\n")[0];
-        }
+  const kudaItems = synthHayakuchiKudaCorpus();
+  report.kudaGenerated = [];
+  for (const item of kudaItems) {
+    const wavPath = path.join(outDir, `${item.who}_${item.tempo.toFixed(2)}_${item.idx}.wav`);
+    fs.writeFileSync(wavPath, item.wav);
+    const rec = {
+      who: item.who,
+      tempo: item.tempo,
+      idx: item.idx,
+      id: item.id,
+      text: item.text,
+      kudaText: item.kudaText,
+      durationSec: item.durationSec,
+      wavPath,
+    };
+    if (asrMode && asrMode.startsWith("cmd:")) {
+      const tmpl = asrMode.slice(4);
+      const cmd = tmpl.includes("{wav}") ? tmpl.replace(/\{wav\}/g, wavPath) : `${tmpl} "${wavPath}"`;
+      try {
+        rec.externalAsrText = execSync(cmd, { encoding: "utf8", timeout: 45000 }).trim();
+      } catch (err) {
+        rec.externalAsrError = String(err.message || err).split("\n")[0];
       }
     }
+    report.kudaGenerated.push(rec);
   }
 }
 
-// Strip raw Float64Array buffers before JSON serialization
 const stripSamples = (obj) => {
   for (const s of obj.tempoSummaries) {
     for (const r of s.rows) delete r.samples;

@@ -226,6 +226,54 @@ export const KUDA_PRESETS = {
   },
   amae:   { hz: 286.0, smile: 0.48, rd_base: 1.54, rd_tail: 2.28, scoop: 1.68, asp: 0.050, aspMid: 0.195, rate: 1.08 },
   genki:  { hz: 306.0, smile: 0.60, rd_base: 1.38, rd_tail: 2.06, scoop: 1.35, asp: 0.044, aspMid: 0.182, rate: 0.95 },
+  manzai_mac: {
+    ...kawaii,
+    hz: 244.0, tractScale: 0.96, smile: 0.54, scoop: 0.65, pau_s: 0.14, preSec: 0.24, postSec: 0.20,
+    epiLen: 4, epiArea: 0.33, pharOpen: 1.08, mpLen: 3, sinOnNasal: false,
+    wallLoss: 0.9982, cheekLoss: 0.9973, epiLoss: 0.9984,
+    fleshYield: 0.03, neckRad: 0.02,
+    rgClosed: 0.928, rgOpenDrop: 0.132,
+    rd_base: 1.34, rd_tail: 2.02, oqFloor: 0.64,
+    closureSharpness: 1.28, returnTimeScale: 0.90,
+    chinkScale: 0.65, asp: 0.028, aspMid: 0.110, syncAsp: true,
+    jitterScale: 0.55, epiSway: 0.045,
+    accentLung: 0.065, agcDepth: 0.22,
+    mucosalRing: false, chestBody: 0.35, voiceAttackMs: 0,
+    viscAlpha: 0.62, roomScale: 0.12,
+    vowelContrast: 1.03, clearArtic: true, manzaiArtic: true,
+  },
+  manzai_pc: {
+    ...kawaii,
+    hz: 162.0, tractScale: 0.87, smile: 0.42, scoop: 0.48, pau_s: 0.15, preSec: 0.24, postSec: 0.20,
+    epiLen: 5, epiArea: 0.33, pharOpen: 1.18, mpLen: 4, sinOnNasal: false,
+    wallLoss: 0.9984, cheekLoss: 0.9975, epiLoss: 0.9985,
+    fleshYield: 0.04, neckRad: 0.035,
+    rgClosed: 0.932, rgOpenDrop: 0.134,
+    rd_base: 1.28, rd_tail: 1.94, oqFloor: 0.62,
+    closureSharpness: 1.38, returnTimeScale: 0.86,
+    chinkScale: 0.55, asp: 0.024, aspMid: 0.095, syncAsp: true,
+    jitterScale: 0.45, epiSway: 0.035,
+    accentLung: 0.065, agcDepth: 0.22,
+    mucosalRing: false, chestBody: 0.95, voiceAttackMs: 0,
+    viscAlpha: 0.66, roomScale: 0.12,
+    vowelContrast: 1.03, clearArtic: true, manzaiArtic: true,
+  },
+  manzai_mc: {
+    ...kawaii,
+    hz: 232.0, tractScale: 0.95, smile: 0.50, scoop: 0.85, pau_s: 0.18, preSec: 0.14, postSec: 0.16,
+    epiLen: 5, epiArea: 0.31, pharOpen: 1.32, mpLen: 4, sinOnNasal: false,
+    wallLoss: 0.9994, cheekLoss: 0.9992, epiLoss: 0.9994,
+    fleshYield: 0.085, neckRad: 0.068,
+    rgClosed: 0.952, rgOpenDrop: 0.140,
+    rd_base: 1.28, rd_tail: 1.92, oqFloor: 0.62,
+    closureSharpness: 2.20, returnTimeScale: 0.72,
+    chinkScale: 0.26, asp: 0.016, aspMid: 0.040, syncAsp: true,
+    jitterScale: 0.24, epiSway: 0.024,
+    accentLung: 0.085, agcDepth: 0.12,
+    mucosalRing: false, chestBody: 1.05, voiceAttackMs: 0,
+    viscAlpha: 0.82, roomScale: 0.06,
+    vowelContrast: 1.03, clearArtic: true, manzaiArtic: true,
+  },
 };
 
 const K2V = {};
@@ -276,6 +324,7 @@ export const ACCENT_KAWAII = {
 function splitMarked(text) {
   const out = [];
   for (const ch of toKata(text)) {
+    if (ch === "⟪" || ch === "⟫" || ch === "\uE010" || ch === "\uE011" || ch === "\uE012" || ch === "‹" || ch === "›" || ch === "˘") continue;
     if (ch === "'" || ch === "’") out.push("'");
     else if (ch === " " || ch === "/" || ch === "|") {
       if (out.length && out[out.length - 1] !== "/" && out[out.length - 1] !== "、") out.push("/");
@@ -464,28 +513,38 @@ export function f0Rule(moras, n, opts = {}) {
   return out;
 }
 
-function parseMoras(text) {
+function parseMorasWithMeta(text) {
   const s = toKata(String(text || ""))
     .replace(/([アカサタナハマヤラワガザダバパ])ァ/g, "$1ー").replace(/([イキシチニヒミリギジヂビピ])ィ/g, "$1ー")
     .replace(/([ウクスツヌフムユルグズヅブプ])ゥ/g, "$1ー").replace(/([エケセテネヘメレゲゼデベペ])ェ/g, "$1ー")
     .replace(/([オコソトノホモヨロゴゾドボポ])ォ/g, "$1ー");
   const ms = [];
+  const inLex = [];
+  const isCoda = [];
+  let lexOpen = false;
+  let hasAnyLex = false;
   const cuts = new Set();
   let mOrd = 0;
   for (const ch of s) {
+    if (ch === "⟪" || ch === "\uE010" || ch === "‹") { lexOpen = true; hasAnyLex = true; continue; }
+    if (ch === "⟫" || ch === "\uE011" || ch === "›") { lexOpen = false; continue; }
+    if (ch === "\uE012" || ch === "˘") { if (isCoda.length) isCoda[isCoda.length - 1] = true; continue; }
     if (ch === "'" || ch === "’" || ch === "0" || ch === "#") continue;
     if (ch === "/" || ch === "|") { if (mOrd > 0) cuts.add(mOrd); continue; }
     if (PAUSE.has(ch)) {
-      if (ms.length && ms[ms.length - 1] !== "、") ms.push("、");
+      if (ch === " " || ch === "　") { if (mOrd > 0) cuts.add(mOrd); continue; }
+      if (ms.length && ms[ms.length - 1] !== "、") { ms.push("、"); inLex.push(false); isCoda.push(false); }
     } else if (SMALL[ch] && ms.length && !["、", "ッ", "ン", "ー"].includes(ms[ms.length - 1])) {
       ms[ms.length - 1] += ch;
     } else if (K2V[ch] || ch === "ッ" || ch === "ン" || ch === "ー") {
       ms.push(ch);
+      inLex.push(lexOpen);
+      isCoda.push(false);
       mOrd++;
     }
   }
-  while (ms.length && ms[0] === "、") ms.shift();
-  while (ms.length && ms[ms.length - 1] === "、") ms.pop();
+  while (ms.length && ms[0] === "、") { ms.shift(); inLex.shift(); isCoda.shift(); }
+  while (ms.length && ms[ms.length - 1] === "、") { ms.pop(); inLex.pop(); isCoda.pop(); }
 
   const chunks = [];
   let cur = [], ord = 0;
@@ -499,7 +558,8 @@ function parseMoras(text) {
     if (idxs.length >= 2 && ms[idxs[idxs.length - 1]] === "ハ") {
       const prev = ms[idxs[idxs.length - 2]];
       const chunkStr = idxs.map((i) => ms[i]).join("");
-      if (prev !== "ッ" && !HA_LEXICAL_END.has(chunkStr)) ms[idxs[idxs.length - 1]] = "ワ";
+      const lastIdx = idxs[idxs.length - 1];
+      if (prev !== "ッ" && !(hasAnyLex && inLex[lastIdx]) && !HA_LEXICAL_END.has(chunkStr)) ms[lastIdx] = "ワ";
     }
     let pv = null;
     for (let k = 0; k < idxs.length; k++) {
@@ -519,7 +579,11 @@ function parseMoras(text) {
       pv = (d.kind === "Q" || d.kind === "N") ? null : (d.v || pv);
     }
   }
-  return ms;
+  return { ms, inLex, isCoda, hasAnyLex };
+}
+
+function parseMoras(text) {
+  return parseMorasWithMeta(text).ms;
 }
 
 function decodeMora(m) {
@@ -653,8 +717,17 @@ function buildScore(text, opts = {}) {
     seed = 2024,
   } = opts;
 
-  const rawMs = parseMoras(text);
-  const dec = rawMs.map((m, idx) => ({ raw: m, ...decodeMora(m), idx }));
+  const manzaiArtic = Boolean(opts.manzaiArtic);
+  const parsedMeta = parseMorasWithMeta(text);
+  const rawMs = parsedMeta.ms;
+  const dec = rawMs.map((m, idx) => ({
+    raw: m,
+    ...decodeMora(m),
+    idx,
+    inLex: parsedMeta.inLex[idx] || false,
+    isCoda: parsedMeta.isCoda[idx] || false,
+  }));
+  const fastP = manzaiArtic ? Math.max(0.0, Math.min(1.0, (0.94 - rate) / 0.40)) : 0.0;
 
   const CDUR = { "": 0, k: 0.072, g: 0.054, s: 0.106, z: 0.092, sh: 0.106, j: 0.094, t: 0.061, d: 0.055, ch: 0.104, ts: 0.098, n: 0.056, h: 0.074, f: 0.072, m: 0.058, y: 0.038, r: 0.032, w: 0.048, b: 0.048, p: 0.070 };
   const VDUR = { a: 0.094, e: 0.090, i: 0.086, o: 0.096, u: 0.086 };
@@ -668,7 +741,7 @@ function buildScore(text, opts = {}) {
     i = j;
   }
 
-  const pre = 0.42, post = 0.36;
+  const pre = opts.preSec ?? 0.42, post = opts.postSec ?? 0.36;
   let curT = pre;
   const events = [];
 
@@ -685,13 +758,14 @@ function buildScore(text, opts = {}) {
     if (d.kind === "pau") {
       const prevLen = i > 0 ? phraseLen[i - 1] : 3;
       const nextLen = i + 1 < dec.length ? phraseLen[i + 1] : 3;
-      const dur = (prevLen <= 1 && nextLen <= 1) ? 0.17 : ((prevLen <= 1 || nextLen <= 1) ? 0.16 : pau_s);
+      const rawPau = (prevLen <= 1 && nextLen <= 1) ? Math.min(0.17, pau_s) : ((prevLen <= 1 || nextLen <= 1) ? Math.min(0.16, pau_s) : pau_s);
+      const dur = manzaiArtic ? Math.max(0.084, rawPau * Math.pow(Math.min(1.15, rate), 0.78)) : rawPau;
       events.push({ ...d, a: curT, cEnd: curT, e: curT + dur, pLen: 0, isPhraseStart: false, isPhraseEnd: false, isUttEnd: false });
       curT += dur;
       continue;
     }
     if (d.kind === "Q") {
-      const dur = 0.084 * rate;
+      const dur = manzaiArtic ? Math.max(0.044, 0.082 * rate) : (0.084 * rate);
       const nextPlace = nxt ? effPlace(nxt.c, nxt.v, nxt.pal) : "alv";
       events.push({ ...d, a: curT, cEnd: curT + dur, e: curT + dur, pLen, nextPlace: nextPlace || "alv", isPhraseStart: false, isPhraseEnd: false, isUttEnd: false });
       curT += dur;
@@ -713,12 +787,12 @@ function buildScore(text, opts = {}) {
       continue;
     }
 
-    const cd = (flatTiming ? (d.c ? 0.072 : 0.0) : (CDUR[d.c] || 0.0)) * rate;
+    let cd = (flatTiming ? (d.c ? 0.072 : 0.0) : (CDUR[d.c] || 0.0)) * rate;
     let vd = (flatTiming ? 0.092 : (VDUR[d.v] || 0.088)) * rate;
     if (!flatTiming && isPhraseStart && pLen >= 2) vd *= 0.94;
-    if (isUttEnd) vd *= 1.48;
-    else if (isPhraseEnd && pLen >= 2) vd *= 1.28;
-    else if (isPhraseEnd && pLen === 1) vd *= 2.05;
+    if (isUttEnd) vd *= (manzaiArtic ? (1.42 - 0.18 * fastP) : 1.48);
+    else if (isPhraseEnd && pLen >= 2) vd *= (manzaiArtic ? (1.24 - 0.10 * fastP) : 1.28);
+    else if (isPhraseEnd && pLen === 1) vd *= (manzaiArtic ? 1.65 : 2.05);
 
     // True Japanese devoicing: only before voiceless obstruent or geminate+voiceless (NOT すっぞ!)
     const nextVL = nxt && (
@@ -727,13 +801,92 @@ function buildScore(text, opts = {}) {
     );
     const prevDev = events.length > 0 && events[events.length - 1].devoiced;
     const isFinalSu = isUttEnd && (d.c === "s" || d.c === "sh") && (d.v === "u" || d.v === "i");
-    const devoiced = !flatTiming && !prevDev && (d.v === "i" || d.v === "u") && VOICELESS.has(d.c) && (isFinalSu || nextVL);
-    if (devoiced) vd = Math.min(vd, 0.044 * rate);
+    // At Ultra-Hayakuchi (fastP > 0.35), suppress devoicing before palatal/velar clusters (東京特許許可局) so short vowels stay crystal-clear!
+    const blockFastDev = manzaiArtic && fastP > 0.25 && (d.c === "k" || d.c === "t" || d.pal) && !isFinalSu;
+    let devoiced = !flatTiming && !prevDev && !blockFastDev && (d.v === "i" || d.v === "u") && VOICELESS.has(d.c) && (isFinalSu || nextVL);
+    if (d.isCoda) {
+      // Compact epenthesis-free English coda release (`get`, `fetch`, `encodeWav16Bit`, `parse`)
+      cd = Math.max(0.028, cd * 0.78);
+      vd = VOICELESS.has(d.c) ? Math.max(0.014, 0.020 * rate) : Math.max(0.022, 0.032 * rate);
+      if (VOICELESS.has(d.c)) devoiced = true;
+    } else if (devoiced) {
+      vd = Math.min(vd, 0.044 * rate);
+    } else if (manzaiArtic && d.c) {
+      // Constant-tempo CV rebalance + articulatory consonant floors!
+      const totMora = cd + vd;
+      const mn = MANNER[d.c];
+      if (mn === "nas") {
+        // Protect >= 34ms nasal murmur so /n, m/ never shrinks to a 20ms /r/ flap!
+        const cTarget = Math.max(0.034, cd);
+        const shift = Math.min(Math.max(0, cTarget - cd), Math.max(0, vd - 0.036));
+        cd += shift; vd -= shift;
+      } else if (mn === "tap") {
+        // Keep /r/ tap 25-28ms so it never vanishes (`処理する` != `しょいする`) while staying briefer than >=36ms /n/!
+        const cOpt = Math.max(0.025, Math.min(0.029, cd));
+        if (cd > cOpt) { vd += (cd - cOpt); cd = cOpt; }
+        else if (cd < 0.025 && vd > 0.038) { const sh = Math.min(0.025 - cd, vd - 0.035); cd += sh; vd -= sh; }
+      } else if (mn === "affr") {
+        // Compress bloated slow affricates while protecting >= 42ms stop+jet floor
+        const cOpt = Math.max(0.042, cd * (1.0 - 0.20 * fastP));
+        if (cd > cOpt) { vd += (cd - cOpt); cd = cOpt; }
+        else if (cd < 0.042 && vd > 0.040) { const sh = Math.min(0.042 - cd, vd - 0.036); cd += sh; vd -= sh; }
+      } else if (mn === "fric" || mn === "h") {
+        const cOpt = Math.max(0.036, cd * (1.0 - 0.24 * fastP));
+        if (cd > cOpt) { vd += (cd - cOpt); cd = cOpt; }
+      } else if (mn === "stop") {
+        // Protect >= 33ms stop closure+VOT/burst so /k, ky, g, p, t/ never blur at 1.85x!
+        const cFloor = (d.c === "g" || d.c === "k") ? 0.034 : 0.031;
+        if (cd < cFloor && vd > 0.038) {
+          const sh = Math.min(cFloor - cd, vd - 0.035);
+          cd += sh; vd -= sh;
+        }
+      }
+      // ensure totMora preserved when no floor clamp needed
+      void totMora;
+    }
 
     events.push({ ...d, a: curT, cEnd: curT + cd, e: curT + cd + vd, pLen, devoiced, isPhraseStart, isPhraseEnd, isUttEnd });
     curT += cd + vd;
   }
 
+  if (manzaiArtic && parsedMeta.hasAnyLex && fastP > 0.02) {
+    let savedGlue = 0.0;
+    let lexWeightSum = 0.0;
+    const glueShrink = 0.14 * fastP;
+    for (let i = 0; i < events.length; i++) {
+      const ev = events[i];
+      if (ev.kind !== "CV" || ev.devoiced || ev.isCoda) continue;
+      const vDur = ev.e - ev.cEnd;
+      if (!ev.inLex && !ev.isUttEnd) {
+        const minV = 0.033;
+        if (vDur > minV) {
+          const cut = Math.min(vDur * glueShrink, vDur - minV);
+          ev._vDelta = -cut;
+          savedGlue += cut;
+        }
+      } else if (ev.inLex) {
+        ev._lexW = vDur;
+        lexWeightSum += vDur;
+      }
+    }
+    if (savedGlue > 1e-4 && lexWeightSum > 1e-4) {
+      for (let i = 0; i < events.length; i++) {
+        const ev = events[i];
+        if (ev._lexW) ev._vDelta = savedGlue * (ev._lexW / lexWeightSum);
+      }
+      let tRun = pre;
+      for (let i = 0; i < events.length; i++) {
+        const ev = events[i];
+        const cDur = ev.cEnd - ev.a;
+        const vDur = Math.max(0.0, (ev.e - ev.cEnd) + (ev._vDelta || 0.0));
+        ev.a = tRun;
+        ev.cEnd = tRun + cDur;
+        ev.e = tRun + cDur + vDur;
+        tRun = ev.e;
+      }
+      curT = tRun;
+    }
+  }
   const totalT = curT + post;
   const fpz = FP / 1000.0;
   const n = Math.max(1, Math.ceil(totalT / fpz));
@@ -849,12 +1002,17 @@ function buildScore(text, opts = {}) {
       }
     } else {
       const ni = nextStartIdx[t];
-      v = nextVFrom[ni] || prevVUpTo[ni] || "a";
+      const nextEv = ni < nEv ? events[ni] : null;
+      if (manzaiArtic && nextEv && nextEv.isPhraseStart && !nextEv.c && (nextEv.a - sec) > 0.008) {
+        v = ""; // neutral uniform open schwa tube during silence before bare-vowel onset -> zero /k/ or /t/ click!
+      } else {
+        v = nextVFrom[ni] || prevVUpTo[ni] || "a";
+      }
     }
 
     const base = VAREA[v];
     const cp = cPostKey ? CPOST[cPostKey] : null;
-    const isPureLab = clearArtic && cPostKey === "lab" && !(ev && ev.c === "w");
+    const isPureLab = clearArtic && !manzaiArtic && cPostKey === "lab" && !(ev && ev.c === "w");
     for (let j = 0; j < M_cur; j++) {
       let val = base[j];
       if (cp && cPostW > 0.001) {
@@ -868,7 +1026,9 @@ function buildScore(text, opts = {}) {
   }
 
   for (let j = 0; j < M_cur; j++) {
-    const sm = smooth1(rawA[j], opts.oralGlideMs ?? 18);
+    const baseGlide = opts.oralGlideMs ?? 18;
+    const effGlide = manzaiArtic ? Math.max(9.0, baseGlide * Math.min(1.0, rate * 1.05)) : baseGlide;
+    const sm = smooth1(rawA[j], effGlide);
     const jRef = Math.max(0, j - extraEpi);
     for (let t = 0; t < n; t++) {
       const sec = t * fpz;
@@ -920,9 +1080,12 @@ function buildScore(text, opts = {}) {
     }
 
     if (ev.kind === "N") {
-      vo_tr[t] = 0.84;
+      const uN = (sec - ev.a) / Math.max(0.01, ev.e - ev.a);
+      const nextIsNas = manzaiArtic && ei + 1 < events.length && (events[ei + 1].c === "n" || events[ei + 1].c === "m");
+      const nDip = (nextIsNas && uN > 0.78) ? (0.45 + 0.55 * (1.0 - (uN - 0.78) / 0.22)) : 1.0;
+      vo_tr[t] = 0.86 * nDip;
       voicedBool[t] = true;
-      vel_tr[t] = 1.85;
+      vel_tr[t] = manzaiArtic ? 2.15 : 1.85;
       const npl = ev.nPlace || "uvl";
       consAmt[npl][t] = 1.0;
       consMinA[npl][t] = 0.010;
@@ -964,34 +1127,40 @@ function buildScore(text, opts = {}) {
       } else if (mn === "stop") {
         const isVL = VOICELESS.has(ev.c);
         const isVel = pl === "vel" || pl === "velA" || pl === "velF";
-        const holdEnd = isVL ? (isVel ? 0.50 : 0.56) : (clearArtic && isVel ? 0.52 : 0.60);
+        const afterQ = ei > 0 && events[ei - 1].kind === "Q";
+        const holdEnd = isVL ? (isVel ? 0.50 : 0.56) : (clearArtic && isVel ? 0.54 : 0.60);
         if (u < holdEnd) {
-          vo_tr[t] = isVL ? 0.0 : 0.32;
+          vo_tr[t] = isVL ? 0.0 : (manzaiArtic ? 0.54 : 0.32);
           if (!isVL) { voicedBool[t] = true; pLung_tr[t] *= 0.80; }
           consAmt[pl][t] = 1.0;
-          consMinA[pl][t] = 0.005;
+          consMinA[pl][t] = manzaiArtic ? 0.003 : 0.005;
           stop_tr[t] = 1.0;
           fricJ_tr[t] = CONS_LOC[pl].inj;
         } else {
           const rel = (u - holdEnd) / (1.0 - holdEnd);
-          const vlStart = isVel ? (clearArtic ? 0.75 : 0.70) : 0.65;
-          const vdWait = (clearArtic && isVel) ? 0.26 : 0.15;
+          const vlStart = manzaiArtic ? 0.96 : (isVel ? (clearArtic ? 0.76 : 0.70) : 0.66);
+          const vdWait = (clearArtic && isVel) ? 0.28 : 0.15;
           vo_tr[t] = isVL
             ? (rel > vlStart ? (rel - vlStart) / (1.0 - vlStart) : 0.0)
             : (rel < vdWait ? 0.34 : (0.34 + 0.66 * Math.min(1.0, (rel - vdWait) / (1.0 - vdWait))));
           if (!isVL || rel > vlStart) voicedBool[t] = true;
-          // Heavy tongue dorsum (velar) peels off slower than nimble tongue tip (alveolar), creating compact velar burst & locus!
-          const relRate = (clearArtic && isVel) ? 1.28 : 1.85;
+          const relRate = (clearArtic && isVel) ? 1.24 : 1.85;
           consAmt[pl][t] = Math.max(0.0, 1.0 - relRate * rel);
-          consMinA[pl][t] = (clearArtic && isVel) ? (0.12 + 0.52 * rel) : (0.18 + 0.68 * rel);
+          consMinA[pl][t] = (clearArtic && isVel) ? (0.10 + 0.48 * rel) : (0.18 + 0.68 * rel);
           const bEnv = Math.sin(Math.PI * Math.min(1.0, rel * (clearArtic && isVel ? 1.02 : 1.18)));
           if (pl === "lab") {
             lipPart_tr[t] = Math.min(0.70, rel * 1.18);
-            labPop_tr[t] = (clearArtic ? (isVL ? 0.52 : 0.38) : 0.44) * bEnv;
-            if (isVL && rel < vlStart) glotFric_tr[t] = 0.38 * bEnv;
+            const popBase = manzaiArtic ? (isVL ? (afterQ ? 0.88 : 0.82) : 0.50) : (clearArtic ? (isVL ? 0.52 : 0.38) : 0.44);
+            labPop_tr[t] = popBase * bEnv;
+            if (isVL && rel < vlStart) glotFric_tr[t] = (manzaiArtic ? 0.52 : 0.38) * bEnv;
           } else {
-            const bAmp = isVL ? (pl === "alv" ? 0.96 : (clearArtic ? 0.82 : 0.70)) : (pl === "alv" ? 0.86 : (clearArtic ? 0.74 : 0.56));
+            const bAmp = isVL
+              ? (pl === "alv" ? 0.96 : (manzaiArtic ? 0.92 : (clearArtic ? 0.82 : 0.70)))
+              : (pl === "alv" ? 0.86 : (manzaiArtic ? 0.84 : (clearArtic ? 0.74 : 0.56)));
             burst_tr[t] = bAmp * bEnv;
+            if (manzaiArtic && isVL && rel < vlStart) {
+              glotFric_tr[t] = Math.max(glotFric_tr[t], 0.36 * bEnv);
+            }
           }
           fricJ_tr[t] = CONS_LOC[pl].inj;
         }
@@ -1048,7 +1217,7 @@ function buildScore(text, opts = {}) {
           const envF = isVL ? Math.pow(Math.sin(Math.PI * Math.min(1, fu)), 1.75) : Math.pow(Math.sin(Math.PI * Math.pow(Math.min(1, fu), clearArtic && isAffrStart ? 0.65 : 1.0)), 1.40);
           consAmt[pl][t] = 0.96;
           consMinA[pl][t] = (ev.c === "f") ? 0.16 : 0.08;
-          const fv = (isVL ? (ev.c === "f" ? 0.70 : 1.00) : 1.24) * envF;
+          const fv = (isVL ? (ev.c === "f" ? (manzaiArtic ? 1.15 : 0.70) : 1.00) : 1.24) * envF;
           fric_tr[t] = fv;
           if (ev.c === "f") {
             lipPart_tr[t] = 0.45;
@@ -1064,14 +1233,16 @@ function buildScore(text, opts = {}) {
           fricJ_tr[t] = CONS_LOC[pl].inj;
         }
       } else if (mn === "nas") {
-        const soft = ev.isPhraseStart ? (0.35 + 0.65 * Math.min(1, (sec - ev.a) / 0.024)) : 1.0;
-        vo_tr[t] = 0.84 * soft;
+        const soft = ev.isPhraseStart
+          ? (manzaiArtic ? (0.86 + 0.14 * Math.min(1, (sec - ev.a) / 0.012)) : (0.35 + 0.65 * Math.min(1, (sec - ev.a) / 0.024)))
+          : 1.0;
+        vo_tr[t] = (manzaiArtic ? 0.94 : 0.84) * soft;
         voicedBool[t] = true;
-        vel_tr[t] = 1.85;
-        consAmt[pl][t] = 1.0;
-        consMinA[pl][t] = 0.010;
+        vel_tr[t] = manzaiArtic ? 2.35 : 1.85;
+        consAmt[pl][t] = (manzaiArtic && u > 0.80) ? (1.0 - 0.65 * ((u - 0.80) / 0.20)) : 1.0;
+        consMinA[pl][t] = manzaiArtic ? 0.004 : 0.010;
         rd_tr[t] = rd_base + 0.14;
-        pLung_tr[t] *= 1.14 * soft;
+        pLung_tr[t] *= (manzaiArtic ? 1.22 : 1.14) * soft;
       } else if (mn === "tap") {
         const flap = Math.sin(Math.PI * u);
         const soft = ev.isPhraseStart ? (0.35 + 0.65 * Math.min(1, (sec - ev.a) / 0.022)) : 1.0;
@@ -1079,7 +1250,7 @@ function buildScore(text, opts = {}) {
         pLung_tr[t] *= (1.00 - 0.38 * flap) * soft;
         voicedBool[t] = true;
         consAmt[pl][t] = Math.min(1.0, flap * (clearArtic ? 1.12 : 1.04));
-        consMinA[pl][t] = clearArtic ? 0.042 : 0.060;
+        consMinA[pl][t] = manzaiArtic ? 0.026 : (clearArtic ? 0.042 : 0.060);
       } else if (mn === "glide") {
         const soft = ev.isPhraseStart ? (0.28 + 0.72 * Math.min(1, (sec - ev.a) / 0.028)) : 1.0;
         vo_tr[t] = 0.92 * soft;
@@ -1101,9 +1272,40 @@ function buildScore(text, opts = {}) {
         rd_tr[t] = 2.25;
       } else {
         const bareStart = ev.isPhraseStart && !ev.c;
-        const softOn = bareStart ? (0.30 + 0.70 * Math.min(1.0, (sec - ev.a) / 0.022)) : 1.0;
-        vo_tr[t] = bareStart ? Math.min(1.0, 0.35 + 0.65 * ((sec - ev.a) / 0.020)) : 1.0;
-        voicedBool[t] = true;
+        // Post-nasal velopharyngeal carryover (prevents oral pressure pop [d/b] at /n, m/ release!)
+        if (manzaiArtic && (ev.c === "n" || ev.c === "m")) {
+          const sinceRel = sec - ev.cEnd;
+          if (sinceRel < 0.028) {
+            vel_tr[t] = Math.max(vel_tr[t], 1.65 * (1.0 - sinceRel / 0.028));
+          }
+        }
+        // Anticipatory velopharyngeal opening before upcoming /n, m, N/
+        if (manzaiArtic && ei + 1 < events.length) {
+          const nx = events[ei + 1];
+          if ((nx.kind === "N" || nx.c === "n" || nx.c === "m") && (ev.e - sec) < 0.022) {
+            vel_tr[t] = Math.max(vel_tr[t], 1.15 * (1.0 - (ev.e - sec) / 0.022));
+          }
+        }
+        const votHoldSec = (manzaiArtic && (ev.c === "k" || ev.c === "t" || ev.c === "p")) ? (ev.c === "k" ? (ev.pal ? 0.018 : 0.015) : 0.011) : 0.0;
+        const inVotAsp = votHoldSec > 0 && (sec - ev.cEnd) < votHoldSec && (ev.e - ev.cEnd) > 0.028;
+        const bareU = bareStart ? Math.min(1.0, Math.max(0.0, (sec - ev.a) / 0.044)) : 1.0;
+        const softOn = bareStart
+          ? (manzaiArtic ? (0.12 + 0.88 * (0.5 - 0.5 * Math.cos(Math.PI * bareU))) : (0.30 + 0.70 * Math.min(1.0, (sec - ev.a) / 0.022)))
+          : 1.0;
+        vo_tr[t] = inVotAsp
+          ? 0.0
+          : (bareStart
+            ? (manzaiArtic ? (0.08 + 0.92 * (0.5 - 0.5 * Math.cos(Math.PI * bareU))) : Math.min(1.0, 0.35 + 0.65 * ((sec - ev.a) / 0.020)))
+            : 1.0);
+        if (inVotAsp) {
+          const votEnv = 1.0 - (sec - ev.cEnd) / votHoldSec;
+          glotFric_tr[t] = Math.max(glotFric_tr[t], 0.52 * votEnv);
+          broadFric_tr[t] = Math.max(broadFric_tr[t], 0.32 * votEnv);
+          if (ev.pal) sibPalFric_tr[t] = Math.max(sibPalFric_tr[t], 0.28 * votEnv);
+          fric_tr[t] = Math.max(fric_tr[t], 0.45 * votEnv);
+          fricJ_tr[t] = (pl && CONS_LOC[pl]) ? CONS_LOC[pl].inj : 2;
+        }
+        voicedBool[t] = !inVotAsp;
         const longEnd = ev.isUttEnd || (ev.isPhraseEnd && ev.pLen >= 2);
         let sTail = 0.0;
         if (longEnd && vU > 0.52) {
@@ -1116,14 +1318,15 @@ function buildScore(text, opts = {}) {
         }
         const edge = Math.max(0, 1.0 - vU * 4.5) * 0.16 + (vU > 0.82 ? (vU - 0.82) / 0.18 * 0.18 : 0);
         sigh_tr[t] = sTail;
-        rd_tr[t] = rd_base + (rd_tail - rd_base) * sTail + 0.18 * edge;
+        rd_tr[t] = rd_base + (rd_tail - rd_base) * sTail + 0.18 * edge + ((manzaiArtic && bareStart) ? 0.52 * (1.0 - bareU) : 0.0);
 
         const afterVL = VOICELESS.has(ev.c);
         const afterSoftC = ev.c === "h" || ev.c === "f";
         const afterGlide = ev.c === "w" || ev.c === "y";
         const onsetRamp = afterSoftC ? Math.min(1.0, 0.45 + 1.45 * vU) : (afterVL ? Math.min(1.0, 0.66 + 1.40 * vU) : (afterGlide && ev.isPhraseStart ? Math.min(0.92, 0.72 + 0.35 * vU) : Math.min(1.0, 0.90 + 0.30 * vU)));
         const nucShape = Math.sin(Math.PI * Math.pow(Math.max(0, Math.min(1, vU)), 0.80));
-        pLung_tr[t] *= softOn * onsetRamp * (0.87 + 0.19 * nucShape) * (V_PLUNG[ev.v] || 1.06);
+        const lexRelief = (manzaiArtic && parsedMeta.hasAnyLex) ? (ev.inLex ? (1.0 + 0.05 * fastP) : (1.0 - 0.06 * fastP)) : 1.0;
+        pLung_tr[t] *= softOn * onsetRamp * (0.87 + 0.19 * nucShape) * (V_PLUNG[ev.v] || 1.06) * lexRelief;
 
         if (ev.v === "a") {
           chink_tr[t] = 0.24 * chinkScale;
@@ -1166,14 +1369,26 @@ function buildScore(text, opts = {}) {
       const targetMin = consMinA[pl][t];
       for (let j = 5 + extraEpi; j < M_cur; j++) {
         const g = Math.exp(-0.5 * Math.pow((j - locC) / loc.w, 2));
-        const w = Math.min(1.0, a * g);
+        const sealBoost = (manzaiArtic && targetMin <= 0.025) ? 1.22 : 1.0;
+        const w = Math.min(1.0, sealBoost * a * g);
         if (w > 0.001) A_tr[t][j] = A_tr[t][j] * (1.0 - w) + targetMin * w;
       }
     }
   }
 
-  const velSm = smooth1(Array.from(vel_tr), opts.velumGlideMs ?? 16);
-  const voSm = smooth1(Array.from(vo_tr), 12);
+  const velSm = smooth1(Array.from(vel_tr), opts.velumGlideMs ?? (manzaiArtic ? 10 : 16));
+  const voSm = smooth1(Array.from(vo_tr), manzaiArtic ? 7 : 12);
+  if (manzaiArtic) {
+    for (let t = 0; t < n; t++) {
+      if (!voicedBool[t] && (stop_tr[t] > 0.5 || vo_tr[t] === 0.0)) {
+        const ei = evIdx[t];
+        const ev = ei >= 0 ? events[ei] : null;
+        if (ev && (ev.kind === "Q" || (ev.c && VOICELESS.has(ev.c) && (t + 0.5) * fpz < ev.cEnd + ((ev.c === "k" || ev.c === "t" || ev.c === "p") && (ev.e - ev.cEnd) > 0.030 ? 0.010 : -0.002)))) {
+          voSm[t] = 0.0;
+        }
+      }
+    }
+  }
   const rdSm = smooth1(Array.from(rd_tr), 26);
   const chinkSm = smooth1(Array.from(chink_tr), 26);
   const pLungSm = smooth1(Array.from(pLung_tr), 16);
@@ -1205,8 +1420,10 @@ function buildScore(text, opts = {}) {
       const openGate = Math.max(0.0, Math.min(1.0, (0.78 - stopSm[t]) / 0.48));
       sibAlvFricSm[t] *= openGate;
       sibPalFricSm[t] *= openGate;
-      broadFricSm[t] *= openGate;
-      fricSm[t] *= openGate;
+      if (!manzaiArtic) {
+        broadFricSm[t] *= openGate;
+        fricSm[t] *= openGate;
+      }
     }
   }
   const sighSm = smooth1(Array.from(sigh_tr), 30);
@@ -1247,7 +1464,7 @@ function buildScore(text, opts = {}) {
       const ei = evIdx[t];
       const ev = ei >= 0 ? events[ei] : null;
       if (vNow && !vPrev) {
-        if (ev && ev.isPhraseStart) cf0 = flatHz ? -2.00 : -0.50;
+        if (ev && ev.isPhraseStart) cf0 = (manzaiArtic && !ev.c) ? 0.0 : (flatHz ? -2.00 : -0.50);
         else cf0 = (ev && VOICED_OBS.has(ev.c)) ? -1.15 : (flatHz ? 1.80 : 1.25);
       } else {
         cf0 *= decay;
@@ -1367,7 +1584,7 @@ const CANONICAL_OPTS = {
   mucosalRing: false, mucosalDirect: 0.50, mucosalDrive: 0.24, mucosalFb: 0.265,
   mucosalCutoffHz: 2350.0, mucosalOctave: 0.12, mucosalThird: 0.085, mucosalAttackMs: 46.0,
   chestBody: 0.0, voiceAttackMs: 0.0, viscAlpha: 0.50, roomScale: 1.0,
-  vowelContrast: 1.0, clearArtic: false, _score: null,
+  vowelContrast: 1.0, clearArtic: false, manzaiArtic: false, tractScale: 1.0, preSec: 0.42, postSec: 0.36, _score: null,
 };
 
 // Single-loop monomorphic 88.2kHz waveguide kernel with frame-interpolated k[j] + exact sharpTract consonant fallback
@@ -1390,6 +1607,7 @@ function runWaveguideLoop(sc, AFlat, cfg, closureLut, rawOut) {
   const mucosalCutoffHz = cfg[21], mucosalOctave = cfg[22], mucosalThird = cfg[23], mucosalAttackMs = cfg[24];
   const chestBody = cfg[25], voiceAttackMs = cfg[26];
   const softHandoff = cfg[27] > 0;
+  const srInt = cfg[28] > 4000 ? cfg[28] : SR;
 
   let R = new Float64Array(M_cur), L = new Float64Array(M_cur);
   let Rn = new Float64Array(M_cur), Ln = new Float64Array(M_cur);
@@ -1427,9 +1645,10 @@ function runWaveguideLoop(sc, AFlat, cfg, closureLut, rawOut) {
   let fleshPhar = 0.0, fleshOral = 0.0, fleshSubPh = 0.0, fleshSubOr = 0.0;
 
   const nasalLoss = 0.9920;
-  const wgSR = 2 * SR;
-  const frameStepInv = 1.0 / (sc.fpz * SR);
-  const oneMinusANos = 1.0 - A_NOS_CONST;
+  const wgSR = 2 * srInt;
+  const frameStepInv = 1.0 / (sc.fpz * srInt);
+  const aNosConst = srInt === SR ? A_NOS_CONST : Math.exp(-2.0 * Math.PI * 5600.0 / wgSR);
+  const oneMinusANos = 1.0 - aNosConst;
   const oneMinusVisc = 1.0 - viscAlpha;
   const twoPiOverWg = -2.0 * Math.PI / wgSR;
 
@@ -1813,7 +2032,7 @@ function runWaveguideLoop(sc, AFlat, cfg, closureLut, rawOut) {
           }
         }
         const nInc = nR[MN - 1];
-        radNosState = oneMinusANos * nInc + A_NOS_CONST * radNosState;
+        radNosState = oneMinusANos * nInc + aNosConst * radNosState;
         const nRefl = -0.988 * radNosState;
         nLn[MN - 1] = nRefl;
         pRadNos = (nInc + nRefl) * NOS_RAD_GAIN;
@@ -1932,10 +2151,10 @@ function applyNormAndRoom(rawOut, gNorm, roomScale, edgeFade, rngA) {
   return out44;
 }
 
-function resampleLinear(src, N, srOut) {
-  const nOut = Math.max(1, Math.round(N * srOut / SR));
+function resampleLinear(src, N, srOut, srIn = SR) {
+  const nOut = Math.max(1, Math.round(N * srOut / srIn));
   const samples = new Float32Array(nOut);
-  const ratio = SR / srOut;
+  const ratio = srIn / srOut;
   for (let i = 0; i < nOut; i++) {
     const p = i * ratio;
     const k0 = p | 0;
@@ -1946,18 +2165,21 @@ function resampleLinear(src, N, srOut) {
 }
 
 export function synthKuda(text, opts = {}) {
+  if (text && typeof text === "object" && typeof text.kudaText === "string") text = text.kudaText;
   const presetObj = KUDA_PRESETS[opts.preset || "kawaii"] || KUDA_PRESETS.kawaii;
   const merged = Object.assign({}, CANONICAL_OPTS, presetObj, opts);
   const srOut = merged.srOut;
   const closureExponent = merged.bernS * merged.closureSharpness;
+  const tScale = Math.max(0.75, Math.min(1.20, Number(merged.tractScale) || 1.0));
+  const srInt = tScale === 1.0 ? SR : Math.round(SR * tScale);
   const sc = merged._score || buildScore(text, merged);
   const n = sc.n, M_cur = sc.M_cur;
-  const N = Math.max(1, Math.trunc(n * sc.fpz * SR));
+  const N = Math.max(1, Math.trunc(n * sc.fpz * srInt));
 
   const AFlat = new Float64Array(n * M_cur);
   for (let t = 0; t < n; t++) AFlat.set(sc.A_tr[t], t * M_cur);
 
-  const cfg = new Float64Array(28);
+  const cfg = new Float64Array(29);
   cfg[0]  = merged.seed;
   cfg[1]  = merged.asp;
   cfg[2]  = merged.aspMid;
@@ -1986,28 +2208,29 @@ export function synthKuda(text, opts = {}) {
   cfg[25] = merged.chestBody;
   cfg[26] = merged.voiceAttackMs;
   cfg[27] = merged.softHandoff ? 1 : 0;
+  cfg[28] = srInt;
 
   const closureLut = getClosureLut(closureExponent);
   const rawOut = new Float32Array(N);
   const rngAfter = runWaveguideLoop(sc, AFlat, cfg, closureLut, rawOut);
   for (let grp = 0; grp < 5; grp++) runAllpassGroup4(rawOut, grp * 4, grp === 0);
 
-  const win = Math.trunc(0.065 * SR);
+  const win = Math.trunc(0.065 * srInt);
   const rmsArr = computeSlidingRms(rawOut, win);
   const vRmsList = [];
   for (let t = 0; t < n; t++) {
-    if (sc.voicedBool[t] && sc.sighSm[t] < 0.2) vRmsList.push(rmsArr[Math.min(N - 1, Math.trunc((t + 0.5) * sc.fpz * SR))]);
+    if (sc.voicedBool[t] && sc.sighSm[t] < 0.2) vRmsList.push(rmsArr[Math.min(N - 1, Math.trunc((t + 0.5) * sc.fpz * srInt))]);
   }
   vRmsList.sort((a, b) => a - b);
   const refRms = vRmsList.length ? vRmsList[Math.floor(vRmsList.length * 0.65)] : 0.1;
   const stats = new Float64Array(2);
-  applyAgcGain(rawOut, rmsArr, sc.voSm, sc.fricSm, sc.sighSm, n, 1.0 / (sc.fpz * SR), refRms, merged.agcDepth, stats);
+  applyAgcGain(rawOut, rmsArr, sc.voSm, sc.fricSm, sc.sighSm, n, 1.0 / (sc.fpz * srInt), refRms, merged.agcDepth, stats);
   const pk = stats[0], rawRms = Math.sqrt(stats[1] / N);
   const gNorm = pk > 1e-9 ? Math.min(0.85 / pk, 0.082 / Math.max(1e-6, rawRms)) : 0.0;
-  const edgeFade = Math.min(Math.trunc(0.15 * SR), Math.floor(N / 4));
+  const edgeFade = Math.min(Math.trunc(0.15 * srInt), Math.floor(N / 4));
   const out44 = applyNormAndRoom(rawOut, gNorm, merged.roomScale, edgeFade, rngAfter);
-  const samples = srOut !== SR
-    ? resampleLinear(srOut < SR ? applyAntiAliasLpf(out44, SR, srOut * 0.46) : out44, N, srOut)
+  const samples = srOut !== srInt
+    ? resampleLinear(srOut < srInt ? applyAntiAliasLpf(out44, srInt, srOut * 0.46) : out44, N, srOut, srInt)
     : out44;
 
   return { samples, sr: srOut, wav: encodeWav(samples, srOut), sc };

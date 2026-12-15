@@ -96,49 +96,28 @@ const profile = Object.freeze({
     consonantSoftness: 1.0,
   });
 
-// MC / Host voice (TTS B: Akina Hybrid) — baked purely into KOE1 frames so play() stays fixed.
-// Low alto chest (~230 Hz) x slender youthful female vocal tract (F1 1.12 / F2 1.19)
-// x 26 Hz organic glottal shimmer x 3.35 kHz Idol Ring x 6.2 kHz glassy air x SPL P(t) dynamics.
+// MC / Host voice (Akina Dual-Register V3) — baked purely into KOE1 frames so play() stays fixed.
+// Expressive 1-octave register contrast (clear head ~290 Hz <-> intimate low husky ~186 Hz, IQR ~5 st),
+// soft H1 dominance, deep -15..-19 dB hollow at 533-1257 Hz (zero nasal), 1:1 lung breath in 0.9-5 kHz,
+// and organic vocal-cord shimmer — all inside standard 52-byte KOE1 rows.
 const akinaMcProfile = Object.freeze({
-    rate: 0.85,
-    pitchSt: -3.6,
-    iqrScale: 0.97,
-    f1Scale: 1.12,
-    f2Scale: 1.19,
-    finalDropSt: -2.6,
-    finalDropMs: 300,
-    smileMidDb: 1.8,
-    smileMidHz: 1850,
-    smileBrightDb: 3.6,
-    smileBrightHz: 3350,
-    smileBrightOct: 0.45,
-    glassAirDb: 2.6,
-    glassAirHz: 6200,
-    tiltDbPerOct: -0.55,
-    h1WarmthDb: 5.0,
-    h2GlossDb: -1.0,
-    chestCutDb: -5.2,
-    nasalCutDb: -6.5,
-    silkCutHz: 2850,
-    silkSlope: 10.5,
-    midBalanceDb: 7.8,
-    midHiA: 1800,
-    midHiB: 2600,
-    harmHighBalanceDb: 7.4,
-    daftCutHz: 2850,
-    highBalanceDb: 10.6,
-    hiLoA: 3200,
-    hiLoB: 5000,
-    airGainDb: 0.55,
-    voicedAirScale: 0.36,
-    unvoicedAirScale: 0.58,
-    consonantSoftness: 1.0,
-    splSoftDropDb: -4.2,
-    splTailDropDb: -8.2,
-    splSecondPhraseDb: -3.2,
-    splBreathLowPBoostDb: 3.4,
-    frameShimmerDb: 0.95,
-    frameShimmerHz: 26.0,
+    mode: "dual_register",
+    rate: 0.88,
+    highF0Hz: 290,
+    lowF0Hz: 186,
+    iqrScale: 1.95,
+    specBlend: 0.88,
+    airScale: 0.72,
+    airTrimDb: -1.5,
+    softDropDb: -5.5,
+    secondPhraseDropDb: -6.8,
+    tailDropDb: -10.5,
+    shimmerDb: 1.05,
+    unvoicedHiTameDb: -5.5,
+    dVHigh: Object.freeze([-13.7,-9.7,-5.5,-1.7,1.6,0.0,-3.1,-7.8,-12.5,-16.6,-19.4,-18.5,-15.5,-13.3,-10.7,-8.8,-9.2,-7.8,-6.8,-8.6,-8.3,-11.8,-6.0,-4.5,-4.5,-5.0,-6.0,-8.0]),
+    dVLow:  Object.freeze([-7.6,-3.5,0.8,0.8,-2.7,-7.5,-10.7,-13.5,-15.2,-16.7,-18.8,-16.2,-13.0,-8.3,-4.3,-2.1,-3.1,-2.5,-1.2,-4.2,-4.5,-8.1,-5.0,-5.0,-5.0,-5.5,-6.5,-8.5]),
+    dAHigh: Object.freeze([-12.0,-12.0,-12.0,-12.0,9.0,9.5,9.5,4.2,1.5,-2.5,-10.0,-12.0]),
+    dALow:  Object.freeze([-12.0,-12.0,-12.0,-12.0,14.5,14.5,14.0,11.5,8.5,4.5,-10.0,-12.0]),
   });
 
 export const BAKE_PROFILES = Object.freeze({
@@ -487,10 +466,103 @@ function prepare(koeBytes, opts) {
   return {f0Smooth, voicedFlag, vEnvSm, aEnvSm, segMedF0, harmBalanceDb, airBalanceDb, frames};
 }
 
+function bakeDualRegister(bytes, opts) {
+  const { frames } = readRows(bytes);
+  const nFrames = frames.length;
+  const out = Uint8Array.from(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes));
+  const dv = new DataView(out.buffer);
+  const q = x => clamp(Math.round((x + 95) * 2), 0, 255);
+
+  const f0s = [], lowVals = [];
+  let firstPauseEnd = -1, seenV = false, gap = 0, lastV = -1;
+  for (let i = 0; i < nFrames; i++) {
+    const fr = frames[i];
+    if (fr.f0 > 60) {
+      if (seenV && gap >= 10 && firstPauseEnd < 0) firstPauseEnd = i;
+      seenV = true; gap = 0; lastV = i;
+      f0s.push(fr.f0);
+      let s = 0; for (let b = 2; b <= 10; b++) s += fr.voicedDb[b];
+      lowVals.push(s / 9);
+    } else if (seenV) gap++;
+  }
+  f0s.sort((a, b) => a - b);
+  lowVals.sort((a, b) => a - b);
+  const f0Med = f0s.length ? f0s[f0s.length >> 1] : 280;
+  const lowMed = lowVals.length ? lowVals[lowVals.length >> 1] : -30;
+
+  const rawM = new Float64Array(nFrames);
+  for (let i = 0; i < nFrames; i++) {
+    const fr = frames[i];
+    if (fr.f0 > 60) {
+      let s = 0; for (let b = 2; b <= 10; b++) s += fr.voicedDb[b];
+      const relDb = (s / 9) - lowMed;
+      const st = 12 * Math.log2(fr.f0 / f0Med);
+      const afterPause = (firstPauseEnd >= 0 && i >= firstPauseEnd) ? 0.65 : 0.0;
+      const tailU = lastV > 0 ? clamp((i - (lastV - 30)) / 30, 0, 1) : 0;
+      const accentDrop = clamp(0.26 - 0.07 * st - 0.035 * relDb, 0, 0.78);
+      rawM[i] = clamp(afterPause + 0.50 * accentDrop + 0.45 * tailU * tailU, 0.0, 1.0);
+    } else {
+      rawM[i] = i > 0 ? rawM[i - 1] : 0.12;
+    }
+  }
+  const M = new Float64Array(nFrames);
+  for (let i = 0; i < nFrames; i++) {
+    let s = 0, c = 0;
+    for (let k = Math.max(0, i - 4); k <= Math.min(nFrames - 1, i + 4); k++) { s += rawM[k]; c++; }
+    M[i] = s / c;
+  }
+
+  const {
+    highF0Hz, lowF0Hz, iqrScale, specBlend, airScale, airTrimDb,
+    softDropDb, secondPhraseDropDb, tailDropDb, shimmerDb, unvoicedHiTameDb = -5.5,
+    dVHigh, dVLow, dAHigh, dALow,
+  } = opts;
+
+  for (let i = 0; i < nFrames; i++) {
+    const at = HEADER_BYTES + FRAME_BYTES * i;
+    const fr = frames[i];
+    if (fr.f0 > 60) {
+      const m = M[i];
+      const st = 12 * Math.log2(fr.f0 / f0Med);
+      const baseHz = highF0Hz * Math.pow(lowF0Hz / highF0Hz, m);
+      const newF0 = clamp(baseHz * Math.pow(2, (st * iqrScale) / 12), 148, 360);
+      dv.setUint16(at, Math.round(newF0 * 32), true);
+
+      const tailU = lastV > 0 ? clamp((i - (lastV - 26)) / 26, 0, 1) : 0;
+      const t = i * 0.01;
+      const shimOsc = shimmerDb * (0.45 + 0.55 * m) * (
+        0.62 * Math.sin(2 * Math.PI * 25.5 * t + 0.4 * Math.sin(2 * Math.PI * 3.1 * t)) +
+        0.38 * Math.sin(2 * Math.PI * 37.2 * t + 1.3)
+      );
+      const splDb = softDropDb * m
+        + ((firstPauseEnd >= 0 && i >= firstPauseEnd) ? secondPhraseDropDb * 0.65 : 0)
+        + tailDropDb * tailU * tailU
+        + shimOsc;
+
+      for (let b = 0; b < N_VOICED_ERB; b++) {
+        if (fr.voicedDb[b] <= -94) continue;
+        const dSpec = dVHigh[b] * (1 - m) + dVLow[b] * m;
+        out[at + 4 + b] = q(fr.voicedDb[b] + dSpec * specBlend + splDb);
+      }
+      for (let b = 0; b < N_AIR_ERB; b++) {
+        if (fr.airBinDb[b] <= -94) continue;
+        const dAir = dAHigh[b] * (1 - m) + dALow[b] * m;
+        out[at + 40 + b] = q(fr.airBinDb[b] + dAir * airScale + airTrimDb + splDb * 0.50);
+      }
+    } else {
+      for (let b = 8; b < N_AIR_ERB; b++) {
+        if (fr.airBinDb[b] > -94) out[at + 40 + b] = q(fr.airBinDb[b] + unvoicedHiTameDb);
+      }
+    }
+  }
+  return out;
+}
+
 // Deposit segment-locked gains at instantaneous harmonic locations.
 // A few local projections fit the log-linear ERB interpolation used at playback.
 export function bake(bytes, voiceOrOpts = "mirai") {
   const opts=resolveBakeProfile(voiceOrOpts), passes=5;
+  if (opts.mode === "dual_register") return bakeDualRegister(bytes, opts);
   const state=prepare(bytes,opts);
   const {f0Smooth, voicedFlag, vEnvSm, aEnvSm, segMedF0, harmBalanceDb, airBalanceDb, frames}=state;
   const out=Uint8Array.from(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)), dv=new DataView(out.buffer);

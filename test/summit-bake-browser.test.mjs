@@ -55,7 +55,7 @@ test("the browser supports akina_mc (MC / TTS B) voice baking and selects it in 
   const { instance } = await WebAssembly.instantiate(readFileSync(wasmUrl), {});
   const text = "まだ、かえらへんよ。";
   const mc = synthBake(instance.exports, text, "akina_mc");
-  const raw = synthSolo02(text, { rate: 0.85 }).koe;
+  const raw = synthSolo02(text, { rate: 0.88 }).koe;
   assert.deepEqual(mc.koe, bake(raw, "akina_mc"));
   assert.deepEqual(mc.samples, play(mc.koe).samples);
   assert.equal(mc.sr, 48000);

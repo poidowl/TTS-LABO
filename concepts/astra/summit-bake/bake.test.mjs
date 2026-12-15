@@ -26,7 +26,7 @@ test('baked Mirai preserves timing and replays from KOE1 alone', () => {
 });
 
 test('baked akina_mc (MC / TTS B) preserves KOE1 invariants and replays from fixed play()', () => {
-  const src = synthSolo02('まだ、かえらへんよ。', {rate:0.85}).koe;
+  const src = synthSolo02('まだ、かえらへんよ。', {rate:0.88}).koe;
   const before = Uint8Array.from(src);
   const dst = bake(src, 'akina_mc');
   const mirai = bake(src, 'mirai');

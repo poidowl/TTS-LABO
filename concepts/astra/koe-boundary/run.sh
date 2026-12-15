@@ -23,7 +23,9 @@ cp "$r" "$(dirname "$r")/original.mjs"
 cp "$c" "$(dirname "$c")/original.mjs"
 git apply "$prev/01-lowPhase.patch" "$prev/02-encoder-probe.patch"
 git apply "$here/support.patch" "$here/pitch.patch" "$here/relative.patch"
+git apply "$here/clock.patch" "$here/hold.patch"
 cp "$here"/*.mjs .
 node support.mjs
 node pitch.mjs
 node collision.mjs
+node clock.mjs

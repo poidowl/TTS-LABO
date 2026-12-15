@@ -115,3 +115,32 @@ or preference claim is implied.
 取ると、同じ8バイトを第2〜9倍音の相対位相に割り当てて区別できる。
 この試作は既存の残差の意味を失い、基音が弱いと不安定になる。
 元の読み手が誤読しないよう別の識別子で隔離した。形式の採用は未定。
+
+## Time base / 測定時刻と再生時刻
+
+* `centerRows:true` in Summit maps the JS encoder's periodic row measurements to
+  their sample positions, holding the first and last values out to the boundaries.
+  Voicing labels still apply from row start. A partial final row uses its own
+  midpoint for the periodic estimate. The same convention is used for air,
+  whose analysis window can in fact be centered beyond a partial row.
+  Use the source length for duration and round each **absolute** boundary.
+  At 44.1 kHz with 221-sample hops a synthetic one-second input previously
+  gave 48,200 samples at 48 kHz. This gives 48,000. The opt-in path checks row
+  coverage and caps duration at 30 minutes. A different writer may intentionally
+  place a target at row start.
+* `followPitch:true` follows voiced F0 (>60 Hz) directly, bypassing the TTS
+  pitch mapping, 75–620 Hz clamp, neighboring smoothing and vibrato.
+  It retains envelope, segment balance, voicing gate and postprocessing.
+  This can expose pitch errors. Pair with `guardCarriers` for large jumps.
+  On a synthetic ramp with this option held fixed, centering lowers median
+  absolute H1 error at row midpoints from 7.47 to 0.04 Hz.
+* `holdFirst:true` in the JS KOE1 decoder prevents an early blend with
+  the second row when the time coordinate is negative. A silent first row
+  previously emitted a peak of 0.101 in its first half in the air-free probe.
+  This fix also changes how much carrier phase has accumulated by the onset.
+
+JSの周期成分の測定時刻に合わせる補間と、TTS用の音程操作の解除を
+独立に試す。行ごとの再生長を先に丸めると長い発話で時刻がずれる。
+最終行が短いときは元の長さも守る。音程の推定ミスや保存前の平滑による
+遅れは、再生時刻だけを直しても残る。付属レンダラの先頭の補間ミスは
+Summitとは別の実装上の問題。

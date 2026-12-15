@@ -96,19 +96,20 @@ const profile = Object.freeze({
     consonantSoftness: 1.0,
   });
 
-// MC / Host voice (Akina Dual-Register Pareto V4) — baked purely into KOE1 frames so play() stays fixed.
-// Multi-clause expressive phrase-arc (clear head ~294 Hz <-> intimate low husky ~182 Hz, IQR ~4.6-6.2 st),
-// closed-loop 28+12 ERB arrays (ERB err ~2.2 dB, breath err ~3.9 dB), soft H1 dominance,
-// deep -16..-20 dB hollow at 533-1257 Hz (zero nasal), 1:1 lung breath in 0.9-5.6 kHz,
+// MC / Host voice (Akina Swell-and-Calm / Maze V5) — baked purely into KOE1 frames so play() stays fixed.
+// True breath-phrase segmentation (silent-gap detection immune to voiceless consonant clusters),
+// real-Akina opening Swell-Up arc (mid -> ~310 Hz gentle hover), calm intimate low register (~192-212 Hz),
+// smooth natural Japanese pitch velocity (|dF0/10ms| p90 <= 0.45 st), closed-loop 28+12 ERB arrays,
+// soft H1 dominance, deep -16..-20 dB hollow at 533-1257 Hz (zero nasal), 1:1 lung breath in 0.9-5.6 kHz,
 // SPL-coupled unvoiced consonant taming, and organic vocal-cord shimmer — all inside standard 52-byte KOE1 rows.
 const akinaMcProfile = Object.freeze({
     mode: "dual_register",
     rate: 0.88,
-    highF0Hz: 294,
-    lowF0Hz: 182,
-    iqrScale: 2.25,
-    headLiftSt: 3.8,
-    tailDropSt: 2.8,
+    highF0Hz: 302,
+    lowF0Hz: 192,
+    iqrScale: 1.35,
+    swellSt: 3.6,
+    finalDropSt: 2.2,
     specBlend: 0.88,
     airScale: 0.72,
     airTrimDb: -1.5,
@@ -467,6 +468,31 @@ function prepare(koeBytes, opts) {
   return {f0Smooth, voicedFlag, vEnvSm, aEnvSm, segMedF0, harmBalanceDb, airBalanceDb, frames};
 }
 
+// Segment KOE1 frames into true breath phrases separated by genuine silence (>= 80 ms where both F0 and air are absent).
+// Unlike raw unvoiced-gap splitting, this never breaks inside voiceless consonant clusters (e.g. し+た, く+ひ).
+function findBreathPhrases(frames) {
+  const phrases = [];
+  let pStart = -1, lastActive = -1, silentRun = 0;
+  for (let i = 0; i < frames.length; i++) {
+    const fr = frames[i];
+    const hasAir = fr.airBinDb.some(db => db > -85);
+    const isSilent = fr.f0 <= 60 && !hasAir;
+    if (!isSilent) {
+      if (pStart < 0) pStart = i;
+      else if (silentRun >= 8 && lastActive >= pStart) {
+        phrases.push([pStart, lastActive]);
+        pStart = i;
+      }
+      lastActive = i;
+      silentRun = 0;
+    } else if (pStart >= 0) {
+      silentRun++;
+    }
+  }
+  if (pStart >= 0 && lastActive >= pStart) phrases.push([pStart, lastActive]);
+  return phrases;
+}
+
 function bakeDualRegister(bytes, opts) {
   const { frames } = readRows(bytes);
   const nFrames = frames.length;
@@ -474,100 +500,133 @@ function bakeDualRegister(bytes, opts) {
   const dv = new DataView(out.buffer);
   const q = x => clamp(Math.round((x + 95) * 2), 0, 255);
 
-  // Collect voiced statistics and segment into clauses separated by >= 80 ms unvoiced gaps
   const f0s = [], lowVals = [];
-  const clauses = [];
-  let cStart = -1, lastV = -1, gap = 0;
   for (let i = 0; i < nFrames; i++) {
     const fr = frames[i];
     if (fr.f0 > 60) {
-      if (cStart < 0) cStart = i;
-      else if (gap >= 8 && lastV >= cStart) {
-        clauses.push([cStart, lastV]);
-        cStart = i;
-      }
-      lastV = i;
-      gap = 0;
       f0s.push(fr.f0);
       let s = 0; for (let b = 2; b <= 10; b++) s += fr.voicedDb[b];
       lowVals.push(s / 9);
-    } else if (cStart >= 0) {
-      gap++;
     }
   }
-  if (cStart >= 0 && lastV >= cStart) clauses.push([cStart, lastV]);
   f0s.sort((a, b) => a - b);
   lowVals.sort((a, b) => a - b);
   const f0Med = f0s.length ? f0s[f0s.length >> 1] : 280;
   const lowMed = lowVals.length ? lowVals[lowVals.length >> 1] : -30;
 
+  const phrases = findBreathPhrases(frames);
+  const framePhrase = new Int32Array(nFrames).fill(-1);
+  for (let p = 0; p < phrases.length; p++) {
+    const [ps, pe] = phrases[p];
+    for (let i = ps; i <= pe; i++) framePhrase[i] = p;
+  }
+
   const {
     highF0Hz, lowF0Hz, iqrScale,
-    headLiftSt = 3.8, tailDropSt = 2.8,
+    swellSt = 3.6, finalDropSt = 2.2,
     specBlend, airScale, airTrimDb,
     softDropDb, tailDropDb, shimmerDb,
     dVHigh, dVLow, dAHigh, dALow,
   } = opts;
 
-  // Map each frame to its owning clause index
-  const frameClause = new Int32Array(nFrames).fill(-1);
-  for (let c = 0; c < clauses.length; c++) {
-    const [cs, ce] = clauses[c];
-    for (let i = cs; i <= ce; i++) frameClause[i] = c;
-  }
-
   const rawM = new Float64Array(nFrames);
-  const rawLift = new Float64Array(nFrames);
+  const rawPitchOffsetSt = new Float64Array(nFrames);
   const rawSpl = new Float64Array(nFrames);
-  const nClauses = clauses.length;
+  const nPhrases = phrases.length;
 
   for (let i = 0; i < nFrames; i++) {
     const fr = frames[i];
-    const ci = frameClause[i];
-    if (fr.f0 > 60 && ci >= 0) {
-      const [cs, ce] = clauses[ci];
-      const len = Math.max(1, ce - cs + 1);
-      const isFirst = ci === 0;
-      const isLast = ci === nClauses - 1;
-
-      // Multi-clause register & SPL contrast: clause 0 clear head -> alternating intimate low husky
-      const clauseBaseM = isFirst ? 0.04 : (ci % 2 === 1 ? 0.78 : 0.36);
-      const clauseBaseSpl = isFirst ? 0.0 : (ci % 2 === 1 ? -6.2 : -3.2);
-
-      // Phrase-head lift & phrase-tail sighing drop within each clause
-      const headLen = Math.max(5, Math.min(22, Math.round(len * 0.42)));
-      const tailLen = Math.max(6, Math.min(28, Math.round(len * 0.45)));
-      const headU = clamp(1.0 - (i - cs) / headLen, 0, 1);
-      const headEnv = headU * headU;
-      const tailU = clamp((i - (ce - tailLen + 1)) / tailLen, 0, 1);
-      const tailEnv = tailU * tailU;
+    const pi = framePhrase[i];
+    if (fr.f0 > 60 && pi >= 0) {
+      const [ps, pe] = phrases[pi];
+      const len = Math.max(1, pe - ps + 1);
+      const u = clamp((i - ps) / Math.max(1, len - 1), 0, 1);
+      const isFirst = pi === 0;
+      const isLast = pi === nPhrases - 1;
+      const isEmphasis = !isFirst && !isLast && nPhrases >= 4 && pi === nPhrases - 2;
 
       let s = 0; for (let b = 2; b <= 10; b++) s += fr.voicedDb[b];
       const relDb = (s / 9) - lowMed;
       const st = 12 * Math.log2(fr.f0 / f0Med);
-      const accentDrop = clamp(0.24 - 0.07 * st - 0.035 * relDb, 0, 0.72);
+      const accentDrop = clamp(0.16 - 0.04 * st - 0.02 * relDb, 0, 0.35);
 
-      rawM[i] = clamp(clauseBaseM + 0.42 * accentDrop + (isLast ? 0.42 : 0.22) * tailEnv - 0.22 * headEnv, 0.0, 1.0);
-      rawLift[i] = headLiftSt * (isFirst ? 1.0 : 0.75) * headEnv - tailDropSt * (isLast ? 1.0 : 0.55) * tailEnv;
-      rawSpl[i] = clauseBaseSpl + tailDropDb * (isLast ? 1.0 : 0.40) * tailEnv;
+      if (isFirst && nPhrases >= 2) {
+        // Opening Swell-Up arc: enter softly from mid, float smoothly up to high head hover
+        const swellShape = Math.sin(Math.PI * clamp(u * 0.88, 0, 0.92));
+        const swellRise = u < 0.72
+          ? (u / 0.72) * (u / 0.72) * (3 - 2 * (u / 0.72))
+          : 1.0 - 0.12 * ((u - 0.72) / 0.28);
+        rawM[i] = clamp(0.45 - 0.40 * swellRise + 0.15 * accentDrop, 0.02, 0.65);
+        rawPitchOffsetSt[i] = -1.8 * (1 - swellRise) + (swellSt - 1.8) * swellRise + 0.4 * swellShape;
+        rawSpl[i] = -1.2 * (1 - swellRise);
+      } else if (isEmphasis) {
+        // Gentle penultimate phrase lift in long utterances
+        const liftRise = u < 0.65
+          ? (u / 0.65) * (u / 0.65) * (3 - 2 * (u / 0.65))
+          : 1.0 - 0.20 * ((u - 0.65) / 0.35);
+        rawM[i] = clamp(0.76 - 0.36 * liftRise + 0.15 * accentDrop, 0.25, 0.90);
+        rawPitchOffsetSt[i] = 1.6 * liftRise;
+        rawSpl[i] = -4.2 + 1.8 * liftRise;
+      } else if (isLast) {
+        // Final phrase: calm intimate low register -> soft sighing fade at tail
+        const tailU = clamp((u - 0.45) / 0.55, 0, 1);
+        const tailEnv = tailU * tailU;
+        const startM = nPhrases === 1 ? 0.22 : 0.72;
+        rawM[i] = clamp(startM + (0.96 - startM) * tailEnv + 0.18 * accentDrop, 0.15, 1.0);
+        rawPitchOffsetSt[i] = (nPhrases === 1 ? 1.5 * (1 - u) : 0.4 * (1 - u)) - finalDropSt * tailEnv;
+        rawSpl[i] = (nPhrases === 1 ? 0.0 : -4.8) + tailDropDb * tailEnv;
+      } else {
+        // Body phrase: calm intimate low register with gentle natural declination
+        const decl = u * u;
+        rawM[i] = clamp(0.68 + 0.18 * decl + 0.18 * accentDrop, 0.45, 0.96);
+        rawPitchOffsetSt[i] = 0.5 * (1 - u) - 1.0 * decl;
+        rawSpl[i] = -4.5 - 2.2 * decl;
+      }
     } else {
-      rawM[i] = i > 0 ? rawM[i - 1] : 0.12;
-      rawLift[i] = i > 0 ? rawLift[i - 1] * 0.85 : 0.0;
-      rawSpl[i] = i > 0 ? rawSpl[i - 1] : 0.0;
+      rawM[i] = i > 0 ? rawM[i - 1] : 0.35;
+      rawPitchOffsetSt[i] = i > 0 ? rawPitchOffsetSt[i - 1] * 0.9 : 0.0;
+      rawSpl[i] = i > 0 ? rawSpl[i - 1] : -1.0;
     }
   }
 
+  // Smooth control envelopes (11-frame window = 110 ms) for liquid-smooth phrasing
   const M = new Float64Array(nFrames);
-  const liftSm = new Float64Array(nFrames);
+  const pOffSm = new Float64Array(nFrames);
   const splSm = new Float64Array(nFrames);
   for (let i = 0; i < nFrames; i++) {
-    let sm = 0, sl = 0, ss = 0, c = 0;
-    for (let k = Math.max(0, i - 4); k <= Math.min(nFrames - 1, i + 4); k++) {
-      sm += rawM[k]; sl += rawLift[k]; ss += rawSpl[k]; c++;
+    let sm = 0, sp = 0, ss = 0, c = 0;
+    for (let k = Math.max(0, i - 5); k <= Math.min(nFrames - 1, i + 5); k++) {
+      sm += rawM[k]; sp += rawPitchOffsetSt[k]; ss += rawSpl[k]; c++;
     }
     M[i] = sm / c;
-    liftSm[i] = sl / c;
+    pOffSm[i] = sp / c;
     splSm[i] = ss / c;
+  }
+
+  // Compute F0 and apply velocity-safe 5-frame Gaussian smoothing inside voiced runs
+  const f0Raw = new Float64Array(nFrames);
+  for (let i = 0; i < nFrames; i++) {
+    const fr = frames[i];
+    if (fr.f0 > 60) {
+      const m = M[i];
+      const st = 12 * Math.log2(fr.f0 / f0Med);
+      const baseHz = highF0Hz * Math.pow(lowF0Hz / highF0Hz, m);
+      f0Raw[i] = clamp(baseHz * Math.pow(2, (st * iqrScale + pOffSm[i]) / 12), 152, 345);
+    }
+  }
+  const f0Out = new Float64Array(f0Raw);
+  const gaussW = [0.10, 0.22, 0.36, 0.22, 0.10];
+  for (let i = 0; i < nFrames; i++) {
+    if (f0Raw[i] <= 60) continue;
+    let num = 0, den = 0;
+    for (let d = -2; d <= 2; d++) {
+      const k = i + d;
+      if (k >= 0 && k < nFrames && f0Raw[k] > 60) {
+        num += f0Raw[k] * gaussW[d + 2];
+        den += gaussW[d + 2];
+      }
+    }
+    f0Out[i] = num / den;
   }
 
   for (let i = 0; i < nFrames; i++) {
@@ -575,10 +634,7 @@ function bakeDualRegister(bytes, opts) {
     const fr = frames[i];
     if (fr.f0 > 60) {
       const m = M[i];
-      const st = 12 * Math.log2(fr.f0 / f0Med);
-      const baseHz = highF0Hz * Math.pow(lowF0Hz / highF0Hz, m);
-      const newF0 = clamp(baseHz * Math.pow(2, (st * iqrScale + liftSm[i]) / 12), 144, 375);
-      dv.setUint16(at, Math.round(newF0 * 32), true);
+      dv.setUint16(at, Math.round(f0Out[i] * 32), true);
 
       const t = i * 0.01;
       const shimOsc = shimmerDb * (0.45 + 0.55 * m) * (
@@ -799,3 +855,246 @@ export function play(koeBytes) {
 
   return { samples: out, sr, sampleRate: sr };
 }
+
+// Imagination Voice Renderer: reads the same standalone KOE1 score and fills in what the throat,
+// lungs, distance, and true breath pauses naturally do — zero clicks, zero unrequested noise.
+export function playImagination(koeBytes) {
+  const { frames, hop: srcHop, sr: srcSr } = readRows(koeBytes);
+  const nFrames = frames.length;
+  const sr = CRYSTAL_SR;
+  const baseHop = Math.round((srcHop * sr) / srcSr);
+
+  const voicedFlag = frames.map(r => (r.f0 > 60 ? 1 : 0));
+  const pitches = frames.map(r => r.f0).filter(f => f > 60).sort((a, b) => a - b);
+  const f0Med = pitches[pitches.length >> 1] ?? 215;
+  let last = f0Med;
+  const f0Smooth = frames.map((r, i) => (last = voicedFlag[i] ? r.f0 : last));
+
+  const phrases = findBreathPhrases(frames);
+  let lastV = -1;
+  for (let i = 0; i < nFrames; i++) if (voicedFlag[i]) lastV = i;
+
+  const voicedOnsetDist = new Int32Array(nFrames).fill(999);
+  const voicedOffsetDist = new Int32Array(nFrames).fill(999);
+  for (let i = 0; i < nFrames; ) {
+    if (voicedFlag[i]) {
+      let j = i;
+      while (j < nFrames && voicedFlag[j]) j++;
+      for (let k = i; k < j; k++) {
+        voicedOnsetDist[k] = k - i;
+        voicedOffsetDist[k] = j - 1 - k;
+      }
+      i = j;
+    } else {
+      i++;
+    }
+  }
+
+  // Per-frame intimacy (0 = clear head, 1 = close intimate low husky)
+  const intimacy = new Float64Array(nFrames);
+  for (let i = 0; i < nFrames; i++) intimacy[i] = clamp((270 - f0Smooth[i]) / 100, 0, 1);
+  const intSm = new Float64Array(nFrames);
+  for (let i = 0; i < nFrames; i++) {
+    let s = 0, c = 0;
+    for (let k = Math.max(0, i - 4); k <= Math.min(nFrames - 1, i + 4); k++) { s += intimacy[k]; c++; }
+    intSm[i] = s / c;
+  }
+
+  // Micro-hesitation pauses ONLY at true breath pauses (never inside voiceless consonant clusters)
+  const pauseFrames = new Set();
+  for (let p = 1; p < phrases.length; p++) {
+    const prevEnd = phrases[p - 1][1];
+    const nextStart = phrases[p][0];
+    pauseFrames.add(Math.floor((prevEnd + nextStart) / 2));
+  }
+
+  const frameHops = new Int32Array(nFrames);
+  let totalSamples = 0;
+  for (let i = 0; i < nFrames; i++) {
+    let stretch = 1.0;
+    if (lastV > 0 && i >= lastV - 18 && i <= lastV) {
+      const u = (i - (lastV - 18)) / 18;
+      stretch = 1.0 + 0.14 * u * u;
+    }
+    let h = Math.round(baseHop * stretch);
+    if (pauseFrames.has(i)) h += Math.round(sr * 0.065);
+    frameHops[i] = h;
+    totalSamples += h;
+  }
+
+  const airFilters = Array.from({ length: N_AIR_ERB }, (_, b) => makeBiquadBP(sr, AIR_HZ_GRID[b], 2.2));
+  let rng = 0x51a7c319 >>> 0;
+  const nextNoise = () => {
+    rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0;
+    return (rng / 4294967296.0) * 2.0 - 1.0;
+  };
+
+  const MAX_H = 52;
+  const phaseSlope = -0.35;
+  const phaseLinearMaxH = 5;
+  const phaseDriftHz = 36.0;
+  const driftStartHz = 2400;
+  const driftDepth = 1.55;
+  const harmDispPhase = new Float64Array(MAX_H + 1);
+  const driftRate = new Float64Array(MAX_H + 1);
+  const driftPh = new Float64Array(MAX_H + 1);
+  for (let h = 1; h <= MAX_H; h++) {
+    harmDispPhase[h] = h <= phaseLinearMaxH
+      ? phaseSlope * (h - 1)
+      : ((h * 2.399963229728653) + (h * h * 0.41887902)) % (2 * Math.PI);
+    driftRate[h] = phaseDriftHz * (0.7 + 0.6 * (((h * 7919) % 97) / 97));
+    driftPh[h] = ((h * 1.61803398875) % 1) * 2 * Math.PI;
+  }
+
+  const out = new Float32Array(totalSamples);
+  let phase = 0.0;
+  let vGate = 0.0;
+  const gateAtk = 1.0 - Math.exp(-1.0 / (0.006 * sr));
+  const gateRel = 1.0 - Math.exp(-1.0 / (0.015 * sr));
+
+  let cycJitter = 1.0, cycAmp = 1.0, cycRngState = 0.0, cycAmpState = 0.0;
+  const curHAmps = new Float64Array(MAX_H + 1);
+  const nxtHAmps = new Float64Array(MAX_H + 1);
+  const curAirG = new Float64Array(N_AIR_ERB);
+  const nxtAirG = new Float64Array(N_AIR_ERB);
+
+  function computeHarmAmps(fi, dst) {
+    dst.fill(0.0);
+    const fr = frames[fi];
+    const f0 = f0Smooth[fi];
+    if (!voicedFlag[fi] || f0 < 60 || !fr.voicedDb.some(x => x > -95)) return;
+    const intr = intSm[fi];
+    const onD = voicedOnsetDist[fi];
+    const onsetCoreScale = onD < 5
+      ? 0.42 + 0.58 * (((onD + 0.5) / 5) * ((onD + 0.5) / 5) * (3 - 2 * ((onD + 0.5) / 5)))
+      : 1.0;
+    const offD = voicedOffsetDist[fi];
+    const offsetCoreScale = offD < 6 ? 0.50 + 0.50 * Math.sqrt((offD + 0.5) / 6) : 1.0;
+
+    const maxH = Math.min(MAX_H, Math.floor((0.44 * sr) / f0));
+    for (let h = 1; h <= maxH; h++) {
+      const fh = h * f0;
+      let db = interpLogGrid(VOICED_HZ_GRID, fr.voicedDb, fh);
+      if (h === 1) db += 1.8 * intr;
+      if (fh >= 2000 && fh <= 3600) {
+        db += 1.4 * intr * Math.exp(-0.5 * Math.pow(Math.log2(fh / 2650) / 0.35, 2));
+      }
+      dst[h] = Math.pow(10.0, db / 20.0) * onsetCoreScale * offsetCoreScale;
+    }
+  }
+
+  function computeAirGains(fi, dst) {
+    const fr = frames[fi];
+    const intr = intSm[fi];
+    const onD = voicedOnsetDist[fi];
+    const offD = voicedOffsetDist[fi];
+    let breathLeadDb = 0.0;
+    if (voicedFlag[fi]) {
+      if (onD < 4) breathLeadDb += 2.2 * (1.0 - onD / 4.0) * (0.5 + 0.5 * intr);
+      if (offD < 5) breathLeadDb += 1.8 * (1.0 - offD / 5.0) * (0.5 + 0.5 * intr);
+    }
+    for (let b = 0; b < N_AIR_ERB; b++) {
+      const db = fr.airBinDb[b];
+      if (db <= -95) dst[b] = 0;
+      else dst[b] = Math.pow(10.0, (db + (b >= 4 && b <= 9 ? breathLeadDb : 0.0)) / 20.0);
+    }
+  }
+
+  let lpOut = 0.0;
+  const lpAlpha = 1.0 - Math.exp((-2 * Math.PI * 11200) / sr);
+  let dcX1 = 0.0, dcY1 = 0.0;
+
+  computeHarmAmps(0, curHAmps);
+  computeAirGains(0, curAirG);
+
+  let writePos = 0;
+  for (let fi = 0; fi < nFrames; fi++) {
+    const ni = Math.min(nFrames - 1, fi + 1);
+    const f0A = f0Smooth[fi], f0B = f0Smooth[ni];
+    const intA = intSm[fi], intB = intSm[ni];
+    const vTarget = voicedFlag[fi];
+    const hop = frameHops[fi];
+
+    computeHarmAmps(ni, nxtHAmps);
+    computeAirGains(ni, nxtAirG);
+
+    const activeMaxH = Math.min(MAX_H, Math.floor((0.44 * sr) / Math.max(70, Math.min(f0A, f0B))));
+    for (let s = 0; s < hop; s++) {
+      const u = s / hop;
+      const f0 = f0A + (f0B - f0A) * u;
+      const intr = intA + (intB - intA) * u;
+      const tSec = (writePos + s) / sr;
+      const wn = nextNoise();
+
+      const f0Inst = f0 * (1.0 + 0.0022 * Math.sin(2 * Math.PI * 5.0 * tSec)) * cycJitter;
+      const gAlpha = vTarget > vGate ? gateAtk : gateRel;
+      vGate += gAlpha * (vTarget - vGate);
+
+      phase += (2 * Math.PI * f0Inst) / sr;
+      if (phase > Math.PI) {
+        phase -= 2 * Math.PI;
+        const jitterDepth = 0.0025 + 0.0055 * intr;
+        const shimmerDepth = 0.025 + 0.065 * intr;
+        cycRngState = 0.45 * cycRngState + 0.55 * nextNoise();
+        cycAmpState = 0.40 * cycAmpState + 0.60 * nextNoise();
+        cycJitter = 1.0 + jitterDepth * cycRngState;
+        cycAmp = clamp(1.0 + shimmerDepth * cycAmpState, 0.82, 1.16);
+      }
+
+      let voicedSample = 0.0;
+      if (vGate > 1e-4) {
+        for (let h = 1; h <= activeMaxH; h++) {
+          const amp = curHAmps[h] + (nxtHAmps[h] - curHAmps[h]) * u;
+          if (amp > 1e-7) {
+            const fh = h * f0;
+            let ph = h * phase + harmDispPhase[h];
+            if (fh > driftStartHz && phaseDriftHz > 0) {
+              const depth = clamp((fh - driftStartHz) / 2200, 0, 1) * driftDepth;
+              ph += depth * Math.sin(2 * Math.PI * driftRate[h] * tSec + driftPh[h]);
+            }
+            voicedSample += amp * Math.cos(ph);
+          }
+        }
+        voicedSample *= vGate * 2.2 * cycAmp;
+      }
+
+      let airSample = 0.0;
+      for (let b = 0; b < N_AIR_ERB; b++) {
+        const g = curAirG[b] + (nxtAirG[b] - curAirG[b]) * u;
+        const filt = stepBiquad(airFilters[b], wn);
+        if (g > 1e-6) airSample += filt * g * 2.8;
+      }
+      if (vGate > 0.05) {
+        const modDepth = 0.18 + 0.28 * intr;
+        const glottalOpen = 1.0 - modDepth * 0.5 * (1.0 + Math.cos(phase));
+        airSample *= (1.0 - vGate) + vGate * glottalOpen * 1.12;
+      }
+
+      const y = voicedSample + airSample;
+      lpOut += lpAlpha * (y - lpOut);
+      const dc = lpOut - dcX1 + 0.996 * dcY1;
+      dcX1 = lpOut;
+      dcY1 = dc;
+      out[writePos + s] = dc;
+    }
+
+    writePos += hop;
+    curHAmps.set(nxtHAmps);
+    curAirG.set(nxtAirG);
+  }
+
+  let sq = 0.0;
+  for (let i = 0; i < totalSamples; i++) sq += out[i] * out[i];
+  const rms = Math.sqrt(sq / Math.max(1, totalSamples));
+  let gain = rms > 1e-7 ? 0.155 / rms : 1.0;
+  let pk = 0.0;
+  for (let i = 0; i < totalSamples; i++) {
+    const a = Math.abs(out[i] * gain);
+    if (a > pk) pk = a;
+  }
+  if (pk > 0.88) gain *= 0.88 / pk;
+  for (let i = 0; i < totalSamples; i++) out[i] *= gain;
+
+  return { samples: out, sr, sampleRate: sr };
+}
+

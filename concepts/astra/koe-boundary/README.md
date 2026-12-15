@@ -1,5 +1,7 @@
 # KOE1 analysis and playback boundaries / 分析と再生の境界
 
+[Source changes and vowel preservation / 母音と発振を別々に追う](SOURCE.md)
+
 Reproduce from the Astra checkout with Node 22+, Git and a POSIX shell.
 
 ```sh

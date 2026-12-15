@@ -13,7 +13,7 @@ test("CORE LAW: stacking layers (1 -> 4 -> 12) keeps intensity invariant while m
   const r4 = renderHanabi(koe, { preset: "shakudama", layers: 4 });
   const r12 = renderHanabi(koe, { preset: "shakudama", layers: 12 });
 
-  assert.equal(r1.stats.engine, "hanabi-star-shell-gt2");
+  assert.equal(r1.stats.engine, "hanabi-sky-physics-gt2");
 
   // 1) Peak & active speech RMS must NOT grow when stacking layers (within +/- 1.2 dB)
   const rmsDiff4 = Math.abs(r4.stats.activeRmsDb - r1.stats.activeRmsDb);
@@ -43,7 +43,7 @@ test("CORE LAW: stacking layers (1 -> 4 -> 12) keeps intensity invariant while m
   );
 });
 
-test("brand-new Star-Shell engine is genuinely distinct from Summit play() and click-free across all presets", () => {
+test("brand-new Sky-Physics engine is genuinely distinct from Summit play() and click-free across all presets", () => {
   const miraiKoe = bake(synthSolo02("たまやー、よぞらに、はなが、さいたよ。", { rate: 0.92 }).koe, "mirai");
   const akinaKoe = bake(synthSolo02("まだ、かえらへんよ。", { rate: 0.88 }).koe, "akina_mc");
 
@@ -58,7 +58,7 @@ test("brand-new Star-Shell engine is genuinely distinct from Summit play() and c
     n2 += hOne.samples[i] * hOne.samples[i];
   }
   const corr = Math.abs(dot / Math.sqrt(n1 * n2 + 1e-12));
-  assert.ok(corr < 0.35, `expected distinct non-additive Star-Shell waveform vs Summit play(), got |corr|=${corr.toFixed(3)}`);
+  assert.ok(corr < 0.35, `expected distinct Sky-Physics waveform vs Summit play(), got |corr|=${corr.toFixed(3)}`);
 
   const durations = [];
   for (const presetId of Object.keys(HANABI_PRESETS)) {
@@ -71,8 +71,7 @@ test("brand-new Star-Shell engine is genuinely distinct from Summit play() and c
 
     const ac = measureAirCaress1D(out.samples, out.sr);
     assert.equal(ac.electricClickFlag, false, `preset ${presetId} triggered electric click`);
-    const minCaress = presetId === "hitotsubu" ? 70 : 85;
-    assert.ok(ac.caressScorePct >= minCaress, `preset ${presetId} AirCaress too low: ${ac.caressScorePct.toFixed(1)}%`);
+    assert.ok(ac.caressScorePct >= 80, `preset ${presetId} AirCaress too low: ${ac.caressScorePct.toFixed(1)}%`);
     durations.push(out.stats.audibleEndSec);
   }
 

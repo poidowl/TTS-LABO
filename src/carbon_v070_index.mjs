@@ -29,6 +29,7 @@ import {
   splitCodeIdentifier,
   englishWordRuleG2P,
   englishCodeToPhoneticMorae,
+  compileTextForKuda,
 } from "./english_code_g2p.mjs";
 
 import {
@@ -43,6 +44,7 @@ import {
   formatPhaseKoeScript,
   expandPhaseKoeToArisFrames,
   speakKanaViaAstraAris,
+  speakManzaiKuda,
   synthManzaiDuoDialogue,
   encodeWav16Bit,
 } from "./astra_koe_aris_bridge.mjs";
@@ -50,6 +52,8 @@ import {
 import {
   HAYAKUCHI_BENCH_CORPUS,
   HAYAKUCHI_ANTIPATTERNS,
+  REAL_WHISPER_CARBON_RESULTS,
+  synthHayakuchiKudaCorpus,
   buildExpectedPhoneticTokens,
   extractBlindAcousticFrames,
   decodeWaveformPhoneticTokens,
@@ -117,6 +121,7 @@ export {
   splitCodeIdentifier,
   englishWordRuleG2P,
   englishCodeToPhoneticMorae,
+  compileTextForKuda,
   BUNSHIN_CAST_PRESETS,
   CONSONANT_PROFILES,
   resolveBunshinCast,
@@ -128,10 +133,13 @@ export {
   formatPhaseKoeScript,
   expandPhaseKoeToArisFrames,
   speakKanaViaAstraAris,
+  speakManzaiKuda,
   synthManzaiDuoDialogue,
   encodeWav16Bit,
   HAYAKUCHI_BENCH_CORPUS,
   HAYAKUCHI_ANTIPATTERNS,
+  REAL_WHISPER_CARBON_RESULTS,
+  synthHayakuchiKudaCorpus,
   buildExpectedPhoneticTokens,
   extractBlindAcousticFrames,
   decodeWaveformPhoneticTokens,

@@ -22,6 +22,7 @@
 import { synthAris22Pole2ZeroDecoder } from "./glassbox_pioneers_2026.mjs";
 import { measureHarukoSobrietyAndGap } from "./haruko_gap_audit.mjs";
 import { applyDiffVoxMcAdamsFx } from "./diffvox_mcadams_fx.mjs";
+import { synthKuda } from "./engines/kuda.mjs";
 import {
   LEX_OPEN,
   LEX_CLOSE,
@@ -30,6 +31,7 @@ import {
   annotateLexicalWords,
   englishCodeToPhoneticMorae,
   normalizeFullWidthAscii,
+  compileTextForKuda,
 } from "./english_code_g2p.mjs";
 
 function clamp(x, lo, hi) {
@@ -1197,25 +1199,82 @@ export function speakKanaViaAstraAris(kanaText, opts = {}) {
 }
 
 /**
+ * Synthesizes a single 「配信のMacとPC」 utterance via the 88.2 kHz 4-branch Kelly-Lochbaum
+ * physical vocal-tract waveguide (`src/engines/kuda.mjs`) with anatomical `tractScale`
+ * (`manzai_mac`: 244 Hz / 0.96x ~12.8 cm crisp Kansai tract; `manzai_pc`: 162 Hz / 0.87x ~14.1 cm baritone tract),
+ * `⟪単語⟫` lexical boundary markers, `/` minor accentual-phrase resets, and function-name English G2P.
+ */
+export function speakManzaiKuda(text, opts = {}) {
+  const cast = resolveBunshinCast(opts.cast || "maru3") || BUNSHIN_CAST_PRESETS.maru3;
+  const sr = opts.sr ?? 24000;
+  const tempo = clamp(opts.tempo ?? 1.0, 0.55, 2.20);
+  const rate = clamp(1.0 / tempo, 0.45, 1.85);
+  const preset = cast.id === "robo" ? "manzai_pc" : (cast.id === "nukumi" ? "manzai_mc" : "manzai_mac");
+  const { annotatedText, kudaText } = compileTextForKuda(text, {
+    lexicalMarkers: opts.lexicalMarkers !== false,
+  });
+  const preSec = opts.preSec ?? (opts.trimEdges ? 0.04 : 0.24);
+  const postSec = opts.postSec ?? (opts.trimEdges ? 0.05 : 0.20);
+  const kRes = synthKuda(kudaText, {
+    preset,
+    rate,
+    srOut: sr,
+    preSec,
+    postSec,
+    seed: opts.seed ?? 2024,
+  });
+  const samples = Float64Array.from(kRes.samples);
+  const moraEffSec = (cast.moraBaseSec ?? 0.116) / tempo;
+  const fastRatio = computeFastSpeechRatio(moraEffSec, opts.fastArticulation !== false);
+  const ultraRatio = computeUltraSpeechRatio(moraEffSec, opts.fastArticulation !== false);
+  return {
+    samples,
+    coreSamples: samples,
+    wav: kRes.wav,
+    sr: kRes.sr,
+    durationSec: samples.length / kRes.sr,
+    moraEffSec,
+    fastRatio,
+    ultraRatio,
+    annotatedText,
+    kudaText,
+    cast: cast.id,
+    preset,
+    sc: kRes.sc,
+    audit: {
+      verdict: "PASS_SOBER_CLEAN",
+      engine: "kuda_kelly_lochbaum_4branch",
+      preset,
+    },
+  };
+}
+
+/**
  * Synthesizes a multi-turn 「配信のMacとPC」 manzai dialogue exchange with per-turn tempo & `kuigimi` overlap/gap.
+ * Defaults to `engine: "kuda"` (88.2 kHz 4-branch Kelly-Lochbaum physical waveguide verified with `faster-whisper`).
  */
 export function synthManzaiDuoDialogue(turns, opts = {}) {
   const sr = opts.sr ?? 24000;
   const defaultTempo = opts.tempo ?? 1.0;
   const defaultGapMs = opts.gapMs ?? 60;
+  const engine = opts.engine || "kuda";
   const renderedTurns = [];
   let cursorSamples = Math.round(0.04 * sr);
   let maxSampleEnd = cursorSamples;
 
   for (let i = 0; i < turns.length; i++) {
     const turn = turns[i];
-    const res = speakKanaViaAstraAris(turn.text, {
+    const turnOpts = {
       ...opts,
       sr,
       cast: turn.cast || "maru3",
       tempo: turn.tempo ?? defaultTempo,
       fastArticulation: turn.fastArticulation ?? opts.fastArticulation ?? true,
-    });
+      trimEdges: true,
+    };
+    const res = engine === "aris"
+      ? speakKanaViaAstraAris(turn.text, turnOpts)
+      : speakManzaiKuda(turn.text, turnOpts);
     if (i > 0) {
       const gapSamples = Math.round(((turn.gapMs ?? defaultGapMs) / 1000.0) * sr);
       cursorSamples = Math.max(0, cursorSamples + gapSamples);

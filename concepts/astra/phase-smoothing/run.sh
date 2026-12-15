@@ -1,0 +1,23 @@
+#!/bin/sh
+set -eu
+here=$(CDPATH= cd "$(dirname "$0")" && pwd)
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+c=concepts/koe/src/koe_codec.mjs
+r=neon/solo02_kawaii/crystal_koe1_renderer.mjs
+rev=63e868493b84eabe2100bfb9f2ea10d3a38816ac
+mkdir -p "$tmp/$(dirname "$c")" "$tmp/$(dirname "$r")"
+for file in "$c" "$r"; do
+  if [ "$#" -eq 1 ]; then
+    cp "$1/$file" "$tmp/$file"
+  else
+    git show "$rev:$file" > "$tmp/$file"
+  fi
+done
+cd "$tmp"
+test "$(git hash-object "$c")" = f1864d15731bf773efb19fe7d1f3e2cfef60e6f8
+test "$(git hash-object "$r")" = c2758721e76d7a42f6b6fcfae4d354bbfcce8f75
+cp "$r" "$(dirname "$r")/original.mjs"
+cp "$here/test.mjs" .
+git apply "$here/01-lowPhase.patch" "$here/02-encoder-probe.patch"
+node test.mjs

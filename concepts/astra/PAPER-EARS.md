@@ -1,10 +1,13 @@
 # 論文の耳 / Paper Ears
 
-TTS-LABOで**何を写すか、何を写さずに済むか**を考える公開資料集。論文で測ったことと、ラボで試す仮説は分けて記す。古典も含む。初版 2026-12-15。
+TTS-LABOで**何を写すか、何を写さずに済むか**を考える公開資料集。論文で測ったことと、ラボで試す仮説は分けて記す。古典も含む。初版 2026-12-15。**タイトルを入口に、太字が結論、次の1行がラボで試せること。** 論文本文は気になったときだけ。
 
 A reading list for deciding what a voice score must store, what a renderer should supply, and what a listener might infer. The findings below are not listening results for TTS-LABO. See the [research map](RESEARCH.md) for lab procedures and [TREASURES](../../TREASURES.md) for the history of synthesis and related implementations.
 
 ## 耳が補う / Auditory completion
+
+- **[Lexical prosody resolves phonetic ambiguity](https://pubmed.ncbi.nlm.nih.gov/43130712/)（有賀・広瀬、2026）**｜**「ダンス」と「たんす」は声の上下で聞こえが変わる。** 東京式のアクセントに合わせて、曖昧な子音・長音・促音の判断が実在する単語側へ寄った。[大学の図つき解説](https://www.c.u-tokyo.ac.jp/info/news/topics/20261207140000.html)と論文要旨を確認。
+  - **ラボで試す:** 尺や子音の設定を固定し、高さの並びだけ変えて、聞こえた単語を答えてもらう。関西弁では普段の発音に合う単語ペアを選ぶ。
 
 - [Warren (1970), *Perceptual restoration of missing speech sounds*](https://pubmed.ncbi.nlm.nih.gov/5409744/) — 文中の音素を別の音で置き換えても、欠けた言語音を聞いたように感じることがある。音素の補完であり、声色の補完を測った研究ではない。
 - [Riecke, van Opstal & Formisano (2008), *The auditory continuity illusion*](https://pubmed.ncbi.nlm.nih.gov/18306956/) — トーンを遮る雑音の長さ・強さ・周波数の切り欠きを変えて、どの条件で「続いて聞こえる」かを測った。無音で切った条件と、雑音に隠した条件を分ける理由になる。
@@ -16,6 +19,11 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 **ラボで試す:** 同じ再合成音の短区間から倍音群を一つだけ抜く。比較する2本ではその区間のPCMを息も含めてバイト単位で同一にし、前後の倍音群のつながりだけ変える。欠落なしの参照も残す。中心の声色、音高、つなぎ目の検出を別々に記録する。もし中心の聞こえが変われば、中心に足した音ではなく前後の影響を調べられる。
 
 ## ひとつの声に聞こえる / Grouping and texture
+
+- **[Perception of synthetic two-formant vowel transitions](https://www.sciencedirect.com/science/article/abs/pii/S0167639397000101)（1997）**｜**「ア→イ」の二つの響きは、同時に動かなくても違いに気づきにくい場合がある。** この二共鳴の合成音では、同じ長さの動きを約30 msずらすと安定して聞き分けられる境目だった。どんな声でも同じ閾値ではない。
+  - **ラボで試す:** Hanabiで低い響きだけを0/30/60 ms遅らせ、まず「違いが聞こえるか」を聞く。耳に届く強さは別に確認する。
+- **[On the role of spectral transition for speech perception](https://pubmed.ncbi.nlm.nih.gov/3771921/)（Furui、1986）**｜**日本語の音節では、響きが急に変わる約10 msに聞き分けの手掛かりが集まった。** 録音を途中で切った聴取実験の要旨を確認。10 msは音の区間で、.koeの最適フレーム長を測ったのではない。
+  - **ラボで試す:** 同じ早口の台詞で、子音から母音に変わる付近だけ時間刻みを細かくし、単語の聞き取りを比較する。
 
 - [Darwin (1984), *Perceiving vowels in the presence of another sound*](https://pubmed.ncbi.nlm.nih.gov/6520301/) — 母音の倍音と同じ周波数の成分でも、鳴り始めや終わりをずらすと、母音の一部として聞かれにくくなった。成分が波形にあることと、どの音の一部に聞こえるかは別。
 - [Darwin, Pattison & Gardner (1989), *Vowel quality changes produced by surrounding tone sequences*](https://pubmed.ncbi.nlm.nih.gov/2710634/) — 母音の前後のトーン列が、母音の中に実在する500 Hzの成分を別の音の一部として聞かせ、母音の分類境界までずらした。前後だけを変える実験の直接の先例。上昇するトーン列では同じ効果が出なかった。母音分類の結果で、声の魅力を測ったわけではない。
@@ -30,6 +38,9 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 
 ## 声色・かわいさ・息 / Voice quality
 
+- **[AnimeScore: A Preference-Based Dataset and Framework for Evaluating Anime-Like Speech Style](https://www.isca-archive.org/interspeech_2026/park26h_interspeech.html)（Park & Li、2026）**｜**絶対点ではなく「どちらがアニメ声に聞こえるか」を集めた。** 日本語音声の比較で、平均の声の高さだけでは判定しにくかった。アニメらしさは、かわいさや好みと同じではない。[実装とデータの案内](https://github.com/sizigi/animescore)。
+  - **ラボで試す:** 同じ台詞を名前を隠して2本出し、「アニメらしい」と「自分は好き」を別に答えてもらう。
+
 - [Mandai et al. (CHI 2025), *Super Kawaii Vocalics*](https://arxiv.org/abs/2507.06235) — 合成音声・ゲームキャラクター声で、音高と共鳴の調整がかわいさに効く範囲は声によって違った。高い・幼い・かわいいを同じ尺度にしない。
 - [Ishi et al. (Speech Prosody 2026), *Local Non-Modal Voice Quality Dynamics in Japanese Anime Speech*](https://www.isca-archive.org/speechprosody_2026/ishi26_speechprosody.html) — 日本のアニメ6場面で、句末の息を含む発声を分類。声が消えたあと息が残る型と、声から息へ徐々に移る型を区別した。著者の録音例：[声のあとに息](https://github.com/sigroup-official/localnonmodalvoicequality/blob/main/audio/ar-a-list.wav)／[声から息へ移行](https://github.com/sigroup-official/localnonmodalvoicequality/blob/main/audio/ar-av-list.wav)。好ましい息の長さや色気は測っていない。
 - [Bestelmeyer et al. (2010), *Auditory adaptation in vocal affect perception*](https://pubmed.ncbi.nlm.nih.gov/20804977/) — 先に聞いた感情表現が、その後に聞く声の感情判断をずらした。比較の順番や、前に聞いたお手本の影響も分けて扱う。倍音の補完を示したわけではない。
@@ -39,6 +50,11 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 **ラボで試す:** 同一台詞・音高・声色で、息を声に重ね始める時刻だけ変える。息の余韻の長さは別の試験に回す。「息っぽい」と「艶がある」を混ぜない。
 
 ## 方式と評価の対照 / Synthesis and evaluation controls
+
+- **[The CHANT Project](https://www.ee.columbia.edu/~dpwe/papers/RodetPB84-CHANT.pdf#page=8)（Rodetら、1984）**｜**新しい響きが鳴っても古い響きを残す方式と、一つの響きを滑らせる方式は別。** 図10〜12で二つの作り方を比較。重なっても強くならないことの証明ではない。[Csoundでの切り替え](https://csound.com/docs/manual/fof.html)。
+  - **ラボで試す:** 同じ「ア→イ」で、古い響きを残す／一つの響きを動かすだけを切り替え、レベル測定とは別に一人の声に聞こえるかを確かめる。
+- **[Can Text-LLMs Directly Read and Write Audio?](https://arxiv.org/html/2612.22854v1#S5.SS1)（Panら、AudioGram、2026年12月プレプリント）**｜**音質の自動点と聞き取りの指標が逆に動いた。** Csoundを使う比較では自然さの自動指標が改善した一方、英語の単語誤り率は比較可能な22モデル中21で悪化。人の聴感評価や日本語での結果ではない。[著者の試聴（Writing）](https://david-pigeon.github.io/audiogram_proj_page/)。
+  - **ラボで試す:** 同じ .koe でSummitとHanabiを比較し、聞き取った台詞と声の好みを別々に記録する。
 
 - [McAulay & Quatieri (1986), *Speech Analysis/Synthesis Based on a Sinusoidal Representation*](https://ieeexplore.ieee.org/document/1164910/) — 正弦波の振幅・周波数・位相の軌跡で音声を再合成する先例。何を記録するかの方式比較であり、声の自然さの保証ではない。
 - [*The identification of vowel-like harmonic complexes: effects of component phase, level, and fundamental frequency* (1995)](https://pubmed.ncbi.nlm.nih.gov/7790659/) — 倍音の位相・レベル・基音を変えた母音様刺激で、識別への影響を調査。位相誤差が小さいほど声が良くなる、とは言えない。

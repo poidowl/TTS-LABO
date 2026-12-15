@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src blob:; img-src data:">
+<title>声のこし ｜ KOE1 時間実験室</title>
+<!-- LICENSE -->
+<style>
+:root{color-scheme:light;--ink:#182f33;--green:#007963;--mint:#b4f4d6;--rust:#b44e1c;--paper:#f8f6ed;--pale:#f0efe7;--hair:#d6dcd5}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font:16px/1.65 system-ui,"Hiragino Sans","Yu Gothic",sans-serif;margin:0;border-top:6px solid var(--ink)}
+main{max-width:880px;margin:auto;padding:20px clamp(14px,4vw,40px) 30px}
+header,.row,.spread,.tabs,.meter,.legend,form,.status{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.spread,header,.meter,.status{justify-content:space-between}
+.logo{font:850 14px monospace;letter-spacing:.07em}
+header{border-bottom:1px solid #adbcb6;padding:0 0 10px}
+header small,footer{font:12px/1.7 ui-monospace,monospace;color:#47605f}
+header svg{vertical-align:middle;margin-right:6px}h1{font-size:clamp(26px,5vw,42px);margin:18px 0 6px;letter-spacing:-.04em;line-height:1.35}
+p{margin:0 0 16px}button,.file,input[type=text],select{border:1px solid #a2b0ab;color:inherit;background:#fffefa;border-radius:8px;min-height:43px;font:inherit;font-weight:600;padding:8px 13px;cursor:pointer}
+input[type=text]{flex:1;min-width:210px;font-weight:500;cursor:text;width:100%}
+button:hover,.file:hover,select:hover{border-color:var(--green);color:var(--green)}
+button:disabled{opacity:.45;cursor:progress}
+input:focus-visible,button:focus-visible,.file:focus-within,select:focus-visible{outline:3px solid #ce761a;outline-offset:3px}
+.primary,button[aria-pressed=true]{color:white;background:var(--green);border-color:var(--green)}
+.primary:hover,button[aria-pressed=true]:hover{background:#004b41;color:white}
+#listen{min-width:129px;font-size:17px}
+label{cursor:pointer}.file input{position:absolute;opacity:0;width:1px;height:1px}
+.panel{border:1px solid var(--hair);background:#fffefa;padding:clamp(13px,3vw,24px);border-radius:16px;margin:18px 0 11px;box-shadow:0 3px 0 #1434380b}
+.meter{align-items:end;gap:0}.number{font:800 clamp(34px,6vw,50px)/1.08 ui-monospace,monospace;color:var(--green);font-variant-numeric:tabular-nums}.muted{font-size:14px;color:#486363}
+small,.small{font-size:13px}.meter b{font-variant-numeric:tabular-nums}
+#rate{display:block;width:100%;height:32px;margin:12px 0 4px;accent-color:var(--green);cursor:ew-resize}
+#rate::-webkit-slider-thumb{transform:scale(1.33)}
+.presets{justify-content:space-between;gap:3px}.presets button{font:600 14px ui-monospace,monospace;border:0;background:var(--pale);padding:5px 10px;min-height:35px}
+.presets button[aria-pressed=true]{color:#005548;background:#cef6e2}
+.tabs{margin:18px 0 12px;gap:6px}.tabs button{font-size:14px;flex:1;padding:9px 5px;min-width:105px}
+.box{background:var(--ink);border-radius:10px;padding:10px 12px 9px;color:#fcfcf6}
+canvas{display:block;width:100%;height:136px;touch-action:pan-y;cursor:crosshair}
+.legend{font-size:12px;gap:16px;color:#e0eae9}.legend span:before{content:'';display:inline-block;vertical-align:middle;width:10px;height:10px;border-radius:50%;background:var(--mint);margin-right:6px}
+.legend .air:before{background:#ffc576}.legend .dot:before{background:#f7f4db;width:2px;height:10px;border-radius:0}
+.status{font-size:13px;justify-content:flex-start;gap:5px 16px;color:#375752;margin:6px 0 13px}
+#strategy{font-size:14px;margin-bottom:9px}
+.playbar{border-top:1px solid var(--hair);padding-top:15px}
+#problem{color:#983816;font-weight:bold}
+#problem:empty{display:none}
+#duration{margin-left:auto;font:12px ui-monospace,monospace}
+details{font-size:14px;background:#edece4;padding:9px 14px;border-radius:8px;margin-top:14px}summary{cursor:pointer;font-weight:700}details p{margin:10px 0}
+footer{margin:15px 0 0}.down button{font-size:14px;min-height:36px}#filetag{font-weight:600;max-width:100%;overflow-wrap:anywhere}.row label{font-size:14px}input[type=checkbox]{accent-color:var(--green);width:17px;height:17px;vertical-align:middle}
+@media(max-width:560px){.tabs button{min-width:41%}header small{display:none}form{gap:6px}form input[type=text]{flex-basis:100%;font-size:16px}form>*:not(input){flex:auto;text-align:center}button,.file,select{font-size:14px;padding:7px 9px}.meter{align-items:start}.meter .muted{font-size:12px}#counts{font-size:12px}.panel{margin:12px 0}.legend{gap:10px}#duration{margin:0 0 0 auto}canvas{height:122px}.playbar{gap:7px}.down{justify-content:flex-start}p{font-size:14px}#listen{min-width:115px}}
+</style>
+<main>
+<header><div class="logo"><svg width="34" height="24" viewBox="0 0 34 24" aria-hidden="true"><path d="M2 9v6M8 4v16M14 1v22M20 7v10M26 3v18M32 10v4" fill="none" stroke="#007963" stroke-width="3" stroke-linecap="round"/></svg>TTS-LABO　/　KOE1</div><small>ASTRA　•　EXPERIMENT 07</small></header>
+<h1>声を、どこまで削れる？</h1>
+<p>ループで再生しながら、残す量を一つのつまみで変えられます。</p>
+<form id="make">
+<input id="text" type="text" maxlength="64" value="あした、すきなけしきをみにいこう。" aria-label="ひらがな・カタカナで入力" autocomplete="off" spellcheck="false" required>
+<button type="submit" class="primary">かなで作る</button>
+<label class="file">.koe を開く<input type="file" id="file" accept=".koe"></label>
+</form>
+<p role="alert" id="problem"></p>
+<section class="panel" aria-label="声の容量を操作">
+<div class="meter"><div><label for="rate" class="muted">残す量の目安</label><br><b id="unit" class="number">20</b><b> / 136</b></div>
+<div style="text-align:right"><b id="bytes"></b><div class="muted" id="counts"></div></div></div>
+<input id="rate" type="range" min="5" max="136" value="20" step="1" aria-label="136行あたりの容量">
+<div class="row presets"><button data-rate="5">5</button><button data-rate="20">20</button><button data-rate="60">60</button><button data-rate="100">100</button><button data-rate="136">136　全行</button></div>
+<div class="tabs" aria-label="残し方"><button data-mode="uniform">等間隔</button><button data-mode="split">変化を追う</button><button data-mode="streams" aria-pressed="true">声と息を分ける</button><button data-mode="hold">最寄りの行</button></div>
+<div class="box"><div class="legend"><span>有声部</span><span class="air">息・摩擦</span><span class="dot">残した時点</span><output id="duration"></output></div>
+<canvas id="scope" tabindex="0" role="img" aria-label="再生する譜の強さ。位置を押すとそこから再生。左右キーでも移動"></canvas></div>
+<div class="status"><span id="filetag"></span><span id="count"></span></div>
+<p id="strategy"></p>
+<div class="row playbar"><button class="primary" id="listen">▶　再生</button><button id="orig" aria-pressed="false">元の譜を聴く</button><label><input id="cycle" type="checkbox" checked> ループ</label></div>
+</section>
+<div class="row spread down"><span class="muted">加工した譜と再生音を保存</span><div class="row"><button id="save">.koe</button><button id="wav">WAV</button></div></div>
+<details><summary>「20 / 136」って何を残したの？</summary>
+<p>136行を例にすると、1行52バイトを20行ぶんとヘッダー20バイトで、合計1,060バイトの実験です。間隔を記録する場合や、声と息の欄を分ける場合は、同じ予算で残せる時点数が変わります。短い譜は最低3行分です。全行に戻すと元の譜をそのまま使います。</p>
+<p>「声と息を分ける」は、周期成分と息・摩擦の欄が有効な行を各1ビットで記録し、それぞれの列で等間隔に値を残します。容量に応じて丸める細かさも変わります。無声区間をまたいで別の母音をつなぎ、かえって崩れる場合もあります。</p>
+<p>表示の容量は仮の保存領域すべてを数えています。保存ボタンで出す .koe は、通常のレンダラで読めるよう全行に展開した形式です。切り替え時だけ短くクロスフェードします。WAVは再生時と同じ安全用の減衰を含みます。</p>
+<p>かなから作る声はKUDAの声道モデルを使った研究用の合成です。ファイルは24 kHz、KOE1 v1、5〜20 ms間隔、最長60秒を読み込めます。このページは端末内で完結します。</p></details>
+<footer>POIDOWL　×　ASTRA　 /　MIT　 /　LOCAL AUDIO ONLY</footer>
+</main>
+<script>
+'use strict';
+/* INLINE_MODULES */
+const el=id=>document.getElementById(id);
+const {writeHost,readHost}=lab_host;
+const {exactRows}=lab_source;
+const {packStreams,expandStreams}=lab_streams;
+const {packExperiment,expandExperiment}=lab_knots;
+const fmt=x=>x.toLocaleString('ja-JP');
+const pad=1e-6;
+let base, test, info, mode='streams', bypass=false, token=0, timer, name;
+let ctx, node, offset=0, start=0, duration=0;
+const cn=el('scope'),bg=document.createElement('canvas');
+let frozen=0;
+function position(){
+  if(!node)return Math.min(offset,Math.max(0,duration-pad));
+  const t=offset+Math.max(0,ctx.currentTime-start);
+  return el('cycle').checked?t%duration:Math.min(t,duration);
+}
+function cut(){
+  if(!node)return;
+  const t=ctx.currentTime, {src,vol}=node;
+  src.onended=null;
+  vol.gain.cancelScheduledValues(t);
+  vol.gain.setValueAtTime(vol.gain.value,t);
+  vol.gain.linearRampToValueAtTime(0,t+.015);
+  src.stop(t+.017);node=null;
+}
+function halt(){
+  offset=position();cut();
+  el('listen').textContent='▶　再生';paint();
+}
+function playFrom(t){
+  const q=bypass?base:test;
+  const buf=ctx.createBuffer(1,q.wave.length,24000);
+  buf.copyToChannel(q.wave,0);
+  const src=ctx.createBufferSource(),vol=ctx.createGain();
+  src.buffer=buf;src.loop=el('cycle').checked;
+  src.connect(vol);vol.connect(ctx.destination);
+  cut();
+  start=ctx.currentTime;offset=Math.min(t,duration-pad);node={src,vol};
+  vol.gain.setValueAtTime(0,start);
+  vol.gain.linearRampToValueAtTime(1,start+.015);
+  src.onended=()=>{if(node?.src===src){node=null;offset=0;el('listen').textContent='▶　再生';paint();}};
+  src.start(start,offset);
+  el('listen').textContent='Ⅱ　一時停止';
+  if(!frozen)frozen=requestAnimationFrame(tick);
+}
+function tick(){
+  frozen=0;paint();
+  if(node)frozen=requestAnimationFrame(tick);
+}
+function paint(){
+  if(!duration)return;
+  const g=cn.getContext('2d'),w=cn.width,h=cn.height,t=position(),x=w*t/duration;
+  g.clearRect(0,0,w,h);g.drawImage(bg,0,0);
+  g.fillStyle='#fff3';g.fillRect(0,0,x,h);
+  g.fillStyle='#fffefa';g.fillRect(x-1,0,2,h);
+  el('duration').value=t.toFixed(2)+' / '+duration.toFixed(2)+' s';
+}
+function plot(){
+ if(!base)return;
+ const shown=bypass?base:test;
+ const dpr=Math.min(devicePixelRatio||1,2),h=cn.height=bg.height=Math.ceil(cn.clientHeight*dpr);
+ const w=cn.width=bg.width=Math.ceil(cn.clientWidth*dpr),g=bg.getContext('2d');
+ const n=info.nFrames,z=w/n;
+ for(const j of [0,1]){
+   g.fillStyle=j?'#ffc576':'#b4f4d6';
+   for(let i=0;i<n;i++){
+     const s=16+52*i+(j?40:4);
+     const mx=Math.max(...shown.bytes.subarray(s,s+(j?12:28)));
+     const col=Math.min(.93,mx/195)*h*.41;
+     if(!j&&!shown.bytes[s-4]&&!shown.bytes[s-3])continue;
+     g.fillRect(z*i,h/2,Math.max(1,z),j?col:-col);
+   }
+   const ids=shown.points[j];
+   g.fillStyle='#f7f4dbc0';
+   for(const i of ids)g.fillRect((i+.5)*z,j?h-7*dpr:0,1,7*dpr);
+ }
+ g.fillStyle='#f7f4db44';g.fillRect(0,h/2,w,1);paint();
+}
+function makeAudio(bytes){
+  const y=readHost(bytes);
+  let m=0;
+  for(const v of y)m=Math.max(m,Math.abs(v));
+  if(!Number.isFinite(m))throw Error('音を安全に再生できません。');
+  const gain=Math.min(1,.65/Math.max(.01,m));
+  return y.map(v=>v*gain);
+}
+function rebuild(){
+  const n=info.nFrames,num=+el('rate').value, k=Math.min(n,Math.max(3,Math.round(n*num/136)));
+  const cap=20+52*k;
+  let bytes,desc,points,cost,bits,used;
+  if(k===n){
+    test=base;
+    cost=base.bytes.length;used=cost;
+    desc='元の .koe の全行をそのまま再生します。';
+  }else {
+    cost=cap;
+    if(mode==='streams'){
+      bits=num<16?3:num<32?4:num<48?5:num<76?6:num<96?7:8;
+      const v=expandStreams(packStreams(base.bytes,cap,{bits}));
+      bytes=v.bytes;points=v.indices;used=Math.ceil(v.usedBits/8);
+      desc='声と息で別の時計を使い、強さの形は'+bits+'ビットで残します。';
+    }else{
+      const v=expandExperiment(packExperiment(base.bytes,cap,
+           {strategy:mode==='hold'?'uniform':mode,nearest:mode==='hold'}));
+      bytes=v.bytes;used=v.used;points=[v.indices,v.indices];
+      desc=mode==='split'?'直線で結んだとき、ずれが大きくなる時点を優先します。':
+           mode==='hold'?'近い行をそのまま繰り返します。':'同じ間隔で残した行をなめらかにつなぎます。';
+    }
+    test={bytes,points,wave:makeAudio(bytes)};
+  }
+  el('unit').textContent=num;
+  el('bytes').textContent=fmt(cost)+' B　/　元 '+fmt(base.bytes.length)+' B';
+  el('counts').textContent='使用 '+fmt(used)+' B ・ 展開後 '+fmt(test.bytes.length)+' B';
+  el('strategy').textContent=desc;
+  el('count').textContent='全'+fmt(n)+'行中　声 '+fmt(test.points[0].length)+'点　息 '+fmt(test.points[1].length)+'点';
+  for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',b.dataset.mode===mode);
+  for(const b of document.querySelectorAll('[data-rate]'))b.setAttribute('aria-pressed',+b.dataset.rate===num);
+  show(false);
+}
+function show(v){
+ bypass=v;
+ el('orig').setAttribute('aria-pressed',v);
+ el('orig').textContent=v?'加工後に戻る':'元の譜を聴く';
+ el('filetag').textContent=(v?'元の譜　':'')+name;
+ if(node)playFrom(position());
+ plot();
+}
+function guard(fn){
+  try{el('problem').textContent='';fn();}
+  catch(e){el('problem').textContent='読み込めませんでした。 '+e.message;}
+}
+function input(bytes,title){
+  if(bytes.length>625000)throw Error('最長60秒です。');
+  const parsed=exactRows(bytes);
+  if(parsed.sr!==24000||parsed.hop<120||parsed.hop>480||parsed.totalSamples>1440000)
+     throw Error('24 kHz、5〜20 ms間隔、最長60秒のKOE1を選んでください。');
+  const wave=makeAudio(bytes);
+  cut();offset=0;el('listen').textContent='▶　再生';
+  info=parsed;name=title;
+  const ids=Array.from({length:info.nFrames},(_,i)=>i);
+  base={bytes,wave,points:[ids,ids]};
+  duration=wave.length/24000;rebuild();
+}
+function create(){
+ const str=el('text').value.trim();
+ if(!/^[ぁ-ゖァ-ヶー、。！？!?…\s]+$/u.test(str))throw Error('ひらがな、カタカナで入力してください。');
+ input(writeHost(str,{source:2}),'かな合成');
+}
+el('make').onsubmit=e=>{e.preventDefault();token++;clearTimeout(timer);guard(create);};
+el('file').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  const t=++token;e.target.value='';clearTimeout(timer);
+  try{
+    if(f.size>625000)throw Error('60秒以下の譜を選んでください。');
+    const b=new Uint8Array(await f.arrayBuffer());
+    if(t===token)guard(()=>input(b,f.name));
+  }catch(err){el('problem').textContent=err.message;}
+};
+el('rate').oninput=()=>{el('unit').textContent=el('rate').value;clearTimeout(timer);timer=setTimeout(()=>guard(rebuild),80);};
+for(const b of document.querySelectorAll('[data-rate],[data-mode]'))b.onclick=()=>{
+ clearTimeout(timer);
+ if(b.dataset.mode)mode=b.dataset.mode;else el('rate').value=b.dataset.rate;
+ guard(rebuild);
+};
+el('orig').onclick=()=>show(!bypass);
+el('listen').onclick=async()=>{
+ if(node){halt();return;}
+ try{
+  ctx??=new(window.AudioContext||window.webkitAudioContext)();
+  await ctx.resume();playFrom(offset);
+ }catch(e){el('problem').textContent='再生できません。 '+e.message;}
+};
+el('cycle').onchange=()=>{
+ if(node){
+   const t=(offset+Math.max(0,ctx.currentTime-start))%duration;playFrom(t);
+ }
+};
+function seek(t){
+ const q=Math.min(Math.max(0,t),duration-pad);
+ if(node)playFrom(q);else{offset=q;paint();}
+}
+cn.onclick=e=>seek((e.clientX-cn.getBoundingClientRect().left)*duration/cn.clientWidth);
+cn.onkeydown=e=>{
+ if(!['ArrowRight','ArrowLeft'].includes(e.key))return;
+ e.preventDefault();seek(position()+(e.key==='ArrowRight'?.1:-.1));
+};
+function save(data,filename,type){
+ const a=document.createElement('a'),url=URL.createObjectURL(new Blob([data],{type}));
+ a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+el('save').onclick=()=>save(test.bytes,'voice.koe','application/octet-stream');
+el('wav').onclick=()=>save(lab_kuda.encodeWav(test.wave,24000),'voice.wav','audio/wav');
+window.addEventListener('resize',plot);
+guard(create);
+</script>
+</html>

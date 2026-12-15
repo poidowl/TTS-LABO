@@ -1,5 +1,7 @@
 # KOE1 analysis and playback boundaries / 分析と再生の境界
 
+[Measure and replay the 12 air bands / 息の強さを切り分ける](BIN-AIR.md)
+
 [One-slider lab / 一つのつまみで声を削る](CLOCK.md)
 
 [A replayable voice / 譜だけから鳴る司会の試作](HOST.md) · [Air units / 息の単位](../../koe/AIR_UNITS.md)

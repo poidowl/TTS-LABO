@@ -409,10 +409,14 @@ export function synthAris22Pole2ZeroDecoder(frames, opts = {}) {
  * Measures pitch-synchronous harmonic peaks (k * F0) vs inter-harmonic half-order valleys ((k - 0.5) * F0)
  * over an 8-cycle Hann window (128 samples/cycle = 1024-pt FFT), matching GOLF / ARIS / Astra GAP.md!
  */
-export function measureGolfInterharmonicGap(samples, sr, f0Hz, centerSec = null) {
+export function measureGolfInterharmonicGap(samples, sr, f0Hz, centerSec = null, opts = {}) {
   const nPts = 1024;
-  const samplesPerCycle = 128;
-  const nCycles = 8;
+  const reqCycles = opts.nCycles ?? 8;
+  const nCycles = reqCycles <= 4 ? 4 : (reqCycles <= 6 ? 6 : 8);
+  const samplesPerCycle = nPts / nCycles;
+  const harmSpan = nCycles >= 6 ? 1 : 0;
+  const gapSpan = nCycles >= 8 ? 1 : 0;
+  const gapNorm = 1.0;
   const centerSample = centerSec !== null ? Math.round(centerSec * sr) : (samples.length >> 1);
   const periodSamples = sr / Math.max(50.0, f0Hz);
 
@@ -448,21 +452,23 @@ export function measureGolfInterharmonicGap(samples, sr, f0Hz, centerSec = null)
       if (fHarm < band.lo || fHarm > band.hi) continue;
       const binH = nCycles * k;
       const binG = nCycles * k - (nCycles >> 1);
-      if (binH + 1 >= (nPts >> 1) || binG - 1 < 2) continue;
+      if (binH + harmSpan >= (nPts >> 1) || binG - gapSpan < 2) continue;
 
       let pH = 0.0, pG = 0.0;
-      for (let d = -1; d <= 1; d++) {
+      for (let d = -harmSpan; d <= harmSpan; d++) {
         pH += re[binH + d] * re[binH + d] + im[binH + d] * im[binH + d];
+      }
+      for (let d = -gapSpan; d <= gapSpan; d++) {
         pG += re[binG + d] * re[binG + d] + im[binG + d] * im[binG + d];
       }
       harmPow += pH;
-      gapPow += pG;
+      gapPow += pG * gapNorm;
       count++;
     }
     const contrastDb = count > 0
       ? Number((10.0 * Math.log10((gapPow + 1e-18) / (harmPow + 1e-18))).toFixed(2))
       : 0.0;
-    report[band.name] = { harmonicsEvaluated: count, gapMinusHarmonicDb: contrastDb };
+    report[band.name] = { harmonicsEvaluated: count, gapMinusHarmonicDb: contrastDb, nCycles };
   }
   return report;
 }

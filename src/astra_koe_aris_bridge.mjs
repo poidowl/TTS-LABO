@@ -11,9 +11,92 @@
 
 import { synthAris22Pole2ZeroDecoder } from "./glassbox_pioneers_2026.mjs";
 import { measureHarukoSobrietyAndGap } from "./haruko_gap_audit.mjs";
+import { applyDiffVoxMcAdamsFx } from "./diffvox_mcadams_fx.mjs";
 
 function clamp(x, lo, hi) {
   return x < lo ? lo : x > hi ? hi : x;
+}
+
+/**
+ * Canonical Bunshinkyoku (「配信のMacとPC」 + MC) Cast Voice Presets.
+ * Aligned 1:1 with `rust/src/lib.rs` (`CastPreset::by_name`) and cross-referenced against
+ * live `Nice_boat_period` (`mini_bunshinkyoku/src/kuda/solo.rs`: Mac 258 Hz / spread 1.01, PC 140 Hz / spread 0.87).
+ */
+export const BUNSHIN_CAST_PRESETS = Object.freeze({
+  maru3: Object.freeze({
+    id: "maru3",
+    alias: "mac",
+    displayName: "丸三つぬくみ (Mac役)",
+    personaRole: "せっかちで人情家の親分肌ツッコミ・豪語ボケ (M6 35B)",
+    baseF0: 254.0,
+    moraBaseSec: 0.118,
+    rdOffset: -0.02,
+    formantScale: 1.00,
+    brightness: 0.18,
+    spaciousness: 0.10,
+    soloLiveRef: Object.freeze({ pitchHz: 258.0, erbSpread: 1.01, soloPlus: "mac_smile + soften_edges + clear_release" }),
+  }),
+  robo: Object.freeze({
+    id: "robo",
+    alias: "pc",
+    displayName: "ロボアンカ (PC役)",
+    personaRole: "律儀で丁寧な大阪弁データ派・256K記憶相方 (GALLERIA Gemma4)",
+    baseF0: 158.0,
+    moraBaseSec: 0.112,
+    rdOffset: -0.10,
+    formantScale: 0.86,
+    brightness: 0.10,
+    spaciousness: 0.08,
+    soloLiveRef: Object.freeze({ pitchHz: 140.0, erbSpread: 0.87, soloPlus: "none (raw Summit / KOE1)" }),
+  }),
+  nukumi: Object.freeze({
+    id: "nukumi",
+    alias: "mc",
+    displayName: "着替えぬくみ (司会MC)",
+    personaRole: "放送局進行MC (otona_midnight)",
+    baseF0: 238.0,
+    moraBaseSec: 0.124,
+    rdOffset: 0.06,
+    formantScale: 0.98,
+    brightness: 0.14,
+    spaciousness: 0.15,
+    soloLiveRef: Object.freeze({ pitchHz: 238.0, erbSpread: 0.98, soloPlus: "mc envelope" }),
+  }),
+});
+
+export function resolveBunshinCast(castOrName) {
+  if (!castOrName) return null;
+  if (typeof castOrName === "object" && typeof castOrName.baseF0 === "number") return castOrName;
+  const key = String(castOrName).trim().toLowerCase();
+  if (key === "maru3" || key === "mac" || key === "haruko") return BUNSHIN_CAST_PRESETS.maru3;
+  if (key === "robo" || key === "pc") return BUNSHIN_CAST_PRESETS.robo;
+  if (key === "nukumi" || key === "mc") return BUNSHIN_CAST_PRESETS.nukumi;
+  return null;
+}
+
+/**
+ * Normalized fast-speech pressure in [0, 1]:
+ *   0.0 at >= 108 ms/mora (relaxed/normal speech -> 100% legacy identity),
+ *   1.0 at <= 62 ms/mora (rapid-fire manzai `早口` / `畳み掛け`).
+ */
+export function computeFastSpeechRatio(moraEffSec, fastArticulation = true) {
+  if (!fastArticulation) return 0.0;
+  return clamp((0.108 - moraEffSec) / 0.046, 0.0, 1.0);
+}
+
+/**
+ * Monotone C1 Target-Plateau Time Warp (`u` in [0, 1]) preventing vowel formant undershoot
+ * ("酒でべろんべろん" slurring) during fast speech (`fastRatio > 0`).
+ * Holds a steady articulatory plateau around vowel midpoints and accelerates consonant-to-vowel release.
+ */
+export function warpFastPlateau(u, fastRatio, leftIsVowel, rightIsVowel) {
+  if (fastRatio <= 1e-6) return u;
+  const p0 = leftIsVowel ? 0.34 * fastRatio : 0.08 * fastRatio;
+  const p1 = rightIsVowel ? 0.34 * fastRatio : 0.08 * fastRatio;
+  if (u <= p0) return 0.0;
+  if (u >= 1.0 - p1) return 1.0;
+  const v = clamp((u - p0) / Math.max(1e-5, 1.0 - p0 - p1), 0.0, 1.0);
+  return v * v * (3.0 - 2.0 * v);
 }
 
 // Haruko Female Japanese 5-Vowel Target Formants & Bandwidths (Hz)
@@ -158,8 +241,19 @@ export function tokenizeJapaneseKana(text) {
  * Each gesture is independent of wall-clock milliseconds until rendered through `Clock 01`!
  */
 export function compileKanaToPhaseKoe(kanaText, opts = {}) {
+  const cast = resolveBunshinCast(opts.cast);
   const morae = tokenizeJapaneseKana(kanaText);
-  const baseF0 = opts.baseF0 ?? 252.0;
+  const baseF0 = opts.baseF0 ?? cast?.baseF0 ?? 252.0;
+  const formantScale = opts.formantScale ?? cast?.formantScale ?? 1.0;
+  const rdOffset = opts.rdOffset ?? cast?.rdOffset ?? 0.0;
+  const tempo = clamp(opts.tempo ?? 1.0, 0.55, 2.2);
+  const moraBaseSec = (opts.moraBaseSec ?? cast?.moraBaseSec ?? 0.125) / tempo;
+  const fastRatio = computeFastSpeechRatio(moraBaseSec, opts.fastArticulation !== false);
+  // Keep high-band sibilant/burst turbulence crisp even on longer vocal tracts (PC/robo formantScale=0.86 -> 0.93)
+  const sibilantScale = opts.fastArticulation === false ? formantScale : (0.5 + 0.5 * formantScale);
+  const bwFocus = 1.0 - 0.14 * fastRatio;
+  const fastRdTrim = -0.05 * fastRatio;
+  const fastBurstLift = 1.0 + 0.18 * fastRatio;
   const gestures = [];
 
   // Split into accentual phrases at pauses to compute Fujisaki-like natural pitch curve
@@ -193,7 +287,7 @@ export function compileKanaToPhaseKoe(kanaText, opts = {}) {
         f0Hz: baseF0 * 0.86,
         voiced: 0.0,
         rd: 1.55,
-        f1: 500, f2: 1400, f3: 2800,
+        f1: 500 * formantScale, f2: 1400 * formantScale, f3: 2800 * formantScale,
         b1: 220, b2: 260, b3: 320,
         nasalGate: 0.0, nz1: 980, nz2: 1980,
         gain: 0.0,
@@ -223,7 +317,7 @@ export function compileKanaToPhaseKoe(kanaText, opts = {}) {
         f0Hz: f0Mora,
         voiced: 0.0,
         rd: 0.95,
-        f1: 300, f2: 1500, f3: 2800,
+        f1: 300 * formantScale, f2: 1500 * formantScale, f3: 2800 * formantScale,
         b1: 200, b2: 240, b3: 300,
         nasalGate: 0.0, nz1: 980, nz2: 1980,
         gain: 0.0,
@@ -254,9 +348,9 @@ export function compileKanaToPhaseKoe(kanaText, opts = {}) {
         phaseEnd: 2.0,
         f0Hz: f0Mora,
         voiced: 0.98,
-        rd: isPhraseTail ? 1.38 : 1.08,
-        f1: 295, f2: f2N, f3: 2640,
-        b1: 185, b2: 235, b3: 280,
+        rd: clamp((isPhraseTail ? 1.38 : 1.08) + rdOffset + fastRdTrim, 0.35, 2.5),
+        f1: 295 * formantScale, f2: f2N * formantScale, f3: 2640 * formantScale,
+        b1: 185 * bwFocus, b2: 235 * bwFocus, b3: 280,
         nasalGate: 0.88,
         nz1, nz2,
         gain: isPhraseTail ? 0.72 : 0.84,
@@ -272,23 +366,25 @@ export function compileKanaToPhaseKoe(kanaText, opts = {}) {
     const cProf = CONSONANT_PROFILES[m.c || ""] || CONSONANT_PROFILES[""];
 
     if (cProf.kind !== "none" && m.kind !== "LONG") {
-      const f1Loc = cProf.f1Locus ?? Math.max(260, vTarg.f1 * 0.72);
-      const f2Loc = cProf.f2Locus ?? (0.65 * vTarg.f2 + 520.0);
+      const f1Loc = (cProf.f1Locus ?? Math.max(260, vTarg.f1 * 0.72)) * formantScale;
+      const f2Loc = (cProf.f2Locus ?? (0.65 * vTarg.f2 + 520.0)) * formantScale;
       const [p0, p1] = cProf.phaseSpan || [0.0, 1.0];
       const f0Cons = f0Mora * Math.pow(2.0, (cProf.cf0St || 0.0) / 12.0);
-      const turnMag = Math.abs(vTarg.f2 - f2Loc) / 1400.0;
+      const turnMag = Math.abs(vTarg.f2 * formantScale - f2Loc) / 1400.0;
+      const rawFricHz = cProf.fricHz ?? 0;
 
       gestures.push({
         kana: `${m.kana}:C(${m.c})`,
         kind: "CONSONANT_PHASE",
+        cKind: cProf.kind,
         phaseStart: p0,
         phaseEnd: p1,
         f0Hz: f0Cons,
         voiced: cProf.voicedC,
-        rd: cProf.voicedC < 0.25 ? 1.45 : 0.98,
-        f1: f1Loc,
-        f2: f2Loc,
-        f3: 0.5 * (vTarg.f3 + 2750),
+        rd: clamp((cProf.voicedC < 0.25 ? 1.45 : 0.98) + rdOffset, 0.35, 2.5),
+        f1: clamp(f1Loc, 220, 1100),
+        f2: clamp(f2Loc, 680, 3400),
+        f3: 0.5 * (vTarg.f3 + 2750) * formantScale,
         b1: vTarg.b1 + 55,
         b2: vTarg.b2 + 65,
         b3: vTarg.b3 + 70,
@@ -296,27 +392,29 @@ export function compileKanaToPhaseKoe(kanaText, opts = {}) {
         nz1: cProf.nz1 ?? 980,
         nz2: cProf.nz2 ?? 1980,
         gain: cProf.voicedC > 0.5 ? 0.68 : 0.35,
-        fricHz: cProf.fricHz ?? 0,
-        fricGain: cProf.fricGain ?? 0.0,
+        fricHz: rawFricHz > 0 ? rawFricHz * sibilantScale : 0,
+        fricGain: clamp((cProf.fricGain ?? 0.0) * fastBurstLift, 0.0, 0.28),
         cWeight: cProf.cWeight,
         turnStrength: clamp(0.30 + 0.45 * turnMag, 0.25, 0.95),
       });
     }
 
-    // Vowel Nucleus Phase 1..2 (with Audit 04 phrase-tail gentle Rd opening)
+    // Vowel Nucleus Phase 1..2 (with Audit 04 phrase-tail gentle Rd opening; tightened at fast tempo)
+    const tailRdOpen = isPhraseTail ? 0.36 * (1.0 - 0.35 * fastRatio) : 0.0;
     gestures.push({
       kana: m.kind === "LONG" ? "ー" : `${m.kana}:V(${m.v})`,
       kind: "VOWEL_PHASE",
+      isPhraseTail,
       phaseStart: 1.0,
       phaseEnd: 2.0,
       f0Hz: f0Mora,
       voiced: 1.0,
-      rd: isPhraseTail ? vTarg.rd + 0.36 : vTarg.rd,
-      f1: vTarg.f1,
-      f2: vTarg.f2,
-      f3: vTarg.f3,
-      b1: vTarg.b1,
-      b2: vTarg.b2,
+      rd: clamp(vTarg.rd + tailRdOpen + rdOffset + fastRdTrim, 0.35, 2.5),
+      f1: vTarg.f1 * formantScale,
+      f2: vTarg.f2 * formantScale,
+      f3: vTarg.f3 * formantScale,
+      b1: vTarg.b1 * bwFocus,
+      b2: vTarg.b2 * bwFocus,
       b3: vTarg.b3,
       nasalGate: 0.0,
       nz1: 980,
@@ -388,26 +486,52 @@ function evalAheadHermite(yPrev, y0, y1, yNext, u) {
 /**
  * Expands Time-Free Phase `.koe` gestures into 5ms ARIS control frames via `Clock 01` + `Motion 01 Ahead`.
  */
+function consonantFloorSec(cKind, cWeight = 0.34) {
+  if (cKind === "affr_vl" || (cKind === "fric_vl" && cWeight >= 0.43)) return 0.034; // s, sh, ts, ch
+  if (cKind === "stop_vl" || cKind === "fric_vl" || cKind === "fric_vd") return 0.026; // k, t, p, h, f, z, j
+  if (cKind === "tap") return 0.018; // r
+  return 0.022; // g, d, b, m, n, y, w
+}
+
 export function expandPhaseKoeToArisFrames(gestures, opts = {}) {
+  const cast = resolveBunshinCast(opts.cast);
   const frameSec = opts.frameSec ?? 0.005; // 5 ms high-resolution articulatory control
-  const moraBaseSec = opts.moraBaseSec ?? 0.125;
+  const tempo = clamp(opts.tempo ?? 1.0, 0.55, 2.2);
+  const moraBaseSec = (opts.moraBaseSec ?? cast?.moraBaseSec ?? 0.125) / tempo;
+  const fastArticulation = opts.fastArticulation !== false;
+  const fastRatio = computeFastSpeechRatio(moraBaseSec, fastArticulation);
   if (gestures.length === 0) return [];
 
-  // Assign physical duration via Clock 01 curvature time-density: exp(0.28 * turn + 0.15 * strength)
+  // Non-linear fast-speech timing (Lindblom/Gay kinematics):
+  // At normal speed (`fastRatio == 0`), exact Clock 01 identity.
+  // At fast manzai speed (`fastRatio > 0`), vowels & pauses compress first while consonants keep VOT/sibilant floors.
   const knots = [];
   let tCursor = 0.0;
+  const refMora = 0.108;
   for (let i = 0; i < gestures.length; i++) {
     const g = gestures[i];
     const phaseLen = Math.max(0.15, g.phaseEnd - g.phaseStart);
     let baseDur;
     if (g.kind === "CONSONANT_PHASE") {
-      baseDur = moraBaseSec * (g.cWeight ?? 0.34) * Math.exp(0.22 * (g.turnStrength ?? 0.4));
+      if (fastRatio > 0.0) {
+        const sublinMora = refMora * Math.pow(moraBaseSec / refMora, 0.55);
+        const rawC = sublinMora * (g.cWeight ?? 0.34) * Math.exp(0.22 * (g.turnStrength ?? 0.4));
+        baseDur = Math.max(consonantFloorSec(g.cKind, g.cWeight), rawC);
+      } else {
+        baseDur = moraBaseSec * (g.cWeight ?? 0.34) * Math.exp(0.22 * (g.turnStrength ?? 0.4));
+      }
     } else if (g.kind === "PAUSE") {
-      baseDur = moraBaseSec * phaseLen * 0.95;
+      if (fastRatio > 0.0) {
+        const pauseSqueeze = 1.0 - 0.24 * fastRatio;
+        baseDur = Math.max(0.038, moraBaseSec * phaseLen * 0.95 * pauseSqueeze);
+      } else {
+        baseDur = moraBaseSec * phaseLen * 0.95;
+      }
     } else if (g.kind === "CLOSURE") {
-      baseDur = moraBaseSec * 0.72;
+      baseDur = fastRatio > 0.0 ? Math.max(0.036, moraBaseSec * 0.68) : moraBaseSec * 0.72;
     } else {
-      baseDur = moraBaseSec * 0.86 * Math.exp(0.16 * (g.turnStrength ?? 0.35));
+      const rawV = moraBaseSec * 0.86 * Math.exp(0.16 * (g.turnStrength ?? 0.35));
+      baseDur = fastRatio > 0.0 ? Math.max(0.036, rawV * (1.0 - 0.08 * fastRatio)) : rawV;
     }
     const tMid = tCursor + 0.5 * baseDur;
     knots.push({ ...g, tStart: tCursor, tEnd: tCursor + baseDur, tMid });
@@ -416,13 +540,18 @@ export function expandPhaseKoeToArisFrames(gestures, opts = {}) {
 
   const totalFrames = Math.max(1, Math.ceil(tCursor / frameSec));
   const frames = [];
-  const keys = ["f0Hz", "voiced", "rd", "f1", "f2", "f3", "b1", "b2", "b3", "nasalGate", "nz1", "nz2", "gain", "fricHz", "fricGain"];
+  const plateauKeys = ["voiced", "rd", "gain", "f1", "f2", "f3", "b1", "b2", "b3", "nasalGate", "nz1", "nz2"];
+  const linearKeys = ["f0Hz", "fricHz", "fricGain"];
 
   let kIdx = 0;
+  let activeIdx = 0;
   for (let f = 0; f < totalFrames; f++) {
     const t = (f + 0.5) * frameSec;
     while (kIdx + 1 < knots.length && t > knots[kIdx + 1].tMid) {
       kIdx++;
+    }
+    while (activeIdx + 1 < knots.length && t >= knots[activeIdx].tEnd) {
+      activeIdx++;
     }
     const k0 = knots[kIdx];
     const k1 = knots[Math.min(knots.length - 1, kIdx + 1)];
@@ -430,11 +559,51 @@ export function expandPhaseKoeToArisFrames(gestures, opts = {}) {
     const kNext = knots[Math.min(knots.length - 1, kIdx + 2)];
 
     const span = Math.max(1e-5, k1.tMid - k0.tMid);
-    const u = k1 === k0 ? 0.0 : clamp((t - k0.tMid) / span, 0.0, 1.0);
+    const uLinear = k1 === k0 ? 0.0 : clamp((t - k0.tMid) / span, 0.0, 1.0);
+    const uPlateau = warpFastPlateau(
+      uLinear,
+      fastRatio,
+      k0.kind === "VOWEL_PHASE" || k0.kind === "NASAL_MORA",
+      k1.kind === "VOWEL_PHASE" || k1.kind === "NASAL_MORA"
+    );
 
     const interp = {};
-    for (const key of keys) {
-      interp[key] = evalAheadHermite(kPrev[key] ?? 0, k0[key] ?? 0, k1[key] ?? 0, kNext[key] ?? 0, u);
+    for (const key of plateauKeys) {
+      interp[key] = evalAheadHermite(kPrev[key] ?? 0, k0[key] ?? 0, k1[key] ?? 0, kNext[key] ?? 0, uPlateau);
+    }
+    for (const key of linearKeys) {
+      interp[key] = evalAheadHermite(kPrev[key] ?? 0, k0[key] ?? 0, k1[key] ?? 0, kNext[key] ?? 0, uLinear);
+    }
+
+    // Confine unvoiced consonant burst/frication (`fricGain`) strictly to consonant constriction/release intervals
+    // so Hermite knot interpolation never sprays high-band turbulence into adjacent vowel nuclei!
+    let fricGainOut = interp.fricGain;
+    let fricHzOut = interp.fricHz;
+    if (fastArticulation) {
+      let gatedFric = 0.0;
+      let gatedHz = fricHzOut;
+      for (let m = Math.max(0, activeIdx - 1); m <= Math.min(knots.length - 1, activeIdx + 1); m++) {
+        const ck = knots[m];
+        if (ck.kind !== "CONSONANT_PHASE" || (ck.fricGain ?? 0) <= 1e-5) continue;
+        const lead = 0.0020, trail = 0.0020;
+        if (t >= ck.tStart - lead && t <= ck.tEnd + trail) {
+          const edge = Math.min(0.006, 0.28 * (ck.tEnd - ck.tStart));
+          let env = 1.0;
+          if (t < ck.tStart + edge) {
+            const uIn = clamp((t - (ck.tStart - lead)) / (edge + lead), 0.0, 1.0);
+            env = 0.5 - 0.5 * Math.cos(Math.PI * uIn);
+          } else if (t > ck.tEnd - edge) {
+            const uOut = clamp(((ck.tEnd + trail) - t) / (edge + trail), 0.0, 1.0);
+            env = 0.5 - 0.5 * Math.cos(Math.PI * uOut);
+          }
+          if (ck.fricGain * env > gatedFric) {
+            gatedFric = ck.fricGain * env;
+            gatedHz = ck.fricHz;
+          }
+        }
+      }
+      fricGainOut = gatedFric;
+      if (gatedFric > 1e-5) fricHzOut = gatedHz;
     }
 
     frames.push({
@@ -442,8 +611,8 @@ export function expandPhaseKoeToArisFrames(gestures, opts = {}) {
       voiced: clamp(interp.voiced, 0.0, 1.0),
       rd: clamp(interp.rd, 0.35, 2.5),
       f1: clamp(interp.f1, 220, 1100),
-      f2: clamp(interp.f2, 700, 3400),
-      f3: clamp(interp.f3, 2200, 4800),
+      f2: clamp(interp.f2, 650, 3450),
+      f3: clamp(interp.f3, 2000, 4800),
       b1: clamp(interp.b1, 60, 480),
       b2: clamp(interp.b2, 70, 560),
       b3: clamp(interp.b3, 90, 700),
@@ -451,31 +620,32 @@ export function expandPhaseKoeToArisFrames(gestures, opts = {}) {
       nz1: clamp(interp.nz1, 600, 2600),
       nz2: clamp(interp.nz2, 1200, 3600),
       gain: clamp(interp.gain, 0.0, 1.2),
-      noiseGain: 0.0025, // Keep voice excitation ultra-clean inside vocal tract; high-band fricatives added via wind-guarded resonator!
-      fricHz: clamp(interp.fricHz, 0.0, 7500.0),
-      fricGain: clamp(interp.fricGain, 0.0, 0.30),
+      noiseGain: 0.0025,
+      fricHz: clamp(fricHzOut, 0.0, 7500.0),
+      fricGain: clamp(fricGainOut, 0.0, 0.30),
     });
   }
 
-  return { frames, knots, durationSec: tCursor };
+  return { frames, knots, durationSec: tCursor, moraEffSec: moraBaseSec, fastRatio };
 }
 
 /**
  * Renders Japanese Kana through Astra Time-Free Phase `.koe` -> ARIS 22-Pole/2-Zero LF Tract + Wind-Guarded Consonant Assist!
  */
 export function speakKanaViaAstraAris(kanaText, opts = {}) {
+  const cast = resolveBunshinCast(opts.cast);
   const sr = opts.sr ?? 24000;
   const frameSec = opts.frameSec ?? 0.005;
   const hop = Math.round(sr * frameSec);
 
   const gestures = compileKanaToPhaseKoe(kanaText, opts);
   const koeScript = formatPhaseKoeScript(gestures);
-  const { frames, knots, durationSec } = expandPhaseKoeToArisFrames(gestures, { ...opts, frameSec });
+  const { frames, knots, durationSec, moraEffSec, fastRatio } = expandPhaseKoeToArisFrames(gestures, { ...opts, frameSec });
 
   const tractPcm = synthAris22Pole2ZeroDecoder(frames, { sr, hop });
 
   // Astra Solo 01 + Audit 07 Wind-Guarded High-Band Consonant Resonator (zero rumble below 300 Hz!)
-  const out = new Float64Array(tractPcm.length);
+  const corePcm = new Float64Array(tractPcm.length);
   let bpY1 = 0.0, bpY2 = 0.0;
   let hpPrevX = 0.0, hpPrevY = 0.0;
   let rng = 0x51a0c0de >>> 0;
@@ -484,9 +654,8 @@ export function speakKanaViaAstraAris(kanaText, opts = {}) {
     return -1.0 + 2.0 * (rng / 4294967296.0);
   };
 
-  // Peak normalize safely after summing wind-guarded consonant burst/frication
   let peak = 1e-6;
-  const hpAlpha = Math.exp((-2.0 * Math.PI * 340.0) / sr); // Wind-guard high-pass (>340 Hz) on unvoiced noise
+  const hpAlpha = Math.exp((-2.0 * Math.PI * 340.0) / sr);
 
   for (let n = 0; n < tractPcm.length; n++) {
     const fIdx = Math.min(frames.length - 1, Math.floor(n / hop));
@@ -494,11 +663,9 @@ export function speakKanaViaAstraAris(kanaText, opts = {}) {
     let cSample = 0.0;
     if (F.fricGain > 1e-4 && F.fricHz > 300.0) {
       const w = nextWhite();
-      // 1st-order wind-guard high-pass
       const hp = hpAlpha * (hpPrevY + w - hpPrevX);
       hpPrevX = w;
       hpPrevY = hp;
-      // 2-pole consonant place resonator
       const fc = Math.min(0.44 * sr, F.fricHz);
       const r = Math.exp((-Math.PI * 650.0) / sr);
       const a1 = 2.0 * r * Math.cos((2.0 * Math.PI * fc) / sr);
@@ -512,31 +679,184 @@ export function speakKanaViaAstraAris(kanaText, opts = {}) {
       bpY2 *= 0.92;
     }
     const s = tractPcm[n] + cSample;
-    out[n] = s;
+    corePcm[n] = s;
     const a = Math.abs(s);
     if (a > peak) peak = a;
   }
 
   const targetPeak = opts.targetPeak ?? 0.88;
   const scale = targetPeak / peak;
-  for (let n = 0; n < out.length; n++) out[n] *= scale;
+  for (let n = 0; n < corePcm.length; n++) corePcm[n] *= scale;
 
-  // Automatically pick the strongest vowel nucleus knot and run the Dual Haruko Sobriety + Gap Audit!
-  const bestVowel = knots.find((k) => k.kind === "VOWEL_PHASE" && (k.tEnd - k.tStart) >= 0.08)
-    || knots.find((k) => k.kind === "VOWEL_PHASE");
+  // Select the most stationary interior oral vowel nucleus for the `No Gate, No Spool` audit:
+  // avoids `t = 0` IIR cold-start transients (`tStart < 0.020`), avoids adjacent nasal/pause boundaries,
+  // and minimizes coarticulatory F1/F2 jump across the vowel window.
+  let bestVowel = null;
+  let bestScore = -1e9;
+  for (let i = 0; i < knots.length; i++) {
+    const k = knots[i];
+    if (k.kind !== "VOWEL_PHASE") continue;
+    const prevK = i > 0 ? knots[i - 1] : k;
+    const nextK = i + 1 < knots.length ? knots[i + 1] : k;
+    const dur = k.tEnd - k.tStart;
+    const coldStart = k.tStart < 0.020 ? 1 : 0;
+    const fJump = Math.abs(k.f2 - prevK.f2) + Math.abs(k.f2 - nextK.f2) + 1.4 * (Math.abs(k.f1 - prevK.f1) + Math.abs(k.f1 - nextK.f1));
+    const adjFric = (prevK.fricGain ?? 0) + (nextK.fricGain ?? 0);
+    const adjUnvoiced = (1.0 - (prevK.voiced ?? 1.0)) + (1.0 - (nextK.voiced ?? 1.0));
+    const adjNasal = ((prevK.nasalGate ?? 0) > 0.25 || (nextK.nasalGate ?? 0) > 0.25) ? 1 : 0;
+    const adjBreak = (prevK.kind === "PAUSE" || nextK.kind === "CLOSURE" || nextK.kind === "PAUSE") ? 1 : 0;
+    const samePrevVowel = prevK.kind === "VOWEL_PHASE" && Math.abs(k.f2 - prevK.f2) < 80 && Math.abs(k.f1 - prevK.f1) < 60;
+    const sameNextVowel = nextK.kind === "VOWEL_PHASE" && Math.abs(k.f2 - nextK.f2) < 80 && Math.abs(k.f1 - nextK.f1) < 60;
+    const diffusePenalty = Math.max(0.0, (k.f2 - k.f1) - 1150.0) * 0.065;
+    const cleanChoonBonus = (k.kana === "ー" && samePrevVowel && !k.isPhraseTail && !adjBreak) ? 18.0 : 0.0;
+    const longVowelBonus = (samePrevVowel ? 20.0 : 0.0) + (sameNextVowel ? 20.0 : 0.0) + cleanChoonBonus;
+    const score = dur * 1000.0 + longVowelBonus - diffusePenalty - 120.0 * coldStart - 0.045 * fJump - 55.0 * adjFric - 10.0 * adjUnvoiced - 60.0 * adjNasal - 45.0 * adjBreak - (k.isPhraseTail ? 55.0 : 0.0);
+    if (score > bestScore) {
+      bestScore = score;
+      bestVowel = k;
+    }
+  }
+  const vDur = bestVowel ? (bestVowel.tEnd - bestVowel.tStart) : 0.08;
+  let auditF0 = bestVowel ? bestVowel.f0Hz : (opts.baseF0 ?? cast?.baseF0 ?? 252.0);
+  if (bestVowel && frames.length > 0) {
+    const estPer = 1.0 / Math.max(60.0, bestVowel.f0Hz);
+    const estCyc = (vDur >= 0.075 && 8.0 * estPer <= 0.80 * vDur) ? 8 : ((6.0 * estPer <= 0.88 * vDur) ? 6 : 4);
+    const halfSpanSec = 0.5 * estCyc * estPer;
+    let f0Sum = 0.0, f0W = 0.0;
+    for (let f = 0; f < frames.length; f++) {
+      const tf = (f + 0.5) * frameSec;
+      const dist = Math.abs(tf - bestVowel.tMid);
+      if (dist <= halfSpanSec) {
+        const w = 0.5 + 0.5 * Math.cos((Math.PI * dist) / Math.max(1e-5, halfSpanSec));
+        f0Sum += frames[f].f0 * w;
+        f0W += w;
+      }
+    }
+    if (f0W > 1e-6) auditF0 = f0Sum / f0W;
+  }
   const audit = bestVowel
-    ? measureHarukoSobrietyAndGap(out, sr, bestVowel.f0Hz, { centerSec: bestVowel.tMid, mode: "crisp", referenceVowel: { f0: bestVowel.f0Hz, rd: bestVowel.rd, f1: bestVowel.f1, f2: bestVowel.f2, f3: bestVowel.f3, b1: bestVowel.b1, b2: bestVowel.b2, b3: bestVowel.b3 } })
+    ? measureHarukoSobrietyAndGap(corePcm, sr, auditF0, {
+      centerSec: bestVowel.tMid,
+      mode: bestVowel.isPhraseTail ? "phrase_tail" : "crisp",
+      vowelDurSec: vDur,
+      referenceVowel: {
+        f0: auditF0,
+        rd: bestVowel.rd,
+        f1: bestVowel.f1,
+        f2: bestVowel.f2,
+        f3: bestVowel.f3,
+        b1: bestVowel.b1,
+        b2: bestVowel.b2,
+        b3: bestVowel.b3,
+      },
+    })
     : null;
+
+  // Apply DiffVox 2-axis timbre + tempo-coupled room ducking & low-F0 chest anti-mud when cast/FX specified
+  const useDiffVox = opts.applyDiffVox ?? Boolean(cast || opts.brightness !== undefined || opts.spaciousness !== undefined);
+  let out = corePcm;
+  let effectiveBrightness = 0.0;
+  let effectiveSpaciousness = 0.0;
+  if (useDiffVox) {
+    const rawBright = opts.brightness ?? cast?.brightness ?? 0.0;
+    const rawSpace = opts.spaciousness ?? cast?.spaciousness ?? 0.0;
+    const baseF0 = opts.baseF0 ?? cast?.baseF0 ?? 252.0;
+    const lowRegBoost = (opts.fastArticulation !== false && baseF0 < 190.0) ? 0.16 * fastRatio : 0.0;
+    effectiveBrightness = clamp(rawBright + lowRegBoost, -1.0, 1.0);
+    effectiveSpaciousness = opts.fastArticulation === false
+      ? clamp(rawSpace, 0.0, 1.0)
+      : clamp(rawSpace * (1.0 - 0.72 * fastRatio), 0.0, 1.0);
+    out = applyDiffVoxMcAdamsFx(corePcm, sr, {
+      brightness: effectiveBrightness,
+      spaciousness: effectiveSpaciousness,
+    });
+  }
 
   return {
     samples: out,
+    coreSamples: corePcm,
     sr,
     durationSec,
+    moraEffSec,
+    fastRatio,
+    cast: cast ? cast.id : null,
+    effectiveBrightness,
+    effectiveSpaciousness,
     gestures,
     koeScript,
     frames,
     knots,
     audit,
+  };
+}
+
+/**
+ * Synthesizes a multi-turn 「配信のMacとPC」 manzai dialogue exchange with per-turn tempo & `kuigimi` overlap/gap.
+ *
+ * @param {Array<{cast: string, text: string, tempo?: number, gapMs?: number, fastArticulation?: boolean}>} turns
+ */
+export function synthManzaiDuoDialogue(turns, opts = {}) {
+  const sr = opts.sr ?? 24000;
+  const defaultTempo = opts.tempo ?? 1.0;
+  const defaultGapMs = opts.gapMs ?? 60;
+  const renderedTurns = [];
+  let cursorSamples = Math.round(0.04 * sr);
+  let maxSampleEnd = cursorSamples;
+
+  for (let i = 0; i < turns.length; i++) {
+    const turn = turns[i];
+    const res = speakKanaViaAstraAris(turn.text, {
+      ...opts,
+      sr,
+      cast: turn.cast || "maru3",
+      tempo: turn.tempo ?? defaultTempo,
+      fastArticulation: turn.fastArticulation ?? opts.fastArticulation ?? true,
+    });
+    if (i > 0) {
+      const gapSamples = Math.round(((turn.gapMs ?? defaultGapMs) / 1000.0) * sr);
+      cursorSamples = Math.max(0, cursorSamples + gapSamples);
+    }
+    const startSample = cursorSamples;
+    const endSample = startSample + res.samples.length;
+    renderedTurns.push({
+      index: i,
+      cast: res.cast || turn.cast,
+      text: turn.text,
+      tempo: turn.tempo ?? defaultTempo,
+      startSec: Number((startSample / sr).toFixed(3)),
+      endSec: Number((endSample / sr).toFixed(3)),
+      durationSec: res.durationSec,
+      moraEffMs: Number((res.moraEffSec * 1000.0).toFixed(1)),
+      fastRatio: Number(res.fastRatio.toFixed(3)),
+      audit: res.audit,
+      samples: res.samples,
+      startSample,
+    });
+    cursorSamples = endSample;
+    if (endSample > maxSampleEnd) maxSampleEnd = endSample;
+  }
+
+  const tailPad = Math.round(0.06 * sr);
+  const mix = new Float64Array(maxSampleEnd + tailPad);
+  for (const rt of renderedTurns) {
+    for (let n = 0; n < rt.samples.length; n++) {
+      mix[rt.startSample + n] += rt.samples[n];
+    }
+  }
+  let pk = 1e-6;
+  for (let n = 0; n < mix.length; n++) {
+    const a = Math.abs(mix[n]);
+    if (a > pk) pk = a;
+  }
+  if (pk > 0.92) {
+    const g = 0.90 / pk;
+    for (let n = 0; n < mix.length; n++) mix[n] *= g;
+  }
+  return {
+    samples: mix,
+    sr,
+    durationSec: mix.length / sr,
+    turns: renderedTurns,
   };
 }
 

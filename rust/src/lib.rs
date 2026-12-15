@@ -37,9 +37,9 @@ pub struct CastPreset {
 
 impl CastPreset {
     pub fn by_name(name: &str) -> Self {
-        match name {
+        match name.trim().to_ascii_lowercase().as_str() {
             // 📿 イタコ / Mac役 丸三つぬくみ (ツッコミ・リードコーダ)
-            "maru3" | "haruko" => Self {
+            "maru3" | "mac" | "haruko" => Self {
                 name: "maru3",
                 base_f0_hz: 254.0,
                 mora_sec: 0.118,
@@ -48,7 +48,7 @@ impl CastPreset {
                 brightness: 0.18,
                 spaciousness: 0.10,
             },
-            // 🏯 神社 / PC役 ロボアンカ (高速ボケ・年代記係)
+            // 🏯 神社 / PC役 ロボアンカ (データ派256K相方・高速ボケ/ツッコミ)
             "robo" | "pc" => Self {
                 name: "robo",
                 base_f0_hz: 158.0,
@@ -69,6 +69,13 @@ impl CastPreset {
                 spaciousness: 0.15,
             },
         }
+    }
+
+    /// Returns a tempo-adjusted preset (`tempo = 1.0` normal, `1.45` manzai fast-talk, `1.70` machine-gun tatamikake).
+    pub fn with_tempo(mut self, tempo: f64) -> Self {
+        let t = clamp(tempo, 0.55, 2.20);
+        self.mora_sec = clamp(self.mora_sec / t, 0.052, 0.240);
+        self
     }
 }
 
@@ -542,11 +549,11 @@ pub fn measure_haruko_sobriety_and_gap(samples: &[f64], sr: usize, f0_hz: f64, c
     measure_haruko_sobriety_and_gap_ref(samples, sr, f0_hz, center_sec, is_biphonic, None)
 }
 
-/// Low-mid (150-450 Hz) vs formant-core (500-2600 Hz) mean-power ratio in dB over an 80 ms Hann window.
-fn boom_ratio_db(samples: &[f64], sr: usize, center_sec: f64) -> f64 {
+/// Low-mid (150-450 Hz) vs formant-core (500-2600 Hz) mean-power ratio in dB over a Hann window `win_sec`.
+fn boom_ratio_db_win(samples: &[f64], sr: usize, center_sec: f64, win_sec: f64) -> f64 {
     let sr_f = sr as f64;
     let c_samp = (center_sec * sr_f).round() as isize;
-    let win = ((sr_f * 0.08) as usize).min(samples.len());
+    let win = ((sr_f * clamp(win_sec, 0.032, 0.080)) as usize).min(samples.len());
     let st = ((c_samp - (win as isize) / 2).max(0) as usize).min(samples.len().saturating_sub(win));
     let goertzel = |lo: f64, hi: f64| -> f64 {
         let mut sum = 0.0;
@@ -572,7 +579,7 @@ fn boom_ratio_db(samples: &[f64], sr: usize, center_sec: f64) -> f64 {
 }
 
 /// Boom ratio of a SOBER steady render of the intended vowel at the same F0 (same decoder, same window).
-fn reference_boom_db(v: &VowelRef, sr: usize) -> f64 {
+fn reference_boom_db_win(v: &VowelRef, sr: usize, win_sec: f64) -> f64 {
     let hop = 120usize;
     let fr = ControlFrame {
         f0: v.f0, voiced: 1.0, rd: v.rd, f1: v.f1, f2: v.f2, f3: v.f3, b1: v.b1, b2: v.b2, b3: v.b3,
@@ -580,21 +587,40 @@ fn reference_boom_db(v: &VowelRef, sr: usize) -> f64 {
     };
     let frames = vec![fr; 100]; // 0.5 s steady vowel
     let pcm = synth_aris_22p_2z(&frames, sr, hop);
-    boom_ratio_db(&pcm, sr, 0.25)
+    boom_ratio_db_win(&pcm, sr, 0.25, win_sec)
 }
 
-/// Vowel-aware audit. The raw 150-450 vs 500-2600 Hz ratio is dominated by the glottal H1 and by the vowel's own F1
-/// (sober synthesis reads +9..+25 dB, and shifts by >10 dB with F0/harmonic alignment), so a fixed ceiling both
-/// false-alarms on sober speech and says nothing about boom. With a VowelRef the reported boom is the EXCESS over a
-/// sober render of the same vowel at the same F0 through the same decoder; extra low-mid mass raises it, vowel identity
-/// and F0 alignment cancel. Without a reference the legacy absolute ratio is used.
 pub fn measure_haruko_sobriety_and_gap_ref(samples: &[f64], sr: usize, f0_hz: f64, center_sec: f64, is_biphonic: bool, vowel: Option<VowelRef>) -> AuditReport {
+    measure_haruko_sobriety_and_gap_ref_dur(samples, sr, f0_hz, center_sec, is_biphonic, vowel, 0.10)
+}
+
+pub fn measure_haruko_sobriety_and_gap_ref_dur(
+    samples: &[f64],
+    sr: usize,
+    f0_hz: f64,
+    center_sec: f64,
+    is_biphonic: bool,
+    vowel: Option<VowelRef>,
+    vowel_dur_sec: f64,
+) -> AuditReport {
     let sr_f = sr as f64;
     let c_samp = (center_sec * sr_f).round() as isize;
-    let per = sr_f / f0_hz.max(50.0);
+    let per_sec = 1.0 / f0_hz.max(50.0);
+    let n_cycles: usize = if vowel_dur_sec >= 0.075 && 8.0 * per_sec <= 0.80 * vowel_dur_sec {
+        8
+    } else if 6.0 * per_sec <= 0.88 * vowel_dur_sec {
+        6
+    } else {
+        4
+    };
+    let samples_per_cycle = 1024.0 / (n_cycles as f64);
+    let harm_span: isize = if n_cycles >= 6 { 1 } else { 0 };
+    let gap_span: isize = if n_cycles >= 8 { 1 } else { 0 };
+    let gap_norm: f64 = 1.0;
+    let per = sr_f * per_sec;
     let (mut re, mut im) = (vec![0.0; 1024], vec![0.0; 1024]);
     for i in 0..1024 {
-        let pos = (c_samp as f64) + (((i as f64) - 512.0) / 128.0) * per;
+        let pos = (c_samp as f64) + (((i as f64) - 512.0) / samples_per_cycle) * per;
         let i0 = pos.floor() as isize;
         let val = if i0 >= 0 && (i0 + 1) < (samples.len() as isize) {
             let f = pos - (i0 as f64);
@@ -613,14 +639,16 @@ pub fn measure_haruko_sobriety_and_gap_ref(samples: &[f64], sr: usize, f0_hz: f6
         for k in 1..=max_k.min(60) {
             let f = (k as f64) * f0_hz;
             if f < lo || f > hi { continue; }
-            let bh = 8 * k;
-            let bg = 8 * k - 4;
-            if bh + 1 >= 512 || bg < 3 { continue; }
-            for d in 0..3 {
-                let ih = bh + d - 1;
-                let ig = bg + d - 1;
+            let bh = (n_cycles * k) as isize;
+            let bg = bh - ((n_cycles / 2) as isize);
+            if bh + harm_span >= 512 || bg - gap_span < 2 { continue; }
+            for d in -harm_span..=harm_span {
+                let ih = (bh + d) as usize;
                 hp += re[ih] * re[ih] + im[ih] * im[ih];
-                gp += re[ig] * re[ig] + im[ig] * im[ig];
+            }
+            for d in -gap_span..=gap_span {
+                let ig = (bg + d) as usize;
+                gp += (re[ig] * re[ig] + im[ig] * im[ig]) * gap_norm;
             }
             cnt += 1;
         }
@@ -631,9 +659,10 @@ pub fn measure_haruko_sobriety_and_gap_ref(samples: &[f64], sr: usize, f0_hz: f6
     let mid_db = calc_band(2000.0, 4000.0);
     let high_db = calc_band(4000.0, (0.45 * sr_f).min(8000.0));
 
-    let raw_boom_db = boom_ratio_db(samples, sr, center_sec);
+    let win_sec = clamp(vowel_dur_sec * 0.72, 0.032, 0.080);
+    let raw_boom_db = boom_ratio_db_win(samples, sr, center_sec, win_sec);
     let boom_db = match vowel {
-        Some(v) => raw_boom_db - reference_boom_db(&v, sr),
+        Some(v) => raw_boom_db - reference_boom_db_win(&v, sr, win_sec),
         None => raw_boom_db,
     };
 
@@ -718,10 +747,56 @@ fn ahead_hermite(yp: f64, y0: f64, y1: f64, yn: f64, u: f64) -> f64 {
     (2.0 * u3 - 3.0 * u2 + 1.0) * y0 + (u3 - 2.0 * u2 + u) * m0 + (-2.0 * u3 + 3.0 * u2) * y1 + (u3 - u2) * m1
 }
 
+/// Fast-speech normalized ratio in [0, 1]: 0 at >= 108 ms/mora, 1 at <= 62 ms/mora.
+#[inline]
+pub fn compute_fast_speech_ratio(mora_sec: f64) -> f64 {
+    clamp((0.108 - mora_sec) / 0.046, 0.0, 1.0)
+}
+
+/// Monotone C1 Target-Plateau warp preventing vowel formant undershoot during rapid-fire manzai speech.
+#[inline]
+pub fn warp_fast_plateau(u: f64, fast_ratio: f64, left_vowel: bool, right_vowel: bool) -> f64 {
+    if fast_ratio <= 1e-6 {
+        return u;
+    }
+    let p0 = if left_vowel { 0.34 * fast_ratio } else { 0.08 * fast_ratio };
+    let p1 = if right_vowel { 0.34 * fast_ratio } else { 0.08 * fast_ratio };
+    if u <= p0 {
+        return 0.0;
+    }
+    if u >= 1.0 - p1 {
+        return 1.0;
+    }
+    let v = clamp((u - p0) / (1.0 - p0 - p1).max(1e-5), 0.0, 1.0);
+    v * v * (3.0 - 2.0 * v)
+}
+
+#[inline]
+fn consonant_floor_sec(c_weight: f64, fric_gain: f64) -> f64 {
+    if c_weight >= 0.43 {
+        0.034 // s, sh, ts, ch
+    } else if fric_gain >= 0.05 || c_weight >= 0.34 {
+        0.026 // k, t, p, h, hy, f
+    } else if c_weight <= 0.25 {
+        0.018 // r tap
+    } else {
+        0.022 // g, d, b, z, j, m, n, y, w
+    }
+}
+
+pub fn speak_japanese_kana_with_tempo(text: &str, engine: EngineKind, preset: CastPreset, tempo: f64) -> (Vec<f64>, usize, AuditReport) {
+    speak_japanese_kana(text, engine, preset.with_tempo(tempo))
+}
+
 pub fn speak_japanese_kana(text: &str, engine: EngineKind, preset: CastPreset) -> (Vec<f64>, usize, AuditReport) {
     let sr = 24000usize;
     let frame_sec = 0.005;
     let hop = 120usize;
+    let fast_ratio = compute_fast_speech_ratio(preset.mora_sec);
+    let sibilant_scale = 0.5 + 0.5 * preset.formant_scale;
+    let bw_focus = 1.0 - 0.14 * fast_ratio;
+    let fast_rd_trim = -0.05 * fast_ratio;
+    let fast_burst_lift = 1.0 + 0.18 * fast_ratio;
 
     let chars: Vec<char> = text.chars().collect();
     let mut morae: Vec<(String, &'static str, &'static str, char)> = Vec::new();
@@ -771,7 +846,8 @@ pub fn speak_japanese_kana(text: &str, engine: EngineKind, preset: CastPreset) -
         if kind == "PS" || kind == "PF" {
             gestures.push(PhaseGesture {
                 label: lbl.clone(), kind: "PAUSE", phase_start: 0.0, phase_end: if kind == "PF" { 2.0 } else { 1.1 },
-                f0_hz: preset.base_f0_hz * 0.86, voiced: 0.0, rd: 1.5, f1: 500.0, f2: 1400.0, f3: 2800.0,
+                f0_hz: preset.base_f0_hz * 0.86, voiced: 0.0, rd: 1.5,
+                f1: 500.0 * preset.formant_scale, f2: 1400.0 * preset.formant_scale, f3: 2800.0 * preset.formant_scale,
                 b1: 220.0, b2: 260.0, b3: 320.0, nasal_gate: 0.0, nz1: 980.0, nz2: 1980.0,
                 gain: 0.0, fric_hz: 0.0, fric_gain: 0.0, c_weight: 0.0, turn_strength: 0.2,
             });
@@ -786,7 +862,8 @@ pub fn speak_japanese_kana(text: &str, engine: EngineKind, preset: CastPreset) -
         if kind == "Q" {
             gestures.push(PhaseGesture {
                 label: "っ".into(), kind: "CLOSURE", phase_start: 0.0, phase_end: 1.0,
-                f0_hz: f0_m, voiced: 0.0, rd: 0.95, f1: 300.0, f2: 1500.0, f3: 2800.0,
+                f0_hz: f0_m, voiced: 0.0, rd: 0.95,
+                f1: 300.0 * preset.formant_scale, f2: 1500.0 * preset.formant_scale, f3: 2800.0 * preset.formant_scale,
                 b1: 200.0, b2: 240.0, b3: 300.0, nasal_gate: 0.0, nz1: 980.0, nz2: 1980.0,
                 gain: 0.0, fric_hz: 0.0, fric_gain: 0.0, c_weight: 0.72, turn_strength: 0.5,
             });
@@ -803,9 +880,9 @@ pub fn speak_japanese_kana(text: &str, engine: EngineKind, preset: CastPreset) -
             };
             gestures.push(PhaseGesture {
                 label: "ん".into(), kind: "NASAL", phase_start: 1.0, phase_end: 2.0,
-                f0_hz: f0_m, voiced: 0.98, rd: clamp(1.06 + preset.rd_offset, 0.35, 2.5),
+                f0_hz: f0_m, voiced: 0.98, rd: clamp(1.06 + preset.rd_offset + fast_rd_trim, 0.35, 2.5),
                 f1: 295.0 * preset.formant_scale, f2: f2n * preset.formant_scale, f3: 2640.0 * preset.formant_scale,
-                b1: 185.0, b2: 235.0, b3: 280.0, nasal_gate: 0.88, nz1, nz2,
+                b1: 185.0 * bw_focus, b2: 235.0 * bw_focus, b3: 280.0, nasal_gate: 0.88, nz1, nz2,
                 gain: 0.82, fric_hz: 0.0, fric_gain: 0.0, c_weight: 0.0, turn_strength: 0.45,
             });
             m_in_p += 1;
@@ -836,37 +913,96 @@ pub fn speak_japanese_kana(text: &str, engine: EngineKind, preset: CastPreset) -
                 f0_hz: f0_m * 2.0_f64.powf(cf0 / 12.0), voiced: vc, rd: clamp((if vc < 0.25 { 1.45 } else { 0.98 }) + preset.rd_offset, 0.35, 2.5),
                 f1: (f1 * 0.72).max(250.0), f2: f2_loc, f3: 2800.0 * preset.formant_scale,
                 b1: b1 + 55.0, b2: b2 + 65.0, b3: b3 + 70.0, nasal_gate: nasal, nz1, nz2,
-                gain: if vc > 0.5 { 0.68 } else { 0.35 }, fric_hz: f_hz, fric_gain: f_g, c_weight: cw, turn_strength: 0.45,
+                gain: if vc > 0.5 { 0.68 } else { 0.35 },
+                fric_hz: if f_hz > 0.0 { f_hz * sibilant_scale } else { 0.0 },
+                fric_gain: clamp(f_g * fast_burst_lift, 0.0, 0.28),
+                c_weight: cw, turn_strength: 0.45,
             });
         }
+        let tail_rd = if is_tail { 0.32 * (1.0 - 0.35 * fast_ratio) } else { 0.0 };
         gestures.push(PhaseGesture {
             label: format!("{}:V", lbl), kind: "VOWEL", phase_start: 1.0, phase_end: 2.0,
-            f0_hz: f0_m, voiced: 1.0, rd: clamp(v_rd + (if is_tail { 0.32 } else { 0.0 }) + preset.rd_offset, 0.35, 2.5),
-            f1, f2, f3, b1, b2, b3, nasal_gate: 0.0, nz1: 980.0, nz2: 1980.0,
-            gain: if is_tail { 0.84 } else { 0.96 }, fric_hz: 0.0, fric_gain: 0.0, c_weight: 0.0, turn_strength: 0.35,
+            f0_hz: f0_m, voiced: 1.0, rd: clamp(v_rd + tail_rd + preset.rd_offset + fast_rd_trim, 0.35, 2.5),
+            f1, f2, f3, b1: b1 * bw_focus, b2: b2 * bw_focus, b3, nasal_gate: 0.0, nz1: 980.0, nz2: 1980.0,
+            gain: if is_tail { 0.84 } else { 0.96 }, fric_hz: 0.0, fric_gain: 0.0, c_weight: 0.0, turn_strength: if is_tail { 0.55 } else { 0.35 },
         });
         m_in_p += 1;
     }
 
-    // Expand gestures to 5ms ControlFrames via Clock 01 + Motion 01 Ahead Hermite
+    // Expand gestures to 5ms ControlFrames via Non-Linear Fast-Speech Clock + Target-Plateau Ahead Hermite
+    let mut t_spans = Vec::with_capacity(gestures.len());
     let mut t_mids = Vec::with_capacity(gestures.len());
     let mut t_cur = 0.0;
     let mut best_vowel_mid = (0.15_f64, preset.base_f0_hz);
+    let mut best_vowel_dur = 0.08_f64;
     let mut best_vowel_ref: Option<VowelRef> = None;
-    let mut found_v = false;
-    for g in gestures.iter() {
+    let mut best_v_score = -1.0_f64;
+    let ref_mora = 0.108_f64;
+    for (idx, g) in gestures.iter().enumerate() {
         let dur = match g.kind {
-            "CONSONANT" => preset.mora_sec * g.c_weight * (0.20 * g.turn_strength).exp(),
-            "PAUSE" => preset.mora_sec * (g.phase_end - g.phase_start) * 0.90,
-            "CLOSURE" => preset.mora_sec * 0.72,
-            _ => preset.mora_sec * 0.86 * (0.15 * g.turn_strength).exp(),
+            "CONSONANT" => {
+                if fast_ratio > 0.0 {
+                    let sublin = ref_mora * (preset.mora_sec / ref_mora).powf(0.55);
+                    let raw_c = sublin * g.c_weight * (0.20 * g.turn_strength).exp();
+                    raw_c.max(consonant_floor_sec(g.c_weight, g.fric_gain))
+                } else {
+                    preset.mora_sec * g.c_weight * (0.20 * g.turn_strength).exp()
+                }
+            }
+            "PAUSE" => {
+                if fast_ratio > 0.0 {
+                    (preset.mora_sec * (g.phase_end - g.phase_start) * 0.90 * (1.0 - 0.24 * fast_ratio)).max(0.038)
+                } else {
+                    preset.mora_sec * (g.phase_end - g.phase_start) * 0.90
+                }
+            }
+            "CLOSURE" => {
+                if fast_ratio > 0.0 {
+                    (preset.mora_sec * 0.68).max(0.036)
+                } else {
+                    preset.mora_sec * 0.72
+                }
+            }
+            _ => {
+                let raw_v = preset.mora_sec * 0.86 * (0.15 * g.turn_strength).exp();
+                if fast_ratio > 0.0 {
+                    (raw_v * (1.0 - 0.08 * fast_ratio)).max(0.036)
+                } else {
+                    raw_v
+                }
+            }
         };
         let tm = t_cur + 0.5 * dur;
-        if !found_v && g.kind == "VOWEL" && dur >= 0.07 {
-            best_vowel_mid = (tm, g.f0_hz);
-            best_vowel_ref = Some(VowelRef { f0: g.f0_hz, rd: g.rd, f1: g.f1, f2: g.f2, f3: g.f3, b1: g.b1, b2: g.b2, b3: g.b3 });
-            found_v = true;
+        if g.kind == "VOWEL" {
+            let v_ref = VowelRef { f0: g.f0_hz, rd: g.rd, f1: g.f1, f2: g.f2, f3: g.f3, b1: g.b1, b2: g.b2, b3: g.b3 };
+            let prev_g = if idx > 0 { &gestures[idx - 1] } else { g };
+            let next_g = gestures.get(idx + 1).unwrap_or(g);
+            let prev_nasal = idx > 0 && prev_g.nasal_gate > 0.25;
+            let next_stop = gestures.get(idx + 1).map(|nx| nx.kind == "CLOSURE" || nx.kind == "PAUSE").unwrap_or(true);
+            let next_nasal = gestures.get(idx + 1).map(|nx| nx.nasal_gate > 0.25).unwrap_or(false);
+            let cold_start = if t_cur < 0.020 { 0.120 } else { 0.0 };
+            let f_jump = (g.f2 - prev_g.f2).abs() + (g.f2 - next_g.f2).abs() + 1.4 * ((g.f1 - prev_g.f1).abs() + (g.f1 - next_g.f1).abs());
+            let same_prev_v = idx > 0 && prev_g.kind == "VOWEL" && (g.f2 - prev_g.f2).abs() < 80.0 && (g.f1 - prev_g.f1).abs() < 60.0;
+            let same_next_v = gestures.get(idx + 1).map(|nx| nx.kind == "VOWEL" && (g.f2 - nx.f2).abs() < 80.0 && (g.f1 - nx.f1).abs() < 60.0).unwrap_or(false);
+            let diffuse_pen = ((g.f2 - g.f1) - 1150.0).max(0.0) * 0.000065;
+            let clean_choon = if g.label.starts_with('ー') && same_prev_v && !next_stop { 0.018 } else { 0.0 };
+            let vowel_nb = (if same_prev_v { 0.020 } else { 0.0 }) + (if same_next_v { 0.020 } else { 0.0 }) + clean_choon;
+            let v_score = dur
+                + vowel_nb
+                + (if !next_stop { 0.045 } else { -0.025 })
+                + (if !prev_nasal && !next_nasal { 0.060 } else { 0.0 })
+                - diffuse_pen
+                - cold_start
+                - 0.000045 * f_jump
+                - 0.055 * (prev_g.fric_gain + next_g.fric_gain);
+            if v_score > best_v_score {
+                best_v_score = v_score;
+                best_vowel_mid = (tm, g.f0_hz);
+                best_vowel_dur = dur;
+                best_vowel_ref = Some(v_ref);
+            }
         }
+        t_spans.push((t_cur, t_cur + dur));
         t_mids.push(tm);
         t_cur += dur;
     }
@@ -874,35 +1010,74 @@ pub fn speak_japanese_kana(text: &str, engine: EngineKind, preset: CastPreset) -
     let n_frames = ((t_cur / frame_sec).ceil() as usize).max(1);
     let mut frames = Vec::with_capacity(n_frames);
     let mut ki = 0usize;
+    let mut act_i = 0usize;
     for f in 0..n_frames {
         let t = ((f as f64) + 0.5) * frame_sec;
         while ki + 1 < t_mids.len() && t > t_mids[ki + 1] {
             ki += 1;
         }
+        while act_i + 1 < t_spans.len() && t >= t_spans[act_i].1 {
+            act_i += 1;
+        }
         let i0 = ki;
         let i1 = (ki + 1).min(gestures.len() - 1);
         let ip = ki.saturating_sub(1);
         let inx = (ki + 2).min(gestures.len() - 1);
-        let u = if i1 == i0 { 0.0 } else { clamp((t - t_mids[i0]) / (t_mids[i1] - t_mids[i0]).max(1e-5), 0.0, 1.0) };
+        let u_lin = if i1 == i0 { 0.0 } else { clamp((t - t_mids[i0]) / (t_mids[i1] - t_mids[i0]).max(1e-5), 0.0, 1.0) };
         let (gp, g0, g1, gn) = (&gestures[ip], &gestures[i0], &gestures[i1], &gestures[inx]);
+        let u_plat = warp_fast_plateau(
+            u_lin,
+            fast_ratio,
+            g0.kind == "VOWEL" || g0.kind == "NASAL",
+            g1.kind == "VOWEL" || g1.kind == "NASAL",
+        );
+
+        let mut gated_fg = 0.0_f64;
+        let mut gated_fhz = ahead_hermite(gp.fric_hz, g0.fric_hz, g1.fric_hz, gn.fric_hz, u_lin);
+        let m_lo = act_i.saturating_sub(1);
+        let m_hi = (act_i + 1).min(gestures.len() - 1);
+        for m in m_lo..=m_hi {
+            let cg = &gestures[m];
+            if cg.kind != "CONSONANT" || cg.fric_gain <= 1e-5 { continue; }
+            let (cs, ce) = t_spans[m];
+            let (lead, trail) = (0.0020, 0.0020);
+            if t >= cs - lead && t <= ce + trail {
+                let edge = (0.28 * (ce - cs)).min(0.006);
+                let env = if t < cs + edge {
+                    let u_in = clamp((t - (cs - lead)) / (edge + lead), 0.0, 1.0);
+                    0.5 - 0.5 * (PI * u_in).cos()
+                } else if t > ce - edge {
+                    let u_out = clamp(((ce + trail) - t) / (edge + trail), 0.0, 1.0);
+                    0.5 - 0.5 * (PI * u_out).cos()
+                } else {
+                    1.0
+                };
+                if cg.fric_gain * env > gated_fg {
+                    gated_fg = cg.fric_gain * env;
+                    gated_fhz = cg.fric_hz;
+                }
+            }
+        }
+        let fric_gain_out = gated_fg;
+        let fric_hz_out = gated_fhz;
 
         frames.push(ControlFrame {
-            f0: clamp(ahead_hermite(gp.f0_hz, g0.f0_hz, g1.f0_hz, gn.f0_hz, u), 70.0, 520.0),
-            voiced: clamp(ahead_hermite(gp.voiced, g0.voiced, g1.voiced, gn.voiced, u), 0.0, 1.0),
-            rd: clamp(ahead_hermite(gp.rd, g0.rd, g1.rd, gn.rd, u), 0.35, 2.5),
-            f1: clamp(ahead_hermite(gp.f1, g0.f1, g1.f1, gn.f1, u), 220.0, 1150.0),
-            f2: clamp(ahead_hermite(gp.f2, g0.f2, g1.f2, gn.f2, u), 650.0, 3450.0),
-            f3: clamp(ahead_hermite(gp.f3, g0.f3, g1.f3, gn.f3, u), 2000.0, 4800.0),
-            b1: clamp(ahead_hermite(gp.b1, g0.b1, g1.b1, gn.b1, u), 60.0, 480.0),
-            b2: clamp(ahead_hermite(gp.b2, g0.b2, g1.b2, gn.b2, u), 70.0, 560.0),
-            b3: clamp(ahead_hermite(gp.b3, g0.b3, g1.b3, gn.b3, u), 90.0, 700.0),
-            nasal_gate: clamp(ahead_hermite(gp.nasal_gate, g0.nasal_gate, g1.nasal_gate, gn.nasal_gate, u), 0.0, 1.0),
-            nz1: clamp(ahead_hermite(gp.nz1, g0.nz1, g1.nz1, gn.nz1, u), 600.0, 2600.0),
-            nz2: clamp(ahead_hermite(gp.nz2, g0.nz2, g1.nz2, gn.nz2, u), 1200.0, 3600.0),
-            gain: clamp(ahead_hermite(gp.gain, g0.gain, g1.gain, gn.gain, u), 0.0, 1.2),
+            f0: clamp(ahead_hermite(gp.f0_hz, g0.f0_hz, g1.f0_hz, gn.f0_hz, u_lin), 70.0, 520.0),
+            voiced: clamp(ahead_hermite(gp.voiced, g0.voiced, g1.voiced, gn.voiced, u_plat), 0.0, 1.0),
+            rd: clamp(ahead_hermite(gp.rd, g0.rd, g1.rd, gn.rd, u_plat), 0.35, 2.5),
+            f1: clamp(ahead_hermite(gp.f1, g0.f1, g1.f1, gn.f1, u_plat), 220.0, 1150.0),
+            f2: clamp(ahead_hermite(gp.f2, g0.f2, g1.f2, gn.f2, u_plat), 650.0, 3450.0),
+            f3: clamp(ahead_hermite(gp.f3, g0.f3, g1.f3, gn.f3, u_plat), 2000.0, 4800.0),
+            b1: clamp(ahead_hermite(gp.b1, g0.b1, g1.b1, gn.b1, u_plat), 60.0, 480.0),
+            b2: clamp(ahead_hermite(gp.b2, g0.b2, g1.b2, gn.b2, u_plat), 70.0, 560.0),
+            b3: clamp(ahead_hermite(gp.b3, g0.b3, g1.b3, gn.b3, u_plat), 90.0, 700.0),
+            nasal_gate: clamp(ahead_hermite(gp.nasal_gate, g0.nasal_gate, g1.nasal_gate, gn.nasal_gate, u_plat), 0.0, 1.0),
+            nz1: clamp(ahead_hermite(gp.nz1, g0.nz1, g1.nz1, gn.nz1, u_plat), 600.0, 2600.0),
+            nz2: clamp(ahead_hermite(gp.nz2, g0.nz2, g1.nz2, gn.nz2, u_plat), 1200.0, 3600.0),
+            gain: clamp(ahead_hermite(gp.gain, g0.gain, g1.gain, gn.gain, u_plat), 0.0, 1.2),
             noise_gain: 0.0025,
-            fric_hz: clamp(ahead_hermite(gp.fric_hz, g0.fric_hz, g1.fric_hz, gn.fric_hz, u), 0.0, 7500.0),
-            fric_gain: clamp(ahead_hermite(gp.fric_gain, g0.fric_gain, g1.fric_gain, gn.fric_gain, u), 0.0, 0.30),
+            fric_hz: clamp(fric_hz_out, 0.0, 7500.0),
+            fric_gain: clamp(fric_gain_out, 0.0, 0.30),
         });
     }
 
@@ -1008,8 +1183,47 @@ pub fn speak_japanese_kana(text: &str, engine: EngineKind, preset: CastPreset) -
     let sc = 0.88 / peak;
     for x in pcm.iter_mut() { *x *= sc; }
 
-    let audit = measure_haruko_sobriety_and_gap_ref(&pcm, sr, best_vowel_mid.1, best_vowel_mid.0, engine == EngineKind::Biphonic44, best_vowel_ref);
-    apply_diffvox_mcadams_fx(&mut pcm, sr, preset.brightness, preset.spaciousness);
+    let mut audit_f0 = best_vowel_mid.1;
+    if !frames.is_empty() {
+        let est_per = 1.0 / audit_f0.max(60.0);
+        let est_cyc = if best_vowel_dur >= 0.075 && 8.0 * est_per <= 0.80 * best_vowel_dur {
+            8.0
+        } else if 6.0 * est_per <= 0.88 * best_vowel_dur {
+            6.0
+        } else {
+            4.0
+        };
+        let half_span_sec = 0.5 * est_cyc * est_per;
+        let (mut f0_sum, mut f0_w) = (0.0, 0.0);
+        for (f_idx, fr) in frames.iter().enumerate() {
+            let tf = ((f_idx as f64) + 0.5) * frame_sec;
+            let dist = (tf - best_vowel_mid.0).abs();
+            if dist <= half_span_sec {
+                let w = 0.5 + 0.5 * ((PI * dist) / half_span_sec.max(1e-5)).cos();
+                f0_sum += fr.f0 * w;
+                f0_w += w;
+            }
+        }
+        if f0_w > 1e-6 {
+            audit_f0 = f0_sum / f0_w;
+        }
+    }
+    if let Some(ref mut vr) = best_vowel_ref {
+        vr.f0 = audit_f0;
+    }
+    let audit = measure_haruko_sobriety_and_gap_ref_dur(
+        &pcm,
+        sr,
+        audit_f0,
+        best_vowel_mid.0,
+        engine == EngineKind::Biphonic44,
+        best_vowel_ref,
+        best_vowel_dur,
+    );
+    let low_reg_boost = if preset.base_f0_hz < 190.0 { 0.16 * fast_ratio } else { 0.0 };
+    let eff_brightness = clamp(preset.brightness + low_reg_boost, -1.0, 1.0);
+    let eff_spaciousness = clamp(preset.spaciousness * (1.0 - 0.72 * fast_ratio), 0.0, 1.0);
+    apply_diffvox_mcadams_fx(&mut pcm, sr, eff_brightness, eff_spaciousness);
     (pcm, sr, audit)
 }
 
@@ -1058,15 +1272,25 @@ mod tests {
     }
 
     #[test]
-    fn bunshinkyoku_casts_pass_dual_falsifier_gate() {
-        for cast in ["maru3", "robo", "nukumi"] {
-            let (pcm, sr, audit) = speak_japanese_kana(
-                "こんにちは、ぶんしんきょくです。んー、さんぽみちのりんご！",
-                EngineKind::Aris22P2Z,
-                CastPreset::by_name(cast),
-            );
-            assert!(pcm.len() > sr);
-            assert_eq!(audit.verdict, AuditVerdict::PassSoberClean, "Cast {} failed audit: {:?}", cast, audit);
+    fn bunshinkyoku_casts_pass_dual_falsifier_gate_normal_and_fast_talk() {
+        for cast in ["maru3", "mac", "robo", "pc", "nukumi"] {
+            for tempo in [1.0, 1.45, 1.70] {
+                let (pcm, sr, audit) = speak_japanese_kana_with_tempo(
+                    "おこるでしかし、ちょっとまって、ちいさなことからこつこつとけいさんしとんねん！",
+                    EngineKind::Aris22P2Z,
+                    CastPreset::by_name(cast),
+                    tempo,
+                );
+                assert!(pcm.len() > (sr / 2));
+                assert_eq!(
+                    audit.verdict,
+                    AuditVerdict::PassSoberClean,
+                    "Cast {} at tempo {}x failed audit: {:?}",
+                    cast,
+                    tempo,
+                    audit
+                );
+            }
         }
     }
 

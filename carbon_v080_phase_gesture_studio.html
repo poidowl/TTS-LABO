@@ -187,9 +187,9 @@
         キャスト (声道スケール &amp; F0)
         <select id="castSel">
           <option value="haruko">春子基準 (F0=252Hz, α=1.00)</option>
-          <option value="maru3">丸三つぬくみ (F0=268Hz, α=1.06)</option>
-          <option value="robo">ロボアンカ (F0=196Hz, α=0.92)</option>
-          <option value="nukumi">着替えぬくみ (F0=238Hz, α=1.02)</option>
+          <option value="maru3">Mac役・丸三つぬくみ (F0=254Hz, α=1.00)</option>
+          <option value="robo">PC役・ロボアンカ (F0=158Hz, α=0.86)</option>
+          <option value="nukumi">MC・着替えぬくみ (F0=238Hz, α=0.98)</option>
         </select>
       </label>
       <label>
@@ -666,7 +666,7 @@ function drawTrajectories(frames, evs) {
 
 function getCfg() {
   const cast = document.getElementById("castSel").value;
-  const map = { haruko:[252,1.00], maru3:[268,1.06], robo:[196,0.92], nukumi:[238,1.02] };
+  const map = { haruko:[252,1.00], maru3:[254,1.00], robo:[158,0.86], nukumi:[238,0.98] };
   return {
     baseF0: map[cast][0],
     scale: map[cast][1],

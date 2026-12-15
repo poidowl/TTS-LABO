@@ -48,13 +48,13 @@ function boomRatioDb(samples, sr, centerSec, windowSec = 0.08) {
   return 10.0 * Math.log10((low + 1e-18) / (core + 1e-18));
 }
 
-function referenceBoomDb(v, sr) {
+function referenceBoomDb(v, sr, windowSec = 0.08) {
   const frame = {
     f0: v.f0, voiced: 1.0, rd: v.rd ?? 0.9, f1: v.f1, f2: v.f2, f3: v.f3,
     b1: v.b1, b2: v.b2, b3: v.b3, noiseGain: 0.0025, nasalGate: 0.0,
   };
   const pcm = synthAris22Pole2ZeroDecoder(Array.from({ length: 50 }, () => frame), { sr, hop: Math.round(sr * 0.01) });
-  return boomRatioDb(pcm, sr, 0.25);
+  return boomRatioDb(pcm, sr, 0.25, windowSec);
 }
 
 function estimateLocalCentroidHz(samples, start, len, sr) {
@@ -136,30 +136,29 @@ function estimateFundamentalJitterPct(samples, start, len, sr, expectedF0Hz) {
 export function measureVowelSobriety(samples, sr, opts = {}) {
   const f0Hz = opts.f0Hz ?? 250.0;
   const centerSec = opts.centerSec ?? (samples.length / sr) * 0.5;
-  const winLen = Math.min(samples.length, Math.round(sr * (opts.windowSec ?? 0.08)));
+  const effectiveWinSec = opts.windowSec ?? (opts.vowelDurSec
+    ? Math.max(0.032, Math.min(0.08, opts.vowelDurSec * 0.72))
+    : 0.08);
+  const winLen = Math.min(samples.length, Math.round(sr * effectiveWinSec));
   const start = Math.max(0, Math.min(samples.length - winLen, Math.round(centerSec * sr - winLen * 0.5)));
 
   const lowBoomPow = goertzelBandPower(samples, start, winLen, sr, 150.0, 450.0, 30.0);
   const coreFormantPow = goertzelBandPower(samples, start, winLen, sr, 500.0, 2600.0, 50.0);
   const rawBoomDb = 10.0 * Math.log10((lowBoomPow + 1e-18) / (coreFormantPow + 1e-18));
-  // Vowel-aware boom. The raw 150-450 Hz vs 500-2600 Hz ratio is dominated by the glottal H1 and by the vowel's own F1
-  // (sober ARIS vowels read -8..+25 dB and move >10 dB with F0 / harmonic alignment), so any fixed ceiling both
-  // false-alarms on sober close vowels and says little about boom. When the caller supplies the intended vowel
-  // (opts.referenceVowel = { f0, rd, f1, f2, f3, b1?, b2?, b3? }) the reported boom is the EXCESS over a sober steady
-  // render of that same vowel at that same F0 through the same ARIS decoder and the same window, so vowel identity and
-  // F0 alignment cancel and only EXTRA low-mid mass counts. Without a reference the legacy absolute ratio is used.
-  const boomMinusCoreDb = Number((opts.referenceVowel ? rawBoomDb - referenceBoomDb(opts.referenceVowel, sr) : rawBoomDb).toFixed(2));
+  const boomMinusCoreDb = Number((opts.referenceVowel ? rawBoomDb - referenceBoomDb(opts.referenceVowel, sr, effectiveWinSec) : rawBoomDb).toFixed(2));
 
   const halfWin = Math.max(32, winLen >> 1);
   const cEarly = estimateLocalCentroidHz(samples, start, halfWin, sr);
   const cLate = estimateLocalCentroidHz(samples, start + (winLen - halfWin), halfWin, sr);
-  const spanSec = Math.max(0.01, (winLen - halfWin) / sr);
+  const spanSec = Math.max(0.036, (winLen - halfWin) / sr);
   const centroidDriftHzPer100ms = Number(((Math.abs(cLate - cEarly) / spanSec) * 0.1).toFixed(1));
 
   const cycleJitterPct = estimateFundamentalJitterPct(samples, start, winLen, sr, f0Hz);
 
   const maxBoomDb = opts.maxBoomMinusCoreDb ?? 6.5;
-  const maxDriftHz = opts.maxCentroidDriftHzPer100ms ?? 320.0;
+  const maxDriftHz = opts.maxCentroidDriftHzPer100ms ?? (opts.vowelDurSec
+    ? 320.0 * Math.max(1.25, 0.13 / Math.max(0.032, opts.vowelDurSec))
+    : 320.0);
   const maxJitterPct = opts.maxCycleJitterPct ?? 2.5;
 
   let status = "SOBER_CRISP";
@@ -174,6 +173,7 @@ export function measureVowelSobriety(samples, sr, opts = {}) {
     boomMinusCoreDb,
     centroidDriftHzPer100ms,
     cycleJitterPct,
+    windowSec: Number(effectiveWinSec.toFixed(4)),
   };
 }
 
@@ -188,9 +188,15 @@ export function measureVowelSobriety(samples, sr, opts = {}) {
 export function measureHarukoSobrietyAndGap(samples, sr, f0Hz, opts = {}) {
   const centerSec = opts.centerSec ?? (samples.length / sr) * 0.5;
   const mode = opts.mode ?? "crisp"; // "crisp" (mid-utterance vowel) | "phrase_tail" (soft breathy release)
+  const periodSec = 1.0 / Math.max(50.0, f0Hz);
+  const nCycles = opts.nCycles ?? (opts.vowelDurSec
+    ? ((opts.vowelDurSec >= 0.075 && 8.0 * periodSec <= 0.80 * opts.vowelDurSec)
+      ? 8
+      : ((6.0 * periodSec <= 0.88 * opts.vowelDurSec) ? 6 : 4))
+    : 8);
 
   const sobriety = measureVowelSobriety(samples, sr, { ...opts, f0Hz, centerSec });
-  const gap = measureGolfInterharmonicGap(samples, sr, f0Hz, centerSec);
+  const gap = measureGolfInterharmonicGap(samples, sr, f0Hz, centerSec, { nCycles });
 
   const coreMaxGapDb = mode === "phrase_tail" ? -12.0 : (opts.maxCoreGapDb ?? -18.0);
   const midMaxGapDb = mode === "phrase_tail" ? -4.0 : (opts.maxMidGapDb ?? -14.0);

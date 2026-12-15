@@ -1,0 +1,57 @@
+# 論文の耳 / Paper Ears
+
+TTS-LABOで**何を写すか、何を写さずに済むか**を考える公開資料集。論文で測ったことと、ラボで試す仮説は分けて記す。古典も含む。初版 2026-12-15。
+
+A reading list for deciding what a voice score must store, what a renderer should supply, and what a listener might infer. The findings below are not listening results for TTS-LABO. See the [research map](RESEARCH.md) for lab procedures and [TREASURES](../../TREASURES.md) for the history of synthesis and related implementations.
+
+## 耳が補う / Auditory completion
+
+- [Warren (1970), *Perceptual restoration of missing speech sounds*](https://pubmed.ncbi.nlm.nih.gov/5409744/) — 文中の音素を別の音で置き換えても、欠けた言語音を聞いたように感じることがある。音素の補完であり、声色の補完を測った研究ではない。
+- [Riecke, van Opstal & Formisano (2008), *The auditory continuity illusion*](https://pubmed.ncbi.nlm.nih.gov/18306956/) — トーンを遮る雑音の長さ・強さ・周波数の切り欠きを変えて、どの条件で「続いて聞こえる」かを測った。無音で切った条件と、雑音に隠した条件を分ける理由になる。
+- [Houtsma & Smurzynski (1990), *Pitch identification and discrimination for complex tones with many harmonics*](https://pubs.aip.org/asa/jasa/article-abstract/87/1/304/680373/Pitch-identification-and-discrimination-for) — 残す倍音の範囲と音高の識別を調べた。基音だけを抜く対照と、奇数倍音を全部抜く対照は別。後者は残る倍音の間隔が元の2倍になる。
+- [Renken et al. (2004), *Dominance of missing fundamental versus spectrally cued pitch*](https://pubmed.ncbi.nlm.nih.gov/15139636/) — 実際に鳴る周波数の上下と、欠落基音から予想される音高の上下を逆にした。どちらを聞くかは倍音の条件や聞き手に依存する。
+- [Sanchez, Sanders & Steffman (2026), *A Test of the Ganong Effect*（プレプリント）](https://arxiv.org/html/2612.11353v1#S3) — 英語話者80人を対象とした二つの実験。従来法では語尾を差し替え、同じ曖昧な語頭音が実在する単語を作る方向に聞かれやすかった。ニューラルTTSで作った別の比較でも同様の傾向。借りたいのは文脈だけを変える対照。[著者が案内する音源・データ](https://zenodo.org/records/24716734)（ファイル未確認）。
+- [Deutsch, *Speech-to-Song Illusion*（著者の試聴）](https://deutsch.ucsd.edu/psychology/pages.php?i=212) と [Kagotani et al. (2026), 日本語短句での反復実験](https://www.isca-archive.org/interspeech_2026/kagotani26_interspeech.html) — 同じ録音も繰り返しで歌のように聞こえることがある。日本語の実験では音素の分布と、「歌／ラップ」として聞く指示が評定に影響した。音色や色気の補完が示されたわけではない。
+
+**ラボで試す:** 同じ再合成音の短区間から倍音群を一つだけ抜く。比較する2本ではその区間のPCMを息も含めてバイト単位で同一にし、前後の倍音群のつながりだけ変える。欠落なしの参照も残す。中心の声色、音高、つなぎ目の検出を別々に記録する。もし中心の聞こえが変われば、中心に足した音ではなく前後の影響を調べられる。
+
+## ひとつの声に聞こえる / Grouping and texture
+
+- [Darwin (1984), *Perceiving vowels in the presence of another sound*](https://pubmed.ncbi.nlm.nih.gov/6520301/) — 母音の倍音と同じ周波数の成分でも、鳴り始めや終わりをずらすと、母音の一部として聞かれにくくなった。成分が波形にあることと、どの音の一部に聞こえるかは別。
+- [Darwin, Pattison & Gardner (1989), *Vowel quality changes produced by surrounding tone sequences*](https://pubmed.ncbi.nlm.nih.gov/2710634/) — 母音の前後のトーン列が、母音の中に実在する500 Hzの成分を別の音の一部として聞かせ、母音の分類境界までずらした。前後だけを変える実験の直接の先例。上昇するトーン列では同じ効果が出なかった。母音分類の結果で、声の魅力を測ったわけではない。
+- [Darwin (1995), *Onset asynchrony in pitch matching and vowel identification*](https://pubmed.ncbi.nlm.nih.gov/7885817/) — 同じ倍音が母音の聞き分けに効かなくなる時間差は、音高判断に効かなくなる時間差より小さかった。どの程度ずらすと「声から離れる」かは、何を聞く課題かで違う。
+- [Gardner & Darwin (1986), *Grouping of vowel harmonics by frequency modulation*](https://pubmed.ncbi.nlm.nih.gov/3774502/) — 周波数変調では母音の音素分類に効果が出なかったという対照。揺れ方をいじれば必ず母音が変わるわけではない。
+- [Elhilali et al. (2009), *Temporal coherence in the perceptual organization and cortical representation of auditory scenes*](https://www.sciencedirect.com/science/article/pii/S0896627308010532) — 離れた周波数でも、同時か交互かで一つ／別々の音へのまとまりやすさが変わった。耳が「情報量の次元数」を数えることを示した実験ではない。
+- [McDermott & Simoncelli (2011), *Sound texture perception via statistics of the auditory periphery*](https://pmc.ncbi.nlm.nih.gov/articles/PMC4143345/) — 定常的な環境音を合成すると、帯域ごとの平均だけでなく、変動や帯域間の関係も質感の再現に効いた。[著者の試聴](https://mcdermottlab.mit.edu/textint.html)。短い発声の遷移にも効くかは別の問い。
+- [McWalter & McDermott (2019), *Illusory sound texture reveals multi-second statistical completion*](https://www.nature.com/articles/s41467-019-12893-0) — 定常的な背景音が別の音で覆われると、実際には欠けていても数秒にわたり続いて聞こえることがある。[著者の試聴](https://mcdermottlab.mit.edu/textcont.html)。短い息や声の艶への一般化は未検証。
+- [Hect et al. (2026), *Voice perception reflects graded sensitivity to acoustic cues along the auditory hierarchy*](https://pmc.ncbi.nlm.nih.gov/articles/PMC13595310/) — 自然音・合成音の「声らしさ」の評定と脳活動を調べ、調波構造やスペクトル安定性、共鳴らしい形などの特徴パターンとの関係を示した。「声らしい」と「同じ話者だ」は別の判断。
+
+**ラボで試す:** 音程・音量・各帯域の揺れの大きさを固定し、高域と低域が一緒に揺れる時刻だけずらす。「声と息が二つに分かれて聞こえる」と「まとまりは同じだが質感が違う」を分ける。
+
+## 声色・かわいさ・息 / Voice quality
+
+- [Mandai et al. (CHI 2025), *Super Kawaii Vocalics*](https://arxiv.org/abs/2507.06235) — 合成音声・ゲームキャラクター声で、音高と共鳴の調整がかわいさに効く範囲は声によって違った。高い・幼い・かわいいを同じ尺度にしない。
+- [Ishi et al. (Speech Prosody 2026), *Local Non-Modal Voice Quality Dynamics in Japanese Anime Speech*](https://www.isca-archive.org/speechprosody_2026/ishi26_speechprosody.html) — 日本のアニメ6場面で、句末の息を含む発声を分類。声が消えたあと息が残る型と、声から息へ徐々に移る型を区別した。著者の録音例：[声のあとに息](https://github.com/sigroup-official/localnonmodalvoicequality/blob/main/audio/ar-a-list.wav)／[声から息へ移行](https://github.com/sigroup-official/localnonmodalvoicequality/blob/main/audio/ar-av-list.wav)。好ましい息の長さや色気は測っていない。
+- [Bestelmeyer et al. (2010), *Auditory adaptation in vocal affect perception*](https://pubmed.ncbi.nlm.nih.gov/20804977/) — 先に聞いた感情表現が、その後に聞く声の感情判断をずらした。比較の順番や、前に聞いたお手本の影響も分けて扱う。倍音の補完を示したわけではない。
+- [Dang & Honda (1997), *Acoustic characteristics of the piriform fossa in models and humans*](https://pubmed.ncbi.nlm.nih.gov/9000736/) — 梨状陥凹が声道スペクトルに谷を作る音響の資料。ある帯域に谷を作れば艶が出るという聴取実験ではない。
+- [*Validation of Novel Clinical Scales for Perceptual Evaluation of Vocal Breathiness and Roughness* (2026)](https://pmc.ncbi.nlm.nih.gov/articles/PMC12908131/) — 息っぽさとざらつきを別々に評定する臨床研究。尺度を分ける手掛かり。臨床上の重症度を声の好みや演出の尺度にしない。
+
+**ラボで試す:** 同一台詞・音高・声色で、息を声に重ね始める時刻だけ変える。息の余韻の長さは別の試験に回す。「息っぽい」と「艶がある」を混ぜない。
+
+## 方式と評価の対照 / Synthesis and evaluation controls
+
+- [McAulay & Quatieri (1986), *Speech Analysis/Synthesis Based on a Sinusoidal Representation*](https://ieeexplore.ieee.org/document/1164910/) — 正弦波の振幅・周波数・位相の軌跡で音声を再合成する先例。何を記録するかの方式比較であり、声の自然さの保証ではない。
+- [*The identification of vowel-like harmonic complexes: effects of component phase, level, and fundamental frequency* (1995)](https://pubmed.ncbi.nlm.nih.gov/7790659/) — 倍音の位相・レベル・基音を変えた母音様刺激で、識別への影響を調査。位相誤差が小さいほど声が良くなる、とは言えない。
+- [Degottex & Stylianou (2014), *A uniform phase representation for the harmonic model in speech synthesis applications*](https://doi.org/10.1186/s13636-014-0038-1) — HMPDは調波の位相関係と変動を扱う分析合成の先例。KOE1の位相欄とは定義・保存方法を照合してから比べる。
+- [Morise et al. (2016), *WORLD*](https://www.jstage.jst.go.jp/article/transinf/E99.D/7/E99.D_2015EDP7457/_article) — 音高・スペクトル包絡・非周期性を分けて再合成。録音を分析して鳴らす能力と、文字から新しい声の指示を書く能力は別。
+- [Ren et al. (2020), *FastSpeech 2*](https://arxiv.org/abs/2006.04558) — 音高・長さ・強さを条件にするニューラル方式。「ニューラルでは制御できない」という断定への反例。ゼロニューラルTTSの候補には含めない。
+- [*Evaluating the Intelligibility–Articulatory Fidelity Trade-Off* (2026、プレプリント)](https://arxiv.org/html/2612.07208v1#S5) — ニューラルで調音を推定する再合成。音への学習を足すとWhisperの単語誤り率は77.6% → 43.9%、実測の調音運動との一致度は8人中7人で低下。認識器、人の耳、実測した舌や唇の動きは別の評価軸。
+- [IRCAMの歌声合成資料](https://ressources.ircam.fr/fr/media/xd989f0) — 楽譜や歌詞の指定と表現の操作を分ける参照資料。漫才なら台詞と声色を保ち、ツッコミ前の間だけ動かす。
+- [Zimmerman, Forlizzi & Evenson (CHI 2007), *Research Through Design*](https://doi.org/10.1145/1240624.1240704) と [Fiebrink, Cook & Trueman (CHI 2011), *Human Model Evaluation in Interactive Supervised Learning*](https://ualresearchonline.arts.ac.uk/id/eprint/16686/) — 作る過程や作り手の判断を研究材料にする先例。「聴感 → 一変更 → 聴き比べ → 指標が見落とした反例」を残す。音声方式の比較ではない。
+
+## 比較を始める前に / Before listening
+
+1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。
+2. まず設定や信号を照合し、何が変わり何が固定かを確認する。試聴では音量を揃え、条件名を隠し、順番を入れ替える。「違いが分からない」も結果に残す。
+3. コードが変えたことと、人が聞いたことは別欄に。ある素材で差がなかっただけでは、他の素材でもその情報が不要とは判断しない。
+4. 文献を足すときは **原典・対象と操作・測った結果・言えないこと・次に試す一手**。試聴は著者公開ページへリンクし、許諾を確認していない資料や私的な実験素材はコミットしない。

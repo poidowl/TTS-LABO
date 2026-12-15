@@ -1,0 +1,1506 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>「配信のMacとPC」漫才ボイス設定 ＆ 早口畳み掛け物理修正 A/B スタジオ</title>
+<style>
+  :root {
+    --bg: #080b13;
+    --panel: #111728;
+    --panel2: #0c1120;
+    --border: #263457;
+    --mac: #ffb347;
+    --mac-soft: rgba(255, 179, 71, 0.16);
+    --pc: #4ce8e0;
+    --pc-soft: rgba(76, 232, 224, 0.15);
+    --mc: #c695ff;
+    --good: #4fe38a;
+    --warn: #ff6b8b;
+    --text: #eef3ff;
+    --muted: #93a3ca;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 18px;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+    background: radial-gradient(circle at 15% 0%, #192347 0%, var(--bg) 72%);
+    color: var(--text);
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  .header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  h1 {
+    margin: 0;
+    font-size: 1.38rem;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .pill {
+    font-size: 0.74rem;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(76, 232, 224, 0.14);
+    color: var(--pc);
+    border: 1px solid rgba(76, 232, 224, 0.42);
+    font-weight: 700;
+  }
+  .sub {
+    color: var(--muted);
+    font-size: 0.87rem;
+    margin: 0 0 16px;
+  }
+  .card {
+    background: rgba(17, 23, 40, 0.95);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 15px 17px;
+    margin-bottom: 14px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34);
+  }
+  .card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 11px;
+  }
+  .card h2 {
+    margin: 0;
+    font-size: 0.98rem;
+    color: var(--mac);
+  }
+  .tabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .tab-btn {
+    background: var(--panel2);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 7px 13px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .tab-btn.active {
+    background: rgba(255, 179, 71, 0.18);
+    color: var(--text);
+    border-color: var(--mac);
+  }
+  .cast-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  @media (max-width: 860px) {
+    .cast-grid { grid-template-columns: 1fr; }
+  }
+  .cast-box {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 11px 13px;
+  }
+  .cast-box.mac { border-left: 4px solid var(--mac); }
+  .cast-box.pc { border-left: 4px solid var(--pc); }
+  .cast-box.mc { border-left: 4px solid var(--mc); }
+  .cast-title {
+    font-weight: 800;
+    font-size: 0.92rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+  }
+  .cast-role {
+    font-size: 0.76rem;
+    color: var(--muted);
+    margin-bottom: 7px;
+  }
+  .kv-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 0.75rem;
+  }
+  .kv {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 6px;
+    padding: 2px 7px;
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-bottom: 11px;
+  }
+  .chip {
+    background: #17203a;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 0.77rem;
+    cursor: pointer;
+  }
+  .chip:hover, .chip.active {
+    color: var(--text);
+    border-color: var(--pc);
+    background: rgba(76, 232, 224, 0.13);
+  }
+  .turn-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .turn-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .speaker-tag {
+    min-width: 112px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    text-align: center;
+  }
+  .speaker-tag.mac { background: var(--mac-soft); color: var(--mac); border: 1px solid rgba(255, 179, 71, 0.45); }
+  .speaker-tag.pc { background: var(--pc-soft); color: var(--pc); border: 1px solid rgba(76, 232, 224, 0.45); }
+  input[type="text"], select {
+    background: #090e1a;
+    color: var(--text);
+    border: 1px solid #35497a;
+    border-radius: 9px;
+    padding: 8px 11px;
+    font-size: 0.92rem;
+  }
+  .turn-input { flex: 1 1 320px; }
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 13px;
+  }
+  @media (max-width: 860px) {
+    .controls { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 520px) {
+    .controls { grid-template-columns: 1fr; }
+  }
+  label.ctrl {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 0.77rem;
+    color: var(--muted);
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 11px;
+  }
+  label.ctrl strong { color: var(--pc); font-size: 0.86rem; }
+  input[type="range"] { width: 100%; accent-color: var(--pc); cursor: pointer; }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    align-items: center;
+  }
+  .btn-after {
+    background: linear-gradient(135deg, #4fe38a, #4ce8e0);
+    color: #061018;
+    font-weight: 800;
+    font-size: 0.92rem;
+    border: none;
+    border-radius: 11px;
+    padding: 11px 17px;
+    cursor: pointer;
+  }
+  .btn-before {
+    background: rgba(255, 107, 139, 0.14);
+    color: #ffb8c7;
+    border: 1px solid rgba(255, 107, 139, 0.48);
+    font-weight: 700;
+    font-size: 0.88rem;
+    border-radius: 11px;
+    padding: 10px 15px;
+    cursor: pointer;
+  }
+  .btn-dl {
+    background: rgba(255, 179, 71, 0.14);
+    color: var(--mac);
+    border: 1px solid rgba(255, 179, 71, 0.45);
+    font-weight: 700;
+    font-size: 0.83rem;
+    border-radius: 10px;
+    padding: 9px 13px;
+    text-decoration: none;
+  }
+  .status-pill {
+    font-size: 0.78rem;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-weight: 700;
+    background: rgba(79, 227, 138, 0.14);
+    color: var(--good);
+    border: 1px solid rgba(79, 227, 138, 0.4);
+  }
+  .status-pill.legacy {
+    background: rgba(255, 107, 139, 0.15);
+    color: var(--warn);
+    border-color: rgba(255, 107, 139, 0.45);
+  }
+  .canvas-box {
+    position: relative;
+    width: 100%;
+    height: 255px;
+    background: #060911;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    overflow: hidden;
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-top: 8px;
+  }
+  .dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-right: 5px;
+    vertical-align: middle;
+  }
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 9px;
+    margin-top: 11px;
+  }
+  @media (max-width: 900px) {
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+  }
+  .m-card {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 11px;
+  }
+  .m-label { font-size: 0.72rem; color: var(--muted); }
+  .m-val { font-size: 1.02rem; font-weight: 800; color: var(--pc); margin-top: 2px; }
+  .m-sub { font-size: 0.7rem; color: var(--muted); margin-top: 2px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <h1>「配信のMacとPC」漫才ボイス ＆ 早口畳み掛け物理スタジオ <span class="pill">ARIS 22P/2Z × 非線形早口調音</span></h1>
+    <span id="activeModeBadge" class="status-pill">現在：新・非線形早口物理 (After)</span>
+  </div>
+  <p class="sub">
+    重み 0 Byte・外部通信ゼロ。Mac役（丸三つぬくみ）とPC役（ロボアンカ）の約1オクターブ差・声道長比を保ったまま、早口（1.45x〜1.70x）と食い気味掛け合いで起きていた「子音潰れ・母音未到達・低音こもり・残響かぶり」を 1 クリックで A/B 聴き比べできます。
+  </p>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>1. 「配信のMacとPC」現行キャラクター声設定（TTS-LABO Carbon ⇔ 本番 Solo 02 対照）</h2>
+      <label style="font-size:0.78rem; color:var(--muted); display:flex; align-items:center; gap:7px;">
+        ピッチ・声道プロファイル：
+        <select id="profileSelect">
+          <option value="carbon">TTS-LABO Carbon 正規値 (Mac 254Hz / PC 158Hz)</option>
+          <option value="solo02">本番 Nice_boat Solo 02 準拠 (Mac 258Hz / PC 140Hz)</option>
+        </select>
+      </label>
+    </div>
+    <div class="cast-grid">
+      <div class="cast-box mac">
+        <div class="cast-title">
+          <span style="color:var(--mac);">📿 Mac役：丸三つぬくみ (maru3)</span>
+          <span id="macF0Label" style="font-size:0.78rem; color:var(--mac);">254 Hz / α=1.00</span>
+        </div>
+        <div class="cast-role">一人称「ワシ」・せっかち親分肌ツッコミ／豪語ボケ（M6 35B）</div>
+        <div class="kv-row">
+          <span class="kv">拍 118 ms</span>
+          <span class="kv">Rd -0.02 (芯強め)</span>
+          <span class="kv">明瞭度 +0.18</span>
+          <span class="kv">本番Solo+: mac_smile 有</span>
+        </div>
+      </div>
+      <div class="cast-box pc">
+        <div class="cast-title">
+          <span style="color:var(--pc);">🏯 PC役：ロボアンカ (robo)</span>
+          <span id="pcF0Label" style="font-size:0.78rem; color:var(--pc);">158 Hz / α=0.86</span>
+        </div>
+        <div class="cast-role">一人称「ボク」・律儀な丁寧大阪弁データ派・256K記憶（GALLERIA）</div>
+        <div class="kv-row">
+          <span class="kv">拍 112 ms</span>
+          <span class="kv">Rd -0.10 (タイト声門)</span>
+          <span class="kv">声道長 約1.16倍</span>
+          <span class="kv">新補正: 低域除泥＋子音0.93倍保持</span>
+        </div>
+      </div>
+      <div class="cast-box mc">
+        <div class="cast-title">
+          <span style="color:var(--mc);">📡 司会MC：着替えぬくみ (nukumi)</span>
+          <span style="font-size:0.78rem; color:var(--mc);">238 Hz / α=0.98</span>
+        </div>
+        <div class="cast-role">放送局進行アナウンス（otona_midnight 系統）</div>
+        <div class="kv-row">
+          <span class="kv">拍 124 ms</span>
+          <span class="kv">Rd +0.06 (柔らかめ)</span>
+          <span class="kv">明瞭度 +0.14</span>
+          <span class="kv">空間残響 0.15</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>2. 掛け合い台本 ＆ 早口畳み掛け A/B オーディション</h2>
+      <div class="tabs">
+        <button type="button" class="tab-btn active" id="tabDuoBtn">掛け合い漫才 (Mac × PC)</button>
+        <button type="button" class="tab-btn" id="tabSoloBtn">単独ボイステスト (個別波形・F2比較)</button>
+      </div>
+    </div>
+
+    <div id="duoPanel">
+      <div class="chips" id="duoChips">
+        <button type="button" class="chip active" data-preset="0">ネタ①：豪語Mac vs 256K記憶PC（食い気味畳み掛け）</button>
+        <button type="button" class="chip" data-preset="1">ネタ②：サ行・促音「っ」早口滑舌テスト</button>
+        <button type="button" class="chip" data-preset="2">ネタ③：低音PCの冷静データ反撃ラリー</button>
+      </div>
+      <div class="turn-list">
+        <div class="turn-row">
+          <span class="speaker-tag mac">Turn 1: Mac (ワシ)</span>
+          <input type="text" id="t1Input" class="turn-input" value="おこるでしかし！わしのけいさんきはひかりよりはやいんやぞ！" />
+        </div>
+        <div class="turn-row">
+          <span class="speaker-tag pc">Turn 2: PC (ボク)</span>
+          <input type="text" id="t2Input" class="turn-input" value="ちょっとまってください、さっきキャッシュあふれてとまってましたやん！" />
+        </div>
+        <div class="turn-row">
+          <span class="speaker-tag mac">Turn 3: Mac (ワシ)</span>
+          <input type="text" id="t3Input" class="turn-input" value="やかましいわ、あれはげいじゅつてきなまや！" />
+        </div>
+      </div>
+    </div>
+
+    <div id="soloPanel" class="hidden">
+      <div class="turn-row" style="margin-bottom:12px;">
+        <select id="soloCastSelect">
+          <option value="pc">PC役：ロボアンカ (低音 158Hz/140Hz・早口で最も潰れやすかった声)</option>
+          <option value="mac">Mac役：丸三つぬくみ (高音 254Hz/258Hz・高速ツッコミ)</option>
+          <option value="mc">司会MC：着替えぬくみ (238Hz)</option>
+        </select>
+        <input type="text" id="soloInput" class="turn-input" value="あんたねえ、ちいさなことからこつこつと、にひゃくごじゅうろくきろできろくしてんねん！" />
+      </div>
+    </div>
+
+    <div class="controls">
+      <label class="ctrl">
+        <span>早口テンポ倍率: <strong id="tempoVal">1.55x (高速畳み掛け)</strong></span>
+        <input type="range" id="tempoSlider" min="0.90" max="1.75" step="0.05" value="1.55" />
+      </label>
+      <label class="ctrl">
+        <span>掛け合い間合い (gapMs): <strong id="gapVal">-90 ms (食い気味)</strong></span>
+        <input type="range" id="gapSlider" min="-140" max="160" step="10" value="-90" />
+      </label>
+      <label class="ctrl">
+        <span>母音定常プラトー保持率: <strong id="platVal">0.34 (F2未到達防止)</strong></span>
+        <input type="range" id="platSlider" min="0.00" max="0.42" step="0.02" value="0.34" />
+      </label>
+      <label class="ctrl">
+        <span>早口時の残響ダッキング: <strong id="duckVal">72% 自動減衰</strong></span>
+        <input type="range" id="duckSlider" min="0" max="95" step="4" value="72" />
+      </label>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="btn-after" id="playAfterBtn">▶ 新・非線形早口物理で再生 (After)</button>
+      <button type="button" class="btn-before" id="playBeforeBtn">▶ 旧・線形圧縮で比較再生 (Before)</button>
+      <button type="button" class="btn-dl" id="dlWavBtn">WAV保存</button>
+      <audio id="audioPlayer" controls style="height:36px; flex:1 1 230px;"></audio>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>3. 調音フォルマント軌道（新 After 実線 vs 旧 Before 破線）＆ 子音乱流ゲート監査</h2>
+      <span id="auditBadge" class="status-pill">No Gate, No Spool: PASS_SOBER_CLEAN</span>
+    </div>
+    <div class="canvas-box">
+      <canvas id="scopeCanvas"></canvas>
+    </div>
+    <div class="legend">
+      <span><i class="dot" style="background:#4fe38a;"></i>新 F2 軌道 (母音定常プラトー到達)</span>
+      <span><i class="dot" style="background:#ff6b8b;"></i>旧 F2 軌道 (早口で母音ターゲット未到達)</span>
+      <span><i class="dot" style="background:#ffb347;"></i>子音摩擦・破裂乱流ゲート (新=子音区間のみ鋭く発火)</span>
+      <span><i class="dot" style="background:#4ce8e0;"></i>F1 開口軌道</span>
+    </div>
+    <div class="metrics">
+      <div class="m-card">
+        <div class="m-label">実効モーラ速度</div>
+        <div class="m-val" id="mMoraMs">-- ms/拍</div>
+        <div class="m-sub" id="mFastRatio">早口圧力 ratio: --</div>
+      </div>
+      <div class="m-card">
+        <div class="m-label">歯擦音・破擦音長 (s/sh/ch/ts)</div>
+        <div class="m-val" id="mSibMs">-- ms</div>
+        <div class="m-sub" id="mSibCmp">旧・線形時: -- ms</div>
+      </div>
+      <div class="m-card">
+        <div class="m-label">母音中心 F2 未到達誤差</div>
+        <div class="m-val" id="mF2Err">-- Hz</div>
+        <div class="m-sub" id="mF2Cmp">旧・線形時: -- Hz</div>
+      </div>
+      <div class="m-card">
+        <div class="m-label">実効残響 / PC明瞭ブースト</div>
+        <div class="m-val" id="mSpace">--</div>
+        <div class="m-sub" id="mBright">PC Brightness: --</div>
+      </div>
+      <div class="m-card">
+        <div class="m-label">倍音間ギャップ (2-4 kHz)</div>
+        <div class="m-val" id="mGapDb">-- dB</div>
+        <div class="m-sub">閾値 ≤ -14.0 dB で合格</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const SR = 24000;
+  const FRAME_SEC = 0.005;
+  const HOP = Math.round(SR * FRAME_SEC);
+  const PI = Math.PI;
+
+  function clamp(x, lo, hi) {
+    return x < lo ? lo : (x > hi ? hi : x);
+  }
+
+  const PROFILES = {
+    carbon: {
+      mac: { id: "maru3", label: "Mac (丸三つぬくみ)", baseF0: 254.0, moraSec: 0.118, rdOff: -0.02, scale: 1.00, bright: 0.18, space: 0.10 },
+      pc:  { id: "robo",  label: "PC (ロボアンカ)",   baseF0: 158.0, moraSec: 0.112, rdOff: -0.10, scale: 0.86, bright: 0.10, space: 0.08 },
+      mc:  { id: "nukumi",label: "MC (着替えぬくみ)", baseF0: 238.0, moraSec: 0.124, rdOff: 0.06,  scale: 0.98, bright: 0.14, space: 0.15 }
+    },
+    solo02: {
+      mac: { id: "maru3", label: "Mac (Solo02 258Hz)", baseF0: 258.0, moraSec: 0.116, rdOff: -0.03, scale: 1.01, bright: 0.20, space: 0.10 },
+      pc:  { id: "robo",  label: "PC (Solo02 140Hz)",  baseF0: 140.0, moraSec: 0.112, rdOff: -0.10, scale: 0.87, bright: 0.10, space: 0.08 },
+      mc:  { id: "nukumi",label: "MC (238Hz)",         baseF0: 238.0, moraSec: 0.124, rdOff: 0.06,  scale: 0.98, bright: 0.14, space: 0.15 }
+    }
+  };
+
+  const DUO_PRESETS = [
+    [
+      "おこるでしかし！わしのけいさんきはひかりよりはやいんやぞ！",
+      "ちょっとまってください、さっきキャッシュあふれてとまってましたやん！",
+      "やかましいわ、あれはげいじゅつてきなまや！"
+    ],
+    [
+      "さっきからしゃっきりしゃべっとんねん、ちっともかんでへんやろが！",
+      "いやいや、しんしゅつ鬼没のけいさんしょり、きっちりきろくしてますよ！",
+      "こつこついうな！いきおいとテンポがまんざいのいのちやろ！"
+    ],
+    [
+      "わしはかんかくでぜんぶわかるんや、でーたなんかあとまわしや！",
+      "あんたねえ、ちいさなことからこつこつと、にひゃくごじゅうろくきろでもっとんねん！",
+      "ほなそのきおくでつぎのボケもさきにだしとけや！"
+    ]
+  ];
+
+  const VOWELS = {
+    a: { f1: 760, f2: 1340, f3: 2920, b1: 130, b2: 165, b3: 220, rd: 0.88 },
+    i: { f1: 310, f2: 2560, f3: 3320, b1: 95,  b2: 155, b3: 210, rd: 0.84 },
+    u: { f1: 350, f2: 1420, f3: 2760, b1: 105, b2: 160, b3: 220, rd: 0.90 },
+    e: { f1: 510, f2: 2140, f3: 2980, b1: 115, b2: 160, b3: 220, rd: 0.86 },
+    o: { f1: 490, f2: 960,  f3: 2820, b1: 115, b2: 150, b3: 215, rd: 0.90 },
+    N: { f1: 300, f2: 1450, f3: 2650, b1: 190, b2: 240, b3: 280, rd: 1.08 }
+  };
+
+  const CONS = {
+    "":  { kind: "none",    place: "glottal", f1: null, f2: null, cf0: 0.0,  cw: 0.0,  vc: 1.0,  nas: 0.0, fHz: 0,    fg: 0.0 },
+    k:   { kind: "stop_vl", place: "velar",   f1: 260,  f2: null, cf0: 0.32, cw: 0.34, vc: 0.0,  nas: 0.0, fHz: 2400, fg: 0.06 },
+    ky:  { kind: "stop_vl", place: "palatal", f1: 250,  f2: 2380, cf0: 0.34, cw: 0.38, vc: 0.0,  nas: 0.0, fHz: 3200, fg: 0.07 },
+    g:   { kind: "stop_vd", place: "velar",   f1: 260,  f2: null, cf0:-0.26, cw: 0.28, vc: 0.65, nas: 0.0, fHz: 2100, fg: 0.025 },
+    gy:  { kind: "stop_vd", place: "palatal", f1: 250,  f2: 2320, cf0:-0.26, cw: 0.32, vc: 0.65, nas: 0.0, fHz: 2800, fg: 0.03 },
+    s:   { kind: "fric_vl", place: "alveolar",f1: 300,  f2: 1820, cf0: 0.30, cw: 0.44, vc: 0.0,  nas: 0.0, fHz: 5600, fg: 0.11 },
+    sh:  { kind: "fric_vl", place: "palatal", f1: 290,  f2: 2280, cf0: 0.30, cw: 0.46, vc: 0.0,  nas: 0.0, fHz: 3700, fg: 0.11 },
+    z:   { kind: "fric_vd", place: "alveolar",f1: 300,  f2: 1790, cf0:-0.24, cw: 0.34, vc: 0.72, nas: 0.0, fHz: 5200, fg: 0.055 },
+    j:   { kind: "fric_vd", place: "palatal", f1: 285,  f2: 2240, cf0:-0.24, cw: 0.36, vc: 0.70, nas: 0.0, fHz: 3500, fg: 0.06 },
+    t:   { kind: "stop_vl", place: "alveolar",f1: 255,  f2: 1800, cf0: 0.32, cw: 0.34, vc: 0.0,  nas: 0.0, fHz: 4200, fg: 0.065 },
+    ts:  { kind: "affr_vl", place: "alveolar",f1: 265,  f2: 1840, cf0: 0.34, cw: 0.44, vc: 0.0,  nas: 0.0, fHz: 5400, fg: 0.105 },
+    ch:  { kind: "affr_vl", place: "palatal", f1: 265,  f2: 2280, cf0: 0.34, cw: 0.45, vc: 0.0,  nas: 0.0, fHz: 3600, fg: 0.105 },
+    d:   { kind: "stop_vd", place: "alveolar",f1: 255,  f2: 1780, cf0:-0.28, cw: 0.28, vc: 0.68, nas: 0.0, fHz: 3800, fg: 0.025 },
+    n:   { kind: "nasal",   place: "alveolar",f1: 285,  f2: 1740, cf0:-0.06, cw: 0.32, vc: 0.95, nas: 0.80, nz1: 1060, nz2: 2120, fHz: 0, fg: 0.0 },
+    ny:  { kind: "nasal",   place: "palatal", f1: 280,  f2: 2240, cf0:-0.06, cw: 0.35, vc: 0.95, nas: 0.82, nz1: 1160, nz2: 2260, fHz: 0, fg: 0.0 },
+    h:   { kind: "fric_vl", place: "glottal", f1: null, f2: null, cf0: 0.24, cw: 0.36, vc: 0.12, nas: 0.0, fHz: 2200, fg: 0.075 },
+    hy:  { kind: "fric_vl", place: "palatal", f1: 300,  f2: 2360, cf0: 0.28, cw: 0.40, vc: 0.08, nas: 0.0, fHz: 3200, fg: 0.085 },
+    f:   { kind: "fric_vl", place: "labial",  f1: 320,  f2: 880,  cf0: 0.26, cw: 0.40, vc: 0.08, nas: 0.0, fHz: 2600, fg: 0.08 },
+    p:   { kind: "stop_vl", place: "labial",  f1: 250,  f2: 740,  cf0: 0.32, cw: 0.35, vc: 0.0,  nas: 0.0, fHz: 1500, fg: 0.06 },
+    py:  { kind: "stop_vl", place: "labial",  f1: 250,  f2: 1960, cf0: 0.34, cw: 0.38, vc: 0.0,  nas: 0.0, fHz: 2200, fg: 0.065 },
+    b:   { kind: "stop_vd", place: "labial",  f1: 250,  f2: 750,  cf0:-0.28, cw: 0.28, vc: 0.68, nas: 0.0, fHz: 1400, fg: 0.025 },
+    by:  { kind: "stop_vd", place: "labial",  f1: 250,  f2: 1920, cf0:-0.28, cw: 0.32, vc: 0.68, nas: 0.0, fHz: 2000, fg: 0.03 },
+    m:   { kind: "nasal",   place: "labial",  f1: 275,  f2: 780,  cf0:-0.06, cw: 0.33, vc: 0.96, nas: 0.84, nz1: 880,  nz2: 1860, fHz: 0, fg: 0.0 },
+    my:  { kind: "nasal",   place: "labial",  f1: 275,  f2: 1920, cf0:-0.06, cw: 0.36, vc: 0.96, nas: 0.84, nz1: 940,  nz2: 1980, fHz: 0, fg: 0.0 },
+    y:   { kind: "glide",   place: "palatal", f1: 300,  f2: 2480, cf0: 0.0,  cw: 0.32, vc: 1.0,  nas: 0.0, fHz: 0,    fg: 0.0 },
+    r:   { kind: "tap",     place: "alveolar",f1: 330,  f2: 1680, cf0:-0.08, cw: 0.22, vc: 0.88, nas: 0.0, fHz: 2600, fg: 0.015 },
+    ry:  { kind: "tap",     place: "palatal", f1: 310,  f2: 2180, cf0:-0.08, cw: 0.26, vc: 0.88, nas: 0.0, fHz: 2900, fg: 0.02 },
+    w:   { kind: "glide",   place: "labial",  f1: 360,  f2: 780,  cf0: 0.0,  cw: 0.32, vc: 1.0,  nas: 0.0, fHz: 0,    fg: 0.0 }
+  };
+
+  const DIGRAPHS = {
+    きゃ:["ky","a"],きゅ:["ky","u"],きょ:["ky","o"],ぎゃ:["gy","a"],ぎゅ:["gy","u"],ぎょ:["gy","o"],
+    しゃ:["sh","a"],しゅ:["sh","u"],しょ:["sh","o"],じゃ:["j","a"],じゅ:["j","u"],じょ:["j","o"],
+    ちゃ:["ch","a"],ちゅ:["ch","u"],ちょ:["ch","o"],にゃ:["ny","a"],にゅ:["ny","u"],にょ:["ny","o"],
+    ひゃ:["hy","a"],ひゅ:["hy","u"],ひょ:["hy","o"],びゃ:["by","a"],びゅ:["by","u"],びょ:["by","o"],
+    ぴゃ:["py","a"],ぴゅ:["py","u"],ぴょ:["py","o"],みゃ:["my","a"],みゅ:["my","u"],みょ:["my","o"],
+    りゃ:["ry","a"],りゅ:["ry","u"],りょ:["ry","o"],
+    ふぁ:["f","a"],ふぃ:["f","i"],ふぇ:["f","e"],ふぉ:["f","o"],てぃ:["t","i"],でぃ:["d","i"]
+  };
+
+  const MONOGRAPHS = {
+    あ:["","a"],い:["","i"],う:["","u"],え:["","e"],お:["","o"],
+    か:["k","a"],き:["k","i"],く:["k","u"],け:["k","e"],こ:["k","o"],
+    が:["g","a"],ぎ:["g","i"],ぐ:["g","u"],げ:["g","e"],ご:["g","o"],
+    さ:["s","a"],し:["sh","i"],す:["s","u"],せ:["s","e"],そ:["s","o"],
+    ざ:["z","a"],じ:["j","i"],ず:["z","u"],ぜ:["z","e"],ぞ:["z","o"],
+    た:["t","a"],ち:["ch","i"],つ:["ts","u"],て:["t","e"],と:["t","o"],
+    だ:["d","a"],ぢ:["j","i"],づ:["z","u"],で:["d","e"],ど:["d","o"],
+    な:["n","a"],に:["n","i"],ぬ:["n","u"],ね:["n","e"],の:["n","o"],
+    は:["h","a"],ひ:["hy","i"],ふ:["f","u"],へ:["h","e"],ほ:["h","o"],
+    ば:["b","a"],び:["b","i"],ぶ:["b","u"],べ:["b","e"],ぼ:["b","o"],
+    ぱ:["p","a"],ぴ:["p","i"],ぷ:["p","u"],ぺ:["p","e"],ぽ:["p","o"],
+    ま:["m","a"],み:["m","i"],む:["m","u"],め:["m","e"],も:["m","o"],
+    や:["y","a"],ゆ:["y","u"],よ:["y","o"],ら:["r","a"],り:["r","i"],る:["r","u"],れ:["r","e"],ろ:["r","o"],
+    わ:["w","a"],を:["","o"],鬼:["k","i"],没:["b","o"]
+  };
+
+  const RES_POLES = [
+    [3350, 260], [3980, 310], [4720, 360], [5520, 420],
+    [6380, 490], [7280, 560], [8250, 650], [9350, 760]
+  ];
+
+  function tokenizeKana(text) {
+    let h = "";
+    const s = (text || "").trim();
+    for (let i = 0; i < s.length; i++) {
+      const code = s.charCodeAt(i);
+      h += (code >= 0x30a1 && code <= 0x30f6) ? String.fromCharCode(code - 0x60) : s[i];
+    }
+    const out = [];
+    let lastV = "a";
+    for (let i = 0; i < h.length; i++) {
+      const pair = i + 1 < h.length ? h.slice(i, i + 2) : "";
+      if (pair && DIGRAPHS[pair]) {
+        out.push({ kana: pair, kind: "CV", c: DIGRAPHS[pair][0], v: DIGRAPHS[pair][1] });
+        lastV = DIGRAPHS[pair][1];
+        i++;
+        continue;
+      }
+      const ch = h[i];
+      if (MONOGRAPHS[ch]) {
+        out.push({ kana: ch, kind: "CV", c: MONOGRAPHS[ch][0], v: MONOGRAPHS[ch][1] });
+        lastV = MONOGRAPHS[ch][1];
+        continue;
+      }
+      if (ch === "ん") { out.push({ kana: "ん", kind: "N", c: "N", v: "N" }); continue; }
+      if (ch === "っ") { out.push({ kana: "っ", kind: "Q", c: "Q", v: lastV }); continue; }
+      if (ch === "ー") { out.push({ kana: "ー", kind: "LONG", c: "", v: lastV }); continue; }
+      if ("、，, ".includes(ch)) { out.push({ kana: "、", kind: "PS" }); continue; }
+      if ("。．.！？!?".includes(ch)) { out.push({ kana: ch, kind: "PF", q: (ch === "？" || ch === "?") }); continue; }
+    }
+    if (!out.length) out.push({ kana: "あ", kind: "CV", c: "", v: "a" });
+    return out;
+  }
+
+  function aheadHermite(yp, y0, y1, yn, u) {
+    const d0 = y1 - y0;
+    if (Math.abs(d0) < 1e-12) return y0;
+    let m0 = 0.5 * ((y0 - yp) + d0);
+    let m1 = 0.5 * (d0 + (yn - y1));
+    m0 = (m0 * d0 <= 0) ? 0 : clamp(m0, -2.6 * Math.abs(d0), 2.6 * Math.abs(d0));
+    m1 = (m1 * d0 <= 0) ? 0 : clamp(m1, -2.6 * Math.abs(d0), 2.6 * Math.abs(d0));
+    const u2 = u * u, u3 = u2 * u;
+    return (2 * u3 - 3 * u2 + 1) * y0 + (u3 - 2 * u2 + u) * m0 + (-2 * u3 + 3 * u2) * y1 + (u3 - u2) * m1;
+  }
+
+  function consonantFloorSec(cKind, cw) {
+    if (cKind === "affr_vl" || (cKind === "fric_vl" && cw >= 0.43)) return 0.034;
+    if (cKind === "stop_vl" || cKind === "fric_vl" || cKind === "fric_vd") return 0.026;
+    if (cKind === "tap") return 0.018;
+    return 0.022;
+  }
+
+  function warpPlateau(u, fastRatio, holdCoeff, leftV, rightV) {
+    if (fastRatio <= 1e-6 || holdCoeff <= 1e-6) return u;
+    const p0 = leftV ? holdCoeff * fastRatio : 0.08 * fastRatio;
+    const p1 = rightV ? holdCoeff * fastRatio : 0.08 * fastRatio;
+    if (u <= p0) return 0.0;
+    if (u >= 1.0 - p1) return 1.0;
+    const v = clamp((u - p0) / Math.max(1e-5, 1.0 - p0 - p1), 0.0, 1.0);
+    return v * v * (3.0 - 2.0 * v);
+  }
+
+  function evalLfPulse(rdIn, ph) {
+    const rd = clamp(rdIn, 0.3, 2.7);
+    const ra = clamp((-1.0 + 4.8 * rd) / 100.0, 0.008, 0.16);
+    const rk = clamp((22.4 + 11.8 * rd) / 100.0, 0.24, 0.60);
+    const den = 4.0 * ((0.11 * rd) / (0.5 + 1.2 * rk) - ra);
+    const rg = clamp(rk / Math.max(0.08, den), 0.68, 1.70);
+    const tp = 1.0 / (2.0 * rg);
+    const te = clamp(tp * (1.0 + rk), 0.36, 0.88);
+    const ta = clamp(ra, 0.008, 0.92 * (1.0 - te));
+    const wg = PI / tp, eps = 1.0 / ta;
+    if (ph <= te) {
+      return -Math.exp(1.8 * (ph - te)) * (Math.sin(wg * ph) / Math.max(0.08, Math.sin(wg * te)));
+    }
+    return -(1.0 / (eps * ta * 3.2)) * (Math.exp(-eps * (ph - te)) - Math.exp(-eps * (1.0 - te)));
+  }
+
+  function runBiquad(buf, b0, b1, b2, a1, a2) {
+    let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    const out = new Float64Array(buf.length);
+    for (let i = 0; i < buf.length; i++) {
+      const x0 = buf[i];
+      const y0 = b0 * x0 + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+      x2 = x1; x1 = x0; y2 = y1; y1 = y0;
+      out[i] = y0;
+    }
+    return out;
+  }
+
+  function applyDiffVox(samples, bright, space) {
+    let cur = Float64Array.from(samples);
+    const br = clamp(bright, -1.0, 1.0);
+    const sp = clamp(space, 0.0, 1.0);
+    if (Math.abs(br) >= 1e-3) {
+      const A1 = Math.pow(10, (-2.8 * br) / 40);
+      const w1 = (2 * PI * 310) / SR, al1 = Math.sin(w1) / 2.1, c1 = Math.cos(w1), a01 = 1 + al1 / A1;
+      cur = runBiquad(cur, (1 + al1 * A1) / a01, (-2 * c1) / a01, (1 - al1 * A1) / a01, (-2 * c1) / a01, (1 - al1 / A1) / a01);
+
+      const A2 = Math.pow(10, (5.5 * br) / 40);
+      const w2 = (2 * PI * 3100) / SR, c2 = Math.cos(w2), s2 = Math.sin(w2);
+      const al2 = 0.5 * s2 * Math.sqrt((A2 + 1 / A2) * (1 / 0.82 - 1) + 2);
+      const sq = 2 * Math.sqrt(A2) * al2;
+      const a02 = (A2 + 1) - (A2 - 1) * c2 + sq;
+      cur = runBiquad(
+        cur,
+        (A2 * ((A2 + 1) + (A2 - 1) * c2 + sq)) / a02,
+        (-2 * A2 * ((A2 - 1) + (A2 + 1) * c2)) / a02,
+        (A2 * ((A2 + 1) + (A2 - 1) * c2 - sq)) / a02,
+        (2 * ((A2 - 1) - (A2 + 1) * c2)) / a02,
+        ((A2 + 1) - (A2 - 1) * c2 - sq) / a02
+      );
+    }
+    if (sp >= 1e-3) {
+      const N = cur.length;
+      const send = new Float64Array(N);
+      const wet = new Float64Array(N);
+      const hpA = Math.exp((-2 * PI * 330) / SR);
+      let hx = 0, hy = 0;
+      for (let i = 0; i < N; i++) {
+        const y = hpA * (hy + cur[i] - hx);
+        hx = cur[i]; hy = y; send[i] = y;
+      }
+      const fb = 0.56 + 0.28 * sp;
+      const delays = [29.7, 37.1, 41.1, 43.7];
+      for (let dIdx = 0; dIdx < delays.length; dIdx++) {
+        const dl = Math.max(8, Math.round(delays[dIdx] * 0.001 * SR));
+        const line = new Float64Array(dl);
+        let ptr = 0, lp = 0;
+        for (let i = 0; i < N; i++) {
+          const d = line[ptr];
+          lp = d * 0.66 + lp * 0.34;
+          line[ptr] = send[i] + lp * fb;
+          ptr = ptr + 1 >= dl ? 0 : ptr + 1;
+          wet[i] += 0.25 * d;
+        }
+      }
+      const pre = Math.round(0.014 * SR);
+      const wm = 0.36 * sp, dm = 1.0 - 0.14 * sp;
+      for (let i = 0; i < N; i++) {
+        const w = i >= pre ? wet[i - pre] : 0;
+        cur[i] = dm * cur[i] + wm * w;
+      }
+    }
+    let pk = 1e-6;
+    for (let i = 0; i < cur.length; i++) if (Math.abs(cur[i]) > pk) pk = Math.abs(cur[i]);
+    if (pk > 0.94) {
+      const g = 0.92 / pk;
+      for (let i = 0; i < cur.length; i++) cur[i] *= g;
+    }
+    return cur;
+  }
+
+  function fftRadix2(re, im) {
+    const n = re.length;
+    for (let i = 1, j = 0; i < n; i++) {
+      let bit = n >> 1;
+      for (; j & bit; bit >>= 1) j ^= bit;
+      j ^= bit;
+      if (i < j) {
+        let t = re[i]; re[i] = re[j]; re[j] = t;
+        t = im[i]; im[i] = im[j]; im[j] = t;
+      }
+    }
+    for (let len = 2; len <= n; len <<= 1) {
+      const ang = (-2 * PI) / len;
+      const wRe0 = Math.cos(ang), wIm0 = Math.sin(ang);
+      const half = len >> 1;
+      for (let i = 0; i < n; i += len) {
+        let wRe = 1, wIm = 0;
+        for (let k = 0; k < half; k++) {
+          const uRe = re[i + k], uIm = im[i + k];
+          const vRe = re[i + k + half] * wRe - im[i + k + half] * wIm;
+          const vIm = re[i + k + half] * wIm + im[i + k + half] * wRe;
+          re[i + k] = uRe + vRe; im[i + k] = uIm + vIm;
+          re[i + k + half] = uRe - vRe; im[i + k + half] = uIm - vIm;
+          const nw = wRe * wRe0 - wIm * wIm0;
+          wIm = wRe * wIm0 + wIm * wRe0;
+          wRe = nw;
+        }
+      }
+    }
+  }
+
+  function measureMidGapDb(samples, f0Hz, centerSec, vowelDurSec) {
+    const perSec = 1.0 / Math.max(60, f0Hz);
+    const nCycles = (vowelDurSec >= 0.075 && 8 * perSec <= 0.80 * vowelDurSec) ? 8 : ((6 * perSec <= 0.88 * vowelDurSec) ? 6 : 4);
+    const spc = 1024 / nCycles;
+    const harmSpan = nCycles >= 6 ? 1 : 0;
+    const gapSpan = nCycles >= 8 ? 1 : 0;
+    const cSamp = Math.round(centerSec * SR);
+    const perSamp = SR * perSec;
+    const re = new Float64Array(1024), im = new Float64Array(1024);
+    for (let i = 0; i < 1024; i++) {
+      const pos = cSamp + ((i - 512) / spc) * perSamp;
+      const i0 = Math.floor(pos);
+      let val = 0;
+      if (i0 >= 0 && i0 + 1 < samples.length) {
+        const f = pos - i0;
+        val = samples[i0] * (1 - f) + samples[i0 + 1] * f;
+      }
+      re[i] = val * (0.5 - 0.5 * Math.cos((2 * PI * i) / 1023));
+    }
+    fftRadix2(re, im);
+    const maxK = Math.min(60, Math.floor((0.45 * SR) / f0Hz));
+    let hp = 0, gp = 0, cnt = 0;
+    for (let k = 1; k <= maxK; k++) {
+      const f = k * f0Hz;
+      if (f < 2000 || f > 4000) continue;
+      const bh = nCycles * k, bg = bh - (nCycles >> 1);
+      if (bh + harmSpan >= 512 || bg - gapSpan < 2) continue;
+      for (let d = -harmSpan; d <= harmSpan; d++) hp += re[bh + d] * re[bh + d] + im[bh + d] * im[bh + d];
+      for (let d = -gapSpan; d <= gapSpan; d++) gp += re[bg + d] * re[bg + d] + im[bg + d] * im[bg + d];
+      cnt++;
+    }
+    return cnt > 0 ? 10 * Math.log10((gp + 1e-18) / (hp + 1e-18)) : -20.0;
+  }
+
+  function buildFramesForUtterance(text, castCfg, opts) {
+    const morae = tokenizeKana(text);
+    const moraEffSec = castCfg.moraSec / opts.tempo;
+    const fastArt = opts.fastArticulation;
+    const fastRatio = fastArt ? clamp((0.108 - moraEffSec) / 0.046, 0.0, 1.0) : 0.0;
+    const sibScale = fastArt ? (0.5 + 0.5 * castCfg.scale) : castCfg.scale;
+    const bwFocus = 1.0 - 0.14 * fastRatio;
+    const fastRdTrim = -0.05 * fastRatio;
+    const burstLift = 1.0 + 0.18 * fastRatio;
+
+    const pLens = [];
+    let cl = 0;
+    for (let i = 0; i < morae.length; i++) {
+      if (morae[i].kind === "PS" || morae[i].kind === "PF") { pLens.push(Math.max(1, cl)); cl = 0; }
+      else cl++;
+    }
+    pLens.push(Math.max(1, cl));
+
+    const gestures = [];
+    let pIdx = 0, mInP = 0;
+    for (let i = 0; i < morae.length; i++) {
+      const m = morae[i], nxt = i + 1 < morae.length ? morae[i + 1] : null;
+      const pLen = pLens[pIdx] || 1;
+      if (m.kind === "PS" || m.kind === "PF") {
+        gestures.push({
+          kana: m.kana, kind: "PAUSE", pLen: m.kind === "PF" ? 2.0 : 1.1,
+          f0Hz: castCfg.baseF0 * 0.86, voiced: 0, rd: 1.55,
+          f1: 500 * castCfg.scale, f2: 1400 * castCfg.scale, f3: 2800 * castCfg.scale,
+          b1: 220, b2: 260, b3: 320, nas: 0, nz1: 980, nz2: 1980, gain: 0, fHz: 0, fg: 0, turn: 0.2
+        });
+        pIdx++; mInP = 0; continue;
+      }
+      const uP = mInP / Math.max(1, pLen - 1);
+      const initLow = (mInP === 0 && pLen > 1) ? -1.4 : 0.0;
+      const acc = mInP === 1 ? 1.8 : Math.max(-2.6, 1.4 - 3.6 * uP);
+      const qRise = (nxt && nxt.q) ? 3.8 : 0.0;
+      const f0M = castCfg.baseF0 * Math.pow(2, (initLow + acc + qRise) / 12);
+      const isTail = !nxt || nxt.kind === "PS" || nxt.kind === "PF";
+
+      if (m.kind === "Q") {
+        gestures.push({
+          kana: "っ", kind: "CLOSURE", pLen: 1.0, f0Hz: f0M, voiced: 0, rd: 0.95,
+          f1: 300 * castCfg.scale, f2: 1500 * castCfg.scale, f3: 2800 * castCfg.scale,
+          b1: 200, b2: 240, b3: 300, nas: 0, nz1: 980, nz2: 1980, gain: 0, fHz: 0, fg: 0, turn: 0.55
+        });
+        mInP++; continue;
+      }
+      if (m.kind === "N") {
+        const np = nxt && nxt.c && CONS[nxt.c] ? CONS[nxt.c].place : "";
+        let nz1 = 960, nz2 = 1960, f2N = 1380;
+        if (np === "labial") { nz1 = 880; nz2 = 1850; f2N = 980; }
+        else if (np === "alveolar") { nz1 = 1060; nz2 = 2120; f2N = 1660; }
+        else if (np === "palatal") { nz1 = 1160; nz2 = 2240; f2N = 2050; }
+        else if (np === "velar") { nz1 = 1240; nz2 = 2350; f2N = 1480; }
+        gestures.push({
+          kana: "ん", kind: "NASAL", pLen: 1.0, f0Hz: f0M, voiced: 0.98,
+          rd: clamp((isTail ? 1.38 : 1.08) + castCfg.rdOff + fastRdTrim, 0.35, 2.5),
+          f1: 295 * castCfg.scale, f2: f2N * castCfg.scale, f3: 2640 * castCfg.scale,
+          b1: 185 * bwFocus, b2: 235 * bwFocus, b3: 280, nas: 0.88, nz1: nz1, nz2: nz2,
+          gain: isTail ? 0.72 : 0.84, fHz: 0, fg: 0, turn: 0.45
+        });
+        mInP++; continue;
+      }
+
+      const vt = VOWELS[m.v] || VOWELS.a;
+      const cp = CONS[m.c || ""] || CONS[""];
+      if (cp.kind !== "none" && m.kind !== "LONG") {
+        const f1L = (cp.f1 !== null ? cp.f1 : Math.max(260, vt.f1 * 0.72)) * castCfg.scale;
+        const f2L = (cp.f2 !== null ? cp.f2 : (0.65 * vt.f2 + 520)) * castCfg.scale;
+        const tMag = Math.abs(vt.f2 * castCfg.scale - f2L) / 1400;
+        gestures.push({
+          kana: m.kana + ":C", kind: "CONS", cKind: cp.kind, cw: cp.cw, pLen: 1.0,
+          f0Hz: f0M * Math.pow(2, cp.cf0 / 12), voiced: cp.vc,
+          rd: clamp((cp.vc < 0.25 ? 1.45 : 0.98) + castCfg.rdOff, 0.35, 2.5),
+          f1: clamp(f1L, 220, 1100), f2: clamp(f2L, 680, 3400), f3: 0.5 * (vt.f3 + 2750) * castCfg.scale,
+          b1: vt.b1 + 55, b2: vt.b2 + 65, b3: vt.b3 + 70, nas: cp.nas || 0, nz1: cp.nz1 || 980, nz2: cp.nz2 || 1980,
+          gain: cp.vc > 0.5 ? 0.68 : 0.35,
+          fHz: cp.fHz > 0 ? cp.fHz * sibScale : 0,
+          fg: clamp(cp.fg * burstLift, 0, 0.28),
+          turn: clamp(0.30 + 0.45 * tMag, 0.25, 0.95)
+        });
+      }
+      const tailRd = isTail ? 0.36 * (1 - 0.35 * fastRatio) : 0;
+      gestures.push({
+        kana: m.kana, kind: "VOWEL", isTail: isTail, pLen: 1.0,
+        f0Hz: f0M, voiced: 1.0, rd: clamp(vt.rd + tailRd + castCfg.rdOff + fastRdTrim, 0.35, 2.5),
+        f1: vt.f1 * castCfg.scale, f2: vt.f2 * castCfg.scale, f3: vt.f3 * castCfg.scale,
+        b1: vt.b1 * bwFocus, b2: vt.b2 * bwFocus, b3: vt.b3, nas: 0, nz1: 980, nz2: 1980,
+        gain: isTail ? 0.84 : 0.96, fHz: 0, fg: 0, turn: isTail ? 0.60 : 0.35
+      });
+      mInP++;
+    }
+
+    const knots = [];
+    let tCur = 0;
+    const refMora = 0.108;
+    for (let i = 0; i < gestures.length; i++) {
+      const g = gestures[i];
+      let dur;
+      if (g.kind === "CONS") {
+        if (fastRatio > 0) {
+          const sublin = refMora * Math.pow(moraEffSec / refMora, 0.55);
+          dur = Math.max(consonantFloorSec(g.cKind, g.cw), sublin * g.cw * Math.exp(0.22 * g.turn));
+        } else {
+          dur = moraEffSec * g.cw * Math.exp(0.22 * g.turn);
+        }
+      } else if (g.kind === "PAUSE") {
+        dur = fastRatio > 0
+          ? Math.max(0.038, moraEffSec * g.pLen * 0.95 * (1 - 0.24 * fastRatio))
+          : moraEffSec * g.pLen * 0.95;
+      } else if (g.kind === "CLOSURE") {
+        dur = fastRatio > 0 ? Math.max(0.036, moraEffSec * 0.68) : moraEffSec * 0.72;
+      } else {
+        const rv = moraEffSec * 0.86 * Math.exp(0.16 * g.turn);
+        dur = fastRatio > 0 ? Math.max(0.036, rv * (1 - 0.08 * fastRatio)) : rv;
+      }
+      knots.push({ ...g, tStart: tCur, tEnd: tCur + dur, tMid: tCur + 0.5 * dur });
+      tCur += dur;
+    }
+
+    const nFrames = Math.max(1, Math.ceil(tCur / FRAME_SEC));
+    const frames = [];
+    const pKeys = ["voiced", "rd", "gain", "f1", "f2", "f3", "b1", "b2", "b3", "nas", "nz1", "nz2"];
+    let ki = 0, act = 0;
+    for (let f = 0; f < nFrames; f++) {
+      const t = (f + 0.5) * FRAME_SEC;
+      while (ki + 1 < knots.length && t > knots[ki + 1].tMid) ki++;
+      while (act + 1 < knots.length && t >= knots[act].tEnd) act++;
+      const k0 = knots[ki], k1 = knots[Math.min(knots.length - 1, ki + 1)];
+      const kp = knots[Math.max(0, ki - 1)], kn = knots[Math.min(knots.length - 1, ki + 2)];
+      const span = Math.max(1e-5, k1.tMid - k0.tMid);
+      const uLin = k1 === k0 ? 0 : clamp((t - k0.tMid) / span, 0, 1);
+      const uPlat = warpPlateau(
+        uLin,
+        fastRatio,
+        opts.plateauHold,
+        k0.kind === "VOWEL" || k0.kind === "NASAL",
+        k1.kind === "VOWEL" || k1.kind === "NASAL"
+      );
+      const row = { t: t };
+      for (let q = 0; q < pKeys.length; q++) {
+        const key = pKeys[q];
+        row[key] = aheadHermite(kp[key], k0[key], k1[key], kn[key], uPlat);
+      }
+      row.f0 = clamp(aheadHermite(kp.f0Hz, k0.f0Hz, k1.f0Hz, kn.f0Hz, uLin), 70, 520);
+      let fgOut = aheadHermite(kp.fg, k0.fg, k1.fg, kn.fg, uLin);
+      let fHzOut = aheadHermite(kp.fHz, k0.fHz, k1.fHz, kn.fHz, uLin);
+      if (fastArt) {
+        let gFg = 0, gHz = fHzOut;
+        for (let m = Math.max(0, act - 1); m <= Math.min(knots.length - 1, act + 1); m++) {
+          const ck = knots[m];
+          if (ck.kind !== "CONS" || ck.fg <= 1e-5) continue;
+          const lead = 0.002, trail = 0.002;
+          if (t >= ck.tStart - lead && t <= ck.tEnd + trail) {
+            const edge = Math.min(0.006, 0.28 * (ck.tEnd - ck.tStart));
+            let env = 1.0;
+            if (t < ck.tStart + edge) env = 0.5 - 0.5 * Math.cos(PI * clamp((t - (ck.tStart - lead)) / (edge + lead), 0, 1));
+            else if (t > ck.tEnd - edge) env = 0.5 - 0.5 * Math.cos(PI * clamp(((ck.tEnd + trail) - t) / (edge + trail), 0, 1));
+            if (ck.fg * env > gFg) { gFg = ck.fg * env; gHz = ck.fHz; }
+          }
+        }
+        fgOut = gFg;
+        if (gFg > 1e-5) fHzOut = gHz;
+      }
+      row.fg = clamp(fgOut, 0, 0.30);
+      row.fHz = clamp(fHzOut, 0, 7500);
+      frames.push(row);
+    }
+
+    let errSum = 0, errCnt = 0;
+    let sibSum = 0, sibCnt = 0;
+    for (let i = 0; i < knots.length; i++) {
+      const k = knots[i];
+      if (k.kind === "CONS" && k.cw >= 0.43) { sibSum += (k.tEnd - k.tStart); sibCnt++; }
+      if (k.kind === "VOWEL") {
+        const dur = k.tEnd - k.tStart;
+        const lo = k.tMid - 0.20 * dur, hi = k.tMid + 0.20 * dur;
+        for (let f = 0; f < frames.length; f++) {
+          if (frames[f].t >= lo && frames[f].t <= hi) {
+            errSum += Math.abs(frames[f].f2 - k.f2);
+            errCnt++;
+          }
+        }
+      }
+    }
+
+    return {
+      frames: frames,
+      knots: knots,
+      durationSec: tCur,
+      moraEffSec: moraEffSec,
+      fastRatio: fastRatio,
+      meanF2ErrHz: errCnt > 0 ? errSum / errCnt : 0,
+      meanSibMs: sibCnt > 0 ? (sibSum / sibCnt) * 1000 : (fastArt ? 34.0 : moraEffSec * 440)
+    };
+  }
+
+  function renderArisWaveform(plan, castCfg, opts) {
+    const frames = plan.frames;
+    const N = frames.length * HOP;
+    const out = new Float64Array(N);
+    const py1 = new Float64Array(11), py2 = new Float64Array(11);
+    const zx1 = new Float64Array(2), zx2 = new Float64Array(2);
+    let ph = 0, rng = 0x2026cafe >>> 0;
+    const nextNoise = function () {
+      rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0;
+      return -1 + 2 * (rng / 4294967296);
+    };
+
+    for (let n = 0; n < N; n++) {
+      const fp = Math.min(frames.length - 1, n / HOP);
+      const i0 = Math.floor(fp), i1 = Math.min(frames.length - 1, i0 + 1), u = fp - i0;
+      const A = frames[i0], B = frames[i1];
+      const f0 = A.f0 + (B.f0 - A.f0) * u;
+      const vc = clamp(A.voiced + (B.voiced - A.voiced) * u, 0, 1);
+      const rd = clamp(A.rd + (B.rd - A.rd) * u, 0.35, 2.5);
+      const nas = clamp(A.nas + (B.nas - A.nas) * u, 0, 1);
+      const gain = clamp(A.gain + (B.gain - A.gain) * u, 0, 1.2);
+
+      let eh = 0;
+      if (f0 > 40 && vc > 1e-3) {
+        ph += f0 / SR;
+        if (ph >= 1) ph -= Math.floor(ph);
+        eh = evalLfPulse(rd, ph) * vc;
+      }
+      let sig = eh + nextNoise() * 0.0025;
+
+      if (nas > 1e-4) {
+        const zf0 = A.nz1 + (B.nz1 - A.nz1) * u;
+        const zf1 = A.nz2 + (B.nz2 - A.nz2) * u;
+        const zfs = [zf0, zf1], zbs = [190, 280];
+        for (let m = 0; m < 2; m++) {
+          if (zfs[m] >= 0.46 * SR) continue;
+          const rz = Math.min(0.985, Math.exp((-PI * zbs[m]) / SR)) * nas;
+          const b1 = -2 * rz * Math.cos((2 * PI * zfs[m]) / SR), b2 = rz * rz;
+          const y = (sig + b1 * zx1[m] + b2 * zx2[m]) / Math.max(0.35, 1 + Math.abs(b1) + b2);
+          zx2[m] = zx1[m]; zx1[m] = sig; sig = y;
+        }
+      } else {
+        zx1[0] = sig; zx2[0] = sig; zx1[1] = sig; zx2[1] = sig;
+      }
+
+      const f1 = clamp(A.f1 + (B.f1 - A.f1) * u, 220, 1100);
+      const f2 = clamp(A.f2 + (B.f2 - A.f2) * u, 650, 3450);
+      const f3 = clamp(A.f3 + (B.f3 - A.f3) * u, 2000, 4800);
+      const b1 = clamp(A.b1 + (B.b1 - A.b1) * u, 60, 480);
+      const b2 = clamp(A.b2 + (B.b2 - A.b2) * u, 70, 560);
+      const b3 = clamp(A.b3 + (B.b3 - A.b3) * u, 90, 700);
+
+      for (let p = 0; p < 11; p++) {
+        const fpHz = p === 0 ? f1 : (p === 1 ? f2 : (p === 2 ? f3 : RES_POLES[p - 3][0]));
+        const bwHz = p === 0 ? b1 : (p === 1 ? b2 : (p === 2 ? b3 : RES_POLES[p - 3][1]));
+        if (fpHz >= 0.475 * SR) continue;
+        const ri = Math.min(0.99, Math.exp((-PI * bwHz) / SR));
+        const a1 = 2 * ri * Math.cos((2 * PI * fpHz) / SR), a2 = -ri * ri;
+        const dc = Math.max(0.05, 1 - a1 - a2);
+        const y = dc * sig + a1 * py1[p] + a2 * py2[p];
+        py2[p] = py1[p]; py1[p] = y; sig = y;
+      }
+      out[n] = sig * gain;
+    }
+
+    let bp1 = 0, bp2 = 0, hpx = 0, hpy = 0, peak = 1e-6;
+    const hpA = Math.exp((-2 * PI * 340) / SR);
+    let crng = 0x51a0c0de >>> 0;
+    for (let n = 0; n < N; n++) {
+      const F = frames[Math.min(frames.length - 1, (n / HOP) | 0)];
+      let cs = 0;
+      if (F.fg > 1e-4 && F.fHz > 300) {
+        crng = (Math.imul(crng, 1664525) + 1013904223) >>> 0;
+        const w = -1 + 2 * (crng / 4294967296);
+        const hp = hpA * (hpy + w - hpx); hpx = w; hpy = hp;
+        const r = Math.exp((-PI * 650) / SR);
+        const a1 = 2 * r * Math.cos((2 * PI * Math.min(0.44 * SR, F.fHz)) / SR);
+        const y = (1 - r) * hp + a1 * bp1 - r * r * bp2;
+        bp2 = bp1; bp1 = y;
+        cs = y * F.fg;
+      } else {
+        bp1 *= 0.92; bp2 *= 0.92;
+      }
+      out[n] += cs;
+      if (Math.abs(out[n]) > peak) peak = Math.abs(out[n]);
+    }
+    const norm = 0.88 / peak;
+    for (let n = 0; n < N; n++) out[n] *= norm;
+
+    let bestV = null, bestSc = -1e9;
+    for (let i = 0; i < plan.knots.length; i++) {
+      const k = plan.knots[i];
+      if (k.kind !== "VOWEL") continue;
+      const pk = i > 0 ? plan.knots[i - 1] : k;
+      const nk = i + 1 < plan.knots.length ? plan.knots[i + 1] : k;
+      const dur = k.tEnd - k.tStart;
+      const cold = k.tStart < 0.02 ? 120 : 0;
+      const fj = Math.abs(k.f2 - pk.f2) + Math.abs(k.f2 - nk.f2) + 1.4 * (Math.abs(k.f1 - pk.f1) + Math.abs(k.f1 - nk.f1));
+      const diffPen = Math.max(0, (k.f2 - k.f1) - 1150) * 0.065;
+      const nasPen = ((pk.nas || 0) > 0.25 || (nk.nas || 0) > 0.25) ? 60 : 0;
+      const brkPen = (pk.kind === "PAUSE" || nk.kind === "PAUSE" || nk.kind === "CLOSURE" || k.isTail) ? 55 : 0;
+      const sc = dur * 1000 - diffPen - cold - 0.045 * fj - 55 * ((pk.fg || 0) + (nk.fg || 0)) - nasPen - brkPen;
+      if (sc > bestSc) { bestSc = sc; bestV = k; }
+    }
+
+    let gapDb = -19.5;
+    if (bestV) {
+      const vDur = bestV.tEnd - bestV.tStart;
+      let f0Sum = 0, f0W = 0;
+      const hSpan = 3.0 / Math.max(60, bestV.f0Hz);
+      for (let f = 0; f < frames.length; f++) {
+        const d = Math.abs(frames[f].t - bestV.tMid);
+        if (d <= hSpan) {
+          const w = 0.5 + 0.5 * Math.cos((PI * d) / Math.max(1e-5, hSpan));
+          f0Sum += frames[f].f0 * w; f0W += w;
+        }
+      }
+      const meanF0 = f0W > 1e-6 ? f0Sum / f0W : bestV.f0Hz;
+      gapDb = measureMidGapDb(out, meanF0, bestV.tMid, vDur);
+    }
+
+    const lowBoost = (opts.fastArticulation && castCfg.baseF0 < 190) ? 0.16 * plan.fastRatio : 0.0;
+    const effBright = clamp(castCfg.bright + lowBoost, -1, 1);
+    const effSpace = opts.fastArticulation
+      ? clamp(castCfg.space * (1 - opts.duckRatio * plan.fastRatio), 0, 1)
+      : castCfg.space;
+    const post = applyDiffVox(out, effBright, effSpace);
+
+    return {
+      samples: post,
+      gapMidDb: gapDb,
+      effBright: effBright,
+      effSpace: effSpace
+    };
+  }
+
+  function encodeWavBlob(samples) {
+    const N = samples.length;
+    const ab = new ArrayBuffer(44 + N * 2);
+    const dv = new DataView(ab);
+    const ws = function (off, str) {
+      for (let i = 0; i < str.length; i++) dv.setUint8(off + i, str.charCodeAt(i));
+    };
+    ws(0, "RIFF");
+    dv.setUint32(4, 36 + N * 2, true);
+    ws(8, "WAVE");
+    ws(12, "fmt ");
+    dv.setUint32(16, 16, true);
+    dv.setUint16(20, 1, true);
+    dv.setUint16(22, 1, true);
+    dv.setUint32(24, SR, true);
+    dv.setUint32(28, SR * 2, true);
+    dv.setUint16(32, 2, true);
+    dv.setUint16(34, 16, true);
+    ws(36, "data");
+    dv.setUint32(40, N * 2, true);
+    for (let i = 0; i < N; i++) {
+      const s = clamp(samples[i], -1, 1);
+      dv.setInt16(44 + i * 2, s < 0 ? Math.round(s * 32768) : Math.round(s * 32767), true);
+    }
+    return new Blob([ab], { type: "audio/wav" });
+  }
+
+  const state = {
+    tab: "duo",
+    lastModeAfter: true,
+    lastViz: null,
+    blobUrl: null
+  };
+
+  function getControls() {
+    const profKey = document.getElementById("profileSelect").value;
+    const tempo = parseFloat(document.getElementById("tempoSlider").value);
+    const gapMs = parseInt(document.getElementById("gapSlider").value, 10);
+    const plateauHold = parseFloat(document.getElementById("platSlider").value);
+    const duckPct = parseInt(document.getElementById("duckSlider").value, 10);
+    return {
+      profile: PROFILES[profKey] || PROFILES.carbon,
+      tempo: tempo,
+      gapMs: gapMs,
+      plateauHold: plateauHold,
+      duckRatio: duckPct / 100.0
+    };
+  }
+
+  function updateControlLabels() {
+    const c = getControls();
+    document.getElementById("macF0Label").textContent = Math.round(c.profile.mac.baseF0) + " Hz / α=" + c.profile.mac.scale.toFixed(2);
+    document.getElementById("pcF0Label").textContent = Math.round(c.profile.pc.baseF0) + " Hz / α=" + c.profile.pc.scale.toFixed(2);
+    const tTag = c.tempo >= 1.60 ? " (マシンガン畳み掛け)" : (c.tempo >= 1.35 ? " (高速漫才)" : " (通常会話)");
+    document.getElementById("tempoVal").textContent = c.tempo.toFixed(2) + "x" + tTag;
+    document.getElementById("gapVal").textContent = (c.gapMs < 0 ? c.gapMs + " ms (食い気味重複)" : "+" + c.gapMs + " ms (通常間合い)");
+    document.getElementById("platVal").textContent = c.plateauHold.toFixed(2) + " (母音核保持)";
+    document.getElementById("duckVal").textContent = Math.round(c.duckRatio * 100) + "% 自動減衰";
+  }
+
+  function synthesizeCurrent(useAfterPhysics, autoPlay) {
+    state.lastModeAfter = useAfterPhysics;
+    updateControlLabels();
+    const ctrl = getControls();
+
+    const badge = document.getElementById("activeModeBadge");
+    if (useAfterPhysics) {
+      badge.textContent = "現在：新・非線形早口物理 (After)";
+      badge.className = "status-pill";
+    } else {
+      badge.textContent = "現在：旧・線形早口＋残響かぶり (Before)";
+      badge.className = "status-pill legacy";
+    }
+
+    let turnSpecs = [];
+    if (state.tab === "duo") {
+      turnSpecs = [
+        { role: "mac", cast: ctrl.profile.mac, text: document.getElementById("t1Input").value },
+        { role: "pc",  cast: ctrl.profile.pc,  text: document.getElementById("t2Input").value },
+        { role: "mac", cast: ctrl.profile.mac, text: document.getElementById("t3Input").value }
+      ];
+    } else {
+      const sk = document.getElementById("soloCastSelect").value;
+      turnSpecs = [
+        { role: sk, cast: ctrl.profile[sk] || ctrl.profile.pc, text: document.getElementById("soloInput").value }
+      ];
+    }
+
+    const optsAfter = { tempo: ctrl.tempo, fastArticulation: true, plateauHold: ctrl.plateauHold, duckRatio: ctrl.duckRatio };
+    const optsBefore = { tempo: ctrl.tempo, fastArticulation: false, plateauHold: 0.0, duckRatio: 0.0 };
+    const activeOpts = useAfterPhysics ? optsAfter : optsBefore;
+
+    const rendered = [];
+    let cursor = Math.round(0.035 * SR);
+    let maxEnd = cursor;
+
+    for (let i = 0; i < turnSpecs.length; i++) {
+      const sp = turnSpecs[i];
+      const planAfter = buildFramesForUtterance(sp.text, sp.cast, optsAfter);
+      const planBefore = buildFramesForUtterance(sp.text, sp.cast, optsBefore);
+      const activePlan = useAfterPhysics ? planAfter : planBefore;
+      const wavRes = renderArisWaveform(activePlan, sp.cast, activeOpts);
+
+      if (i > 0) {
+        const gapSamp = Math.round((ctrl.gapMs / 1000.0) * SR);
+        cursor = Math.max(0, cursor + gapSamp);
+      }
+      const st = cursor;
+      const ed = st + wavRes.samples.length;
+      rendered.push({
+        role: sp.role,
+        label: sp.cast.label,
+        startSec: st / SR,
+        endSec: ed / SR,
+        startSample: st,
+        samples: wavRes.samples,
+        planAfter: planAfter,
+        planBefore: planBefore,
+        activePlan: activePlan,
+        gapMidDb: wavRes.gapMidDb,
+        effBright: wavRes.effBright,
+        effSpace: wavRes.effSpace
+      });
+      cursor = ed;
+      if (ed > maxEnd) maxEnd = ed;
+    }
+
+    const mix = new Float64Array(maxEnd + Math.round(0.05 * SR));
+    for (let i = 0; i < rendered.length; i++) {
+      const r = rendered[i];
+      for (let n = 0; n < r.samples.length; n++) mix[r.startSample + n] += r.samples[n];
+    }
+    let pk = 1e-6;
+    for (let i = 0; i < mix.length; i++) if (Math.abs(mix[i]) > pk) pk = Math.abs(mix[i]);
+    if (pk > 0.92) {
+      const g = 0.90 / pk;
+      for (let i = 0; i < mix.length; i++) mix[i] *= g;
+    }
+
+    const focus = rendered.length > 1 ? rendered[1] : rendered[0];
+    document.getElementById("mMoraMs").textContent = (focus.activePlan.moraEffSec * 1000).toFixed(1) + " ms/拍";
+    document.getElementById("mFastRatio").textContent = "早口圧力 ratio: " + focus.planAfter.fastRatio.toFixed(2);
+    document.getElementById("mSibMs").textContent = (useAfterPhysics ? focus.planAfter.meanSibMs : focus.planBefore.meanSibMs).toFixed(1) + " ms";
+    document.getElementById("mSibCmp").textContent = "新 " + focus.planAfter.meanSibMs.toFixed(1) + " ms vs 旧 " + focus.planBefore.meanSibMs.toFixed(1) + " ms";
+    document.getElementById("mF2Err").textContent = (useAfterPhysics ? focus.planAfter.meanF2ErrHz : focus.planBefore.meanF2ErrHz).toFixed(0) + " Hz";
+    document.getElementById("mF2Cmp").textContent = "新 " + focus.planAfter.meanF2ErrHz.toFixed(0) + " Hz vs 旧 " + focus.planBefore.meanF2ErrHz.toFixed(0) + " Hz";
+    document.getElementById("mSpace").textContent = "残響 " + (focus.effSpace * 100).toFixed(1) + "%";
+    document.getElementById("mBright").textContent = "明瞭度 +" + focus.effBright.toFixed(2);
+    document.getElementById("mGapDb").textContent = focus.gapMidDb.toFixed(1) + " dB";
+
+    const worstGap = Math.max.apply(null, rendered.map(function (r) { return r.gapMidDb; }));
+    const audEl = document.getElementById("auditBadge");
+    if (worstGap <= -14.0) {
+      audEl.textContent = "No Gate, No Spool: PASS_SOBER_CLEAN (" + worstGap.toFixed(1) + " dB)";
+      audEl.className = "status-pill";
+    } else {
+      audEl.textContent = "No Gate, No Spool: FAIL_GAP_BREATH_LEAK (" + worstGap.toFixed(1) + " dB > -14 dB)";
+      audEl.className = "status-pill legacy";
+    }
+
+    const blob = encodeWavBlob(mix);
+    if (state.blobUrl) URL.revokeObjectURL(state.blobUrl);
+    state.blobUrl = URL.createObjectURL(blob);
+    const player = document.getElementById("audioPlayer");
+    player.src = state.blobUrl;
+    state.downloadName = (useAfterPhysics ? "after_nonlinear_" : "before_linear_") + ctrl.tempo.toFixed(2) + "x.wav";
+
+    state.lastViz = { rendered: rendered, totalSec: mix.length / SR, useAfter: useAfterPhysics };
+    drawScope();
+
+    if (autoPlay) {
+      player.play().catch(function () {});
+    }
+  }
+
+  function drawScope() {
+    const viz = state.lastViz;
+    const canvas = document.getElementById("scopeCanvas");
+    if (!canvas || !viz) return;
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    const W = Math.max(320, Math.floor(rect.width));
+    const H = Math.max(200, Math.floor(rect.height));
+    canvas.width = Math.floor(W * dpr);
+    canvas.height = Math.floor(H * dpr);
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    ctx.fillStyle = "#060911";
+    ctx.fillRect(0, 0, W, H);
+
+    const topH = 32;
+    const formTop = 40, formBot = H - 56;
+    const gateBot = H - 8;
+    const tot = Math.max(0.2, viz.totalSec);
+
+    for (let i = 0; i < viz.rendered.length; i++) {
+      const r = viz.rendered[i];
+      const x0 = (r.startSec / tot) * W;
+      const x1 = (r.endSec / tot) * W;
+      ctx.fillStyle = r.role === "pc" ? "rgba(76, 232, 224, 0.16)" : (r.role === "mc" ? "rgba(198, 149, 255, 0.16)" : "rgba(255, 179, 71, 0.16)");
+      ctx.fillRect(x0, 4, Math.max(4, x1 - x0), topH - 6);
+      ctx.strokeStyle = r.role === "pc" ? "#4ce8e0" : (r.role === "mc" ? "#c695ff" : "#ffb347");
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(x0, 4, Math.max(4, x1 - x0), topH - 6);
+      ctx.fillStyle = "#eef3ff";
+      ctx.font = "bold 11px system-ui, sans-serif";
+      ctx.fillText(r.label, x0 + 6, 21);
+    }
+
+    ctx.strokeStyle = "rgba(255,255,255,0.07)";
+    ctx.lineWidth = 1;
+    const hzGrid = [500, 1500, 2500, 3200];
+    ctx.font = "10px system-ui, sans-serif";
+    ctx.fillStyle = "#6c7ca6";
+    for (let g = 0; g < hzGrid.length; g++) {
+      const y = formBot - ((hzGrid[g] - 200) / 3300) * (formBot - formTop);
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+      ctx.fillText(hzGrid[g] + "Hz", 5, y - 3);
+    }
+
+    for (let i = 0; i < viz.rendered.length; i++) {
+      const r = viz.rendered[i];
+      const fBefore = r.planBefore.frames;
+      const durBefore = Math.max(0.05, r.planBefore.durationSec);
+      const spanSec = r.endSec - r.startSec;
+
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = "rgba(255, 107, 139, 0.78)";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      for (let f = 0; f < fBefore.length; f++) {
+        const x = ((r.startSec + (fBefore[f].t / durBefore) * spanSec) / tot) * W;
+        const y = formBot - ((fBefore[f].f2 - 200) / 3300) * (formBot - formTop);
+        if (f === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      const fAfter = r.planAfter.frames;
+      const durAfter = Math.max(0.05, r.planAfter.durationSec);
+      ctx.strokeStyle = "#4fe38a";
+      ctx.lineWidth = 2.1;
+      ctx.beginPath();
+      for (let f = 0; f < fAfter.length; f++) {
+        const x = ((r.startSec + (fAfter[f].t / durAfter) * spanSec) / tot) * W;
+        const y = formBot - ((fAfter[f].f2 - 200) / 3300) * (formBot - formTop);
+        if (f === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(76, 232, 224, 0.72)";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      for (let f = 0; f < fAfter.length; f++) {
+        const x = ((r.startSec + (fAfter[f].t / durAfter) * spanSec) / tot) * W;
+        const y = formBot - ((fAfter[f].f1 - 200) / 3300) * (formBot - formTop);
+        if (f === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      const fAct = r.activePlan.frames;
+      const durAct = Math.max(0.05, r.activePlan.durationSec);
+      ctx.fillStyle = viz.useAfter ? "rgba(255, 179, 71, 0.85)" : "rgba(255, 107, 139, 0.72)";
+      for (let f = 0; f < fAct.length; f++) {
+        if (fAct[f].fg <= 0.004) continue;
+        const x = ((r.startSec + (fAct[f].t / durAct) * spanSec) / tot) * W;
+        const bh = Math.min(42, (fAct[f].fg / 0.14) * 38);
+        ctx.fillRect(x, gateBot - bh, Math.max(1.8, (FRAME_SEC / tot) * W + 0.6), bh);
+      }
+    }
+  }
+
+  document.getElementById("tabDuoBtn").addEventListener("click", function () {
+    state.tab = "duo";
+    document.getElementById("tabDuoBtn").classList.add("active");
+    document.getElementById("tabSoloBtn").classList.remove("active");
+    document.getElementById("duoPanel").classList.remove("hidden");
+    document.getElementById("soloPanel").classList.add("hidden");
+    synthesizeCurrent(state.lastModeAfter, false);
+  });
+
+  document.getElementById("tabSoloBtn").addEventListener("click", function () {
+    state.tab = "solo";
+    document.getElementById("tabSoloBtn").classList.add("active");
+    document.getElementById("tabDuoBtn").classList.remove("active");
+    document.getElementById("soloPanel").classList.remove("hidden");
+    document.getElementById("duoPanel").classList.add("hidden");
+    synthesizeCurrent(state.lastModeAfter, false);
+  });
+
+  const chips = document.querySelectorAll("#duoChips .chip");
+  for (let i = 0; i < chips.length; i++) {
+    chips[i].addEventListener("click", function (ev) {
+      for (let j = 0; j < chips.length; j++) chips[j].classList.remove("active");
+      ev.currentTarget.classList.add("active");
+      const idx = parseInt(ev.currentTarget.getAttribute("data-preset"), 10) || 0;
+      const pr = DUO_PRESETS[idx] || DUO_PRESETS[0];
+      document.getElementById("t1Input").value = pr[0];
+      document.getElementById("t2Input").value = pr[1];
+      document.getElementById("t3Input").value = pr[2];
+      synthesizeCurrent(true, true);
+    });
+  }
+
+  document.getElementById("playAfterBtn").addEventListener("click", function () {
+    synthesizeCurrent(true, true);
+  });
+  document.getElementById("dlWavBtn").addEventListener("click", function () {
+    if (!state.blobUrl) synthesizeCurrent(state.lastModeAfter, false);
+    const a = document.createElement("a");
+    a.href = state.blobUrl;
+    a.download = state.downloadName || "mac_pc_manzai_hayakuchi.wav";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  });
+  document.getElementById("playBeforeBtn").addEventListener("click", function () {
+    synthesizeCurrent(false, true);
+  });
+
+  const liveIds = ["profileSelect", "tempoSlider", "gapSlider", "platSlider", "duckSlider", "soloCastSelect"];
+  for (let i = 0; i < liveIds.length; i++) {
+    document.getElementById(liveIds[i]).addEventListener("input", function () {
+      synthesizeCurrent(state.lastModeAfter, false);
+    });
+  }
+
+  window.addEventListener("resize", function () {
+    drawScope();
+  });
+
+  window.addEventListener("load", function () {
+    synthesizeCurrent(true, false);
+  });
+})();
+</script>
+</body>
+</html>

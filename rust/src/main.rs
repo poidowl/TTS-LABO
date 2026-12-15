@@ -17,6 +17,8 @@ fn main() {
     let mut out_path = String::from("out_rust_v060.wav");
     let mut cast_name = String::from("maru3");
     let mut engine = EngineKind::Aris22P2Z;
+    let mut tempo: f64 = 1.0;
+    let mut mora_ms_override: Option<f64> = None;
     let mut atomic = false;
     let mut strict_gate = false;
 
@@ -27,6 +29,18 @@ fn main() {
             "--out" if i + 1 < args.len() => { out_path = args[i + 1].clone(); i += 2; }
             "--atomic-out" if i + 1 < args.len() => { out_path = args[i + 1].clone(); atomic = true; i += 2; }
             "--cast" if i + 1 < args.len() => { cast_name = args[i + 1].clone(); i += 2; }
+            "--tempo" if i + 1 < args.len() => {
+                if let Ok(v) = args[i + 1].parse::<f64>() {
+                    if v.is_finite() && v > 0.0 { tempo = v; }
+                }
+                i += 2;
+            }
+            "--mora-ms" if i + 1 < args.len() => {
+                if let Ok(v) = args[i + 1].parse::<f64>() {
+                    if v.is_finite() && v >= 50.0 { mora_ms_override = Some(v); }
+                }
+                i += 2;
+            }
             "--engine" if i + 1 < args.len() => {
                 engine = match args[i + 1].as_str() {
                     "vocaltrax" => EngineKind::VocalTrax44,
@@ -42,7 +56,10 @@ fn main() {
     }
 
     let t0 = Instant::now();
-    let preset = CastPreset::by_name(&cast_name);
+    let mut preset = CastPreset::by_name(&cast_name).with_tempo(tempo);
+    if let Some(ms) = mora_ms_override {
+        preset.mora_sec = (ms / 1000.0).clamp(0.052, 0.240);
+    }
     let (pcm, sr, audit) = speak_japanese_kana(&text, engine, preset);
     let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
     let dur_sec = (pcm.len() as f64) / (sr as f64);

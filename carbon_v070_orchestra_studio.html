@@ -195,8 +195,8 @@
           <input type="range" id="rngRd" min="-0.35" max="0.75" step="0.02" value="-0.02" />
         </div>
         <div class="ctrl">
-          <label><span>発話テンポ (Clock 01)</span><span id="lblMora">118 ms/拍</span></label>
-          <input type="range" id="rngMora" min="85" max="180" value="118" />
+          <label><span>発話テンポ (Clock 01 / 早口対応)</span><span id="lblMora">118 ms/拍</span></label>
+          <input type="range" id="rngMora" min="58" max="180" value="118" />
         </div>
         <div class="ctrl fx">
           <label><span>DiffVox 明度 (Brightness)</span><span id="lblBright">+0.18</span></label>
@@ -546,11 +546,12 @@ function applyDiffVoxFx(samples, sr, brightness, spaciousness) {
   return out;
 }
 
-function measureGolfInterharmonicGap(samples, sr, f0Hz, centerSec) {
+function measureGolfInterharmonicGap(samples, sr, f0Hz, centerSec, nCycles = 8) {
   const nPts = 1024, cSamp = Math.round(centerSec * sr), per = sr / Math.max(50, f0Hz);
+  const spc = nPts / nCycles, halfSpan = nCycles >= 8 ? 1 : 0;
   const re = new Float64Array(nPts), im = new Float64Array(nPts);
   for (let i = 0; i < nPts; i++) {
-    const pos = cSamp + ((i - 512) / 128) * per, i0 = Math.floor(pos);
+    const pos = cSamp + ((i - 512) / spc) * per, i0 = Math.floor(pos);
     const val = (i0 >= 0 && i0 + 1 < samples.length) ? samples[i0] * (1 - (pos - i0)) + samples[i0 + 1] * (pos - i0) : 0;
     re[i] = val * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / 1023));
   }
@@ -561,8 +562,8 @@ function measureGolfInterharmonicGap(samples, sr, f0Hz, centerSec) {
     let hP = 0, gP = 0, cnt = 0;
     for (let k = 1; k <= maxK; k++) {
       const f = k * f0Hz; if (f < lo || f > hi) continue;
-      const bH = 8 * k, bG = 8 * k - 4; if (bH + 1 >= 512 || bG - 1 < 2) continue;
-      for (let d = -1; d <= 1; d++) { hP += re[bH + d] ** 2 + im[bH + d] ** 2; gP += re[bG + d] ** 2 + im[bG + d] ** 2; }
+      const bH = nCycles * k, bG = bH - (nCycles >> 1); if (bH + halfSpan >= 512 || bG - halfSpan < 2) continue;
+      for (let d = -halfSpan; d <= halfSpan; d++) { hP += re[bH + d] ** 2 + im[bH + d] ** 2; gP += re[bG + d] ** 2 + im[bG + d] ** 2; }
       cnt++;
     }
     rep[name] = cnt > 0 ? Number((10 * Math.log10((gP + 1e-18) / (hP + 1e-18))).toFixed(2)) : 0;
@@ -698,23 +699,47 @@ function synthesizeAll(text, opts) {
   }
 
   const sr = 24000, fSec = 0.005, hop = 120, knots = []; let tCur = 0;
+  const fastRatio = clamp((0.108 - opts.moraSec) / 0.046, 0, 1);
+  const refMora = 0.108;
   for (const g of gestures) {
-    const dur = g.kind === "CONSONANT" ? opts.moraSec * (g.cw || 0.34) * Math.exp(0.2 * g.turn)
-              : g.kind === "PAUSE" ? opts.moraSec * (g.p1 - g.p0) * 0.9 : opts.moraSec * 0.86 * Math.exp(0.15 * g.turn);
-    knots.push({...g, t0:tCur, t1:tCur+dur, tM:tCur+0.5*dur}); tCur += dur;
+    let dur;
+    if (g.kind === "CONSONANT") {
+      const cw = g.cw || 0.34;
+      const floor = cw >= 0.43 ? 0.034 : (cw <= 0.24 ? 0.018 : ((g.fG || 0) >= 0.05 || cw >= 0.34 ? 0.026 : 0.022));
+      dur = fastRatio > 0 ? Math.max(floor, refMora * Math.pow(opts.moraSec / refMora, 0.55) * cw * Math.exp(0.2 * g.turn)) : opts.moraSec * cw * Math.exp(0.2 * g.turn);
+    } else if (g.kind === "PAUSE") {
+      dur = fastRatio > 0 ? Math.max(0.038, opts.moraSec * (g.p1 - g.p0) * 0.9 * (1 - 0.24 * fastRatio)) : opts.moraSec * (g.p1 - g.p0) * 0.9;
+    } else if (g.kind === "CLOSURE") {
+      dur = fastRatio > 0 ? Math.max(0.036, opts.moraSec * 0.68) : opts.moraSec * 0.72;
+    } else {
+      const rawV = opts.moraSec * 0.86 * Math.exp(0.15 * g.turn);
+      dur = fastRatio > 0 ? Math.max(0.036, rawV * (1 - 0.08 * fastRatio)) : rawV;
+    }
+    knots.push({...g, b1: g.kind==="VOWEL" ? g.b1*(1-0.14*fastRatio) : g.b1, b2: g.kind==="VOWEL" ? g.b2*(1-0.14*fastRatio) : g.b2, fG: (g.fG||0)*(1+0.18*fastRatio), t0:tCur, t1:tCur+dur, tM:tCur+0.5*dur});
+    tCur += dur;
   }
+  const warpU = (u, lv, rv) => {
+    if (fastRatio <= 1e-6) return u;
+    const p0 = lv ? 0.23 * fastRatio : 0.06 * fastRatio, p1 = rv ? 0.23 * fastRatio : 0.06 * fastRatio;
+    if (u <= p0) return 0; if (u >= 1 - p1) return 1;
+    const v = clamp((u - p0) / Math.max(1e-5, 1 - p0 - p1), 0, 1); return v * v * (3 - 2 * v);
+  };
   const nF = Math.max(1, Math.ceil(tCur / fSec)), frames = [];
+  const tractKeys = new Set(["f1","f2","f3","b1","b2","b3","nasalGate","nz1","nz2"]);
   const keys = ["f0","voiced","rd","f1","f2","f3","b1","b2","b3","nasalGate","nz1","nz2","gain","fHz","fG"];
   let ki = 0;
   for (let f = 0; f < nF; f++) {
     const t = (f + 0.5) * fSec; while (ki + 1 < knots.length && t > knots[ki + 1].tM) ki++;
     const k0 = knots[ki], k1 = knots[Math.min(knots.length-1,ki+1)], kP = knots[Math.max(0,ki-1)], kN = knots[Math.min(knots.length-1,ki+2)];
-    const u = k1 === k0 ? 0 : clamp((t - k0.tM) / Math.max(1e-5, k1.tM - k0.tM), 0, 1);
-    const fr = { noiseGain: 0.0025 }; for (const k of keys) fr[k] = aheadHermite(kP[k]??0, k0[k]??0, k1[k]??0, kN[k]??0, u);
+    const uLin = k1 === k0 ? 0 : clamp((t - k0.tM) / Math.max(1e-5, k1.tM - k0.tM), 0, 1);
+    const uTract = warpU(uLin, k0.kind==="VOWEL"||k0.kind==="NASAL_MORA", k1.kind==="VOWEL"||k1.kind==="NASAL_MORA");
+    const fr = { noiseGain: 0.0025 };
+    for (const k of keys) fr[k] = aheadHermite(kP[k]??0, k0[k]??0, k1[k]??0, kN[k]??0, tractKeys.has(k) ? uTract : uLin);
     frames.push(fr);
   }
 
-  const vKnot = knots.find((k) => k.kind === "VOWEL" && (k.t1 - k.t0) >= 0.07) || knots.find((k) => k.kind === "VOWEL");
+  const vKnots = knots.filter((k) => k.kind === "VOWEL");
+  const vKnot = vKnots.find((k) => (k.t1 - k.t0) >= 0.07) || vKnots.slice().sort((a, b) => (b.t1 - b.t0) - (a.t1 - a.t0))[0] || null;
   const displayAreas = vKnot ? formantsTo44CellAreas(vKnot.f1, vKnot.f2, vKnot.f3, vKnot.nasalGate, 44) : formantsTo44CellAreas(760, 1340, 2920, 0, 44);
 
   let corePcm;
@@ -755,11 +780,11 @@ function synthesizeAll(text, opts) {
 
   let audit = null;
   if (vKnot) {
-    const gap = measureGolfInterharmonicGap(corePcm, sr, vKnot.f0, vKnot.tM);
-    const win = Math.round(sr * 0.08), st = clamp(Math.round(vKnot.tM * sr - win / 2), 0, Math.max(0, corePcm.length - win));
+    const vDur = vKnot.t1 - vKnot.t0, perSec = 1 / Math.max(50, vKnot.f0);
+    const nCyc = 8 * perSec <= 0.80 * vDur ? 8 : (6 * perSec <= 0.86 * vDur ? 6 : 4);
+    const gap = measureGolfInterharmonicGap(corePcm, sr, vKnot.f0, vKnot.tM, nCyc);
+    const win = Math.round(sr * clamp(vDur * 0.72, 0.032, 0.08)), st = clamp(Math.round(vKnot.tM * sr - win / 2), 0, Math.max(0, corePcm.length - win));
     const boomRatio = (x, s0) => 10 * Math.log10((goertzelBand(x, s0, win, sr, 150, 450) + 1e-18) / (goertzelBand(x, s0, win, sr, 500, 2600) + 1e-18));
-    // Boom = EXCESS over a sober steady render of the same vowel at the same F0 (same ARIS decoder, same window):
-    // vowel identity (F1 in 150-450 Hz for /i/ /u/) and F0/harmonic alignment cancel, only extra low-mid mass counts.
     const refFrame = { f0: vKnot.f0, voiced: 1, rd: vKnot.rd ?? 0.9, f1: vKnot.f1, f2: vKnot.f2, f3: vKnot.f3, b1: vKnot.b1 ?? 140, b2: vKnot.b2 ?? 175, b3: vKnot.b3 ?? 230, gain: 1, noiseGain: 0.0025, nasalGate: 0 };
     const refPcm = synthAris22Pole2ZeroDecoder(Array.from({ length: 100 }, () => refFrame), sr, hop);
     const refSt = clamp(Math.round(0.25 * sr - win / 2), 0, Math.max(0, refPcm.length - win));
@@ -767,7 +792,9 @@ function synthesizeAll(text, opts) {
     const ok = boomDb <= 6.8 && gap.low_below_2k <= (opts.engine === "biphonic" ? -8.0 : -16.5);
     audit = { ok, verdict: ok ? "PASS_SOBER_CLEAN" : (boomDb > 6.8 ? "FAIL_DRUNK_SLUR" : "FAIL_GAP_BREATH_LEAK"), boomDb, gap, f0: vKnot.f0, tM: vKnot.tM, vName: vKnot.kana };
   }
-  const finalPcm = applyDiffVoxFx(corePcm, sr, opts.brightness, opts.spaciousness);
+  const effBright = clamp(opts.brightness + (opts.f0 < 190 ? 0.16 * fastRatio : 0), -1, 1);
+  const effSpace = clamp(opts.spaciousness * (1 - 0.72 * fastRatio), 0, 1);
+  const finalPcm = applyDiffVoxFx(corePcm, sr, effBright, effSpace);
   const koeLines = [`# ASTRA-KOE v0.6 (${opts.engine.toUpperCase()} | scale=${sc.toFixed(2)}x)`, "# token\tkind\tphase\tf0Hz\tRd\tF1\tF2\tF3\tnasal\tnz1\tnz2"];
   for (const g of gestures) koeLines.push(`${g.kana}\t${g.kind}\t${g.p0.toFixed(2)}..${g.p1.toFixed(2)}\t${g.f0.toFixed(0)}\t${g.rd.toFixed(2)}\t${Math.round(g.f1)}\t${Math.round(g.f2)}\t${Math.round(g.f3)}\t${g.nasalGate.toFixed(2)}\t${g.nz1}\t${g.nz2}`);
   return { pcm: finalPcm, sr, durationSec: tCur, koe: koeLines.join("\n"), audit, gestures, displayAreas };

@@ -28,7 +28,15 @@ from typing import Any, Dict, Optional
 BUNSHINKYOKU_DIR = os.environ.get("BUNSHINKYOKU_DIR", "./Nice_boat_period_minimal")
 
 MAX_TEXT_CHARS = 512
-VALID_CASTS = ("maru3", "robo", "nukumi")
+CAST_ALIASES = {
+    "maru3": "maru3",
+    "mac": "maru3",
+    "robo": "robo",
+    "pc": "robo",
+    "nukumi": "nukumi",
+    "mc": "nukumi",
+}
+VALID_CASTS = tuple(CAST_ALIASES.keys())
 VALID_ENGINES = ("aris", "vocaltrax", "biphonic")
 
 
@@ -58,9 +66,11 @@ class BunshinGlassBoxSpooler:
         kana_text: str,
         engine: str = "aris",
         turn_tag: Optional[str] = None,
+        tempo: float = 1.0,
     ) -> Dict[str, Any]:
-        safe_cast = cast if cast in VALID_CASTS else "nukumi"
+        safe_cast = CAST_ALIASES.get(str(cast).strip().lower(), "nukumi")
         safe_engine = engine if engine in VALID_ENGINES else "aris"
+        safe_tempo = max(0.55, min(2.20, float(tempo) if tempo else 1.0))
         safe_text = kana_text.strip()[:MAX_TEXT_CHARS] or "あ"
 
         self.seq_id += 1
@@ -74,6 +84,7 @@ class BunshinGlassBoxSpooler:
                 str(self.rust_bin),
                 "--cast", safe_cast,
                 "--engine", safe_engine,
+                "--tempo", f"{safe_tempo:.3f}",
                 "--text", safe_text,
                 "--out", str(tmp_wav),
             ]
@@ -116,8 +127,9 @@ def main() -> int:
 
     ap = argparse.ArgumentParser(description="Bunshinkyoku Atomic Glass-Box TTS Spooler")
     ap.add_argument("--spool-dir", default="/tmp/bunshin_glassbox_spool", help="Output spool directory")
-    ap.add_argument("--cast", default="maru3", choices=VALID_CASTS, help="Cast voice preset")
+    ap.add_argument("--cast", default="maru3", choices=VALID_CASTS, help="Cast voice preset (maru3/mac, robo/pc, nukumi/mc)")
     ap.add_argument("--engine", default="aris", choices=VALID_ENGINES, help="Physical vocal tract engine")
+    ap.add_argument("--tempo", type=float, default=1.0, help="Speaking rate multiplier (1.0=normal, 1.45=manzai fast-talk)")
     ap.add_argument("--text", default="こんにちは、まるみっつぬくみです！ぶんしんきょく、じゅんびかんりょう！", help="Japanese kana utterance")
     ap.add_argument("--rust-bin", default=str(default_rust), help="Path to compiled pure-Rust binary")
     ap.add_argument("--no-strict-gate", action="store_true", help="Allow spooling even if dual falsifier warns")
@@ -129,7 +141,7 @@ def main() -> int:
         node_entry=default_node,
         strict_gate=not args.no_strict_gate,
     )
-    report = spooler.synthesize_turn(cast=args.cast, kana_text=args.text, engine=args.engine)
+    report = spooler.synthesize_turn(cast=args.cast, kana_text=args.text, engine=args.engine, tempo=args.tempo)
     print(json.dumps(report, ensure_ascii=False))
     return 0
 

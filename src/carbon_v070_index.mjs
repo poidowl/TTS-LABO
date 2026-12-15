@@ -21,11 +21,16 @@ import {
 } from "./haruko_gap_audit.mjs";
 
 import {
+  BUNSHIN_CAST_PRESETS,
+  resolveBunshinCast,
+  computeFastSpeechRatio,
+  warpFastPlateau,
   tokenizeJapaneseKana,
   compileKanaToPhaseKoe,
   formatPhaseKoeScript,
   expandPhaseKoeToArisFrames,
   speakKanaViaAstraAris,
+  synthManzaiDuoDialogue,
   encodeWav16Bit,
 } from "./astra_koe_aris_bridge.mjs";
 
@@ -77,11 +82,16 @@ export {
   measureGolfInterharmonicGap,
   measureHarukoVowelSobriety,
   measureHarukoSobrietyAndGap,
+  BUNSHIN_CAST_PRESETS,
+  resolveBunshinCast,
+  computeFastSpeechRatio,
+  warpFastPlateau,
   tokenizeJapaneseKana,
   compileKanaToPhaseKoe,
   formatPhaseKoeScript,
   expandPhaseKoeToArisFrames,
   speakKanaViaAstraAris,
+  synthManzaiDuoDialogue,
   encodeWav16Bit,
   formantsTo44CellAreas,
   speakKanaViaVocalTrax44,

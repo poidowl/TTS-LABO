@@ -1,0 +1,31 @@
+--- a/neon/solo02_kawaii/crystal_koe1_renderer.mjs
++++ b/neon/solo02_kawaii/crystal_koe1_renderer.mjs
+@@ -705,6 +705,12 @@
+   const curAirG = new Float64Array(N_AIR_ERB);
+   const nxtAirG = new Float64Array(N_AIR_ERB);
+ 
++  // WTW: optionally stay within the analysis band's periodic carriers.
++  // Independent output guard for rapid pitch changes between rows.
++  const limitHz = opts.boundCarriers
++    ? Math.min(0.47 * srcSr, 10900, 0.44 * sr)
++    : opts.guardCarriers ? 0.46 * sr : 0;
++  const fadeStart = opts.boundCarriers ? 0.975 * limitHz : 0.44 * sr;
+   const silkSlope = opts.silkSlope ?? 5.0;
+   const h2Gloss = opts.h2GlossDb ?? 0.0;
+   const vAirScale = opts.voicedAirScale ?? 0.42;
+@@ -793,7 +799,14 @@
+               const depth = clamp((fh - driftStartHz) / 2200, 0, 1) * driftDepth;
+               ph += depth * Math.sin(2 * Math.PI * driftRate[h] * tSec + driftPh[h]);
+             }
+-            voicedSample += amp * Math.cos(ph);
++            // A partial present only at A can run past the limit on the way to B.
++            // Check the actual carrier, including vibrato. Preserve the default path.
++            if (limitHz && h * f0Inst > fadeStart) {
++              const fade = 1 - ramp(h * f0Inst, fadeStart, limitHz);
++              voicedSample += fade * amp * Math.cos(ph);
++            } else {
++              voicedSample += amp * Math.cos(ph);
++            }
+           }
+         }
+         voicedSample *= vGate * 2.2;

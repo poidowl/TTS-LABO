@@ -96,23 +96,23 @@ const profile = Object.freeze({
     consonantSoftness: 1.0,
   });
 
-// MC / Host voice (Akina Swell-and-Calm / Maze V5) — baked purely into KOE1 frames so play() stays fixed.
+// MC / Host voice (Akina V6 / 40-candidate audition winner C37) — baked purely into KOE1 frames so play() stays fixed.
 // True breath-phrase segmentation (silent-gap detection immune to voiceless consonant clusters),
-// real-Akina opening Swell-Up arc (mid -> ~310 Hz gentle hover), calm intimate low register (~192-212 Hz),
-// smooth natural Japanese pitch velocity (|dF0/10ms| p90 <= 0.45 st), closed-loop 28+12 ERB arrays,
-// soft H1 dominance, deep -16..-20 dB hollow at 533-1257 Hz (zero nasal), 1:1 lung breath in 0.9-5.6 kHz,
-// SPL-coupled unvoiced consonant taming, and organic vocal-cord shimmer — all inside standard 52-byte KOE1 rows.
+// real-Akina opening Swell-Up arc, calm intimate low register (~182-215 Hz), smooth F0 velocity (|dF0/10ms| p90 = 0.29 st),
+// closed-loop 28+12 ERB arrays + 1.12x mid-hollow (ERB err 1.12 dB vs real orig2, zero nasal),
+// 1:1 lung breath in 0.9-5.6 kHz, SPL-coupled unvoiced taming, and organic vocal-cord shimmer.
 const akinaMcProfile = Object.freeze({
     mode: "dual_register",
     rate: 0.88,
-    highF0Hz: 302,
-    lowF0Hz: 192,
+    highF0Hz: 289,
+    lowF0Hz: 182,
     iqrScale: 1.35,
     swellSt: 3.6,
-    finalDropSt: 2.2,
+    finalDropSt: 2.79,
     specBlend: 0.88,
+    hollowBoost: 1.12,
     airScale: 0.72,
-    airTrimDb: -1.5,
+    airTrimDb: -0.34,
     softDropDb: -7.0,
     tailDropDb: -11.5,
     shimmerDb: 1.00,
@@ -523,8 +523,8 @@ function bakeDualRegister(bytes, opts) {
 
   const {
     highF0Hz, lowF0Hz, iqrScale,
-    swellSt = 3.6, finalDropSt = 2.2,
-    specBlend, airScale, airTrimDb,
+    swellSt = 3.6, finalDropSt = 2.79,
+    specBlend, hollowBoost = 1.0, airScale, airTrimDb,
     softDropDb, tailDropDb, shimmerDb,
     dVHigh, dVLow, dAHigh, dALow,
   } = opts;
@@ -645,7 +645,8 @@ function bakeDualRegister(bytes, opts) {
 
       for (let b = 0; b < N_VOICED_ERB; b++) {
         if (fr.voicedDb[b] <= -94) continue;
-        const dSpec = dVHigh[b] * (1 - m) + dVLow[b] * m;
+        let dSpec = dVHigh[b] * (1 - m) + dVLow[b] * m;
+        if (b >= 7 && b <= 13) dSpec *= hollowBoost;
         out[at + 4 + b] = q(fr.voicedDb[b] + dSpec * specBlend + splDb);
       }
       for (let b = 0; b < N_AIR_ERB; b++) {
@@ -856,8 +857,9 @@ export function play(koeBytes) {
   return { samples: out, sr, sampleRate: sr };
 }
 
-// Imagination Voice Renderer: reads the same standalone KOE1 score and fills in what the throat,
-// lungs, distance, and true breath pauses naturally do — zero clicks, zero unrequested noise.
+// Imagination Voice Renderer (V6 / 40-candidate audition winner C37):
+// Reads the same standalone KOE1 score and fills in what the throat, lungs, distance,
+// and true breath pauses naturally do — zero clicks, zero unrequested noise.
 export function playImagination(koeBytes) {
   const { frames, hop: srcHop, sr: srcSr } = readRows(koeBytes);
   const nFrames = frames.length;
@@ -907,17 +909,20 @@ export function playImagination(koeBytes) {
     const nextStart = phrases[p][0];
     pauseFrames.add(Math.floor((prevEnd + nextStart) / 2));
   }
+  const swellHoldStart = phrases.length >= 2 ? Math.floor(phrases[0][0] + (phrases[0][1] - phrases[0][0]) * 0.65) : -1;
+  const swellHoldEnd = phrases.length >= 2 ? phrases[0][1] : -1;
 
   const frameHops = new Int32Array(nFrames);
   let totalSamples = 0;
   for (let i = 0; i < nFrames; i++) {
     let stretch = 1.0;
+    if (swellHoldStart >= 0 && i >= swellHoldStart && i <= swellHoldEnd) stretch *= 1.03;
     if (lastV > 0 && i >= lastV - 18 && i <= lastV) {
       const u = (i - (lastV - 18)) / 18;
-      stretch = 1.0 + 0.14 * u * u;
+      stretch *= 1.0 + 0.16 * u * u;
     }
     let h = Math.round(baseHop * stretch);
-    if (pauseFrames.has(i)) h += Math.round(sr * 0.065);
+    if (pauseFrames.has(i)) h += Math.round(sr * 0.093);
     frameHops[i] = h;
     totalSamples += h;
   }
@@ -958,6 +963,10 @@ export function playImagination(koeBytes) {
   const curAirG = new Float64Array(N_AIR_ERB);
   const nxtAirG = new Float64Array(N_AIR_ERB);
 
+  const onsetFrames = 6;
+  const onsetFloor = 0.35;
+  const offsetFrames = 10;
+
   function computeHarmAmps(fi, dst) {
     dst.fill(0.0);
     const fr = frames[fi];
@@ -965,20 +974,24 @@ export function playImagination(koeBytes) {
     if (!voicedFlag[fi] || f0 < 60 || !fr.voicedDb.some(x => x > -95)) return;
     const intr = intSm[fi];
     const onD = voicedOnsetDist[fi];
-    const onsetCoreScale = onD < 5
-      ? 0.42 + 0.58 * (((onD + 0.5) / 5) * ((onD + 0.5) / 5) * (3 - 2 * ((onD + 0.5) / 5)))
-      : 1.0;
+    let onsetCoreScale = 1.0;
+    if (onD < onsetFrames) {
+      const u = (onD + 0.5) / onsetFrames;
+      onsetCoreScale = onsetFloor + (1.0 - onsetFloor) * (u * u * (3 - 2 * u));
+    }
     const offD = voicedOffsetDist[fi];
-    const offsetCoreScale = offD < 6 ? 0.50 + 0.50 * Math.sqrt((offD + 0.5) / 6) : 1.0;
+    const offsetCoreScale = offD < offsetFrames ? 0.46 + 0.54 * Math.sqrt((offD + 0.5) / offsetFrames) : 1.0;
 
     const maxH = Math.min(MAX_H, Math.floor((0.44 * sr) / f0));
     for (let h = 1; h <= maxH; h++) {
       const fh = h * f0;
       let db = interpLogGrid(VOICED_HZ_GRID, fr.voicedDb, fh);
-      if (h === 1) db += 1.8 * intr;
+      // Warm intimate H1 proximity + delicate 2.6 kHz lip contour + silky >6 kHz harmonic rolloff
+      if (h === 1) db += 2.69 * intr;
       if (fh >= 2000 && fh <= 3600) {
-        db += 1.4 * intr * Math.exp(-0.5 * Math.pow(Math.log2(fh / 2650) / 0.35, 2));
+        db += 2.17 * intr * Math.exp(-0.5 * Math.pow(Math.log2(fh / 2600) / 0.35, 2));
       }
+      if (fh > 6005) db -= 4.54 * Math.log2(fh / 6005);
       dst[h] = Math.pow(10.0, db / 20.0) * onsetCoreScale * offsetCoreScale;
     }
   }
@@ -990,8 +1003,8 @@ export function playImagination(koeBytes) {
     const offD = voicedOffsetDist[fi];
     let breathLeadDb = 0.0;
     if (voicedFlag[fi]) {
-      if (onD < 4) breathLeadDb += 2.2 * (1.0 - onD / 4.0) * (0.5 + 0.5 * intr);
-      if (offD < 5) breathLeadDb += 1.8 * (1.0 - offD / 5.0) * (0.5 + 0.5 * intr);
+      if (onD < onsetFrames) breathLeadDb += 2.74 * (1.0 - onD / onsetFrames) * (0.5 + 0.5 * intr);
+      if (offD < offsetFrames) breathLeadDb += 2.33 * (1.0 - offD / offsetFrames) * (0.5 + 0.5 * intr);
     }
     for (let b = 0; b < N_AIR_ERB; b++) {
       const db = fr.airBinDb[b];
@@ -1033,12 +1046,12 @@ export function playImagination(koeBytes) {
       phase += (2 * Math.PI * f0Inst) / sr;
       if (phase > Math.PI) {
         phase -= 2 * Math.PI;
-        const jitterDepth = 0.0025 + 0.0055 * intr;
-        const shimmerDepth = 0.025 + 0.065 * intr;
+        const jitterDepth = 0.002 + 0.0058 * intr;
+        const shimmerDepth = 0.02 + 0.06 * intr;
         cycRngState = 0.45 * cycRngState + 0.55 * nextNoise();
         cycAmpState = 0.40 * cycAmpState + 0.60 * nextNoise();
         cycJitter = 1.0 + jitterDepth * cycRngState;
-        cycAmp = clamp(1.0 + shimmerDepth * cycAmpState, 0.82, 1.16);
+        cycAmp = clamp(1.0 + shimmerDepth * cycAmpState, 0.78, 1.18);
       }
 
       let voicedSample = 0.0;
@@ -1065,9 +1078,9 @@ export function playImagination(koeBytes) {
         if (g > 1e-6) airSample += filt * g * 2.8;
       }
       if (vGate > 0.05) {
-        const modDepth = 0.18 + 0.28 * intr;
+        const modDepth = 0.14 + 0.41 * intr;
         const glottalOpen = 1.0 - modDepth * 0.5 * (1.0 + Math.cos(phase));
-        airSample *= (1.0 - vGate) + vGate * glottalOpen * 1.12;
+        airSample *= (1.0 - vGate) + vGate * glottalOpen * (1.0 + 0.35 * modDepth);
       }
 
       const y = voicedSample + airSample;

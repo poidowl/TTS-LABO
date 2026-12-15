@@ -1,5 +1,7 @@
 # KOE1 analysis and playback boundaries / 分析と再生の境界
 
+[A replayable voice / 譜だけから鳴る司会の試作](HOST.md) · [Air units / 息の単位](../../koe/AIR_UNITS.md)
+
 [Source changes and vowel preservation / 母音と発振を別々に追う](SOURCE.md)
 
 Reproduce from the Astra checkout with Node 22+, Git and a POSIX shell.

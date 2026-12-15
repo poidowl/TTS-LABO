@@ -284,10 +284,21 @@ function trackPitch(pcm, sr, hop) {
 /**
  * Encode PCM Float32Array (.wav) -> Uint8Array (.koe binary)
  */
-export function encodeWavToKoe(pcm, sr) {
+export function encodeWavToKoe(pcm, sr, options = {}) {
   const hop = Math.max(1, Math.round(0.010 * sr)); // 10 ms frame = 100 fps
   const nFrames = Math.max(1, Math.ceil(pcm.length / hop));
-  const f0Track = trackPitch(pcm, sr, hop);
+  // Optional input from a synthesizer. Keep the local period refinement
+  // and weak-period rejection. Zero marks a planned unvoiced row.
+  const guide = options?.pitchGuide;
+  if (guide != null && (guide.length !== nFrames ||
+      !Array.from(guide).every(f => f === 0 || (Number.isFinite(f) && f >= 68 && f <= Math.min(650, sr/8))))) {
+    throw new RangeError('Expected a guide in Hz with one pitch or zero per row');
+  }
+  const f0Track = guide ?? trackPitch(pcm, sr, hop);
+  const useHann = options?.cycleWindow === 'hann4';
+  if (options?.cycleWindow != null && !useHann && options.cycleWindow !== 'pair') {
+    throw new RangeError('Expected a pair or hann4 window');
+  }
 
   const aperiodic = new Float32Array(pcm.length);
   const frames = [];
@@ -317,6 +328,10 @@ export function encodeWavToKoe(pcm, sr) {
     const lowPhaseQ = new Uint8Array(N_LOW_PHASE);
     let shimmerQ = 0;
 
+    // The tracker normally handles silence. A supplied pitch can precede
+    // the actual onset. In a zero-energy row the two-column fit below is
+    // singular and would otherwise choose its fallback coefficients.
+    if (guide != null && f0 > 0 && eFront + eBack <= 2e-12) f0 = 0;
     if (f0 > 0) {
       let T0 = sr / f0;
       let bestCorr = -1e9, bestT0 = T0;
@@ -372,6 +387,17 @@ export function encodeWavToKoe(pcm, sr) {
         const cyc = new Float64Array(N_CYC);
         for (let u = 0; u < N_CYC; u++) {
           const off = (u / N_CYC) * T0;
+          if (useHann) {
+            // Fold a symmetric four-period Hann window into one period.
+            // Keep the original origin modulo T0. Four taps sum to two.
+            let y = 0;
+            for (let r = -2; r < 2; r++) {
+              const weight = 0.5 + 0.5 * Math.cos(0.5 * Math.PI * (u / N_CYC + r));
+              y += weight * sampleCubic(pcm, mid + r * T0 + off);
+            }
+            cyc[u] = y * 0.5;
+            continue;
+          }
           const c0 = sampleCubic(pcm, mid - T0 + off);
           const c1 = sampleCubic(pcm, mid + off);
           cyc[u] = 0.5 * (c0 + c1);

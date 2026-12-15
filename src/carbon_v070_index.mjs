@@ -21,9 +21,22 @@ import {
 } from "./haruko_gap_audit.mjs";
 
 import {
+  LEX_OPEN,
+  LEX_CLOSE,
+  KANJI_WORD_DICT,
+  KANA_CONTENT_STEMS,
+  annotateLexicalWords,
+  splitCodeIdentifier,
+  englishWordRuleG2P,
+  englishCodeToPhoneticMorae,
+} from "./english_code_g2p.mjs";
+
+import {
   BUNSHIN_CAST_PRESETS,
+  CONSONANT_PROFILES,
   resolveBunshinCast,
   computeFastSpeechRatio,
+  computeUltraSpeechRatio,
   warpFastPlateau,
   tokenizeJapaneseKana,
   compileKanaToPhaseKoe,
@@ -33,6 +46,20 @@ import {
   synthManzaiDuoDialogue,
   encodeWav16Bit,
 } from "./astra_koe_aris_bridge.mjs";
+
+import {
+  HAYAKUCHI_BENCH_CORPUS,
+  HAYAKUCHI_ANTIPATTERNS,
+  buildExpectedPhoneticTokens,
+  extractBlindAcousticFrames,
+  decodeWaveformPhoneticTokens,
+  computeLevenshteinPhoneticScore,
+  synthesizeWithAntiPattern,
+  evaluateInteriorBoundaryClicks,
+  evaluateHayakuchiAsrSample,
+  runHayakuchiAsrBenchmark,
+  formatHayakuchiAsrScorecardMarkdown,
+} from "./hayakuchi_asr_bench.mjs";
 
 import {
   formantsTo44CellAreas,
@@ -82,9 +109,19 @@ export {
   measureGolfInterharmonicGap,
   measureHarukoVowelSobriety,
   measureHarukoSobrietyAndGap,
+  LEX_OPEN,
+  LEX_CLOSE,
+  KANJI_WORD_DICT,
+  KANA_CONTENT_STEMS,
+  annotateLexicalWords,
+  splitCodeIdentifier,
+  englishWordRuleG2P,
+  englishCodeToPhoneticMorae,
   BUNSHIN_CAST_PRESETS,
+  CONSONANT_PROFILES,
   resolveBunshinCast,
   computeFastSpeechRatio,
+  computeUltraSpeechRatio,
   warpFastPlateau,
   tokenizeJapaneseKana,
   compileKanaToPhaseKoe,
@@ -93,6 +130,17 @@ export {
   speakKanaViaAstraAris,
   synthManzaiDuoDialogue,
   encodeWav16Bit,
+  HAYAKUCHI_BENCH_CORPUS,
+  HAYAKUCHI_ANTIPATTERNS,
+  buildExpectedPhoneticTokens,
+  extractBlindAcousticFrames,
+  decodeWaveformPhoneticTokens,
+  computeLevenshteinPhoneticScore,
+  synthesizeWithAntiPattern,
+  evaluateInteriorBoundaryClicks,
+  evaluateHayakuchiAsrSample,
+  runHayakuchiAsrBenchmark,
+  formatHayakuchiAsrScorecardMarkdown,
   formantsTo44CellAreas,
   speakKanaViaVocalTrax44,
   applyDiffVoxMcAdamsFx,

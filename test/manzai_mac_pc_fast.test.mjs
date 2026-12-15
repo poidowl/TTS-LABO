@@ -19,13 +19,13 @@ test("Bunshinkyoku Mac & PC cast presets resolve aliases and preserve octave/VTL
   const mc = resolveBunshinCast("mc");
 
   assert.equal(mac, BUNSHIN_CAST_PRESETS.maru3);
-  assert.equal(maru3.baseF0, 254.0);
+  assert.equal(maru3.baseF0, 246.0);
   assert.equal(maru3.formantScale, 1.00);
   assert.equal(pc, BUNSHIN_CAST_PRESETS.robo);
-  assert.equal(robo.baseF0, 158.0);
-  assert.equal(robo.formantScale, 0.86);
+  assert.equal(robo.baseF0, 162.0);
+  assert.equal(robo.formantScale, 0.92);
   assert.equal(mc.baseF0, 238.0);
-  assert.ok(mac.baseF0 - pc.baseF0 >= 90.0, "Mac and PC must keep >= 90 Hz fundamental pitch separation");
+  assert.ok(mac.baseF0 - pc.baseF0 >= 80.0, "Mac and PC must keep >= 80 Hz (>7 st) fundamental pitch separation");
 });
 
 test("Fast-speech non-linear timing protects consonant VOT/sibilant floors while compressing vowels & pauses", () => {

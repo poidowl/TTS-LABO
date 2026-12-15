@@ -88,7 +88,13 @@ const RAW_KANJI_WORD_PAIRS = [
   ["画面運動率", "がめんうんどうりつ"], ["同時視聴", "どうじしちょう"], ["稼働時間", "かどうじかん"],
   ["空き容量", "あきようりょう"], ["使用率", "しようりつ"], ["使用量", "しようりょう"],
   ["登録者数", "とうろくしゃすう"], ["総再生数", "そうさいせいすう"], ["累計発話数", "るいけいはつわすう"],
-  ["東京特許許可局", "とうきょうとっきょきょかきょく"], ["特許許可局", "とっきょきょかきょく"],
+  ["東京特許許可局", "とうきょうとっきょきょかきょく"],
+  ["局長", "きょくちょう"], ["急遽", "きゅうきょ"], ["却下", "きゃっか"], ["許可局", "きょかきょく"],
+  ["特許", "とっきょ"], ["許可", "きょか"], ["東京", "とうきょう"], ["隣", "となり"], ["客", "きゃく"],
+  ["柿", "かき"], ["食う", "くう"], ["青巻紙", "あおまきがみ"], ["赤巻紙", "あかまきがみ"], ["黄巻紙", "きまきがみ"],
+  ["巻紙", "まきがみ"], ["爆発", "ばくはつ"], ["手術", "しゅじゅつ"], ["技術", "ぎじゅつ"], ["芸術家", "げいじゅつか"],
+  ["特殊", "とくしゅ"], ["構文", "こうぶん"], ["木造建築", "もくぞうけんちく"], ["木造", "もくぞう"], ["建築", "けんちく"],
+  ["風呂屋", "ふろや"], ["風呂", "ふろ"], ["褒め", "ほめ"], ["眺め", "ながめ"], ["風通し", "かぜとおし"], ["特許許可局", "とっきょきょかきょく"],
   ["生麦生米生卵", "なまむぎなまごめなまたまご"], ["生麦", "なまむぎ"], ["生米", "なまごめ"], ["生卵", "なまたまご"],
   ["隣の客", "となりのきゃく"], ["柿食う客", "かきくうきゃく"], ["坊主", "ぼうず"], ["屏風", "びょうぶ"],
   ["上手", "じょうず"], ["下手", "へた"], ["冷蔵庫", "れいぞうこ"], ["芸術的", "げいじゅつてき"],
@@ -983,145 +989,4 @@ export function englishCodeToPhoneticMorae(ident, markLexical = true) {
     }
   }
   return morae;
-}
-
-
-const KUDA_MORA_KATA = Object.freeze({
-  "a":"ア","i":"イ","u":"ウ","e":"エ","o":"オ",
-  "ka":"カ","ki":"キ","ku":"ク","ke":"ケ","ko":"コ",
-  "kya":"キャ","kyu":"キュ","kyo":"キョ",
-  "ga":"ガ","gi":"ギ","gu":"グ","ge":"ゲ","go":"ゴ",
-  "gya":"ギャ","gyu":"ギュ","gyo":"ギョ",
-  "sa":"サ","si":"スィ","su":"ス","se":"セ","so":"ソ",
-  "sha":"シャ","shi":"シ","shu":"シュ","she":"シェ","sho":"ショ",
-  "za":"ザ","zi":"ズィ","zu":"ズ","ze":"ゼ","zo":"ゾ",
-  "ja":"ジャ","ji":"ジ","ju":"ジュ","je":"ジェ","jo":"ジョ",
-  "ta":"タ","ti":"ティ","tu":"トゥ","te":"テ","to":"ト",
-  "tsa":"ツァ","tsi":"ツィ","tsu":"ツ","tse":"ツェ","tso":"ツォ",
-  "cha":"チャ","chi":"チ","chu":"チュ","che":"チェ","cho":"チョ",
-  "da":"ダ","di":"ディ","du":"ドゥ","de":"デ","do":"ド",
-  "na":"ナ","ni":"ニ","nu":"ヌ","ne":"ネ","no":"ノ",
-  "nya":"ニャ","nyu":"ニュ","nyo":"ニョ",
-  "ha":"ハ","hi":"ヒ","hu":"フ","he":"ヘ","ho":"ホ",
-  "hya":"ヒャ","hyu":"ヒュ","hyo":"ヒョ",
-  "fa":"ファ","fi":"フィ","fu":"フ","fe":"フェ","fo":"フォ",
-  "ba":"バ","bi":"ビ","bu":"ブ","be":"ベ","bo":"ボ",
-  "bya":"ビャ","byu":"ビュ","byo":"ビョ",
-  "va":"ヴァ","vi":"ヴィ","vu":"ヴ","ve":"ヴェ","vo":"ヴォ",
-  "vya":"ヴャ","vyu":"ヴュ","vyo":"ヴョ",
-  "pa":"パ","pi":"ピ","pu":"プ","pe":"ペ","po":"ポ",
-  "pya":"ピャ","pyu":"ピュ","pyo":"ピョ",
-  "ma":"マ","mi":"ミ","mu":"ム","me":"メ","mo":"モ",
-  "mya":"ミャ","myu":"ミュ","myo":"ミョ",
-  "ya":"ヤ","yu":"ユ","yo":"ヨ",
-  "ra":"ラ","ri":"リ","ru":"ル","re":"レ","ro":"ロ",
-  "rya":"リャ","ryu":"リュ","ryo":"リョ",
-  "wa":"ワ","wi":"ウィ","we":"ウェ","wo":"ウォ",
-});
-
-const KUDA_TOKEN_LOANWORDS = Object.freeze({
-  c: "シー",
-  r: "アール",
-  pc: "ピーシー",
-  asr: "エーエスアール",
-  tts: "ティーティーエス",
-  mac: "マック",
-  get: "ゲット",
-  set: "セット",
-  put: "プット",
-  fetch: "フェッチ",
-  encode: "エンコード",
-  check: "チェック",
-  user: "ユーザー",
-  data: "データ",
-  bit: "ビット",
-  "6": "シックス",
-  "16": "シックスティーン",
-});
-
-function engMoraToKata(m) {
-  if (m.kind === "N") return "ン";
-  if (m.kind === "Q") return "ッ";
-  if (m.kind === "LONG") return "ー";
-  let c = m.c || "";
-  const v = m.v || "u";
-  if (c === "en_r" || c === "l") c = "r";
-  if (c === "th") c = (v === "i") ? "sh" : "s";
-  if (c === "dh") c = (v === "i") ? "j" : "z";
-  if (c === "v") c = "b";
-  const key = c + v;
-  return KUDA_MORA_KATA[key] || KUDA_MORA_KATA[v] || "ウ";
-}
-
-function renderCodeTokenForKuda(tok) {
-  const low = String(tok || "").toLowerCase();
-  if (KUDA_TOKEN_LOANWORDS[low]) return KUDA_TOKEN_LOANWORDS[low];
-  if (/^[A-Z]{2,6}$/.test(tok) && !CODE_WORD_LEXICON[low]) {
-    let acc = "";
-    for (const ch of low) {
-      if (KUDA_TOKEN_LOANWORDS[ch]) acc += KUDA_TOKEN_LOANWORDS[ch];
-      else acc += englishCodeToPhoneticMorae(ch, true).map(engMoraToKata).join("");
-    }
-    return acc;
-  }
-  return englishCodeToPhoneticMorae(tok, true).map(engMoraToKata).join("");
-}
-
-/**
- * Converts raw Japanese + English function-name text into Kuda-ready lexical-marked Katakana/Hiragana
- * preserving `⟪...⟫` (`\u27EA...\u27EB`) and `/` minor accentual-phrase boundaries.
- */
-export function compileTextForKuda(rawText, opts = {}) {
-  const enableLex = opts.lexicalMarkers !== false;
-  const ann = annotateLexicalWords(rawText, { lexicalMarkers: enableLex });
-  let out = "";
-  let i = 0;
-  let afterGlue = false;
-  while (i < ann.length) {
-    const ch = ann[i];
-    if (isLexOpenChar(ch)) {
-      const closeIdx = ann.indexOf(LEX_CLOSE, i + 1);
-      if (closeIdx > i) {
-        const inner = ann.slice(i + 1, closeIdx);
-        if (afterGlue && out.length > 0 && !/[、。！？!?/\s]$/.test(out)) {
-          out += "/";
-        }
-        afterGlue = false;
-        if (/[A-Za-z]/.test(inner)) {
-          const toks = splitCodeIdentifier(inner);
-          const renderedToks = toks.map(renderCodeTokenForKuda);
-          const isFuncIdent = inner.includes("_") || /[a-z][A-Z0-9]/.test(inner);
-          const preBrk = (isFuncIdent && out.length > 0 && !/[、。！？!?]$/.test(out)) ? "、" : "";
-          const postBrk = isFuncIdent ? "、" : "";
-          out += preBrk + LEX_OPEN + renderedToks.join("/") + LEX_CLOSE + postBrk;
-        } else {
-          out += LEX_OPEN + inner + LEX_CLOSE;
-        }
-        i = closeIdx + 1;
-        continue;
-      }
-    }
-    if ("、，,。．.！？!?… ".includes(ch)) {
-      afterGlue = false;
-      out += ch;
-      i++;
-      continue;
-    }
-    if (/[A-Za-z0-9_]/.test(ch) && !enableLex) {
-      let j = i + 1;
-      while (j < ann.length && /[A-Za-z0-9_]/.test(ann[j])) j++;
-      const ident = ann.slice(i, j);
-      if (/[A-Za-z]/.test(ident)) {
-        out += splitCodeIdentifier(ident).map(renderCodeTokenForKuda).join("");
-      } else {
-        out += japaneseSmallIntToKana(Number(ident) || 0);
-      }
-      i = j;
-      continue;
-    }
-    afterGlue = true;
-    out += ch;
-    i++;
-  }
-  return { annotatedText: ann, kudaText: out };
 }

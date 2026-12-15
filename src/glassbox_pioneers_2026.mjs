@@ -290,7 +290,8 @@ function evalLfPulsePoint(Rd, phase01) {
   if (phase01 <= Te) {
     return -Math.exp(1.8 * (phase01 - Te)) * (Math.sin(wg * phase01) / Math.max(0.08, Math.sin(wg * Te)));
   }
-  return -(1.0 / (eps * Ta * 3.2)) * (Math.exp(-eps * (phase01 - Te)) - Math.exp(-eps * D));
+  const retDen = Math.max(1e-4, 1.0 - Math.exp(-eps * D));
+  return -(Math.exp(-eps * (phase01 - Te)) - Math.exp(-eps * D)) / retDen;
 }
 
 const DEFAULT_RESIDUAL_POLES_HZ = Object.freeze([
@@ -362,15 +363,18 @@ export function synthAris22Pole2ZeroDecoder(frames, opts = {}) {
         const th = (2.0 * Math.PI * zFreqs[m]) / sr;
         const b1 = -2.0 * rz * Math.cos(th);
         const b2 = rz * rz;
-        const norm = 1.0 / Math.max(0.35, 1.0 + Math.abs(b1) + b2);
+        const wRef = (2.0 * Math.PI * 240.0) / sr;
+        const reRef = 1.0 + b1 * Math.cos(wRef) + b2 * Math.cos(2.0 * wRef);
+        const imRef = -(b1 * Math.sin(wRef) + b2 * Math.sin(2.0 * wRef));
+        const norm = 1.0 / Math.max(0.12, Math.hypot(reRef, imRef));
         const y = (sig + b1 * zeroX1[m] + b2 * zeroX2[m]) * norm;
         zeroX2[m] = zeroX1[m];
         zeroX1[m] = sig;
         sig = y;
       }
     } else {
-      zeroX1[0] = sig; zeroX2[0] = sig;
-      zeroX1[1] = sig; zeroX2[1] = sig;
+      zeroX2[0] = zeroX1[0]; zeroX1[0] = sig;
+      zeroX2[1] = zeroX1[1]; zeroX1[1] = sig;
     }
 
     // 3 Explicit Formant All-Pole Pairs (F1, F2, F3) + 8 High-Order Residual Pole Pairs = 22 Poles!

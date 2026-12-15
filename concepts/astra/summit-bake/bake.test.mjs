@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {synthSolo02} from '../../../src/engines/solo02.mjs';
+import {measureAirCaress1D} from '../../../src/air_caress.mjs';
+import {parseKoeBytes} from '../../koe/src/koe_codec.mjs';
 import {bake,play} from './bake.mjs';
 
 test('baked Mirai preserves timing and replays from KOE1 alone', () => {
@@ -45,4 +47,21 @@ test('baked akina_mc (MC / TTS B) preserves KOE1 invariants and replays from fix
   assert.equal(samples.length,480*(dst.length-16)/52);
   assert.ok(samples.every(Number.isFinite) && samples.some(x=>Math.abs(x)>0.1));
   assert.throws(()=>bake(src, 'unknown_voice'));
+});
+
+test('baked akina_mc Pareto V4 achieves multi-clause expressive IQR and click-free AirCaress', () => {
+  const src = synthSolo02('あんまりこう、じょせいとしたり、ははおやとしたりしては、もくひょうにはしたくないんです。', {rate:0.88}).koe;
+  const dst = bake(src, 'akina_mc');
+  const {frames} = parseKoeBytes(dst);
+  const f0s = frames.filter(f => f.f0 > 60).map(f => f.f0).sort((a,b) => a - b);
+  assert.ok(f0s.length > 20);
+  const p25 = f0s[Math.floor(f0s.length * 0.25)];
+  const p75 = f0s[Math.floor(f0s.length * 0.75)];
+  const iqrSt = 12 * Math.log2(p75 / p25);
+  assert.ok(iqrSt >= 3.5, `expected multi-clause IQR >= 3.5 st, got ${iqrSt.toFixed(2)}`);
+
+  const {sr, samples} = play(dst);
+  const ac = measureAirCaress1D(samples, sr);
+  assert.equal(ac.electricClickFlag, false);
+  assert.ok(ac.caressScorePct >= 70, `expected AirCaress >= 70%, got ${ac.caressScorePct.toFixed(1)}%`);
 });

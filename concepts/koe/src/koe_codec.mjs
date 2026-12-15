@@ -578,7 +578,7 @@ export function parseKoeBytes(koeBytes) {
 /**
  * Render .koe binary -> Float32Array PCM (.wav)
  */
-export function renderKoeToWav(koeBytes) {
+export function renderKoeToWav(koeBytes, options = {}) {
   const parsed = parseKoeBytes(koeBytes);
   const { sr, totalSamples, hop, nFrames, frames } = parsed;
   if (totalSamples > MAX_RENDER_SAMPLES) throw new Error(`Invalid .koe totalSamples: ${totalSamples}`);
@@ -718,7 +718,11 @@ export function renderKoeToWav(koeBytes) {
     binErbs[i] = hzToErb(f);
     binValid[i] = f >= 55.0 && f <= 11500.0 ? 1 : 0;
   }
-  const olaRmsNorm = fftLen * Math.sqrt(0.5 / 0.75);
+  // The v1 writer stores mean one-sided power per AIR_FFT_N-point bin
+  // (normBin above). If fftLen grows, each output bin is narrower.
+  // Preserve the legacy sound by default for scores voiced against it.
+  const binWidth = options?.matchAirBins === true ? AIR_FFT_N / fftLen : 1;
+  const olaRmsNorm = fftLen * Math.sqrt((0.5 / 0.75) * binWidth);
 
   const airBuf = new Float32Array(totalSamples);
   const reS = new Float64Array(fftLen);

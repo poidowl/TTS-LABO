@@ -81,3 +81,37 @@ const bytes = encodeWavToKoe(pcm, sr, {fixedVertex:true, contour:propose});
 どちらの周期を支持する成分があるか調べる。基音が弱くてもほかの成分が
 長い周期に同期している反例を残した。推定の変更は解析前に行い、倍音と
 非周期成分も再計算する。しきい値は仮説であり、聴感の合否基準には使わない。
+
+## What eight angle bytes can distinguish / 位相8バイトの反例
+
+Two synthetic 400 Hz tones differ in the sign of a 3.6 kHz sinusoid (H9).
+They contain 10,241 samples at 25.6 kHz. The ordinary 10 ms JS encoder produces
+**identical 2,148 bytes** including the partial last row. The 5 ms analysis
+probe gives identical 4,228 bytes as well. No pitch is forced. Moving the
+sign change to H7 gives different phase fields. These particular parameters
+were found by search. The result says nothing about prevalence. Other tones
+can leak the H9 change into several fields, especially near the edges.
+
+This is a collision of the **tested mappings**. The KOE1 schema has no
+dedicated H9 phase slot. It does not follow that a 52-byte budget must lose
+that distinction. To test this, `relative.mjs` and `relative.patch` use
+a diagnostic **RP09** packet, rejected by the KOE1 reader. All row fields
+except offsets 32–39 retain their original meanings. For harmonic order
+h = 2…9, store wrap(φh − hφ1) as one unsigned circular byte with zero at 128.
+A common time shift cancels. This spends the whole budget on eight relative
+angles and gives up the old residual phase convention and its prior.
+It needs a usable fundamental and at least nine analysed harmonics per voiced
+row. A weak H1 makes the reference unreliable. Altering a filter envelope also
+has different semantics from recomputing minimum phase with stored residuals.
+
+In this pair the only differing bytes are at row offset 39. The new reader
+distinguishes 40/40 and 80/80 voiced rows and produces different PCM.
+A separate periodic-only, drift-off 10 ms readback gives about 180° relative
+phase separation at H9. The two packets are incompatible. No version upgrade
+or preference claim is implied.
+
+第9倍音の位相を反転しても、両端を含めて同じデータになる合成音がある。
+記録間隔を半分にしても、この組は区別できなかった。基音を角度の基準に
+取ると、同じ8バイトを第2〜9倍音の相対位相に割り当てて区別できる。
+この試作は既存の残差の意味を失い、基音が弱いと不安定になる。
+元の読み手が誤読しないよう別の識別子で隔離した。形式の採用は未定。

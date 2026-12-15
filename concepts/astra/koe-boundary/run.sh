@@ -22,7 +22,8 @@ test "$(git hash-object "$r")" = c2758721e76d7a42f6b6fcfae4d354bbfcce8f75
 cp "$r" "$(dirname "$r")/original.mjs"
 cp "$c" "$(dirname "$c")/original.mjs"
 git apply "$prev/01-lowPhase.patch" "$prev/02-encoder-probe.patch"
-git apply "$here/support.patch" "$here/pitch.patch"
+git apply "$here/support.patch" "$here/pitch.patch" "$here/relative.patch"
 cp "$here"/*.mjs .
 node support.mjs
 node pitch.mjs
+node collision.mjs

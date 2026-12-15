@@ -19,7 +19,8 @@
 
 - **[PAPERS.md](PAPERS.md)** — 主要論文カタログ（1979–2026）：古典的統計手法、軽量 DSP×NN ハイブリッド、位相・波形・生成系 SE、ANC（FxLMS〜Deep ANC）、空間・AEC、評価指標（DNSMOS P.835 等）までを原典リンク付きで整理。
 - **[OPEN_TECH.md](OPEN_TECH.md)** — 公開技術・オープンソース実装カタログ：Xiph（SpeexDSP / RNNoise）、WebRTC、DeepFilterNet3、DPDFNet、GTCRN、Demucs Denoiser、ClearerVoice-Studio、MP-SENet、Microsoft DNS Challenge、WebAssembly / AudioWorklet 実装を一覧化。
-- **[KOE_BRIDGE.md](KOE_BRIDGE.md)** — TTS-LABO（`.koe` / 声レンダラ）視点の接続メモ：「背景ノイズとハスキーの息の分離」「ノイズ除去後の音圧差し引き問題」「ゼロ依存純 JS で試せる ERB ノイズ床推定プロトタイプ」を整理。
+- **[KOE_BRIDGE.md](KOE_BRIDGE.md)** — TTS-LABO（`.koe` / 声レンダラ）視点の接続メモ：「背景ノイズとハスキーの息の分離」「ノイズ除去後の音圧差し引き問題」「ANC 逆位相発想の偽音声彫刻への転用」を整理。
+- **[anti_artifact.mjs](anti_artifact.mjs)** / **[anti_artifact.test.mjs](anti_artifact.test.mjs)** — ゼロ依存純 JS の ANC 逆位相・声彫刻プロトタイプ（4帯域 NLMS 予測消去率ミラー・適応逆位相デ・ロボットフィルタ・逆位相干渉反共振ノッチ）とユニットテスト。
 
 ## 用途別の最短選定ガイド
 

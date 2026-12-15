@@ -1,0 +1,33 @@
+--- a/concepts/koe/src/koe_codec.mjs
++++ b/concepts/koe/src/koe_codec.mjs
+@@ -196,7 +196,7 @@
+   return p1 + 0.5 * fr * (p2 - p0 + fr * (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3 + fr * (3.0 * (p1 - p2) + p3 - p0)));
+ }
+ 
+-function trackPitch(pcm, sr, hop) {
++function trackPitch(pcm, sr, hop, fixedVertex) {
+   const nFrames = Math.max(1, Math.ceil(pcm.length / hop));
+   const win = Math.round(0.032 * sr);
+   const tauMin = Math.max(2, Math.floor(sr / 650.0));
+@@ -262,7 +262,8 @@
+     }
+     if (best > 0) {
+       const y0 = cmndf[best - 1], y1 = cmndf[best], y2 = cmndf[best + 1];
+-      const den = 2.0 * (2.0 * y1 - y0 - y2);
++      // A valley has positive curvature. Keep the pinned estimator for A/B.
++      const den = fixedVertex ? 2.0 * (y0 - 2.0*y1 + y2) : 2.0 * (2.0*y1 - y0 - y2);
+       const sh = Math.abs(den) > 1e-12 ? Math.max(-0.5, Math.min(0.5, (y0 - y2) / den)) : 0.0;
+       rawF0[k] = sr / (best + sh);
+     }
+@@ -287,7 +288,10 @@
+ export function encodeWavToKoe(pcm, sr, probe = {}) {
+   const hop = probe.hop ?? Math.max(1, Math.round(0.010 * sr)); // 10 ms frame = 100 fps
+   const nFrames = Math.max(1, Math.ceil(pcm.length / hop));
+-  const f0Track = probe.force ?? trackPitch(pcm, sr, hop);
++  let f0Track = probe.force ?? trackPitch(pcm, sr, hop, probe.fixedVertex);
++  if (!probe.force && probe.contour) {
++    f0Track = probe.contour(pcm, sr, hop, f0Track).track;
++  }
+ 
+   const aperiodic = new Float32Array(pcm.length);
+   const frames = [];

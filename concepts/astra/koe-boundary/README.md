@@ -41,3 +41,43 @@ No claim about typical speech follows from this stress case.
 `guardCarriers`。前者も調べるには `boundCarriers` を指定する。
 いずれも発振時に作用する。全体の正規化によって他帯域の出力も変わり得る。
 測定対象は搬送波であり、聴感上の原因や位相変調の側帯波までは判定しない。
+
+## Pitch analysis / 音程推定
+
+Apply `pitch.patch` after the encoder probe. Two independent encoder options
+leave the previous path available. In the test tree the calling convention is
+
+```js
+import {propose} from './contour.mjs';
+import {encodeWavToKoe} from './concepts/koe/src/koe_codec.mjs';
+const bytes = encodeWavToKoe(pcm, sr, {fixedVertex:true, contour:propose});
+```
+
+* The fractional lag of the parabolic minimum with samples L, C, R is
+  (L − R) / (2 × (L − 2C + R)). The original curvature had the opposite
+  sign. With `fixedVertex`, median absolute error after the local refinement
+  and binary encoding drops from 1.448 to 0.146 cents on the steady probe
+  (150 frequencies, six interior rows each). This corrects the vertex
+  within a valley. A wrong valley can still give a half or third frequency.
+* `contour` is an offline hypothesis. A voiced gap up to 50 ms with pitch
+  near a half or third of the track between its flanks can be re-estimated.
+  It needs an identifiable higher line, a weak lower line and no strong
+  competing locked partial. For a competing partial compare its phase advance
+  over one long period with the advance predicted from the higher line.
+  A conflicting row vetoes the entire gap. An accepted pitch seeds the
+  existing refinement **before** envelope, phase and residual analysis.
+  To log the proposal supply a wrapper like the one in `pitch.mjs`.
+* With a steady source and a 40 ms extra tone at 2.5 × F0 + 25 Hz,
+  the central estimates change from 121.94, 194.41, 286.53 to 240.59,
+  384.16, 559.03 Hz (targets 240, 385, 568). Removing the 25 Hz detuning
+  produces a real period doubling even with no component at F0/2. The
+  second pass leaves those bytes, genuine octave drops and silent gaps intact.
+  The seeded third-frequency test isolates the second pass from the tracker.
+  The thresholds are exploratory. Multi-source recordings, fast glides,
+  low SNR and weak true subharmonics can still defeat the veto.
+
+谷底の補間式で曲率の符号を直しても、別の谷を選ぶ誤りは残る。
+そこで短い区間で音程が半分・三分の一になる場合に限り、原音から
+どちらの周期を支持する成分があるか調べる。基音が弱くてもほかの成分が
+長い周期に同期している反例を残した。推定の変更は解析前に行い、倍音と
+非周期成分も再計算する。しきい値は仮説であり、聴感の合否基準には使わない。

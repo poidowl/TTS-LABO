@@ -321,24 +321,26 @@ export function renderHanabi(koeBytes, presetOrOpts = "shakudama") {
   }
 
   // Per-shell gunpowder burn profiles:
-  // Low shells (70..500 Hz) hold longest (river-surface rumble); High shells (> 2.6 kHz) cool fastest in night air!
+  // Low shells (< 480 Hz) hold longest (warm river-surface glow);
+  // Mid-high shells (600..2600 Hz — the "mosquito buzz" zone) cool swiftly in night air so long tails
+  // dissolve from clear vowel bloom into warm low-end glow + silky breath instead of buzzing!
   const vBandDecay = new Float64Array(N_VOICED_ERB);
   const vBandRelease = new Float64Array(N_VOICED_ERB);
   const vBandCapTaper = new Float64Array(N_VOICED_ERB);
   for (let b = 0; b < N_VOICED_ERB; b++) {
     const f = VOICED_HZ_GRID[b];
-    const airCool = f > 2200 ? 1.0 - 0.020 * Math.log2(f / 2200) : (f < 480 ? 1.0015 : 1.0);
-    vBandDecay[b] = clamp(baseDecay * airCool, 0.85, 0.9965);
-    vBandRelease[b] = f < 480 ? baseRelease * 0.82 : (f > 2600 ? baseRelease * 1.25 : baseRelease);
-    vBandCapTaper[b] = f < 520 ? 0.9970 : (f > 2200 ? 0.982 : 0.9935);
+    const airCool = f > 600 ? 1.0 - 0.015 * Math.log2(f / 600) : (f < 480 ? 1.0020 : 1.0);
+    vBandDecay[b] = clamp(baseDecay * airCool, 0.85, 0.9968);
+    vBandRelease[b] = f < 480 ? baseRelease * 0.80 : (f > 900 ? baseRelease * 1.35 : baseRelease);
+    vBandCapTaper[b] = f < 460 ? 0.9972 : (f < 800 ? 0.986 : 0.974);
   }
   const aBandDecay = new Float64Array(N_AIR_ERB);
   const aBandRelease = new Float64Array(N_AIR_ERB);
   for (let b = 0; b < N_AIR_ERB; b++) {
     const f = AIR_HZ_GRID[b];
-    const isBreathBand = f >= 900 && f <= 6200;
-    aBandDecay[b] = isBreathBand ? clamp(baseDecay * 0.994, 0.85, 0.994) : clamp(baseDecay * 0.94, 0.78, 0.96);
-    aBandRelease[b] = isBreathBand ? baseRelease * 0.92 : baseRelease * 1.5;
+    const isBreathBand = f >= 750 && f <= 5800;
+    aBandDecay[b] = isBreathBand ? clamp(baseDecay * 0.996, 0.86, 0.996) : clamp(baseDecay * 0.94, 0.78, 0.96);
+    aBandRelease[b] = isBreathBand ? baseRelease * 0.88 : baseRelease * 1.5;
   }
 
   const stopPowThresh = globalRefPow * Math.pow(10.0, -48 / 10);
@@ -352,7 +354,6 @@ export function renderHanabi(koeBytes, presetOrOpts = "shakudama") {
   const aTailCap = new Float64Array(N_AIR_ERB);
 
   const stretchFactor = layers > 1.001 ? vowelStretch * Math.log2(layers) : 0.0;
-  // Always leave a short ~180 ms open-sky reverb landing pad for 1-shot river bounce too when layers=1
   const skyPadFrames = layers <= 1.001 && skyLowSwell > 0.01 ? Math.min(maxTailFrames, 18) : maxTailFrames;
   const totalMaxFrames = srcFrames + skyPadFrames;
 
@@ -360,12 +361,12 @@ export function renderHanabi(koeBytes, presetOrOpts = "shakudama") {
   const outVoicedFlag = new Uint8Array(totalMaxFrames);
   const outAirActive = new Uint8Array(totalMaxFrames);
   const outTailWeight = new Float32Array(totalMaxFrames);
+  const outTailAgeSec = new Float32Array(totalMaxFrames); // tracks tail age for progressive de-mosquito dissolution
   const outHopSamples = new Int32Array(totalMaxFrames);
   const outIsCoreSpeech = new Uint8Array(totalMaxFrames);
-  // Flat contiguous gain tables (half the memory of per-frame Float64Array objects, zero GC fragmentation!)
   const outVoicedGain = new Float32Array(totalMaxFrames * N_VOICED_ERB);
   const outAirGain = new Float32Array(totalMaxFrames * N_AIR_ERB);
-  const outSparkEnergy = new Float32Array(totalMaxFrames); // drives pointillist high-band firework micro-sparks
+  const outSparkEnergy = new Float32Array(totalMaxFrames);
 
   let curF0 = firstVoicedIdx >= 0 ? frames[firstVoicedIdx].f0 : 220.0;
   let prevVoiced = false;
@@ -397,6 +398,7 @@ export function renderHanabi(koeBytes, presetOrOpts = "shakudama") {
     let frameAirMax = 0;
     let frameHighSparkPow = 0;
     let tailWeight = 0;
+    let tailAgeSec = 0;
     let isVoicedOut = false;
 
     if (voicedNow) {
@@ -404,6 +406,7 @@ export function renderHanabi(koeBytes, presetOrOpts = "shakudama") {
       bloomStreak = 0;
       isVoicedOut = true;
       tailWeight = 0.0;
+      tailAgeSec = 0.0;
 
       for (let b = 0; b < N_VOICED_ERB; b++) {
         const pBase = dbToPow(fr.voicedDb[b]);
@@ -432,11 +435,18 @@ export function renderHanabi(koeBytes, presetOrOpts = "shakudama") {
         bloomStreak = 0;
         const scale = tailCeilingScale * pauseGain;
         for (let b = 0; b < N_VOICED_ERB; b++) vTailCap[b] = vSmoothPow[b] * scale;
-        for (let b = 0; b < N_AIR_ERB; b++) aTailCap[b] = aSmoothPow[b] * (scale * 0.90);
+        // Let warm silky breath glow carry a gentle share of the night-sky afterglow
+        for (let b = 0; b < N_AIR_ERB; b++) aTailCap[b] = aSmoothPow[b] * (scale * 1.08);
       }
       bloomStreak++;
+      tailAgeSec = bloomStreak * 0.01;
       const rampIn = bloomStreak <= 2 ? 0.65 + 0.175 * bloomStreak : 1.0;
       const envScale = bloomKind === 1 ? (pauseGain / Math.max(1e-6, pauseBloom)) * rampIn : rampIn;
+
+      // Closing night-sky thermal curtain:
+      // Clear vowel holds in first ~0.35s, then cutoff glides smoothly down from 2400 Hz -> 460 Hz
+      // so the 600..2600 Hz "mosquito buzz" melts completely into warm low glow + breath silk!
+      const curtainHz = 460.0 + 1940.0 * Math.exp(-tailAgeSec / 0.55);
 
       for (let b = 0; b < N_VOICED_ERB; b++) {
         vTailCap[b] *= vBandCapTaper[b];
@@ -449,21 +459,20 @@ export function renderHanabi(koeBytes, presetOrOpts = "shakudama") {
         frameFuelSum += vFuel[b];
         const f = VOICED_HZ_GRID[b];
         if (b >= MID_BAND_END) frameHighSparkPow += pOut;
-        // High bands cool into night air quickly; low bands stay warm & full
-        const coolMul = f > 2400 ? Math.pow(2400 / f, 0.85) : 1.0;
+        const coolMul = f > curtainHz ? Math.pow(curtainHz / f, 1.45) : 1.0;
         outVoicedGain[vOff + b] = dbToAmp(powToDb(pOut)) * coolMul;
       }
 
       for (let b = 0; b < N_AIR_ERB; b++) {
         const pSrcAir = inScore ? dbToPow(fr.airBinDb[b]) : 0.0;
-        aTailCap[b] *= 0.992;
+        aTailCap[b] *= 0.9935;
         const pCap = Math.max(pSrcAir, aTailCap[b] * envScale);
         const drainOffer = aFuel[b] * aBandRelease[b];
         const pOut = Math.min(pCap, pSrcAir + drainOffer);
         const drained = Math.max(0.0, pOut - pSrcAir);
         aFuel[b] = aBandDecay[b] * Math.max(0.0, aFuel[b] - drained);
 
-        frameFuelSum += aFuel[b] * 0.35;
+        frameFuelSum += aFuel[b] * 0.40;
         const amp = dbToAmp(powToDb(pOut));
         outAirGain[aOff + b] = amp;
         if (amp > frameAirMax) frameAirMax = amp;
@@ -507,9 +516,10 @@ export function renderHanabi(koeBytes, presetOrOpts = "shakudama") {
     outVoicedFlag[i] = isVoicedOut ? 1 : 0;
     outAirActive[i] = frameAirMax > 1e-6 ? 1 : 0;
     outTailWeight[i] = tailWeight;
+    outTailAgeSec[i] = tailAgeSec;
     outHopSamples[i] = hopHere;
     outIsCoreSpeech[i] = voicedNow ? 1 : 0;
-    outSparkEnergy[i] = Math.sqrt(frameHighSparkPow + frameOutSum * 0.12);
+    outSparkEnergy[i] = Math.sqrt(frameHighSparkPow + frameOutSum * 0.14);
     nFrames = i + 1;
 
     if (!inScore && layers > 1.001 && frameOutSum < stopPowThresh && frameFuelSum < stopPowThresh * 1.5) {
@@ -684,6 +694,7 @@ export function renderHanabi(koeBytes, presetOrOpts = "shakudama") {
     const ni = Math.min(nFrames - 1, fi + 1);
     const f0A = outF0[fi], f0B = outF0[ni];
     const tWA = outTailWeight[fi], tWB = outTailWeight[ni];
+    const tailAge = outTailAgeSec[fi];
     const vTarget = outVoicedFlag[fi];
     const hopLen = outHopSamples[fi];
     const invHop = 1.0 / hopLen;
@@ -742,10 +753,12 @@ export function renderHanabi(koeBytes, presetOrOpts = "shakudama") {
         if (cycPhase >= 1.0) {
           cycPhase -= 1.0;
           const frac = clamp(cycPhase / Math.max(1e-7, phaseInc), 0.0, 0.999);
-          const jitAmt = 0.0025 + 0.0055 * tailW;
+          // Progressive de-mosquito diffusion: crisp in speech & early bloom, softly misting in long tails
+          const ageMist = tailW > 0.05 ? clamp((tailAge - 0.35) / 2.2, 0.0, 1.0) : 0.0;
+          const jitAmt = 0.0025 + 0.006 * tailW + 0.028 * ageMist;
           cycJitter = 1.0 + jitAmt * nextRand();
-          const targetTwinkle = 1.0 + sparkleDepth * (0.14 + 0.34 * tailW) * nextRand();
-          sparkTwinkle = 0.65 * sparkTwinkle + 0.35 * clamp(targetTwinkle, 0.78, 1.18);
+          const targetTwinkle = 1.0 + sparkleDepth * (0.14 + 0.34 * tailW + 0.20 * ageMist) * nextRand();
+          sparkTwinkle = 0.65 * sparkTwinkle + 0.35 * clamp(targetTwinkle, 0.72, 1.22);
 
           if (vGate > 1e-4) {
             const launchAmp = vGate * (220.0 / f0Inst) * sparkTwinkle;

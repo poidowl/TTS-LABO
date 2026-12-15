@@ -2420,7 +2420,7 @@ function buildScore(text, opts = {}) {
 
     let cd = (flatTiming ? (d.c ? 0.072 : 0.0) : (CDUR[d.c] || 0.0)) * rate;
     let vd = (flatTiming ? 0.092 : (VDUR[d.v] || 0.088)) * rate;
-    if (!flatTiming && isPhraseStart && pLen >= 2) vd *= 0.94;
+    if (!flatTiming && isPhraseStart && pLen >= 2) vd *= (d.c ? 0.94 : (manzaiArtic ? 1.24 : 0.94));
     if (isUttEnd) vd *= (manzaiArtic ? (1.42 - 0.18 * fastP) : 1.48);
     else if (isPhraseEnd && pLen >= 2) vd *= (manzaiArtic ? (1.24 - 0.10 * fastP) : 1.28);
     else if (isPhraseEnd && pLen === 1) vd *= (manzaiArtic ? 1.65 : 2.05);
@@ -2634,11 +2634,8 @@ function buildScore(text, opts = {}) {
     } else {
       const ni = nextStartIdx[t];
       const nextEv = ni < nEv ? events[ni] : null;
-      if (manzaiArtic && nextEv && nextEv.isPhraseStart && !nextEv.c && (nextEv.a - sec) > 0.008) {
-        v = ""; // neutral uniform open schwa tube during silence before bare-vowel onset -> zero /k/ or /t/ click!
-      } else {
-        v = nextVFrom[ni] || prevVUpTo[ni] || "a";
-      }
+      void nextEv;
+      v = nextVFrom[ni] || prevVUpTo[ni] || "a";
     }
 
     const base = VAREA[v];
@@ -2714,9 +2711,10 @@ function buildScore(text, opts = {}) {
       const uN = (sec - ev.a) / Math.max(0.01, ev.e - ev.a);
       const nextIsNas = manzaiArtic && ei + 1 < events.length && (events[ei + 1].c === "n" || events[ei + 1].c === "m");
       const nDip = (nextIsNas && uN > 0.78) ? (0.45 + 0.55 * (1.0 - (uN - 0.78) / 0.22)) : 1.0;
-      vo_tr[t] = 0.86 * nDip;
+      vo_tr[t] = (manzaiArtic ? 0.94 : 0.86) * nDip;
+      if (manzaiArtic) pLung_tr[t] *= 1.18;
       voicedBool[t] = true;
-      vel_tr[t] = manzaiArtic ? 2.15 : 1.85;
+      vel_tr[t] = manzaiArtic ? 2.35 : 1.85;
       const npl = ev.nPlace || "uvl";
       consAmt[npl][t] = 1.0;
       consMinA[npl][t] = 0.010;
@@ -2761,10 +2759,10 @@ function buildScore(text, opts = {}) {
         const afterQ = ei > 0 && events[ei - 1].kind === "Q";
         const holdEnd = isVL ? (isVel ? 0.50 : 0.56) : (clearArtic && isVel ? 0.54 : 0.60);
         if (u < holdEnd) {
-          vo_tr[t] = isVL ? 0.0 : (manzaiArtic ? 0.54 : 0.32);
-          if (!isVL) { voicedBool[t] = true; pLung_tr[t] *= 0.80; }
+          vo_tr[t] = isVL ? 0.0 : (manzaiArtic ? 0.72 : 0.32);
+          if (!isVL) { voicedBool[t] = true; pLung_tr[t] *= 0.86; }
           consAmt[pl][t] = 1.0;
-          consMinA[pl][t] = manzaiArtic ? 0.003 : 0.005;
+          consMinA[pl][t] = manzaiArtic ? (isVL ? 0.003 : (isVel ? 0.014 : 0.010)) : 0.005;
           stop_tr[t] = 1.0;
           fricJ_tr[t] = CONS_LOC[pl].inj;
         } else {
@@ -2780,14 +2778,14 @@ function buildScore(text, opts = {}) {
           consMinA[pl][t] = (clearArtic && isVel) ? (0.10 + 0.48 * rel) : (0.18 + 0.68 * rel);
           const bEnv = Math.sin(Math.PI * Math.min(1.0, rel * (clearArtic && isVel ? 1.02 : 1.18)));
           if (pl === "lab") {
-            lipPart_tr[t] = Math.min(0.70, rel * 1.18);
+            lipPart_tr[t] = manzaiArtic ? 0.0 : Math.min(0.70, rel * 1.18);
             const popBase = manzaiArtic ? (isVL ? (afterQ ? 0.88 : 0.82) : 0.50) : (clearArtic ? (isVL ? 0.52 : 0.38) : 0.44);
             labPop_tr[t] = popBase * bEnv;
             if (isVL && rel < vlStart) glotFric_tr[t] = (manzaiArtic ? 0.52 : 0.38) * bEnv;
           } else {
             const bAmp = isVL
               ? (pl === "alv" ? 0.96 : (manzaiArtic ? 0.92 : (clearArtic ? 0.82 : 0.70)))
-              : (pl === "alv" ? 0.86 : (manzaiArtic ? 0.84 : (clearArtic ? 0.74 : 0.56)));
+              : (pl === "alv" ? (manzaiArtic ? 0.44 : 0.86) : (manzaiArtic ? 0.62 : (clearArtic ? 0.74 : 0.56)));
             burst_tr[t] = bAmp * bEnv;
             if (manzaiArtic && isVL && rel < vlStart) {
               glotFric_tr[t] = Math.max(glotFric_tr[t], 0.36 * bEnv);
@@ -2842,7 +2840,7 @@ function buildScore(text, opts = {}) {
           fricJ_tr[t] = CONS_LOC[pl].inj;
         } else {
           const fu = isAffrStart ? (u - affrCut) / (1.0 - affrCut) : u;
-          vo_tr[t] = isVL ? 0.0 : 0.33;
+          vo_tr[t] = isVL ? 0.0 : (manzaiArtic ? 0.60 : 0.33);
           if (!isVL) voicedBool[t] = true;
           if (clearArtic && isAffrStart && fu < 0.24) burst_tr[t] = 0.44 * Math.sin(Math.PI * (fu / 0.24));
           const envF = isVL ? Math.pow(Math.sin(Math.PI * Math.min(1, fu)), 1.75) : Math.pow(Math.sin(Math.PI * Math.pow(Math.min(1, fu), clearArtic && isAffrStart ? 0.65 : 1.0)), 1.40);
@@ -2851,8 +2849,8 @@ function buildScore(text, opts = {}) {
           const fv = (isVL ? (ev.c === "f" ? (manzaiArtic ? 1.15 : 0.70) : 1.00) : 1.24) * envF;
           fric_tr[t] = fv;
           if (ev.c === "f") {
-            lipPart_tr[t] = 0.45;
-            labPop_tr[t] = 0.18 * envF;
+            lipPart_tr[t] = manzaiArtic ? 0.0 : 0.45;
+            labPop_tr[t] = manzaiArtic ? 0.0 : 0.18 * envF;
             broadFric_tr[t] = fv;
           } else if (isAlvSib) {
             sibAlvFric_tr[t] = fv;
@@ -2919,14 +2917,15 @@ function buildScore(text, opts = {}) {
         }
         const votHoldSec = (manzaiArtic && (ev.c === "k" || ev.c === "t" || ev.c === "p")) ? (ev.c === "k" ? (ev.pal ? 0.018 : 0.015) : 0.011) : 0.0;
         const inVotAsp = votHoldSec > 0 && (sec - ev.cEnd) < votHoldSec && (ev.e - ev.cEnd) > 0.028;
-        const bareU = bareStart ? Math.min(1.0, Math.max(0.0, (sec - ev.a) / 0.044)) : 1.0;
+        const bareSpan = Math.max(0.016, Math.min(0.042, 0.38 * (ev.e - ev.a)));
+        const bareU = bareStart ? Math.min(1.0, Math.max(0.0, (sec - ev.a) / bareSpan)) : 1.0;
         const softOn = bareStart
-          ? (manzaiArtic ? (0.12 + 0.88 * (0.5 - 0.5 * Math.cos(Math.PI * bareU))) : (0.30 + 0.70 * Math.min(1.0, (sec - ev.a) / 0.022)))
+          ? (manzaiArtic ? (0.5 - 0.5 * Math.cos(Math.PI * bareU)) : (0.30 + 0.70 * Math.min(1.0, (sec - ev.a) / 0.022)))
           : 1.0;
         vo_tr[t] = inVotAsp
           ? 0.0
           : (bareStart
-            ? (manzaiArtic ? (0.08 + 0.92 * (0.5 - 0.5 * Math.cos(Math.PI * bareU))) : Math.min(1.0, 0.35 + 0.65 * ((sec - ev.a) / 0.020)))
+            ? (manzaiArtic ? (0.5 - 0.5 * Math.cos(Math.PI * bareU)) : Math.min(1.0, 0.35 + 0.65 * ((sec - ev.a) / 0.020)))
             : 1.0);
         if (inVotAsp) {
           const votEnv = 1.0 - (sec - ev.cEnd) / votHoldSec;
@@ -2990,19 +2989,25 @@ function buildScore(text, opts = {}) {
     }
   }
 
+  const velJCur = VEL_J + extraEpi;
   for (const pl of consKeys) {
-    const smAmt = smooth1(consAmt[pl], 10);
+    const smAmt = smooth1(consAmt[pl], manzaiArtic ? 5.5 : 10);
     const loc = CONS_LOC[pl];
-    const locC = loc.c + extraEpi;
+    const locC = (manzaiArtic && pl === "uvl") ? (velJCur + 2.4) : (loc.c + extraEpi);
+    const locW = (manzaiArtic && pl === "uvl") ? 1.15 : loc.w;
+    const isVelPl = pl === "vel" || pl === "velA" || pl === "velF";
     for (let t = 0; t < n; t++) {
       const a = smAmt[t];
       if (a <= 0.005) continue;
       const targetMin = consMinA[pl][t];
       for (let j = 5 + extraEpi; j < M_cur; j++) {
-        const g = Math.exp(-0.5 * Math.pow((j - locC) / loc.w, 2));
-        const sealBoost = (manzaiArtic && targetMin <= 0.025) ? 1.22 : 1.0;
+        if (manzaiArtic && (vel_tr[t] > 0.12 || pl === "uvl") && j <= velJCur) continue;
+        const g = Math.exp(-0.5 * Math.pow((j - locC) / locW, 2));
+        const isVoicedVel = manzaiArtic && isVelPl && voicedBool[t];
+        const effMin = isVoicedVel ? Math.max(0.028, targetMin) : targetMin;
+        const sealBoost = (manzaiArtic && !isVoicedVel && effMin <= 0.025) ? 1.22 : 1.0;
         const w = Math.min(1.0, sealBoost * a * g);
-        if (w > 0.001) A_tr[t][j] = A_tr[t][j] * (1.0 - w) + targetMin * w;
+        if (w > 0.001) A_tr[t][j] = A_tr[t][j] * (1.0 - w) + effMin * w;
       }
     }
   }
@@ -3894,6 +3899,7 @@ function warmKuda() {
     for (let r = 0; r < 2; r++) synthKuda("しゃん", { preset: wp, srOut: 24000, _score: miniSc });
   }
 }
+
 
 
 global.TTSLABO_KUDA_STUDIO = { synthKuda: synthKuda, compileTextForKuda: compileTextForKuda, KUDA_PRESETS: KUDA_PRESETS };

@@ -17,6 +17,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 
 ## ひとつの声に聞こえる / Grouping and texture
 
+- [Darwin (1984), *Perceiving vowels in the presence of another sound*](https://pubmed.ncbi.nlm.nih.gov/6520301/) — 母音の倍音と同じ周波数の成分でも、鳴り始めや終わりをずらすと、母音の一部として聞かれにくくなった。成分が波形にあることと、どの音の一部に聞こえるかは別。
+- [Darwin, Pattison & Gardner (1989), *Vowel quality changes produced by surrounding tone sequences*](https://pubmed.ncbi.nlm.nih.gov/2710634/) — 母音の前後のトーン列が、母音の中に実在する500 Hzの成分を別の音の一部として聞かせ、母音の分類境界までずらした。前後だけを変える実験の直接の先例。上昇するトーン列では同じ効果が出なかった。母音分類の結果で、声の魅力を測ったわけではない。
+- [Darwin (1995), *Onset asynchrony in pitch matching and vowel identification*](https://pubmed.ncbi.nlm.nih.gov/7885817/) — 同じ倍音が母音の聞き分けに効かなくなる時間差は、音高判断に効かなくなる時間差より小さかった。どの程度ずらすと「声から離れる」かは、何を聞く課題かで違う。
+- [Gardner & Darwin (1986), *Grouping of vowel harmonics by frequency modulation*](https://pubmed.ncbi.nlm.nih.gov/3774502/) — 周波数変調では母音の音素分類に効果が出なかったという対照。揺れ方をいじれば必ず母音が変わるわけではない。
 - [Elhilali et al. (2009), *Temporal coherence in the perceptual organization and cortical representation of auditory scenes*](https://www.sciencedirect.com/science/article/pii/S0896627308010532) — 離れた周波数でも、同時か交互かで一つ／別々の音へのまとまりやすさが変わった。耳が「情報量の次元数」を数えることを示した実験ではない。
 - [McDermott & Simoncelli (2011), *Sound texture perception via statistics of the auditory periphery*](https://pmc.ncbi.nlm.nih.gov/articles/PMC4143345/) — 定常的な環境音を合成すると、帯域ごとの平均だけでなく、変動や帯域間の関係も質感の再現に効いた。[著者の試聴](https://mcdermottlab.mit.edu/textint.html)。短い発声の遷移にも効くかは別の問い。
 - [McWalter & McDermott (2019), *Illusory sound texture reveals multi-second statistical completion*](https://www.nature.com/articles/s41467-019-12893-0) — 定常的な背景音が別の音で覆われると、実際には欠けていても数秒にわたり続いて聞こえることがある。[著者の試聴](https://mcdermottlab.mit.edu/textcont.html)。短い息や声の艶への一般化は未検証。

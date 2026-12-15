@@ -1,81 +1,40 @@
 #!/usr/bin/env node
 /**
- * bunshin/bench_hayakuchi_asr.mjs — Ultra-Hayakuchi × Real External ASR (`faster-whisper`) & Falsifier CLI
- *
- * Usage:
- *   /usr/local/bin/node bunshin/bench_hayakuchi_asr.mjs
- *   /usr/local/bin/node bunshin/bench_hayakuchi_asr.mjs --json
- *   /usr/local/bin/node bunshin/bench_hayakuchi_asr.mjs --write-wav-dir /tmp/hayakuchi_kuda_wavs
- *   /usr/local/bin/node bunshin/bench_hayakuchi_asr.mjs --asr "cmd:faster-whisper {wav}"
+ * bunshin/bench_hayakuchi_asr.mjs — CLI runner for `.koe -> ARIS` Ultra-Hayakuchi acoustic gates
+ * plus optional real external `Parakeet-Inc/kanaria` (`Kanaria v1.0`) ONNX ASR evaluation (`--kanaria`).
  */
-
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
-import { execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import {
-  REAL_WHISPER_CARBON_RESULTS,
-  synthHayakuchiKudaCorpus,
+  HAYAKUCHI_BENCH_CORPUS,
+  speakKanaViaAstraAris,
+  encodeWav16Bit,
   runHayakuchiAsrBenchmark,
   formatHayakuchiAsrScorecardMarkdown,
-} from "../src/index.mjs";
+} from "../src/carbon_v070_index.mjs";
 
 const args = process.argv.slice(2);
-let asJson = false;
-let asrMode = null;
-let wavDir = null;
+const report = runHayakuchiAsrBenchmark({ tempos: [1.32, 1.60, 1.85, 2.00] });
+console.log(formatHayakuchiAsrScorecardMarkdown(report));
 
-for (let i = 0; i < args.length; i++) {
-  if (args[i] === "--json") asJson = true;
-  else if (args[i] === "--asr" && args[i + 1]) asrMode = args[++i];
-  else if (args[i] === "--write-wav-dir" && args[i + 1]) wavDir = args[++i];
-}
-
-const report = runHayakuchiAsrBenchmark();
-report.realWhisperCarbonResults = REAL_WHISPER_CARBON_RESULTS;
-
-if (wavDir || asrMode) {
-  const outDir = wavDir || "/tmp/ttslabo_hayakuchi_kuda_bench";
-  fs.mkdirSync(outDir, { recursive: true });
-  const kudaItems = synthHayakuchiKudaCorpus();
-  report.kudaGenerated = [];
-  for (const item of kudaItems) {
-    const wavPath = path.join(outDir, `${item.who}_${item.tempo.toFixed(2)}_${item.idx}.wav`);
-    fs.writeFileSync(wavPath, item.wav);
-    const rec = {
-      who: item.who,
-      tempo: item.tempo,
-      idx: item.idx,
-      id: item.id,
-      text: item.text,
-      kudaText: item.kudaText,
-      durationSec: item.durationSec,
-      wavPath,
-    };
-    if (asrMode && asrMode.startsWith("cmd:")) {
-      const tmpl = asrMode.slice(4);
-      const cmd = tmpl.includes("{wav}") ? tmpl.replace(/\{wav\}/g, wavPath) : `${tmpl} "${wavPath}"`;
-      try {
-        rec.externalAsrText = execSync(cmd, { encoding: "utf8", timeout: 45000 }).trim();
-      } catch (err) {
-        rec.externalAsrError = String(err.message || err).split("\n")[0];
-      }
+if (args.includes("--kanaria")) {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "ttslabo-kanaria-"));
+  const manifest = [];
+  for (const tempo of [1.0, 1.32, 1.60, 1.85]) {
+    for (const item of HAYAKUCHI_BENCH_CORPUS) {
+      const r = speakKanaViaAstraAris(item.text, { cast: item.cast, tempo });
+      const wav = path.join(tmpDir, `${item.id}_${tempo.toFixed(2)}.wav`);
+      fs.writeFileSync(wav, encodeWav16Bit(r.samples, r.sr));
+      manifest.push({ id: item.id, cast: item.cast, tempo, text: item.text, wav });
     }
-    report.kudaGenerated.push(rec);
   }
-}
-
-const stripSamples = (obj) => {
-  for (const s of obj.tempoSummaries) {
-    for (const r of s.rows) delete r.samples;
-  }
-  for (const p of obj.antiPatternProbes) {
-    delete p.result.samples;
-  }
-  return obj;
-};
-
-if (asJson) {
-  console.log(JSON.stringify(stripSamples(report), null, 2));
-} else {
-  console.log(formatHayakuchiAsrScorecardMarkdown(report));
+  const mfPath = path.join(tmpDir, "manifest.json");
+  fs.writeFileSync(mfPath, JSON.stringify(manifest, null, 2));
+  const pyOut = execFileSync("python3", [path.resolve("bunshin/kanaria_asr_eval.py"), "--manifest", mfPath], {
+    encoding: "utf-8",
+  });
+  console.log("\n## External ASR: Parakeet-Inc/kanaria (Kanaria v1.0, width-4 beam)\n" + pyOut);
+  fs.rmSync(tmpDir, { recursive: true, force: true });
 }

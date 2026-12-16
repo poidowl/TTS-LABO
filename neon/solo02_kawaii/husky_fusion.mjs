@@ -52,3 +52,11 @@ export function synthHuskyFusion(kanaText, { preset = "v8_fusion", rate = 0.88 }
   const rendered = renderHuskyFusion(huskyKoe, preset);
   return { ...rendered, koe: huskyKoe };
 }
+
+export {
+  COMPLETE_AKINA_SR,
+  COMPLETE_AKINA_PRESETS,
+  bakeCompleteAkina,
+  renderCompleteAkina,
+  synthCompleteAkina,
+} from "./complete_akina.mjs";

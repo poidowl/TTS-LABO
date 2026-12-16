@@ -110,6 +110,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった:** 学習済みの音声特徴を何個残すか変えると、機械による発音・単語の認識と、話者・感情の分類で、成績が最も良い残し方は同じではなかった。人の聴感や合成音は測っていない。
   - **ラボで何を一つ試す:** 同じ .koe の響きだけを段階的に粗くして、同じレンダラで鳴らす。「同じ言葉に聞こえる」と「同じ声に聞こえる」がどの段階で崩れるかを別々に記録する。
 
+## 摩擦音の途中と母音へのつなぎ / Fricatives in motion
+
+- **[Spectral dynamics of sibilant fricatives are contrastive and language specific](https://pubmed.ncbi.nlm.nih.gov/27794290/)**（Reidy, 2016）
+  - **何がわかった:** 成人の日英摩擦音を子音内の17点で測定。日本語の /s/ と /ɕ/、日英の /s/ で、音が最も強い周波数の動き方に違いがあった。実効次元や聴感の因果は測っていない。
+  - **ラボで何を一つ試す:** /s/ と /ɕ/ を混ぜず、同じ子音・後続母音・話速で、ピーク周波数の軌跡を実効次元と並べる。音素の構成差だけで結果を説明できるか先に見る。
+- **[Language specificity in the perception of voiceless sibilant fricatives in Japanese and English](https://pubmed.ncbi.nlm.nih.gov/21361456/)**（Li ら, 2011、[本文](https://pmc.ncbi.nlm.nih.gov/articles/PMC3070995/)）
+  - **何がわかった:** 子どもの日英の摩擦音を両言語の成人が聞き分けた。摩擦音の周波数の重心と、後続母音の入り口の響きなど、手がかりの重みが言語で違った。自然さの評定ではない。
+  - **ラボで何を一つ試す:** 同じ「シ」で子音と母音のつなぎだけ変え、「何と聞こえたか」と「マラカスっぽいか」を別々に記録する。
+- **[Cochlea-scaled entropy, not consonants, vowels, or time, best predicts speech intelligibility](https://pubmed.ncbi.nlm.nih.gov/20566842/)**（Stilp & Kluender, 2010、[本文](https://pmc.ncbi.nlm.nih.gov/articles/PMC2901476/)）
+  - **何がわかった:** 英文の一部をノイズで置き換えた試聴で、耳に寄せた周波数帯域の時間変化が大きい区間を隠すと、聞き取りへの打撃が大きかった。隣接フレーム間の距離であって、帯域変動の実効次元ではない。
+  - **ラボで何を一つ試す:** 同じ音程・音量包絡・子音の尺で、摩擦の帯域同士の動き方だけ変える。実効次元、隣接フレーム間の変化量、マラカス感がどれだけ一緒に動くかを別々に比べる。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

@@ -15,13 +15,67 @@ node playback/render.mjs /tmp/contrast.koe /tmp/contrast.wav
 node --test ../../../test/akina_kana.test.mjs
 ```
 
-The example constructs a tiny artificial atlas in memory. It covers just
+The `--example` option constructs a tiny artificial atlas in memory. It covers just
 ア イ ッ テ. It makes the timing and data flow testable. Expect a simple
-synthetic sound. No speaker atlas, recorded audio, derived score or listening
-material ships here. For a compatible atlas of your own, replace `--example`
+synthetic sound. The checkout includes no measured speaker atlas or
+recordings for this experiment. For a compatible atlas, replace `--example`
 with the path stem of local `.json` and `.env` files outside the checkout.
 See [example.mjs](example.mjs) for the minimal schema. Full profiles can also
 contain timing, anticipation, vowel, carry and context tables.
+
+## Build a local atlas and change the words
+
+From this folder run the following with Node.js 22+. No downloads, speaker
+files or external programs are needed. `mktemp` puts all outputs outside
+the repository. The two input utterances come from the public
+[Hitofude](../../../src/engines/hitofude.mjs) synthesizer.
+
+```sh
+d=$(mktemp -d)
+node teach.mjs "$d/examples"
+node atlas.mjs "$d/examples/labels.json" "$d/table"
+node compile.mjs "$d/table/voice" exchange.akina "$d/out.koe" "$d/trace.json"
+node playback/render.mjs "$d/out.koe" "$d/out.wav"
+echo "$d/out.wav"
+```
+
+[teach.mjs](teach.mjs) writes **あしたのそら** and **ほしのひかり**.
+[exchange.akina](exchange.akina) asks for **あしたのひかり** and
+**ほしのそら**. The paths cross inside ノ, in opposite directions. Look up
+each trace entry's `edge` in `voice.json` under `edges`. The last field
+is the zero-based phrase index. Both sentences reuse familiar transitions.
+This example tests recombination with a synthetic voice. It does not
+reproduce a private speaker or demonstrate new phonemes.
+
+To supply your own material, replace the first Node command with FS01
+scores and a local JSON array. Each entry describes one uninterrupted phrase.
+Paths resolve relative to the JSON file. For example, a 30-row clip of アシ
+could be labelled as follows.
+
+```json
+[{"file":"take.koe","start":0,"end":30,"marks":[["ア","","a",7],["シ","sh","i",21]]}]
+```
+
+- `start` is inclusive and `end` exclusive. Use zero-based 10 ms row
+  numbers in strictly increasing order, with every mark inside the interval.
+- Each mark gives the katakana mora, consonant, vowel and **centre row**
+  of the vowel, nasal or closure. Use `N` for ン and `cl` for ッ, with
+  an empty consonant. Uppercase `I` and `U` mark devoicing. Supply the
+  alignment yourself. A bare FS01 score contains no kana labels.
+- [atlas.mjs](atlas.mjs) pools peak power and spreads each residual band's
+  power uniformly over its bins, then quantizes 52 RMS trajectories up to
+  12 kHz. It drops phase, individual peak identity and source paths.
+  This is an approximation. The table retains voice information. Keep it private.
+- The minimal atlas supports ordinary `SAY` and punctuation. It has no
+  measured tables for `~`, anticipation, carry or rhythm. A missing mora
+  or final vowel can prevent compilation. The [round-trip test](../../../test/akina_atlas.test.mjs)
+  removes the sources before compilation and the atlas before playback.
+
+**公開コードだけで別の台詞を作る。** 上の4コマンドで「明日の空」と
+「星の光」から「明日の光」と「星の空」を作ります。二つの台詞の軌跡が「の」の
+途中で入れ替わります。手元の別の声で試す場合は、FS01 とモーラの中心位置を
+用意してください。書き出した表から話者の特徴を読み取れるので、手元で扱って
+ください。試聴に使った非公開の声や、`~` 前後の動きはこの例には含みません。
 
 ## Follow one syllable
 

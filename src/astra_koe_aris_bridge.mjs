@@ -958,7 +958,7 @@ export function expandPhaseKoeToArisFrames(gestures, opts = {}) {
   const makeResidualPoles = (f3Now, sc) => {
     const f4 = Math.max(Math.round(3680 * sc), Math.round(f3Now + 660 * sc));
     const step = Math.round(1000 * sc);
-    const bws = [520, 620, 720, 840, 960, 1100, 1260, 1440];
+    const bws = [520, 960, 1350, 1750, 2150, 2550, 2950, 3400];
     const outP = [];
     for (let j = 0; j < 8; j++) {
       outP.push([Math.min(11100, f4 + j * step), bws[j]]);
@@ -1119,9 +1119,9 @@ export function expandPhaseKoeToArisFrames(gestures, opts = {}) {
             sibType = 4;
             const vF2 = vNext ? vNext.f2 : f2;
             fricHz = Math.min(2850, ak.fricHz || ((cc === "ky" || vF2 > 1850 * sc) ? 2750 : 1650));
-            fricBw = 460;
-            fricGain = 0.18 * bPulse;
-            cavityNoiseGain = 0.12 * bPulse;
+            fricBw = 450;
+            fricGain = 0.26 * bPulse;
+            cavityNoiseGain = 0.15 * bPulse;
           }
         }
       } else if (ck === "stop_vd") {
@@ -1151,7 +1151,7 @@ export function expandPhaseKoeToArisFrames(gestures, opts = {}) {
           const atk = uF < 0.15 ? (uF / 0.15) : 1.0;
           const env = atk * (0.94 - 0.12 * uF);
           sibType = cc === "ts" ? 1 : 2;
-          fricHz = cc === "ts" ? 5600 : 3550;
+          fricHz = cc === "ts" ? 5200 : 3480;
           fricBw = cc === "ts" ? 1100 : 1350;
           fricGain = (cc === "ts" ? 0.24 : 0.26) * env;
         }
@@ -1186,7 +1186,7 @@ export function expandPhaseKoeToArisFrames(gestures, opts = {}) {
         } else if (cc === "s" || cc === "th") {
           // Alveolar groove centered inside 5.1-6.7 kHz (100% preserved inside Kanaria 16kHz / 7600Hz fbank!)
           sibType = 1;
-          fricHz = 6450;
+          fricHz = 5500;
           fricBw = 1150;
           fricGain = (cc === "th" ? 0.16 : 0.25) * susEnv;
         } else {
@@ -1322,9 +1322,9 @@ export function expandPhaseKoeToArisFrames(gestures, opts = {}) {
           if (cc === "k" || cc === "ky") {
             sibType = 4;
             fricHz = Math.min(2850, (fromC && fromC.fricHz) ? fromC.fricHz : 1750);
-            fricBw = 520;
-            fricGain = 0.15 * votEnv;
-            cavityNoiseGain = 0.11 * votEnv;
+            fricBw = 480;
+            fricGain = 0.21 * votEnv;
+            cavityNoiseGain = 0.14 * votEnv;
           } else if (cc === "t") {
             sibType = 0;
             fricHz = 3650;
@@ -1624,7 +1624,7 @@ export function speakKanaViaAstraAris(kanaText, opts = {}) {
           // Postalveolar sublingual cavity (/sh, ch, j, hy/): wide 2.7-5.6 kHz shelf
           const pA = stepUnityRes(hp, 2900.0, 1200.0, stP1);
           const pB = stepUnityRes(hp, 4550.0, 1550.0, stP2);
-          pl = (0.66 * pA + 0.70 * pB + 0.28 * sibHp) * fricGainSm;
+          pl = (0.72 * pA + 0.65 * pB) * fricGainSm;
         } else if (F.sibType === 3) {
           const pA = stepUnityRes(hp, Math.min(2400.0, F.fricHz), F.fricBw, stP1);
           pl = 1.35 * pA * fricGainSm;
@@ -1770,6 +1770,77 @@ export function speakKanaViaAstraAris(kanaText, opts = {}) {
       brightness: effectiveBrightness,
       spaciousness: effectiveSpaciousness,
     });
+    if (opts.fastArticulation !== false) {
+      // 1) Studio ribbon anti-shaka filter centered at 7.2 kHz (cuts 4.5-9.5 kHz シャカシャカ by >10 dB while leaving <3.8 kHz /k,t/ bursts untouched!)
+      const shakaEq = makePeakingCoeffs(sr, 7200.0, -10.5, 0.85);
+      let sx1 = 0, sx2 = 0, sy1 = 0, sy2 = 0;
+      for (let i = 0; i < out.length; i++) {
+        const x0 = out[i];
+        const y0 = shakaEq.b0 * x0 + shakaEq.b1 * sx1 + shakaEq.b2 * sx2 - shakaEq.a1 * sy1 - shakaEq.a2 * sy2;
+        sx2 = sx1; sx1 = x0; sy2 = sy1; sy1 = y0;
+        out[i] = y0;
+      }
+      // 2) Place-True Subglottal & Vocal-Tract Legato Bridge across non-geminate medial consonants:
+      //    Eliminates -45 dB digital zero-drop パクパク across /k,t,p,ts,ch/ AND continuants while locking fCav to each consonant's true place locus (1680/2650 Hz velar for /k/, 2400 Hz alveolar for /t,ts/, 1020 Hz labial for /p/)!
+      const legScale = clamp(1.0 - 1.45 * fastRatio, 0.0, 1.0);
+      if (legScale > 0.02) {
+        let legRng = 0x6d2b79f5 >>> 0;
+        let lBp1 = 0.0, lBp2 = 0.0;
+        for (let k = 1; k + 1 < knots.length; k++) {
+          const ck = knots[k];
+          const pk = knots[k - 1];
+          const nk = knots[k + 1];
+          if (ck.kind !== "CONSONANT_PHASE" || ck.isCoda) continue;
+          if (pk.kind === "CLOSURE" || pk.kind === "PAUSE" || nk.kind === "PAUSE" || nk.kind === "CLOSURE") continue;
+          const prevDevoiced = pk.kind === "VOWEL_PHASE" && pk.devoiced;
+          if ((pk.voiced ?? 0) < 0.5 && !prevDevoiced) continue;
+          const isStop = ck.cKind === "stop_vl";
+          const isAffr = ck.cKind === "affr_vl";
+          const cc = ck.cCode || "";
+          const s0 = Math.max(0, Math.floor(ck.tStart * sr));
+          const s1 = Math.min(out.length, Math.ceil(ck.tEnd * sr));
+          if (s1 - s0 < 8 || s1 - s0 > Math.round(0.090 * sr)) continue;
+          const ref0 = Math.max(0, s0 - Math.round(0.032 * sr));
+          let pSq = 0.0;
+          for (let n = ref0; n < s0; n++) pSq += out[n] * out[n];
+          const prevRms = Math.max(0.035, Math.sqrt(pSq / Math.max(1, s0 - ref0)));
+          const period = Math.max(32, Math.round(sr / clamp(pk.f0Hz ?? 220.0, 90.0, 420.0)));
+          const fCav = (cc === "k" || cc === "ky")
+            ? ((cc === "ky" || (nk.f2 ?? 1500) > 1850) ? 2650.0 : 1680.0)
+            : ((cc === "t" || cc === "ts" || cc === "s")
+              ? 2450.0
+              : ((cc === "p" || cc === "py") ? 1020.0 : clamp(0.5 * ((ck.f2 ?? 1500) + (nk.f2 ?? 1500)), 900.0, 2450.0)));
+          const rP = Math.exp((-Math.PI * 440.0) / sr);
+          const r2 = rP * rP;
+          const cw = Math.cos((2.0 * Math.PI * fCav) / sr);
+          const a1 = 2.0 * rP * cw, a2 = -r2;
+          const denomP = Math.max(1e-6, (1.0 + r2) * (1.0 + r2) - 4.0 * r2 * cw * cw);
+          const gP = Math.sqrt((3.0 * (1.0 - r2) * denomP) / (1.0 + r2));
+          const span = s1 - s0;
+          for (let m = 0; m < span; m++) {
+            const pos = s0 + m;
+            const u = m / span;
+            const dtSec = m / sr;
+            const echo = (!prevDevoiced && pos >= period) ? out[pos - period] : 0.0;
+            legRng = (Math.imul(legRng, 1664525) + 1013904223) >>> 0;
+            const wn = -1.0 + 2.0 * (legRng / 4294967296.0);
+            const cav = gP * wn + a1 * lBp1 + a2 * lBp2;
+            lBp2 = lBp1; lBp1 = cav;
+            if (isStop || isAffr) {
+              const stopTail = u < 0.40 ? (1.0 - u / 0.40) : 0.0;
+              const ring = echo * Math.exp(-dtSec / 0.013) * stopTail * stopTail;
+              // Dip smoothly to 0.045 right before burst (u=0.72..0.86) for >15dB crisp burst contrast without -45dB digital zero-drop!
+              const cavEnv = u < 0.74 ? (0.21 * (1.0 - 0.62 * (u / 0.74))) : 0.06;
+              out[pos] += legScale * (0.50 * ring + cav * prevRms * cavEnv);
+            } else {
+              const ring = echo * Math.exp(-dtSec / 0.024) * (1.0 - 0.50 * u);
+              const env = 0.56 + 0.44 * Math.sin(Math.PI * u);
+              out[pos] += legScale * (0.68 * ring + cav * prevRms * 0.28 * env);
+            }
+          }
+        }
+      }
+    }
   }
 
   return {

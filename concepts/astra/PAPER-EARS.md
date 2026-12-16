@@ -41,6 +41,8 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 ## 方式と評価の対照 / Synthesis and evaluation controls
 
 - [McAulay & Quatieri (1986), *Speech Analysis/Synthesis Based on a Sinusoidal Representation*](https://ieeexplore.ieee.org/document/1164910/) — 正弦波の振幅・周波数・位相の軌跡で音声を再合成する先例。何を記録するかの方式比較であり、声の自然さの保証ではない。
+- [Serra & Smith (1990), *Spectral Modeling Synthesis*（SMS）](https://doi.org/10.2307/3680788) — 楽音のスペクトルの山を時間方向に追って正弦波の軌跡を作り、残差の包絡に合わせて雑音を合成する。[原論文](https://hdl.handle.net/10230/33796)の図7はピアノ音から残差の包絡を求めた例。著者らは、両成分を別々に加工すると一つの音にまとまって聞こえない場合があると指摘した（p. 23）。ささやき声での聴取効果は未検証。[著者の試聴例](https://www.upf.edu/web/mtg/sms-tools)の「Sound example 8」では、博士論文のギター音を原音・正弦波のみ・雑音のみ・両者の合成で聴き比べられる。
+  - **ラボで試す**　[FS01初版](https://github.com/poidowl/TTS-LABO/blob/48f222a832f03f0f1ef5d6ea30ed0f12b1cddac1/concepts/astra/fs01/README.md#L35-L39)は各行の正弦波10本が次の行のどれに続くかを記録しない。12帯域の残差には息以外の成分も入る。同じ台詞で正弦波と乱数列を固定し、残差の強さの推移だけを元の時刻から前後に10 msずつずらした2本と、元の1本を聴き比べる。「声と息が別々に聞こえるか」と「何と聞き取れたか」を分けて記録する。
 - [*The identification of vowel-like harmonic complexes: effects of component phase, level, and fundamental frequency* (1995)](https://pubmed.ncbi.nlm.nih.gov/7790659/) — 倍音の位相・レベル・基音を変えた母音様刺激で、識別への影響を調査。位相誤差が小さいほど声が良くなる、とは言えない。
 - [Degottex & Stylianou (2014), *A uniform phase representation for the harmonic model in speech synthesis applications*](https://doi.org/10.1186/s13636-014-0038-1) — HMPDは調波の位相関係と変動を扱う分析合成の先例。KOE1の位相欄とは定義・保存方法を照合してから比べる。
 - [Morise et al. (2016), *WORLD*](https://www.jstage.jst.go.jp/article/transinf/E99.D/7/E99.D_2015EDP7457/_article) — 音高・スペクトル包絡・非周期性を分けて再合成。録音を分析して鳴らす能力と、文字から新しい声の指示を書く能力は別。

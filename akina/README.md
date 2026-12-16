@@ -1,3 +1,20 @@
+# AKINA 0.3 · Anticipatory gestures / 先回り
+
+Run in this directory with Node.js 22+. Use fresh output names.
+
+    node test.mjs
+    node akina.mjs compile turn.akina turn.koe
+    node akina.mjs render turn.koe turn.wav
+
+The example plays the same opening toward three different destinations. Set the second AIM argument to zero for a hard join. Keep the output volume low when trying new scores.
+
+- AIM rows strength shift — between two PLAY commands. Rewrites only the last rows of the outgoing gesture. Strength is 0–1. Shift translates the direction of change by −2 to +2 bands, with fractional interpolation. A positive shift moves the adjustment higher. The destination is the RMS shape of the first three incoming rows (or fewer for a short gesture). A smoothstep ramp steers normalized amplitudes, clamps negative components and restores each row's pre-quantization norm before BIND. Silence stays silent. These controls are a synthesis hypothesis. They are not coefficients inferred from a speaker.
+- LINK n — a two-sided comparison in 0.2 and 0.3. Transports power along the band axis across n rows on each side. Only works with BIND 0 0. Neither operation crosses REST, BIND or an already edited transition.
+- One row is 10 ms. FS01 overlap-add spreads changes outside the edited rows in PCM. Extraction still returns a 0.1 envelope score. It cannot infer intention or phoneme boundaries.
+
+## 日本語
+同じ出だしを三つの行き先へ向ける手書き例です。AIM 9 0.85 0 は直前の90msに、次の音の形へ向かう変化を強さ0.85、帯域移動なしで書きます。行き先を変えて確かめられます。LINK は境界の両側、AIM は手前だけに作用します。テストは譜面とバイト列を検査します。聴感や言葉の聞き取りやすさは未評価です。
+
 # AKINA 0.1 · 発声動作の実験
 
 A tiny score compiler for FS01 and the existing Sparkless decoder. Node.js 22+. From the repository root, use fresh output names.

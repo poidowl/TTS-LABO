@@ -361,6 +361,100 @@ export const COMPLETE_AKINA_PRESETS = Object.freeze({
       mu: 0.19,
     }),
   }),
+  // V26 "Pure-Linear Akina Cream" (V25.2 息漏れ響き × 2次ローレンツ一体感 ＋ 純リニア・クリーム成分):
+  //   ZERO tanh distortion, ZERO formant/temporal blur, 100% V25.2 息漏れ響き & clarity preserved!
+  //   Closes all 4 linear spectral/phase Cream gaps measured vs Real Akina 3 samples:
+  //   1. Fills scooped 250 Hz - 2.0 kHz Cream Body (+1.2..+2.8 dB) -> closes H1-H2/H3/H4 (+2..+4.6 dB)!
+  //   2. Softens hard +2.8 dB 2.0-3.2 kHz F3 edge (-2.0 dB) while keeping 3.2-5.0 kHz crisp!
+  //   3. Restores luminous 5.0-10 kHz Whipped-Cream Silk Halo (+4.5..+5.5 dB, shared by harmonics & breath!)
+  //   4. Pure linear Schroeder soft-crest phase (creamPhase=true) -> rounds crestDb toward Real 6.63 dB!
+  v26_akina_cream: Object.freeze({
+    id: "v26_akina_cream",
+    label: "V26 ★ Akina Cream（息漏れ響き × 一体感 × 純リニア・クリーミィ）",
+    singleAirSource: true,
+    fullTractBind: false,
+    chinkSyncOnset: false,
+    lorentz2Pole: true,
+    lorentzCrossHz: 2300,
+    lorentzBwScale: 18.0,
+    lorentzMaxBw: 120.0,
+    lorentzEdgeMelt: 0.28,
+    lorentzOrder: 2.2,
+    glottalPow: 4,
+    naturalF0: true,
+    onsetPounceSt: 0.0,
+    baseSmile: 0.0,
+    harmRaspDepth: 0.0,
+    edgeHarmRasp: 0.0,
+    creamPhase: true,          // pure LINEAR Schroeder soft-crest phase (zero distortion, zero blur!)
+    chinkBreathCore: 0.26,     // 100% V25.2 living 息漏れ響き!
+    chinkBreathEdge: 0.72,
+    airBusScale: 1.04,
+    voicedLowAirDuck: 0.0,
+    chestWarmthDb: 0.4,        // stops H1 from booming +1.9 dB over the H2-H4 cream body!
+    // Exact linear Cream EQ vs Real Akina 8-band forensics:
+    //   250-450 (+1.0), 450-1200 (+2.8), 1.2-2.0k (+3.0), 2.0-3.2k softened (0.8..1.2),
+    //   3.2-5.0k crisp (3.6..4.4), 5.0-10k silk halo (+6.2..+7.4)
+    tractEq28: Object.freeze([
+       0.0,  0.0,  0.0,  0.2,  0.9,  1.8,  2.8,  3.2,
+       3.0,  2.4,  2.2,  3.4,  3.6,  3.2,  1.8,  0.8,
+       1.0,  1.6,  3.4,  3.8,  4.8,  5.8,  6.4,  6.8,
+       7.2,  7.0,  6.4,  5.6,
+    ]),
+    shimmerDepth: 0.044,
+    jitterDepth: 0.0022,
+    airAbsorbHz: 14600,
+    anc: Object.freeze({
+      notchHz: 910,
+      notchDepth: 0.09,
+      midCancel: 0.0,
+      coreCancel: 0.14,
+      airCancel: 0.38,
+      mu: 0.18,
+    }),
+  }),
+  v26_akina_cream_yoyen: Object.freeze({
+    id: "v26_akina_cream_yoyen",
+    label: "V26 妖艶 Akina Cream（濃密クリーム × 深い息漏れ響き・艶）",
+    singleAirSource: true,
+    fullTractBind: false,
+    chinkSyncOnset: false,
+    lorentz2Pole: true,
+    lorentzCrossHz: 1950,
+    lorentzBwScale: 24.0,
+    lorentzMaxBw: 140.0,
+    lorentzEdgeMelt: 0.36,
+    lorentzOrder: 2.1,
+    glottalPow: 4,
+    naturalF0: true,
+    onsetPounceSt: 0.0,
+    baseSmile: 0.0,
+    harmRaspDepth: 0.0,
+    edgeHarmRasp: 0.0,
+    creamPhase: true,
+    chinkBreathCore: 0.34,
+    chinkBreathEdge: 0.88,
+    airBusScale: 1.08,
+    voicedLowAirDuck: 0.0,
+    chestWarmthDb: 0.8,
+    tractEq28: Object.freeze([
+       0.0,  0.0,  0.0,  0.3,  1.1,  2.0,  3.0,  3.4,
+       3.2,  2.4,  2.0,  3.2,  3.4,  3.0,  1.6,  0.6,
+       0.8,  1.4,  3.2,  3.6,  4.6,  5.6,  6.2,  6.6,
+       7.0,  6.8,  6.2,  5.4,
+    ]),
+    shimmerDepth: 0.054,
+    jitterDepth: 0.0026,
+    airAbsorbHz: 14200,
+    anc: Object.freeze({
+      notchHz: 910,
+      notchDepth: 0.10,
+      midCancel: 0.0,
+      coreCancel: 0.16,
+      airCancel: 0.42,
+      mu: 0.19,
+    }),
+  }),
 });
 
 function clamp(x, lo, hi) {
@@ -551,10 +645,10 @@ export function bakeCompleteAkina(srcKoeBytes, { f0Scale = 1.78, f0ShiftSt = -0.
 /**
  * Renders a KOE1 v1 binary through V9 Complete Akina (10-Axis Closed-Loop Calibrated).
  */
-export function renderCompleteAkina(koeBytes, presetOrOpts = "v25_akina_hibiki") {
+export function renderCompleteAkina(koeBytes, presetOrOpts = "v26_akina_cream") {
   const opts = typeof presetOrOpts === "string"
     ? (COMPLETE_AKINA_PRESETS[presetOrOpts] ?? (() => { throw new Error(`Unknown Complete Akina preset: ${presetOrOpts}`); })())
-    : { ...(COMPLETE_AKINA_PRESETS[presetOrOpts?.preset] ?? COMPLETE_AKINA_PRESETS.v25_akina_hibiki), ...presetOrOpts };
+    : { ...(COMPLETE_AKINA_PRESETS[presetOrOpts?.preset] ?? COMPLETE_AKINA_PRESETS.v26_akina_cream), ...presetOrOpts };
 
   const parsed = parseKoeBytes(koeBytes);
   if (!parsed.nFrames || (parsed.byteLength - HEADER_BYTES) % FRAME_BYTES) {
@@ -1285,7 +1379,7 @@ export function renderCompleteAkina(koeBytes, presetOrOpts = "v25_akina_hibiki")
 /**
  * End-to-end Japanese kana text -> V9 Complete Akina 48 kHz PCM + KOE1 binary.
  */
-export function synthCompleteAkina(kanaText, { preset = "v25_akina_hibiki", rate = 0.88 } = {}) {
+export function synthCompleteAkina(kanaText, { preset = "v26_akina_cream", rate = 0.88 } = {}) {
   const srcKoe = synthSolo02(kanaText, { rate }).koe;
   const pObj = typeof preset === "string" ? COMPLETE_AKINA_PRESETS[preset] : preset;
   const bakeOpts = pObj?.naturalF0

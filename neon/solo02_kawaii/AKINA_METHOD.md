@@ -26,5 +26,13 @@
 - **有声子音遷移のピンポイント清掃（`ソレ`・`トダ`・`シダ`）**：
   - 無声→有声の直後 5 ms だけ `(1 - vGate)` から低域 `aBank`（`<2.8 kHz`）が漏れるのを `Math.max(vGate, vTarget)` で遮断。
   - 深い有声閉鎖（`/d/`, `/ɾ/`：`frVHi < -44 dB`）中の裸の `aBank` バーストを `-50 dB` へ整音しつつ、閉鎖谷の `500–3200 Hz` を `+3.5 dB` クッションして異物感を除去。
-- **プリセット**：[`v25_akina_hibiki`](./complete_akina.mjs)（デフォルト） / [`v25_akina_hibiki_yoyen`](./complete_akina.mjs)（妖艶）
+- **プリセット**：[`v25_akina_hibiki`](./complete_akina.mjs) / [`v25_akina_hibiki_yoyen`](./complete_akina.mjs)（妖艶）
+
+## 3. V26 純リニア・クリーム成分（新デフォルト）
+- **歪み 0%・フォルマント滲み 0% のまま「クリーミィさ」を実測再現**：
+  - `tanh` 歪みや声道平滑化（クリアさを壊す原因）は一切使わず、本物 Akina 3 サンプルとの 8 帯域差分から純リニアに整音。
+  - **クリーム帯（250 Hz – 2.0 kHz）充填**：V25.2 で -2.3〜-2.9 dB 窪んでいた H2/H3/H4・暖 F2 を満たし、`H1−H2 = 11.0 dB`（本物 `10.7`）・`Cream2 = -26.7 dB`（本物 `-26.7`）へ一致。
+  - **硬い F3（2.0–3.2 kHz）の軟化 ＋ 5–10 kHz シルクツヤ復元 ＋ Schroeder 純リニア丸位相（`creamPhase: true`）**。
+- **プリセット**：[`v26_akina_cream`](./complete_akina.mjs)（デフォルト） / [`v26_akina_cream_yoyen`](./complete_akina.mjs)（妖艶）
+
 

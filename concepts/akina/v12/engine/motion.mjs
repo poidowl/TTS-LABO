@@ -1,4 +1,4 @@
-import { approach, redistribute } from "./contact.mjs";
+import { approach, redistribute, anticipate } from "./contact.mjs";
 import { articulate } from "./spell.mjs";
 import { intervals } from "./rhythm.mjs";
 import { clarify } from "./shape.mjs";
@@ -173,6 +173,9 @@ export function motion(src, a, options = {}) {
       ? x
       : lerp(x, lerp(total[i - 1], total[i + 1], 0.5), soft),
   );
-  if (options.contact) redistribute(curve, trace, a);
+  if (options.contact) {
+    redistribute(curve, trace, a);
+    anticipate(curve, trace, a);
+  }
   return { curve, trace, localRows };
 }

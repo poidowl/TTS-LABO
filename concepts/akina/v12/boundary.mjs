@@ -3,7 +3,7 @@
 import { packFs01Level as pack } from "../../../neon/fs01/fs01_codec.mjs";
 import { indexAtlas } from "./engine/path.mjs";
 
-export function boundaryExample() {
+export function boundaryExample(entrance = 4) {
   const phones = {
     ア: ["", "a"], イ: ["", "i"], テ: ["t", "e"], ニ: ["n", "i"],
     シ: ["sh", "i"], チ: ["ch", "i"], ミ: ["m", "i"], ッ: ["", "cl"],
@@ -30,7 +30,7 @@ export function boundaryExample() {
           let v = vowel;
           if (r === "チ") v = hiss;
           if (l === "チ") v = (1 - u) * hiss + u * vowel + (t === 1 ? ridge : 0);
-          if (r === "ッ") v = (l === "シ" ? hiss : vowel) * (1 - u);
+          if (r === "ッ") v = (l === "シ" ? entrance * hiss : vowel) * (1 - u);
           if (l === "ッ") v *= u;
           if (r === "#") v *= 1 - u;
           if (l === "#") v *= u;

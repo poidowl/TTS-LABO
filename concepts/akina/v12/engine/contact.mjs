@@ -37,7 +37,20 @@ export function approach(route, i, atlas, rows, tied, level) {
     if (distance < cost) { best = x; cost = distance; }
   }
   if (!best) return;
-  const reentry = tied && !c && best.l === left;
+  // With no exact donor, do not replace an entrance that is already
+  // continuous with the preceding unit. Compare the unmatched RMS
+  // (the part perpendicular to its last three rows) to that unit's RMS.
+  const borrowed = best.l !== left;
+  if (borrowed) {
+    const prev = route[i - 1]?.e;
+    if (!prev || tied || prev.r !== left) return;
+    const tail = atlas.local(prev.t + Math.max(0, prev.len - 3), prev.t + prev.len);
+    const cos = dot(tail.dir, start.dir);
+    const mismatch = start.amp * Math.sqrt(Math.max(0, 1 - cos ** 2));
+    if (!tail.amp || mismatch <= 2 * tail.amp || dot(tail.dir, head(best).dir) <= cos)
+      return;
+  }
+  const reentry = tied && !c && !borrowed;
   for (let j = 0; j < rows.length; j++) {
     const pos = (best.len - 1) * j / Math.max(1, rows.length - 1);
     const l = Math.floor(pos), r = Math.ceil(pos);
@@ -50,7 +63,26 @@ export function approach(route, i, atlas, rows, tied, level) {
     const size = reentry ? Math.min(old, amp * level) : old;
     rows[j] = y.map(x => x * (size / amp));
   }
-  return { edge: best.edge, reentry };
+  return { edge: best.edge, reentry, borrowed };
+}
+
+// Preview a borrowed closure from inside the preceding nasal. Keep the
+// last closed row, the release and all timing decisions unchanged.
+export function anticipate(curve, trace, atlas) {
+  for (const [i, e] of trace.entries()) {
+    if (!e.entry?.borrowed || e.tie || e.spell || e.n < 3 ||
+        !["m", "n"].includes(atlas.phone(e.l)[0])) continue;
+    const p = trace[i - 1];
+    if (!p || p.tie || p.comma || p.spell || p.r !== e.l ||
+        p.n < 3 || p.from + p.n !== e.from) continue;
+    const last = e.from + e.n - 1;
+    for (let t = e.from - 3; t < Math.min(last, e.from + 4); t++) {
+      // Walk forward. The future row has not yet been edited.
+      const next = curve[Math.min(last, t + 2)];
+      curve[t] = curve[t].map((x, k) => Math.sqrt(0.75 * x * x + 0.25 * next[k] ** 2));
+    }
+    e.entry.leadRows = 2;
+  }
 }
 
 // Share excess power in a single short low ridge across the release.

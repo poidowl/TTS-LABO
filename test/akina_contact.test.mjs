@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { boundaryExample } from "../concepts/akina/v12/boundary.mjs";
 import { motion } from "../concepts/akina/v12/engine/motion.mjs";
 import { compile } from "../concepts/akina/v12/engine/gestures.mjs";
-import { approach, redistribute } from "../concepts/akina/v12/engine/contact.mjs";
+import { approach, redistribute, anticipate } from "../concepts/akina/v12/engine/contact.mjs";
 import { wav } from "../concepts/akina/v12/playback/render.mjs";
 
 const file = name => readFileSync(new URL("../concepts/akina/v12/" + name, import.meta.url), "utf8");
@@ -40,6 +40,7 @@ test("Transfer only a mismatched approach, keeping the stop, clock and real fric
   const after = compile(text, atlas, trial);
   const e = after.trace.find(x => x.entry);
   assert.equal(e.l + e.r, "ミッ");
+  assert.equal(e.entry.leadRows, 2);
   assert.equal(atlas.edges[e.edge][1], "シ");
   assert.equal(atlas.edges[e.entry.edge][1], "イ");
   assert.equal(after.trace.filter(x => x.entry).length, 1);
@@ -67,5 +68,31 @@ test("An ordinary vowel keeps its norm. A tied re-entry can only get quieter", (
     const got = approach([{left:"イ", right:"ッ", e}, {right:"テ"}], 0, a, rows, tied, 1);
     assert.equal(got.reentry, tied);
     loud(rows).forEach((v, j) => assert(tied ? v < initial[j] : Math.abs(v - initial[j]) < 1e-12));
+  }
+});
+
+test("A compatible approach needs no borrowed sound", () => {
+  const a = boundaryExample(1);
+  const src = "AKINA 0.12\nSAY みって。";
+  const out = compile(src, a, trial);
+  assert(!out.trace.some(e => e.entry));
+  assert.deepEqual(out.koe, compile(src, a, opts).koe);
+});
+
+test("Anticipation reads ahead within a closure and respects phrase boundaries", () => {
+  const a = boundaryExample();
+  const src = Array.from({ length: 18 }, (_, i) => [0.01 * (i + 1)]);
+  const prev = { from: 0, n: 7, r: "ミ" };
+  const edge = { from: 7, n: 6, l: "ミ", r: "ッ", entry: { borrowed: true } };
+  const after = structuredClone(src);
+  anticipate(after, [prev, structuredClone(edge)], a);
+  for (const [i, [x]] of after.entries()) {
+    if (i < 4 || i > 10) assert.equal(x, src[i][0]);
+    else assert(Math.abs(x ** 2 - (3 * src[i][0] ** 2 + src[i + 2][0] ** 2) / 4) < 1e-14);
+  }
+  for (const patch of [{ tie: {} }, { comma: {} }, { n: 6 }, { from: 5, n: 2 }, { r: "イ" }]) {
+    const copy = structuredClone(src);
+    anticipate(copy, [{ ...prev, ...patch }, structuredClone(edge)], a);
+    assert.deepEqual(copy, src);
   }
 });

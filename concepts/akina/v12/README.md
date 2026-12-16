@@ -108,6 +108,14 @@ node --test ../../../test/akina_contact.test.mjs
    spectral direction for the approach. The old edge still sets the clock.
    A bare vowel after a tie may also inherit a weaker re-entry. An intended
    sibilant remains intact. The release selection stays fixed.
+   When the exact left mora is missing, compare the previous ending and
+   the proposed entrance as vectors of band RMS. Borrow only if the
+   part perpendicular to the ending exceeds twice the ending's RMS and
+   the substitute aligns better. For a borrowed closure following a nasal,
+   `entry.leadRows` records the two-row preview. The compiler blends a
+   quarter of the upcoming power into each of up to seven rows. The
+   final closed row, the release and the length stay fixed. Both the
+   cutoff and the blend are experimental settings.
 3. The artificial score exercises both changes followed by a real シ sound
    as a negative control. The fixture exaggerates each case. Its purpose is
    to reproduce the branching behavior in a public checkout. These examples
@@ -119,8 +127,18 @@ node --test ../../../test/akina_contact.test.mjs
 「みって」に別の子音が入る例では促音の手前の響きを選び直します。
 「しって」はシが必要なので対照に残します。いずれも人工的に作った条件です。
 
-手元の既知120文で試すと、5文で譜面が変わりました。ほかの115文は
-同一バイトです。変更のあった5文では、一つの日本語認識器で開始位置を
-4通りに動かしたとき、修正前と修正後でかなの編集数は同じでした。
-条件を広げると別の語を誤認識する場合があり、適用範囲を絞りました。
-指摘された違和感が取れたかどうかは未判定です。
+手元の既知120文では4文だけ譜面が変わりました。変更のあった4文では、
+一つの日本語認識器で開始位置を4通りに動かしたとき、前後でかなの編集数は
+同じでした。語頭や境目を選んだ追加48文では16文で譜面が変わり、全文の
+編集数合計が減ったのは2文、増えたのも2文です。設定の調整にも使った例です。
+
+「みっ」を含む7文で、促音の近くにMIMIのSOLO警報が出るか、開始位置を
+0.5 ms刻みで10通り変えて確認しました。1回以上出た文は、既定で1文、
+最初の試作で4文、今回の試作で0文でした。複数の文で同じ軌跡を共有しています。
+この警報は「ちに」の指摘箇所では既定でも出ません。違和感の解消は未判定です。
+
+「こっちに」の直後に読点を付け外しした12組でも、試験用の設定で
+全文のかな編集数合計は68から73に増えました。別の実験で読点直前を長く
+すると、音響上の変化量は手本に近づいても後続語の認識が崩れる例があり、
+長さの変更は採用していません。これらの数は、同じ認識器で先頭の余白を
+0、10、20、30 msにした4回の合計で、独立した聞き手の数ではありません。

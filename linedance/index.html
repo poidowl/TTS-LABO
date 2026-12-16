@@ -12,11 +12,15 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="LINE DANCE 声はふたつ、喉はひとつ。">
-<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:card" content="player">
+<meta name="twitter:player" content="https://poidowl.github.io/TTS-LABO/linedance/?embed=1">
+<meta name="twitter:player:width" content="640">
+<meta name="twitter:player:height" content="400">
 <meta name="twitter:title" content="LINE DANCE　声はふたつ、喉はひとつ。｜文心局">
 <meta name="twitter:description" content="録音ゼロ・学習モデルゼロ。87KBのページの中で、ひとつのレンダラが二人の声で歌って踊る。">
 <meta name="twitter:image" content="https://poidowl.github.io/TTS-LABO/linedance/og.png">
 <title>LINE DANCE　声はふたつ、喉はひとつ。｜文心局</title>
+<script>if(new URLSearchParams(location.search).get("embed")==="1")document.documentElement.classList.add("embed");</script>
 <style>
 :root{--paper:#faf6ed;--ink:#22202d;--teal:#006e71;--red:#b23c2d;--gray:#625f62;--line:#cdc6b9;--mono:"SFMono-Regular",Consolas,monospace}
 *{box-sizing:border-box}body{margin:0;color:var(--ink);background:#e8e3db;font:16px/1.55 -apple-system,BlinkMacSystemFont,"Helvetica Neue","Yu Gothic",Meiryo,sans-serif}
@@ -51,6 +55,19 @@ details{margin-top:18px;color:var(--gray);font-size:13px}summary{cursor:pointer}
 #status{font:12px var(--mono);letter-spacing:.02em;color:var(--gray)}
 [hidden]{display:none!important}
 @media(max-width:650px){main{margin:0 auto;padding:18px;border:0;min-height:100vh}h1{font-size:12.5vw;margin-top:.42em}header{letter-spacing:.04em}header b{font-size:10px}.caption{font-size:13px}.tools{gap:10px}.solos{width:100%}.solos button{flex:1}.tools>div:first-child{flex:1;align-items:stretch;flex-wrap:nowrap}.tools>div:first-child button{flex:1}button{padding:9px 8px;font-size:13px}#toggle{min-width:90px;padding:10px 8px}.tabs{gap:12px}.tabs button{font-size:12px}@media(max-width:420px){.tabs{gap:6px}.tabs button{font-size:11px;flex:1;white-space:nowrap}.tabs b{display:none}}canvas{height:136px}footer div{gap:11px}#status{font-size:11px}#time{font-size:12px}.row{gap:8px}}
+
+/* Compact Player Card: keep the same local renderer and explicit play gesture. */
+.embed body{background:var(--paper)}
+.embed main{max-width:none;min-height:0;margin:0;border:0;box-shadow:none;padding:8px 10px}
+.embed h1{font-size:clamp(22px,5vw,42px);margin:0 0 6px}
+.embed header,.embed h2,.embed .caption,.embed .tabs,.embed #description,.embed footer div,.embed details,.embed nav,.embed #jump,.embed #loop{display:none}
+.embed canvas{height:clamp(36px,23vh,96px)}
+.embed #lyrics{min-height:22px;font-size:14px}
+.embed .tools{margin-top:2px;gap:6px;flex-wrap:nowrap}
+.embed .tools>div:first-child{flex:0}
+.embed .solos{width:auto;flex:1}
+.embed .tools button,.embed #toggle{padding:5px 5px;min-width:0;font-size:12px}
+.embed footer{display:block;border:0;padding-top:2px}
 </style>
 <main>
 <header><div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>文心局 / TTS-LABO</div><b>ASTRA　·　KOE1</b></header>

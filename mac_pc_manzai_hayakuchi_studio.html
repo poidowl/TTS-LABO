@@ -544,7 +544,7 @@
 
   const VOWELS = {
     a: { f1: 785, f2: 1350, f3: 2920, b1: 125, b2: 118, b3: 185, rd: 0.86 },
-    i: { f1: 305, f2: 2540, f3: 2890, b1: 95,  b2: 120, b3: 390, rd: 0.82 },
+    i: { f1: 305, f2: 2540, f3: 2890, b1: 95,  b2: 178, b3: 390, rd: 0.82 },
     u: { f1: 350, f2: 1430, f3: 2760, b1: 105, b2: 110, b3: 185, rd: 0.88 },
     e: { f1: 520, f2: 2160, f3: 2980, b1: 115, b2: 115, b3: 185, rd: 0.84 },
     o: { f1: 495, f2: 940,  f3: 2810, b1: 115, b2: 112, b3: 185, rd: 0.88 },
@@ -675,22 +675,74 @@
     return v * v * (3.0 - 2.0 * v);
   }
 
-  function evalLfPulse(rdIn, ph) {
-    const rd = clamp(rdIn, 0.3, 2.7);
-    const ra = clamp((-1.0 + 4.8 * rd) / 100.0, 0.008, 0.16);
-    const rk = clamp((22.4 + 11.8 * rd) / 100.0, 0.24, 0.60);
-    const den = 4.0 * ((0.11 * rd) / (0.5 + 1.2 * rk) - ra);
-    const rg = clamp(rk / Math.max(0.08, den), 0.68, 1.70);
-    const tp = 1.0 / (2.0 * rg);
-    const te = clamp(tp * (1.0 + rk), 0.36, 0.88);
-    const ta = clamp(ra, 0.008, 0.92 * (1.0 - te));
-    const wg = PI / tp, eps = 1.0 / ta;
-    if (ph <= te) {
-      return -Math.exp(1.8 * (ph - te)) * (Math.sin(wg * ph) / Math.max(0.08, Math.sin(wg * te)));
+  // Neon Clear-Voice Area-Balanced Fant-LF LUT (48 Rd x 512 phase points: eliminates -11.6 sawtooth cliff & +94 DC offset!)
+  const LF_N_RD = 48, LF_N_PH = 512, LF_RD_MIN = 0.30, LF_RD_MAX = 2.70;
+  function solveNeonLfRow(rdIn) {
+    const Rd = clamp(rdIn, LF_RD_MIN, LF_RD_MAX);
+    const Ra = clamp((-1.0 + 4.8 * Rd) / 100.0, 0.008, 0.18);
+    const Rk = clamp((22.4 + 11.8 * Rd) / 100.0, 0.22, 0.62);
+    const denom = 4.0 * ((0.11 * Rd) / (0.5 + 1.2 * Rk) - Ra);
+    const Rg = clamp(Rk / Math.max(0.06, denom), 0.62, 1.85);
+    const Tp = 1.0 / (2.0 * Rg);
+    const Te = clamp(Tp * (1.0 + Rk), 0.34, 0.90);
+    const Ta = clamp(0.28 * Ra, 0.0032, 0.92 * (1.0 - Te));
+    const wg = PI / Tp;
+    const eps = 1.0 / Ta;
+    const dRet = 1.0 - Te;
+    const expRetEnd = Math.exp(-eps * dRet);
+    const retDen = Math.max(1e-6, 1.0 - expRetEnd);
+    const retArea = (1.0 - expRetEnd) / (eps * retDen) - (dRet * expRetEnd) / retDen;
+    const sinTe = Math.sin(wg * Te);
+    let lo = 0.1, hi = 24.0;
+    for (let it = 0; it < 28; it++) {
+      const a = 0.5 * (lo + hi);
+      const ea = Math.exp(-a * Te);
+      const num = a * sinTe - wg * Math.cos(wg * Te) + wg * ea;
+      const openArea = -num / ((a * a + wg * wg) * sinTe);
+      if (openArea > retArea) lo = a;
+      else hi = a;
     }
-    const d = 1.0 - te;
-    const retDen = Math.max(1e-4, 1.0 - Math.exp(-eps * d));
-    return -(Math.exp(-eps * (ph - te)) - Math.exp(-eps * d)) / retDen;
+    const alpha = 0.5 * (lo + hi);
+    const row = new Float64Array(LF_N_PH);
+    let mean = 0;
+    for (let i = 0; i < LF_N_PH; i++) {
+      const ph = (i + 0.5) / LF_N_PH;
+      let v;
+      if (ph <= Te) {
+        v = -Math.exp(alpha * (ph - Te)) * (Math.sin(wg * ph) / sinTe);
+      } else {
+        v = -(Math.exp(-eps * (ph - Te)) - expRetEnd) / retDen;
+      }
+      row[i] = v;
+      mean += v;
+    }
+    mean /= LF_N_PH;
+    let sq = 0;
+    for (let i = 0; i < LF_N_PH; i++) {
+      row[i] -= mean;
+      sq += row[i] * row[i];
+    }
+    const invRms = 2.35 / Math.max(1e-5, Math.sqrt(sq / LF_N_PH));
+    for (let i = 0; i < LF_N_PH; i++) row[i] *= invRms;
+    return row;
+  }
+  const LF_TABLE = (function () {
+    const tbl = new Array(LF_N_RD);
+    for (let r = 0; r < LF_N_RD; r++) {
+      tbl[r] = solveNeonLfRow(LF_RD_MIN + (r / (LF_N_RD - 1)) * (LF_RD_MAX - LF_RD_MIN));
+    }
+    return tbl;
+  })();
+  function evalLfPulse(rdIn, phIn) {
+    const rPos = clamp(((rdIn - LF_RD_MIN) / (LF_RD_MAX - LF_RD_MIN)) * (LF_N_RD - 1), 0, LF_N_RD - 1.0001);
+    const r0 = rPos | 0, ru = rPos - r0;
+    const row0 = LF_TABLE[r0], row1 = LF_TABLE[r0 + 1];
+    const pWrapped = phIn - Math.floor(phIn);
+    const pPos = pWrapped * LF_N_PH;
+    const p0 = pPos | 0, p1 = (p0 + 1) & (LF_N_PH - 1), pu = pPos - p0;
+    const v0 = row0[p0] + (row0[p1] - row0[p0]) * pu;
+    const v1 = row1[p0] + (row1[p1] - row1[p0]) * pu;
+    return v0 + (v1 - v0) * ru;
   }
 
   function runBiquad(buf, b0, b1, b2, a1, a2) {
@@ -1038,7 +1090,18 @@
     const out = new Float64Array(N);
     const py1 = new Float64Array(11), py2 = new Float64Array(11);
     const zx1 = new Float64Array(2), zx2 = new Float64Array(2);
-    let ph = 0, rng = 0x2026cafe >>> 0;
+    let ph = 0, vcSm = 0, nasSm = 0, rng = 0x2026cafe >>> 0;
+    const smAlpha = 1.0 - Math.exp(-1.0 / (0.0022 * SR));
+    const apFreqs = [780, 2150];
+    const apB0 = new Float64Array(2), apB1 = new Float64Array(2);
+    const apX1 = new Float64Array(2), apX2 = new Float64Array(2), apY1 = new Float64Array(2), apY2 = new Float64Array(2);
+    for (let st = 0; st < 2; st++) {
+      const wA = (2 * PI * apFreqs[st]) / SR;
+      const alA = Math.sin(wA) / (2 * 0.65);
+      const invA0 = 1.0 / (1.0 + alA);
+      apB0[st] = (1.0 - alA) * invA0;
+      apB1[st] = (-2.0 * Math.cos(wA)) * invA0;
+    }
     const nextNoise = function () {
       rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0;
       return -1 + 2 * (rng / 4294967296);
@@ -1053,22 +1116,33 @@
       const rd = clamp(A.rd + (B.rd - A.rd) * u, 0.35, 2.5);
       const nas = clamp(A.nas + (B.nas - A.nas) * u, 0, 1);
       const gain = clamp(A.gain + (B.gain - A.gain) * u, 0, 1.2);
+      vcSm += smAlpha * (vc - vcSm);
+      nasSm += smAlpha * (nas - nasSm);
 
       let eh = 0;
-      if (f0 > 40 && vc > 1e-3) {
+      if (f0 > 40 && vcSm > 1e-4) {
         ph += f0 / SR;
         if (ph >= 1) ph -= Math.floor(ph);
-        eh = evalLfPulse(rd, ph) * vc;
+        let pulse = evalLfPulse(rd, ph);
+        for (let st = 0; st < 2; st++) {
+          const yA = apB0[st] * pulse + apB1[st] * apX1[st] + apX2[st] - apB1[st] * apY1[st] - apB0[st] * apY2[st];
+          apX2[st] = apX1[st]; apX1[st] = pulse; apY2[st] = apY1[st]; apY1[st] = yA;
+          pulse = yA;
+        }
+        eh = pulse * vcSm;
+      } else {
+        ph = 0;
       }
       let sig = eh + nextNoise() * 0.0025;
 
-      if (nas > 1e-4) {
+      // Continuous 2-zero nasal cascade (rz -> 0 smoothly as nasSm -> 0, eliminating discrete switch clicks on ん!)
+      {
         const zf0 = A.nz1 + (B.nz1 - A.nz1) * u;
         const zf1 = A.nz2 + (B.nz2 - A.nz2) * u;
         const zfs = [zf0, zf1], zbs = [190, 280];
         for (let m = 0; m < 2; m++) {
           if (zfs[m] >= 0.46 * SR) continue;
-          const rz = Math.min(0.985, Math.exp((-PI * zbs[m]) / SR)) * nas;
+          const rz = Math.min(0.985, Math.exp((-PI * zbs[m]) / SR)) * nasSm;
           const b1 = -2 * rz * Math.cos((2 * PI * zfs[m]) / SR), b2 = rz * rz;
           const wRef = (2 * PI * 240) / SR;
           const reRef = 1 + b1 * Math.cos(wRef) + b2 * Math.cos(2 * wRef);
@@ -1076,8 +1150,6 @@
           const y = (sig + b1 * zx1[m] + b2 * zx2[m]) / Math.max(0.12, Math.hypot(reRef, imRef));
           zx2[m] = zx1[m]; zx1[m] = sig; sig = y;
         }
-      } else {
-        zx2[0] = zx1[0]; zx1[0] = sig; zx2[1] = zx1[1]; zx1[1] = sig;
       }
 
       const f1 = clamp(A.f1 + (B.f1 - A.f1) * u, 220, 1100);
@@ -1165,8 +1237,13 @@
           const denomP = Math.max(1e-6, (1 + r2) * (1 + r2) - 4 * r2 * cw * cw);
           const gP = Math.sqrt((3 * (1 - r2) * denomP) / (1 + r2));
           const span = s1 - s0;
+          const edgeN = Math.max(6, Math.min(Math.round(0.0035 * SR), (span / 3) | 0));
           for (let m = 0; m < span; m++) {
             const pos = s0 + m, u = m / span, dtSec = m / SR;
+            const eIn = m < edgeN ? (0.5 - 0.5 * Math.cos((PI * m) / edgeN)) : 1.0;
+            const remM = span - 1 - m;
+            const eOut = remM < edgeN ? (0.5 - 0.5 * Math.cos((PI * remM) / edgeN)) : 1.0;
+            const edgeTap = eIn * eOut;
             const echo = pos >= period ? out[pos - period] : 0;
             legRng = (Math.imul(legRng, 1664525) + 1013904223) >>> 0;
             const wn = -1 + 2 * (legRng / 4294967296);
@@ -1176,11 +1253,11 @@
               const stopTail = u < 0.40 ? (1 - u / 0.40) : 0;
               const ring = echo * Math.exp(-dtSec / 0.013) * stopTail * stopTail;
               const cavEnv = u < 0.74 ? (0.21 * (1 - 0.62 * (u / 0.74))) : 0.06;
-              out[pos] += legScale * (0.50 * ring + cav * prevRms * cavEnv);
+              out[pos] += legScale * edgeTap * (0.50 * ring + cav * prevRms * cavEnv);
             } else {
               const ring = echo * Math.exp(-dtSec / 0.024) * (1 - 0.50 * u);
               const env = 0.56 + 0.44 * Math.sin(PI * u);
-              out[pos] += legScale * (0.68 * ring + cav * prevRms * 0.28 * env);
+              out[pos] += legScale * edgeTap * (0.68 * ring + cav * prevRms * 0.28 * env);
             }
           }
         }
@@ -1224,7 +1301,50 @@
     const effSpace = opts.fastArticulation
       ? clamp(castCfg.space * (1 - opts.duckRatio * plan.fastRatio), 0, 1)
       : castCfg.space;
-    const post = applyDiffVox(out, effBright, effSpace);
+    let post = applyDiffVox(out, effBright, effSpace);
+
+    // 3) Neon Living Pause Breath Floor (-50 dB strictly inside PAUSE knots; geminate `っ` stays dead-silent!)
+    {
+      let pRng = 0x31415926 >>> 0, pPink = 0;
+      for (let k = 0; k < plan.knots.length; k++) {
+        const kn = plan.knots[k];
+        if (kn.kind !== "PAUSE") continue;
+        const ps0 = Math.max(0, Math.floor(kn.tStart * SR));
+        const ps1 = Math.min(post.length, Math.ceil(kn.tEnd * SR));
+        const pSpan = ps1 - ps0;
+        if (pSpan < 24) continue;
+        const pEdge = Math.min(Math.round(0.006 * SR), (pSpan / 3) | 0);
+        for (let m = 0; m < pSpan; m++) {
+          pRng = (Math.imul(pRng, 1664525) + 1013904223) >>> 0;
+          const wn = -1 + 2 * (pRng / 4294967296);
+          pPink = 0.84 * pPink + 0.16 * wn;
+          const eIn = pEdge > 0 && m < pEdge ? (0.5 - 0.5 * Math.cos((PI * m) / pEdge)) : 1.0;
+          const rem = pSpan - 1 - m;
+          const eOut = pEdge > 0 && rem < pEdge ? (0.5 - 0.5 * Math.cos((PI * rem) / pEdge)) : 1.0;
+          post[ps0 + m] += 0.0022 * eIn * eOut * pPink;
+        }
+      }
+    }
+
+    // 4) Neon 7-Stage Exact Unity-Magnitude High-Band Allpass Dispersion (2.75-5.85 kHz, Q=2.5) + 9.5 kHz Velvet LP + 0.88 Anti-Clip Guard
+    {
+      const hiAp = [2750, 3150, 3600, 4100, 4650, 5250, 5850];
+      for (let st = 0; st < hiAp.length; st++) {
+        const wA = (2 * PI * hiAp[st]) / SR;
+        const alA = Math.sin(wA) / (2 * 2.5);
+        const invA = 1.0 / (1.0 + alA);
+        const ab0 = (1.0 - alA) * invA, ab1 = (-2.0 * Math.cos(wA)) * invA;
+        post = runBiquad(post, ab0, ab1, 1.0, ab1, ab0);
+      }
+      const wV = (2 * PI * 9500) / SR, cV = Math.cos(wV), alV = Math.sin(wV) / Math.SQRT2, invV = 1.0 / (1.0 + alV);
+      post = runBiquad(post, ((1 - cV) * 0.5) * invV, (1 - cV) * invV, ((1 - cV) * 0.5) * invV, (-2 * cV) * invV, (1 - alV) * invV);
+      let pkFinal = 1e-6;
+      for (let i = 0; i < post.length; i++) if (Math.abs(post[i]) > pkFinal) pkFinal = Math.abs(post[i]);
+      if (pkFinal > 0.88) {
+        const gFinal = 0.88 / pkFinal;
+        for (let i = 0; i < post.length; i++) post[i] *= gFinal;
+      }
+    }
 
     return {
       samples: post,

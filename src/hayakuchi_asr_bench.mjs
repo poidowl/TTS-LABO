@@ -883,10 +883,11 @@ export function synthesizeWithAntiPattern(text, antiPatternId = "CARBON_CLEAN", 
     const rad = 8;
     const sigma = 3.8;
     const frames = srcFrames.map((fr, idx) => {
-      let s1 = 0, s2 = 0, s3 = 0, wTot = 0;
+      let s0 = 0, s1 = 0, s2 = 0, s3 = 0, wTot = 0;
       for (let d = -rad; d <= rad; d++) {
         const j = clamp(idx + d, 0, srcFrames.length - 1);
         const w = Math.exp(-0.5 * (d / sigma) * (d / sigma));
+        s0 += srcFrames[j].f0 * (srcFrames[j].voiced > 0.25 ? 1.0 : 0.72) * w;
         s1 += srcFrames[j].f1 * w;
         s2 += srcFrames[j].f2 * w;
         s3 += srcFrames[j].f3 * w;
@@ -896,6 +897,7 @@ export function synthesizeWithAntiPattern(text, antiPatternId = "CARBON_CLEAN", 
       const nF2 = 1480 * (cast?.formantScale ?? 1.0);
       return {
         ...fr,
+        f0: s0 / wTot,
         f1: 0.50 * (s1 / wTot) + 0.50 * nF1,
         f2: 0.50 * (s2 / wTot) + 0.50 * nF2,
         f3: s3 / wTot,

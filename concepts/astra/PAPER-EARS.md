@@ -137,6 +137,12 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった:** フェレットの聴覚野で、実験用の音を同期・非同期にしたとき個々のニューロンの反応が異なった。同期した複合音が背景から現れる別実験でも反応が増した。ヒトの子音や脳が計算する実効次元を示したものではない。
   - **ラボで何を一つ試す:** 同じ「シ」の帯域をずらす条件と、同じ「シ」に別の雑音を足す条件を用意し、どちらで摩擦が別音に聞こえやすいか比べる。音量包絡は別途照合する。
 
+## 重なりと音の強さ / Overlap and level
+
+- **[Signal-Matched Power-Complementary Cross-Fading and Dry-Wet Mixing](https://www.dafx.de/paper-archive/2016/dafxpapers/16-DAFx-16_paper_07-PN.pdf#page=2)** — Marco Fink・Martin Holters・Udo Zölzer（DAFx、2016）
+  - **何がわかった：** 同じ強さの二つの波形を切り替えるとき、合成後のパワーは各波形に掛ける係数だけでなく、波形がどれだけ同じ向きに動くかにもよる。論文のラウドネス値は計算による推定で、Hanabiの聴感を調べたものではない。
+  - **ラボで何を一つ試す：** Hanabiで同じ一人声の響きを切り替え、帯域が同時に動く版と一部が30 ms遅れる版を同じ再生ゲインで比べる。境目の前後を短い窓で測り、強く聞こえるかは別に判定する。
+
 ## 発声の動きを書く / Notating speech gestures
 
 - **[Why can big.bi be changed to bi.gbi? A mathematical model of syllabification and articulatory synthesis](https://arxiv.org/abs/2307.02299)** — Frédéric Berthommier（2023、プレプリント）

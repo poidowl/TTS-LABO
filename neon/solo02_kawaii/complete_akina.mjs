@@ -450,10 +450,10 @@ export function bakeCompleteAkina(srcKoeBytes, { f0Scale = 1.78, f0ShiftSt = -0.
 /**
  * Renders a KOE1 v1 binary through V9 Complete Akina (10-Axis Closed-Loop Calibrated).
  */
-export function renderCompleteAkina(koeBytes, presetOrOpts = "complete_akina") {
+export function renderCompleteAkina(koeBytes, presetOrOpts = "v11_natural") {
   const opts = typeof presetOrOpts === "string"
     ? (COMPLETE_AKINA_PRESETS[presetOrOpts] ?? (() => { throw new Error(`Unknown Complete Akina preset: ${presetOrOpts}`); })())
-    : { ...(COMPLETE_AKINA_PRESETS[presetOrOpts?.preset] ?? COMPLETE_AKINA_PRESETS.complete_akina), ...presetOrOpts };
+    : { ...(COMPLETE_AKINA_PRESETS[presetOrOpts?.preset] ?? COMPLETE_AKINA_PRESETS.v11_natural), ...presetOrOpts };
 
   const parsed = parseKoeBytes(koeBytes);
   if (!parsed.nFrames || (parsed.byteLength - HEADER_BYTES) % FRAME_BYTES) {
@@ -882,7 +882,7 @@ export function renderCompleteAkina(koeBytes, presetOrOpts = "complete_akina") {
 /**
  * End-to-end Japanese kana text -> V9 Complete Akina 48 kHz PCM + KOE1 binary.
  */
-export function synthCompleteAkina(kanaText, { preset = "complete_akina", rate = 0.88 } = {}) {
+export function synthCompleteAkina(kanaText, { preset = "v11_natural", rate = 0.88 } = {}) {
   const srcKoe = synthSolo02(kanaText, { rate }).koe;
   const pObj = typeof preset === "string" ? COMPLETE_AKINA_PRESETS[preset] : preset;
   const bakeOpts = pObj?.naturalF0 ? { f0Scale: 1.18, f0ShiftSt: -0.35 } : undefined;

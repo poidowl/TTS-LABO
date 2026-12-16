@@ -1,0 +1,118 @@
+diff --git a/mini_bunshinkyoku/src/kanji_kana.rs b/mini_bunshinkyoku/src/kanji_kana.rs
+index 2f15889..e8ff913 100644
+--- a/mini_bunshinkyoku/src/kanji_kana.rs
++++ b/mini_bunshinkyoku/src/kanji_kana.rs
+@@ -27,6 +27,26 @@ pub fn is_kanji_char(c: char) -> bool {
+     )
+ }
+ 
++/// Refuse known lost readings and unresolved ideographs before feeding a lossy mora parser.
++pub fn validate_manzai_reading(subtitle: &str, reading: &str) -> Result<(), String> {
++    if let Some(ch) = reading.chars().find(|&ch| is_kanji_char(ch)) {
++        return Err(format!("manzai_reading_unresolved: U+{:04X}", ch as u32));
++    }
++    let required = subtitle.matches("溶鉄").count();
++    if required == 0 {
++        return Ok(());
++    }
++    let moras = crate::kuda::parse_moras(reading);
++    let read = moras
++        .windows(4)
++        .filter(|w| w[0] == "ヨ" && w[1] == "ー" && w[2] == "テ" && w[3] == "ツ")
++        .count();
++    if read < required {
++        return Err(format!("manzai_reading_missing: 溶鉄 ({read}/{required})"));
++    }
++    Ok(())
++}
++
+ /// Convert arbitrary Japanese text (including kanji, katakana, and numbers) into `kuda`-ready kana,
+ /// preserving punctuation (`、`, `。`, `！`, `？`, `ー`) and particle orthography.
+ pub fn to_spoken_hiragana(input: &str) -> String {
+@@ -246,6 +266,7 @@ fn to_spoken_core(input: &str) -> String {
+         .replace("シノギ", "しのぎ")
+         .replace("ロボアンカ", "ろぼあんか")
+         .replace("文心局", "ぶんしんきょく")
++        .replace("溶鉄", "ようてつ")
+         .replace("画面運動率", "がめんうんどうりつ")
+         .replace("運動率", "うんどうりつ")
+         .replace("使用率", "しようりつ")
+@@ -671,7 +692,12 @@ fn convert_kanji_tokens(s: &str) -> String {
+                         CFRelease(mutable);
+                     }
+                     CFRelease(latin);
+-                    out.push_str(converted.as_deref().unwrap_or(&orig_tok));
++                    // Keep unresolved text visible to the manzai reading check.
++                    // Some successful OS transforms return an empty token.
++                    out.push_str(
++                        converted.as_deref().filter(|reading| !reading.trim().is_empty())
++                            .unwrap_or(&orig_tok),
++                    );
+                 } else {
+                     out.push_str(&orig_tok);
+                 }
+diff --git a/mini_bunshinkyoku/src/kuda/solo.rs b/mini_bunshinkyoku/src/kuda/solo.rs
+index a290771..ad29c2f 100644
+--- a/mini_bunshinkyoku/src/kuda/solo.rs
++++ b/mini_bunshinkyoku/src/kuda/solo.rs
+@@ -3192,3 +3192,43 @@ fn manzai_six_pillars_bilabial_opening_and_palatal_ky_vot_invariance() {
+         }
+     }
+ }
++
++#[cfg(test)]
++mod manzai_reading_contract_tests {
++    use super::*;
++    use crate::fuse::{inspect_event, GateOutcome, InputSource};
++    use crate::kanji_kana::validate_manzai_reading;
++
++    #[test]
++    fn youtetsu_survives_the_real_reading_and_score_for_both_seats() {
++        let subtitle = "画面が溶鉄ライブコーディング状態や！";
++        // Keep the two other words already resolved to make the test independent of
++        // CoreFoundation on Linux; the disputed source word is still raw kanji.
++        let queued = "画面が溶鉄ライブコーディング状態や！｜がめんが溶鉄ライブコーディングじょうたいや！";
++        let old_reading = "がめんがらいぶこーでぃんぐじょうたいや！";
++        for (speaker, seat) in [("PC", Seat::Pc), ("Mac", Seat::Mac)] {
++            let GateOutcome::Speak { subtitle: shown, spoken_kana, .. } =
++                inspect_event(speaker, queued, InputSource::Skit)
++            else {
++                panic!("the fixture should reach speech for {speaker}");
++            };
++            assert_eq!(shown, subtitle);
++            assert_eq!(spoken_kana, "がめんがようてつらいぶこーでぃんぐじょうたいや！");
++            assert!(validate_manzai_reading(&shown, old_reading).is_err());
++            assert!(validate_manzai_reading(&shown, &spoken_kana).is_ok());
++
++            let events = score(&spoken_kana, seat, 1.2).expect("duo speech plan").events;
++            let accepted: Vec<_> = events.iter().map(|e| e.raw.as_str()).collect();
++            assert!(accepted.windows(4).any(|w| w == ["ヨ", "ー", "テ", "ツ"]),
++                "{speaker}: {accepted:?}");
++        }
++    }
++
++    #[test]
++    fn missing_occurrence_or_remaining_kanji_is_not_a_success() {
++        assert!(validate_manzai_reading("溶鉄と溶鉄", "ようてつと").is_err());
++        assert!(validate_manzai_reading("溶鉄と溶鉄", "ようてつとヨウテツ").is_ok());
++        assert!(validate_manzai_reading("画面が読める", "画面がよめる").is_err());
++        assert!(validate_manzai_reading("もうええわ", "もうええわ！").is_ok());
++    }
++}
+diff --git a/mini_bunshinkyoku/src/main.rs b/mini_bunshinkyoku/src/main.rs
+index fadafb2..efd76d7 100644
+--- a/mini_bunshinkyoku/src/main.rs
++++ b/mini_bunshinkyoku/src/main.rs
+@@ -1895,6 +1895,12 @@ fn synth_utterance(
+     astra_rings: bool,
+     is_manzai: bool,
+ ) -> Result<Utterance, String> {
++    if is_manzai && matches!(state, AirState::Live | AirState::Beep) {
++        mini_bunshinkyoku::kanji_kana::validate_manzai_reading(
++            strip_factcheck_note(subtitle),
++            spoken_kana,
++        )?;
++    }
+     let mut opts = voices.options_for_with_gene(speaker, &cue.gene_spec);
+     if let Some(v) = voice_override {
+         mini_bunshinkyoku::kuda::apply_voice_override(&mut opts, v.rate, v.hz_scale, v.breath_scale);

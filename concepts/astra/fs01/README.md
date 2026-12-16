@@ -1,6 +1,6 @@
 # FS01 · Independent sinusoidal coding
 
-[日本語](#日本語)
+[日本語](#日本語) · [Residual timing experiment / 残差と実効次元](timing.md)
 
 Can a decoder preserve short changes in speech without a pitch track or a voiced/unvoiced switch? FS01 uses ten independent oscillators and twelve residual bands. It shares the KOE1 byte budget but has its own magic and layout. This is an experimental waveform analysis and synthesis codec. Text-to-speech and speaker transfer remain separate work.
 

@@ -19,6 +19,18 @@ Which cues preserve intelligibility and speaker identity?
 ルートの純JS・Zero-FFTは基本ワークベンチの説明。AstraのコーデックはPythonとFFTを使う。  
 The root workbench describes a pure JS, zero-FFT approach. The Astra codec uses Python and FFTs.
 
+## ラボの外にあるヒント / Neighboring fields
+
+下は外部研究から借りた問い。TTS-LABOでの検証結果ではない。  
+These are questions to try, not findings from TTS-LABO.
+
+- **声の知覚と kawaii / Voice perception and kawaii.** [Super Kawaii Vocalics](https://arxiv.org/abs/2507.06235) では、声の高さや響きの調整がかわいさに効く範囲は声によって異なった。ラボでは同じ台詞・音程・音量で、音から音への響きのつながりだけを変える。「かわいい」「幼く聞こえる」「聞き取りやすい」は別々に記録し、どちらでもない回答も残す。  
+  The study found voice-dependent effects of pitch and formant changes. Try changing only resonance transitions while holding the line, pitch contour, and loudness fixed. Record cuteness, perceived age, and intelligibility separately; allow no preference.
+- **電子楽器と歌声合成 / Digital instruments and singing synthesis.** [IRCAMの歌声合成研究](https://ressources.ircam.fr/fr/media/xd989f0) は、歌詞を声にすることと、歌い方を制御することを分けて考える入口。漫才の台詞でも、同じ台詞・声色のまま間だけを変え、ツッコミの聞こえ方が変わるか比べる。  
+  Borrow the distinction between producing the words and shaping the performance. For a comedy line, keep the words and timbre fixed and vary only the pause before the retort.
+- **作りながら調べるHCI / Research through Design.** [Research through Design](https://doi.org/10.1145/1240624.1240704) を手がかりに、耳で気づいたこと、LLMが試した変更、聴き比べ、指標との食い違い、次に変えた判断を一例ずつ残す。「こもるのに高得点」などの反例も記録する。  
+  Document one iteration at a time: the listening observation, the LLM's change, the comparison, where the score and the ear disagreed, and how the next decision changed. Keep counterexamples.
+
 ## 最初の確認 / First check
 
 リポジトリ直下から実行。Python 3.10+、Node.js 22。録音不要。  

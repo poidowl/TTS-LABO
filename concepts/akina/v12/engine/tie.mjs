@@ -17,8 +17,8 @@ function context(p) {
   if (p.context === "LONG") return 1;
   return bound(((p.before - 2) * 3 + (p.after - 3) * 2) / 13, 0, 1);
 }
-function measured(m, v, g, w) {
-  const offset = (v * m.C.length + g) * 23 * 52;
+function measured(m, v, g, w, dim) {
+  const offset = (v * m.C.length + g) * 23 * dim;
   const mem = m.data;
   const readAt = (j) => {
     const a = unpack(mem[offset + j]);
@@ -27,7 +27,7 @@ function measured(m, v, g, w) {
     return w === 1 ? b : a + w * (b - a);
   };
   return Array.from({ length: 23 }, (_, t) =>
-    Array.from({ length: 52 }, (_, k) => readAt(52 * t + k)),
+    Array.from({ length: dim }, (_, k) => readAt(dim * t + k)),
   );
 }
 // One continuous reading path. Replace exactly one vowel-to-vowel gesture.
@@ -61,7 +61,7 @@ export function tie(rows, trace, local, a, opt) {
     );
     const weight = context(p);
     if (p.context) p.weight = weight;
-    const curve = measured(m, k, g, weight);
+    const curve = measured(m, k, g, weight, a.centres.length);
     const mode = opt.bridgeMode ?? "both";
     const lift = 0.7;
     const gesture = orig.map((row, t) => {

@@ -3,9 +3,9 @@
 import { packFs01Level as pack } from "../../../neon/fs01/fs01_codec.mjs";
 import { indexAtlas } from "./engine/path.mjs";
 
-export function example() {
-  const centres = Array.from({ length: 52 }, (_, j) =>
-    950 * Math.expm1(j * Math.log1p(12000 / 950) / 51));
+export function example(dim = 52) {
+  const centres = Array.from({ length: dim }, (_, j) =>
+    950 * Math.expm1(j * Math.log1p(12000 / 950) / (dim - 1)));
   const phones = { ア: ["", "a"], イ: ["", "i"], テ: ["t", "e"], ッ: ["", "cl"] };
   const level = { "#": 0, ア: 1, イ: 0.75, テ: 0.8, ッ: 0.01 };
   function row(g, f) {
@@ -18,7 +18,7 @@ export function example() {
     for (let i = 0; i <= text.length; i++) {
       const [prev, l, r, next] = s.slice(i, i + 4);
       const n = r === "ッ" ? 6 : 10;
-      edges.push([prev, l, r, next, codes.length / 52, n, 0, false, false, i, text.length, file]);
+      edges.push([prev, l, r, next, codes.length / dim, n, 0, false, false, i, text.length, file]);
       for (let t = 0; t < n; t++)
         for (const f of centres) {
           const w = (t + 0.5) / n;
@@ -26,7 +26,7 @@ export function example() {
         }
     }
   }
-  const tie = { V: ["a"], C: ["イ"], on: [3], offset: codes.length, bytes: 2 * 23 * 52 };
+  const tie = { V: ["a"], C: ["イ"], on: [3], offset: codes.length, bytes: 2 * 23 * dim };
   for (const context of [0, 1])
     for (let t = 0; t < 23; t++)
       for (const f of centres) {

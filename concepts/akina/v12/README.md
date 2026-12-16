@@ -29,14 +29,16 @@ contain timing, anticipation, vowel, carry and context tables.
    sides in a single search. A normal comma separates two phrases.
 2. [path.mjs](engine/path.mjs) searches for a sequence of vowel-to-vowel
    transitions. An edge carries its previous, left, right and next moras,
-   with an offset and length into a bank of 52-band RMS trajectories.
+   with an offset and length into a bank of RMS trajectories. The examples
+   use 52 input bands. A custom atlas uses its own band count (32 to 128)
+   for both ordinary gestures and the two contexts of a tie.
 3. [motion.mjs](engine/motion.mjs) schedules and joins the edges.
    [tie.mjs](engine/tie.mjs) replaces the marked transition using the
    two surrounding phrase lengths. In the example, compare SHORT and LONG.
    AUTO projects the two counts onto the line between (2, 3) and (5, 5).
    The saved trace identifies the edge, start row, duration and tie weight.
 4. [air.mjs](engine/air.mjs) samples ten spectral peaks and assigns the
-   remaining power to twelve bands. These 52 **bands** are compiler inputs.
+   remaining power to twelve bands. The **band count** belongs to the compiler.
    The 52 **bytes** per 10 ms of output are ten four-byte sinusoidal slots
    and twelve one-byte residual levels. The dimensions are different.
 5. [render.mjs](playback/render.mjs) and the Real DSP engine import the same

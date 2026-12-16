@@ -2,8 +2,64 @@
 <html lang="ja">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="かなの声色を .koe に焼き込み、そのファイルだけで48 kHzの声を鳴らす。">
 <title>Summit Bake 02 · TTS-LABO</title>
-<link rel="canonical" href="https://poidowl.github.io/TTS-LABO/">
-<meta http-equiv="refresh" content="0; url=./">
-<p><a href="./">Summit Bake 02の試聴ページを開く / Open Summit Bake 02</a></p>
-</html>
+<link rel="canonical" href="https://poidowl.github.io/TTS-LABO/summit-bake.html">
+<style>
+:root{color-scheme:dark;--ink:#faf4fe;--muted:#c8b8d2;--pink:#ffc1ed;--line:#766183}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 90% 10%,#482345,transparent 55%),#110d19;color:var(--ink);font:16px/1.65 system-ui,sans-serif}
+main{max-width:45rem;margin:auto;padding:clamp(1.2rem,6vw,4.5rem) 1.25rem 4rem}a{color:var(--pink);text-underline-offset:.24em}
+.kicker{color:var(--pink);font-size:.85rem;letter-spacing:.18em;font-weight:700;margin-top:2.4rem}
+h1{font-size:clamp(2.3rem,8vw,4.6rem);letter-spacing:-.055em;line-height:1.15;margin:.3em 0}
+.lead{font-size:1.12rem}.facts{color:var(--pink);font-weight:650;margin-bottom:1.5rem}
+section{padding:clamp(1rem,4vw,1.65rem);border:1px solid var(--line);border-radius:1.15rem;background:#171021}
+label{display:block;font-weight:650;margin-bottom:.35rem}
+textarea{width:100%;resize:vertical;min-height:5rem;border:1px solid var(--line);border-radius:.65rem;background:#100c19;color:var(--ink);padding:.65rem .75rem;font:inherit}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:.65rem;margin:.8rem 0}
+select{min-height:44px;border:1px solid var(--line);border-radius:.62rem;padding:.45rem .75rem;background:#100c19;color:var(--ink);font:inherit;cursor:pointer}
+button{min-height:44px;border:1px solid var(--line);border-radius:.62rem;padding:.55rem .9rem;background:#251a32;color:var(--ink);font:inherit;cursor:pointer}
+button.primary{background:var(--pink);color:#241128;border-color:var(--pink);font-weight:750}button:disabled{opacity:.6;cursor:default}
+:focus-visible{outline:2px solid #a5edfb;outline-offset:3px}.hint,#status,footer{color:var(--muted);font-size:.9rem}.hint{margin:.35rem 0}
+#status{min-height:1.5em;margin:0}footer{margin-top:1.5rem}[hidden]{display:none!important}
+</style>
+<main>
+  <nav aria-label="関連ページ"><a href="./">← LINE DANCE</a> · <a href="./workbench.html">Astra Solo 02・研究ワークベンチ →</a></nav>
+  <p class="kicker" lang="en">TTS-LABO / VOICE IN A FILE</p>
+  <h1>Summit Bake 02</h1>
+  <p class="lead">日本語の一文から、持ち運べる声を作る。声色を <code>.koe</code> に焼き込み、そのファイルだけで鳴らします。<br><span lang="en">Enter Japanese text, bake the voice into .koe, and play it back live.</span></p>
+  <p class="facts">録音素材なし · ニューラル重みなし · 48 kHz</p>
+  <section aria-label="試聴">
+    <form id="audition">
+      <label for="voice">声色 / Voice</label>
+      <div class="row">
+        <select id="voice" name="voice">
+          <option value="akina_mc" selected>司会の声 · 明菜ハイブリッド（TTS B）</option>
+          <option value="mirai">ミライ（Summit Bake 02）</option>
+        </select>
+      </div>
+      <label for="reading">読ませるひと言 / Japanese text</label>
+      <textarea id="reading" rows="2" maxlength="600" aria-describedby="hint">まだかな、もういいよ。</textarea>
+      <p id="hint" class="hint">日本語に英字・数字・URLが混じっていても貼れます（英字・数字はカナ読み、URLや太字の記号は読み飛ばします）。漢字を含むときだけ読み辞書を取得。文は外に送信しません。</p>
+      <details id="readingPanel">
+        <summary>実際に読むかなを確認・修正 / Edit the reading</summary>
+        <label for="pronunciation">実際に読むかな / Kana reading</label>
+        <textarea id="pronunciation" rows="2" aria-describedby="readingHint"></textarea>
+        <p id="readingHint" class="hint">読み違いや固有名詞はここで修正。空にすると次回は入力から読みを作ります。</p>
+      </details>
+      <div class="row">
+        <button class="primary" id="speak" type="submit">声色を焼き込んで聴く</button>
+        <button id="replay" type="button" disabled>もう一度</button>
+        <button id="stop" type="button" disabled>停止</button>
+      </div>
+    </form>
+    <p id="status" role="status" aria-live="polite">まだ音声はありません。</p>
+    <div class="row" id="downloads" hidden>
+      <a id="wav" download="summit-bake.wav">WAVを保存</a>
+      <a id="koe" download="summit-bake.koe">焼き込み済み .koe を保存</a>
+    </div>
+    <noscript><p>試聴にはJavaScriptが必要です。</p></noscript>
+  </section>
+  <footer>読み仮名 → Solo 02 (Wasm) → KOE1 → 声色を焼き込み → 固定プレイヤー。保存する .koe には波形を含みません。<br>
+  <a href="https://github.com/poidowl/TTS-LABO">ソース / Source</a> · <a href="https://github.com/poidowl/TTS-LABO/tree/63e868493b84eabe2100bfb9f2ea10d3a38816ac/concepts/astra/summit-bake">手順と仕組み / Method</a> · <a href="https://github.com/textlint/kuromojin/tree/v3.1.0">読み辞書 / Kuromojin</a></footer>
+</main>
+<script type="module" src="./concepts/astra/summit-bake/browser.mjs"></script>

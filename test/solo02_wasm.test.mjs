@@ -80,10 +80,17 @@ test("Astra Solo 02 Rust Wasm reports clear UTF-8 errors for unsupported inputs 
   assert.ok(workbenchHtml.includes("Astra-Solo02-Wasm"), "workbench.html must register Astra-Solo02-Wasm");
 });
 
-test("the front page offers Summit Bake without losing the workbench link", () => {
+test("the front page opens Line Dance and keeps Summit Bake and the workbench accessible", () => {
   const landing = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
-  assert.ok(landing.includes("concepts/astra/summit-bake/browser.mjs"));
-  assert.ok(landing.includes('href="./workbench.html"'));
-  const alias = fs.readFileSync(path.join(ROOT, "summit-bake.html"), "utf8");
-  assert.ok(alias.includes('content="0; url=./"'));
+  assert.ok(landing.includes('content="0; url=./linedance/"'));
+  assert.ok(landing.includes('href="./linedance/"'));
+  assert.ok(!landing.includes("concepts/astra/summit-bake/browser.mjs"));
+  const dance = fs.readFileSync(path.join(ROOT, "linedance/index.html"), "utf8");
+  assert.ok(dance.includes('id="toggle"'));
+  assert.ok(dance.includes('href="../summit-bake.html"'));
+  assert.ok(dance.includes('href="../workbench.html"'));
+  const summit = fs.readFileSync(path.join(ROOT, "summit-bake.html"), "utf8");
+  assert.ok(summit.includes("concepts/astra/summit-bake/browser.mjs"));
+  assert.ok(summit.includes('href="./workbench.html"'));
+  assert.ok(!summit.includes('http-equiv="refresh"'));
 });

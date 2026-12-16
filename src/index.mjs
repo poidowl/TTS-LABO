@@ -57,4 +57,11 @@ export {
 } from "./mirror_audit.mjs";
 export { encodeWav, decodeWav, resampleTo, concatSamplesWithPause } from "./wav.mjs";
 export { YATA_EAR_AXES_F79_F93, evaluateYataEarFalsifiers, exportYataEarPrecedentsJson } from "./yata_ear_bridge.mjs";
+export {
+  UNIFIED_GATE_DEFAULTS,
+  evaluateUnifiedGate,
+  formatUnifiedGateReport,
+} from "./unified_gate.mjs";
 export { synthChimera01 };
+export { synthSolo02, SOLO02_SR } from "./engines/solo02.mjs";
+export { synthGrok, GROK_ENGINES, resolveGrokEngine, formatGrokEngines } from "./grok.mjs";

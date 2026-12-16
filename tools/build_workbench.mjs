@@ -2,7 +2,7 @@
 /**
  * tools/build_workbench.mjs — Bundles all Zero-Dependency src/ ES Modules + pre-computed
  * 15-clip (5 voices x L1/L2/Concat) live engine snapshot into a single instant-boot,
- * zero-CDN, offline-ready HTML5 Workbench (index.html + Canvas deliverable).
+ * zero-CDN, offline-ready HTML5 Workbench (workbench.html + Canvas deliverable).
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -195,9 +195,9 @@ const bundle = [
 const tpl = fs.readFileSync(path.join(__dirname, "workbench_template.html"), "utf8");
 const html = tpl.replace("/* __INJECT_BUNDLE__ */", () => bundle);
 
-const outRepoIndex = path.join(ROOT, "index.html");
-fs.writeFileSync(outRepoIndex, html, "utf8");
-console.log(`Built ${outRepoIndex} (${(Buffer.byteLength(html) / 1024).toFixed(1)} KB)`);
+const outRepoWorkbench = path.join(ROOT, "workbench.html");
+fs.writeFileSync(outRepoWorkbench, html, "utf8");
+console.log(`Built ${outRepoWorkbench} (${(Buffer.byteLength(html) / 1024).toFixed(1)} KB)`);
 
 const outDeliverable = process.argv[2];
 if (outDeliverable) {

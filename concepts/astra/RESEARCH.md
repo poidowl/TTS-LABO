@@ -54,6 +54,11 @@ Check the first four bytes and the following little-endian 16-bit field before c
 - **次の検証 / Next experiment** — 同じ発話で音量を揃え、条件名を隠して原音・初代・拡張版を比較。ざらつき、聞き取れた言葉、話者の似方を別々に記録する。  
   Blind the labels, match loudness and compare the same utterance across reference, v1 and KEXP. Rate roughness, transcription accuracy and speaker similarity separately.
 
+## 論文の耳 / Paper Ears
+
+[聴覚・発声の文献索引](PAPER-EARS.md)：耳の補完、帯域のまとまり、かわいさ、息、位相。論文が実際に測ったことから、ラボで試せる比較へ。  
+[Listening research and experimental controls](PAPER-EARS.md): what the studies actually measured, and how to test a related question in the lab.
+
 ## 実験メモ / Experiment record
 
 ```text

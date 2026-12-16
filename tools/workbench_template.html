@@ -400,17 +400,56 @@
     <header class="topbar">
       <div>
         <div class="brand-title">
-          <span>TTS研究所 v0.2.0 — 差分の鏡 &amp; 零FFT対数ラグ骨格ワークベンチ</span>
-          <span class="badge-pill">Zero-FFT · Zero-Dep · 0.25–760ms</span>
+          <span>TTS研究所 — Astra Solo 02 (Rust WebAssembly) デモ</span>
+          <span class="badge-pill">Zero-Dep · 0 KB Weights · 24 kHz Wasm</span>
         </div>
-        <div class="brand-sub">理想参照棚 vs 実験候補棚の識別力・無音越え連結不変性監査 × 3層対数ラグ (声道骨格・声門非対称・モーラ記憶) 顕微鏡</div>
+        <div class="brand-sub">かな文字をブラウザ内の純 Rust WebAssembly（129 KB）で即座に音声合成します。研究ワークベンチはページ下部に格納しています。</div>
       </div>
       <div class="top-actions">
         <button id="stopAudioBtn" type="button">⏹ 音声停止</button>
-        <button id="dlWavBtn" type="button">⬇ 選択候補(B) WAV保存</button>
-        <button id="copyMdBtn" type="button" class="btn-good">📋 Issue用Markdown表をコピー</button>
+        <a href="haruko_voice_studio.html" style="text-decoration:none;"><button type="button">春子/小春スタジオ →</button></a>
       </div>
     </header>
+
+    <!-- Primary Hero: Astra Solo 02 (Rust Wasm) Interactive Player -->
+    <section class="card" style="padding:18px 20px;border:1px solid rgba(124,92,255,0.45);background:rgba(124,92,255,0.06);">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <strong style="font-size:15px;">🦀 Astra Solo 02 プレーヤー（ひらがな・カタカナ入力）</strong>
+        <span id="solo02Status" style="font-size:12px;color:var(--muted);">Wasm ロード中...</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input id="solo02Text" type="text" value="こんばんわ、ぶんしんきょくです。いま、わたしの、こえが、きこえますか？" placeholder="ひらがな・カタカナ・長音ー・っ・ん・、。？（最大400ユニット）" style="flex:1;min-width:260px;font-size:14px;padding:10px 12px;" />
+        <button id="solo02PlayBtn" type="button" class="btn-primary" style="padding:10px 18px;font-size:14px;">▶ 再生</button>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px;font-size:12px;">
+        <label style="color:var(--muted);display:flex;align-items:center;gap:6px;white-space:nowrap;">
+          話速 <input id="solo02Rate" type="range" min="0.65" max="1.60" step="0.05" value="1.00" style="width:110px;" />
+          <span id="solo02RateVal" style="font-family:monospace;color:var(--text);">1.00x</span>
+        </label>
+        <span style="color:var(--muted);">例文:</span>
+        <button type="button" class="solo02-preset" data-text="こんばんわ、ぶんしんきょくです。いま、わたしの、こえが、きこえますか？">文心局</button>
+        <button type="button" class="solo02-preset" data-text="あしたの、ちゃいろい、そら。">ちゃいろいそら</button>
+        <button type="button" class="solo02-preset" data-text="あした、すきなけしきをみにいこう。">すきなけしき</button>
+        <button type="button" class="solo02-preset" data-text="わたし、にほんご、ちょっとしゃべれます。">にほんご</button>
+        <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;">
+          <button id="solo02WavBtn" type="button">⬇ WAV</button>
+          <button id="solo02KoeBtn" type="button">⬇ .koe</button>
+          <button id="solo02InspectBtn" type="button">🔬 顕微鏡で解析</button>
+        </div>
+      </div>
+      <div id="solo02Err" style="color:var(--bad);margin-top:6px;font-size:12px;font-weight:600;min-height:16px;"></div>
+    </section>
+
+    <!-- Research Workbench (Collapsed at bottom so demo stays clean & fast) -->
+    <details id="labWorkbenchDetails" style="margin-top:48px;">
+      <summary style="cursor:pointer;padding:12px 16px;border:1px solid var(--border);border-radius:10px;background:var(--panel);font-weight:600;font-size:13.5px;color:var(--muted);list-style:none;">
+        🔬 研究ワークベンチを開く（差分の鏡 31軸・零FFT 3層対数ラグ顕微鏡・複数エンジン比較・1D波形手術台）
+      </summary>
+      <div style="margin-top:14px;">
+        <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <button id="dlWavBtn" type="button">⬇ 選択候補(B) WAV保存</button>
+          <button id="copyMdBtn" type="button" class="btn-good">📋 Issue用Markdown表をコピー</button>
+        </div>
 
     <nav class="nav-tabs" aria-label="ワークベンチ表示切替">
       <button id="tabBtnAudit" type="button" class="tab-btn active">1. 差分の鏡（識別力・連結不変性監査）</button>
@@ -424,7 +463,7 @@
         <span>テスト文プロトコル（L1 / L2 / L1 + 無音 + L2）&amp; ローカルWAV棚（ブラウザ内メモリ完結・外部送信ゼロ）</span>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button id="runQuickBtn" type="button">⚡ L2高速比較</button>
-          <button id="runFullProtocolBtn" type="button" class="btn-primary">▶ フル3文プロトコル一括合成・監査</button>
+          <button id="runFullProtocolBtn" type="button" class="btn-primary">▶ 選択エンジンのみ一括合成・監査</button>
         </div>
       </div>
       <div class="input-row">
@@ -471,41 +510,14 @@
             </div>
           </div>
           <div style="font-size:11.3px;color:var(--muted);margin-top:3px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
-            <span>内蔵1Dエンジン:</span>
-            <label><input type="checkbox" id="chkSolo02" checked /> Astra Solo 02 (Rust Wasm)</label>
+            <span>一括合成対象:</span>
+            <label><input type="checkbox" id="chkSolo02" checked /> Astra Solo 02 (Wasm)</label>
             <label><input type="checkbox" id="chkChimera" checked /> Chimera-01</label>
-            <label><input type="checkbox" id="chkAstra" checked /> Tokiko-Astra</label>
-            <label><input type="checkbox" id="chkHikkoshi" checked /> Hikkoshi</label>
-            <label><input type="checkbox" id="chkKusanagi" checked /> Kusanagi</label>
+            <label><input type="checkbox" id="chkAstra" /> Tokiko-Astra (重)</label>
+            <label><input type="checkbox" id="chkHikkoshi" /> Hikkoshi</label>
+            <label><input type="checkbox" id="chkKusanagi" /> Kusanagi</label>
           </div>
           <div id="candChipList" class="chip-list"></div>
-        </div>
-      </div>
-
-      <!-- Astra Solo 02 (Rust Wasm) Interactive Player -->
-      <div style="margin-top:12px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:rgba(124,92,255,0.06);">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-          <strong>🦀 Astra Solo 02 (Rust WebAssembly · 0-dep 24 kHz) インタラクティブプレーヤー</strong>
-          <span id="solo02Status" style="font-size:11.5px;color:var(--muted);">Wasm ロード中...</span>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-          <input id="solo02Text" type="text" value="こんばんわ、ぶんしんきょくです。いま、わたしの、こえが、きこえますか？" placeholder="ひらがな・カタカナ・長音ー・っ・ん・、。？（最大400ユニット）" style="flex:1;min-width:240px;" />
-          <label style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;white-space:nowrap;">
-            話速 <input id="solo02Rate" type="range" min="0.65" max="1.60" step="0.05" value="1.00" style="width:90px;" />
-            <span id="solo02RateVal" style="font-family:monospace;color:var(--text);">1.00x</span>
-          </label>
-          <button id="solo02PlayBtn" type="button" class="primary">▶ 再生</button>
-          <button id="solo02InspectBtn" type="button">🔬 顕微鏡・差分の鏡へ</button>
-          <button id="solo02WavBtn" type="button">⬇ WAV</button>
-          <button id="solo02KoeBtn" type="button">⬇ .koe</button>
-        </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px;font-size:11.5px;">
-          <span style="color:var(--muted);">例文:</span>
-          <button type="button" class="solo02-preset" data-text="こんばんわ、ぶんしんきょくです。いま、わたしの、こえが、きこえますか？">文心局</button>
-          <button type="button" class="solo02-preset" data-text="あしたの、ちゃいろい、そら。">ちゃいろいそら</button>
-          <button type="button" class="solo02-preset" data-text="あした、すきなけしきをみにいこう。">すきなけしき</button>
-          <button type="button" class="solo02-preset" data-text="わたし、にほんご、ちょっとしゃべれます。">にほんご</button>
-          <span id="solo02Err" style="color:var(--bad);margin-left:auto;font-weight:600;"></span>
         </div>
       </div>
     </section>
@@ -721,6 +733,8 @@
         </div>
       </div>
     </section>
+      </div>
+    </details>
   </div>
 
   <div id="toastBox" class="toast hidden"></div>
@@ -1798,6 +1812,8 @@
     el("solo02InspectBtn").addEventListener("click", async () => {
       const r = await runSolo02Interactive();
       if (!r) return;
+      const det = el("labWorkbenchDetails");
+      if (det) { det.open = true; det.scrollIntoView({ behavior: "smooth", block: "start" }); }
       const id = `cand_solo02_custom_${Date.now()}`;
       const clip = buildClipObj(id, "Astra-Solo02-Wasm", "candidate", "CUSTOM", r.samples, r.sr, true);
       state.candClips.unshift(clip);

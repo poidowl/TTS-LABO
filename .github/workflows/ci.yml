@@ -2,12 +2,12 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, Carbon, Neon, Astra, Summit]
   pull_request:
 
 jobs:
   js-tests:
-    name: Pure-JS Tests (Zero-Dependency)
+    name: Pure-JS Tests, Repo Guard & Unified Gate
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -15,7 +15,10 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Run root tts-lab tests
+      - name: Run Repo Guardrail (leak / clutter / audit contract)
+        run: npm run guard
+
+      - name: Run root tts-lab tests (incl. unified_gate.test.mjs)
         run: npm test
 
       - name: Run koe-rgb-lag tests

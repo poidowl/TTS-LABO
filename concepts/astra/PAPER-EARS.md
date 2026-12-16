@@ -10,6 +10,8 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **ラボで試す:** 尺や子音の設定を固定し、高さの並びだけ変えて、聞こえた単語を答えてもらう。関西弁では普段の発音に合う単語ペアを選ぶ。
 - **[Sandhi-based predictability of pitch accent facilitates word recognition in Kansai Japanese speakers](https://journals.sagepub.com/doi/10.1177/17470218241237219)（Ito・Hirose、2025）**｜**「しましまの」の「の」の高さが、次の名詞の手掛かりになることがある。** 関西話者は特定の高く始まる名詞で、手掛かりがあると絵を早く選べた。ゆっくりした実験音声で、早口の漫才は未検証。[視線を測った追試](https://www.tandfonline.com/doi/full/10.1080/23273798.2025.2595193)では東京話者にも一部の効果が出た。
   - **ラボで試す:** 「しましまの」の「の」の高さだけ変え、そこで音を止めて「ひつじ／ひこうき、どっちが来そう？」。名詞まで鳴らす別の比較では、名詞部分の音を同一にして、聞き取りと発音の自然さを分けて聞く。
+- **[Acoustic cues in Japanese pitch-accent identification: Perception of sine-wave and noise-vocoded sine-wave speech](https://doi.org/10.1016/j.specom.2026.103431)（篠原、2026）**｜**声の高さがなくても、母音の長さと強さが単語の手掛かりになった。** 東京式の2モーラ語を加工した実験。ノイズ化で「どの単語か」の正答率は上がったが、「2つの音が違うか」は改善しなかった。自然なささやきの実験ではない。
+  - **ラボで何を一つ試す：** AKINAの無周期な「雨／飴」で、かな・各モーラの長さ・全体の音量をそろえ、2つの母音の強さの配分だけ入れ替える。「違って聞こえる」と「どっちの単語か」を別々に聞く。
 
 - [Warren (1970), *Perceptual restoration of missing speech sounds*](https://pubmed.ncbi.nlm.nih.gov/5409744/) — 文中の音素を別の音で置き換えても、欠けた言語音を聞いたように感じることがある。音素の補完であり、声色の補完を測った研究ではない。
 - [Riecke, van Opstal & Formisano (2008), *The auditory continuity illusion*](https://pubmed.ncbi.nlm.nih.gov/18306956/) — トーンを遮る雑音の長さ・強さ・周波数の切り欠きを変えて、どの条件で「続いて聞こえる」かを測った。無音で切った条件と、雑音に隠した条件を分ける理由になる。

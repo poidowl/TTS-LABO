@@ -8,6 +8,8 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 
 - **[Lexical prosody resolves phonetic ambiguity](https://pubmed.ncbi.nlm.nih.gov/43130712/)（有賀・広瀬、2026）**｜**「ダンス」と「たんす」は声の上下で聞こえが変わる。** 東京式のアクセントに合わせて、曖昧な子音・長音・促音の判断が実在する単語側へ寄った。[大学の図つき解説](https://www.c.u-tokyo.ac.jp/info/news/topics/20261207140000.html)と論文要旨を確認。
   - **ラボで試す:** 尺や子音の設定を固定し、高さの並びだけ変えて、聞こえた単語を答えてもらう。関西弁では普段の発音に合う単語ペアを選ぶ。
+- **[Sandhi-based predictability of pitch accent facilitates word recognition in Kansai Japanese speakers](https://journals.sagepub.com/doi/10.1177/17470218241237219)（Ito・Hirose、2025）**｜**「しましまの」の「の」の高さが、次の名詞の手掛かりになることがある。** 関西話者は特定の高く始まる名詞で、手掛かりがあると絵を早く選べた。ゆっくりした実験音声で、早口の漫才は未検証。[視線を測った追試](https://www.tandfonline.com/doi/full/10.1080/23273798.2025.2595193)では東京話者にも一部の効果が出た。
+  - **ラボで試す:** 「しましまの」の「の」の高さだけ変え、そこで音を止めて「ひつじ／ひこうき、どっちが来そう？」。名詞まで鳴らす別の比較では、名詞部分の音を同一にして、聞き取りと発音の自然さを分けて聞く。
 
 - [Warren (1970), *Perceptual restoration of missing speech sounds*](https://pubmed.ncbi.nlm.nih.gov/5409744/) — 文中の音素を別の音で置き換えても、欠けた言語音を聞いたように感じることがある。音素の補完であり、声色の補完を測った研究ではない。
 - [Riecke, van Opstal & Formisano (2008), *The auditory continuity illusion*](https://pubmed.ncbi.nlm.nih.gov/18306956/) — トーンを遮る雑音の長さ・強さ・周波数の切り欠きを変えて、どの条件で「続いて聞こえる」かを測った。無音で切った条件と、雑音に隠した条件を分ける理由になる。

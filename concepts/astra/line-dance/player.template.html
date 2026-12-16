@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>LINE DANCE　声はふたつ、喉はひとつ。｜文心局</title>
+<style>
+:root{--paper:#faf6ed;--ink:#22202d;--teal:#006e71;--red:#b23c2d;--gray:#625f62;--line:#cdc6b9;--mono:"SFMono-Regular",Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:#e8e3db;font:16px/1.55 -apple-system,BlinkMacSystemFont,"Helvetica Neue","Yu Gothic",Meiryo,sans-serif}
+main{max-width:920px;margin:clamp(0px,3.4vw,44px) auto;background:var(--paper);padding:clamp(18px,4vw,42px);border:1px solid #d9d2c7;box-shadow:0 14px 48px #3126210d}
+header,footer,.row,.tools,.brand,.status{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{font:700 12px var(--mono);letter-spacing:.1em;border-bottom:2px solid var(--ink);padding-bottom:13px}
+.brand{gap:8px}.mark{display:flex;gap:2px;align-items:center}.mark i{width:4px;height:15px;display:block;background:var(--teal)}.mark i:nth-child(2){height:21px}.mark i:nth-child(3){height:10px;background:var(--red)}.mark i:last-child{background:var(--red);height:17px}
+header b{white-space:nowrap;font-size:11px;letter-spacing:.09em}
+h1{font:bold clamp(38px,8.45vw,80px)/.95 "Arial Black","Helvetica Neue",Arial,sans-serif;letter-spacing:-.07em;margin:.32em 0 .06em}
+h1 span{color:var(--teal)}h1 em{color:var(--red);font-style:normal}h2{margin:0 0 .4em;font-size:clamp(17px,3vw,26px);letter-spacing:.04em}
+p{margin:.55em 0}.caption{font-size:14px;color:var(--gray)}
+.tabs,.solos{display:flex;gap:4px}.tabs{border-bottom:1px solid var(--line);margin:22px 0 14px;gap:20px}
+button,a,input{touch-action:manipulation}button{background:none;font:inherit;font-size:14px;font-weight:680;border:1px solid var(--line);padding:9px 14px;border-radius:6px;cursor:pointer;color:inherit}button:disabled{cursor:default;opacity:.5}button:hover:not(:disabled){border-color:var(--ink)}:focus-visible{outline:3px solid #b17900;outline-offset:3px}
+.tabs button{border:0;border-bottom:3px solid transparent;color:var(--gray);border-radius:0;padding:8px 0 10px;margin-bottom:-1px}.tabs button[aria-pressed=true]{border-color:var(--ink);color:var(--ink)}
+button[aria-pressed=true],#toggle{background:var(--ink);color:white;border-color:var(--ink)}.tabs button[aria-pressed=true]{background:none}
+#chart{position:relative;background:#f2ede2;isolation:isolate;cursor:pointer;touch-action:pan-y}
+canvas{display:block;width:100%;height:164px}
+#needle{position:absolute;top:0;bottom:0;width:2px;left:0;background:var(--ink);pointer-events:none}
+#needle:before{content:"";position:absolute;left:-4px;border-top:9px solid var(--ink);border-left:5px solid transparent;border-right:5px solid transparent}
+#lyrics{display:flex;gap:10px;align-items:center;justify-content:center;text-align:center;min-height:55px;font-size:clamp(16px,2.7vw,23px);font-weight:780}
+#lyrics span{flex:1;line-height:1.25;display:flex;align-items:center;justify-content:center}.high{color:var(--teal)}.low{color:var(--red)}
+#bright[aria-pressed=true]{background:var(--teal);border-color:var(--teal)}#velvet[aria-pressed=true]{background:var(--red);border-color:var(--red)}
+#time{font:600 14px var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+input{accent-color:var(--ink);margin:0;height:28px;width:100%;min-width:20px}
+#toggle{display:flex;align-items:center;justify-content:center;gap:10px;font-size:17px;min-width:116px;padding:12px 20px}#toggle:before{content:"";display:block;height:0;border:7px solid transparent;border-left:11px solid currentColor;border-right:0}
+#toggle[data-playing=true]:before{width:5px;height:14px;border:0;border-inline:4px solid currentColor}
+.tools{margin-top:15px;flex-wrap:wrap}.tools>div{display:flex;gap:6px;flex-wrap:wrap}.tools button{white-space:nowrap}
+#description{min-height:2.8em;font-size:14px;color:var(--gray);margin:10px 0 15px}
+footer{border-top:1px solid var(--line);padding-top:15px;flex-wrap:wrap}
+a{color:var(--ink);text-underline-offset:4px;white-space:nowrap}footer,small{font-size:12px}footer div{display:flex;gap:16px;flex-wrap:wrap}
+details{margin-top:18px;color:var(--gray);font-size:13px}summary{cursor:pointer}pre{white-space:pre-wrap;font-size:11px}
+#status{font:12px var(--mono);letter-spacing:.02em;color:var(--gray)}
+[hidden]{display:none!important}
+@media(max-width:650px){main{margin:0 auto;padding:18px;border:0;min-height:100vh}h1{font-size:12.5vw;margin-top:.42em}header{letter-spacing:.04em}header b{font-size:10px}.caption{font-size:13px}.tools{gap:10px}.solos{width:100%}.solos button{flex:1}.tools>div:first-child{flex:1;align-items:stretch;flex-wrap:nowrap}.tools>div:first-child button{flex:1}button{padding:9px 8px;font-size:13px}#toggle{min-width:90px;padding:10px 8px}.tabs{gap:12px}.tabs button{font-size:12px}@media(max-width:420px){.tabs{gap:6px}.tabs button{font-size:11px;flex:1;white-space:nowrap}.tabs b{display:none}}canvas{height:136px}footer div{gap:11px}#status{font-size:11px}#time{font-size:12px}.row{gap:8px}}
+</style>
+<main>
+<header><div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>文心局 / TTS-LABO</div><b>ASTRA　·　KOE1</b></header>
+<h1><span>LINE</span> <em>DANCE</em></h1>
+<h2>声はふたつ、喉はひとつ。</h2>
+<p class="caption">同じレンダラで、明るい声と低く息の混じる声を鳴らす。足は四本、テンポは120。</p>
+<div class="tabs" role="group" aria-label="演目">
+<button id="duet" aria-pressed="true"><b>01　</b>ラインダンス</button>
+<button id="relay" aria-pressed="false"><b>02　</b>同じレで交代</button>
+<button id="glide" aria-pressed="false"><b>03　</b>一息で往復</button>
+</div>
+<div id="chart" title="クリックで移動"><canvas aria-label="実際の音声波形。上が明るい声、下が低い声。"></canvas><div id="needle"></div></div>
+<div id="lyrics"><span class="high">明るい声</span><span class="low">低い声</span></div>
+<div class="row"><input id="seek" type="range" min="0" max="20.4" step=".01" value="0" aria-label="再生位置" disabled><output id="time">00.0 / 20.4 s</output></div>
+<div class="tools">
+<div><button id="toggle" disabled>再生</button><button id="jump" disabled>ハモりへ</button>
+<button id="loop" aria-pressed="false" disabled>8〜12秒を反復</button></div>
+<div class="solos" role="group" aria-label="声を選ぶ"><button id="both" aria-pressed="true">ふたり</button><button id="bright" class="high" aria-pressed="false">明るい声</button><button id="velvet" class="low" aria-pressed="false">低い声</button></div>
+</div>
+<p id="description">左から「いくよ」、右から「せーの」。8秒から二人が三度のハーモニーを歌います。声を選ぶと再生中でも片方ずつ聴けます。</p>
+<footer><span id="status" role="status">.koe から合成中…</span>
+<div><a id="getWav" hidden>WAV 保存</a><a id="getA" class="high" download="bright.koe">明 .koe</a><a id="getB" class="low" download="velvet.koe">低 .koe</a><a id="getR" download="relay.koe">交代 .koe</a><a id="getG" download="glide.koe">往復 .koe</a></div>
+</footer>
+<details><summary>声ができるまで</summary>
+<p>かなと音符から、声の響き、低次倍音の位相、息の強さと音程を10ミリ秒ごとに書き込みました。このページは、埋め込んだ4本の KOE1 を端末内で合成します。録音や学習済みモデルは使っていません。</p>
+<p>明るい側は magical_mirai、低い側は v11_natural を出発点にした実験です。両方とも同じ再生コードを使います。ふたりの演目では再生後に左右へ配置します。交代と往復の演目は、どちらもモノラルの一本を一度だけ再生します。</p>
+<p>声を一人にすると、その人が休んでいる間は無音です。交代の演目は4音とも「らー」で、記録した基本周波数は293.65625 Hzです。</p>
+<details><summary>MIT License</summary><pre id="license"></pre></details></details>
+<noscript>JavaScriptを有効にしてローカルのブラウザで開いてください。</noscript>
+</main>
+<script>
+'use strict';
+/*__AUDIO__*/
+const data=/*__SCORES__*/;
+const $=id=>document.getElementById(id);
+const bytes=data.music.map(x=>Uint8Array.from(atob(x),ch=>ch.charCodeAt(0)));
+const fileURL=(content,type)=>URL.createObjectURL(new Blob([content],{type}));
+['getA','getB','getR','getG'].forEach((name,i)=>$(name).href=fileURL(bytes[i],'application/octet-stream'));
+$('license').textContent=data.license;
+const sr=48000;
+const canvas=document.querySelector('canvas');
+const solos=['both','bright','velvet'],modes=['duet','relay','glide'];
+const high=$('lyrics').children[0],low=$('lyrics').children[1];
+let frame;
+let ready=false, mode='duet',solo='both',repeat=false, tracks,pcm,ctx,node,anchor=0,offset=0,active=false;
+const buffers=new Map();
+const length=()=>mode==='duet'?20.4:mode==='relay'?2.7:3.5;
+const selected=()=>mode==='duet'?solo:mode;
+const loopStart=()=>mode==='duet'?8:0;
+const loopEnd=()=>mode==='duet'?12:length();
+const clamp=(x,l,r)=>Math.min(r,Math.max(x,l));
+function now(){
+  if(!active)return offset;
+  const n=ctx.currentTime-anchor;
+  return repeat && n>=loopEnd()?loopStart()+(n-loopStart())%(loopEnd()-loopStart()):Math.min(length(),Math.max(n,0));
+}
+function button(name,val){$(name).setAttribute('aria-pressed',String(val))}
+// 60 ms Hann projection on H1 and H3, derived from decoded PCM.
+let trace;
+function harmonics(x){
+  return [1,3].map(h=>{
+    const c=new Float64Array(2880),s=c.slice();
+    for(let j=0;j<c.length;j++){
+      const phase=2*Math.PI*293.65625*h*j/sr;
+      const w=.5-.5*Math.cos(2*Math.PI*j/(c.length-1));
+      c[j]=w*Math.cos(phase);s[j]=w*Math.sin(phase);
+    }
+    return Array.from({length:x.length/480},(_,i)=>{
+      const k=i*480+240-1440;
+      let re=0,im=0;
+      for(let j=0;j<c.length;j++){const y=x[k+j]||0;re+=y*c[j];im+=y*s[j]}
+      return Math.hypot(re,im);
+    });
+  });
+}
+function draw(){
+  const d=Math.min(3,devicePixelRatio||1),w=canvas.clientWidth,h=canvas.clientHeight;
+  canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);
+  const a=canvas.getContext('2d');a.scale(d,d);
+  a.fillStyle='#e3dccf';a.fillRect(0,h/2,w,1);
+  const duet=mode==='duet';
+  if(duet){a.fillStyle=repeat?'#f3c46f6b':'#e0ae4b2b';a.fillRect(8/20.4*w,0,4/20.4*w,h)}
+  const step=duet?2:.63;
+  if(mode==='glide'){
+    a.font='11px monospace';a.textBaseline='top';
+    canvas.setAttribute('aria-label','合成音での基音と第3倍音の強さの時間変化。青緑が第3倍音、朱色が基音。');
+    for(let i=0;i<3.5;i+=.5){const x=i*w/3.5;a.fillStyle='#d9d2c5';a.fillRect(x,0,1,h);a.fillStyle='#73695d';a.fillText(i+'s',x+4,4)}
+    if(!ready)return;
+    const colors=['#b23c2d','#006e71'];
+    const l=trace[0].length;
+    const max=Math.max(...trace.flat())*1.07;
+    for(const [k,v] of trace.entries()){
+      a.strokeStyle=colors[k];a.lineWidth=2.7;a.beginPath();
+      v.forEach((p,i)=>{const x=(i+.5)*w/l,y=h-8-p/max*(h-34);if(!i)a.moveTo(x,y);else a.lineTo(x,y)});
+      a.stroke();
+    }
+    return;
+  }
+  canvas.setAttribute('aria-label','実際の音声波形。上が明るい声、下が低い声。');
+  a.font='11px monospace';a.textBaseline='top';
+  for(let i=0;i<(duet?length()-.05:4*step);i+=step){
+    const x=w*i/length();
+    a.fillStyle='#d9d2c5';a.fillRect(x,0,1,h);
+    a.fillStyle='#73695d';if(i<length()-.7||!duet)a.fillText(duet?i+'s':String(Math.round(i/.63)+1),x+4,4);
+  }
+  if(!ready)return;
+  for(const p of [0,1]){
+    a.globalAlpha=!duet||solo==='both'||solo===solos[p+1]?1:.17;
+    const v=duet?tracks[p]:tracks[2];
+    a.fillStyle=p?'#b23c2d':'#006e71';
+    const y=h*(p?.745:.275)+4;
+    a.fillRect(0,y,w,.7);
+    for(let x=0;x<w;x+=2){
+      const lo=Math.floor(x*v.length/w),hi=Math.min(v.length,Math.floor((x+2)*v.length/w));
+      if(!duet&&Math.min(3,Math.floor(lo/sr/.63))%2!==p)continue;
+      let peak=0;
+      for(let i=lo;i<hi;i++)peak=Math.max(peak,Math.abs(v[i]));
+      if(peak<.0002)continue;
+      const r=Math.pow(peak,.61)*h*.205;
+      a.fillRect(x,y-r,1.55,2*r);
+    }
+  }
+  a.globalAlpha=1;
+}
+function sync(){
+  const t=now();
+  $('seek').value=t;
+  $('time').textContent=t.toFixed(1).padStart(4,'0')+' / '+length().toFixed(1)+' s';
+  $('needle').style.left=(t/length()*100)+'%';
+  const playing=active&&t<length();
+  if(mode==='glide'){
+   high.style.opacity=low.style.opacity=1;
+   high.textContent='第3倍音';low.textContent='基音';
+   return;
+  }
+  const cues=data.cues[mode];
+  for(const i of [0,1]){
+    const el=i?low:high;
+    const cue=cues.find(c=>c.part===i&&c.start<=t*100&&c.start+c.len+4>t*100);
+    const visible=mode==='relay'||solo==='both'||solo===solos[i+1];
+    const label=!playing&&t===0?(i?'低い声':'明るい声'):cue?.label??'·';
+    if(el.textContent!==label)el.textContent=label;
+    el.style.opacity=visible?1:.18;
+  }
+}
+function tick(){sync();if(active)frame=requestAnimationFrame(tick)}
+function stop(){
+  cancelAnimationFrame(frame);
+  if(node){
+    const s=node,t=ctx.currentTime;
+    s.onended=()=>{s.disconnect();s.level.disconnect()};
+    s.level.gain.cancelScheduledValues(t);
+    s.level.gain.setValueAtTime(s.level.gain.value,t);
+    s.level.gain.linearRampToValueAtTime(0,t+.008);
+    s.stop(t+.009);node=null;
+  }
+  active=false;$('toggle').textContent='再生';$('toggle').dataset.playing='false';
+}
+function buffer(key){
+ if(!buffers.has(key)){
+   const {v,ch}=pcm[key],b=ctx.createBuffer(ch,v.length/ch,sr);
+   for(let n=0;n<ch;n++){
+     const x=b.getChannelData(n);
+     for(let j=0;j<x.length;j++)x[j]=v[j*ch+n];
+   }
+   buffers.set(key,b);
+ }
+ return buffers.get(key);
+}
+function start(){
+ if(!ready)return;
+ if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();
+ void ctx.resume();
+ stop();
+ if(offset>=length())offset=repeat?loopStart():0;
+ if(repeat&&(offset<loopStart()||offset>=loopEnd()))offset=loopStart();
+ const s=ctx.createBufferSource();
+ s.buffer=buffer(selected());s.loopStart=loopStart();s.loopEnd=loopEnd();s.loop=repeat;
+ s.level=ctx.createGain();
+ s.connect(s.level).connect(ctx.destination);
+ s.level.gain.setValueAtTime(0,ctx.currentTime);
+ s.level.gain.linearRampToValueAtTime(1,ctx.currentTime+.008);
+ s.onended=()=>{if(node===s){node=null;active=false;s.disconnect();s.level.disconnect();offset=0;stop();sync()}};
+ node=s;anchor=ctx.currentTime-offset;
+ s.start(0,offset);active=true;
+ $('toggle').textContent='一時停止';$('toggle').dataset.playing='true';
+ tick();
+}
+function seek(t,play=active){
+ offset=clamp(t,0,length());
+ if(repeat&&(offset<loopStart()||offset>=loopEnd())){repeat=false;button('loop',false);draw()}
+ if(play)start();else{stop();sync()}
+}
+function updateWav(){
+ if(!ready)return;
+ const link=$('getWav'),key=selected();
+ if(link.href)URL.revokeObjectURL(link.href);
+ const {v,ch}=pcm[key];
+ link.href=fileURL(wav(v,ch),'audio/wav');
+ link.download='LineDance-'+key+'.wav';
+ link.hidden=false;
+}
+function toggle(){
+ if(!ready)return;
+ if(active){offset=now();stop();sync()}else start();
+}
+$('toggle').onclick=toggle;
+$('jump').onclick=()=>seek(8,true);
+$('loop').onclick=()=>{
+ const t=now();repeat=!repeat;button('loop',repeat);
+ offset=repeat?loopStart():t;
+ if(active||repeat)start();else sync();
+ draw();
+};
+$('seek').oninput=e=>seek(Number(e.target.value));
+$('chart').onclick=e=>{if(ready)seek((e.clientX-canvas.getBoundingClientRect().left)/canvas.clientWidth*length())};
+for(const key of modes)$(key).onclick=()=>{
+ if(key===mode)return;
+ const was=active;stop();mode=key;repeat=false;offset=0;
+ for(const k of modes)button(k,k===mode);button('loop',false);
+ $('seek').max=length();
+ const mono=mode!=='duet';
+ $('jump').hidden=mono;document.querySelector('.solos').hidden=mono;
+ $('loop').textContent=mono?(mode==='glide'?'往復を反復':'4音を反復'):'8〜12秒を反復';
+ $('description').textContent=mode==='glide'?'一息で明 → 低 → 明。曲線は合成音から測った基音と第3倍音の強さです。音程は同じレのまま、真ん中で第3倍音がぐっと弱まります。':mono?'明 → 低 → 明 → 低。ひとつの .koe に「らー」を4音。譜面の高さと長さを揃えました。響きと音の立ち上がりを聴き比べてください。':'左から「いくよ」、右から「せーの」。8秒から二人が三度のハーモニーを歌います。声を選ぶと再生中でも片方ずつ聴けます。';
+ draw();sync();updateWav();if(was)start();
+};
+for(const key of solos)$(key).onclick=()=>{
+ if(key===solo)return;
+ offset=now();solo=key;
+ for(const k of solos)button(k,k===solo);
+ if(active)start();
+ draw();sync();updateWav();
+};
+window.addEventListener('keydown',e=>{
+ if(e.code==='Space'&&!e.repeat&&!e.target.closest('button,input,a,summary')){
+    e.preventDefault();toggle()
+ }
+});
+window.addEventListener('resize',draw);
+draw();
+function received(a){
+ tracks=a;trace=harmonics(a[3]);
+ pcm={both:{v:mix(a[0],a[1]),ch:2},bright:{v:a[0],ch:1},velvet:{v:a[1],ch:1},relay:{v:a[2],ch:1},glide:{v:a[3],ch:1}};
+ ready=true;
+ for(const key of ['toggle','seek','jump','loop'])$(key).disabled=false;
+ $('status').textContent='KOE1  /  48 kHz　合成完了';
+ draw();sync();updateWav();
+}
+async function main(){
+  let worker,url;
+  try{
+    const task="onmessage=async e=>{try{const {play}=await import(e.data.decoder);const a=e.data.bytes.map(b=>play(b).samples);postMessage(a,a.map(t=>t.buffer))}catch(err){postMessage({error:String(err)})}}";
+    url=fileURL(task,'text/javascript');
+    worker=new Worker(url);
+    const a=await new Promise((done,fail)=>{
+      worker.onerror=fail;
+      worker.onmessage=e=>e.data.error?fail(Error(e.data.error)):done(e.data);
+      worker.postMessage({decoder:data.decoder,bytes});
+    });
+    received(a);
+  }catch{
+    const {play}=await import(data.decoder);
+    received(bytes.map(b=>play(b).samples));
+  }finally{worker?.terminate();if(url)URL.revokeObjectURL(url)}
+}
+main().catch(e=>{$('status').textContent='合成エラー。ブラウザでファイルを開いてください。';console.error(e)});
+</script>
+</html>

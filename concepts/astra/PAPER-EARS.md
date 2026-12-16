@@ -36,6 +36,9 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **ラボで試す:** Hanabiの「ア→イ」を同じ再生ゲインで比べ、「響きの切り替わりが分かったか」と「切り替わる瞬間に音が大きく感じたか」を別々に聞く。
 - **[Speaking rate effects on Japanese vowel and consonant length contrasts](https://doi.org/10.1016/j.wocn.2026.101473)（Katsuda・Kang、2026）**｜**早口でも、母音・「タ」のような破裂音と、「サ」のような摩擦音・鼻音を同じ割合で縮めるとは限らない。** 日本語の発話実験では前者の長さが話速に応じて変わりやすかった。聞き分けの実験にも似た傾向があったが、差は小さかった。
   - **ラボで試す:** 同じ早口の台詞で全体の秒数を揃え、「ッタ」の無音部分の長さだけ変えた2本で、「タ／ッタ」の聞き分けを比べる。摩擦音の実験は別にする。
+- **[Perception boundary between /s/ and /ts/ in Japanese at various speaking rates](https://www.internationalphoneticassociation.org/icphs-proceedings/ICPhS2015/Papers/ICPHS0376.pdf)**（Amano・Yamakawa、2015）
+  - **何がわかった:** 日本語話者33人に、摩擦音の立ち上がりと持続＋減衰を独立に変えた音を聞かせると、/s/ と /ts/ の聞き分けの境目が話速によって変わった。
+  - **ラボで何を一つ試す:** 同じ早口の台詞で「つ」の立ち上がりと全体尺を固定し、摩擦の持続だけ短くしたときも「つ」に聞こえるか比べる。「ちょ」は別の子音なので別実験にする。
 - **[Durational Variations of Japanese Long / Short Vowels in Different Speaking Rates](https://www.internationalphoneticassociation.org/icphs-proceedings/ICPhS2003/p15_2127.html)（Minagawa・Kagomiya・Maekawa、2003）**｜**長音・短音は、拍数が同じならいつも同じ秒数、とはいかない。** 東京周辺の話し言葉では句末の母音が伸びやすかった。長音と短音の長さの比に明確な差が出たのは、最も遅い群とそれ以外の比較。言いよどみで語尾を伸ばした例は対象外。
   - **ラボで試す:** 表記違いの「ねぇ／ねー」が同じ合成になることと、「ね／ねー」の差が普通・早口のどちらでも聞こえることを別々に確認する。
 - **[On the role of spectral transition for speech perception](https://pubmed.ncbi.nlm.nih.gov/3771921/)（Furui、1986）**｜**日本語の音節では、響きが急に変わる約10 msに聞き分けの手掛かりが集まった。** 録音を途中で切った聴取実験の要旨を確認。10 msは音の区間で、.koeの最適フレーム長を測ったのではない。

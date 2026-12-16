@@ -173,13 +173,13 @@ export const COMPLETE_AKINA_PRESETS = Object.freeze({
     glottalPow: 4,
     onsetPounceSt: 1.80,
     raspStartHz: 2400,
-    harmRaspDepth: 0.0,        // ZERO FM mud!
+    harmRaspDepth: 0.0,
     edgeHarmRasp: 0.0,
-    chinkBreathCore: 0.34,     // richer silky unified-tract breath for seductive allure
-    chinkBreathEdge: 0.90,     // lush breathy whisper release at phrase ends
+    chinkBreathCore: 0.34,
+    chinkBreathEdge: 0.90,
     airBusScale: 1.12,
     voicedLowAirDuck: 0.0,
-    chestWarmthDb: 2.4,        // deeper warm Dosshiri chest
+    chestWarmthDb: 2.4,
     tractEq28: Object.freeze([
        0.0,  0.0,  0.0,  0.0,  0.0,  0.2,  0.5,  1.2,
        1.5,  0.6, -1.6,  4.2,  4.0,  4.2,  4.2,  3.8,
@@ -187,7 +187,7 @@ export const COMPLETE_AKINA_PRESETS = Object.freeze({
        6.6,  6.2,  5.6,  5.0,
     ]),
     baseSmile: 0.035,
-    shimmerDepth: 0.056,       // slightly richer coherent glottal pulse allure
+    shimmerDepth: 0.056,
     jitterDepth: 0.0028,
     airAbsorbHz: 13600,
     anc: Object.freeze({
@@ -196,6 +196,81 @@ export const COMPLETE_AKINA_PRESETS = Object.freeze({
       midCancel: 0.0,
       coreCancel: 0.18,
       airCancel: 0.48,
+      mu: 0.19,
+    }),
+  }),
+  // V11 "De-Boichen Natural" (脱ボイチェン × 妖艶クリア):
+  //   Eliminates the 3 root causes of voice-changer feel ("ボイチェン感"):
+  //   1. baseSmile = 0.0 (ZERO artificial formant-frequency warping -> natural human vowels!)
+  //   2. onsetPounceSt = 0.0 (ZERO per-syllable synthetic pitch chirp / Auto-Tune feel!)
+  //   3. Gentle natural EQ (no +11 dB double-EQ) + natural F0 scaling (`bakeNaturalAkina`)
+  //   While keeping V10's zero-FM-mud crystal core + single-source sin^4 glottal-locked seductive breath!
+  v11_natural: Object.freeze({
+    id: "v11_natural",
+    label: "V11 ★ Natural Akina（脱ボイチェン・素声クリア × 艶ハスキー）",
+    singleAirSource: true,
+    glottalPow: 4,
+    naturalF0: true,           // uses gentle natural pitch contour (no 1.78x stretch!)
+    onsetPounceSt: 0.0,        // ZERO per-syllable synthetic pitch chirp!
+    raspStartHz: 2400,
+    harmRaspDepth: 0.0,        // ZERO FM sideband mud!
+    edgeHarmRasp: 0.0,
+    chinkBreathCore: 0.24,     // clean unified-tract breath
+    chinkBreathEdge: 0.68,     // natural breathy phrase edges
+    airBusScale: 1.02,
+    voicedLowAirDuck: 0.0,
+    chestWarmthDb: 1.6,        // warm grounded H1 chest
+    // Gentle, organic EQ (+0 to +4.8 dB max — zero double-EQ voice-changer coloration!)
+    tractEq28: Object.freeze([
+       0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.2,  0.5,
+       0.6,  0.2, -0.6,  1.6,  1.8,  2.0,  2.0,  1.8,
+       3.0,  3.2,  4.0,  3.4,  4.2,  4.6,  3.8,  3.2,
+       2.8,  2.4,  2.0,  1.6,
+    ]),
+    baseSmile: 0.0,            // ZERO formant-shifter warp!
+    shimmerDepth: 0.044,
+    jitterDepth: 0.0022,
+    airAbsorbHz: 13800,
+    anc: Object.freeze({
+      notchHz: 910,
+      notchDepth: 0.09,
+      midCancel: 0.0,
+      coreCancel: 0.14,
+      airCancel: 0.38,
+      mu: 0.18,
+    }),
+  }),
+  v11_natural_yoyen: Object.freeze({
+    id: "v11_natural_yoyen",
+    label: "V11 妖艶 Natural（脱ボイチェン × 深い妖艶ハスキー）",
+    singleAirSource: true,
+    glottalPow: 4,
+    naturalF0: true,
+    onsetPounceSt: 0.0,
+    raspStartHz: 2400,
+    harmRaspDepth: 0.0,
+    edgeHarmRasp: 0.0,
+    chinkBreathCore: 0.34,     // lush seductive unified-tract breath
+    chinkBreathEdge: 0.86,     // rich breathy phrase endings
+    airBusScale: 1.08,
+    voicedLowAirDuck: 0.0,
+    chestWarmthDb: 2.2,        // deeper Dosshiri chest
+    tractEq28: Object.freeze([
+       0.0,  0.0,  0.0,  0.0,  0.0,  0.0,  0.2,  0.5,
+       0.5,  0.0, -0.8,  1.4,  1.6,  1.8,  1.8,  1.6,
+       2.8,  3.0,  3.6,  3.0,  3.8,  4.2,  3.4,  2.8,
+       2.4,  2.0,  1.6,  1.2,
+    ]),
+    baseSmile: 0.0,
+    shimmerDepth: 0.056,
+    jitterDepth: 0.0028,
+    airAbsorbHz: 13200,
+    anc: Object.freeze({
+      notchHz: 910,
+      notchDepth: 0.11,
+      midCancel: 0.0,
+      coreCancel: 0.18,
+      airCancel: 0.44,
       mu: 0.19,
     }),
   }),
@@ -287,7 +362,7 @@ function findBreathPhrases(frames) {
  *   - Natural phrase-final breathy de-voicing (last 3 weak frames of each phrase become
  *     gentle whisper exhalation -> realistic human Voiced/Active & natural release!)
  */
-export function bakeCompleteAkina(srcKoeBytes) {
+export function bakeCompleteAkina(srcKoeBytes, { f0Scale = 1.78, f0ShiftSt = -0.68 } = {}) {
   const base = bakeSummit(srcKoeBytes, "akina_mc");
   const out = Uint8Array.from(base);
   const parsed = parseKoeBytes(base);
@@ -329,9 +404,9 @@ export function bakeCompleteAkina(srcKoeBytes) {
     const fr = frames[i];
     const off = HEADER_BYTES + i * FRAME_BYTES;
     if (fr.f0 > 60) {
-      // 1) Expressive 51:21:28 dual-register F0 (med ~202 Hz, IQR ~5.6 st, 1/32 Hz units)
+      // 1) Expressive dual-register F0 (1/32 Hz units)
       const st = 12.0 * Math.log2(fr.f0 / f0Med);
-      const newSt = st * 1.78 - 0.68;
+      const newSt = st * f0Scale + f0ShiftSt;
       const newF0 = clamp(f0Med * Math.pow(2.0, newSt / 12.0), 136.0, 345.0);
       dv.setUint16(off, Math.round(newF0 * 32.0), true);
 
@@ -809,7 +884,9 @@ export function renderCompleteAkina(koeBytes, presetOrOpts = "complete_akina") {
  */
 export function synthCompleteAkina(kanaText, { preset = "complete_akina", rate = 0.88 } = {}) {
   const srcKoe = synthSolo02(kanaText, { rate }).koe;
-  const akinaKoe = bakeCompleteAkina(srcKoe);
+  const pObj = typeof preset === "string" ? COMPLETE_AKINA_PRESETS[preset] : preset;
+  const bakeOpts = pObj?.naturalF0 ? { f0Scale: 1.18, f0ShiftSt: -0.35 } : undefined;
+  const akinaKoe = bakeCompleteAkina(srcKoe, bakeOpts);
   const rendered = renderCompleteAkina(akinaKoe, preset);
   return { ...rendered, koe: akinaKoe };
 }

@@ -65,6 +65,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 
 ## 方式と評価の対照 / Synthesis and evaluation controls
 
+- **[Speech Reduction and Perceived Clarity: Just a Matter of Rate?](https://www.isca-archive.org/speechprosody_2026/mixdorff26_speechprosody.html)**（Mixdorff et al., 2026）
+  - **何がわかった:** ドイツ語2話者の短い録音では、早口を通常の長さに引き伸ばしても、崩れた母音の響きは戻らず、自然な通常速の方が明瞭に聞こえた。日本語・漫才を測ったわけではない。
+  - **ラボで何を一つ試す:** 同じ早口の台詞を同じ尺・音量に揃え、版Bだけ一箇所の弱くなった母音の響きを通常速の値に戻す。テンポを落とさず、その語が聞き取りやすくなるか比べる。
+
 - **[The CHANT Project](https://www.ee.columbia.edu/~dpwe/papers/RodetPB84-CHANT.pdf#page=8)（Rodetら、1984）**｜**新しい響きが鳴っても古い響きを残す方式と、一つの響きを滑らせる方式は別。** 図10〜12で二つの作り方を比較。重なっても強くならないことの証明ではない。[Csoundでの切り替え](https://csound.com/docs/manual/fof.html)。
   - **ラボで試す:** 同じ「ア→イ」で、古い響きを残す／一つの響きを動かすだけを切り替え、レベル測定とは別に一人の声に聞こえるかを確かめる。
 - **[Can Text-LLMs Directly Read and Write Audio?](https://arxiv.org/html/2612.22854v1#S5.SS1)（Panら、AudioGram、2026年12月プレプリント）**｜**音質の自動点と聞き取りの指標が逆に動いた。** Csoundを使う比較では自然さの自動指標が改善した一方、英語の単語誤り率は比較可能な22モデル中21で悪化。人の聴感評価や日本語での結果ではない。[著者の試聴（Writing）](https://david-pigeon.github.io/audiogram_proj_page/)。

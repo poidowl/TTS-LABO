@@ -22,6 +22,14 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 
 ## ひとつの声に聞こえる / Grouping and texture
 
+- **[Inharmonic speech reveals the role of harmonicity in the cocktail party problem](https://doi.org/10.1038/s41467-018-04551-8)**（Popham et al., 2018）
+  - **何がわかった:** 英語の音声で響きの包絡を保ち、振動の周波数だけを倍音の並びからずらすと、単独語は聞き取れたが、声が重なると目当ての人を追いづらくなった。[著者の試聴](https://mcdermottlab.mit.edu/inharmonic_speech_examples/)。
+  - **ラボで何を一つ試す:** 同じ漫才素材・音量・間で、同じレンダラの部分音を倍音にそろえる／そろえないだけを変え、単独と重なりでどの台詞が聞こえたかを分ける。譜面に基音欄が要るかを直接測った研究ではない。
+
+- **[Modern speech recognition systems exhibit human-like word recognition but superhuman use of statistical dependencies between words](https://pmc.ncbi.nlm.nih.gov/articles/PMC13803544/)**（Magaro et al., 2026、プレプリント）
+  - **何がわかった:** 周波数のずれも含む英語の音声加工で、文脈のある文では商用認識器が人より多くの語を当てたが、無関係な語の列や単語単独では差が大きく縮んだ。人と機械の書き取り比較で、声色の評価ではない。
+  - **ラボで何を一つ試す:** 同じ合成台詞の認識率を、つながった文と、同じ音から切り出した対象語単独で分けて測る。前者だけの高得点を滑舌の証拠にしない。
+
 - **[Perception of synthetic two-formant vowel transitions](https://www.sciencedirect.com/science/article/abs/pii/S0167639397000101)（1997）**｜**「ア→イ」の二つの響きは、同時に動かなくても違いに気づきにくい場合がある。** この二共鳴の合成音では、同じ長さの動きを約30 msずらすと安定して聞き分けられる境目だった。どんな声でも同じ閾値ではない。
   - **ラボで試す:** Hanabiで低い響きだけを0/30/60 ms遅らせ、まず「違いが聞こえるか」を聞く。耳に届く強さは別に確認する。
 - **[The Effect of Change in Spectral Slope and Formant Frequencies on the Perception of Loudness](https://pubmed.ncbi.nlm.nih.gov/24075910/)（Duvvuru・Erickson、2013）**｜**波形の平均的な強さが同じでも、響きが違うと大きさの聞こえ方は変わる。** 要旨を確認。合成した歌声の「ア」では、実効レベル（RMS）をそろえても、高い倍音が強めに残るほうが大きく聞こえやすかった。共鳴の位置の効果は音程にもよった。話し声やHanabiを測った研究ではない。

@@ -147,6 +147,9 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 
 ## 発声の動きを書く / Notating speech gestures
 
+- **[Articulatory Dynamics using Physical Vocal-tract Models](https://doi.org/10.21437/Interspeech.2026-840)（荒井、2026）**｜**舌を動かし始めるのを遅らせるだけで、子音の間に母音らしい区間が現れた。** 物理的な声道模型で英語風の無意味語を発音。8条件×10回の録音を調べ、認識器が子音の連続と判定する率は最初の条件の10/10から最後は0/10へ。人の聞き取り実験ではない。
+  - **ラボで何を一つ試す：** Air Tracerで同じ2つの子音動作を使い、後ろの舌の動きの開始だけずらして、書いていない母音が聞こえるか比べる。
+
 - **[Why can big.bi be changed to bi.gbi? A mathematical model of syllabification and articulatory synthesis](https://arxiv.org/abs/2307.02299)** — Frédéric Berthommier（2023、プレプリント）
   - **何がわかった：** 母音へ向かう舌の動きと子音で加わる舌の動きを別に計画し、重ねて一つの声道の軌跡にできる。論文の合成例は主な母音と /b, d, g/ に限られ、耳が実効次元の変化を聴き取るという実験ではない。
   - **ラボで何を一つ試す：** 同じ「シ」の母音側の動きは固定し、摩擦中の帯域グループ同士の時間差だけ変えた試作を鳴らす。論文は舌の動き、こちらは音の帯域間の関係を記述する。

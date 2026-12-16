@@ -95,6 +95,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 - [IRCAMの歌声合成資料](https://ressources.ircam.fr/fr/media/xd989f0) — 楽譜や歌詞の指定と表現の操作を分ける参照資料。漫才なら台詞と声色を保ち、ツッコミ前の間だけ動かす。
 - [Zimmerman, Forlizzi & Evenson (CHI 2007), *Research Through Design*](https://doi.org/10.1145/1240624.1240704) と [Fiebrink, Cook & Trueman (CHI 2011), *Human Model Evaluation in Interactive Supervised Learning*](https://ualresearchonline.arts.ac.uk/id/eprint/16686/) — 作る過程や作り手の判断を研究材料にする先例。「聴感 → 一変更 → 聴き比べ → 指標が見落とした反例」を残す。音声方式の比較ではない。
 
+- **[Difference in Task Performance on Sparse Speech Representations](https://aclanthology.org/2026.acl-long.1303/)**（Peng, Chen & Hain, ACL 2026）
+  - **何がわかった:** 学習済みの音声特徴を何個残すか変えると、機械による発音・単語の認識と、話者・感情の分類で、成績が最も良い残し方は同じではなかった。人の聴感や合成音は測っていない。
+  - **ラボで何を一つ試す:** 同じ .koe の響きだけを段階的に粗くして、同じレンダラで鳴らす。「同じ言葉に聞こえる」と「同じ声に聞こえる」がどの段階で崩れるかを別々に記録する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

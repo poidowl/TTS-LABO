@@ -65,6 +65,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 
 ## 方式と評価の対照 / Synthesis and evaluation controls
 
+- **[Physical Modeling Voice Codec](https://github.com/takuma104/physical-modeling-voice-codec/blob/9ec5f1147f9bcbffb36a9cd936723d476776a05b/docs/report/physical_modeling_voice_codec_report_ja.pdf)**（takuma104、2026、技術報告）
+  - **何がわかった:** 10 msごとの発声動作をCHIMERAで鳴らす実験で、自動音質点だけを頼りに調整すると余分なクリックが増えたと作者が報告。譜面作りはニューラル、譜面から音への復号は物理モデル。 [実験記録](https://github.com/takuma104/physical-modeling-voice-codec/blob/9ec5f1147f9bcbffb36a9cd936723d476776a05b/docs/experiments.md)・[検出コード](https://github.com/takuma104/physical-modeling-voice-codec/blob/9ec5f1147f9bcbffb36a9cd936723d476776a05b/pmvc/clicks.py#L148-L190)・[作者の日本語デモ](https://huggingface.co/spaces/takuma104/pmvc-tts?ja)
+  - **ラボで何を一つ試す:** 同じ素材の原音と再合成を位置合わせし、原音にもある破裂と再合成でだけ増えた粒を別々に印す。時間差を許す場合と許さない場合を両方残し、まだ音は消さない。
+
 - **[Perceptual adaptation to human-likeness in voices](https://doi.org/10.1016/j.chbr.2026.101447)**（Nussbaum et al., 2026）
   - **何がわかった:** 同じ「人の声とも合成音とも取れる」音声でも、直前に合成音を繰り返し聞くと人声寄りに、その逆では合成音寄りに判定が動いた。かわいさは測っていない（公開要旨を確認）。
   - **ラボで何を一つ試す:** 粗い順に並べず、同じ音を前後の違う位置にもう一度だけ隠して入れ、評価が順番で動くか確かめる。

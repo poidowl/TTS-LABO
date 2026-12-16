@@ -83,8 +83,11 @@ const ALLOWED_ROOT_DIRS = new Set([
   "test",
   "tools",
 ]);
+// Keep the published Pages URL and its social preview, not a new experiment root.
+const PUBLIC_PAGE_FILES = new Set(["linedance/index.html", "linedance/og.png"]);
 const rootDirs = new Set();
 for (const f of files) {
+  if (PUBLIC_PAGE_FILES.has(f)) continue;
   const slash = f.indexOf("/");
   if (slash > 0) rootDirs.add(f.slice(0, slash));
 }

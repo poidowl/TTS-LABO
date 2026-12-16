@@ -26,6 +26,8 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **ラボで試す:** Hanabiで低い響きだけを0/30/60 ms遅らせ、まず「違いが聞こえるか」を聞く。耳に届く強さは別に確認する。
 - **[The Effect of Change in Spectral Slope and Formant Frequencies on the Perception of Loudness](https://pubmed.ncbi.nlm.nih.gov/24075910/)（Duvvuru・Erickson、2013）**｜**波形の平均的な強さが同じでも、響きが違うと大きさの聞こえ方は変わる。** 要旨を確認。合成した歌声の「ア」では、実効レベル（RMS）をそろえても、高い倍音が強めに残るほうが大きく聞こえやすかった。共鳴の位置の効果は音程にもよった。話し声やHanabiを測った研究ではない。
   - **ラボで試す:** Hanabiの「ア→イ」を同じ再生ゲインで比べ、「響きの切り替わりが分かったか」と「切り替わる瞬間に音が大きく感じたか」を別々に聞く。
+- **[Durational Variations of Japanese Long / Short Vowels in Different Speaking Rates](https://www.internationalphoneticassociation.org/icphs-proceedings/ICPhS2003/p15_2127.html)（Minagawa・Kagomiya・Maekawa、2003）**｜**長音・短音は、拍数が同じならいつも同じ秒数、とはいかない。** 東京周辺の話し言葉では句末の母音が伸びやすかった。長音と短音の長さの比に明確な差が出たのは、最も遅い群とそれ以外の比較。言いよどみで語尾を伸ばした例は対象外。
+  - **ラボで試す:** 表記違いの「ねぇ／ねー」が同じ合成になることと、「ね／ねー」の差が普通・早口のどちらでも聞こえることを別々に確認する。
 - **[On the role of spectral transition for speech perception](https://pubmed.ncbi.nlm.nih.gov/3771921/)（Furui、1986）**｜**日本語の音節では、響きが急に変わる約10 msに聞き分けの手掛かりが集まった。** 録音を途中で切った聴取実験の要旨を確認。10 msは音の区間で、.koeの最適フレーム長を測ったのではない。
   - **ラボで試す:** 同じ早口の台詞で、子音から母音に変わる付近だけ時間刻みを細かくし、単語の聞き取りを比較する。
 

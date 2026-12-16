@@ -557,12 +557,12 @@
     ky:  { kind: "stop_vl", place: "palatal", f1: 250,  f2: 2380, cf0: 0.34, cw: 0.38, vc: 0.0,  nas: 0.0, fHz: 3200, fg: 0.07 },
     g:   { kind: "stop_vd", place: "velar",   f1: 260,  f2: null, cf0:-0.26, cw: 0.28, vc: 0.65, nas: 0.0, fHz: 2100, fg: 0.025 },
     gy:  { kind: "stop_vd", place: "palatal", f1: 250,  f2: 2320, cf0:-0.26, cw: 0.32, vc: 0.65, nas: 0.0, fHz: 2800, fg: 0.03 },
-    s:   { kind: "fric_vl", place: "alveolar",f1: 300,  f2: 1820, cf0: 0.30, cw: 0.44, vc: 0.0,  nas: 0.0, fHz: 5600, fg: 0.11 },
+    s:   { kind: "fric_vl", place: "alveolar",f1: 300,  f2: 1820, cf0: 0.30, cw: 0.44, vc: 0.0,  nas: 0.0, fHz: 5150, fg: 0.095 },
     sh:  { kind: "fric_vl", place: "palatal", f1: 290,  f2: 2280, cf0: 0.30, cw: 0.46, vc: 0.0,  nas: 0.0, fHz: 3700, fg: 0.11 },
     z:   { kind: "fric_vd", place: "alveolar",f1: 300,  f2: 1790, cf0:-0.24, cw: 0.34, vc: 0.72, nas: 0.0, fHz: 5200, fg: 0.055 },
     j:   { kind: "fric_vd", place: "palatal", f1: 285,  f2: 2240, cf0:-0.24, cw: 0.36, vc: 0.70, nas: 0.0, fHz: 3500, fg: 0.06 },
     t:   { kind: "stop_vl", place: "alveolar",f1: 255,  f2: 1800, cf0: 0.32, cw: 0.34, vc: 0.0,  nas: 0.0, fHz: 4200, fg: 0.065 },
-    ts:  { kind: "affr_vl", place: "alveolar",f1: 265,  f2: 1840, cf0: 0.34, cw: 0.44, vc: 0.0,  nas: 0.0, fHz: 5400, fg: 0.105 },
+    ts:  { kind: "affr_vl", place: "alveolar",f1: 265,  f2: 1840, cf0: 0.34, cw: 0.44, vc: 0.0,  nas: 0.0, fHz: 4950, fg: 0.095 },
     ch:  { kind: "affr_vl", place: "palatal", f1: 265,  f2: 2280, cf0: 0.34, cw: 0.45, vc: 0.0,  nas: 0.0, fHz: 3600, fg: 0.105 },
     d:   { kind: "stop_vd", place: "alveolar",f1: 255,  f2: 1780, cf0:-0.28, cw: 0.28, vc: 0.68, nas: 0.0, fHz: 3800, fg: 0.025 },
     n:   { kind: "nasal",   place: "alveolar",f1: 285,  f2: 1740, cf0:-0.06, cw: 0.32, vc: 0.95, nas: 0.80, nz1: 1060, nz2: 2120, fHz: 0, fg: 0.0 },
@@ -610,8 +610,8 @@
   };
 
   const RES_POLES = [
-    [3680, 520], [4680, 620], [5680, 720], [6680, 840],
-    [7680, 960], [8680, 1100], [9680, 1260], [10680, 1440]
+    [3680, 520], [4680, 960], [5680, 1350], [6680, 1750],
+    [7680, 2150], [8680, 2550], [9680, 2950], [10680, 3400]
   ];
 
   function tokenizeKana(text) {
@@ -1121,6 +1121,69 @@
     }
     const norm = 0.88 / peak;
     for (let n = 0; n < N; n++) out[n] *= norm;
+
+    // 1) Studio ribbon anti-shaka filter (7.2 kHz, -10.5 dB, Q=0.85: eliminates 4.5-9.5 kHz シャカシャカ)
+    {
+      const Aeq = Math.pow(10, -10.5 / 40);
+      const w0 = (2 * PI * 7200) / SR;
+      const cw0 = Math.cos(w0), alpha = Math.sin(w0) / (2 * 0.85);
+      const a0 = 1 + alpha / Aeq;
+      const sb0 = (1 + alpha * Aeq) / a0, sb1 = (-2 * cw0) / a0, sb2 = (1 - alpha * Aeq) / a0;
+      const sa1 = (-2 * cw0) / a0, sa2 = (1 - alpha / Aeq) / a0;
+      let sx1 = 0, sx2 = 0, sy1 = 0, sy2 = 0;
+      for (let n = 0; n < N; n++) {
+        const x0 = out[n];
+        const y0 = sb0 * x0 + sb1 * sx1 + sb2 * sx2 - sa1 * sy1 - sa2 * sy2;
+        sx2 = sx1; sx1 = x0; sy2 = sy1; sy1 = y0;
+        out[n] = y0;
+      }
+    }
+    // 2) Place-true Subglottal & Vocal-Tract Legato Bridge across non-geminate medial consonants (eliminates パクパク)
+    {
+      const legScale = clamp(1.0 - 1.45 * (plan.fastRatio || 0), 0, 1);
+      if (legScale > 0.02) {
+        let legRng = 0x6d2b79f5 >>> 0, lBp1 = 0, lBp2 = 0;
+        for (let k = 1; k + 1 < plan.knots.length; k++) {
+          const ck = plan.knots[k], pk = plan.knots[k - 1], nk = plan.knots[k + 1];
+          if (ck.kind !== "CONS") continue;
+          if (pk.kind === "CLOSURE" || pk.kind === "PAUSE" || nk.kind === "PAUSE" || nk.kind === "CLOSURE") continue;
+          if ((pk.voiced || 0) < 0.5) continue;
+          const s0 = Math.max(0, Math.floor(ck.tStart * SR));
+          const s1 = Math.min(N, Math.ceil(ck.tEnd * SR));
+          if (s1 - s0 < 8 || s1 - s0 > Math.round(0.090 * SR)) continue;
+          const ref0 = Math.max(0, s0 - Math.round(0.032 * SR));
+          let pSq = 0;
+          for (let n = ref0; n < s0; n++) pSq += out[n] * out[n];
+          const prevRms = Math.max(0.035, Math.sqrt(pSq / Math.max(1, s0 - ref0)));
+          const period = Math.max(32, Math.round(SR / clamp(pk.f0Hz || 220, 90, 420)));
+          const isStop = ck.cKind === "stop_vl", isAffr = ck.cKind === "affr_vl";
+          const fCav = ck.place === "velar" ? 1680 : (ck.place === "palatal" ? 2550 : (ck.place === "alveolar" ? 2450 : 1020));
+          const rP = Math.exp((-PI * 440) / SR), r2 = rP * rP, cw = Math.cos((2 * PI * fCav) / SR);
+          const a1 = 2 * rP * cw, a2 = -r2;
+          const denomP = Math.max(1e-6, (1 + r2) * (1 + r2) - 4 * r2 * cw * cw);
+          const gP = Math.sqrt((3 * (1 - r2) * denomP) / (1 + r2));
+          const span = s1 - s0;
+          for (let m = 0; m < span; m++) {
+            const pos = s0 + m, u = m / span, dtSec = m / SR;
+            const echo = pos >= period ? out[pos - period] : 0;
+            legRng = (Math.imul(legRng, 1664525) + 1013904223) >>> 0;
+            const wn = -1 + 2 * (legRng / 4294967296);
+            const cav = gP * wn + a1 * lBp1 + a2 * lBp2;
+            lBp2 = lBp1; lBp1 = cav;
+            if (isStop || isAffr) {
+              const stopTail = u < 0.40 ? (1 - u / 0.40) : 0;
+              const ring = echo * Math.exp(-dtSec / 0.013) * stopTail * stopTail;
+              const cavEnv = u < 0.74 ? (0.21 * (1 - 0.62 * (u / 0.74))) : 0.06;
+              out[pos] += legScale * (0.50 * ring + cav * prevRms * cavEnv);
+            } else {
+              const ring = echo * Math.exp(-dtSec / 0.024) * (1 - 0.50 * u);
+              const env = 0.56 + 0.44 * Math.sin(PI * u);
+              out[pos] += legScale * (0.68 * ring + cav * prevRms * 0.28 * env);
+            }
+          }
+        }
+      }
+    }
 
     let bestV = null, bestSc = -1e9;
     for (let i = 0; i < plan.knots.length; i++) {

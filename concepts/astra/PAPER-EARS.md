@@ -42,6 +42,9 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 
 ## 声色・かわいさ・息 / Voice quality
 
+- **[Synthesis of breathy vowels: Some research methods](https://research.tue.nl/en/publications/synthesis-of-breathy-vowels-some-research-methods/)（Hermes、1991）**｜**息のザラつきは、声と鳴るタイミングをそろえると、別の音より母音の一部に聞こえやすかった。** 合成母音の長い目で見た周波数の分布はほぼ同じ。変えたのは、基音の1周期（125 Hzで8 ms）の中で息を鳴らす位置。連続発話や色気は測っていない。
+  - **ラボで試す:** Summitの同じ母音で、倍音と息の量はそのまま、息が強くなる位置だけ基音の周期の半分ずらす。「別のサー音に聞こえるか」を先に比べる。
+
 - **[Perceived vocal attractiveness of breathiness in Danish](https://www.sciencedirect.com/science/article/pii/S0095447026000252)（Šturm・Hejná・Tylečková、2026）**｜**息っぽさを足せば魅力が増す、とは限らない。** デンマーク語の聴取実験で、息っぽい発声の評定が上がったのは女性話者3人中1人、下がったのは男性話者3人中2人。測ったのは声から判断した身体的魅力で、日本語の「色気」「かわいさ」とは別。
   - **ラボで試す:** 同じ声・音程で、非周期成分の量は揃えたまま、配置だけ変えた2本を聴く。「息っぽい」と「色気がある」は別々に答える。
 

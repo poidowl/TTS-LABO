@@ -304,11 +304,24 @@ export function parseFs01Bytes(buf) {
   return { sr, sampleCount, rowCount, rows };
 }
 
+// Precompute gentle ear-sensitivity weighting (1.5-6 kHz vocal presence/projection band)
+// Used only to rank which 10 peaks to extract when perceptualWeight=true; extracted amplitudes
+// and phases remain 100% exact unweighted values -> bit-standard FS01 stream!
+const FS01_PERCEPT_W = new Float64Array(402);
+for (let k = 0; k <= 401; k++) {
+  const hz = (k * FS01_SR) / FS01_ENC_FFT;
+  FS01_PERCEPT_W[k] = 1.0 + 2.2 * Math.min(1.0, Math.pow(hz / 2200, 1.15)) * (1.0 / (1.0 + Math.pow(hz / 7800, 2)));
+}
+
 /**
  * Encode 48 kHz mono Float32Array/Float64Array PCM into an FS01 binary buffer.
  * Matches concepts/astra/fs01/free.py (2048-pt FFT greedy matching pursuit + 12-band residual).
+ * Options:
+ *   - perceptualWeight (boolean, default false): rank atoms 3..9 by ear-sensitivity weight so
+ *     F2/F3 and 3-8 kHz vocal projection keep atoms while subtracting exact unweighted sinusoids.
  */
-export function encodeFs01(pcm) {
+export function encodeFs01(pcm, options = {}) {
+  const { perceptualWeight = false } = options;
   if (!pcm || !pcm.length) {
     throw new Error("Expected finite nonempty mono samples");
   }
@@ -350,12 +363,13 @@ export function encodeFs01(pcm) {
       fftRadix2(fftRe, fftIm, false);
 
       let bestK = 3;
-      let bestM = -1;
+      let bestScore = -1;
       for (let k = 2; k <= 400; k++) {
         const m = Math.hypot(fftRe[k], fftIm[k]);
         magSpec[k] = m;
-        if (k >= 3 && k < 400 && m > bestM) {
-          bestM = m;
+        const score = (perceptualWeight && aIdx >= 3) ? m * FS01_PERCEPT_W[k] : m;
+        if (k >= 3 && k < 400 && score > bestScore) {
+          bestScore = score;
           bestK = k;
         }
       }

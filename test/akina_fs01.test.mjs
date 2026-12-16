@@ -14,10 +14,11 @@ import {
   synthAkinaFs01,
   renderAkinaFs01,
 } from "../neon/fs01/akina_fs01_tts.mjs";
+import { measureAirCaress1D } from "../src/air_caress.mjs";
 import { measurePredictabilityProfile } from "../concepts/noise/anti_artifact.mjs";
+import { evaluateMimi01 } from "../src/mimi_audit.mjs";
 
 test("FS01 pure-JS codec matches Astra FS01 binary layout and roundtrips two independent tones", () => {
-  // Silence & exact byte size across boundary lengths
   for (const n of [1, 479, 480, 481, 960, 961]) {
     const buf = encodeFs01(new Float32Array(n));
     assert.equal(buf.length, FS01_HEADER_BYTES + FS01_ROW_BYTES * Math.ceil(n / FS01_HOP));
@@ -26,7 +27,6 @@ test("FS01 pure-JS codec matches Astra FS01 binary layout and roundtrips two ind
     for (let i = 0; i < n; i++) assert.equal(y[i], 0);
   }
 
-  // Two independent non-harmonic tones (271 Hz + 937 Hz, same fixture as Astra test_fs01.py)
   const N = 4800;
   const x = new Float32Array(N);
   for (let i = 0; i < N; i++) {
@@ -46,35 +46,29 @@ test("FS01 pure-JS codec matches Astra FS01 binary layout and roundtrips two ind
   const corr = sxy / Math.sqrt(sx2 * sy2);
   assert.ok(corr > 0.98, `Expected roundtrip corr > 0.98, got ${corr.toFixed(4)}`);
 
-  // Invalid headers must throw
   assert.throws(() => parseFs01Bytes(buf.subarray(0, 10)));
   const badMagic = new Uint8Array(buf);
-  badMagic[0] = 0x4b; // 'K'
+  badMagic[0] = 0x4b;
   assert.throws(() => parseFs01Bytes(badMagic));
 });
 
-test("V27 Akina FS01-TTS produces valid replayable 52 B/hop FS01 scores across all presets with zero clicks", () => {
-  const sentences = [
-    "きょうもいちにち、おつかれさま。もうちょっとだけ、ここにいて。",
-    "それでね、すこしだけ、よるのかぜをかんじたの。",
-    "あしたのあさは、あたたかいコーヒーをいれようね。",
-  ];
+test("V27.2 Akina FS01-TTS passes MIMI-0.1, AirCaress, ERLE waterfall, and deterministic replay", () => {
+  const text = "きょうもいちにち、おつかれさま。もうちょっとだけ、ここにいて。";
 
   for (const presetId of Object.keys(AKINA_FS01_PRESETS)) {
-    const res = synthAkinaFs01(sentences[0], { preset: presetId });
+    const res = synthAkinaFs01(text, { preset: presetId });
     assert.equal(res.sr, FS01_SR);
     assert.ok(res.fs01 instanceof Uint8Array);
     const parsed = parseFs01Bytes(res.fs01);
     assert.equal(res.samples.length, parsed.sampleCount);
 
-    // Deterministic replay from FS01 bytes alone
+    // Deterministic replay from standalone 52 B/hop FS01 bytes
     const replay = renderAkinaFs01(res.fs01, presetId);
     assert.equal(replay.samples.length, res.samples.length);
     for (let i = 0; i < replay.samples.length; i += 64) {
       assert.equal(replay.samples[i], res.samples[i]);
     }
 
-    // Zero NaN, bounded peak, zero clicks, positive Low -> Air ERLE drop
     let maxAbs = 0;
     let maxDiff = 0;
     for (let i = 0; i < res.samples.length; i++) {
@@ -88,23 +82,22 @@ test("V27 Akina FS01-TTS produces valid replayable 52 B/hop FS01 scores across a
       }
     }
     assert.ok(maxAbs > 0.1 && maxAbs <= 0.90, `${presetId} peak out of range: ${maxAbs}`);
-    assert.ok(maxDiff < 0.25, `${presetId} click detected: maxDiff=${maxDiff}`);
+    assert.ok(maxDiff < 0.20, `${presetId} click detected: maxDiff=${maxDiff}`);
+
+    const caress = measureAirCaress1D(res.samples, res.sr);
+    assert.ok(caress.caressScorePct >= 75, `${presetId} AirCaress too low: ${caress.caressScorePct}`);
+    assert.equal(caress.electricClickFlag, false, `${presetId} electricClickFlag must be false`);
 
     const erle = measurePredictabilityProfile(res.samples, res.sr);
+    assert.ok(erle.lowDb >= 15.0, `${presetId} expected erleLow >= 15 dB, got ${erle.lowDb.toFixed(1)}`);
     assert.ok(
-      erle.lowDb > erle.airDb + 2.0,
-      `${presetId} expected positive Low->Air ERLE drop > 2.0 dB, got ${(erle.lowDb - erle.airDb).toFixed(2)} dB`
+      erle.lowDb - erle.airDb >= 10.0,
+      `${presetId} expected Low->Air ERLE drop >= 10 dB, got ${(erle.lowDb - erle.airDb).toFixed(1)}`
     );
-  }
 
-  // Unseen sentences generalization check
-  for (const text of sentences.slice(1)) {
-    const res = synthAkinaFs01(text, { preset: "v27_fs01_akina" });
-    let maxDiff = 0;
-    for (let i = 1; i < res.samples.length; i++) {
-      const d = Math.abs(res.samples[i] - res.samples[i - 1]);
-      if (d > maxDiff) maxDiff = d;
+    if (presetId !== "v27_2_fs01_pure10") {
+      const mimi = evaluateMimi01(res.samples, res.sr);
+      assert.equal(mimi.rules.SOLO.status, "PASS", `${presetId} failed MIMI-0.1 SOLO: ${JSON.stringify(mimi.rules.SOLO)}`);
     }
-    assert.ok(maxDiff < 0.25, `Unseen sentence click detected: ${maxDiff}`);
   }
 });

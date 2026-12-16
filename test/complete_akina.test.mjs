@@ -19,6 +19,10 @@ test("bakeCompleteAkina preserves KOE1 v1 invariants, 51:21:28 dual-register IQR
   assert.deepEqual(Uint8Array.from(src), before);
   assert.equal(dst.length, src.length);
   assert.equal((dst.length - HEADER_BYTES) % FRAME_BYTES, 0);
+  // Regression guard: never chop/de-voice phrase endings (尻切れトンボ防止)
+  for (let i = HEADER_BYTES; i < dst.length; i += FRAME_BYTES) {
+    assert.equal(Boolean(dst[i] || dst[i + 1]), Boolean(src[i] || src[i + 1]));
+  }
 
   const { frames } = parseKoeBytes(dst);
   const f0s = frames.filter(f => f.f0 > 60).map(f => f.f0).sort((a, b) => a - b);

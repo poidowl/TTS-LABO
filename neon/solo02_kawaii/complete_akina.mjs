@@ -297,20 +297,6 @@ export function bakeCompleteAkina(srcKoeBytes) {
   const f0s = frames.filter(f => f.f0 > 60).map(f => f.f0).sort((a, b) => a - b);
   const f0Med = f0s.length ? f0s[f0s.length >> 1] : 205.0;
 
-  // Identify breath phrases & voiced runs
-  const phrases = findBreathPhrases(frames);
-  const phraseEndSet = new Set();
-  for (const [pStart, pEnd] of phrases) {
-    // Mark last 3 voiced frames of each breath phrase (if phrase is long enough) for breathy release
-    if (pEnd - pStart >= 18) {
-      let lastVoiced = pEnd;
-      while (lastVoiced > pStart && frames[lastVoiced].f0 <= 60) lastVoiced--;
-      for (let k = 0; k < 3 && lastVoiced - k > pStart + 6; k++) {
-        if (frames[lastVoiced - k].f0 > 60) phraseEndSet.add(lastVoiced - k);
-      }
-    }
-  }
-
   const vDistEnd = new Int32Array(nFrames).fill(999);
   const vDistStart = new Int32Array(nFrames).fill(999);
   for (let i = 0; i < nFrames; ) {
@@ -335,8 +321,7 @@ export function bakeCompleteAkina(srcKoeBytes) {
     return rng / 4294967296.0;
   };
 
-  // Real-calibrated 12-band air restoration (closes the 5.6-11 kHz air gap while keeping <400Hz clean!)
-  // AIR_HZ_GRID: [70, 187, 349, 575, 888, 1325, 1931, 2775, 3948, 5579, 7847, 11000]
+  // Real-calibrated 12-band air restoration
   const coreAirBoost = [-1.5, 0.0, 3.0, 5.5, 4.5, 5.0, 5.2, 3.4, 4.0, 5.5, 6.8, 7.5];
 
   const dv = new DataView(out.buffer, out.byteOffset, out.byteLength);
@@ -348,22 +333,6 @@ export function bakeCompleteAkina(srcKoeBytes) {
       const st = 12.0 * Math.log2(fr.f0 / f0Med);
       const newSt = st * 1.78 - 0.68;
       const newF0 = clamp(f0Med * Math.pow(2.0, newSt / 12.0), 136.0, 345.0);
-
-      // Phrase-final breathy whisper release: de-voice trailing 3 frames into pure gentle breath!
-      if (phraseEndSet.has(i)) {
-        dv.setUint16(off, 0, true); // unvoiced whisper release
-        out[off + 3] = 0;
-        for (let b = 0; b < N_VOICED_ERB; b++) out[off + 4 + b] = 0;
-        for (let b = 0; b < N_AIR_ERB; b++) {
-          const fc = AIR_HZ_GRID[b];
-          // Whisper air inherits the vowel's formant color softly (-14 dB below voiced)
-          const vDb = interpLogGrid(VOICED_HZ_GRID, fr.voicedDb, fc);
-          const wDb = fc < 450 ? -96.0 : clamp(Math.max(fr.airBinDb[b] + 2.5, vDb - 14.0), -96.0, -34.0);
-          out[off + 40 + b] = qDb(wDb);
-        }
-        continue;
-      }
-
       dv.setUint16(off, Math.round(newF0 * 32.0), true);
 
       const intimacy = clamp((245.0 - newF0) / 88.0, 0.0, 1.0);
@@ -511,6 +480,9 @@ export function renderCompleteAkina(koeBytes, presetOrOpts = "complete_akina") {
     frameHops[i] = h;
     totalSamples += h;
   }
+  // Natural 180 ms trailing ring-out so the final syllable and breath never clip!
+  const tailPadSamples = Math.round(0.18 * sr);
+  totalSamples += tailPadSamples;
 
   // Filterbank 1: 12-band RMS-calibrated air bank (unvoiced consonants + whisper tails + KOE1 air)
   const aBank = buildRmsGammatoneBank(AIR_HZ_GRID, sr, 1.02, 65.0);
@@ -778,6 +750,36 @@ export function renderCompleteAkina(koeBytes, presetOrOpts = "complete_akina") {
       if (Math.abs(cZ2Re[b]) < 1e-24) cZ2Re[b] = 0;
       if (Math.abs(cZ2Im[b]) < 1e-24) cZ2Im[b] = 0;
     }
+  }
+
+  // Smoothly ring out filterbank & DC filter over the 180 ms trailing pad (zero cutoff!)
+  for (let s = 0; s < tailPadSamples && writePos + s < totalSamples; s++) {
+    let tailY = 0.0;
+    for (let b = 0; b < N_CHINK; b++) {
+      const cr = cCr[b], si = cSi[b];
+      const r1 = cr * cZ1Re[b] - si * cZ1Im[b];
+      const i1 = si * cZ1Re[b] + cr * cZ1Im[b];
+      cZ1Re[b] = r1; cZ1Im[b] = i1;
+      const r2 = cr * cZ2Re[b] - si * cZ2Im[b] + r1;
+      const i2 = si * cZ2Re[b] + cr * cZ2Im[b] + i1;
+      cZ2Re[b] = r2; cZ2Im[b] = i2;
+      if (curChinkG[b] > 1e-7) tailY += cSign[b] * curChinkG[b] * r2 * 3.4;
+    }
+    for (let b = 0; b < N_AIR_ERB; b++) {
+      const cr = aCr[b], si = aSi[b];
+      const r1 = cr * aZ1Re[b] - si * aZ1Im[b];
+      const i1 = si * aZ1Re[b] + cr * aZ1Im[b];
+      aZ1Re[b] = r1; aZ1Im[b] = i1;
+      const r2 = cr * aZ2Re[b] - si * aZ2Im[b] + r1;
+      const i2 = si * aZ2Re[b] + cr * aZ2Im[b] + i1;
+      aZ2Re[b] = r2; aZ2Im[b] = i2;
+      if (curAirG[b] > 1e-7) tailY += aSign[b] * curAirG[b] * r2 * 1.45 * airBusScale;
+    }
+    lpOut += lpAlpha * (tailY - lpOut);
+    const dc = lpOut - dcX1 + 0.996 * dcY1;
+    dcX1 = lpOut;
+    dcY1 = dc;
+    out[writePos + s] = dc;
   }
 
   let sq = 0.0, cnt = 0;

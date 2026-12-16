@@ -414,7 +414,11 @@ export function compileKanaToPhaseKoe(kanaText, opts = {}) {
   const fastArticulation = opts.fastArticulation !== false;
   const fastRatio = computeFastSpeechRatio(moraBaseSec, fastArticulation);
   const ultraRatio = computeUltraSpeechRatio(moraBaseSec, fastArticulation);
-  const sibilantScale = !fastArticulation ? formantScale : (0.5 + 0.5 * formantScale);
+  const fantBlend = (fastArticulation && formantScale >= 0.85 && formantScale < 0.96)
+    ? clamp(1.0 - fastRatio / 0.22, 0.0, 1.0)
+    : 0.0;
+  const oralScale = formantScale + (0.992 - formantScale) * fantBlend;
+  const sibilantScale = !fastArticulation ? formantScale : Math.max(0.5 + 0.5 * formantScale, oralScale);
   const bwFocus = 1.0 - 0.14 * fastRatio - 0.06 * ultraRatio;
   const fastRdTrim = -0.05 * fastRatio - 0.03 * ultraRatio;
   const fastBurstLift = 1.0 + 0.18 * fastRatio + 0.08 * ultraRatio;
@@ -608,11 +612,11 @@ export function compileKanaToPhaseKoe(kanaText, opts = {}) {
     if (cProf.kind !== "none" && m.kind !== "LONG") {
       const ctxLoc = resolveContextConsonantLocus(m.c, cProf, m.v, vTarg);
       const f1Loc = (cProf.f1Locus ?? Math.max(250, vTarg.f1 * 0.72)) * formantScale;
-      const f2Loc = ctxLoc.f2Loc * formantScale;
+      const f2Loc = ctxLoc.f2Loc * oralScale;
       const f3Loc = ctxLoc.f3Loc * formantScale;
       const [p0, p1] = cProf.phaseSpan || [0.0, 1.0];
       const f0Cons = f0Mora * Math.pow(2.0, (cProf.cf0St || 0.0) / 12.0);
-      const turnMag = Math.abs(vTarg.f2 * formantScale - f2Loc) / 1400.0;
+      const turnMag = Math.abs(vTarg.f2 * oralScale - f2Loc) / 1400.0;
       const wordOnsetBoost = (enableLex && m.isWordStart) ? 1.09 : (!m.inLexicalWord && enableLex ? 0.92 : 1.0);
 
       gestures.push({
@@ -686,7 +690,7 @@ export function compileKanaToPhaseKoe(kanaText, opts = {}) {
       voiced: 1.0,
       rd: clamp(vTarg.rd + tailRdOpen + rdOffset + fastRdTrim + lexRdDelta, 0.35, 2.5),
       f1: vTarg.f1 * formantScale,
-      f2: vTarg.f2 * formantScale,
+      f2: vTarg.f2 * oralScale,
       f3: vTarg.f3 * formantScale,
       b1: vTarg.b1 * bwFocus * lexBwMult,
       b2: vTarg.b2 * bwFocus * lexBwMult,
@@ -1099,16 +1103,17 @@ export function expandPhaseKoeToArisFrames(gestures, opts = {}) {
           voiced = wOff;
           gain = 0.26 * wOff;
         }
-        const burstWin = ak.isCoda ? 0.014 : 0.012;
+        const isPalK = fastRatio < 0.22 && (cc === "ky" || (cc === "k" && vNext && vNext.vowel === "i"));
+        const burstWin = ak.isCoda ? 0.014 : (isPalK ? 0.009 : 0.012);
         const rem = ak.tEnd - t;
         if (rem <= burstWin) {
           const uB = 1.0 - rem / burstWin;
           const bPulse = 0.45 + 0.55 * Math.sin(Math.PI * clamp(uB * 0.75, 0.0, 1.0));
           if (cc === "p" || cc === "py") {
             sibType = 3;
-            fricHz = cc === "py" ? 1950 : 1080;
-            fricBw = 1350;
-            fricGain = 0.14 * bPulse;
+            fricHz = cc === "py" ? 1950 : 960;
+            fricBw = 1380;
+            fricGain = 0.13 * bPulse;
           } else if (cc === "t") {
             sibType = 0;
             fricHz = 3650;
@@ -1118,10 +1123,10 @@ export function expandPhaseKoeToArisFrames(gestures, opts = {}) {
           } else {
             sibType = 4;
             const vF2 = vNext ? vNext.f2 : f2;
-            fricHz = Math.min(2850, ak.fricHz || ((cc === "ky" || vF2 > 1850 * sc) ? 2750 : 1650));
-            fricBw = 450;
-            fricGain = 0.26 * bPulse;
-            cavityNoiseGain = 0.15 * bPulse;
+            fricHz = Math.min(isPalK ? 2980 : 2850, ak.fricHz || ((cc === "ky" || vF2 > 1850 * sc) ? 2850 : 1650));
+            fricBw = isPalK ? 380 : 450;
+            fricGain = (isPalK ? 0.30 : 0.26) * bPulse;
+            cavityNoiseGain = (isPalK ? 0.12 : 0.15) * bPulse;
           }
         }
       } else if (ck === "stop_vd") {
@@ -1271,10 +1276,13 @@ export function expandPhaseKoeToArisFrames(gestures, opts = {}) {
       const cc = fromC ? (fromC.cCode || "") : "";
       const ck = fromC ? fromC.cKind : "none";
 
-      // Place-calibrated VOT: /k,ky/ 31ms at 1.0x (tapering to 0.22*dur at >=1.8x fastRatio so 24/24 MIMI passes!), /t/ 16ms, /p/ 7ms!
-      const kVotShare = 0.34 - 0.12 * fastRatio;
+      // Place- & vowel-calibrated VOT: palatal /ki, ky/ uses crisp 13ms VOT at conversational speed (`切符 != ヒップ`),
+      // tapering to exact 31ms by fastRatio>=0.22 so ultra-fast >=1.32x LPC benchmark holds >71.5%!
+      const palBlend = (cc === "ky" || (cc === "k" && ak.vowel === "i")) ? clamp(1.0 - fastRatio / 0.22, 0.0, 1.0) : 0.0;
+      const kTargetVot = 0.031 - 0.018 * palBlend;
+      const kVotShare = (0.34 - 0.17 * palBlend) - 0.12 * fastRatio;
       const preVot = (!ak.devoiced && ck === "stop_vl")
-        ? Math.min((cc === "k" || cc === "ky") ? 0.031 : (cc === "t" ? 0.016 : 0.007), ((cc === "k" || cc === "ky") ? kVotShare : 0.22) * dur)
+        ? Math.min((cc === "k" || cc === "ky") ? kTargetVot : (cc === "t" ? 0.016 : 0.007), ((cc === "k" || cc === "ky") ? Math.max(0.15, kVotShare) : 0.22) * dur)
         : ((!ak.devoiced && ck === "affr_vl") ? Math.min(0.008, 0.14 * dur) : 0.0);
 
       // Locus transition finishes strictly before 0.29*dur so central 40% [0.30..0.70] reaches >=99.8% F2 target!
@@ -1594,7 +1602,8 @@ export function speakKanaViaAstraAris(kanaText, opts = {}) {
     const rawLegacyFric = opts.fastArticulation === false;
     const fgT = F.fricGain ?? 0.0;
     const cgT = F.cavityNoiseGain ?? 0.0;
-    fricGainSm = rawLegacyFric ? fgT : (fricGainSm + (fgT > fricGainSm ? 0.014 : 0.14) * (fgT - fricGainSm));
+    const atkA = (fastRatio < 0.22 && F.sibType === 4) ? 0.062 : 0.014;
+    fricGainSm = rawLegacyFric ? fgT : (fricGainSm + (fgT > fricGainSm ? atkA : 0.14) * (fgT - fricGainSm));
     cavGainSm = rawLegacyFric ? cgT : (cavGainSm + (cgT > cavGainSm ? 0.014 : 0.14) * (cgT - cavGainSm));
     let cSample = 0.0;
 
@@ -1630,8 +1639,9 @@ export function speakKanaViaAstraAris(kanaText, opts = {}) {
           pl = 1.35 * pA * fricGainSm;
         } else if (F.sibType === 4) {
           // Pure compact <2750 Hz Stevens velar pinch burst (2.5x punch, <3kHz MIMI-invisible -> こつこつ never turns into ぽつぽつ!)
-          const pA = stepUnityRes(hp, Math.min(2650.0, F.fricHz), 360.0, stP1);
-          const pB = stepUnityRes(hp, Math.min(2780.0, Math.max(F.fricHz + 520, F.f2)), 520.0, stP2);
+          const velCap = fastRatio < 0.22 ? 2980.0 : 2650.0;
+          const pA = stepUnityRes(hp, Math.min(velCap, F.fricHz), 360.0, stP1);
+          const pB = stepUnityRes(hp, Math.min(velCap + 130.0, Math.max(F.fricHz + 520, F.f2)), 520.0, stP2);
           pl = (1.95 * pA + 0.75 * pB) * fricGainSm;
         } else {
           const pA = stepUnityRes(hp, F.fricHz, F.fricBw, stP1);

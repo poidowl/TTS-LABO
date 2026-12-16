@@ -178,12 +178,88 @@ function makeXoshiro(seed = 108) {
   };
 }
 
+// Precomputed causal plosive attack-shaping envelope (suppresses 20 ms pre-echo on sharp /p,t,k/ bursts
+// while preserving exact FS01_SQRT_HANN-weighted RMS energy -> 0 dB level bias!).
+const PLOSIVE_ATTACK_ENV = new Float64Array(FS01_WIN);
+{
+  let origE = 0;
+  let shapedE = 0;
+  for (let n = 0; n < FS01_WIN; n++) {
+    let e = 1.0;
+    if (n < 360) {
+      const u = n / 360;
+      e = 0.26 + 0.74 * (0.5 - 0.5 * Math.cos(Math.PI * u));
+    }
+    PLOSIVE_ATTACK_ENV[n] = e;
+    const w2 = FS01_HANN[n]; // FS01_SQRT_HANN[n]^2
+    origE += w2;
+    shapedE += w2 * e * e;
+  }
+  const norm = Math.sqrt(origE / Math.max(1e-12, shapedE));
+  for (let n = 0; n < FS01_WIN; n++) PLOSIVE_ATTACK_ENV[n] *= norm;
+}
+
 /**
- * Sparkless Glottal-Locked FS01 Decoder.
- * Decodes ANY standard 52 B/hop FS01 binary (identical format to Astra free.py & fs01_codec.mjs),
- * while phase-locking each voiced row's 12-band residual to that row's own H1 fundamental atom.
- * Restores real human glottal-cycle high-band modulation (~20%) and eliminates stationary
- * white-phase high-band sparks ("火の粉") with zero extra bytes or side channels!
+ * Detect true fundamental atom (H1) in 70..650 Hz using harmonic-series confirmation,
+ * subharmonic (H2-misdetection) rejection, and strictly causal temporal continuity.
+ */
+function detectFundamentalH1(atoms, prevH1Hz) {
+  let bestAtom = null;
+  let bestScore = -1;
+
+  for (let k = 0; k < FS01_ATOMS; k++) {
+    const c = atoms[k];
+    if (c.magQ === 0 || c.freqQ === 0) continue;
+    const f = c.freqHz;
+    if (f < 70 || f > 650) continue;
+
+    // Harmonic-series support (2f..5f) & subharmonic check (f/2 -> rejects H2 when H1 exists!)
+    let harmSupport = 0;
+    let hasSubharmonic = false;
+    for (let j = 0; j < FS01_ATOMS; j++) {
+      if (j === k) continue;
+      const o = atoms[j];
+      if (o.magQ === 0 || o.freqQ === 0) continue;
+      const ratio = o.freqHz / f;
+      if (ratio >= 0.46 && ratio <= 0.54 && o.mag > c.mag * 0.22) {
+        hasSubharmonic = true;
+      } else if (ratio >= 1.92 && ratio <= 2.08) {
+        harmSupport += 0.55 * o.mag;
+      } else if (ratio >= 2.90 && ratio <= 3.10) {
+        harmSupport += 0.35 * o.mag;
+      } else if (ratio >= 3.88 && ratio <= 4.12) {
+        harmSupport += 0.22 * o.mag;
+      } else if (ratio >= 4.86 && ratio <= 5.14) {
+        harmSupport += 0.15 * o.mag;
+      }
+    }
+
+    let score = c.mag + harmSupport;
+    if (hasSubharmonic) score *= 0.35;
+    if (prevH1Hz > 0) {
+      const octDiff = Math.abs(Math.log2(f / prevH1Hz));
+      if (octDiff < 0.28) score *= 1.18;
+      else if (octDiff > 0.85 && octDiff < 1.15) score *= 0.72; // resist sudden octave jumps
+    }
+
+    if (score > bestScore) {
+      bestScore = score;
+      bestAtom = c;
+    }
+  }
+  return bestAtom;
+}
+
+/**
+ * Sparkless v2 ("Sparkless改") Glottal-Locked FS01 Decoder.
+ * Decodes ANY standard 52 B/hop FS01 binary (identical format to Astra free.py & fs01_codec.mjs)
+ * with zero extra bytes, zero side channels, and strict causality (depends only on rows <= i):
+ *   1. Harmonic-series + continuity H1 detector (70..650 Hz): handles high-pitch/otome/singing
+ *      voices and prevents H2 octave-doubling when H2 > H1 on loud/pressed vowels.
+ *   2. Voiced-fricative (/z, j, v/) relaxation + smooth whisper boundary: avoids choppy modulation
+ *      of independent dental frication and eliminates threshold clicks near soft whisper tails.
+ *   3. Causal plosive attack-shaping guard: suppresses 20 ms pre-echo on sharp /p, t, k/ bursts
+ *      after silence while preserving exact unit-RMS residual energy.
  */
 export function decodeFs01Sparkless(buf, options = {}) {
   const {
@@ -191,6 +267,8 @@ export function decodeFs01Sparkless(buf, options = {}) {
     glottalDepth = 0.58,
     seed = 108,
     atomsOnly = false,
+    fricativeGuard = true,
+    plosiveGuard = true,
   } = options;
 
   const { sampleCount, rowCount, rows } = parseFs01Bytes(buf);
@@ -204,19 +282,19 @@ export function decodeFs01Sparkless(buf, options = {}) {
   const resIm = new Float64Array(FS01_WIN);
   const toneBuf = new Float64Array(FS01_WIN);
 
+  let prevH1Hz = 0;
+  let prevDepth = 0;
+  let prevResRms = 0;
+
   for (let i = 0; i < rowCount; i++) {
     const row = rows[i];
     toneBuf.fill(0);
-    let h1Atom = null;
     let totalAtomPow = 0;
 
     for (let k = 0; k < FS01_ATOMS; k++) {
       const a = row.atoms[k];
       if (a.magQ === 0 || a.freqQ === 0) continue;
       totalAtomPow += 0.5 * a.mag * a.mag;
-      if (a.freqHz >= 85 && a.freqHz <= 380 && (!h1Atom || a.mag > h1Atom.mag)) {
-        h1Atom = a;
-      }
       const amp = a.mag;
       const omega = TWO_PI * a.freqHz;
       const step = omega / FS01_SR;
@@ -233,13 +311,24 @@ export function decodeFs01Sparkless(buf, options = {}) {
       }
     }
 
+    const h1Atom = detectFundamentalH1(row.atoms, prevH1Hz);
+    const voicedPow = h1Atom ? 0.5 * h1Atom.mag * h1Atom.mag : 0;
+    const voicedRatio = totalAtomPow > 1e-12 ? voicedPow / totalAtomPow : 0;
+    const isVoicedRow = Boolean(h1Atom && h1Atom.mag > 0.006 && voicedRatio > 0.06);
+    if (isVoicedRow) prevH1Hz = h1Atom.freqHz;
+    else prevH1Hz = 0;
+
     let hasRes = false;
+    let curResPow = 0;
+    let hiResPow = 0;
     if (!atomsOnly && residualScale > 0) {
       specRe.fill(0);
       specIm.fill(0);
       for (let b = 0; b < FS01_RES_BANDS; b++) {
         const bins = FS01_RES_BIN_RANGES[b];
         const lvl = row.resLevels[b] * residualScale;
+        curResPow += lvl * lvl;
+        if (b >= 7) hiResPow += lvl * lvl;
         const gain = lvl > 0 ? (lvl * FS01_WIN) / Math.sqrt(2 * bins.length) : 0;
         if (gain > 0) hasRes = true;
         for (let j = 0; j < bins.length; j++) {
@@ -259,11 +348,29 @@ export function decodeFs01Sparkless(buf, options = {}) {
       }
       if (hasRes) {
         ifft960(specRe, specIm, resRe, resIm);
-        const voicedRatio = h1Atom
-          ? (0.5 * h1Atom.mag * h1Atom.mag) / Math.max(1e-12, totalAtomPow)
-          : 0;
-        if (glottalDepth > 0 && h1Atom && h1Atom.mag > 0.008 && voicedRatio > 0.12) {
-          const d = glottalDepth * Math.min(1.0, (voicedRatio - 0.12) / 0.25);
+
+        // 1) Smooth whisper-boundary + voiced-fricative (/z, j, v/) glottal-cycle lock
+        let targetD = 0;
+        if (glottalDepth > 0 && isVoicedRow) {
+          // C1 smoothstep over voicedRatio [0.06 .. 0.34] (zero abrupt whisper-edge toggle)
+          const uV = clamp((voicedRatio - 0.06) / 0.28, 0.0, 1.0);
+          const smoothV = uV * uV * (3.0 - 2.0 * uV);
+          const magW = clamp((h1Atom.mag - 0.006) / 0.012, 0.0, 1.0);
+          let fricRelax = 1.0;
+          if (fricativeGuard && totalAtomPow > 1e-10) {
+            // Normal breathy vowels: hiResPow/totalAtomPow ~ 0.003..0.02 -> fricRelax = 1.0 (untouched!)
+            // Strong voiced fricatives (/z, j/): >= 0.08 -> relaxes lock smoothly to avoid choppy hiss
+            const hiFricRatio = hiResPow / totalAtomPow;
+            if (hiFricRatio > 0.05) {
+              fricRelax = 1.0 / (1.0 + (hiFricRatio - 0.05) / 0.14);
+            }
+          }
+          targetD = glottalDepth * smoothV * magW * fricRelax;
+        }
+        const d = isVoicedRow ? (0.76 * targetD + 0.24 * prevDepth) : 0;
+        prevDepth = d;
+
+        if (d > 1e-4 && h1Atom) {
           // Exact unit-RMS normalization for env(theta) = (1 - d) + d * (0.5 + 0.5*cos(theta))^2
           const rmsInv = 1.0 / Math.sqrt((1 - d) * (1 - d) + 0.75 * (1 - d) * d + (35 / 128) * d * d);
           const omega = TWO_PI * h1Atom.freqHz;
@@ -280,9 +387,22 @@ export function decodeFs01Sparkless(buf, options = {}) {
             s = s * cStep + c * sStep;
             c = nc;
           }
+        } else if (plosiveGuard) {
+          // 2) Causal plosive attack-shaping guard on sharp unvoiced bursts (/p, t, k/) after silence
+          const curResRms = Math.sqrt(curResPow);
+          if (prevResRms < 0.0025 && curResRms > 0.008 && curResRms > prevResRms * 5.0) {
+            for (let n = 0; n < FS01_WIN; n++) {
+              resRe[n] *= PLOSIVE_ATTACK_ENV[n];
+            }
+          }
         }
+      } else {
+        prevDepth = 0;
       }
+    } else {
+      prevDepth = 0;
     }
+    prevResRms = Math.sqrt(curResPow);
 
     const base = i * FS01_HOP;
     for (let n = 0; n < FS01_WIN; n++) {

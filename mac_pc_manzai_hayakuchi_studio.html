@@ -899,12 +899,14 @@
 
       const vt = VOWELS[m.v] || VOWELS.a;
       const cp = CONS[m.c || ""] || CONS[""];
+      const fantB = (fastArt && castCfg.scale >= 0.85 && castCfg.scale < 0.96) ? clamp(1 - fastRatio / 0.22, 0, 1) : 0;
+      const oralSc = castCfg.scale + (0.992 - castCfg.scale) * fantB;
       if (cp.kind !== "none" && m.kind !== "LONG") {
         const f1L = (cp.f1 !== null ? cp.f1 : Math.max(260, vt.f1 * 0.72)) * castCfg.scale;
-        const f2L = (cp.f2 !== null ? cp.f2 : (0.65 * vt.f2 + 520)) * castCfg.scale;
-        const tMag = Math.abs(vt.f2 * castCfg.scale - f2L) / 1400;
+        const f2L = (cp.f2 !== null ? cp.f2 : (0.65 * vt.f2 + 520)) * oralSc;
+        const tMag = Math.abs(vt.f2 * oralSc - f2L) / 1400;
         gestures.push({
-          kana: m.kana + ":C", kind: "CONS", cKind: cp.kind, cw: cp.cw, pLen: 1.0,
+          kana: m.kana + ":C", kind: "CONS", cKind: cp.kind, place: cp.place, cw: cp.cw, pLen: 1.0,
           f0Hz: f0M * Math.pow(2, cp.cf0 / 12), voiced: cp.vc,
           rd: clamp((cp.vc < 0.25 ? 1.45 : 0.98) + castCfg.rdOff, 0.35, 2.5),
           f1: clamp(f1L, 220, 1100), f2: clamp(f2L, 680, 3400), f3: 0.5 * (vt.f3 + 2750) * castCfg.scale,
@@ -919,7 +921,7 @@
       gestures.push({
         kana: m.kana, kind: "VOWEL", isTail: isTail, pLen: 1.0,
         f0Hz: f0M, voiced: 1.0, rd: clamp(vt.rd + tailRd + castCfg.rdOff + fastRdTrim, 0.35, 2.5),
-        f1: vt.f1 * castCfg.scale, f2: vt.f2 * castCfg.scale, f3: vt.f3 * castCfg.scale,
+        f1: vt.f1 * castCfg.scale, f2: vt.f2 * oralSc, f3: vt.f3 * castCfg.scale,
         b1: vt.b1 * bwFocus, b2: vt.b2 * bwFocus, b3: vt.b3, nas: 0, nz1: 980, nz2: 1980,
         gain: isTail ? 0.84 : 0.96, fHz: 0, fg: 0, turn: isTail ? 0.60 : 0.35
       });

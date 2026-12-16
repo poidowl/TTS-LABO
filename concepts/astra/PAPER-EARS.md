@@ -24,6 +24,8 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 
 - **[Perception of synthetic two-formant vowel transitions](https://www.sciencedirect.com/science/article/abs/pii/S0167639397000101)（1997）**｜**「ア→イ」の二つの響きは、同時に動かなくても違いに気づきにくい場合がある。** この二共鳴の合成音では、同じ長さの動きを約30 msずらすと安定して聞き分けられる境目だった。どんな声でも同じ閾値ではない。
   - **ラボで試す:** Hanabiで低い響きだけを0/30/60 ms遅らせ、まず「違いが聞こえるか」を聞く。耳に届く強さは別に確認する。
+- **[The Effect of Change in Spectral Slope and Formant Frequencies on the Perception of Loudness](https://pubmed.ncbi.nlm.nih.gov/24075910/)（Duvvuru・Erickson、2013）**｜**波形の平均的な強さが同じでも、響きが違うと大きさの聞こえ方は変わる。** 要旨を確認。合成した歌声の「ア」では、実効レベル（RMS）をそろえても、高い倍音が強めに残るほうが大きく聞こえやすかった。共鳴の位置の効果は音程にもよった。話し声やHanabiを測った研究ではない。
+  - **ラボで試す:** Hanabiの「ア→イ」を同じ再生ゲインで比べ、「響きの切り替わりが分かったか」と「切り替わる瞬間に音が大きく感じたか」を別々に聞く。
 - **[On the role of spectral transition for speech perception](https://pubmed.ncbi.nlm.nih.gov/3771921/)（Furui、1986）**｜**日本語の音節では、響きが急に変わる約10 msに聞き分けの手掛かりが集まった。** 録音を途中で切った聴取実験の要旨を確認。10 msは音の区間で、.koeの最適フレーム長を測ったのではない。
   - **ラボで試す:** 同じ早口の台詞で、子音から母音に変わる付近だけ時間刻みを細かくし、単語の聞き取りを比較する。
 

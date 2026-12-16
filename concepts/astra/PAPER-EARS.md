@@ -40,6 +40,9 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 
 ## 声色・かわいさ・息 / Voice quality
 
+- **[Perceived vocal attractiveness of breathiness in Danish](https://www.sciencedirect.com/science/article/pii/S0095447026000252)（Šturm・Hejná・Tylečková、2026）**｜**息っぽさを足せば魅力が増す、とは限らない。** デンマーク語の聴取実験で、息っぽい発声の評定が上がったのは女性話者3人中1人、下がったのは男性話者3人中2人。測ったのは声から判断した身体的魅力で、日本語の「色気」「かわいさ」とは別。
+  - **ラボで試す:** 同じ声・音程で、非周期成分の量は揃えたまま、配置だけ変えた2本を聴く。「息っぽい」と「色気がある」は別々に答える。
+
 - **[AnimeScore: A Preference-Based Dataset and Framework for Evaluating Anime-Like Speech Style](https://www.isca-archive.org/interspeech_2026/park26h_interspeech.html)（Park & Li、2026）**｜**絶対点ではなく「どちらがアニメ声に聞こえるか」を集めた。** 日本語音声の比較で、平均の声の高さだけでは判定しにくかった。アニメらしさは、かわいさや好みと同じではない。[実装とデータの案内](https://github.com/sizigi/animescore)。
   - **ラボで試す:** 同じ台詞を名前を隠して2本出し、「アニメらしい」と「自分は好き」を別に答えてもらう。
 

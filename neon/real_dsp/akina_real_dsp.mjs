@@ -269,12 +269,15 @@ export function decodeFs01Sparkless(buf, options = {}) {
     atomsOnly = false,
     fricativeGuard = true,
     plosiveGuard = true,
+    restartAfterRest = false,
+    rowLocal = false,
   } = options;
 
   const { sampleCount, rowCount, rows } = parseFs01Bytes(buf);
   const y = new Float64Array(rowCount * FS01_HOP + FS01_HOP);
   const norm = new Float64Array(rowCount * FS01_HOP + FS01_HOP);
-  const rng = makeXoshiro(seed);
+  let rng = makeXoshiro(seed);
+  let inPhrase = false;
 
   const specRe = new Float64Array(FS01_WIN);
   const specIm = new Float64Array(FS01_WIN);
@@ -288,6 +291,32 @@ export function decodeFs01Sparkless(buf, options = {}) {
 
   for (let i = 0; i < rowCount; i++) {
     const row = rows[i];
+
+    // AKINA 0.12 playback parity: optional row-local or post-rest RNG reset
+    // so editing an earlier phrase never re-rolls residual phases in later phrases.
+    if (rowLocal && row.atoms.some((a) => a.freqQ)) {
+      let h = (2166136261 ^ seed) >>> 0;
+      for (const atom of row.atoms) {
+        h = Math.imul(h ^ atom.freqQ, 16777619);
+        h = Math.imul(h ^ atom.phQ, 16777619);
+      }
+      rng = makeXoshiro(h);
+      inPhrase = true;
+    } else if (restartAfterRest) {
+      if (
+        row.atoms.every((a) => !a.magQ || !a.freqQ) &&
+        row.resLevels.every((v) => !v)
+      ) {
+        inPhrase = false;
+      } else if (!inPhrase) {
+        rng = makeXoshiro(seed);
+        for (const bins of FS01_RES_BIN_RANGES) {
+          for (let j = 0; j < 4 * bins.length; j++) rng();
+        }
+        inPhrase = true;
+      }
+    }
+
     toneBuf.fill(0);
     let totalAtomPow = 0;
 

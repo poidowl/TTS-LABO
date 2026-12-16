@@ -258,4 +258,35 @@ test("Sparkless v2 handles >380 Hz high pitch, H2>H1 pressed voices, voiced fric
   for (let i = 0; i < safeEnd; i++) {
     assert.equal(pcmA[i], pcmB[i], `Sparkless v2 causality leak at sample ${i}`);
   }
+
+  // 6) AKINA 0.12 parity: restartAfterRest & rowLocal keep phrase 2 bit-identical when phrase 1 changes
+  const makeTwoPhrase = (p1Len) => {
+    const rows = [];
+    for (let i = 0; i < p1Len; i++) {
+      const res = new Float64Array(12);
+      res[8] = 0.02;
+      rows.push({ atoms: [{ freqHz: 220, mag: 0.15, phaseRad: (i * 0.7) % TWO_PI }], resLevels: res });
+    }
+    for (let i = 0; i < 3; i++) rows.push({ atoms: [], resLevels: new Float64Array(12) }); // rest
+    for (let i = 0; i < 8; i++) {
+      const res = new Float64Array(12);
+      res[9] = 0.025;
+      rows.push({ atoms: [{ freqHz: 240, mag: 0.16, phaseRad: (i * 0.5) % TWO_PI }], resLevels: res });
+    }
+    return buildFs01Bytes(rows, rows.length * FS01_HOP);
+  };
+  const tpA = makeTwoPhrase(5);
+  const tpB = makeTwoPhrase(9);
+  for (const mode of [{ restartAfterRest: true }, { rowLocal: true }]) {
+    const outA = decodeFs01Sparkless(tpA, { glottalDepth: 0.58, residualScale: 0.85, ...mode });
+    const outB = decodeFs01Sparkless(tpB, { glottalDepth: 0.58, residualScale: 0.85, ...mode });
+    const tailLen = 6 * FS01_HOP; // interior of phrase 2
+    for (let i = 0; i < tailLen; i++) {
+      assert.equal(
+        outA[outA.length - tailLen + i],
+        outB[outB.length - tailLen + i],
+        `Phrase 2 drifted under ${JSON.stringify(mode)} at offset ${i}`,
+      );
+    }
+  }
 });

@@ -275,23 +275,126 @@ export function convolveWaveguideFrozenBlocks(source, areaTrajectoryFn, opts = {
 // 2. ARIS Glass-Box 22-Pole / 2-Gated-Zero Pure-DSP Decoder (Ding & Xu, Sep 2026)
 // ============================================================================
 
-function evalLfPulsePoint(Rd, phase01) {
-  const rd = clamp(Rd, 0.3, 2.7);
-  const Ra = clamp((-1.0 + 4.8 * rd) / 100.0, 0.008, 0.16);
-  const Rk = clamp((22.4 + 11.8 * rd) / 100.0, 0.24, 0.60);
+// Exact Area-Balanced Fant (1985) LF Glottal Source LUT (ported from Neon Clear-Voice haruko.mjs):
+//   - Solves exact return-phase `eps` and opening-phase `alpha` via bisection so E(Te-) === E(Te+) === -1.0
+//     (ZERO Te sawtooth discontinuity!) and integral_0^1 e(t) dt === 0.0 (ZERO DC offset!).
+const LF_TABLE_N = 48;
+const LF_PTS = 512;
+const LF_RD_MIN = 0.35;
+const LF_RD_MAX = 2.65;
+let _lfTable = null;
+
+function solveLfWaveform(Rd) {
+  const rd = clamp(Rd, LF_RD_MIN, LF_RD_MAX);
+  const Ra = clamp((-1.0 + 4.8 * rd) / 100.0, 0.008, 0.15);
+  const Rk = clamp((22.4 + 11.8 * rd) / 100.0, 0.24, 0.58);
   const denomRg = 4.0 * ((0.11 * rd) / (0.5 + 1.2 * Rk) - Ra);
-  const Rg = clamp(Rk / Math.max(0.08, denomRg), 0.68, 1.70);
+  const Rg = clamp(Rk / Math.max(0.08, denomRg), 0.70, 1.65);
   const Tp = 1.0 / (2.0 * Rg);
-  const Te = clamp(Tp * (1.0 + Rk), 0.36, 0.88);
-  const Ta = clamp(Ra, 0.008, 0.92 * (1.0 - Te));
+  const Te = clamp(Tp * (1.0 + Rk), 0.38, 0.86);
+  const Ta = clamp(0.28 * Ra, 0.0032, 0.92 * (1.0 - Te));
   const D = 1.0 - Te;
   const wg = Math.PI / Tp;
-  const eps = 1.0 / Ta;
-  if (phase01 <= Te) {
-    return -Math.exp(1.8 * (phase01 - Te)) * (Math.sin(wg * phase01) / Math.max(0.08, Math.sin(wg * Te)));
+
+  let eps = 1.0 / Ta;
+  if (Ta < D * 0.98) {
+    let lo = 0.2 / Ta, hi = 500.0 / Ta;
+    for (let it = 0; it < 48; it++) {
+      const mid = 0.5 * (lo + hi);
+      const f = mid * Ta - 1.0 + Math.exp(-mid * D);
+      if (f > 0) hi = mid; else lo = mid;
+    }
+    eps = 0.5 * (lo + hi);
   }
-  const retDen = Math.max(1e-4, 1.0 - Math.exp(-eps * D));
-  return -(Math.exp(-eps * (phase01 - Te)) - Math.exp(-eps * D)) / retDen;
+  const retArea = -(1.0 / (eps * Ta)) * ((1.0 - Math.exp(-eps * D)) / eps - D * Math.exp(-eps * D));
+
+  const evalNetArea = (a) => {
+    const E0 = -1.0 / (Math.exp(a * Te) * Math.sin(wg * Te));
+    const openArea =
+      (E0 * (Math.exp(a * Te) * (a * Math.sin(wg * Te) - wg * Math.cos(wg * Te)) + wg)) /
+      (a * a + wg * wg);
+    return openArea + retArea;
+  };
+  let aLo = -18.0, aHi = 180.0;
+  let fLo = evalNetArea(aLo);
+  for (let scan = -16.0; scan <= 180.0; scan += 4.0) {
+    const fS = evalNetArea(scan);
+    if (Math.sign(fS) !== Math.sign(fLo)) {
+      aHi = scan;
+      break;
+    }
+    aLo = scan;
+    fLo = fS;
+  }
+  for (let it = 0; it < 52; it++) {
+    const mid = 0.5 * (aLo + aHi);
+    const fm = evalNetArea(mid);
+    if (Math.sign(fm) === Math.sign(fLo)) {
+      aLo = mid;
+      fLo = fm;
+    } else {
+      aHi = mid;
+    }
+  }
+  const alpha = 0.5 * (aLo + aHi);
+  const E0 = -1.0 / (Math.exp(alpha * Te) * Math.sin(wg * Te));
+
+  const wave = new Float64Array(LF_PTS);
+  let mean = 0.0;
+  for (let i = 0; i < LF_PTS; i++) {
+    const t = i / LF_PTS;
+    const v =
+      t <= Te
+        ? E0 * Math.exp(alpha * t) * Math.sin(wg * t)
+        : -(1.0 / (eps * Ta)) * (Math.exp(-eps * (t - Te)) - Math.exp(-eps * D));
+    wave[i] = v;
+    mean += v;
+  }
+  mean /= LF_PTS;
+  let rmsSq = 0.0;
+  for (let i = 0; i < LF_PTS; i++) {
+    wave[i] -= mean;
+    rmsSq += wave[i] * wave[i];
+  }
+  const invRms = 2.35 / Math.max(1e-6, Math.sqrt(rmsSq / LF_PTS));
+  for (let i = 0; i < LF_PTS; i++) wave[i] *= invRms;
+  return wave;
+}
+
+function getLfTable() {
+  if (!_lfTable) {
+    _lfTable = new Array(LF_TABLE_N);
+    for (let k = 0; k < LF_TABLE_N; k++) {
+      const rd = LF_RD_MIN + (LF_RD_MAX - LF_RD_MIN) * (k / (LF_TABLE_N - 1));
+      _lfTable[k] = solveLfWaveform(rd);
+    }
+  }
+  return _lfTable;
+}
+
+function evalLfPulsePoint(Rd, phase01) {
+  const tab = getLfTable();
+  const rPos = clamp((Rd - LF_RD_MIN) / (LF_RD_MAX - LF_RD_MIN), 0.0, 1.0) * (LF_TABLE_N - 1);
+  const r0 = rPos | 0;
+  const r1 = Math.min(LF_TABLE_N - 1, r0 + 1);
+  const rf = rPos - r0;
+  const p = phase01 * LF_PTS;
+  const i0 = p | 0;
+  const pf = p - i0;
+  const idx0 = i0 & (LF_PTS - 1);
+  const idx1 = (i0 + 1) & (LF_PTS - 1);
+  const w0 = tab[r0][idx0] * (1.0 - pf) + tab[r0][idx1] * pf;
+  const w1 = tab[r1][idx0] * (1.0 - pf) + tab[r1][idx1] * pf;
+  return w0 * (1.0 - rf) + w1 * rf;
+}
+
+function makeAllpass2(fHz, sr, Q = 0.65) {
+  const w0 = (2.0 * Math.PI * clamp(fHz, 120.0, 0.44 * sr)) / sr;
+  const alpha = Math.sin(w0) / (2.0 * Q);
+  const invA0 = 1.0 / (1.0 + alpha);
+  const b0 = (1.0 - alpha) * invA0;
+  const b1 = -2.0 * Math.cos(w0) * invA0;
+  return { b0, b1 };
 }
 
 const DEFAULT_RESIDUAL_POLES_HZ = Object.freeze([
@@ -315,12 +418,27 @@ export function synthAris22Pole2ZeroDecoder(frames, opts = {}) {
   const zeroX1 = new Float64Array(2);
   const zeroX2 = new Float64Array(2);
 
+  // Neon 2-stage low-delay allpass phase dispersion (780 Hz & 2150 Hz, Q=0.65, <0.4ms delay -> zero VOT desync!)
+  const ap1 = makeAllpass2(780.0, sr, 0.65);
+  const ap2 = makeAllpass2(2150.0, sr, 0.65);
+  let ap1x1 = 0, ap1x2 = 0, ap1y1 = 0, ap1y2 = 0;
+  let ap2x1 = 0, ap2x2 = 0, ap2y1 = 0, ap2y2 = 0;
+
   let phase = 0.0;
+  let voicedSm = frames.length > 0 ? clamp(frames[0].voiced ?? 0.0, 0.0, 1.0) : 0.0;
+  let ngSm = frames.length > 0 ? clamp(frames[0].nasalGate ?? 0.0, 0.0, 1.0) : 0.0;
+  const vAtk = 1.0 - Math.exp(-1.0 / Math.max(1.0, 0.0022 * sr));
+  const ngAlpha = 1.0 - Math.exp(-1.0 / Math.max(1.0, 0.0025 * sr));
+
   let rngState = 0x2026cafe >>> 0;
   const nextNoise = () => {
     rngState = (Math.imul(rngState, 1664525) + 1013904223) >>> 0;
     return -1.0 + 2.0 * (rngState / 4294967296.0);
   };
+
+  const wRef = (2.0 * Math.PI * 240.0) / sr;
+  const cosRef1 = Math.cos(wRef), sinRef1 = Math.sin(wRef);
+  const cosRef2 = Math.cos(2.0 * wRef), sinRef2 = Math.sin(2.0 * wRef);
 
   for (let n = 0; n < N; n++) {
     const fPos = Math.min(frames.length - 1, n / hop);
@@ -331,11 +449,13 @@ export function synthAris22Pole2ZeroDecoder(frames, opts = {}) {
     const lerp = (a, b) => a + (b - a) * u;
 
     const f0 = lerp(A.f0 ?? 260, B.f0 ?? 260);
-    const voiced = lerp(A.voiced ?? 1.0, B.voiced ?? 1.0);
+    const voicedTgt = clamp(lerp(A.voiced ?? 1.0, B.voiced ?? 1.0), 0.0, 1.0);
+    voicedSm += vAtk * (voicedTgt - voicedSm);
     const rd = lerp(A.rd ?? 0.95, B.rd ?? 0.95);
     const gain = lerp(A.gain ?? 1.0, B.gain ?? 1.0);
     const noiseGain = lerp(A.noiseGain ?? 0.015, B.noiseGain ?? 0.015);
-    const nasalGate = clamp(lerp(A.nasalGate ?? 0.0, B.nasalGate ?? 0.0), 0.0, 1.0);
+    const nasalGateTgt = clamp(lerp(A.nasalGate ?? 0.0, B.nasalGate ?? 0.0), 0.0, 1.0);
+    ngSm += ngAlpha * (nasalGateTgt - ngSm);
 
     const F1 = clamp(lerp(A.f1 ?? 560, B.f1 ?? 560), 220, 1100);
     const F2 = clamp(lerp(A.f2 ?? 1360, B.f2 ?? 1360), 700, 3400);
@@ -345,36 +465,41 @@ export function synthAris22Pole2ZeroDecoder(frames, opts = {}) {
     const B3 = clamp(lerp(A.b3 ?? 230, B.b3 ?? 230), 80, 750);
 
     let eh = 0.0;
-    if (f0 > 40.0 && voiced > 1e-3) {
-      phase += f0 / sr;
-      if (phase >= 1.0) phase -= Math.floor(phase);
-      eh = evalLfPulsePoint(rd, phase) * voiced;
+    if (f0 > 40.0 && voicedSm > 1e-4) {
+      if (voicedTgt <= 1e-3 && voicedSm < 0.02) {
+        phase = 0.0;
+      } else {
+        phase += f0 / sr;
+        if (phase >= 1.0) phase -= Math.floor(phase);
+      }
+      const rawLf = evalLfPulsePoint(rd, phase) * voicedSm;
+      const uAp1 = ap1.b0 * rawLf + ap1.b1 * ap1x1 + ap1x2 - ap1.b1 * ap1y1 - ap1.b0 * ap1y2;
+      ap1x2 = ap1x1; ap1x1 = rawLf; ap1y2 = ap1y1; ap1y1 = uAp1;
+      const uAp2 = ap2.b0 * uAp1 + ap2.b1 * ap2x1 + ap2x2 - ap2.b1 * ap2y1 - ap2.b0 * ap2y2;
+      ap2x2 = ap2x1; ap2x1 = uAp1; ap2y2 = ap2y1; ap2y1 = uAp2;
+      eh = uAp2;
+    } else {
+      phase = 0.0;
     }
     const ev = nextNoise() * noiseGain;
     let sig = eh + ev;
 
-    // 2 Gated Nasal Antiresonance Zero Pairs (B_1(z), B_2(z))
-    if (nasalGate > 1e-4) {
-      const zFreqs = [lerp(A.nz1 ?? 950, B.nz1 ?? 950), lerp(A.nz2 ?? 1980, B.nz2 ?? 1980)];
-      const zBws = [190.0, 280.0];
-      for (let m = 0; m < 2; m++) {
-        if (zFreqs[m] >= 0.46 * sr) continue;
-        const rz = Math.min(0.985, Math.exp((-Math.PI * zBws[m]) / sr)) * nasalGate;
-        const th = (2.0 * Math.PI * zFreqs[m]) / sr;
-        const b1 = -2.0 * rz * Math.cos(th);
-        const b2 = rz * rz;
-        const wRef = (2.0 * Math.PI * 240.0) / sr;
-        const reRef = 1.0 + b1 * Math.cos(wRef) + b2 * Math.cos(2.0 * wRef);
-        const imRef = -(b1 * Math.sin(wRef) + b2 * Math.sin(2.0 * wRef));
-        const norm = 1.0 / Math.max(0.12, Math.hypot(reRef, imRef));
-        const y = (sig + b1 * zeroX1[m] + b2 * zeroX2[m]) * norm;
-        zeroX2[m] = zeroX1[m];
-        zeroX1[m] = sig;
-        sig = y;
-      }
-    } else {
-      zeroX2[0] = zeroX1[0]; zeroX1[0] = sig;
-      zeroX2[1] = zeroX1[1]; zeroX1[1] = sig;
+    // Unconditional Continuous 2-Zero Nasal Antiresonance Cascade (B_1(z), B_2(z))
+    const zFreqs = [lerp(A.nz1 ?? 950, B.nz1 ?? 950), lerp(A.nz2 ?? 1980, B.nz2 ?? 1980)];
+    const zBws = [190.0, 280.0];
+    for (let m = 0; m < 2; m++) {
+      if (zFreqs[m] >= 0.46 * sr) continue;
+      const rz = Math.min(0.985, Math.exp((-Math.PI * zBws[m]) / sr)) * ngSm;
+      const th = (2.0 * Math.PI * zFreqs[m]) / sr;
+      const b1 = -2.0 * rz * Math.cos(th);
+      const b2 = rz * rz;
+      const reRef = 1.0 + b1 * cosRef1 + b2 * cosRef2;
+      const imRef = -(b1 * sinRef1 + b2 * sinRef2);
+      const norm = 1.0 / Math.max(0.12, Math.hypot(reRef, imRef));
+      const y = (sig + b1 * zeroX1[m] + b2 * zeroX2[m]) * norm;
+      zeroX2[m] = zeroX1[m];
+      zeroX1[m] = sig;
+      sig = y;
     }
 
     // 3 Explicit Formant All-Pole Pairs (F1, F2, F3) + 8 High-Order Residual Pole Pairs = 22 Poles!

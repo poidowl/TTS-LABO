@@ -133,8 +133,8 @@ export function warpFastPlateau(u, fastRatio, leftIsHold, rightIsHold, ultraRati
 // Haruko Female Japanese 5-Vowel Target Formants & Bandwidths (Hz)
 const VOWEL_TARGETS = Object.freeze({
   a: { f1: 785, f2: 1350, f3: 2920, b1: 125, b2: 118, b3: 185, rd: 0.86 },
-  i: { f1: 305, f2: 2540, f3: 2890, b1: 95,  b2: 120, b3: 390, rd: 0.82 },
-  u: { f1: 350, f2: 1430, f3: 2760, b1: 105, b2: 110, b3: 185, rd: 0.88 },
+  i: { f1: 305, f2: 2525, f3: 2965, b1: 98,  b2: 178, b3: 390, rd: 0.87 },
+  u: { f1: 350, f2: 1430, f3: 2760, b1: 105, b2: 88,  b3: 205, rd: 0.86 },
   e: { f1: 520, f2: 2160, f3: 2980, b1: 115, b2: 115, b3: 185, rd: 0.84 },
   o: { f1: 495, f2: 940,  f3: 2810, b1: 115, b2: 112, b3: 185, rd: 0.88 },
   N: { f1: 285, f2: 1430, f3: 2630, b1: 175, b2: 225, b3: 270, rd: 1.04 },
@@ -1116,16 +1116,18 @@ export function expandPhaseKoeToArisFrames(gestures, opts = {}) {
             fricGain = 0.13 * bPulse;
           } else if (cc === "t") {
             sibType = 0;
-            fricHz = 3650;
+            fricHz = 3420;
             fricBw = 1450;
-            fricGain = 0.15 * bPulse;
-            cavityNoiseGain = 0.08 * bPulse;
+            const postGemT = (prevK && prevK.kind === "CLOSURE") ? 0.74 : 1.0;
+            fricGain = 0.145 * bPulse * postGemT;
+            cavityNoiseGain = 0.085 * bPulse;
           } else {
             sibType = 4;
             const vF2 = vNext ? vNext.f2 : f2;
-            fricHz = Math.min(isPalK ? 2980 : 2850, ak.fricHz || ((cc === "ky" || vF2 > 1850 * sc) ? 2850 : 1650));
+            const postGemPal = isPalK && prevK && prevK.kind === "CLOSURE";
+            fricHz = Math.min(postGemPal ? 2680 : (isPalK ? 2980 : 2850), ak.fricHz || ((cc === "ky" || vF2 > 1850 * sc) ? 2850 : 1650));
             fricBw = isPalK ? 380 : 450;
-            fricGain = (isPalK ? 0.30 : 0.26) * bPulse;
+            fricGain = (postGemPal ? 0.22 : (isPalK ? 0.30 : 0.26)) * bPulse;
             cavityNoiseGain = (isPalK ? 0.12 : 0.15) * bPulse;
           }
         }
@@ -1602,7 +1604,7 @@ export function speakKanaViaAstraAris(kanaText, opts = {}) {
     const rawLegacyFric = opts.fastArticulation === false;
     const fgT = F.fricGain ?? 0.0;
     const cgT = F.cavityNoiseGain ?? 0.0;
-    const atkA = (fastRatio < 0.22 && F.sibType === 4) ? 0.062 : 0.014;
+    const atkA = (fastRatio < 0.22 && F.sibType === 4) ? 0.026 : 0.014;
     fricGainSm = rawLegacyFric ? fgT : (fricGainSm + (fgT > fricGainSm ? atkA : 0.14) * (fgT - fricGainSm));
     cavGainSm = rawLegacyFric ? cgT : (cavGainSm + (cgT > cavGainSm ? 0.014 : 0.14) * (cgT - cavGainSm));
     let cSample = 0.0;
@@ -1836,20 +1838,107 @@ export function speakKanaViaAstraAris(kanaText, opts = {}) {
             const wn = -1.0 + 2.0 * (legRng / 4294967296.0);
             const cav = gP * wn + a1 * lBp1 + a2 * lBp2;
             lBp2 = lBp1; lBp1 = cav;
+            const edgeSamp = Math.min(Math.floor(span * 0.35), Math.max(6, Math.round(0.0035 * sr)));
+            const edgeIn = m < edgeSamp ? (0.5 - 0.5 * Math.cos((Math.PI * m) / edgeSamp)) : 1.0;
+            const edgeOut = (span - 1 - m) < edgeSamp ? (0.5 - 0.5 * Math.cos((Math.PI * (span - 1 - m)) / edgeSamp)) : 1.0;
+            const edgeTap = edgeIn * edgeOut;
             if (isStop || isAffr) {
               const stopTail = u < 0.40 ? (1.0 - u / 0.40) : 0.0;
               const ring = echo * Math.exp(-dtSec / 0.013) * stopTail * stopTail;
-              // Dip smoothly to 0.045 right before burst (u=0.72..0.86) for >15dB crisp burst contrast without -45dB digital zero-drop!
               const cavEnv = u < 0.74 ? (0.21 * (1.0 - 0.62 * (u / 0.74))) : 0.06;
-              out[pos] += legScale * (0.50 * ring + cav * prevRms * cavEnv);
+              out[pos] += legScale * edgeTap * (0.50 * ring + cav * prevRms * cavEnv);
             } else {
               const ring = echo * Math.exp(-dtSec / 0.024) * (1.0 - 0.50 * u);
               const env = 0.56 + 0.44 * Math.sin(Math.PI * u);
-              out[pos] += legScale * (0.68 * ring + cav * prevRms * 0.28 * env);
+              out[pos] += legScale * edgeTap * (0.68 * ring + cav * prevRms * 0.28 * env);
             }
           }
         }
       }
+
+      // 3) Neon Voiced-Core-Synced Silk Sheen (3.95 kHz resonator locked 1:1 to voiced envelope)
+      {
+        let sRng = 0x27182818 >>> 0;
+        let sb1 = 0.0, sb2 = 0.0, envV = 0.0;
+        const rSilk = Math.exp((-Math.PI * 1150.0) / sr);
+        const wSilk = (2.0 * Math.PI * 3950.0) / sr;
+        const a1S = 2.0 * rSilk * Math.cos(wSilk), a2S = -rSilk * rSilk;
+        const gSilk = (1.0 - rSilk) * Math.sqrt(Math.max(1e-8, 1.0 + rSilk * rSilk - 2.0 * rSilk * Math.cos(2.0 * wSilk)));
+        const envAlpha = 1.0 - Math.exp(-1.0 / Math.max(1.0, 0.004 * sr));
+        for (let i = 0; i < out.length; i++) {
+          const fIdx = Math.min(frames.length - 1, Math.floor(i / hop));
+          const vc = frames[fIdx].voiced ?? 0.0;
+          const vAbs = vc > 0.45 ? Math.abs(tractNorm[i] * scale) : 0.0;
+          envV += envAlpha * (vAbs - envV);
+          sRng = (Math.imul(sRng, 1664525) + 1013904223) >>> 0;
+          const wn = -1.0 + 2.0 * (sRng / 4294967296.0);
+          const yS = gSilk * wn + a1S * sb1 + a2S * sb2;
+          sb2 = sb1; sb1 = yS;
+          out[i] += 0.049 * envV * yS;
+        }
+      }
+
+      // 4) Neon Living Breath Floor strictly inside PAUSE knots (-50 dB warm pink room breath)
+      let pRng = 0x31415926 >>> 0;
+      let pPink = 0.0;
+      for (let k = 0; k < knots.length; k++) {
+        const pk = knots[k];
+        if (pk.kind !== "PAUSE") continue;
+        const ps0 = Math.max(0, Math.floor(pk.tStart * sr));
+        const ps1 = Math.min(out.length, Math.ceil(pk.tEnd * sr));
+        const pSpan = ps1 - ps0;
+        if (pSpan < 16) continue;
+        const pEdge = Math.min(Math.floor(pSpan * 0.35), Math.round(0.006 * sr));
+        for (let m = 0; m < pSpan; m++) {
+          pRng = (Math.imul(pRng, 1664525) + 1013904223) >>> 0;
+          const wn = -1.0 + 2.0 * (pRng / 4294967296.0);
+          pPink = 0.82 * pPink + 0.18 * wn;
+          const eIn = m < pEdge ? (0.5 - 0.5 * Math.cos((Math.PI * m) / pEdge)) : 1.0;
+          const eOut = (pSpan - 1 - m) < pEdge ? (0.5 - 0.5 * Math.cos((Math.PI * (pSpan - 1 - m)) / pEdge)) : 1.0;
+          out[ps0 + m] += 0.0014 * eIn * eOut * pPink;
+        }
+      }
+
+      // 5) Neon Exact Unity-Magnitude High-Band Allpass Dispersion (2.75-5.75 kHz, 7 stages, Q=2.5):
+      //    |H(e^{jw})| === 1.000000 at EVERY frequency (zero comb notch, 100% preserves F1/F2/F3 & /ko-tsu-ko-tsu/!)
+      //    while spreading 2.5-5.6 kHz phase-locked harmonic click crests smoothly across the glottal period!
+      for (const fAp of [2750.0, 3150.0, 3600.0, 4100.0, 4650.0, 5250.0, 5850.0]) {
+        const wA = (2.0 * Math.PI * fAp) / sr;
+        const alA = Math.sin(wA) / (2.0 * 2.5);
+        const invA = 1.0 / (1.0 + alA);
+        const ab0 = (1.0 - alA) * invA, ab1 = -2.0 * Math.cos(wA) * invA;
+        let ax1 = 0, ax2 = 0, ay1 = 0, ay2 = 0;
+        for (let i = 0; i < out.length; i++) {
+          const x0 = out[i];
+          const y0 = ab0 * x0 + ab1 * ax1 + ax2 - ab1 * ay1 - ab0 * ay2;
+          ax2 = ax1; ax1 = x0; ay2 = ay1; ay1 = y0;
+          out[i] = y0;
+        }
+      }
+      const fcVel = Math.min(9500.0, 0.435 * sr);
+      const wVel = (2.0 * Math.PI * fcVel) / sr;
+      const cVel = Math.cos(wVel), alVel = Math.sin(wVel) / Math.SQRT2;
+      const invA0V = 1.0 / (1.0 + alVel);
+      const vb0 = (1.0 - cVel) * 0.5 * invA0V, vb1 = (1.0 - cVel) * invA0V;
+      const va1 = -2.0 * cVel * invA0V, va2 = (1.0 - alVel) * invA0V;
+      let vx1 = 0, vx2 = 0, vy1 = 0, vy2 = 0;
+      for (let i = 0; i < out.length; i++) {
+        const x0 = out[i];
+        const y0 = vb0 * x0 + vb1 * vx1 + vb0 * vx2 - va1 * vy1 - va2 * vy2;
+        vx2 = vx1; vx1 = x0; vy2 = vy1; vy1 = y0;
+        out[i] = y0;
+      }
+    }
+
+    // Prevent post-DiffVox / post-Legato digital hard-clipping (> 1.000 FS -> `ピシッ` corner click in 16-bit WAV!)
+    let outPeak = 1e-6;
+    for (let i = 0; i < out.length; i++) {
+      const a = Math.abs(out[i]);
+      if (a > outPeak) outPeak = a;
+    }
+    if (outPeak > targetPeak) {
+      const gOut = targetPeak / outPeak;
+      for (let i = 0; i < out.length; i++) out[i] *= gOut;
     }
   }
 

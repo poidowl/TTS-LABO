@@ -122,6 +122,21 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった:** 英文の一部をノイズで置き換えた試聴で、耳に寄せた周波数帯域の時間変化が大きい区間を隠すと、聞き取りへの打撃が大きかった。隣接フレーム間の距離であって、帯域変動の実効次元ではない。
   - **ラボで何を一つ試す:** 同じ音程・音量包絡・子音の尺で、摩擦の帯域同士の動き方だけ変える。実効次元、隣接フレーム間の変化量、マラカス感がどれだけ一緒に動くかを別々に比べる。
 
+## 帯域の足並みと音のまとまり / Temporal coherence
+
+- **[The effect of amplitude comodulation on auditory object formation in sentence perception](https://link.springer.com/content/pdf/10.3758/BF03206703.pdf#page=1)**（Carrell & Opie, 1992）
+  - **何がわかった:** 3本の動く正弦波で作った英語文は、振幅をそれぞれ別々に揺らすより、同じタイミングで揺らした方が聞き取りやすかった。文の聞き取りを測った実験で、子音の有無や実効次元は測っていない。
+  - **ラボで何を一つ試す:** 同じ試作音で、各帯域の長期平均と揺れの速さを揃え、揺れの相対タイミングだけを動かす。一つの声に聞こえるかと台詞が分かるかを別々に記録する。
+- **[Speech Categorization Reveals the Role of Early-Stage Temporal-Coherence Processing in Auditory Scene Analysis](https://www.jneurosci.org/content/jneuro/42/2/240.full.pdf#page=1)**（Viswanathan, Shinn-Cunningham & Heinz, 2022）
+  - **何がわかった:** 雑音の種類で変わる英語子音の取り違えを、帯域間の時間的な足並みを使うモデルが説明した。聴覚の早い段階という解釈はモデルによるもので、脳の直接計測や静かな声での子音検出ではない。
+  - **ラボで何を一つ試す:** まず雑音なしの同一トークンで、子音があると分かるかと何の子音か分かるかを分離。雑音を足す比較は別に行う。
+- **[Neural Correlates of Auditory Figure-Ground Segregation Based on Temporal Coherence](https://www.sundeepteki.org/uploads/3/8/2/4/38242873/2016_neural_correlates_of_auditory_figure-ground_segregation_based_on_temporal_coherence.pdf)**（Teki ら, 2016）
+  - **何がわかった:** ランダムな音に足並みの揃った音を混ぜると、人の脳磁図でまとまりの出現に対応する反応が出た。開始後約150 msはこの刺激での値。自然音声や実効次元は測っていない。
+  - **ラボで何を一つ試す:** 母音と摩擦音の帯域群のタイミングをずらし、子音の聞き取りとは別に、摩擦が声の一部か別の音かを記録する。
+- **[Temporal-coherence induces binding of responses to sound sequences in ferret auditory cortex](https://pubmed.ncbi.nlm.nih.gov/40083717/)**（Lu ら, 2025）
+  - **何がわかった:** フェレットの聴覚野で、実験用の音を同期・非同期にしたとき個々のニューロンの反応が異なった。同期した複合音が背景から現れる別実験でも反応が増した。ヒトの子音や脳が計算する実効次元を示したものではない。
+  - **ラボで何を一つ試す:** 同じ「シ」の帯域をずらす条件と、同じ「シ」に別の雑音を足す条件を用意し、どちらで摩擦が別音に聞こえやすいか比べる。音量包絡は別途照合する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

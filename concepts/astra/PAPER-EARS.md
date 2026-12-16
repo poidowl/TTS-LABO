@@ -137,6 +137,13 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった:** フェレットの聴覚野で、実験用の音を同期・非同期にしたとき個々のニューロンの反応が異なった。同期した複合音が背景から現れる別実験でも反応が増した。ヒトの子音や脳が計算する実効次元を示したものではない。
   - **ラボで何を一つ試す:** 同じ「シ」の帯域をずらす条件と、同じ「シ」に別の雑音を足す条件を用意し、どちらで摩擦が別音に聞こえやすいか比べる。音量包絡は別途照合する。
 
+## 発声の動きを書く / Notating speech gestures
+
+- **[Why can big.bi be changed to bi.gbi? A mathematical model of syllabification and articulatory synthesis](https://arxiv.org/abs/2307.02299)** — Frédéric Berthommier（2023、プレプリント）
+  - **何がわかった：** 母音へ向かう舌の動きと子音で加わる舌の動きを別に計画し、重ねて一つの声道の軌跡にできる。論文の合成例は主な母音と /b, d, g/ に限られ、耳が実効次元の変化を聴き取るという実験ではない。
+  - **ラボで何を一つ試す：** 同じ「シ」の母音側の動きは固定し、摩擦中の帯域グループ同士の時間差だけ変えた試作を鳴らす。論文は舌の動き、こちらは音の帯域間の関係を記述する。
+  - [作者の後続実装のデモ](https://fberthommier.github.io/covtl-pipeline/html/index.html)（母音と子音の軌跡を別々に表示）。近い設計例：[Haskins TADA](https://www.haskinslaboratories.org/tada) は連動の関係、動作の時間割、実際の舌などの動きを別々に出力する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

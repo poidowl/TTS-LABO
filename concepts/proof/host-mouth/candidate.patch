@@ -1,0 +1,40 @@
+--- a/mini_bunshinkyoku/src/kuda/summit.rs
++++ b/mini_bunshinkyoku/src/kuda/summit.rs
+@@ -855,7 +855,18 @@
+     // a projection of this same list, not a second parse with its own count.
+     let events: Vec<MoraEvent> = sc.timing.iter().map(|m| {
+         let raw = text::to_kata(&text[m.source.clone()]);
+-        let d = text::decode_mora(&raw);
++        let mut d = text::decode_mora(&raw);
++        if raw == "ー" {
++            use text::Vowel;
++            d.v = match m.resolved_vowel {
++                Some("a") => Some(Vowel::A),
++                Some("i") => Some(Vowel::I),
++                Some("u") => Some(Vowel::U),
++                Some("e") => Some(Vowel::E),
++                Some("o") => Some(Vowel::O),
++                _ => None,
++            };
++        }
+         MoraEvent {
+             raw, kind: d.kind, c: d.c, v: d.v, pal: d.pal,
+             a: m.start as f64 / 100., c_end: m.consonant_end as f64 / 100., e: m.end as f64 / 100.,
+--- a/mini_bunshinkyoku/src/kuda/summit_kana.rs
++++ b/mini_bunshinkyoku/src/kuda/summit_kana.rs
+@@ -53,6 +53,7 @@
+ }
+ 
+ pub struct TimedMora {
++    pub resolved_vowel: Option<&'static str>,
+     pub source: std::ops::Range<usize>,
+     pub start: usize,
+     pub consonant_end: usize,
+@@ -64,6 +65,7 @@
+     fn new(unit: Unit, start: usize, consonant_end: usize, end: usize, devoiced: bool) -> Self {
+         Self {
+             source: unit.source_start..unit.source_end,
++            resolved_vowel: unit.v,
+             start,
+             consonant_end,
+             end,

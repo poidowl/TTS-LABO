@@ -1,0 +1,62 @@
+diff --git a/mini_bunshinkyoku/src/kuda/summit.rs b/mini_bunshinkyoku/src/kuda/summit.rs
+index 45868b0..ece040e 100644
+--- a/mini_bunshinkyoku/src/kuda/summit.rs
++++ b/mini_bunshinkyoku/src/kuda/summit.rs
+@@ -1453,3 +1453,28 @@ mod fusion {
+         x.copy_from_slice(&sum);
+     }
+ }
++
++#[cfg(test)]
++#[test]
++fn proof_long_vowel_matches_the_summit_score() {
++    for (spelling, expected) in [("ねー", "e"), ("のー", "o")] {
++        let score = score(spelling, 1.).unwrap();
++        assert_eq!(score.events[1].v, Some(expected));
++        assert_eq!(&spelling[score.timing[1].source.clone()], "ー");
++        let rendered = timed(spelling, &[]).unwrap();
++        let start = rendered.mora_starts_ms[1];
++        let shape = rendered.mouth.iter().find(|s| s.start_ms <= start && s.end_ms > start).unwrap().shape;
++        println!("{spelling}: audio={expected} mouth={shape} at {start}ms; pcm={}", rendered.pcm.len());
++        assert_eq!(shape, if std::env::var_os("PROOF_RESOLVED_VOWEL").is_some() { expected } else { "-" });
++        let fingerprint = rendered.pcm.iter().flat_map(|x| x.to_le_bytes()).fold(
++            0xcbf29ce484222325u64, |h, byte| (h ^ u64::from(byte)).wrapping_mul(0x100000001b3)
++        );
++        println!("PCM {} {fingerprint:016x}", spelling);
++    }
++    let a = timed("ねぇ", &[]).unwrap();
++    let b = timed("ねー", &[]).unwrap();
++    assert_eq!(a.pcm, b.pcm);
++    assert_eq!(a.mora_starts_ms, b.mora_starts_ms);
++    assert_eq!(*a.mouth, *b.mouth);
++}
++
+diff --git a/mini_bunshinkyoku/src/rust_nukumi.rs b/mini_bunshinkyoku/src/rust_nukumi.rs
+index e5d4d2f..7fd1e08 100644
+--- a/mini_bunshinkyoku/src/rust_nukumi.rs
++++ b/mini_bunshinkyoku/src/rust_nukumi.rs
+@@ -3409,6 +3409,24 @@ mod tests {
+         assert_eq!(MOUTH_KEYS[top], "u");
+     }
+ 
++
++    #[test]
++    fn proof_long_vowel_sets_avatar_target() {
++        use crate::kuda::synth::solo::summit_voice_checked;
++        let utterance = summit_voice_checked("ねー", &[]).unwrap();
++        let start = utterance.mora_starts_ms[1];
++        let rn = RustNukumi::new(assets().unwrap());
++        let lip = LipInput {
++            speaking: true, level: 0.5, spans: &utterance.mouth,
++            t_ms: Some(start + 60 - LIP_AHEAD_MS),
++            ..Default::default()
++        };
++        let (weights, _) = rn.mouth_target(&lip);
++        let resolved = std::env::var_os("PROOF_RESOLVED_VOWEL").is_some();
++        assert_eq!(weights[key_index("-")], if resolved { 0.0 } else { 1.0 });
++        assert_eq!(weights[key_index("e")], if resolved { 1.0 } else { 0.0 });
++        println!("ねー: target weights rest={} e={}", weights[key_index("-")], weights[key_index("e")]);
++    }
+     /// `cargo test --release rust_nukumi_frame_cost -- --ignored --nocapture`
+     #[test]
+     #[ignore]

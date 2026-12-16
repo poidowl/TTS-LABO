@@ -44,12 +44,13 @@ if (
   process.argv[1] &&
   pathToFileURL(process.argv[1]).href === import.meta.url
 ) {
-  const [input, output, option] = process.argv.slice(2);
-  assert(!option || option === "--local", "optional flag --local");
-  assert(input && output, "node render.mjs score.koe output.wav");
+  const [input, output, ...flags] = process.argv.slice(2);
+  assert(flags.every(f => f === "--local" || f === "--v2") &&
+    new Set(flags).size === flags.length, "optional flags --local --v2");
+  assert(input && output, "node render.mjs score.koe output.wav [--local] [--v2]");
   fs.writeFileSync(
     output,
-    wav(fs.readFileSync(input), { rowLocal: option === "--local" }),
+    wav(fs.readFileSync(input), { rowLocal: flags.includes("--local"), version: flags.includes("--v2") ? 2 : 1 }),
     { flag: "wx" },
   );
 }

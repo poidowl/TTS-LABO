@@ -1,8 +1,8 @@
 # AKINA 0.12 · Kana to gestures to FS01
 
-A reading can drive the whisper experiment directly. The input is kana. The
-compiler selects transitions from a local atlas, writes one FS01 score and
-stops. The player reads the score alone. There is no solo02 call, pitch
+This experiment uses unit selection for whispers. Given a kana reading,
+the compiler selects and edits spectral transitions from a local atlas,
+writes one FS01 score and stops. The player reads the score alone. There is no solo02 call, pitch
 track, waveform input or model inference in this path.
 
 ## Run a public example
@@ -39,12 +39,26 @@ contain timing, anticipation, vowel, carry and context tables.
    remaining power to twelve bands. These 52 **bands** are compiler inputs.
    The 52 **bytes** per 10 ms of output are ten four-byte sinusoidal slots
    and twelve one-byte residual levels. The dimensions are different.
-5. [render.mjs](playback/render.mjs) uses the local Sparkless variant and
-   the existing [FS01 codec](../../../neon/fs01/fs01_codec.mjs).
-   It restarts the random stream after empty rows. Use `--local` at both
-   steps only for the separate row-local experiment. This snapshot keeps
-   the decoder used in the listening trial. A newer decoder can be tested
-   independently against identical bytes.
+5. [render.mjs](playback/render.mjs) and the Real DSP engine import the same
+   [Sparkless decoder](../../../neon/fs01/sparkless.mjs). The AKINA player
+   restarts the random stream after empty rows. Use `--local` at both steps
+   only for the separate row-local experiment.
+
+## Replay one score through two versions
+
+```sh
+node playback/render.mjs /tmp/contrast.koe /tmp/contrast-v2.wav --v2
+node --test ../../../test/akina_sparkless.test.mjs
+```
+
+The default on this branch is V1, the playback used in the 0.12 trial.
+`--v2` selects Neon's H1 estimation, fricative and burst handling from
+[`fe2ea74`](https://github.com/poidowl/TTS-LABO/commit/fe2ea74944a268dff44416c168b071c789fb729a).
+Both use the same FS01 bytes. The player checks the first four bytes
+(`FS01`) regardless of the file extension. A `.koe` file with a `KOE1`
+header requires a different reader. Neither the playback version nor
+`--local` is encoded in the file. Record those options with the score.
+In JS use `wav(bytes, { version: 2 })`.
 
 ## 日本語
 
@@ -55,6 +69,11 @@ contain timing, anticipation, vowel, carry and context tables.
 同じ語の前後の長さに応じて選ぶのが `AUTO` です。
 `AIM` は 0.3 と文法が違い、0.12 では次の音との一致をどれだけ重視するかを
 数値一つで指定します。ほかの指示と範囲は [パーサ](engine/score.mjs) にあります。
+
+再生は従来の0.12を既定にし、同じ譜面で `--v2` を試せます。
+かなからの選択・接続と、再生時の処理を別々に比較できます。
+`.koe` の中身は先頭4バイトが `FS01` の形式です。
+V2で低い周波数の山から基本波を推定しても、譜面に音程の指示が増えるわけではありません。
 
 手元では新しい台詞を先に譜面にしてから、手本と聴き比べました。
 機械で読みが安定していた2文で、試聴者1人が狙ったささやきだと判定。

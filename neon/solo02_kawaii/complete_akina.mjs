@@ -128,6 +128,77 @@ export const COMPLETE_AKINA_PRESETS = Object.freeze({
       mu: 0.18,
     }),
   }),
+  // V10 "Zero-Mud Crystal Fusion" (合体不備4箇所を完全除去):
+  //   1. ZERO inter-harmonic FM sideband mud (harmRaspDepth = 0 -> razor-sharp crystal harmonics!)
+  //   2. ZERO double-noise stacking (singleAirSource: mutes separate aBank <2.8kHz during vowels!)
+  //   3. Tighter glottal-cycle common-fate lock (sin^4) on the ONE unified-tract cBank breath
+  //   4. Clean 6-10kHz top end (no quantized noise-floor sandpaper hash) + surgical light ANC
+  v10_crystal: Object.freeze({
+    id: "v10_crystal",
+    label: "V10 ★ Crystal Akina（FM濁りゼロ × 単一息源 × 究極クリア合体）",
+    singleAirSource: true,     // eliminates double-noise stacking during voiced vowels!
+    glottalPow: 4,             // razor-tight common-fate glottal lock for breath fusion
+    onsetPounceSt: 1.95,
+    raspStartHz: 2400,
+    harmRaspDepth: 0.0,        // ZERO FM sideband mud -> 100% liquid crystal harmonic clarity!
+    edgeHarmRasp: 0.0,         // ZERO dirty inter-harmonic beating even on edges!
+    chinkBreathCore: 0.24,     // single unified-tract breath (crystal clear core!)
+    chinkBreathEdge: 0.72,     // silky breathy bloom on phrase edges & low chest
+    airBusScale: 1.05,         // crisp unvoiced consonants & phrase-final whisper tails
+    voicedLowAirDuck: 0.0,     // 100% muted <2.8kHz separate air during vowels (ZERO mud!)
+    chestWarmthDb: 1.8,        // grounded Dosshiri H1
+    tractEq28: Object.freeze([
+       0.0,  0.0,  0.0,  0.0,  0.0,  0.2,  0.5,  1.2,
+       1.6,  0.8, -1.4,  4.4,  4.2,  4.4,  4.4,  4.0,
+       7.4,  7.8,  9.6,  8.2, 10.0, 11.2,  9.4,  7.8,
+       7.2,  6.8,  6.2,  5.5,
+    ]),
+    baseSmile: 0.036,
+    shimmerDepth: 0.042,       // pure coherent glottal pulse shimmer (100% unified!)
+    jitterDepth: 0.0022,
+    airAbsorbHz: 14200,
+    anc: Object.freeze({
+      notchHz: 910,
+      notchDepth: 0.11,
+      midCancel: 0.0,
+      coreCancel: 0.14,
+      airCancel: 0.42,
+      mu: 0.18,
+    }),
+  }),
+  v10_yoyen: Object.freeze({
+    id: "v10_yoyen",
+    label: "V10 妖艶（クリア芯100% × 妖艶ハスキー息・深い艶）",
+    singleAirSource: true,
+    glottalPow: 4,
+    onsetPounceSt: 1.80,
+    raspStartHz: 2400,
+    harmRaspDepth: 0.0,        // ZERO FM mud!
+    edgeHarmRasp: 0.0,
+    chinkBreathCore: 0.34,     // richer silky unified-tract breath for seductive allure
+    chinkBreathEdge: 0.90,     // lush breathy whisper release at phrase ends
+    airBusScale: 1.12,
+    voicedLowAirDuck: 0.0,
+    chestWarmthDb: 2.4,        // deeper warm Dosshiri chest
+    tractEq28: Object.freeze([
+       0.0,  0.0,  0.0,  0.0,  0.0,  0.2,  0.5,  1.2,
+       1.5,  0.6, -1.6,  4.2,  4.0,  4.2,  4.2,  3.8,
+       7.0,  7.4,  9.2,  7.8,  9.6, 10.8,  9.0,  7.2,
+       6.6,  6.2,  5.6,  5.0,
+    ]),
+    baseSmile: 0.035,
+    shimmerDepth: 0.056,       // slightly richer coherent glottal pulse allure
+    jitterDepth: 0.0028,
+    airAbsorbHz: 13600,
+    anc: Object.freeze({
+      notchHz: 910,
+      notchDepth: 0.13,
+      midCancel: 0.0,
+      coreCancel: 0.18,
+      airCancel: 0.48,
+      mu: 0.19,
+    }),
+  }),
 });
 
 function clamp(x, lo, hi) {
@@ -349,6 +420,8 @@ export function renderCompleteAkina(koeBytes, presetOrOpts = "complete_akina") {
   const sr = COMPLETE_AKINA_SR;
   const baseHop = Math.round((srcHop * sr) / srcSr);
 
+  const singleAirSource = Boolean(opts.singleAirSource ?? false);
+  const glottalPow = clamp(Number(opts.glottalPow ?? 3), 2, 6);
   const onsetPounceSt = Number(opts.onsetPounceSt ?? 1.28);
   const raspStartHz = clamp(Number(opts.raspStartHz ?? 1850), 300, 3000);
   const harmRaspDepth = clamp(Number(opts.harmRaspDepth ?? 0.34), 0.0, 0.70);
@@ -356,7 +429,7 @@ export function renderCompleteAkina(koeBytes, presetOrOpts = "complete_akina") {
   const chinkBreathCore = clamp(Number(opts.chinkBreathCore ?? 0.25), 0.0, 0.65);
   const chinkBreathEdge = clamp(Number(opts.chinkBreathEdge ?? 0.72), 0.0, 1.00);
   const airBusScale = clamp(Number(opts.airBusScale ?? 1.12), 0.1, 2.5);
-  const voicedLowAirDuck = clamp(Number(opts.voicedLowAirDuck ?? 0.14), 0.02, 1.0);
+  const voicedLowAirDuck = clamp(Number(opts.voicedLowAirDuck ?? 0.14), 0.0, 1.0);
   const chestWarmthDb = Number(opts.chestWarmthDb ?? 1.5);
   const tractEq28 = opts.tractEq28 ?? COMPLETE_AKINA_PRESETS.complete_akina.tractEq28;
   const baseSmile = clamp(Number(opts.baseSmile ?? 0.036), 0.0, 0.06);
@@ -444,9 +517,17 @@ export function renderCompleteAkina(koeBytes, presetOrOpts = "complete_akina") {
   const voicedAirBandMask = new Float64Array(N_AIR_ERB);
   for (let b = 0; b < N_AIR_ERB; b++) {
     const fc = AIR_HZ_GRID[b];
-    if (fc < 650) voicedAirBandMask[b] = voicedLowAirDuck;
-    else if (fc < 1050) voicedAirBandMask[b] = voicedLowAirDuck + (1.0 - voicedLowAirDuck) * ((fc - 650) / 400);
-    else voicedAirBandMask[b] = 1.0;
+    if (singleAirSource) {
+      // ZERO double-noise stacking during vowels: cBank owns 680Hz..5kHz breath,
+      // separate aBank stays strictly off <2.8kHz during voiced vowels (full power on unvoiced consonants!)
+      if (fc < 2800) voicedAirBandMask[b] = 0.0;
+      else if (fc < 4200) voicedAirBandMask[b] = (fc - 2800) / 1400;
+      else voicedAirBandMask[b] = 0.55;
+    } else {
+      if (fc < 650) voicedAirBandMask[b] = voicedLowAirDuck;
+      else if (fc < 1050) voicedAirBandMask[b] = voicedLowAirDuck + (1.0 - voicedLowAirDuck) * ((fc - 650) / 400);
+      else voicedAirBandMask[b] = 1.0;
+    }
   }
 
   // Filterbank 2: 14-band Formant-Colored Chink Aspiration (680 Hz .. 9.6 kHz, shares exact evalTractDb!)
@@ -601,24 +682,29 @@ export function renderCompleteAkina(koeBytes, presetOrOpts = "complete_akina") {
       }
 
       const sinHalf = Math.sin(0.5 * phase);
-      const gLock = sinHalf * sinHalf * sinHalf;
+      const gLock = glottalPow === 4
+        ? (sinHalf * sinHalf) * (sinHalf * sinHalf)
+        : sinHalf * sinHalf * sinHalf;
 
-      // 1) Crystal Harmonic Core + Intrinsic Vocal-Fold Turbulence (> raspStartHz)
+      // 1) Crystal Harmonic Core (+ optional upper-harmonic turbulence; 0 in V10 -> ZERO FM mud!)
       let voicedSample = 0.0;
       if (vGate > 1e-4) {
         const raspAmt = harmRaspDepth * (0.50 + 0.72 * intr) + edgeHarmRasp * ew * (0.65 + 0.50 * intr);
+        const useRasp = raspAmt > 1e-6;
         for (let h = 1; h <= activeMaxH; h++) {
           const amp = curHAmps[h] + (nxtHAmps[h] - curHAmps[h]) * u;
           if (amp > 1e-7) {
-            const fh = h * f0;
             let ph = h * phase + harmPhaseBase[h];
             let aMod = 1.0;
-            if (fh > raspStartHz) {
-              const bandW = clamp((fh - raspStartHz) / 1400.0, 0.0, 1.0);
-              const mIdx = h % N_MOD;
-              const m2Idx = (h + 2) % N_MOD;
-              ph += bandW * raspAmt * 1.40 * modVal[mIdx];
-              aMod = clamp(1.0 + bandW * raspAmt * 0.50 * modVal[m2Idx], 0.40, 1.60);
+            if (useRasp) {
+              const fh = h * f0;
+              if (fh > raspStartHz) {
+                const bandW = clamp((fh - raspStartHz) / 1400.0, 0.0, 1.0);
+                const mIdx = h % N_MOD;
+                const m2Idx = (h + 2) % N_MOD;
+                ph += bandW * raspAmt * 1.40 * modVal[mIdx];
+                aMod = clamp(1.0 + bandW * raspAmt * 0.50 * modVal[m2Idx], 0.40, 1.60);
+              }
             }
             voicedSample += amp * aMod * Math.cos(ph);
           }

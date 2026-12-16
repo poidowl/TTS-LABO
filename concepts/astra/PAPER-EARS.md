@@ -65,6 +65,14 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 
 ## 方式と評価の対照 / Synthesis and evaluation controls
 
+- **[Perceptual adaptation to human-likeness in voices](https://doi.org/10.1016/j.chbr.2026.101447)**（Nussbaum et al., 2026）
+  - **何がわかった:** 同じ「人の声とも合成音とも取れる」音声でも、直前に合成音を繰り返し聞くと人声寄りに、その逆では合成音寄りに判定が動いた。かわいさは測っていない（公開要旨を確認）。
+  - **ラボで何を一つ試す:** 粗い順に並べず、同じ音を前後の違う位置にもう一度だけ隠して入れ、評価が順番で動くか確かめる。
+
+- **[The effect of spectral manipulations on the identification of affective and linguistic prosody](https://pubmed.ncbi.nlm.nih.gov/12590914/)**（Lakshminarayanan et al., 2003）
+  - **何がわかった:** アメリカ英語1話者の録音を36人が聴いた実験では、声の情報を削っても感情や文の種類はしばしば聞き分けられたが、低い帯域だけ・高さの動きを中心に作った条件では成績が下がった（要旨を確認）。
+  - **ラボで何を一つ試す:** 同じ譜面で高さの線だけ粗くし、「かわいいが残ったか」と「問いかけに聞こえるか」を別々に聞く。
+
 - **[Speech Reduction and Perceived Clarity: Just a Matter of Rate?](https://www.isca-archive.org/speechprosody_2026/mixdorff26_speechprosody.html)**（Mixdorff et al., 2026）
   - **何がわかった:** ドイツ語2話者の短い録音では、早口を通常の長さに引き伸ばしても、崩れた母音の響きは戻らず、自然な通常速の方が明瞭に聞こえた。日本語・漫才を測ったわけではない。
   - **ラボで何を一つ試す:** 同じ早口の台詞を同じ尺・音量に揃え、版Bだけ一箇所の弱くなった母音の響きを通常速の値に戻す。テンポを落とさず、その語が聞き取りやすくなるか比べる。

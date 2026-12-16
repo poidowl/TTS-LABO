@@ -5,8 +5,8 @@ import {
   FS01_RES_EDGES as E,
   packFs01Level,
   unpackFs01Level,
-} from "../neon/fs01/fs01_codec.mjs";
-import { decodeFs01Sparkless } from "../neon/real_dsp/akina_real_dsp.mjs";
+} from "../../neon/fs01/fs01_codec.mjs";
+import { decodeFs01Sparkless } from "../../neon/real_dsp/akina_real_dsp.mjs";
 import assert from "node:assert/strict";
 const mix = (a, b, t) => a.map((v, j) => v + t * (b[j] - v));
 const norm = (a) => Math.hypot(...a);

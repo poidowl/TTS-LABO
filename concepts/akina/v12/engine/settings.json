@@ -1,0 +1,21 @@
+{
+  "focus": 0.16,
+  "spread": 3,
+  "scale": 1.13,
+  "soft": 0.08,
+  "coherence": 0.34,
+  "tempo": 0.96,
+  "dispersion": 0.45,
+  "length": 0.3,
+  "center": 4,
+  "vc": 0,
+  "tail": 1.5,
+  "match": 1,
+  "link": 1,
+  "prefer": 0.6,
+  "articulate": 2.3,
+  "source": 5,
+  "fricative": 2.25,
+  "long": true,
+  "shape": 0.18
+}

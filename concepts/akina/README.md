@@ -1,3 +1,9 @@
+# AKINA
+
+**[0.12 · Kana to FS01 / かなから発声動作を書く](v12/README.md)**
+
+The hand-written 0.1–0.3 scores below keep their original syntax.
+
 # AKINA 0.3 · Anticipatory gestures / 先回り
 
 Run in this directory with Node.js 22+. Use fresh output names.
@@ -19,11 +25,11 @@ The example plays the same opening toward three different destinations. Set the 
 
 A tiny score compiler for FS01 and the existing Sparkless decoder. Node.js 22+. From the repository root, use fresh output names.
 
-    node akina/akina.mjs compile akina/sigh.akina sigh.koe
-    node akina/akina.mjs render sigh.koe sigh.wav
-    node akina/akina.mjs extract sigh.koe reduced.akina 0.18
-    node akina/akina.mjs compile reduced.akina reduced.koe
-    node akina/akina.mjs render reduced.koe reduced.wav
+    node concepts/akina/akina.mjs compile concepts/akina/sigh.akina sigh.koe
+    node concepts/akina/akina.mjs render sigh.koe sigh.wav
+    node concepts/akina/akina.mjs extract sigh.koe reduced.akina 0.18
+    node concepts/akina/akina.mjs compile reduced.akina reduced.koe
+    node concepts/akina/akina.mjs render reduced.koe reduced.wav
 
 LENGTH gives the source timeline in 48 kHz samples. OPEN, TURN and CLOSE mark the first, inner and final knots. Each has a zero-based 10 ms row and 12 FS01 level codes (0 silent, 1–255 increasing, low to high). Interpolation is linear in RMS amplitude. PLAY takes start, exclusive end and duration multiplier. REST inserts silent rows. BIND takes Hz and a nominal power fraction for subsequent PLAY commands. It transfers band power to up to ten harmonics, one per occupied band below 3.1 kHz, reducing the fraction for treble-heavy sounds. BIND 0 0 uses only the residual bands.
 

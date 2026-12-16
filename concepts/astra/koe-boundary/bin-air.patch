@@ -1,0 +1,71 @@
+--- a/concepts/koe/src/koe_codec.mjs
++++ b/concepts/koe/src/koe_codec.mjs
+@@ -1,3 +1,4 @@
++import {fitAirRow} from '../../astra/koe-boundary/bin-air.mjs';
+ /**
+  * koe-renderer v0.3.0 (Round 1: Ear-Referenced .koe Codec & 1D Renderer)
+  * Zero dependencies, 0 KB recorded samples, 0 KB neural weights.
+@@ -369,9 +370,14 @@
+         wasVoiced = false;
+         for (let i = 0; i < len; i++) aperiodic[s0 + i] = pcm[s0 + i];
+       } else {
+-        for (let i = 0; i < len; i++) {
+-          const sv = alpha * xmArr[i] + beta * xpArr[i];
+-          aperiodic[s0 + i] = pcm[s0 + i] - sv;
++        if (probe.calibrateAir) {
++          fitAirRow(pcm, aperiodic, sr, hop, k, f0, f0Track, xmArr, xpArr,
++            alpha, beta, sampleCubic, probe.sweepAir);
++        } else {
++          for (let i = 0; i < len; i++) {
++            const sv = alpha * xmArr[i] + beta * xpArr[i];
++            aperiodic[s0 + i] = pcm[s0 + i] - sv;
++          }
+         }
+ 
+         const N_CYC = 256;
+--- a/neon/solo02_kawaii/crystal_koe1_renderer.mjs
++++ b/neon/solo02_kawaii/crystal_koe1_renderer.mjs
+@@ -1,3 +1,4 @@
++import {renderBinAir} from '../../concepts/astra/koe-boundary/bin-air.mjs';
+ /**
+  * neon/solo02_kawaii/crystal_koe1_renderer.mjs
+  *
+@@ -608,7 +609,7 @@
+       }
+       db += hystGainDb[i] + bounceDb[i] + accentSparkDb[i];
+       if (f > 9500) db -= 6.0 * Math.log2(f / 9500);
+-      voicedEnv[i][b] = db;
++      voicedEnv[i][b] = opts.plainCarrier ? fr.voicedDb[b] : db;
+     }
+ 
+     for (let b = 0; b < N_AIR_ERB; b++) {
+@@ -741,6 +742,8 @@
+     driftPh[h] = ((h * 1.61803398875) % 1) * 2 * Math.PI;
+   }
+ 
++  if (opts.binAir && !centered) throw Error("binAir needs centerRows");
++  const air = opts.binAir ? renderBinAir(parsed) : null;
+   const out = new Float32Array(totalSamples);
+   const walk=new Float64Array(53), rate=new Float64Array(53);
+   let seed2=9876;
+@@ -783,7 +786,7 @@
+       if (midDb !== 0 || highDb !== 0) {
+         db += harmBalanceDb(locked ? h * refF0 : fh);
+       }
+-      dst[h] = Math.pow(10.0, db / 20.0);
++      dst[h] = Math.pow(10.0, (opts.plainCarrier ? interpLogGrid(VOICED_HZ_GRID, envDb, fh) : db) / 20.0);
+     }
+   }
+ 
+@@ -891,8 +894,9 @@
+         voicedSample *= vGate * 2.2;
+       }
+ 
+-      let airSample = 0.0;
+-      for (let b = 0; b < N_AIR_ERB; b++) {
++      // The periodic sum has the same 2.2 factor before the shared post-filter.
++      let airSample = air ? 2.2 * air[n] : 0.0;
++      if (!air) for (let b = 0; b < N_AIR_ERB; b++) {
+         const g = curAirG[b] + (nxtAirG[b] - curAirG[b]) * u;
+         const filt = stepBiquad(airFilters[b], wn);
+         if (g > 1e-6) airSample += filt * g * 2.8;

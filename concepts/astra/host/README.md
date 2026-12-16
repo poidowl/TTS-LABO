@@ -12,6 +12,10 @@ The five Sweet modules in this folder use the same source files as the MC resolv
 | [sweet12.rs](sweet12.rs) | [762503f](https://github.com/poidowl/Nice_boat_period/commit/762503fbfc0bc670e9615627b81a783d2502f3a2), [45fd69c](https://github.com/poidowl/Nice_boat_period/commit/45fd69c41fa583057ae26939c7c8a95d54837179) | Shape vowel resonances at the original pitch and support a fading end. / 高さを保ち、母音の響きと弱い語尾を整える。 |
 | [sweet13.rs](sweet13.rs) | [1ccf948](https://github.com/poidowl/Nice_boat_period/commit/1ccf9489627727489b8457f5c31802e74b2d5c08), [#136](https://github.com/poidowl/Nice_boat_period/pull/136) | Start after 09, let the voice lift and then brighten the vowel. Adjust vowel air separately in 13.1. / 09 を起点に声が弾んだ後で母音の色を変える。13.1 では母音の息を別に調整する。 |
 
+**[Sweet 14 research switch / 研究スイッチ](CARRY.md)**  
+`KOE_SWEET14=1` carries the lower partial motion of Sweet 09 through the Sweet 13 melody in the six-argument lab. Off by default.  
+第6引数に台詞を渡すときだけ使う。09 の低い倍音の動きを13の抑揚に引き継ぐ。指定しなければ従来どおり。
+
 ## Run / 試す
 
 Rust 1.85, Python 3.11+, NumPy and SciPy. Run in this folder. Use a new directory for each example. The fixture is an artificial tone for exercising the signal path.

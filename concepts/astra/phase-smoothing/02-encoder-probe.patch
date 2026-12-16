@@ -1,0 +1,73 @@
+--- a/concepts/koe/src/koe_codec.mjs
++++ b/concepts/koe/src/koe_codec.mjs
+@@ -284,10 +284,10 @@
+ /**
+  * Encode PCM Float32Array (.wav) -> Uint8Array (.koe binary)
+  */
+-export function encodeWavToKoe(pcm, sr) {
+-  const hop = Math.max(1, Math.round(0.010 * sr)); // 10 ms frame = 100 fps
++export function encodeWavToKoe(pcm, sr, probe = {}) {
++  const hop = probe.hop ?? Math.max(1, Math.round(0.010 * sr)); // 10 ms frame = 100 fps
+   const nFrames = Math.max(1, Math.ceil(pcm.length / hop));
+-  const f0Track = trackPitch(pcm, sr, hop);
++  const f0Track = probe.force ?? trackPitch(pcm, sr, hop);
+ 
+   const aperiodic = new Float32Array(pcm.length);
+   const frames = [];
+@@ -335,6 +335,8 @@
+       T0 = bestT0;
+       f0 = sr / T0;
+ 
++      probe.track?.(k, f0);
++      if (probe.force?.[k]) { f0 = probe.force[k]; T0 = sr / f0; }
+       let s11 = 1e-10, s22 = 1e-10, s12 = 0.0, sy1 = 0.0, sy2 = 0.0;
+       const xmArr = new Float64Array(len);
+       const xpArr = new Float64Array(len);
+@@ -358,7 +360,7 @@
+       const shim = Math.abs(rmsP - rmsM) / Math.max(1e-5, 0.5 * (rmsP + rmsM));
+       shimmerQ = Math.max(0, Math.min(255, Math.round(Math.min(1.0, shim) * 255.0)));
+ 
+-      if (alpha + beta < 0.25) {
++      if (alpha + beta < 0.25 && !probe.force?.[k]) {
+         f0 = 0.0;
+         wasVoiced = false;
+         for (let i = 0; i < len; i++) aperiodic[s0 + i] = pcm[s0 + i];
+@@ -369,12 +371,15 @@
+         }
+ 
+         const N_CYC = 256;
++        const center = mid + (probe.shift?.[k] ?? 0);
+         const cyc = new Float64Array(N_CYC);
+         for (let u = 0; u < N_CYC; u++) {
+           const off = (u / N_CYC) * T0;
+-          const c0 = sampleCubic(pcm, mid - T0 + off);
+-          const c1 = sampleCubic(pcm, mid + off);
+-          cyc[u] = 0.5 * (c0 + c1);
++          const c0 = sampleCubic(pcm, center - T0 + off);
++          const c1 = sampleCubic(pcm, center + off);
++          cyc[u] = probe.width === 1
++            ? sampleCubic(pcm, center - 0.5 * T0 + off)
++            : 0.5 * (c0 + c1);
+         }
+ 
+         const re = Float64Array.from(cyc);
+@@ -396,6 +401,7 @@
+           hPhases[m - 1] = Math.atan2(cIm, cRe);
+         }
+ 
++        probe.harm?.(k, f0, hDbs, hPhases);
+         const erbDb = interpMonotonePoints(hErbs, hDbs, VOICED_ERB_GRID);
+         const quantDb = new Float64Array(N_VOICED_ERB);
+         for (let b = 0; b < N_VOICED_ERB; b++) {
+@@ -448,7 +454,10 @@
+           } else {
+             const diff = wrapPi(rawDelta - smoothRelPh[m - 1]);
+             // Cap max 10ms step to +-0.35 rad (+-5.5 Hz max harmonic drift) with 0.28 IIR tracking
+-            const step = Math.max(-0.35, Math.min(0.35, 0.28 * diff));
++            const dt = probe.legacy ? 1 : hop / (0.01 * sr);
++            const alpha = dt === 1 ? 0.28 : 1 - Math.pow(0.72, dt);
++            const cap = 0.35 * dt;
++            const step = probe.direct ? diff : Math.max(-cap, Math.min(cap, alpha * diff));
+             smoothRelPh[m - 1] = wrapPi(smoothRelPh[m - 1] + step);
+           }
+           const q = Math.round(((smoothRelPh[m - 1] + Math.PI) / (2.0 * Math.PI)) * 256.0) & 255;

@@ -150,6 +150,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **ラボで何を一つ試す：** 同じ「シ」の母音側の動きは固定し、摩擦中の帯域グループ同士の時間差だけ変えた試作を鳴らす。論文は舌の動き、こちらは音の帯域間の関係を記述する。
   - [作者の後続実装のデモ](https://fberthommier.github.io/covtl-pipeline/html/index.html)（母音と子音の軌跡を別々に表示）。近い設計例：[Haskins TADA](https://www.haskinslaboratories.org/tada) は連動の関係、動作の時間割、実際の舌などの動きを別々に出力する。
 
+- **[Voicing across morae in Tokyo, Tohoku, and Osaka Japanese: A dynamic account of laryngeal coordination](https://doi.org/10.1121/10.0047632)** — Ai Mizoguchi・Chuyu Huang・Naoya Watabe・Jason A. Shaw（JASA、2026、要旨確認）
+  - **何がわかった：** 50人・4語で、後続子音が無声のとき、東京では隣り合う拍の無声区間の割合が連動したが、大阪ではその連動は有意でなかった。モデルは声門を開く指令の強さだけを変えて無声区間の違いを再現した。発声の測定で、方言らしさや実効次元の聴取実験ではない。
+  - **ラボで何を一つ試す：** 同じ「すき」で、長さ・アクセント・摩擦音を固定し、「す」の母音区間の周期成分だけを弱めた版を作る。「す」が残るかと、大阪の発音らしく聞こえるかを別々に聴く。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

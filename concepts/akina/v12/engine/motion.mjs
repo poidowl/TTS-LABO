@@ -1,3 +1,4 @@
+import { approach, redistribute } from "./contact.mjs";
 import { articulate } from "./spell.mjs";
 import { intervals } from "./rhythm.mjs";
 import { clarify } from "./shape.mjs";
@@ -56,6 +57,9 @@ export function motion(src, a, options = {}) {
       let c = Array.from({ length: e.len }, (_, i) =>
         Array.from(a.read(e.t + i), (v) => v * op.level),
       );
+      const entry = options.contact && op.bind && !op.spell
+        ? approach(route, k, a, c, !!op.ties?.includes(k - 1), op.level)
+        : undefined;
       const count = route[k].schedule ?? e.len;
       const local = (count + (target - count) * length) / tempo;
       const goal = wish[k] || local;
@@ -142,6 +146,7 @@ export function motion(src, a, options = {}) {
         n0: e.len,
         probe: e.probe,
         edge: e.edge,
+        ...(entry ? { entry } : {}),
         donorNext: e.next,
         next: reading[k + 1] ?? "#",
         weak: e.ruk,
@@ -168,5 +173,6 @@ export function motion(src, a, options = {}) {
       ? x
       : lerp(x, lerp(total[i - 1], total[i + 1], 0.5), soft),
   );
+  if (options.contact) redistribute(curve, trace, a);
   return { curve, trace, localRows };
 }

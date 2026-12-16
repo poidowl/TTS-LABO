@@ -62,3 +62,44 @@ contain timing, anticipation, vowel, carry and context tables.
 公開したコードに手元の測定表を渡すと、保存した56文の譜面、動作列、
 再生音を再現できました。公開例の人工データによる試験は処理の確認用です。
 高い声や歌、任意の話者での再現性は未検証です。
+
+## Boundary experiment / 子音から母音への移り方
+
+The optional `--contact` pass targets two distinct errors in unit selection
+and trajectory writing. The original compiler and player settings remain
+the default. Neither path reads an utterance waveform. See
+[contact.mjs](engine/contact.mjs) and [the synthetic cases](boundary.mjs).
+
+```sh
+node compile.mjs --boundary boundary.akina /tmp/before.koe /tmp/before.json
+node compile.mjs --contact --boundary boundary.akina /tmp/after.koe /tmp/after.json
+node playback/render.mjs /tmp/before.koe /tmp/before.wav
+node playback/render.mjs /tmp/after.koe /tmp/after.wav
+node --test ../../../test/akina_contact.test.mjs
+```
+
+1. A brief low peak coinciding with the end of a sibilant can stick out
+   before a nasal. `spreadRow` marks a local redistribution of energy over
+   five rows. It conserves power per affected band in the **input** to the
+   peak selector. Quantization, peak selection and overlap can change it.
+2. The selected approach to ッ may still carry a strong sibilant belonging
+   to another syllable with the same vowel. `entry.edge` records a different
+   spectral direction for the approach. The old edge still sets the clock.
+   A bare vowel after a tie may also inherit a weaker re-entry. An intended
+   sibilant remains intact. The release selection stays fixed.
+3. The artificial score exercises both changes followed by a real シ sound
+   as a negative control. The fixture exaggerates each case. Its purpose is
+   to reproduce the branching behavior in a public checkout. These examples
+   cannot reproduce the listener's voice or validate perceived clarity.
+
+0.12 はささやき向けのユニット選択合成です。発声器官の運動を直接記述する
+モデルではありません。周波数ごとの強さの軌跡を選び、境目を作り直します。
+試験用に `--contact` を指定すると「ちに」の鋭い山を時間方向に分け、
+「みって」に別の子音が入る例では促音の手前の響きを選び直します。
+「しって」はシが必要なので対照に残します。いずれも人工的に作った条件です。
+
+手元の既知120文で試すと、5文で譜面が変わりました。ほかの115文は
+同一バイトです。変更のあった5文では、一つの日本語認識器で開始位置を
+4通りに動かしたとき、修正前と修正後でかなの編集数は同じでした。
+条件を広げると別の語を誤認識する場合があり、適用範囲を絞りました。
+指摘された違和感が取れたかどうかは未判定です。

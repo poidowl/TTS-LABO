@@ -1,11 +1,11 @@
 {
  "host": "galleria",
  "label": "GALLERIA（PC）",
- "updated": "2026-12-18 07:36:49 JST",
+ "updated": "2026-12-18 07:47:12 JST",
  "reachable_from_m1": true,
  "off_switch": "~/nukumi_autofix/live_runner.off",
  "off": false,
- "checked": "2026-12-18 07:36:49 JST",
+ "checked": "2026-12-18 07:46:10 JST",
  "capabilities": {
   "akina_worktree": {
    "dir": "/home/p/TTS-LABO-AKINA",
@@ -19,7 +19,7 @@
   "tmpfs_free_gib": 13.48,
   "host": "galleria",
   "machine": "galleria-llm",
-  "checked": "2026-12-18 07:36:49 JST",
+  "checked": "2026-12-18 07:46:10 JST",
   "runner_off": false,
   "voicevox": {
    "url": "http://127.0.0.1:50021",
@@ -31,7 +31,7 @@
    "present": true
   },
   "refs": {
-   "LIVE": "1590431c452098d1383b24048a539588e02a749e",
+   "LIVE": "ffad588877ebd906158b2cfa09a919e80f3430b9",
    "AKINA": "bb4e14a842fb5cb5aecc59148f02abaf0378fb6f",
    "Astra": "124bfba0d4a87103171f93afccc9225bd24a4114"
   },
@@ -69,6 +69,24 @@
  "capabilities_error": null,
  "attention": [],
  "jobs": [
+  {
+   "id": "voice-path-galleria-02-11",
+   "key": "galleria-voice-path-galleria-02-11-ffad588",
+   "sha": "ffad588877ebd906158b2cfa09a919e80f3430b9",
+   "ref": "LIVE",
+   "action": "run_live_script",
+   "args": {
+    "script": "voice_path.py",
+    "argv": [
+     "1",
+     "2",
+     "12"
+    ],
+    "timeout_min": 100
+   },
+   "state": "pending",
+   "last_error": "[ssh timeout 60s]"
+  },
   {
    "id": "voice-panel-galleria-1-r1",
    "key": "galleria-voice-panel-galleria-1-r1-1590431",

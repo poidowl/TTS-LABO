@@ -69,8 +69,9 @@ LIVE の concepts/live/machine_requests.json で host に m6 か galleria を付
 
 ### M6 Mac mini（m6）— 到達: OK / 停止スイッチ: OFF
 
-- できること（2026-12-18 07:36:47 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE 1590431, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 93.44 GiB（apfs） / node v22.21.1
+- できること（2026-12-18 07:46:07 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE ffad588, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 93.44 GiB（apfs） / node v22.21.1
 
+- `voice-path-m6-02-11` run_live_script @ffad588 実行中: 2026-12-18 07:46:10 JST — 
 - `voice-panel-m6-1-r1` run_live_script @1590431 OK: 2026-12-18 07:28:33 JST — rc=0 / {"epoch": 1, "side": 0, "search": 24, "hold": 16, "path": [[0.35, 0.5], [0.35, 0.5], [0.035, 0.0]], "distinct": [2, 0], "mean": [[0.094395, 0.09934, 0.080349], [0.094395, 0.09934, 0.080349]], "wins": [0, 0, 0], "losses": [0, 0, 0], "worst": [0.0, 0.0, 0.0]}
 - `voice-panel-m6-0-r1` run_live_script @173066b OK: 2026-12-18 07:21:59 JST — rc=0 / {"epoch": 0, "side": 0, "search": 24, "hold": 16, "path": [[0.035, 0.0], [0.035, 0.0], [0.035, 0.0]], "mean": [[0.093677, 0.102474, 0.089925], [0.093677, 0.102474, 0.089925]], "wins": [0, 0, 0], "losses": [0, 0, 0], "worst": [0.0, 0.0, 0.0]}
 - `maxi-m6-01` run_live_script @cec867a OK: 2026-12-18 06:30:04 JST — rc=0 / {"train": 500, "units": 11600, "types": 59, "tested": 20, "hits": 358, "moras": 358, "median_distance": 0.26613, "worst_id": 201}
@@ -80,13 +81,13 @@ LIVE の concepts/live/machine_requests.json で host に m6 か galleria を付
 - `test-m6-luxhelp` run_live_script @02d1f68 NG: 2026-12-17 21:48:53 JST — rc=1 / Traceback (most recent call last): /   File "/Users/p/nukumi_live_runner/releases/02d1f689d0581578200b9f02dc42da21d31fc1ab/concepts/live/lux_live.py", line 16, in <module> /     from fetch import fetch, rows, src / ModuleNotFoundError: No module named 'fetch'
 - `nuku-m6-01` run_live_script @02d1f68 OK: 2026-12-17 21:46:21 JST — rc=0 / {"part":"A","pin":"e30e5d73756c10029b0cc248a7565d34ffd3a90b","times":[30,20,40],"result":[[[0.12558,0.22861,2.99631,1.0519],[0.12414,0.22669,3.06594,1.05333],[0.13637,0.22752,2.92278,1.04905]],[[0.08834,0.1852,2.61917,0.89618],[0.08762,0.18481,2.65626,0.90092],[0.08814,0.1862,2.5856,0.89315]],[[0.07528,0.17428,2.73909,0.88292],[0.07894,0.17348,2.79231,0.88605],[0.06355,0.1738,2.68709,0.87899]],[[0.17334,0.17154,2.68011,0.77982],[0.18629,0.16924,2.74303,0.7852],[0.12921,0.16924,2.62133,0.77525]],[[0.16672,0.25242,2.91469,1.06055],[0.16747,0.25012,2.9811,1.06807],[0.15487,0.25097,2.85833,1.05196]]]}
 - `test-m6-scipy` pip_install @4e5d69e OK: 2026-12-17 21:43:26 JST — Collecting scipy /   Downloading scipy-1.13.1-cp39-cp39-macosx_12_0_arm64.whl (30.3 MB) / Requirement already satisfied: numpy<2.3,>=1.22.4 in ./venv/lib/python3.9/site-packages (from scipy) (2.0.2) / Installing collected packages: scipy / Successfully installed scipy-1.13.1
-- `test-m6-offswitch2` run_live_script @4e5d69e OK: 2026-12-17 21:41:02 JST — rc=0
 - 詳細: hosts/m6/status.json
 
 ### GALLERIA（PC）（galleria）— 到達: OK / 停止スイッチ: OFF
 
-- できること（2026-12-18 07:36:49 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE 1590431, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 13.48 GiB（tmpfs） / node v22.21.1
+- できること（2026-12-18 07:46:10 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE ffad588, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 13.48 GiB（tmpfs） / node v22.21.1
 
+- `voice-path-galleria-02-11` run_live_script @ffad588 待ち:  — [ssh timeout 60s]
 - `voice-panel-galleria-1-r1` run_live_script @1590431 OK: 2026-12-18 07:28:23 JST — rc=0 / {"epoch": 1, "side": 1, "search": 24, "hold": 16, "path": [[0.035, 0.0], [0.035, 0.0], [0.035, 0.0]], "distinct": [0, 0], "mean": [[0.098388, 0.101727, 0.081603], [0.098388, 0.101727, 0.081603]], "wins": [0, 0, 0], "losses": [0, 0, 0], "worst": [0.0, 0.0, 0.0]}
 - `voice-panel-galleria-0-r1` run_live_script @173066b OK: 2026-12-18 07:21:52 JST — rc=0 / {"epoch": 0, "side": 1, "search": 24, "hold": 16, "path": [[0.035, 0.0], [0.035, 0.0], [0.035, 0.0]], "mean": [[0.098207, 0.103984, 0.081697], [0.098207, 0.103984, 0.081697]], "wins": [0, 0, 0], "losses": [0, 0, 0], "worst": [0.0, 0.0, 0.0]}
 - `maxi-galleria-01` run_live_script @cec867a OK: 2026-12-18 06:30:37 JST — rc=0 / {"train": 500, "units": 11600, "types": 59, "tested": 20, "hits": 358, "moras": 358, "median_distance": 0.29224, "worst_id": 200}
@@ -96,7 +97,6 @@ LIVE の concepts/live/machine_requests.json で host に m6 か galleria を付
 - `test-galleria-tmpfs-1` run_live_script @07798c7 OK: 2026-12-17 22:06:35 JST — rc=0 / { /   "ok": true, /   "branch": "LIVE", /   "criteria_passed": 5, /   "lux_bridge_confirmed": 2, /   "l001_raw_roundtrip": { /     "alignedLagMs": 0, /     "independentValidCount": 29, /     "missingOrig": 75, /     "missingRt": 75, /     "boundaryMeanAbsDeltaD": 0.078289, /     "centerMeanAbsDeltaD": 0.111459, /     "counterexampleTriggered": true, /     "boundaryCriterion": "spectral_flux_tertiles_24band" /   }, /   "replay_03am_sha256": "55c3224ef57b10c5", /   "koe_rerender_bit_exact": true, /   "rejected_searchable": "badcafe" / }
 - `nuku-galleria-20-5` run_live_script @1d39367 OK: 2026-12-17 21:52:51 JST — rc=0 / {"part":"B","pin":"e30e5d73756c10029b0cc248a7565d34ffd3a90b","times":[20,15,25],"result":[[[0.12414,0.22669,3.06594,1.0532],[0.12413,0.22389,3.10571,1.0528],[0.12416,0.22885,3.03066,1.05254]],[[0.11503,0.18986,2.68867,0.80275],[0.11503,0.18982,2.71421,0.80343],[0.11504,0.18936,2.65704,0.80079]],[[0.08638,0.15247,2.53938,1.22162],[0.08638,0.15346,2.55864,1.22271],[0.08639,0.15267,2.5209,1.22059]],[[0.14851,0.1873,2.58659,1.10572],[0.1485,0.18848,2.61371,1.10785],[0.1485,0.18648,2.55671,1.10314]],[[0.11173,0.20057,2.42639,0.94712],[0.11328,0.20114,2.44359,0.94664],[0.1053,0.19952,2.4074,0.94478]]]}
 - `test-pc-scipy` pip_install @4e5d69e OK: 2026-12-17 21:49:23 JST — Collecting scipy /   Downloading scipy-1.18.1-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (62 kB) / Requirement already satisfied: numpy<2.8,>=2.0.0 in ./venv/lib/python3.12/site-packages (from scipy) (2.5.5) / Downloading scipy-1.18.1-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (35.3 MB) /    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 35.3/35.3 MB ?  0:03:47 / Installing collected packages: scipy / Successfully installed scipy-1.18.1
-- `test-pc-luxhelp` run_live_script @02d1f68 NG: 2026-12-17 21:49:33 JST — test cancelled: lux_live.py is meant to run inside the extracted Lux kit (imports fetch/restore from cwd); GALLERIA disk I/O stall left it in D state, killed 21:55
 - 詳細: hosts/galleria/status.json
 
 - `test-badhost-001`: rejected: host 'mars' not in ['m1', 'm6', 'galleria']

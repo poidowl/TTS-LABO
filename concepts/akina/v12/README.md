@@ -223,3 +223,34 @@ Each tie.intent records before, target, achieved and warp. A flat path has
 null times. These are estimates before smoothing and FS01 quantization.
 The renderer and byte layout are unchanged. A timing shift alone does
 not establish any particular listener impression.
+
+## AKINA 0.14 · Competing goals / 同時に狙う
+
+```text
+AKINA 0.14
+INTENT QUIET 1
+INTENT DICTION 1
+SAY いってい。
+```
+
+小声で、かつ音の移り変わりを残したい。直後の SAY に限り、句ごとに
+強さを配分する。各句の先頭の trace に goals と allocation を残す。
+聞き取りやすさは未検証。既存のささやき用コンパイラで使う。
+
+Run competition.akina with --example for the two goals alone and together.
+Each goal accepts a strength from 0 to 1 (default 1) once before SAY.
+Combine with one REACH or LINGER if the reading contains a tie.
+Intent order is immaterial. Commas separate budgets.
+
+QUIET sets a ceiling on summed squared band amplitudes, relative to
+the original phrase, of (1 − 0.55 × strength)². DICTION gives priority
+to transitions detected by movement between unit spectral vectors.
+This proxy may also emphasize incidental fluctuations. The solver
+minimizes weighted squared gain error under that ceiling, after timing
+and contact edits and before FS01 encoding. It changes each row's gain
+without changing its spectral proportions or duration.
+Trace power and budget are relative to the unedited curve for this pass.
+The cue object gives target and achieved mean gains weighted by squared
+movement score times row power, and their difference. A null cue means
+there was no measurable movement. All figures describe the compiler's
+plan. Playback, intelligibility and listener preference need separate checks.

@@ -1,3 +1,4 @@
+import { allocate } from "./intent.mjs";
 import { approach, redistribute, anticipate } from "./contact.mjs";
 import { articulate } from "./spell.mjs";
 import { intervals } from "./rhythm.mjs";
@@ -125,6 +126,7 @@ export function motion(src, a, options = {}) {
         localRows[offset] = e.edge + 1 + 10007 * k;
       }
       trace.push({
+        ...(!k && op.goals ? { goals: op.goals } : {}),
         ...(op.ties?.includes(k)
           ? {
               tie: {
@@ -177,6 +179,13 @@ export function motion(src, a, options = {}) {
   if (options.contact) {
     redistribute(curve, trace, a);
     anticipate(curve, trace, a);
+  }
+  for (let i = 0; i < trace.length; i++) {
+    const e = trace[i];
+    if (!e.goals) continue;
+    let j = i;
+    while (trace[j].r !== "#") j++;
+    e.allocation = allocate(curve, e.from, trace[j].from + trace[j].n, e.goals);
   }
   return { curve, trace, localRows };
 }

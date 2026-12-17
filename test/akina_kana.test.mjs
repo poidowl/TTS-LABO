@@ -112,3 +112,36 @@ test("intent is scoped to the next SAY, requires ties and reports no movement", 
   assert.equal(ties[1].warp, 0);
   assert.equal(ties[2], undefined);
 });
+
+test("0.14 allocates the same quiet budget differently for simultaneous goals", () => {
+  const line = "SAY いってい。";
+  const run14 = s => compile("AKINA 0.14\n"+s, example(), settings);
+  const quiet = run14("INTENT QUIET\n"+line);
+  const both = run14("INTENT DICTION\nINTENT QUIET\n"+line);
+  const q = quiet.trace[0].allocation, b = both.trace[0].allocation;
+  assert(Math.abs(q.power-b.power)<1e-7);
+  assert(b.power<=b.budget && b.cue.achieved>q.cue.achieved);
+  assert(b.cue.shortfall>0);
+  assert.equal(both.rows,quiet.rows);
+  assert(!wav(quiet.koe).equals(wav(both.koe)));
+  assert.deepEqual(run14("INTENT QUIET\nINTENT DICTION\n"+line).koe,both.koe);
+  assert.deepEqual(run14("INTENT QUIET 0\nINTENT DICTION 0\n"+line).koe,run(line).koe);
+  const trio = compile(file("competition.akina"),example(),settings);
+  assert.equal(trio.trace.filter(e=>e.allocation).length,3);
+});
+
+test("0.14 scopes goals to one SAY, preserves ties and isolates pauses", () => {
+  const run14 = s => compile("AKINA 0.14\n"+s,example(),settings);
+  const s = "INTENT REACH\nSAY あいあ~い。\nREST 20\nSAY いってい。";
+  const x = run14("INTENT QUIET\n"+s), y = run14(s);
+  assert.equal(x.trace.find(e=>e.tie).tie.intent.goal,"REACH");
+  const second = x.trace.filter(e=>e.l==="#")[1];
+  assert(!second.goals);
+  const start = 16+52*second.from;
+  assert.deepEqual(x.koe.slice(start),y.koe.slice(start));
+  assert.equal(run14("LEVEL 0\nINTENT DICTION\nSAY あい").trace[0].allocation.cue,null);
+  for(const bad of ["INTENT QUIET","INTENT QUIET 2\nSAY あい",
+    "INTENT QUIET\nINTENT QUIET\nSAY あい","INTENT DICTION\nREST 3\nSAY あい"])
+    assert.throws(()=>run14(bad));
+  assert.throws(()=>compile("AKINA 0.13\nINTENT QUIET\nSAY あい",example(),settings));
+});

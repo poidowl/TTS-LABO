@@ -36,7 +36,8 @@ export function parse(s, phones) {
     .map((x) => x.split("#")[0].trim())
     .filter(Boolean);
   const header = lines.shift();
-  const intents = header === "AKINA 0.13";
+  const joint = header === "AKINA 0.14";
+  const intents = joint || header === "AKINA 0.13";
   const contextual = intents || header === "AKINA 0.12";
   const flowing = contextual || header === "AKINA 0.11";
   const spelling = flowing || header === "AKINA 0.10";
@@ -44,7 +45,7 @@ export function parse(s, phones) {
   const carryMode = tied || header === "AKINA 0.8";
   const modern = carryMode || header === "AKINA 0.7";
   assert(modern || header === "AKINA 0.6", "AKINA 0.12");
-  let intent;
+  let intent, goals;
   let scope = contextual ? "AUTO" : null;
   let bind = tied,
     carry = 0,
@@ -60,10 +61,17 @@ export function parse(s, phones) {
     const [op, ...args] = line.split(/\s+/);
     if (toward && op !== "SAY")
       throw Error("TOWARDの直後にSAYを書いてください");
-    if (intent && op !== "SAY") throw Error("INTENT requires an immediate SAY");
+    if ((intent || goals) && op !== "SAY" && !(joint && op === "INTENT")) throw Error("INTENT requires an immediate SAY");
     if (op === "INTENT" && intents) {
       const [goal, amount = "1"] = args;
-      assert(args.length <= 2 && ["REACH", "LINGER"].includes(goal), line);
+      assert(args.length <= 2, line);
+      if (joint && ["QUIET", "DICTION"].includes(goal)) {
+        assert(!Object.hasOwn(goals ?? {}, goal), line);
+        assert(Number(amount) >= 0 && Number(amount) <= 1, line);
+        (goals ??= {})[goal] = Number(amount);
+        continue;
+      }
+      assert(!intent && ["REACH", "LINGER"].includes(goal), line);
       assert(Number(amount) >= 0 && Number(amount) <= 1, line);
       intent = { goal, amount: Number(amount) };
     } else if (op === "CONTEXT") {
@@ -140,6 +148,7 @@ export function parse(s, phones) {
         ops.push({
           op: "say",
           bind,
+          ...(goals ? { goals } : {}),
           g,
           rate,
           aim,
@@ -159,6 +168,7 @@ export function parse(s, phones) {
           ops.push(rest);
         }
       }
+      goals = undefined;
       intent = undefined;
       toward = undefined;
     } else {
@@ -203,7 +213,7 @@ export function parse(s, phones) {
     ops.reduce((x, p) => x + (p.g?.length ?? 0), 0) <= 500 &&
       ops.reduce((x, p) => x + (p.n ?? 0), 0) <= 6000,
   );
-  assert(!intent, "INTENT requires SAY");
+  assert(!intent && !goals, "INTENT requires SAY");
   assert(!toward, "TOWARDの後にSAYが必要です");
   // All connected chunks go through one search. The mark counts moras,
   // not Unicode characters, so a small kana never becomes a new slot.

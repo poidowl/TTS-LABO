@@ -59,6 +59,9 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 
 ## 声色・かわいさ・息 / Voice quality
 
+- **[Identifiability of vowels and speakers from whispered syllables](https://doi.org/10.3758/BF03205994)（Tartter、1991・要旨確認）**｜**普通の声と同じ人か、ささやきでも偶然以上に当てられた。** 英語の音節で、普通の声を手本に同じ性別のささやき3候補から選ぶ実験。母音の聞き取りは別の試験で平均82%。日本語や合成声、個性を運ぶ成分の因果までは未検証。
+  - **ラボで何を一つ試す：** AKINAの話者入れ替え比較を、同じ台詞・音量で順番を伏せて出し、「声は違うか」と「誰に聞こえたか」を別々に聞く。
+
 - **[Synthesis of breathy vowels: Some research methods](https://research.tue.nl/en/publications/synthesis-of-breathy-vowels-some-research-methods/)（Hermes、1991）**｜**息のザラつきは、声と鳴るタイミングをそろえると、別の音より母音の一部に聞こえやすかった。** 合成母音の長い目で見た周波数の分布はほぼ同じ。変えたのは、基音の1周期（125 Hzで8 ms）の中で息を鳴らす位置。連続発話や色気は測っていない。
   - **ラボで試す:** Summitの同じ母音で、倍音と息の量はそのまま、息が強くなる位置だけ基音の周期の半分ずらす。「別のサー音に聞こえるか」を先に比べる。
 

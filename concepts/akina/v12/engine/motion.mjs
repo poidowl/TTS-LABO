@@ -129,6 +129,7 @@ export function motion(src, a, options = {}) {
           ? {
               tie: {
                 rate: op.rate,
+                ...(op.intents?.[k] ? { intent: op.intents[k] } : {}),
                 ...(op.scope
                   ? { context: op.scope, before: k, after: reading.length - k }
                   : {}),

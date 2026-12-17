@@ -36,13 +36,15 @@ export function parse(s, phones) {
     .map((x) => x.split("#")[0].trim())
     .filter(Boolean);
   const header = lines.shift();
-  const contextual = header === "AKINA 0.12";
+  const intents = header === "AKINA 0.13";
+  const contextual = intents || header === "AKINA 0.12";
   const flowing = contextual || header === "AKINA 0.11";
   const spelling = flowing || header === "AKINA 0.10";
   const tied = spelling || header === "AKINA 0.9";
   const carryMode = tied || header === "AKINA 0.8";
   const modern = carryMode || header === "AKINA 0.7";
   assert(modern || header === "AKINA 0.6", "AKINA 0.12");
+  let intent;
   let scope = contextual ? "AUTO" : null;
   let bind = tied,
     carry = 0,
@@ -58,7 +60,13 @@ export function parse(s, phones) {
     const [op, ...args] = line.split(/\s+/);
     if (toward && op !== "SAY")
       throw Error("TOWARDの直後にSAYを書いてください");
-    if (op === "CONTEXT") {
+    if (intent && op !== "SAY") throw Error("INTENT requires an immediate SAY");
+    if (op === "INTENT" && intents) {
+      const [goal, amount = "1"] = args;
+      assert(args.length <= 2 && ["REACH", "LINGER"].includes(goal), line);
+      assert(Number(amount) >= 0 && Number(amount) <= 1, line);
+      intent = { goal, amount: Number(amount) };
+    } else if (op === "CONTEXT") {
       assert(contextual && args.length === 1, "CONTEXT は 0.12 の指示です");
       assert(
         ["SHORT", "LONG", "AUTO"].includes(args[0]),
@@ -98,6 +106,7 @@ export function parse(s, phones) {
       });
     } else if (op === "SAY") {
       const text0 = args.join("").normalize("NFKC").replaceAll("〜", "~");
+      if (intent) assert(text0.includes("~"), "INTENT requires a ~ boundary");
       if (text0.includes("~")) {
         assert(flowing, "~は AKINA 0.11 以降で使えます");
         const s = text0.replaceAll("・", "");
@@ -141,7 +150,7 @@ export function parse(s, phones) {
         });
         if (parts[i + 1] && parts[i + 2]) {
           if (parts[i + 1] === "~") {
-            ops.push({ op: "rest", n: 0, tie: true, rate, scope });
+            ops.push({ op: "rest", n: 0, tie: true, rate, scope, intent });
             continue;
           }
           const comma = /[、,]/.test(parts[i + 1]);
@@ -150,6 +159,7 @@ export function parse(s, phones) {
           ops.push(rest);
         }
       }
+      intent = undefined;
       toward = undefined;
     } else {
       const n = Number(args[0]);
@@ -193,6 +203,7 @@ export function parse(s, phones) {
     ops.reduce((x, p) => x + (p.g?.length ?? 0), 0) <= 500 &&
       ops.reduce((x, p) => x + (p.n ?? 0), 0) <= 6000,
   );
+  assert(!intent, "INTENT requires SAY");
   assert(!toward, "TOWARDの後にSAYが必要です");
   // All connected chunks go through one search. The mark counts moras,
   // not Unicode characters, so a small kana never becomes a new slot.
@@ -209,6 +220,8 @@ export function parse(s, phones) {
       "~の両側にかなを書いてください",
     );
     (left.ties ??= []).push(left.g.length);
+    if (ops[k - 1].intent)
+      (left.intents ??= {})[left.g.length] = { ...ops[k - 1].intent };
     left.scope = ops[k - 1].scope;
     left.g.push(...right.g);
     left.toward = right.toward;

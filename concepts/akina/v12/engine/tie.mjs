@@ -30,6 +30,44 @@ function measured(m, v, g, w, dim) {
     Array.from({ length: dim }, (_, k) => readAt(dim * t + k)),
   );
 }
+// Mean time of spectral movement, expressed as a fraction of this gesture.
+// Each step is a Euclidean displacement in the same 52 amplitude coordinates.
+function timing(rows) {
+  let mass = 0, moment = 0;
+  for (let i = 1; i < rows.length; i++) {
+    const d = Math.hypot(...rows[i].map((x, j) => x - rows[i-1][j]));
+    mass += d;
+    moment += d * (i - 0.5);
+  }
+  return mass ? moment / mass / (rows.length - 1) : null;
+}
+
+// Ask for earlier or later movement. Choose the mildest equally good solution.
+// Map [0,1] monotonically onto itself with slope in [0.25, 1.75].
+function realize(rows, intent) {
+  const before = timing(rows);
+  const sign = intent.goal === "REACH" ? 1 : -1;
+  const target = before === null ? null :
+    bound(before - sign * 0.15 * intent.amount, 0, 1);
+  let best = rows, achieved = before, warp = 0;
+  if (before !== null && intent.amount > 0) {
+    const last = rows.length - 1;
+    for (let i = 1; i <= 24; i++) {
+      const w = sign * i / 32;
+      const trial = rows.map((row, t) => t === 0 || t === last
+        ? row : read(rows, t + w * t * (1 - t / last)));
+      const at = timing(trial);
+      if (at !== null && Math.abs(at - target) < Math.abs(achieved - target)) {
+        best = trial;
+        achieved = at;
+        warp = w;
+      }
+    }
+  }
+  Object.assign(intent, { before, target, achieved, warp });
+  return best;
+}
+
 // One continuous reading path. Replace exactly one vowel-to-vowel gesture.
 export function tie(rows, trace, local, a, opt) {
   for (let i = trace.length - 1; i >= 0; i--) {
@@ -79,7 +117,7 @@ export function tie(rows, trace, local, a, opt) {
       );
       return mix(row, to, fade * lift);
     });
-    rows.splice(start, was, ...gesture);
+    rows.splice(start, was, ...(p.intent ? realize(gesture, p.intent) : gesture));
     if (opt.localRows) {
       const signs = Array(n);
       signs[0] = local[start];

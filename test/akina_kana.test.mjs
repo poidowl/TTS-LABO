@@ -76,3 +76,39 @@ test("A tie uses the atlas band count. FS01 still has 52 bytes per row", () => {
     assert.equal(r.koe.length, 16 + 52 * r.rows);
   }
 });
+
+test("0.13 targets movement within the tie and preserves the surrounding score", () => {
+  const say = "SAY あいあ~い。";
+  const render = (intent) => compile("AKINA 0.13\n" + intent + "\n" + say, example(), settings);
+  const base = run(say);
+  for (const instr of ["", "INTENT LINGER 0", "INTENT REACH 0"])
+    assert.deepEqual(render(instr).koe, base.koe);
+  const a = render("INTENT REACH"), b = render("INTENT LINGER");
+  for (const x of [a, b]) {
+    const {from, n, tie: {intent: i}} = x.trace.find(e => e.tie);
+    assert(Math.abs(i.achieved - i.target) < Math.abs(i.before - i.target));
+    assert(i.goal === "REACH" ? i.achieved < i.before : i.achieved > i.before);
+    assert.equal(x.rows, base.rows);
+    assert.deepEqual(x.koe.slice(0, 16 + 52*from), base.koe.slice(0, 16 + 52*from));
+    assert.deepEqual(x.koe.slice(16 + 52*(from+n)), base.koe.slice(16 + 52*(from+n)));
+  }
+  assert(!wav(a.koe).equals(wav(b.koe)));
+  const pair = compile(file("intent.akina"), example(), settings);
+  assert.deepEqual(pair.trace.filter(e => e.tie).map(e => e.tie.intent.goal), ["REACH","LINGER"]);
+});
+
+test("intent is scoped to the next SAY, requires ties and reports no movement", () => {
+  const make = text => compile("AKINA 0.13\n" + text, example(), settings);
+  const say = "SAY あ~い";
+  assert.throws(() => run("INTENT REACH\n" + say));
+  for (const bad of ["INTENT REACH", "INTENT REACH\nSAY あい", "INTENT X\n"+say,
+      "INTENT LINGER 1.2\n"+say, "INTENT LINGER\nREST 3\n"+say])
+    assert.throws(() => make(bad));
+  const x = make("LEVEL 0\nINTENT REACH\nSAY あ~いあ~い\n"+say);
+  const ties = x.trace.filter(e => e.tie).map(e => e.tie.intent);
+  assert.equal(ties.length, 3);
+  assert.notEqual(ties[0], ties[1]);
+  assert.equal(ties[0].achieved, null);
+  assert.equal(ties[1].warp, 0);
+  assert.equal(ties[2], undefined);
+});

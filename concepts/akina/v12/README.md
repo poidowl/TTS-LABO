@@ -196,3 +196,30 @@ node --test ../../../test/akina_contact.test.mjs
 すると、音響上の変化量は手本に近づいても後続語の認識が崩れる例があり、
 長さの変更は採用していません。これらの数は、同じ認識器で先頭の余白を
 0、10、20、30 msにした4回の合計で、独立した聞き手の数ではありません。
+
+## AKINA 0.13 · Intent at a join / つなぎの狙い
+
+```text
+AKINA 0.13
+INTENT REACH 1
+SAY あいあ~い。
+INTENT LINGER 1
+SAY あいあ~い。
+```
+
+直後の SAY の各 ~ で、響きの変化を早める（REACH）か、手前の音に
+粘る（LINGER）かを指定する。句の長さは変えない。強さは 0〜1、既定は 1。
+0 は元の譜面と同じ。意図を音声から推定する機能はない。
+
+Run the public example above with intent.akina in place of contrast.akina.
+Use --example and a fresh output path. Existing scores keep their original syntax.
+INTENT applies once to the following SAY and requires at least one ~.
+The goal is a shift in the mean time of spectral movement, weighted by
+Euclidean distance between adjacent amplitude vectors. Full strength asks
+for 15% of the first-to-last row interval, clamped to the gesture.
+The compiler compares the unchanged gesture with 24 monotone time maps
+in the requested direction, preserving endpoints and row count.
+Each tie.intent records before, target, achieved and warp. A flat path has
+null times. These are estimates before smoothing and FS01 quantization.
+The renderer and byte layout are unchanged. A timing shift alone does
+not establish any particular listener impression.

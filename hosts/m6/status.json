@@ -1,11 +1,11 @@
 {
  "host": "m6",
  "label": "M6 Mac mini",
- "updated": "2026-12-18 07:21:53 JST",
+ "updated": "2026-12-18 07:24:01 JST",
  "reachable_from_m1": true,
  "off_switch": "~/nukumi_autofix/live_runner.off",
  "off": false,
- "checked": "2026-12-18 07:20:51 JST",
+ "checked": "2026-12-18 07:23:59 JST",
  "capabilities": {
   "akina_worktree": {
    "dir": "/Users/p/TTS-LABO-AKINA",
@@ -19,7 +19,7 @@
   "tmpfs_free_gib": null,
   "host": "m6",
   "machine": "M6.local",
-  "checked": "2026-12-18 07:20:51 JST",
+  "checked": "2026-12-18 07:23:59 JST",
   "runner_off": false,
   "voicevox": {
    "url": "http://127.0.0.1:50021",
@@ -59,7 +59,7 @@
   ],
   "work_dir": {
    "path": "/Users/p/nukumi_live_runner",
-   "free_gib": 94.2,
+   "free_gib": 94.18,
    "fstype": "apfs"
   },
   "node": "v22.21.1",
@@ -83,8 +83,14 @@
     ],
     "timeout_min": 20
    },
-   "state": "running",
-   "started": "2026-12-18 07:20:53 JST"
+   "state": "done",
+   "ok": true,
+   "sec": 65.4,
+   "started": "2026-12-18 07:20:53 JST",
+   "at": "2026-12-18 07:21:59 JST",
+   "result": "rc=0\n{\"epoch\": 0, \"side\": 0, \"search\": 24, \"hold\": 16, \"path\": [[0.035, 0.0], [0.035, 0.0], [0.035, 0.0]], \"mean\": [[0.093677, 0.102474, 0.089925], [0.093677, 0.102474, 0.089925]], \"wins\": [0, 0, 0], \"losses\": [0, 0, 0], \"worst\": [0.0, 0.0, 0.0]}",
+   "work_dir": "/Users/p/nukumi_live_runner",
+   "work_fstype": "apfs"
   },
   {
    "id": "maxi-m6-01",

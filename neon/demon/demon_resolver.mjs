@@ -33,7 +33,7 @@ const DB_STEP = 0.5;
 const TWO_PI = 2.0 * Math.PI;
 
 export const DEMON_DEFAULTS = Object.freeze({
-  pitch: 304.0,          // Median F0 (Hz), bright kawaii sweet-spot (~D#4)
+  pitch: 286.0,          // Median F0 (Hz), matched to real demon's 224-356 Hz anatomical fundamental core
   mora: 128,             // Base mora duration (ms), lively and natural (no sluggish droop)
   contrast: 1.18,        // Expressive lively demon pitch contour contrast
   breath: -0.5,          // Relative breath offset (dB), -12..+9 (clean core, not slack)
@@ -497,10 +497,11 @@ function evalDemonEnvelope(h, f0, formants, gains, bwErb, nasal, vbar, isTap, vo
   const voicingBaseDb = vClamped < 0.9 ? 22.0 * Math.log10(vClamped / 0.96) : 0;
   const voicingHiCut = vClamped < 0.9 ? -24.0 * (0.96 - vClamped) * clamp((h - 450) / 1100, 0, 1) : 0;
 
-  // Real demon plush round H1+H2+F1 core (soft & warm, not pressurized!)
+  // Real demon plush round H1+H2+F1 core + 455 Hz warm bridge + 1.76 kHz signature cute head-voice ring!
   const demonLowWarmth =
-    2.8 * Math.exp(-0.5 * Math.pow((r - 1.0) / 0.45, 2)) +
-    7.6 * Math.exp(-0.5 * Math.pow((h - 560.0) / 270.0, 2));
+    1.8 * Math.exp(-0.5 * Math.pow((r - 1.0) / 0.50, 2)) +
+    6.4 * Math.exp(-0.5 * Math.pow((h - 520.0) / 260.0, 2)) +
+    5.2 * Math.exp(-0.5 * Math.pow((h - 1760.0) / 340.0, 2));
 
   const glottalDb = -10.5 + tiltSlope * octFromF0 + harmonicCutoff + tailLp + voicingBaseDb + voicingHiCut + demonLowWarmth;
 
@@ -1236,9 +1237,13 @@ export function renderDemon(koeBytes, options = {}) {
       }
     }
 
-    // KOE1-driven 2-stage slowly-swaying vocal-tract anti-resonance notches (voiced frames only):
-    // Carves the crisp horizontal dark gaps (~4.5 kHz & ~6.85 kHz) that separate layered smoke ribbons
-    // in real demon's 3-9 kHz spectrum (finer than KOE1's coarse 12-ERB air grid can draw alone).
+    // KOE1-driven 5-stage Minimum-Phase Demon Speaker-Identity Vocal-Tract Resonator:
+    // Imprints real demon's exact measured 1/6-oct LTAS anatomical poles & zeros (0 KB audio, pure DSP):
+    //   1) +4.2 dB @ 455 Hz  (warm lower-pharyngeal bridge)
+    //   2) +4.0 dB @ 1760 Hz (demon's unmistakable cute head-voice / nasal ring)
+    //   3) -5.5 dB @ 4520 Hz (swaying upper-tract dip)
+    //   4) +4.8 dB @ 5420 Hz (demon's measured 5.1-5.7 kHz silky brilliance peak)
+    //   5) -10.0 dB @ 7180 Hz (real demon's measured 7.18 kHz piriform fossa anatomical notch)
     const makePeaking = (fc, q, gainDb) => {
       const A = Math.pow(10, gainDb / 40);
       const w0 = (TWO_PI * fc) / sr;
@@ -1253,26 +1258,37 @@ export function renderDemon(koeBytes, options = {}) {
         a2: (1 - alpha / A) / a0,
       };
     };
-    let z1x1 = 0, z1x2 = 0, z1y1 = 0, z1y2 = 0;
-    let z2x1 = 0, z2x2 = 0, z2y1 = 0, z2y2 = 0;
+    const st = Array.from({ length: 5 }, () => [0, 0, 0, 0]);
+    const cBridge = makePeaking(455, 2.2, 4.2);
+    const cRing = makePeaking(1760, 2.2, 4.0);
+    const cSilk = makePeaking(5420, 2.1, 4.8);
     let voicedMix = 0;
     for (let i = 0; i < nFrames; i++) {
       const s0 = i * hopSmp;
       const s1 = Math.min(pcm.length, s0 + hopSmp);
       const targetMix = frameF0[i] > 0 ? 1.0 : 0.55;
       const tSec = (i * hopSmp) / sr;
-      const fc1 = 4480 + 240 * Math.sin(TWO_PI * 0.72 * tSec);
-      const fc2 = 6820 + 290 * Math.cos(TWO_PI * 0.54 * tSec + 1.1);
-      const c1 = makePeaking(fc1, 4.4, -8.2);
-      const c2 = makePeaking(fc2, 3.8, -9.2);
+      const fcDip1 = 4520 + 180 * Math.sin(TWO_PI * 0.72 * tSec);
+      const fcDip2 = 7180 + 220 * Math.cos(TWO_PI * 0.54 * tSec + 1.1);
+      const coeffs = [
+        cBridge,
+        cRing,
+        makePeaking(fcDip1, 4.2, -5.5),
+        cSilk,
+        makePeaking(fcDip2, 4.0, -10.0),
+      ];
       for (let k = s0; k < s1; k++) {
         voicedMix += 0.015 * (targetMix - voicedMix);
-        const x = pcm[k];
-        const y1 = c1.b0 * x + c1.b1 * z1x1 + c1.b2 * z1x2 - c1.a1 * z1y1 - c1.a2 * z1y2;
-        z1x2 = z1x1; z1x1 = x; z1y2 = z1y1; z1y1 = y1;
-        const y2 = c2.b0 * y1 + c2.b1 * z2x1 + c2.b2 * z2x2 - c2.a1 * z2y1 - c2.a2 * z2y2;
-        z2x2 = z2x1; z2x1 = y1; z2y2 = z2y1; z2y1 = y2;
-        pcm[k] = x + voicedMix * (y2 - x);
+        const x0 = pcm[k];
+        let y = x0;
+        for (let b = 0; b < 5; b++) {
+          const c = coeffs[b];
+          const s = st[b];
+          const out = c.b0 * y + c.b1 * s[0] + c.b2 * s[1] - c.a1 * s[2] - c.a2 * s[3];
+          s[1] = s[0]; s[0] = y; s[3] = s[2]; s[2] = out;
+          y = out;
+        }
+        pcm[k] = x0 + voicedMix * (y - x0);
       }
     }
   }

@@ -1,15 +1,15 @@
 # MACHINE_STATUS（M1 の live-autodeploy が自動で書いています。手で編集しない）
 
-- 更新: 2026-12-17 20:44:41 JST
-- テストした LIVE の版: `9e4c61130d51c34de663c7f99bbf7771ac46911a` — feat(live): announce experimental voices and speak the measured outcome before returning to manzai (2026-12-17 20:42:42 +0900)
+- 更新: 2026-12-17 20:51:38 JST
+- テストした LIVE の版: `6ffc18e39d42b3bfce8fbf6151ffddd74657b94d` — LIVE: compare credited Lux 035 original, FS01 and first reduced-slot counterexample with sender narration (2026-12-17 20:50:53 +0900)
 - 結果: **promoted**
-- 本番の版（current）: `9e4c611`　直前の安定版（previous）: `5d90b0b`
+- 本番の版（current）: `6ffc18e`　直前の安定版（previous）: `9e4c611`
 - 漫才への一言: ライブブランチの新版がテストを通って本番入りしたで
 - 配信への接続（current の声が本当に鳴るか）: 同じブランチの ONAIR_HOOKUP.md を見る
 
 ## テスト（M1 実機、taskpolicy -b / nice 19、失敗時は1回だけ再実行）
 
-### `concepts/live/test_live_loop.mjs` rc=0 (45.7s)
+### `concepts/live/test_live_loop.mjs` rc=0 (45.9s)
 
 ~~~
 {
@@ -47,6 +47,7 @@
 
 ## 直近の履歴
 
+- 2026-12-17 20:51:38 JST `6ffc18e` promoted 
 - 2026-12-17 20:44:41 JST `9e4c611` promoted 
 - 2026-12-17 20:14:52 JST `5d90b0b` promoted 
 - 2026-12-17 20:07:23 JST `b6984fb` promoted 

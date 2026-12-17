@@ -1,12 +1,29 @@
 {
  "host": "m6",
  "label": "M6 Mac mini",
- "updated": "2026-12-17 21:38:00 JST",
+ "updated": "2026-12-17 21:39:03 JST",
  "reachable_from_m1": true,
  "off_switch": "~/nukumi_autofix/live_runner.off",
  "off": true,
- "checked": "2026-12-17 21:37:59 JST",
+ "checked": "2026-12-17 21:39:02 JST",
  "jobs": [
+  {
+   "id": "test-m6-pip",
+   "key": "m6-test-m6-pip-4e5d69e",
+   "sha": "4e5d69e8234603a754ac9b7229bfaa7984422df9",
+   "action": "pip_install",
+   "args": {
+    "packages": [
+     "numpy"
+    ]
+   },
+   "state": "done",
+   "ok": true,
+   "sec": 12.4,
+   "started": "2026-12-17 21:37:50 JST",
+   "at": "2026-12-17 21:38:02 JST",
+   "result": "Collecting numpy\n  Downloading numpy-2.0.2-cp39-cp39-macosx_14_0_arm64.whl (5.3 MB)\nInstalling collected packages: numpy\nSuccessfully installed numpy-2.0.2"
+  },
   {
    "id": "test-m6-offswitch",
    "key": "m6-test-m6-offswitch-4e5d69e",
@@ -15,8 +32,8 @@
    "args": {
     "script": "fs01_d_metric.mjs"
    },
-   "state": "pending",
-   "note": "paused"
+   "state": "superseded",
+   "note": "removed from machine_requests.json"
   },
   {
    "id": "test-m6-hf",
@@ -48,19 +65,6 @@
    "started": "2026-12-17 21:37:33 JST",
    "at": "2026-12-17 21:37:35 JST",
    "result": "up to date in 1s"
-  },
-  {
-   "id": "test-m6-pip",
-   "key": "m6-test-m6-pip-4e5d69e",
-   "sha": "4e5d69e8234603a754ac9b7229bfaa7984422df9",
-   "action": "pip_install",
-   "args": {
-    "packages": [
-     "numpy"
-    ]
-   },
-   "state": "running",
-   "started": "2026-12-17 21:37:50 JST"
   },
   {
    "id": "test-m6-001",

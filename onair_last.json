@@ -1,42 +1,51 @@
 {
- "release": "5d90b0b1ee5ecff3d470db1c5fe09c084045641b",
+ "release": "9e4c61130d51c34de663c7f99bbf7771ac46911a",
  "results": [
   {
    "utt": "bunshin-live-onair_L001_u01",
    "status": "aired",
-   "jst": "2026-12-17 20:29:10.204 JST",
+   "jst": "2026-12-17 20:46:21.113 JST",
+   "dur_ms": 9194,
+   "route": "LIVE_WAV",
+   "reason": null,
+   "text": "ここから音声研究です。三人とも実験用の声に変わります。お題は、この一文です。"
+  },
+  {
+   "utt": "bunshin-live-onair_L001_u02",
+   "status": "aired",
+   "jst": "2026-12-17 20:46:30.531 JST",
    "dur_ms": 4460,
    "route": "LIVE_WAV",
    "reason": null,
    "text": "先生は、立ったままニュースを見ていました。"
   },
   {
-   "utt": "bunshin-live-onair_L001_u02",
-   "status": "aired",
-   "jst": "2026-12-17 20:29:14.845 JST",
-   "dur_ms": 8410,
-   "route": "LIVE_WAV",
-   "reason": null,
-   "text": "今回の問いはＦＳ０１往復の実効次元です。予想は子音境界での変化集中です。"
-  },
-  {
    "utt": "bunshin-live-onair_L001_u03",
    "status": "aired",
-   "jst": "2026-12-17 20:29:23.446 JST",
-   "dur_ms": 7860,
+   "jst": "2026-12-17 20:46:35.153 JST",
+   "dur_ms": 5640,
    "route": "LIVE_WAV",
    "reason": null,
-   "text": "独立再計算の差はゼロ。母音中央で同等以上に変われば反例として棄却します。"
+   "text": "今の一文を譜面にして鳴らし直したで。どこが変わると思う？"
   },
   {
    "utt": "bunshin-live-onair_L001_u04",
    "status": "aired",
-   "jst": "2026-12-17 20:29:31.580 JST",
-   "dur_ms": 6020,
+   "jst": "2026-12-17 20:46:41.022 JST",
+   "dur_ms": 6810,
    "route": "LIVE_WAV",
    "reason": null,
-   "text": "実験結果を報告します。反例成立（母音中央差 0.111459 が子音境界差 0.078289 以上）。"
+   "text": "音が動くとこやろ。周波数ごとの動き方が、どれだけずれたか比べたで。"
+  },
+  {
+   "utt": "bunshin-live-onair_L001_u05",
+   "status": "aired",
+   "jst": "2026-12-17 20:46:48.061 JST",
+   "dur_ms": 10900,
+   "route": "LIVE_WAV",
+   "reason": null,
+   "text": "予想は外れました。音の動きが小さい所で、ずれが大きくなりました。 では、いつもの漫才に戻ります。"
   }
  ],
- "finished": "2026-12-17 20:29:35 JST"
+ "finished": "2026-12-17 20:47:09 JST"
 }

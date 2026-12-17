@@ -59,3 +59,21 @@
 - 2026-12-17 20:07:23 JST `b6984fb` promoted 
 
 詰まり（2 回続けてテスト失敗・許可外の依頼・取得できない依存・昇格失敗・見張り番自体のエラー）は GitHub の commit status `live-autodeploy` = failure になり、Grok Bot が拾います。
+
+<!-- live-hosts:begin -->
+## 他ホストの実行結果（M6 / GALLERIA）
+
+LIVE の concepts/live/machine_requests.json で host に m6 か galleria を付けた依頼を、M1 が ssh で各機に実行させて、ここへ書く。書き方は同じブランチの MACHINE_REQUESTS.md。
+
+### M6 Mac mini（m6）— 到達: OK / 停止スイッチ: OFF
+
+- `test-m6-001` run_live_script @f77fbcf 実行中: 2026-12-17 21:32:58 JST — 
+- 詳細: hosts/m6/status.json
+
+### GALLERIA（PC）（galleria）— 到達: OK / 停止スイッチ: OFF
+
+- `test-pc-001` run_live_script @f77fbcf 実行中: 2026-12-17 21:33:32 JST — 
+- 詳細: hosts/galleria/status.json
+
+- `test-badhost-001`: rejected: host 'mars' not in ['m1', 'm6', 'galleria']
+<!-- live-hosts:end -->

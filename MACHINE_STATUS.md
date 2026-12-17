@@ -76,6 +76,7 @@ LIVE の concepts/live/machine_requests.json で host に m6 か galleria を付
 
 ### GALLERIA（PC）（galleria）— 到達: OK / 停止スイッチ: OFF
 
+- `test-pc-pip2` pip_install @4e5d69e 待ち:  — [ssh timeout 60s]
 - `test-pc-hf` fetch_hf_dataset @4e5d69e OK: 2026-12-17 21:37:53 JST — saved under /home/p/nukumi_live_runner/data/Lami__Lux-Japanese-Speech-Corpus: data/raw/ita_recitation/RECITATION324_205.wav (504044 bytes)
 - `test-pc-pip` pip_install @4e5d69e NG: 2026-12-17 21:37:51 JST — The virtual environment was not created successfully because ensurepip is not / available.  On Debian/Ubuntu systems, you need to install the python3-venv / package using the following command. /  /     apt install python3.12-venv /  / You may need to use sudo with that command.  After installing the python3-venv / package, recreate your virtual environment. /  / Failing command: /home/p/nukumi_live_runner/venv/bin/python3
 - `test-pc-npm` npm_install @4e5d69e OK: 2026-12-17 21:37:49 JST — up to date in 318ms

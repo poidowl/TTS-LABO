@@ -1,11 +1,11 @@
 {
  "host": "m6",
  "label": "M6 Mac mini",
- "updated": "2026-12-17 21:39:03 JST",
+ "updated": "2026-12-17 21:40:24 JST",
  "reachable_from_m1": true,
  "off_switch": "~/nukumi_autofix/live_runner.off",
  "off": true,
- "checked": "2026-12-17 21:39:02 JST",
+ "checked": "2026-12-17 21:40:14 JST",
  "jobs": [
   {
    "id": "test-m6-pip",

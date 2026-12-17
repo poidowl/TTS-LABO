@@ -1,12 +1,25 @@
 {
  "host": "galleria",
  "label": "GALLERIA（PC）",
- "updated": "2026-12-17 21:39:03 JST",
+ "updated": "2026-12-17 21:40:24 JST",
  "reachable_from_m1": true,
  "off_switch": "~/nukumi_autofix/live_runner.off",
  "off": false,
- "checked": "2026-12-17 21:39:02 JST",
+ "checked": "2026-12-17 21:40:23 JST",
  "jobs": [
+  {
+   "id": "test-pc-pip2",
+   "key": "galleria-test-pc-pip2-4e5d69e",
+   "sha": "4e5d69e8234603a754ac9b7229bfaa7984422df9",
+   "action": "pip_install",
+   "args": {
+    "packages": [
+     "numpy"
+    ]
+   },
+   "state": "pending",
+   "last_error": "[ssh timeout 60s]"
+  },
   {
    "id": "test-pc-hf",
    "key": "galleria-test-pc-hf-4e5d69e",

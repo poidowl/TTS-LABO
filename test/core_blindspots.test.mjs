@@ -12,8 +12,11 @@ import {
   createSameMaeDecoyPair,
   evaluateCoreBlindspots,
 } from "../src/core_blindspots.mjs";
-import { WORK_SR, inspectPair } from "../concepts/cinderella/ear/glassbox_ear.mjs";
+import { applyTsuyaVoiceKoeShader, encodeKaruiToKoe } from "../src/neon_clear_koe.mjs";
+import { renderKoeCarbon } from "../src/engines/carbon_koe.mjs";
+import { WORK_SR, inspectPair, inspectSingle, loadTo48kMono } from "../concepts/cinderella/ear/glassbox_ear.mjs";
 import { buildSyntheticDemoBatch, triageBatch } from "../concepts/cinderella/ear/batch_triage.mjs";
+import { makeLinkwitzRiley4, renderKoeSynergy48k } from "../concepts/cinderella/ear/silk_coupler.mjs";
 
 test("Anti-Goodhart Proof: time-averaged 24-band MAE (<0.2 dB) passes broken LLM decoy while 9-axis Core+Cinderella suite catches every blindspot", () => {
   const pair = createSameMaeDecoyPair();
@@ -83,7 +86,7 @@ test("Pitch-aware 1.55x fast-speech balance distinguishes 162 Hz baritone starva
   assert.ok(pcRestored.minPostVotCycles >= 7.0);
 });
 
-test("Cinderella Glassbox Ear v0.3 + M6/GALLERIA Batch Triage routes Kawaii Silk vs Dirty Gargle vs Kawanne cleanly", () => {
+test("Cinderella Glassbox Ear v0.4 + M6/GALLERIA Batch Triage routes Kawaii Silk vs Dirty Gargle vs Kawanne cleanly", () => {
   const n = Math.round(0.42 * WORK_SR);
   const vowelEnd = Math.round(0.18 * WORK_SR);
   const ref = new Float64Array(n);
@@ -132,4 +135,40 @@ test("Individual detectors enforce clean boundaries on empty and borderline inpu
   const w = auditWaveformSparksAndSobriety(cleanSine, 24000, [-18.0, -18.1, -18.0]);
   assert.equal(w.pass, true);
   assert.equal(w.clickCount, 0);
+});
+
+test("52-byte KOE1 LR4 Parseval Silk Coupler (H9-v1) unites 48 kHz medianD and H1 glottal phase lock inside <0.35 dB nullspace", () => {
+  // Verify LR4 impulse sum preserves unit allpass Parseval energy
+  const lr4 = makeLinkwitzRiley4(2400, 48000);
+  let sumEnergy = 0.0;
+  for (let i = 0; i < 1024; i++) {
+    const [lo, hi] = lr4(i === 0 ? 1.0 : 0.0);
+    const s = lo + hi;
+    sumEnergy += s * s;
+  }
+  assert.ok(Math.abs(sumEnergy - 1.0) < 1e-6, `LR4 allpass impulse energy=${sumEnergy}`);
+
+  const koe = applyTsuyaVoiceKoeShader(encodeKaruiToKoe("あさひがしずかにうみをてらす。").koeBytes);
+  assert.equal(koe.length % 52, 16, "KOE1 remains 16B header + 52B/frame with zero format changes");
+
+  const raw48 = loadTo48kMono({ samples: renderKoeCarbon(koe, { seed: 108 }).pcm, sr: 48000 });
+  const syn0 = loadTo48kMono(renderKoeSynergy48k(koe, { seed: 108, silkGainDb: 0.0 }));
+  const synKawaii = loadTo48kMono(renderKoeSynergy48k(koe, { seed: 108, targetVoicedAirRatio: 0.0125 }));
+
+  const repRaw = inspectSingle({ samples: raw48, sr: WORK_SR });
+  const repSyn0 = inspectSingle({ samples: syn0, sr: WORK_SR });
+  const pair0 = inspectPair({ samples: raw48, sr: WORK_SR }, { samples: syn0, sr: WORK_SR });
+  const repKawaii = inspectSingle({ samples: synKawaii, sr: WORK_SR });
+
+  assert.ok(repRaw.models.modulationModel.f0HalfCorr < 0.45);
+  assert.ok(repSyn0.models.modulationModel.f0HalfCorr >= 0.72);
+  assert.ok((repSyn0.models.dModel.medianD || 0) >= 2.40);
+  assert.ok(pair0.summary.longTermSpectrumMaeDb < 0.35);
+  assert.equal(pair0.likely_noticed.length, 0);
+  assert.equal(repKawaii.likely_noticed.length, 0);
+  assert.equal(repKawaii.stream_segregation_risk.length, 0);
+  assert.ok(
+    repKawaii.insufficient_evidence.some((x) => x.kind === "kawaii_silk_husky_candidate"),
+    "Kawaii silk chink mode activates glottal-locked silk candidate without defects"
+  );
 });

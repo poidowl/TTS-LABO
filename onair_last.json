@@ -1,93 +1,93 @@
 {
- "release": "a58fed04575bdedc6b5208376672a92d0d1edf03",
+ "release": "c7273324448386ed7a51952342fb2c8f925f20a5",
  "results": [
   {
-   "utt": "La58fed0_lux075_0",
+   "utt": "Lc727332_lux075_0",
    "status": "aired",
-   "jst": "2026-12-17 21:17:41.934 JST",
+   "jst": "2026-12-17 21:20:36.193 JST",
    "dur_ms": 6410,
    "route": "SENDER_TTS",
    "reason": null,
    "text": "音声研究です。別の文でも、乱数で判定が逆転するか調べます。"
   },
   {
-   "utt": "La58fed0_lux075_1",
+   "utt": "Lc727332_lux075_1",
    "status": "aired",
-   "jst": "2026-12-17 21:17:48.513 JST",
+   "jst": "2026-12-17 21:20:42.836 JST",
    "dur_ms": 2660,
    "route": "SENDER_TTS",
    "reason": null,
    "text": "同じ楽譜なら、差が目立つ場所も同じやろ？"
   },
   {
-   "utt": "La58fed0_lux075_2",
+   "utt": "Lc727332_lux075_2",
    "status": "aired",
-   "jst": "2026-12-17 21:17:51.393 JST",
+   "jst": "2026-12-17 21:20:45.713 JST",
    "dur_ms": 2740,
    "route": "SENDER_TTS",
    "reason": null,
    "text": "原音の次は、同じ譜面の二通りや。"
   },
   {
-   "utt": "La58fed0_lux075_3",
+   "utt": "Lc727332_lux075_3",
    "status": "aired",
-   "jst": "2026-12-17 21:17:54.361 JST",
+   "jst": "2026-12-17 21:20:48.641 JST",
    "dur_ms": 3937,
    "route": "LIVE_WAV",
    "reason": null,
    "text": "原音　Lux Japanese Speech Corpus © Lami / CC BY 4.0"
   },
   {
-   "utt": "La58fed0_lux075_4",
+   "utt": "Lc727332_lux075_4",
    "status": "aired",
-   "jst": "2026-12-17 21:17:58.505 JST",
+   "jst": "2026-12-17 21:20:52.837 JST",
    "dur_ms": 3937,
    "route": "LIVE_WAV",
    "reason": null,
    "text": "再合成・十枠　Lux Japanese Speech Corpus © Lami / CC BY 4.0"
   },
   {
-   "utt": "La58fed0_lux075_5",
+   "utt": "Lc727332_lux075_5",
    "status": "aired",
-   "jst": "2026-12-17 21:18:02.697 JST",
+   "jst": "2026-12-17 21:20:56.988 JST",
    "dur_ms": 3937,
    "route": "LIVE_WAV",
    "reason": null,
    "text": "再合成・十枠　Lux Japanese Speech Corpus © Lami / CC BY 4.0"
   },
   {
-   "utt": "La58fed0_lux075_6",
+   "utt": "Lc727332_lux075_6",
    "status": "aired",
-   "jst": "2026-12-17 21:18:06.860 JST",
+   "jst": "2026-12-17 21:21:01.143 JST",
    "dur_ms": 5110,
    "route": "SENDER_TTS",
    "reason": null,
    "text": "乱数を四回変えて、実効次元の差の逆転はなしでした。"
   },
   {
-   "utt": "La58fed0_lux075_0_Mac",
+   "utt": "Lc727332_lux075_0_Mac",
    "status": "aired",
-   "jst": "2026-12-17 21:18:12.187 JST",
-   "dur_ms": 2390,
+   "jst": "2026-12-17 21:21:06.494 JST",
+   "dur_ms": 3610,
    "route": "SENDER_TTS",
    "reason": null,
    "text": "研究漫才 Mac"
   },
   {
-   "utt": "La58fed0_lux075_0_PC",
+   "utt": "Lc727332_lux075_0_PC",
    "status": "aired",
-   "jst": "2026-12-17 21:18:14.485 JST",
-   "dur_ms": 2240,
+   "jst": "2026-12-17 21:21:09.993 JST",
+   "dur_ms": 3090,
    "route": "SENDER_TTS",
    "reason": null,
    "text": "研究漫才 PC（Mac代役）"
   }
  ],
- "finished": "2026-12-17 21:18:29 JST",
+ "finished": "2026-12-17 21:21:27 JST",
  "step": "first",
  "follow": {
-  "release": "a58fed04575bdedc6b5208376672a92d0d1edf03",
+  "release": "c7273324448386ed7a51952342fb2c8f925f20a5",
   "step": "stable",
-  "due": 1797510089.611669
+  "due": 1797510267.1256661
  }
 }

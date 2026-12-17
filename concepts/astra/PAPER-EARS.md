@@ -131,6 +131,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった:** 英文の一部をノイズで置き換えた試聴で、耳に寄せた周波数帯域の時間変化が大きい区間を隠すと、聞き取りへの打撃が大きかった。隣接フレーム間の距離であって、帯域変動の実効次元ではない。
   - **ラボで何を一つ試す:** 同じ音程・音量包絡・子音の尺で、摩擦の帯域同士の動き方だけ変える。実効次元、隣接フレーム間の変化量、マラカス感がどれだけ一緒に動くかを別々に比べる。
 
+- **[Reconstructing the Vocal Tract with Differentiable Acoustic Simulation](https://arxiv.org/html/2609.36737v1#S5.SS2)**（Chen, Lee & Sitzmann, NeurIPS 2026、[著者の公開試聴](https://echen01.github.io/vocal-tract/)）
+  - **何がわかった:** 声門からの音と、狭まり付近で生じた摩擦音を同じ声道モデルで合成できた。録音から声道を推定する実験にはニューラル表現も使っており、ゼロニューラルTTSや、実効次元が子音の本質だという証拠ではない。
+  - **ラボで何を一つ試す:** Air Tracerで同じ「シ」の声道・尺・乱数を固定し、総摩擦エネルギーをそろえて、摩擦音の発生位置を「固定／舌の狭まりに追従」だけ切り替える。子音中央の響きの動きと、耳での違いを別に記録する。
+
 ## 帯域の足並みと音のまとまり / Temporal coherence
 
 - **[The effect of amplitude comodulation on auditory object formation in sentence perception](https://link.springer.com/content/pdf/10.3758/BF03206703.pdf#page=1)**（Carrell & Opie, 1992）

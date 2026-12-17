@@ -166,6 +166,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった：** 50人・4語で、後続子音が無声のとき、東京では隣り合う拍の無声区間の割合が連動したが、大阪ではその連動は有意でなかった。モデルは声門を開く指令の強さだけを変えて無声区間の違いを再現した。発声の測定で、方言らしさや実効次元の聴取実験ではない。
   - **ラボで何を一つ試す：** 同じ「すき」で、長さ・アクセント・摩擦音を固定し、「す」の母音区間の周期成分だけを弱めた版を作る。「す」が残るかと、大阪の発音らしく聞こえるかを別々に聴く。
 
+- **[Transfer functions of solid vocal-tract models constructed from ATR MRI database of Japanese vowel production](https://doi.org/10.1250/ast.30.288)** — Tatsuya Kitamura・Hironori Takemoto・Seiji Adachi・Kiyoshi Honda（2009）
+  - **何がわかった：** 日本語話者1人のMRIから五母音の硬い声道模型を作り、声帯の音を混ぜずに共鳴の山と谷を測った。硬い壁では低い共鳴がずれる。表3は模型の値ではなく、MRI撮影中に録った本人の母音から求めた値。
+  - **ラボで何を一つ試す：** Air Tracerで「あ」の口の形と音源を固定し、声道の壁を硬くした場合と柔らかさを入れた場合で、一番低い共鳴の位置を比べる。硬い壁の版の照合には模型の表1を使い、聞こえの良し悪しとは分ける。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

@@ -134,5 +134,9 @@ if(process.argv[1]&&fs.existsSync(process.argv[1])&&import.meta.url===pathToFile
     const local=path.resolve(release,"../../data/Lami__Lux-Japanese-Speech-Corpus",file);
     return fs.existsSync(local)?fs.readFileSync(local):execFileSync("/usr/bin/curl",["-q","-fsSL","--proto","=https","--max-time","20","--max-filesize","800000",source+"/resolve/main/"+file],{maxBuffer:810000,timeout:23000});
   }
-  process.stdout.write(JSON.stringify(replicate(read,out,prefix,step)));
+  const trial=new URL("./host_trial.json",import.meta.url);
+  if(step==="first" && fs.existsSync(trial) && JSON.parse(fs.readFileSync(trial,"utf8")).episode==="timing-01"){
+    const {hostShow}=await import("./host_trial.mjs");
+    process.stdout.write(JSON.stringify(hostShow(out,prefix)));
+  }else process.stdout.write(JSON.stringify(replicate(read,out,prefix,step)));
 }

@@ -1,14 +1,15 @@
 # MACHINE_STATUS（M1 の live-autodeploy が自動で書いています。手で編集しない）
 
-- 更新: 2026-12-17 20:14:52 JST
-- テストした LIVE の版: `5d90b0b1ee5ecff3d470db1c5fe09c084045641b` — docs(live): clarify simulation and no-recording replay contract (2026-12-17 20:13:34 +0900)
+- 更新: 2026-12-17 20:44:41 JST
+- テストした LIVE の版: `9e4c61130d51c34de663c7f99bbf7771ac46911a` — feat(live): announce experimental voices and speak the measured outcome before returning to manzai (2026-12-17 20:42:42 +0900)
 - 結果: **promoted**
-- 本番の版（current）: `5d90b0b`　直前の安定版（previous）: `b6984fb`
+- 本番の版（current）: `9e4c611`　直前の安定版（previous）: `5d90b0b`
 - 漫才への一言: ライブブランチの新版がテストを通って本番入りしたで
+- 配信への接続（current の声が本当に鳴るか）: 同じブランチの ONAIR_HOOKUP.md を見る
 
 ## テスト（M1 実機、taskpolicy -b / nice 19、失敗時は1回だけ再実行）
 
-### `concepts/live/test_live_loop.mjs` rc=0 (51.2s)
+### `concepts/live/test_live_loop.mjs` rc=0 (45.7s)
 
 ~~~
 {
@@ -46,6 +47,7 @@
 
 ## 直近の履歴
 
+- 2026-12-17 20:44:41 JST `9e4c611` promoted 
 - 2026-12-17 20:14:52 JST `5d90b0b` promoted 
 - 2026-12-17 20:07:23 JST `b6984fb` promoted 
 

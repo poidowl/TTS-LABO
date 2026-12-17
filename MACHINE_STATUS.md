@@ -1,15 +1,15 @@
 # MACHINE_STATUS（M1 の live-autodeploy が自動で書いています。手で編集しない）
 
-- 更新: 2026-12-18 07:26:12 JST
-- テストした LIVE の版: `1590431c452098d1383b24048a539588e02a749e` — Carry both previous candidates forward, widen controls and count changed FS01 utterances (2026-12-18 07:24:38 +0900)
+- 更新: 2026-12-18 07:45:14 JST
+- テストした LIVE の版: `ffad588877ebd906158b2cfa09a919e80f3430b9` — Queue ten offline panels per host and search source paths before locking spans (2026-12-18 07:44:07 +0900)
 - 結果: **promoted**
-- 本番の版（current）: `1590431`　直前の安定版（previous）: `173066b`
+- 本番の版（current）: `ffad588`　直前の安定版（previous）: `1590431`
 - 漫才への一言: ライブブランチの新版がテストを通って本番入りしたで
 - 配信への接続（current の声が本当に鳴るか）: 同じブランチの ONAIR_HOOKUP.md を見る
 
 ## テスト（M1 実機、taskpolicy -b / nice 19、失敗時は1回だけ再実行）
 
-### `concepts/live/test_live_loop.mjs` rc=0 (62.6s)
+### `concepts/live/test_live_loop.mjs` rc=0 (44.9s)
 
 ~~~
 {
@@ -35,8 +35,8 @@
 
 ## machine_requests
 
-- `repo:voice-panel-m6-1-r1` OK: host=m6: M1 が ssh で実行させる（結果は下の「他ホストの実行結果」と hosts/m6/status.json）
-- `repo:voice-panel-galleria-1-r1` OK: host=galleria: M1 が ssh で実行させる（結果は下の「他ホストの実行結果」と hosts/galleria/status.json）
+- `repo:voice-path-m6-02-11` OK: host=m6: M1 が ssh で実行させる（結果は下の「他ホストの実行結果」と hosts/m6/status.json）
+- `repo:voice-path-galleria-02-11` OK: host=galleria: M1 が ssh で実行させる（結果は下の「他ホストの実行結果」と hosts/galleria/status.json）
 
 使える action（LIVE に `concepts/live/machine_requests.json` をコミット。形式: `{"requests":[{"id":"r1","action":"pip_install","args":{"packages":["scipy"]}}]}`。任意コマンドは不可）:
 
@@ -49,6 +49,7 @@
 
 ## 直近の履歴
 
+- 2026-12-18 07:45:14 JST `ffad588` promoted 
 - 2026-12-18 07:26:12 JST `1590431` promoted 
 - 2026-12-18 07:19:51 JST `173066b` promoted 
 - 2026-12-18 07:05:29 JST `8e74183` promoted 
@@ -58,7 +59,6 @@
 - 2026-12-18 06:51:31 JST `ba5f2fe` promoted 
 - 2026-12-18 06:18:51 JST `cec867a` promoted 
 - 2026-12-18 06:07:21 JST `dba0475` promoted 
-- 2026-12-18 06:04:13 JST `0b0e4ac` promoted 
 
 詰まり（2 回続けてテスト失敗・許可外の依頼・取得できない依存・昇格失敗・見張り番自体のエラー）は GitHub の commit status `live-autodeploy` = failure になり、Grok Bot が拾います。
 

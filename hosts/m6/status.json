@@ -1,11 +1,11 @@
 {
  "host": "m6",
  "label": "M6 Mac mini",
- "updated": "2026-12-18 08:35:36 JST",
+ "updated": "2026-12-18 08:38:42 JST",
  "reachable_from_m1": true,
  "off_switch": "~/nukumi_autofix/live_runner.off",
  "off": false,
- "checked": "2026-12-18 08:35:35 JST",
+ "checked": "2026-12-18 08:38:21 JST",
  "capabilities": {
   "akina_worktree": {
    "dir": "/Users/p/TTS-LABO-AKINA",
@@ -19,7 +19,7 @@
   "tmpfs_free_gib": null,
   "host": "m6",
   "machine": "M6.local",
-  "checked": "2026-12-18 08:35:35 JST",
+  "checked": "2026-12-18 08:38:21 JST",
   "runner_off": false,
   "voicevox": {
    "url": "http://127.0.0.1:50021",
@@ -59,7 +59,7 @@
   ],
   "work_dir": {
    "path": "/Users/p/nukumi_live_runner",
-   "free_gib": 93.45,
+   "free_gib": 93.44,
    "fstype": "apfs"
   },
   "node": "v22.21.1",
@@ -69,6 +69,19 @@
  "capabilities_error": null,
  "attention": [],
  "jobs": [
+  {
+   "id": "test-fullout-m6-0838",
+   "key": "m6-test-fullout-m6-0838-ffad588",
+   "sha": "ffad588877ebd906158b2cfa09a919e80f3430b9",
+   "ref": "LIVE",
+   "action": "run_live_script",
+   "args": {
+    "script": "test_live_loop.mjs",
+    "timeout_min": 10
+   },
+   "state": "running",
+   "started": "2026-12-18 08:38:24 JST"
+  },
   {
    "id": "voice-path-m6-02-11",
    "key": "m6-voice-path-m6-02-11-ffad588",

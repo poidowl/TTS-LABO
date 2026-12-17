@@ -133,6 +133,8 @@ hosts/m6/status.json と hosts/galleria/status.json の capabilities に、VOICE
 - ref に "AKINA" を付けると、その機で origin/AKINA の先頭を取り出して実行する。concepts/ 以下のパスで指定したスクリプトは、その版の取り出し場所で動く。
 - run_private_script は非公開パックの中のスクリプトを、パックの場所で動かす。python はパックの .venv があればそれ、無ければ 3.10 以上の python3。同じスクリプトが既にその機で動いていれば二重に始めない。
 - args.stdout を付けた run_private_script は、標準出力を全部 M1 が回収し、数値と試験 ID だけの JSON / JSON Lines であることを確かめてから LIVE_MACHINE の その場所に置く。文字列（error の種類名を除く）が混ざっていれば載せない。既に同じ場所に違う中身があれば上書きしない。
+- 終わった依頼（run_live_script など）は、標準出力の全文を results/jobs/<host>/<依頼 id>.txt（全行が JSON なら .jsonl）に置く。要約の result は今までどおり末尾だけ。置き場所は hosts/<host>/status.json の result_file と MACHINE_STATUS.md の各行に書く。5 MB を超えたら先頭 5 MB だけ載せて末尾に注記する。標準エラーがあれば同じファイルの末尾に付ける。
+- run_private_script の全文は、数値と試験 ID だけの JSON / JSON Lines のときだけ results/jobs/ に置く。音声・声のデータ・読み規則・参照話者名・文は載せない。
 - 標準出力と標準エラーは結果の要約に載る。非公開の中身を標準エラーに出すスクリプトには stdout 保存を使わないこと。
 
 ## 止めるとき

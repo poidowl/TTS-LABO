@@ -69,8 +69,9 @@ LIVE の concepts/live/machine_requests.json で host に m6 か galleria を付
 
 ### M6 Mac mini（m6）— 到達: OK / 停止スイッチ: OFF
 
-- できること（2026-12-18 07:13:15 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE 8e74183, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 94.22 GiB（apfs） / node v22.21.1
+- できること（2026-12-18 07:20:51 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE 173066b, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 94.2 GiB（apfs） / node v22.21.1
 
+- `voice-panel-m6-0-r1` run_live_script @173066b 実行中: 2026-12-18 07:20:53 JST — 
 - `maxi-m6-01` run_live_script @cec867a OK: 2026-12-18 06:30:04 JST — rc=0 / {"train": 500, "units": 11600, "types": 59, "tested": 20, "hits": 358, "moras": 358, "median_distance": 0.26613, "worst_id": 201}
 - `nukumi-m6-0-500` run_private_script @dba0475 NG: 2026-12-18 06:08:21 JST — already running on this host: pilot/local.py (pid 51159); not started twice
 - `nuku1000-m6-01` run_live_script @0b0e4ac NG: 2026-12-18 06:05:11 JST — rc=1 / external_run_detected
@@ -80,13 +81,13 @@ LIVE の concepts/live/machine_requests.json で host に m6 か galleria を付
 - `test-m6-scipy` pip_install @4e5d69e OK: 2026-12-17 21:43:26 JST — Collecting scipy /   Downloading scipy-1.13.1-cp39-cp39-macosx_12_0_arm64.whl (30.3 MB) / Requirement already satisfied: numpy<2.3,>=1.22.4 in ./venv/lib/python3.9/site-packages (from scipy) (2.0.2) / Installing collected packages: scipy / Successfully installed scipy-1.13.1
 - `test-m6-offswitch2` run_live_script @4e5d69e OK: 2026-12-17 21:41:02 JST — rc=0
 - `test-m6-pip` pip_install @4e5d69e OK: 2026-12-17 21:38:02 JST — Collecting numpy /   Downloading numpy-2.0.2-cp39-cp39-macosx_14_0_arm64.whl (5.3 MB) / Installing collected packages: numpy / Successfully installed numpy-2.0.2
-- `test-m6-hf` fetch_hf_dataset @4e5d69e OK: 2026-12-17 21:37:52 JST — saved under /Users/p/nukumi_live_runner/data/Lami__Lux-Japanese-Speech-Corpus: data/raw/ita_recitation/RECITATION324_205.wav (504044 bytes)
 - 詳細: hosts/m6/status.json
 
 ### GALLERIA（PC）（galleria）— 到達: OK / 停止スイッチ: OFF
 
-- できること（2026-12-18 07:13:17 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE 8e74183, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 13.48 GiB（tmpfs） / node v22.21.1
+- できること（2026-12-18 07:20:53 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE 173066b, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 13.48 GiB（tmpfs） / node v22.21.1
 
+- `voice-panel-galleria-0-r1` run_live_script @173066b 実行中: 2026-12-18 07:21:52 JST — 
 - `maxi-galleria-01` run_live_script @cec867a OK: 2026-12-18 06:30:37 JST — rc=0 / {"train": 500, "units": 11600, "types": 59, "tested": 20, "hits": 358, "moras": 358, "median_distance": 0.29224, "worst_id": 200}
 - `nukumi-pc-500-1000` run_private_script @dba0475 NG: 2026-12-18 06:08:22 JST — already running on this host: pilot/local.py (pid 538146); not started twice
 - `nuku1000-galleria-01` run_live_script @0b0e4ac NG: 2026-12-18 06:05:14 JST — rc=1 / external_run_detected
@@ -96,7 +97,6 @@ LIVE の concepts/live/machine_requests.json で host に m6 か galleria を付
 - `test-pc-scipy` pip_install @4e5d69e OK: 2026-12-17 21:49:23 JST — Collecting scipy /   Downloading scipy-1.18.1-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (62 kB) / Requirement already satisfied: numpy<2.8,>=2.0.0 in ./venv/lib/python3.12/site-packages (from scipy) (2.5.5) / Downloading scipy-1.18.1-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (35.3 MB) /    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 35.3/35.3 MB ?  0:03:47 / Installing collected packages: scipy / Successfully installed scipy-1.18.1
 - `test-pc-luxhelp` run_live_script @02d1f68 NG: 2026-12-17 21:49:33 JST — test cancelled: lux_live.py is meant to run inside the extracted Lux kit (imports fetch/restore from cwd); GALLERIA disk I/O stall left it in D state, killed 21:55
 - `nuku-galleria-01` run_live_script @02d1f68 OK: 2026-12-17 21:46:47 JST — rc=0 / {"part":"B","pin":"e30e5d73756c10029b0cc248a7565d34ffd3a90b","times":[30,20,40],"result":[[[0.12558,0.22861,2.99631,1.0519],[0.12414,0.22669,3.06594,1.05333],[0.13637,0.22752,2.92278,1.04905]],[[0.11697,0.18826,2.62972,0.80334],[0.11503,0.18986,2.68867,0.80815],[0.11485,0.18614,2.57476,0.79924]],[[0.08642,0.15234,2.50124,1.22663],[0.08638,0.15247,2.53938,1.22856],[0.08628,0.15177,2.46749,1.22522]],[[0.14799,0.18636,2.5324,1.10218],[0.14851,0.1873,2.58659,1.10559],[0.13998,0.18485,2.47616,1.09762]],[[0.09981,0.19862,2.38471,0.94541],[0.11173,0.20057,2.42639,0.9487],[0.09972,0.19845,2.3837,0.94483]]]}
-- `test-pc-py` run_live_script @4e5d69e NG: 2026-12-17 21:41:03 JST — rc=1 / Traceback (most recent call last): /   File "/home/p/nukumi_live_runner/releases/4e5d69e8234603a754ac9b7229bfaa7984422df9/concepts/live/lux_live.py", line 14, in <module> /     import scipy / ModuleNotFoundError: No module named 'scipy'
 - 詳細: hosts/galleria/status.json
 
 - `test-badhost-001`: rejected: host 'mars' not in ['m1', 'm6', 'galleria']

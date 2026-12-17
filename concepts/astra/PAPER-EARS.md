@@ -119,6 +119,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった:** 学習済みの音声特徴を何個残すか変えると、機械による発音・単語の認識と、話者・感情の分類で、成績が最も良い残し方は同じではなかった。人の聴感や合成音は測っていない。
   - **ラボで何を一つ試す:** 同じ .koe の響きだけを段階的に粗くして、同じレンダラで鳴らす。「同じ言葉に聞こえる」と「同じ声に聞こえる」がどの段階で崩れるかを別々に記録する。
 
+- **[Source-filter comparison of measurements of fundamental frequency perturbation and amplitude perturbation for synthesized voice signals](https://pubmed.ncbi.nlm.nih.gov/17147983/)**（Murphy, 2008、要旨を確認）
+  - **何がわかった:** 合成音を使った比較では、波形から声の高さの微細な揺れを測る一部の方法が、振幅の揺れや息のノイズにも反応した。声道フィルタを通す前後で誤差も変わる。YINは検証対象外。
+  - **ラボで何を一つ試す:** 同じ母音で声帯パルスが閉じる時刻を固定し、振幅の揺れだけを変える。レンダラが記録した閉じ時刻の間隔と、出力波形から推定した音程の揺れを別に比べる。
+
 ## 摩擦音の途中と母音へのつなぎ / Fricatives in motion
 
 - **[Spectral dynamics of sibilant fricatives are contrastive and language specific](https://pubmed.ncbi.nlm.nih.gov/27794290/)**（Reidy, 2016）

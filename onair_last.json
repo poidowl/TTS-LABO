@@ -1,69 +1,87 @@
 {
- "release": "1e30f33ea972e50c2edad2b63956acef1eb7b729",
+ "release": "733e1ef0564e3b0e2fc112e72ab6522a8a4da294",
  "results": [
   {
-   "utt": "L1e30f33_lux205_0",
+   "utt": "L733e1ef_lux205_0",
    "status": "aired",
-   "jst": "2026-12-17 21:05:09.263 JST",
-   "dur_ms": 5160,
+   "jst": "2026-12-17 21:10:48.548 JST",
+   "dur_ms": 5270,
    "route": "SENDER_TTS",
    "reason": null,
-   "text": "音声研究です。別の文で、前の結果を疑ってみます。"
+   "text": "音声研究です。同じ譜面で、残差の乱数だけ変えます。"
   },
   {
-   "utt": "L1e30f33_lux205_1",
+   "utt": "L733e1ef_lux205_1",
    "status": "aired",
-   "jst": "2026-12-17 21:05:14.648 JST",
-   "dur_ms": 2950,
+   "jst": "2026-12-17 21:10:54.091 JST",
+   "dur_ms": 2660,
    "route": "SENDER_TTS",
    "reason": null,
-   "text": "音が急に変わるとこほど、元の声と差が出るんちゃう？"
+   "text": "同じ楽譜なら、差が目立つ場所も同じやろ？"
   },
   {
-   "utt": "L1e30f33_lux205_2",
+   "utt": "L733e1ef_lux205_2",
    "status": "aired",
-   "jst": "2026-12-17 21:05:17.829 JST",
-   "dur_ms": 3920,
+   "jst": "2026-12-17 21:10:56.930 JST",
+   "dur_ms": 2690,
    "route": "SENDER_TTS",
    "reason": null,
-   "text": "順番は原音、再合成、成分を減らした再合成や。"
+   "text": "原音のあと、同じ譜面で二回鳴らすで。"
   },
   {
-   "utt": "L1e30f33_lux205_3",
+   "utt": "L733e1ef_lux205_3",
    "status": "aired",
-   "jst": "2026-12-17 21:05:21.931 JST",
+   "jst": "2026-12-17 21:10:59.792 JST",
    "dur_ms": 2625,
    "route": "LIVE_WAV",
    "reason": null,
    "text": "原音　Lux Japanese Speech Corpus © Lami / CC BY 4.0"
   },
   {
-   "utt": "L1e30f33_lux205_4",
+   "utt": "L733e1ef_lux205_4",
    "status": "aired",
-   "jst": "2026-12-17 21:05:24.775 JST",
+   "jst": "2026-12-17 21:11:02.671 JST",
    "dur_ms": 2625,
    "route": "LIVE_WAV",
    "reason": null,
    "text": "再合成・十枠　Lux Japanese Speech Corpus © Lami / CC BY 4.0"
   },
   {
-   "utt": "L1e30f33_lux205_5",
+   "utt": "L733e1ef_lux205_5",
    "status": "aired",
-   "jst": "2026-12-17 21:05:27.589 JST",
+   "jst": "2026-12-17 21:11:05.478 JST",
    "dur_ms": 2625,
    "route": "LIVE_WAV",
    "reason": null,
-   "text": "再合成・三枠　Lux Japanese Speech Corpus © Lami / CC BY 4.0"
+   "text": "再合成・十枠　Lux Japanese Speech Corpus © Lami / CC BY 4.0"
   },
   {
-   "utt": "L1e30f33_lux205_6",
+   "utt": "L733e1ef_lux205_6",
    "status": "aired",
-   "jst": "2026-12-17 21:05:30.426 JST",
-   "dur_ms": 8000,
+   "jst": "2026-12-17 21:11:08.306 JST",
+   "dur_ms": 5320,
    "route": "SENDER_TTS",
    "reason": null,
-   "text": "三枠まで減らすと、穏やかな所の方が実効次元の差が大きいのは、三例中二例でした。"
+   "text": "同じ譜面でも、実効次元の差が大きい場所は逆転しました。"
+  },
+  {
+   "utt": "L733e1ef_lux205_0_Mac",
+   "status": "aired",
+   "jst": "2026-12-17 21:11:13.843 JST",
+   "dur_ms": 1640,
+   "route": "SENDER_TTS",
+   "reason": null,
+   "text": "研究漫才 Mac"
+  },
+  {
+   "utt": "L733e1ef_lux205_0_PC",
+   "status": "aired",
+   "jst": "2026-12-17 21:11:15.357 JST",
+   "dur_ms": 2490,
+   "route": "SENDER_TTS",
+   "reason": null,
+   "text": "研究漫才 PC（Mac代役）"
   }
  ],
- "finished": "2026-12-17 21:05:32 JST"
+ "finished": "2026-12-17 21:11:33 JST"
 }

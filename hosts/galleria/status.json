@@ -1,12 +1,29 @@
 {
  "host": "galleria",
  "label": "GALLERIA（PC）",
- "updated": "2026-12-17 21:36:29 JST",
+ "updated": "2026-12-17 21:37:21 JST",
  "reachable_from_m1": true,
  "off_switch": "~/nukumi_autofix/live_runner.off",
  "off": false,
- "checked": "2026-12-17 21:36:28 JST",
+ "checked": "2026-12-17 21:37:21 JST",
  "jobs": [
+  {
+   "id": "test-pc-001",
+   "key": "galleria-test-pc-001-f77fbcf",
+   "sha": "f77fbcf639e176a5c939bffe1fcb5cdcc14bd4f4",
+   "action": "run_live_script",
+   "args": {
+    "script": "test_live_loop.mjs",
+    "timeout_min": 10
+   },
+   "state": "done",
+   "ok": true,
+   "sec": 16.6,
+   "started": "2026-12-17 21:36:11 JST",
+   "at": "2026-12-17 21:36:27 JST",
+   "result": "rc=0\n{\n  \"ok\": true,\n  \"branch\": \"LIVE\",\n  \"criteria_passed\": 5,\n  \"lux_bridge_confirmed\": 2,\n  \"l001_raw_roundtrip\": {\n    \"alignedLagMs\": 0,\n    \"independentValidCount\": 29,\n    \"missingOrig\": 75,\n    \"missingRt\": 75,\n    \"boundaryMeanAbsDeltaD\": 0.078289,\n    \"centerMeanAbsDeltaD\": 0.111459,\n    \"counterexampleTriggered\": true,\n    \"boundaryCriterion\": \"spectral_flux_tertiles_24band\"\n  },\n  \"replay_03am_sha256\": \"55c3224ef57b10c5\",\n  \"koe_rerender_bit_exact\": true,\n  \"rejected_searchable\": \"badcafe\"\n}",
+   "last_error": "job died without result (retry 1): \n  File \"/usr/lib/python3.12/json/encoder.py\", line 406, in _iterencode_dict\n    yield from chunks\n  File \"/usr/lib/python3.12/json/encoder.py\", line 439, in _iterencode\n    o = _default(o)\n        ^^^^^^^^^^^\n  File \"/usr/lib/python3.12/json/encoder.py\", line 180, in default\n    raise TypeError(f'Object of type {o.__class__.__name__} '\nTypeError: Object of type PosixPath is not JSON serializable\n"
+  },
   {
    "id": "lux205-galleria-01",
    "key": "galleria-lux205-galleria-01-370ae62",
@@ -25,19 +42,6 @@
    "started": "2026-12-17 21:35:59 JST",
    "at": "2026-12-17 21:36:03 JST",
    "result": "rc=0\n{\"version\":\"205a61e003e2c95dca9febbef96c3d39961bdf6d1031ffef0fa6c7e2f184c0b6\",\"role\":\"PC\",\"results\":[{\"id\":\"225\",\"sha256\":\"043a18316e9a93e32513807e2d8df7cbea8727b49a46dcd2638651da4092f324\",\"rows\":[{\"name\":\"slots10\",\"bytes\":13692,\"activeLayoutBytes\":13692,\"highFlux\":0.048852,\"lowFlux\":0.044358,\"nHigh\":4,\"nLow\":5},{\"name\":\"slots3\",\"bytes\":13692,\"activeLayoutBytes\":6328,\"highFlux\":0.080699,\"lowFlux\":0.16745,\"nHigh\":4,\"nLow\":5},{\"name\":\"slots1\",\"bytes\":13692,\"activeLayoutBytes\":4224,\"highFlux\":0.33139,\"lowFlux\":0.492234,\"nHigh\":4,\"nLow\":5}]},{\"id\":\"205\",\"sha256\":\"9dd61b483619a12b766102d784fb0eff768ed8eba8d608ea6003ab860350e45c\",\"rows\":[{\"name\":\"slots10\",\"bytes\":13692,\"activeLayoutBytes\":13692,\"highFlux\":0.155318,\"lowFlux\":0.151069,\"nHigh\":6,\"nLow\":9},{\"name\":\"slots3\",\"bytes\":13692,\"activeLayoutBytes\":6328,\"highFlux\":0.168337,\"lowFlux\":0.231254,\"nHigh\":6,\"nLow\":9},{\"name\":\"slots1\",\"bytes\":13692,\"activeLayoutBytes\":4224,\"highFlux\":0.71104,\"lowFlux\":0.379642,\"nHigh\":6,\"nLow\":9}]}]}"
-  },
-  {
-   "id": "test-pc-001",
-   "key": "galleria-test-pc-001-f77fbcf",
-   "sha": "f77fbcf639e176a5c939bffe1fcb5cdcc14bd4f4",
-   "action": "run_live_script",
-   "args": {
-    "script": "test_live_loop.mjs",
-    "timeout_min": 10
-   },
-   "state": "running",
-   "started": "2026-12-17 21:36:27 JST",
-   "last_error": "job died without result (retry 1): \n  File \"/usr/lib/python3.12/json/encoder.py\", line 406, in _iterencode_dict\n    yield from chunks\n  File \"/usr/lib/python3.12/json/encoder.py\", line 439, in _iterencode\n    o = _default(o)\n        ^^^^^^^^^^^\n  File \"/usr/lib/python3.12/json/encoder.py\", line 180, in default\n    raise TypeError(f'Object of type {o.__class__.__name__} '\nTypeError: Object of type PosixPath is not JSON serializable\n"
   }
  ]
 }

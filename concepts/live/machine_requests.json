@@ -1,7 +1,7 @@
 {
   "requests": [
     {
-      "id": "voice-panel-m6-0-r1",
+      "id": "voice-panel-m6-1-r1",
       "host": "m6",
       "needs": [
         "private_voice",
@@ -12,13 +12,13 @@
         "script": "voice_panel.py",
         "argv": [
           "0",
-          "0"
+          "1"
         ],
         "timeout_min": 20
       }
     },
     {
-      "id": "voice-panel-galleria-0-r1",
+      "id": "voice-panel-galleria-1-r1",
       "host": "galleria",
       "needs": [
         "private_voice",
@@ -29,7 +29,7 @@
         "script": "voice_panel.py",
         "argv": [
           "1",
-          "0"
+          "1"
         ],
         "timeout_min": 20
       }

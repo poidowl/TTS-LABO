@@ -21,6 +21,12 @@ def measure(audio,ref,starts):
     attack=[motion[i] for s in starts for i in range(s-1,s+3) if 0<=i<n-1]
     return np.array([outline.mean(),motion.mean(),np.mean(attack) if attack else motion.mean()])
 
+def previous(epoch):
+    path=mx.Path(__file__).with_name("voice_panel_history.json")
+    history=json.loads(path.read_text())
+    return [tuple(r["path"][-1]) for r in history if r["epoch"]==epoch-1
+            and len(r["path"][-1])==2 and all(0<=x<=1 for x in r["path"][-1])]
+
 def run(side,epoch):
     if side not in (0,1) or not 0<=epoch<100: raise ValueError('args')
     cases=(mx.pilot/'cases.txt').read_text().splitlines()
@@ -40,6 +46,8 @@ def run(side,epoch):
     batch=held[epoch*40:epoch*40+40]
     if len(batch)!=40: raise ValueError('panel exhausted')
     engine=mx.ak.Engine()
+    carry=previous(epoch)
+    changed=[]
     def compare(i,params):
         query=engine.create_audio_query(cases[i],69)
         line=mx.ak.rows(query.accent_phrases)
@@ -48,6 +56,7 @@ def run(side,epoch):
         if hits!=total: raise ValueError('missing')
         starts=[a for key,a,b,c in mx.grid(line) if key[0]]
         proposals=[joins.optimize(data,bank,line,trace,*p)[0] for p in params]
+        changed.append(len(set(proposals))>1)
         ref=features(mx.ak.audio(engine.synthesis(query,69)),24000)
         scores={}
         for packet in set(proposals):
@@ -58,7 +67,7 @@ def run(side,epoch):
     path=[]
     for j,step in enumerate((.025,.0125,.00625)):
         p,c=best
-        choices=list(dict.fromkeys([base,best,(max(0.,p-step),c),(p+step,c),(p,c+4*step),(p,max(0.,c-4*step))]))
+        choices=list(dict.fromkeys([base,best,*carry,(0.,0.),(.35,.5),(max(0.,p-step),c),(p+step,c),(p,c+4*step),(p,max(0.,c-4*step))]))
         scores=np.mean([compare(i,choices) for i in batch[j*8:j*8+8]],axis=0)
         loss=(scores/np.maximum(scores[0],1e-9)).mean(axis=1)
         best=choices[int(loss.argmin())]
@@ -67,7 +76,7 @@ def run(side,epoch):
     diff=test[:,1]-test[:,0]
     if not np.isfinite(test).all(): raise ValueError('invalid')
     print(json.dumps(dict(epoch=epoch,side=side,search=24,hold=16,path=path,
-        mean=test.mean(0).round(6).tolist(),wins=(diff<0).sum(0).tolist(),
+        distinct=[sum(changed[:24]),sum(changed[24:])],mean=test.mean(0).round(6).tolist(),wins=(diff<0).sum(0).tolist(),
         losses=(diff>0).sum(0).tolist(),worst=diff.max(0).round(6).tolist())))
 
 if __name__=='__main__':

@@ -1,35 +1,20 @@
 {
   "requests": [
     {
-      "id": "maxi-m6-01",
-      "host": "m6",
-      "action": "run_live_script",
-      "needs": [
-        "private_voice",
-        "voicevox"
-      ],
+      "id": "genesis-numpy",
+      "action": "pip_install",
       "args": {
-        "script": "maxi.py",
-        "argv": [
-          "0"
-        ],
-        "timeout_min": 120
+        "packages": [
+          "numpy"
+        ]
       }
     },
     {
-      "id": "maxi-galleria-01",
-      "host": "galleria",
+      "id": "genesis-bank-1",
       "action": "run_live_script",
-      "needs": [
-        "private_voice",
-        "voicevox"
-      ],
       "args": {
-        "script": "maxi.py",
-        "argv": [
-          "1"
-        ],
-        "timeout_min": 120
+        "script": "prepare.py",
+        "timeout_min": 8
       }
     }
   ]

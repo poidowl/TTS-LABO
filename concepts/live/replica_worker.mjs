@@ -36,13 +36,17 @@ export function join(a,b){
 export function run(role,read){
   if(!Object.hasOwn(tasks,role)) throw Error("unknown role");
   const hash=createHash("sha256");
-  for(const f of ["fs01_d_metric.mjs","research_show.mjs","replica_worker.mjs"])hash.update(fs.readFileSync(new URL(f,import.meta.url)));
+  for(const f of ["fs01_d_metric.mjs","research_show.mjs","replica_worker.mjs"]){
+    // Compare source across Git checkouts with different core.autocrlf settings.
+    const source=fs.readFileSync(new URL(f,import.meta.url),"utf8").replace(/\r\n/g,"\n");
+    hash.update(f+"\0"+source+"\0");
+  }
   return {version:hash.digest("hex"),role,results:tasks[role].map(id=>compute(id,read(id)))};
 }
 if(process.argv[1]&&fs.existsSync(process.argv[1])&&import.meta.url===pathToFileURL(fs.realpathSync(process.argv[1])).href){
   const [role,dir,other]=process.argv.slice(2);
   if(role==="join"){
-    const report=join(...[dir,other].map(f=>JSON.parse(fs.readFileSync(f,"utf8"))));
+    const report=join(...[dir,other].map(f=>JSON.parse(fs.readFileSync(f,"utf8").replace(/^\uFEFF/,""))));
     console.log(JSON.stringify(report));
     if(!report.results.length)process.exitCode=1;
   }else{

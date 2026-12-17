@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>TTS-LABO Core — なぜLLMはTTSづくりに不向きなのか（同一MAE実聴＆反証スタジオ）</title>
+  <title>TTS-LABO Core × Cinderella — 同一MAE実聴＆8軸反証スタジオ</title>
   <style>
     :root {
       color-scheme: dark;
@@ -25,12 +25,12 @@
       color: var(--text);
       line-height: 1.6;
     }
-    .wrap { max-width: 1040px; margin: 0 auto; }
+    .wrap { max-width: 1080px; margin: 0 auto; }
     h1 { font-size: 1.55rem; margin: 0 0 6px; }
     .sub { color: var(--muted); font-size: 0.94rem; margin-bottom: 20px; }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
       gap: 14px;
       margin-bottom: 18px;
     }
@@ -40,15 +40,15 @@
       border-radius: 14px;
       padding: 16px;
     }
-    .card h2 { font-size: 1.04rem; margin: 0 0 6px; }
-    .card p { font-size: 0.86rem; color: var(--muted); margin: 0 0 12px; }
+    .card h2 { font-size: 1.02rem; margin: 0 0 6px; }
+    .card p { font-size: 0.85rem; color: var(--muted); margin: 0 0 12px; }
     .btns { display: flex; gap: 8px; flex-wrap: wrap; }
     button {
       cursor: pointer;
       border-radius: 999px;
       border: 1px solid var(--border);
       padding: 8px 14px;
-      font-size: 0.84rem;
+      font-size: 0.83rem;
       font-weight: 600;
       background: #1d2433;
       color: var(--text);
@@ -86,15 +86,15 @@
 </head>
 <body>
   <div class="wrap">
-    <h1>TTS-LABO Core — 「紙の耳」反証スタジオ</h1>
+    <h1>TTS-LABO Core × Cinderella — 「紙の耳」8軸反証スタジオ</h1>
     <div class="sub">
-      時間平均スペクトル誤差（MAE）や全体RMSがほぼ同一（差 0.1 dB 以下）なのに、人間の耳には「澄んだ生声」と「壊れた合成音」に分かれる4つの決定的盲点をその場で合成・実聴できます。
+      時間平均スペクトル誤差（MAE）や全体RMS（-19.0 dBFS厳密一致）がほぼ同一なのに、人間の耳には「生きた同一話者」と「壊れた合成音・別客体」に分かれる6組（8盲点）をその場で合成・実聴できます。
     </div>
 
     <div class="grid">
       <div class="card">
         <h2>① 倍音リブ (+5.5 dB) vs 雑音霧＋マイク吹かれ音</h2>
-        <p>帯域平均パワーは同一。左は1.2–3.5 kHz倍音が立ち低域雑音ゼロ、右は倍音が雑音に埋没し200–1400 Hzに逆KOE1由来の吹かれ音が混入。</p>
+        <p>帯域平均パワーは同一。左は1.2–3.5 kHz倍音が立ち低域雑音ゼロ、右は倍音が雑音に埋没し200–1400 Hzに低域吹かれ音が混入。</p>
         <div class="btns">
           <button class="good" onclick="playCase('rib_good')">▶ 理想: 倍音リブ＋無吹かれ</button>
           <button class="bad" onclick="playCase('rib_bad')">▶ LLM罠: 同一平均パワーの雑音霧</button>
@@ -103,7 +103,7 @@
 
       <div class="card">
         <h2>② 一筆書き連続わたり vs 31%デジタル真空バーコード</h2>
-        <p>トークナイザ脳で音節間をデジタル無音にゲートするとパクパク開閉音が出て余韻が死ぬ（Neon WTW 0%真空 vs solo02 31.1%真空）。</p>
+        <p>トークナイザ脳で音節間をデジタル無音にゲートするとパクパク開閉音が出て余韻が死ぬ（0%真空 vs 31.1%真空）。</p>
         <div class="btns">
           <button class="good" onclick="playCase('legato_good')">▶ 理想: 連続調音わたり (0%真空)</button>
           <button class="bad" onclick="playCase('legato_bad')">▶ LLM罠: 31%真空バーコード切断</button>
@@ -111,8 +111,8 @@
       </div>
 
       <div class="card">
-        <h2>③ 1.55x早口 PC (162 Hz) 等尺10ms母音還元 vs 周期餓死</h2>
-        <p>同じ全体尺・同じ音量。子音54ms固定だと162Hz低音話者の母音が約4.5周期に餓死。10msを対母音へ返すと周期数が+21%回復。</p>
+        <h2>③ 1.55x早口 低音話者 (162 Hz) 等尺10ms母音還元 vs 周期餓死</h2>
+        <p>同じ全体尺・同じ音量。子音54ms固定だと162Hz話者の母音が約4.5周期に餓死。10msを対母音へ返すと周期数が+21%回復。</p>
         <div class="btns">
           <button class="good" onclick="playCase('mora_good')">▶ 理想: 等尺 40ms子音＋母音還元</button>
           <button class="bad" onclick="playCase('mora_bad')">▶ LLM罠: 54ms子音居座り・母音餓死</button>
@@ -125,6 +125,24 @@
         <div class="btns">
           <button class="good" onclick="playCase('spark_good')">▶ 理想: H1声門周期ロック (acc &le; 0.14)</button>
           <button class="bad" onclick="playCase('spark_bad')">▶ LLM罠: 100Hz火の粉＋ピシッclick</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>⑤ 60ms蝸牛ブレス統合 vs フレームL1過研磨（紙筒音）</h2>
+        <p>5msフレーム毎スペクトルL1を最小化するとレイリー位相スペックルを嫌って気流が枯渇（波形相関は上昇するのに生気が死ぬ）。</p>
+        <div class="btns">
+          <button class="good" onclick="playCase('speckle_good')">▶ 理想: 生きた確率的シルク気流</button>
+          <button class="bad" onclick="playCase('speckle_bad')">▶ LLM罠: L1過研磨の紙筒ブザー声</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>⑥ 共通運命ロック（愛嬌ハスキー融合 vs 60ms残差遅延）</h2>
+        <p>長時間スペクトルMAEは0.06 dB未満。左は声門境界と息が0ms同期して1人の愛嬌ハスキー声に融合、右は息だけ60ms遅れて別客体に分離。</p>
+        <div class="btns">
+          <button class="good" onclick="playCase('fate_good')">▶ 理想: 0ms境界ロック愛嬌ハスキー</button>
+          <button class="bad" onclick="playCase('fate_bad')">▶ LLM罠: 同一パワー60ms残差スリップ</button>
         </div>
       </div>
     </div>
@@ -225,6 +243,35 @@
             sample += 0.024 * frameBurst * bp;
             if (i % (hop * 14) === 0 && i > 0) sample += 0.24;
           }
+        } else if (mode === "speckle_good" || mode === "speckle_bad") {
+          const syl = 0.45 + 0.55 * Math.pow(Math.sin(Math.PI * ((t * 3.1) % 1.0)), 0.75);
+          for (let k = 1; k <= 15; k++) {
+            const f = k * f0;
+            const form = 1.0 + 1.65 * Math.exp(-Math.pow((f - 2350) / 450, 2));
+            const atten = mode === "speckle_bad" && k > 8 ? 0.12 : 1.0;
+            sample += syl * atten * (0.17 / Math.pow(k, 0.9)) * form * Math.sin(k * ph);
+          }
+          if (mode === "speckle_good") {
+            const silk = w - lp1;
+            sample += 0.048 * syl * glottalLock * silk;
+          } else {
+            // Overpolished L1 optimum: zero stochastic breath variance (paper-tube sterility)
+            sample += 0.0015 * bp;
+          }
+        } else if (mode === "fate_good" || mode === "fate_bad") {
+          const phraseRate = 3.6;
+          const corePos = (t * phraseRate) % 1.0;
+          const coreEnv = corePos < 0.22 ? 0.0 : Math.sin(Math.PI * ((corePos - 0.22) / 0.78));
+          const tAir = mode === "fate_good" ? t : (t - 0.065 + dur) % dur;
+          const airPos = (tAir * phraseRate) % 1.0;
+          const airEnv = airPos < 0.22 ? 0.0 : Math.sin(Math.PI * ((airPos - 0.22) / 0.78));
+          for (let k = 1; k <= 13; k++) {
+            const f = k * f0;
+            const form = 1.0 + 1.5 * Math.exp(-Math.pow((f - 2100) / 400, 2));
+            sample += coreEnv * (0.165 / Math.pow(k, 0.92)) * form * Math.sin(k * ph);
+          }
+          const hiAir = w - lp1;
+          sample += 0.075 * airEnv * (mode === "fate_good" ? glottalLock : 1.0) * hiAir;
         }
 
         const fade = Math.min(1, i / (0.02 * sr)) * Math.min(1, (n - 1 - i) / (0.03 * sr));
@@ -292,7 +339,7 @@
         `<span>モード: <b>${mode}</b></span>` +
         `<span>RMSラウドネス: <b>${info.rmsDb} dBFS</b> (厳密一致)</span>` +
         `<span>最大2階差分 maxAcc: <b>${info.maxAcc}</b> (click=${info.clicks})</span>` +
-        `<span class="${info.isGood ? 'badge-pass' : 'badge-fail'}">${info.isGood ? '6軸コア反証: PASS (人間の声構造)' : '6軸コア反証: FAIL (平均指標デコイ)'}</span>`;
+        `<span class="${info.isGood ? 'badge-pass' : 'badge-fail'}">${info.isGood ? '8軸コア＆Cinderella反証: PASS (人間の単一発声構造)' : '8軸コア＆Cinderella反証: FAIL (平均指標デコイ／客体分離)'}</span>`;
     }
 
     let currentSrc = null;

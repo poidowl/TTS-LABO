@@ -1,12 +1,30 @@
 {
  "host": "galleria",
  "label": "GALLERIA（PC）",
- "updated": "2026-12-17 21:49:02 JST",
+ "updated": "2026-12-17 21:49:35 JST",
  "reachable_from_m1": true,
  "off_switch": "~/nukumi_autofix/live_runner.off",
  "off": false,
- "checked": "2026-12-17 21:49:02 JST",
+ "checked": "2026-12-17 21:49:34 JST",
  "jobs": [
+  {
+   "id": "test-pc-scipy",
+   "key": "galleria-test-pc-scipy-4e5d69e",
+   "sha": "4e5d69e8234603a754ac9b7229bfaa7984422df9",
+   "action": "pip_install",
+   "args": {
+    "packages": [
+     "scipy"
+    ]
+   },
+   "state": "done",
+   "ok": true,
+   "sec": 447.4,
+   "started": "2026-12-17 21:41:56 JST",
+   "at": "2026-12-17 21:49:23 JST",
+   "result": "Collecting scipy\n  Downloading scipy-1.18.1-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (62 kB)\nRequirement already satisfied: numpy<2.8,>=2.0.0 in ./venv/lib/python3.12/site-packages (from scipy) (2.5.5)\nDownloading scipy-1.18.1-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (35.3 MB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 35.3/35.3 MB ?  0:03:47\nInstalling collected packages: scipy\nSuccessfully installed scipy-1.18.1",
+   "last_error": "[ssh timeout 60s]"
+  },
   {
    "id": "test-pc-luxhelp",
    "key": "galleria-test-pc-luxhelp-02d1f68",
@@ -18,7 +36,8 @@
      "--help"
     ]
    },
-   "state": "pending",
+   "state": "running",
+   "started": "2026-12-17 21:49:33 JST",
    "last_error": "[ssh timeout 60s]"
   },
   {
@@ -39,20 +58,6 @@
    "started": "2026-12-17 21:46:06 JST",
    "at": "2026-12-17 21:46:47 JST",
    "result": "rc=0\n{\"part\":\"B\",\"pin\":\"e30e5d73756c10029b0cc248a7565d34ffd3a90b\",\"times\":[30,20,40],\"result\":[[[0.12558,0.22861,2.99631,1.0519],[0.12414,0.22669,3.06594,1.05333],[0.13637,0.22752,2.92278,1.04905]],[[0.11697,0.18826,2.62972,0.80334],[0.11503,0.18986,2.68867,0.80815],[0.11485,0.18614,2.57476,0.79924]],[[0.08642,0.15234,2.50124,1.22663],[0.08638,0.15247,2.53938,1.22856],[0.08628,0.15177,2.46749,1.22522]],[[0.14799,0.18636,2.5324,1.10218],[0.14851,0.1873,2.58659,1.10559],[0.13998,0.18485,2.47616,1.09762]],[[0.09981,0.19862,2.38471,0.94541],[0.11173,0.20057,2.42639,0.9487],[0.09972,0.19845,2.3837,0.94483]]]}",
-   "last_error": "[ssh timeout 60s]"
-  },
-  {
-   "id": "test-pc-scipy",
-   "key": "galleria-test-pc-scipy-4e5d69e",
-   "sha": "4e5d69e8234603a754ac9b7229bfaa7984422df9",
-   "action": "pip_install",
-   "args": {
-    "packages": [
-     "scipy"
-    ]
-   },
-   "state": "running",
-   "started": "2026-12-17 21:44:38 JST",
    "last_error": "[ssh timeout 60s]"
   },
   {

@@ -1,24 +1,24 @@
 {
- "sha": "02d1f689d0581578200b9f02dc42da21d31fc1ab",
- "subject": "Measure three AKINA timings on two machines including one shared sentence (2026-12-17 21:43:43 +0900)",
- "time_jst": "2026-12-17 21:45:07 JST",
+ "sha": "1d39367c5ec9049e3535b0b4a089527b1d76179a",
+ "subject": "Use measured winner as next AKINA center and halve timing step (2026-12-17 21:50:05 +0900)",
+ "time_jst": "2026-12-17 21:51:46 JST",
  "result": "promoted",
  "tests": [
   {
    "test": "concepts/live/test_live_loop.mjs",
    "rc": 0,
-   "sec": 48.4,
+   "sec": 50.5,
    "tail": "{\n  \"ok\": true,\n  \"branch\": \"LIVE\",\n  \"criteria_passed\": 5,\n  \"lux_bridge_confirmed\": 2,\n  \"l001_raw_roundtrip\": {\n    \"alignedLagMs\": 0,\n    \"independentValidCount\": 29,\n    \"missingOrig\": 75,\n    \"missingRt\": 75,\n    \"boundaryMeanAbsDeltaD\": 0.078289,\n    \"centerMeanAbsDeltaD\": 0.111459,\n    \"counterexampleTriggered\": true,\n    \"boundaryCriterion\": \"spectral_flux_tertiles_24band\"\n  },\n  \"replay_03am_sha256\": \"55c3224ef57b10c5\",\n  \"koe_rerender_bit_exact\": true,\n  \"rejected_searchable\": \"badcafe\"\n}"
   }
  ],
  "requests": [
   {
-   "id": "repo:nuku-m6-01",
+   "id": "repo:nuku-m6-20-5",
    "ok": true,
    "result": "host=m6: M1 が ssh で実行させる（結果は下の「他ホストの実行結果」と hosts/m6/status.json）"
   },
   {
-   "id": "repo:nuku-galleria-01",
+   "id": "repo:nuku-galleria-20-5",
    "ok": true,
    "result": "host=galleria: M1 が ssh で実行させる（結果は下の「他ホストの実行結果」と hosts/galleria/status.json）"
   }
@@ -27,6 +27,13 @@
  "on_air": "ライブブランチの新版がテストを通って本番入りしたで",
  "attempts": 1,
  "history": [
+  {
+   "sha": "1d39367c5ec9049e3535b0b4a089527b1d76179a",
+   "result": "promoted",
+   "time_jst": "2026-12-17 21:51:46 JST",
+   "reason": null,
+   "on_air": "ライブブランチの新版がテストを通って本番入りしたで"
+  },
   {
    "sha": "02d1f689d0581578200b9f02dc42da21d31fc1ab",
    "result": "promoted",
@@ -119,6 +126,6 @@
    "on_air": "LIVEの新しい版がテストを通って、いまから本番の版になったで"
   }
  ],
- "current": "02d1f689d0581578200b9f02dc42da21d31fc1ab",
- "previous": "4e5d69e8234603a754ac9b7229bfaa7984422df9"
+ "current": "1d39367c5ec9049e3535b0b4a089527b1d76179a",
+ "previous": "02d1f689d0581578200b9f02dc42da21d31fc1ab"
 }

@@ -79,6 +79,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 
 **ラボで試す:** 同一台詞・音高・声色で、息を声に重ね始める時刻だけ変える。息の余韻の長さは別の試験に回す。「息っぽい」と「艶がある」を混ぜない。
 
+- **[ゲームエンジン上で動作するシンセサイザーによるリアルタイム非言語発話生成システムの開発](https://doi.org/10.57518/digrajprocsummer.2026.0_100)**（石川・伊藤・三上、2026）
+  - **何がわかった:** 言葉を話さないロボット声の音程の動きだけで感情と態度を表現。学生14人のゲーム内4択では「喜び＋肯定」は14人が当て、「怒り＋肯定」は2人。かわいさや音声単独での判定は測っていない。
+  - **ラボで何を一つ試す:** 言葉のない同じ合成声で、最後の音程だけ「上げる／下げる」。姿やラベルを見せず、肯定・疑問の聞こえ方と、かわいさを別々に記録する。
+
 ## 方式と評価の対照 / Synthesis and evaluation controls
 
 - **[Ultra-Lightweight Neural Differential DSP Vocoder for High Quality Speech Synthesis](https://arxiv.org/html/2401.10460v1)**（Agrawal et al., 2024）

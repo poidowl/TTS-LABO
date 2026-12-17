@@ -1,25 +1,29 @@
 {
   "requests": [
     {
-      "id": "nuku-m6-01",
+      "id": "nuku-m6-20-5",
       "host": "m6",
       "action": "run_live_script",
       "args": {
         "script": "nuku.mjs",
         "argv": [
-          "A"
+          "A",
+          "20",
+          "5"
         ],
         "timeout_min": 3
       }
     },
     {
-      "id": "nuku-galleria-01",
+      "id": "nuku-galleria-20-5",
       "host": "galleria",
       "action": "run_live_script",
       "args": {
         "script": "nuku.mjs",
         "argv": [
-          "B"
+          "B",
+          "20",
+          "5"
         ],
         "timeout_min": 3
       }

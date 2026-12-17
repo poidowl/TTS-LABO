@@ -1,15 +1,15 @@
 # MACHINE_STATUS（M1 の live-autodeploy が自動で書いています。手で編集しない）
 
-- 更新: 2026-12-18 07:05:29 JST
-- テストした LIVE の版: `8e741838437323ac86fdee16bd1e24a23c5b9196` — Confirm first paired join reading from the station mixer (2026-12-18 07:03:36 +0900)
+- 更新: 2026-12-18 07:19:51 JST
+- テストした LIVE の版: `173066bf218d4ed85d692afb2d92a845ebbe220c` — Run paired offline join search on two shards with unseen rendered checks (2026-12-18 07:19:40 +0900)
 - 結果: **promoted**
-- 本番の版（current）: `8e74183`　直前の安定版（previous）: `b34570f`
+- 本番の版（current）: `173066b`　直前の安定版（previous）: `8e74183`
 - 漫才への一言: ライブブランチの新版がテストを通って本番入りしたで
 - 配信への接続（current の声が本当に鳴るか）: 同じブランチの ONAIR_HOOKUP.md を見る
 
 ## テスト（M1 実機、taskpolicy -b / nice 19、失敗時は1回だけ再実行）
 
-### `concepts/live/test_live_loop.mjs` rc=0 (69.5s)
+### `concepts/live/test_live_loop.mjs` rc=0 (50.8s)
 
 ~~~
 {
@@ -35,7 +35,8 @@
 
 ## machine_requests
 
-- `repo:check-join-01` OK: rc=0 / deployed e6c1ff6 ok / credit 1 / render 1797545112 / air 1797545063 / fallback 0 / now 1797545130 / JOIN 572 528
+- `repo:voice-panel-m6-0-r1` OK: host=m6: M1 が ssh で実行させる（結果は下の「他ホストの実行結果」と hosts/m6/status.json）
+- `repo:voice-panel-galleria-0-r1` OK: host=galleria: M1 が ssh で実行させる（結果は下の「他ホストの実行結果」と hosts/galleria/status.json）
 
 使える action（LIVE に `concepts/live/machine_requests.json` をコミット。形式: `{"requests":[{"id":"r1","action":"pip_install","args":{"packages":["scipy"]}}]}`。任意コマンドは不可）:
 
@@ -48,6 +49,7 @@
 
 ## 直近の履歴
 
+- 2026-12-18 07:19:51 JST `173066b` promoted 
 - 2026-12-18 07:05:29 JST `8e74183` promoted 
 - 2026-12-18 07:02:22 JST `b34570f` promoted 
 - 2026-12-18 06:59:21 JST `500f185` promoted 
@@ -57,7 +59,6 @@
 - 2026-12-18 06:07:21 JST `dba0475` promoted 
 - 2026-12-18 06:04:13 JST `0b0e4ac` promoted 
 - 2026-12-18 03:37:07 JST `dc74492` promoted 
-- 2026-12-17 21:57:05 JST `07798c7` promoted 
 
 詰まり（2 回続けてテスト失敗・許可外の依頼・取得できない依存・昇格失敗・見張り番自体のエラー）は GitHub の commit status `live-autodeploy` = failure になり、Grok Bot が拾います。
 

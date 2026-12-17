@@ -1,30 +1,39 @@
 {
- "sha": "8e741838437323ac86fdee16bd1e24a23c5b9196",
- "subject": "Confirm first paired join reading from the station mixer (2026-12-18 07:03:36 +0900)",
- "time_jst": "2026-12-18 07:05:29 JST",
+ "sha": "173066bf218d4ed85d692afb2d92a845ebbe220c",
+ "subject": "Run paired offline join search on two shards with unseen rendered checks (2026-12-18 07:19:40 +0900)",
+ "time_jst": "2026-12-18 07:19:51 JST",
  "result": "promoted",
  "tests": [
   {
    "test": "concepts/live/test_live_loop.mjs",
    "rc": 0,
-   "sec": 69.5,
+   "sec": 50.8,
    "tail": "{\n  \"ok\": true,\n  \"branch\": \"LIVE\",\n  \"criteria_passed\": 5,\n  \"lux_bridge_confirmed\": 2,\n  \"l001_raw_roundtrip\": {\n    \"alignedLagMs\": 0,\n    \"independentValidCount\": 29,\n    \"missingOrig\": 75,\n    \"missingRt\": 75,\n    \"boundaryMeanAbsDeltaD\": 0.078289,\n    \"centerMeanAbsDeltaD\": 0.111459,\n    \"counterexampleTriggered\": true,\n    \"boundaryCriterion\": \"spectral_flux_tertiles_24band\"\n  },\n  \"replay_03am_sha256\": \"55c3224ef57b10c5\",\n  \"koe_rerender_bit_exact\": true,\n  \"rejected_searchable\": \"badcafe\"\n}"
   }
  ],
  "requests": [
   {
-   "id": "repo:check-join-01",
-   "action": "run_live_script",
+   "id": "repo:voice-panel-m6-0-r1",
    "ok": true,
-   "sec": 0.2,
-   "result": "rc=0\ndeployed e6c1ff6 ok\ncredit 1\nrender 1797545112\nair 1797545063\nfallback 0\nnow 1797545130\nJOIN 572 528",
-   "at": "2026-12-18 07:05:30 JST"
+   "result": "host=m6: M1 が ssh で実行させる（結果は下の「他ホストの実行結果」と hosts/m6/status.json）"
+  },
+  {
+   "id": "repo:voice-panel-galleria-0-r1",
+   "ok": true,
+   "result": "host=galleria: M1 が ssh で実行させる（結果は下の「他ホストの実行結果」と hosts/galleria/status.json）"
   }
  ],
  "reason": null,
  "on_air": "ライブブランチの新版がテストを通って本番入りしたで",
  "attempts": 1,
  "history": [
+  {
+   "sha": "173066bf218d4ed85d692afb2d92a845ebbe220c",
+   "result": "promoted",
+   "time_jst": "2026-12-18 07:19:51 JST",
+   "reason": null,
+   "on_air": "ライブブランチの新版がテストを通って本番入りしたで"
+  },
   {
    "sha": "8e741838437323ac86fdee16bd1e24a23c5b9196",
    "result": "promoted",
@@ -157,15 +166,8 @@
    "time_jst": "2026-12-17 21:03:34 JST",
    "reason": null,
    "on_air": "ライブブランチの新版がテストを通って本番入りしたで"
-  },
-  {
-   "sha": "5f3ad8500a9099a16917d23cab885c130be94c4e",
-   "result": "promoted",
-   "time_jst": "2026-12-17 20:58:36 JST",
-   "reason": null,
-   "on_air": "ライブブランチの新版がテストを通って本番入りしたで"
   }
  ],
- "current": "8e741838437323ac86fdee16bd1e24a23c5b9196",
- "previous": "b34570f43060465a6f9aa4d1157da91b0f868881"
+ "current": "173066bf218d4ed85d692afb2d92a845ebbe220c",
+ "previous": "8e741838437323ac86fdee16bd1e24a23c5b9196"
 }

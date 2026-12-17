@@ -1,89 +1,44 @@
 {
- "release": "c7273324448386ed7a51952342fb2c8f925f20a5",
+ "release": "07798c798ff132f3104879dbd30f39214e17cb0e",
  "results": [
   {
-   "utt": "Lc727332_stable_lux225_0",
+   "utt": "L07798c7_timing_0",
    "status": "aired",
-   "jst": "2026-12-17 21:24:54.814 JST",
-   "dur_ms": 5520,
+   "jst": "2026-12-17 21:58:36.529 JST",
+   "dur_ms": 3800,
    "route": "SENDER_TTS",
    "reason": null,
-   "text": "音声研究の続きです。前の結果を、別の文で疑います。"
+   "text": "ぬくみさんの滑舌研究。前の声から、新しい声の順やで。"
   },
   {
-   "utt": "Lc727332_stable_lux225_1",
+   "utt": "L07798c7_timing_1",
    "status": "aired",
-   "jst": "2026-12-17 21:25:00.582 JST",
-   "dur_ms": 2780,
-   "route": "SENDER_TTS",
-   "reason": null,
-   "text": "さっきは逆転せんかったし、今度も同じやろ？"
-  },
-  {
-   "utt": "Lc727332_stable_lux225_2",
-   "status": "aired",
-   "jst": "2026-12-17 21:25:03.550 JST",
-   "dur_ms": 2740,
-   "route": "SENDER_TTS",
-   "reason": null,
-   "text": "原音の次は、同じ譜面の二通りや。"
-  },
-  {
-   "utt": "Lc727332_stable_lux225_3",
-   "status": "aired",
-   "jst": "2026-12-17 21:25:06.528 JST",
-   "dur_ms": 2625,
+   "jst": "2026-12-17 21:58:40.527 JST",
+   "dur_ms": 2930,
    "route": "LIVE_WAV",
    "reason": null,
-   "text": "原音　Lux Japanese Speech Corpus © Lami / CC BY 4.0"
+   "text": "今日の結果を、一緒に見てみましょう。"
   },
   {
-   "utt": "Lc727332_stable_lux225_4",
+   "utt": "L07798c7_timing_2",
    "status": "aired",
-   "jst": "2026-12-17 21:25:09.308 JST",
-   "dur_ms": 2625,
+   "jst": "2026-12-17 21:58:43.684 JST",
+   "dur_ms": 2930,
    "route": "LIVE_WAV",
    "reason": null,
-   "text": "再合成・十枠　Lux Japanese Speech Corpus © Lami / CC BY 4.0"
+   "text": "今日の結果を、一緒に見てみましょう。"
   },
   {
-   "utt": "Lc727332_stable_lux225_5",
+   "utt": "L07798c7_timing_3",
    "status": "aired",
-   "jst": "2026-12-17 21:25:12.182 JST",
-   "dur_ms": 2625,
-   "route": "LIVE_WAV",
-   "reason": null,
-   "text": "再合成・十枠　Lux Japanese Speech Corpus © Lami / CC BY 4.0"
-  },
-  {
-   "utt": "Lc727332_stable_lux225_6",
-   "status": "aired",
-   "jst": "2026-12-17 21:25:14.989 JST",
-   "dur_ms": 5290,
+   "jst": "2026-12-17 21:58:46.787 JST",
+   "dur_ms": 3930,
    "route": "SENDER_TTS",
    "reason": null,
-   "text": "乱数を四回変えて、実効次元の差の逆転は四回でした。"
-  },
-  {
-   "utt": "Lc727332_stable_lux225_0_Mac",
-   "status": "aired",
-   "jst": "2026-12-17 21:25:20.494 JST",
-   "dur_ms": 2880,
-   "route": "SENDER_TTS",
-   "reason": null,
-   "text": "研究漫才 Mac"
-  },
-  {
-   "utt": "Lc727332_stable_lux225_0_PC",
-   "status": "aired",
-   "jst": "2026-12-17 21:25:23.254 JST",
-   "dur_ms": 2650,
-   "route": "SENDER_TTS",
-   "reason": null,
-   "text": "研究漫才 PC（Mac代役）"
+   "text": "同じ台詞で、母音に移る時間を十ミリ秒縮めたんやね。"
   }
  ],
- "finished": "2026-12-17 21:25:48 JST",
- "step": "stable",
+ "finished": "2026-12-17 21:58:50 JST",
+ "step": "first",
  "follow": null
 }

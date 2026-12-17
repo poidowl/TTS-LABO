@@ -12,7 +12,7 @@ def shape(frame):
     e=np.bincount(bins,weights=np.where(q>0,10**((q-210)/20),0),minlength=16)
     return np.sqrt(e/max(e.sum(),1e-15))
 
-def optimize(data,bank,line,trace):
+def optimize(data,bank,line,trace,penalty=.035,context=0.):
     frames=mx.unpack(data).copy()
     chosen={r['output'][0]:r for r in trace}
     groups=[]
@@ -53,7 +53,9 @@ def optimize(data,bank,line,trace):
                 candidates=cost[:,None]+jump
                 back=candidates.argmin(axis=0)
                 cost=candidates.min(axis=0)
-            cost[1:]+=.035
+            cost[1:]+=penalty
+            if context and len(options)>1:
+                cost[1:]+=context*np.array([max(0,mx.rank(v,ctx,b-a)-base) for v in options[1:]])
             history.append((a,b,spans,back))
             prev=np.array([shape(s[-1]) for s in spans])
         k=int(cost.argmin())

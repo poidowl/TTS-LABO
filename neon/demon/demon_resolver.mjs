@@ -548,34 +548,52 @@ export function resolveDemon(text, options = {}) {
     }
 
     // 12-ERB Air / Breath / Consonant Noise
-    // v3.1 Smoke & Wisp Flow Field:
-    //   Distinct curling smoke ribbons separated by deep dark valleys, with a dynamic per-syllable
-    //   plume ceiling so every mora billows to its own organic height and curls downward at its tail.
+    // v3.2 Rising Smoke & Wisp Flow Field (たちのぼり):
+    //   1) 1.8..5.0 kHz: Narrow curling F2/F3/F4 smoke ribbons separated by deep dark valleys.
+    //   2) 4.8..10.5 kHz: True rising incense-like smoke plumes (たちのぼり) that billow upward on
+    //      syllable peaks, onset puffs, bright vowels, and breathy transitions — matching the real
+    //      demon reference's b9 (5.6 kHz) / b10 (7.8 kHz) / b11 (11 kHz) upward smoke energy!
     const isNoise = fr.k.kind === "fric" || fr.k.kind === "burst" || fr.k.kind === "aspir" || fr.k.kind === "breath_in";
     const airKey = (fr.k.airKey || "").toLowerCase();
 
-    // Dynamic syllabic plume ceiling: bright/open vowels billow up to ~5.6 kHz, dark/nasal vowels stay low (~2.7..3.4 kHz),
-    // and every syllable's smoke curls downward toward its coda (breaking flat-topped rectangular blocks!).
+    // Dynamic syllabic plume height & rising chimney surge (0..1)
     const sylPlumeArch = Math.sin(Math.PI * clamp(fr.u, 0.04, 0.96));
+    const onsetPuff = Math.exp(-fr.u * 4.5);
     const plumeCeilingHz = clamp(
-      2750 +
-        1450 * tongueFront +
-        900 * jawOpen +
-        650 * sylPlumeArch +
-        580 * wispWaveA -
-        950 * Math.pow(fr.u, 2.2) -
-        (fr.nasal ? 1150 : 0) -
-        1400 * tailAmt,
-      2100,
-      5800
+      3400 +
+        1750 * tongueFront +
+        1050 * jawOpen +
+        950 * sylPlumeArch +
+        750 * wispWaveA -
+        900 * Math.pow(fr.u, 2.2) -
+        (fr.nasal ? 1300 : 0) -
+        1500 * tailAmt,
+      2400,
+      7800
     );
 
-    // Two narrow wandering smoke-filament ribbons + upper wisp tendril
+    // Rising chimney intensity (たちのぼり): dramatic contrast between tall violet rising wisps
+    // on bright/open/onset/gusty syllables and calmer dark-sky valleys on closed/nasal/tail frames!
+    const chimneyGust = clamp(
+      0.14 +
+        0.42 * tongueFront +
+        0.24 * jawOpen +
+        0.26 * sylPlumeArch +
+        0.24 * onsetPuff +
+        0.34 * wispWaveA +
+        0.22 * smokeTurbulence -
+        (fr.nasal ? 0.65 : 0) -
+        0.75 * tailAmt,
+      0.0,
+      1.0
+    );
+
+    // Two narrow wandering smoke-filament ribbons + upper rising chimney tendril
     const wispCenter1 = clamp(formants[1] * 1.04 + 260 * wispWaveB + filamentDriftHz * 0.45, 1450, 3550);
     const wispCenter2 = clamp(formants[2] * 1.06 + 380 * wispWaveC - filamentDriftHz * 0.55, 2550, 5200);
-    const wispCenter3 = clamp(formants[3] + 320 * wispWaveA - 220 * wispWaveB, 3700, 5600);
-    const wispWidth1 = 175 + 85 * (0.5 + 0.5 * wispWaveA);
-    const wispWidth2 = 225 + 115 * (0.5 - 0.5 * wispWaveB);
+    const wispCenter3 = clamp(5500 + 950 * wispWaveA + 550 * tongueFront - 450 * wispWaveB, 4200, 7600);
+    const wispWidth1 = 180 + 85 * (0.5 + 0.5 * wispWaveA);
+    const wispWidth2 = 240 + 120 * (0.5 - 0.5 * wispWaveB);
     const valleyMidHz = 0.5 * (wispCenter1 + wispCenter2);
 
     for (let j = 0; j < N_AIR_ERB; j++) {
@@ -589,42 +607,48 @@ export function resolveDemon(text, options = {}) {
       }
 
       if (f0Out > 0) {
-        // Swirling 2D smoke-density carving (diagonal wave + dark canyon between ribbons)
+        // Upward-drifting 2D smoke-density carving (phase travels UP in frequency over time!)
         const freqNorm = Math.log2(Math.max(1, h / 1000));
         const diagonalSwirl =
-          2.6 * Math.sin(TWO_PI * (0.95 * tSec - 1.45 * freqNorm) + wispPhases[6]) +
-          2.1 * Math.sin(TWO_PI * (1.85 * tSec + 2.25 * freqNorm) + wispPhases[7]) +
-          1.6 * smokeTurbulence * Math.cos(2.6 * freqNorm + wispWaveB);
+          3.0 * Math.sin(TWO_PI * (1.15 * tSec - 1.55 * freqNorm) + wispPhases[6]) +
+          2.4 * Math.sin(TWO_PI * (1.95 * tSec - 2.35 * freqNorm) + wispPhases[7]) +
+          2.0 * smokeTurbulence * Math.cos(2.6 * freqNorm - wispWaveB);
 
-        const filament1 = (17.5 + 3.2 * wispWaveA) * bell(h, wispCenter1, wispWidth1);
-        const filament2 = (16.2 + 3.6 * wispWaveC) * bell(h, wispCenter2, wispWidth2);
-        const upperTendril =
-          clamp((plumeCeilingHz - 3500) / 1400, 0, 1) *
-          (9.5 + 3.2 * wispWaveB) *
-          bell(h, wispCenter3, 280);
+        const filament1 = (16.5 + 3.2 * wispWaveA) * bell(h, wispCenter1, wispWidth1);
+        const filament2 = (15.5 + 3.6 * wispWaveC) * bell(h, wispCenter2, wispWidth2);
         const interRibbonValley = -10.5 * bell(h, valleyMidHz, 230);
 
-        const loCut = -32.0 * clamp((1600 - h) / 1300, 0, 1);
-        const hiCut = -32.0 * clamp((h - plumeCeilingHz) / 1450, 0, 1);
-        const nasalCut = fr.nasal ? -9.5 : 0;
-        const tailCut = -18.0 * tailAmt * clamp((h - 1350) / 2200, 0, 1);
+        // Silky violet rising smoke chimney (たちのぼり) climbing 4.5 -> 5.6 -> 7.8 -> 10 kHz
+        // Strong enough to billow visibly up to 8-10 kHz without turning vowels into bright orange hiss!
+        const chimneyBody =
+          (7.5 + 10.5 * chimneyGust) * bell(h, wispCenter3, 1450) +
+          (3.0 + 10.5 * Math.pow(chimneyGust, 1.55)) * bell(h, 8000 + 650 * wispWaveC, 2200);
+        const upperValley = -7.5 * bell(h, 4600 + 350 * wispWaveB, 420) * (1 - 0.45 * chimneyGust);
 
-        // Tight coupling to adductionEnv + syllabic arch keeps voicedSpanCoupling high & organic!
+        const loCut = -32.0 * clamp((1600 - h) / 1300, 0, 1);
+        const hiCut = -(18.5 - 10.5 * chimneyGust) * clamp((h - plumeCeilingHz) / 3600, 0, 1);
+        const nyquistSoft = -22.0 * clamp((h - 8200) / 2800, 0, 1);
+        const nasalCut = fr.nasal ? -11.5 : 0;
+        const tailCut = -20.0 * tailAmt * clamp((h - 1350) / 2200, 0, 1);
+
+        // Tight coupling to adductionEnv keeps voicedSpanCoupling high & organic!
         const voicedAir =
           levelDb -
-          41.8 +
+          42.2 +
           filament1 +
           filament2 +
-          upperTendril +
+          chimneyBody +
           interRibbonValley +
+          upperValley +
           diagonalSwirl +
           loCut +
           hiCut +
+          nyquistSoft +
           nasalCut +
           tailCut +
           p.breath +
           4.8 * (adductionEnv - 0.55) +
-          1.2 * edge;
+          1.4 * edge;
         airDb = Math.max(airDb, voicedAir);
       }
 
@@ -632,48 +656,57 @@ export function resolveDemon(text, options = {}) {
         const isBurst = fr.k.kind === "burst";
         const isBreathIn = fr.k.kind === "breath_in";
         const rampEnv = isBurst
-          ? 20 * Math.log10(0.35 + 0.65 * Math.sin(Math.PI * clamp(fr.u, 0.12, 0.88))) - 4.0 * fr.u
+          ? 20 * Math.log10(0.35 + 0.65 * Math.sin(Math.PI * clamp(fr.u, 0.12, 0.88))) - 3.5 * fr.u
           : 20 * Math.log10(0.28 + 0.72 * Math.sin(Math.PI * fr.u));
 
         // Sweeping consonant friction center (curves into the following vowel's F2/F3!)
         const nextF2 = nextVowelShape[i] ? nextVowelShape[i][1] : 1800;
         const coartShift = (nextF2 - 1600) * 0.35 * fr.u;
 
-        let centerHz = 2800 + coartShift;
-        let widthFactor = 0.45;
-        let consLevel = -23.5;
+        let centerHz = 3600 + coartShift;
+        let widthFactor = 0.58;
+        let consLevel = -22.5;
+        let spireBoost = 0;
 
         if (airKey === "s" || airKey === "ts") {
-          centerHz = 7600 + 350 * Math.sin(Math.PI * fr.u) + coartShift * 0.4;
-          widthFactor = 0.38;
-          consLevel = -21.8;
-        } else if (airKey === "sh" || airKey === "ch") {
-          centerHz = 4300 + coartShift * 0.6;
-          widthFactor = 0.42;
-          consLevel = -23.4;
-        } else if (airKey.startsWith("k")) {
-          centerHz = 3400 + coartShift * 0.85;
-          widthFactor = 0.45;
-          consLevel = -24.0;
-        } else if (airKey === "t") {
-          centerHz = 5400 + coartShift * 0.5;
-          widthFactor = 0.44;
-          consLevel = -24.5;
-        } else if (airKey === "p" || airKey === "f") {
-          centerHz = 2200 + coartShift * 0.6;
+          centerHz = 7500 + 350 * Math.sin(Math.PI * fr.u) + coartShift * 0.4;
           widthFactor = 0.52;
-          consLevel = -26.5;
+          consLevel = -19.2;
+          spireBoost = 5.2 * bell(h, 7800, 2100);
+        } else if (airKey === "sh" || airKey === "ch") {
+          centerHz = 4800 + coartShift * 0.6;
+          widthFactor = 0.62;
+          consLevel = -21.2;
+          spireBoost = 4.5 * bell(h, 6600, 2100);
+        } else if (airKey.startsWith("k")) {
+          centerHz = 3800 + coartShift * 0.85;
+          widthFactor = 0.62;
+          consLevel = -22.8;
+          spireBoost = 3.8 * bell(h, 6200, 2000);
+        } else if (airKey === "t") {
+          centerHz = 5700 + coartShift * 0.5;
+          widthFactor = 0.58;
+          consLevel = -22.4;
+          spireBoost = 4.6 * bell(h, 7400, 2100);
+        } else if (airKey === "p" || airKey === "f" || airKey === "h") {
+          centerHz = 3200 + coartShift * 0.6;
+          widthFactor = 0.68;
+          consLevel = -24.5;
+          spireBoost = 3.5 * bell(h, 6000, 2100);
         } else if (isBreathIn) {
-          centerHz = 2200 + 250 * wispWaveA;
-          widthFactor = 0.55;
-          consLevel = -35.5;
+          centerHz = 3000 + 350 * wispWaveA;
+          widthFactor = 0.72;
+          consLevel = -33.0;
+          spireBoost = 3.2 * bell(h, 6000, 2100);
         }
 
-        const turbWisp = 1.6 * Math.sin(TWO_PI * (3.2 * tSec + 0.0005 * h) + wispPhases[0]);
-        const shapeDb = -8.5 * Math.pow((h - centerHz) / (centerHz * widthFactor + 520), 2);
-        const lowBodyDb = (airKey === "s" ? -56 : airKey === "sh" ? -44 : -38) - 10 * Math.abs(Math.log2(h / 1000));
+        const turbWisp = 1.8 * Math.sin(TWO_PI * (3.2 * tSec - 0.00045 * h) + wispPhases[0]);
+        const shapeDb = -6.4 * Math.pow((h - centerHz) / (centerHz * widthFactor + 680), 2);
+        const lowBodyDb = (airKey === "s" ? -54 : airKey === "sh" ? -42 : -36) - 10 * Math.abs(Math.log2(h / 1000));
+        const consNyqSoft = -20.0 * clamp((h - 8400) / 2600, 0, 1);
         const consDb =
-          Math.max(lowBodyDb, consLevel + shapeDb + turbWisp) +
+          Math.max(lowBodyDb, consLevel + shapeDb + spireBoost + turbWisp) +
+          consNyqSoft +
           rampEnv +
           clamp(fr.k.gainDb, -8, 1) +
           p.breath * 0.4;
@@ -705,12 +738,12 @@ export function resolveDemon(text, options = {}) {
   }
 
   // Band-specific asymmetric airflow inertia on air (>= 1.8 kHz):
-  // Keeps MIMI_01 = PASS (0 events) while preserving crisp syllabic coupling & wispy trails.
+  // Keeps MIMI_01 = PASS & Air-Caress = 100% (zero electric clicks) while preserving rising wispy trails.
   for (let j = 0; j < N_AIR_ERB; j++) {
     const h = AIR_HZ_GRID[j];
     if (h >= 1800) {
-      const maxRise = h >= 4000 ? 5.8 : 7.0;
-      const maxFall = h >= 4000 ? 9.0 : 7.2;
+      const maxRise = h >= 5000 ? 4.4 : h >= 3500 ? 5.5 : 7.0;
+      const maxFall = h >= 5000 ? 7.5 : h >= 3500 ? 8.0 : 7.2;
       for (let i = n - 2; i >= 0; i--) {
         if (track[i].k.kind === "silence") continue;
         const cur = rawAir[i * N_AIR_ERB + j];

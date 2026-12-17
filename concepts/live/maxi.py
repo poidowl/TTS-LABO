@@ -63,7 +63,7 @@ def rank(unit,ctx,n):
  L,R,H,S,E=ctx
  return 3*(l!=L)+3*(r!=R)+abs(b-a-n)*.32+10*abs(h-H)+1.2*(s!=S)+1.6*(e!=E)
 
-def compile_line(bank,line):
+def compile_line(bank,line,trace=None):
  # Keep the pilot's own synthesis for uncovered moras, including rare loan sounds.
  base=ak.score(line,'guide')
  import tempfile
@@ -91,6 +91,8 @@ def compile_line(bank,line):
  for a,b,choices in reversed(chain):
   if back is None:back=min(range(len(choices)),key=lambda i:choices[i][0])
   _,u,back=choices[back]
+  if trace is not None:
+   trace.append(dict(output=[a,b],source=int(u[1]),frames=[u[2],u[3]]))
   rows=u[-1]
   result[a:b]=rows[np.floor((np.arange(b-a)+.5)*len(rows)/(b-a)).astype(int)]
  return code[:16]+result.tobytes(),hits,total

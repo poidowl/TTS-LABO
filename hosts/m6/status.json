@@ -1,20 +1,53 @@
 {
  "host": "m6",
  "label": "M6 Mac mini",
- "updated": "2026-12-17 21:37:54 JST",
+ "updated": "2026-12-17 21:38:00 JST",
  "reachable_from_m1": true,
  "off_switch": "~/nukumi_autofix/live_runner.off",
- "off": false,
- "checked": "2026-12-17 21:37:53 JST",
+ "off": true,
+ "checked": "2026-12-17 21:37:59 JST",
  "jobs": [
+  {
+   "id": "test-m6-offswitch",
+   "key": "m6-test-m6-offswitch-4e5d69e",
+   "sha": "4e5d69e8234603a754ac9b7229bfaa7984422df9",
+   "action": "run_live_script",
+   "args": {
+    "script": "fs01_d_metric.mjs"
+   },
+   "state": "pending",
+   "note": "paused"
+  },
+  {
+   "id": "test-m6-hf",
+   "key": "m6-test-m6-hf-4e5d69e",
+   "sha": "4e5d69e8234603a754ac9b7229bfaa7984422df9",
+   "action": "fetch_hf_dataset",
+   "args": {
+    "repo": "Lami/Lux-Japanese-Speech-Corpus",
+    "files": [
+     "data/raw/ita_recitation/RECITATION324_205.wav"
+    ]
+   },
+   "state": "done",
+   "ok": true,
+   "sec": 1.1,
+   "started": "2026-12-17 21:37:51 JST",
+   "at": "2026-12-17 21:37:52 JST",
+   "result": "saved under /Users/p/nukumi_live_runner/data/Lami__Lux-Japanese-Speech-Corpus: data/raw/ita_recitation/RECITATION324_205.wav (504044 bytes)"
+  },
   {
    "id": "test-m6-npm",
    "key": "m6-test-m6-npm-4e5d69e",
    "sha": "4e5d69e8234603a754ac9b7229bfaa7984422df9",
    "action": "npm_install",
    "args": {},
-   "state": "running",
-   "started": "2026-12-17 21:37:33 JST"
+   "state": "done",
+   "ok": true,
+   "sec": 2.5,
+   "started": "2026-12-17 21:37:33 JST",
+   "at": "2026-12-17 21:37:35 JST",
+   "result": "up to date in 1s"
   },
   {
    "id": "test-m6-pip",
@@ -28,20 +61,6 @@
    },
    "state": "running",
    "started": "2026-12-17 21:37:50 JST"
-  },
-  {
-   "id": "test-m6-hf",
-   "key": "m6-test-m6-hf-4e5d69e",
-   "sha": "4e5d69e8234603a754ac9b7229bfaa7984422df9",
-   "action": "fetch_hf_dataset",
-   "args": {
-    "repo": "Lami/Lux-Japanese-Speech-Corpus",
-    "files": [
-     "data/raw/ita_recitation/RECITATION324_205.wav"
-    ]
-   },
-   "state": "running",
-   "started": "2026-12-17 21:37:51 JST"
   },
   {
    "id": "test-m6-001",

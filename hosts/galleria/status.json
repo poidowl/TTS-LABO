@@ -1,34 +1,12 @@
 {
  "host": "galleria",
  "label": "GALLERIA（PC）",
- "updated": "2026-12-17 21:37:54 JST",
+ "updated": "2026-12-17 21:38:00 JST",
  "reachable_from_m1": true,
  "off_switch": "~/nukumi_autofix/live_runner.off",
  "off": false,
- "checked": "2026-12-17 21:37:54 JST",
+ "checked": "2026-12-17 21:38:00 JST",
  "jobs": [
-  {
-   "id": "test-pc-npm",
-   "key": "galleria-test-pc-npm-4e5d69e",
-   "sha": "4e5d69e8234603a754ac9b7229bfaa7984422df9",
-   "action": "npm_install",
-   "args": {},
-   "state": "running",
-   "started": "2026-12-17 21:37:49 JST"
-  },
-  {
-   "id": "test-pc-pip",
-   "key": "galleria-test-pc-pip-4e5d69e",
-   "sha": "4e5d69e8234603a754ac9b7229bfaa7984422df9",
-   "action": "pip_install",
-   "args": {
-    "packages": [
-     "numpy"
-    ]
-   },
-   "state": "running",
-   "started": "2026-12-17 21:37:51 JST"
-  },
   {
    "id": "test-pc-hf",
    "key": "galleria-test-pc-hf-4e5d69e",
@@ -40,8 +18,42 @@
      "data/raw/ita_recitation/RECITATION324_205.wav"
     ]
    },
-   "state": "running",
-   "started": "2026-12-17 21:37:53 JST"
+   "state": "done",
+   "ok": true,
+   "sec": 1.1,
+   "started": "2026-12-17 21:37:52 JST",
+   "at": "2026-12-17 21:37:53 JST",
+   "result": "saved under /home/p/nukumi_live_runner/data/Lami__Lux-Japanese-Speech-Corpus: data/raw/ita_recitation/RECITATION324_205.wav (504044 bytes)"
+  },
+  {
+   "id": "test-pc-pip",
+   "key": "galleria-test-pc-pip-4e5d69e",
+   "sha": "4e5d69e8234603a754ac9b7229bfaa7984422df9",
+   "action": "pip_install",
+   "args": {
+    "packages": [
+     "numpy"
+    ]
+   },
+   "state": "done",
+   "ok": false,
+   "sec": 0.1,
+   "started": "2026-12-17 21:37:51 JST",
+   "at": "2026-12-17 21:37:51 JST",
+   "result": "The virtual environment was not created successfully because ensurepip is not\navailable.  On Debian/Ubuntu systems, you need to install the python3-venv\npackage using the following command.\n\n    apt install python3.12-venv\n\nYou may need to use sudo with that command.  After installing the python3-venv\npackage, recreate your virtual environment.\n\nFailing command: /home/p/nukumi_live_runner/venv/bin/python3"
+  },
+  {
+   "id": "test-pc-npm",
+   "key": "galleria-test-pc-npm-4e5d69e",
+   "sha": "4e5d69e8234603a754ac9b7229bfaa7984422df9",
+   "action": "npm_install",
+   "args": {},
+   "state": "done",
+   "ok": true,
+   "sec": 15.8,
+   "started": "2026-12-17 21:37:33 JST",
+   "at": "2026-12-17 21:37:49 JST",
+   "result": "up to date in 318ms"
   },
   {
    "id": "test-pc-001",

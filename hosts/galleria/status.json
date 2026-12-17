@@ -1,11 +1,11 @@
 {
  "host": "galleria",
  "label": "GALLERIA（PC）",
- "updated": "2026-12-18 06:16:46 JST",
+ "updated": "2026-12-18 06:20:46 JST",
  "reachable_from_m1": true,
  "off_switch": "~/nukumi_autofix/live_runner.off",
  "off": false,
- "checked": "2026-12-18 06:16:46 JST",
+ "checked": "2026-12-18 06:19:43 JST",
  "capabilities": {
   "akina_worktree": {
    "dir": "/home/p/TTS-LABO-AKINA",
@@ -19,7 +19,7 @@
   "tmpfs_free_gib": 13.51,
   "host": "galleria",
   "machine": "galleria-llm",
-  "checked": "2026-12-18 06:16:46 JST",
+  "checked": "2026-12-18 06:19:43 JST",
   "runner_off": false,
   "voicevox": {
    "url": "http://127.0.0.1:50021",
@@ -31,7 +31,7 @@
    "present": true
   },
   "refs": {
-   "LIVE": "dba0475506ccdee8d71328dd39f9bf8e473067ed",
+   "LIVE": "cec867a79a8d100fe7759cabf343beaa5c66f04b",
    "AKINA": "bb4e14a842fb5cb5aecc59148f02abaf0378fb6f",
    "Astra": "124bfba0d4a87103171f93afccc9225bd24a4114"
   },
@@ -69,6 +69,22 @@
  "capabilities_error": null,
  "attention": [],
  "jobs": [
+  {
+   "id": "maxi-galleria-01",
+   "key": "galleria-maxi-galleria-01-cec867a",
+   "sha": "cec867a79a8d100fe7759cabf343beaa5c66f04b",
+   "ref": "LIVE",
+   "action": "run_live_script",
+   "args": {
+    "script": "maxi.py",
+    "argv": [
+     "1"
+    ],
+    "timeout_min": 120
+   },
+   "state": "pending",
+   "last_error": "[ssh timeout 60s]"
+  },
   {
    "id": "nukumi-pc-500-1000",
    "key": "galleria-nukumi-pc-500-1000-dba0475",

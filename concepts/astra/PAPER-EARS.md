@@ -97,6 +97,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった:** 雑音下の英語で、上限を3 kHzから10 kHzに広げると、母音を含む短い音と文章の両方で話者を当てやすくなった。配信圧縮、16 kHz付近の差、かわいさは検証していない。
   - **ラボで何を一つ試す:** 同じ台詞・音量・背景音のまま、声の高域の上限だけを変える。「同じ話者に聞こえるか」と「どちらを聴き続けたいか」を別々に問う。
 
+- **[Studying vocal annoyance with self-steered sound synthesis](https://doi.org/10.1037/xge0001906)**（Anikin・Reby、2026）
+  - **耳でわかったこと**：[実験3–4（著者稿）](https://cogsci.se/publications/pdf/anikin_2025_S4_preprint.pdf)では、参加者が合成のつまみで作った声を別の聞き手が評価。声の不規則な成分は、何回出るかよりも、どのくらい長く、深くかかるかのほうが、煩わしさの評定と強く結びついた。発話のクリアさやかわいさを測った研究ではない。
+  - **LABOで試すなら**：同じぬくみの一言で、音程・総尺・聴取音量を揃え、同じ深さの周期の乱れを同じ箇所で短く／長くかける。加工の有無が分かるか、声が曇るかは別々に聞く。機械の警告に使う前に、持続時間だけで判断が動くかを見る。
+
 ## 方式と評価の対照 / Synthesis and evaluation controls
 
 - **[Ultra-Lightweight Neural Differential DSP Vocoder for High Quality Speech Synthesis](https://arxiv.org/html/2401.10460v1)**（Agrawal et al., 2024）

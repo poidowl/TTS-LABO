@@ -508,26 +508,30 @@ function evalDemonEnvelope(h, f0, formants, gains, bwErb, nasal, vbar, isTap, vo
   const voicingBaseDb = vClamped < 0.9 ? 22.0 * Math.log10(vClamped / 0.96) : 0;
   const voicingHiCut = vClamped < 0.9 ? -24.0 * (0.96 - vClamped) * clamp((h - 450) / 1100, 0, 1) : 0;
 
-  // Rin & Len split:
-  //   girl: high open-quotient round H1 (+4.0 dB), clean 1.28 kHz throat clearance, unchoked 3.05 kHz female F3
+  // Rin & Len split + Full-Nude Forensic Laws (#2 & #5):
+  //   girl: dynamic H1-H2 vs loudness (r ~ -0.34): soft -> floating H1 (+6.0 dB) & relaxed H2 (-1.0 dB),
+  //         loud -> crisp core (+2.4 dB H1, +2.4 dB H2); pure flute mid-clarity (H1-A2 ~ +29 dB)
   //   boy : firmer chest-voice H2 (+5.6 dB @ 510 Hz), warm demon 1.76 kHz ring
+  const softAmt = clamp((0.72 - adduction) / 0.54, 0, 1);
+  const girlH1Db = 1.6 + 5.6 * softAmt;
+  const girlH2Db = 3.2 - 5.4 * softAmt;
   const demonLowWarmth = isBoy
     ? 1.4 * Math.exp(-0.5 * Math.pow((r - 1.0) / 0.45, 2)) +
       5.6 * Math.exp(-0.5 * Math.pow((h - 510.0) / 230.0, 2)) +
       3.6 * Math.exp(-0.5 * Math.pow((h - 1760.0) / 340.0, 2))
-    : 3.8 * Math.exp(-0.5 * Math.pow((r - 1.0) / 0.38, 2)) +
-      1.8 * Math.exp(-0.5 * Math.pow((h - 540.0) / 160.0, 2)) -
-      2.2 * Math.exp(-0.5 * Math.pow((h - 1280.0) / 240.0, 2)) +
-      2.0 * Math.exp(-0.5 * Math.pow((h - 1850.0) / 340.0, 2)) +
-      2.4 * Math.exp(-0.5 * Math.pow((h - 3050.0) / 420.0, 2));
+    : girlH1Db * Math.exp(-0.5 * Math.pow((r - 1.0) / 0.38, 2)) +
+      girlH2Db * Math.exp(-0.5 * Math.pow((h - 540.0) / 160.0, 2)) -
+      3.2 * Math.exp(-0.5 * Math.pow((h - 1320.0) / 260.0, 2)) +
+      1.6 * Math.exp(-0.5 * Math.pow((h - 1850.0) / 340.0, 2)) +
+      2.2 * Math.exp(-0.5 * Math.pow((h - 3050.0) / 420.0, 2));
 
   const glottalDb = -10.5 + tiltSlope * octFromF0 + harmonicCutoff + tailLp + voicingBaseDb + voicingHiCut + demonLowWarmth;
 
-  // ERB formant islands: girl preserves female F3/F4; boy attenuates upper F3/F4
-  const p1 = (effG1 + (isBoy ? 0.9 : 0.4)) * Math.exp(-0.5 * Math.pow((erbH - e1) / (bw1 * 1.04), 2));
-  const p2 = G2 * (isBoy ? 0.84 : 0.86) * Math.exp(-0.5 * Math.pow((erbH - e2) / bw2, 2)) * clamp(((isBoy ? 4100 : 4600) - h) / 1600, isBoy ? 0.16 : 0.22, 1);
-  const p3 = (G3 * (isBoy ? 0.54 : 0.72) + 1.0 * wispLift) * Math.exp(-0.5 * Math.pow((erbH - e3) / bw3, 2)) * clamp(((isBoy ? 4300 : 5100) - h) / 1600, isBoy ? 0.06 : 0.16, 1);
-  const p4 = (isBoy ? 1.6 : 2.4) * Math.exp(-0.5 * Math.pow((erbH - e4) / 1.8, 2)) * clamp(((isBoy ? 4700 : 5500) - h) / 1600, isBoy ? 0.04 : 0.10, 1);
+  // ERB formant islands: girl keeps pure flute H1-A2 (~+29 dB) & female F3/F4; boy attenuates upper F3/F4
+  const p1 = (effG1 + (isBoy ? 0.9 : 0.2)) * Math.exp(-0.5 * Math.pow((erbH - e1) / (bw1 * 1.04), 2));
+  const p2 = G2 * (isBoy ? 0.84 : 0.78) * Math.exp(-0.5 * Math.pow((erbH - e2) / bw2, 2)) * clamp(((isBoy ? 4100 : 4600) - h) / 1600, isBoy ? 0.16 : 0.22, 1);
+  const p3 = (G3 * (isBoy ? 0.54 : 0.70) + 1.0 * wispLift) * Math.exp(-0.5 * Math.pow((erbH - e3) / bw3, 2)) * clamp(((isBoy ? 4300 : 5100) - h) / 1600, isBoy ? 0.06 : 0.16, 1);
+  const p4 = (isBoy ? 1.6 : 2.2) * Math.exp(-0.5 * Math.pow((erbH - e4) / 1.8, 2)) * clamp(((isBoy ? 4700 : 5500) - h) / 1600, isBoy ? 0.04 : 0.10, 1);
 
   const mid12 = 0.5 * (e1 + e2);
   const sep12 = Math.max(0.5, e2 - e1);
@@ -748,9 +752,10 @@ export function resolveDemon(text, options = {}) {
 
     const tailAmt = fr.phrasePos > 0.72 ? Math.pow((fr.phrasePos - 0.72) / 0.28, 1.8) : 0;
 
-    // Gentle, unforced onset & release (no slamming attack or hard push!)
+    const isBoyVoice = p.voice === "boy";
+    // Gentle, unforced onset & crisp cute tail release (real demon exhaleTailMs ~ 7.5 ms!)
     const riseDb = isVoiced(i - 1) ? (isVoiced(i - 2) ? 0 : -2.2) : -6.2;
-    const fallDb = isVoiced(i + 1) ? (isVoiced(i + 2) ? 0 : -1.8) : -5.5;
+    const fallDb = isVoiced(i + 1) ? (isVoiced(i + 2) ? 0 : -2.2) : (isBoyVoice ? -5.5 : -7.4);
 
     const isVowel = fr.k.kind === "vowel";
     const isHighV = isVowel && (fr.k.vowelStart === "u" || fr.k.vowelStart === "i");
@@ -759,12 +764,14 @@ export function resolveDemon(text, options = {}) {
       (track[i - 1].k.kind === "burst" || track[i - 1].k.kind === "fric" || (i > 1 && track[i - 2].k.kind === "burst")) &&
       (track[Math.max(0, i - 1)].k.voicing ?? 0) < 0.25;
     const pulse = isVowel ? clamp((fr.k.dtMs - 30) / 50, 0, 1) : 0;
-    const pitchAccentDb = fr.f0 > 0 ? clamp(5.0 * Math.log2(fr.f0 / p.pitch), -4.8, 4.2) : 0;
+    // Law #3: Real demon weightless high pitch (effortSlope ~ 0.22 dB/st — never shouts on high notes!)
+    const pitchAccentDb = fr.f0 > 0
+      ? (isBoyVoice ? clamp(5.0 * Math.log2(fr.f0 / p.pitch), -4.8, 4.2) : clamp(1.6 * Math.log2(fr.f0 / p.pitch), -2.0, 1.6))
+      : 0;
     // Teardrop droplet envelope on high close vowels (/u, /i) & taps -> delicate dots surrounded by dark air (like real demon!)
     const dropletDb = isHighV
       ? -5.8 * Math.pow(Math.abs(fr.u - 0.38) / 0.62, 1.55)
       : 0;
-    const isBoyVoice = p.voice === "boy";
     const sonorityDb = isVowel
       ? 3.6 * (jawOpen - 0.42) - (isHighV ? (afterVoiceless ? (isBoyVoice ? 7.2 : 10.2) : (isBoyVoice ? 5.4 : 6.2)) : 0) - (fr.isTap ? 4.2 : 0) + dropletDb
       : 0;
@@ -773,10 +780,13 @@ export function resolveDemon(text, options = {}) {
     const gentleDeclineDb = !isBoyVoice ? -4.8 * Math.pow(clamp((fr.phrasePos - 0.22) / 0.78, 0, 1), 1.35) : 0;
     const tailRelaxDb = -6.8 * tailAmt;
 
-    // Gentle, sweet demon F0 with soft onset scoop & delicate 5.2 Hz micro-vibrato (no harsh pitch slam!)
+    // Law #1 & #4: Real demon cute chirp-drop onset (+1.45 -> +0.50 -> 0 st: ピョコン↓) & playful tail curl!
     let f0Out = fr.f0;
     if (f0Out > 0) {
-      const onsetScoopSt = !isVoiced(i - 1) ? -0.75 : !isVoiced(i - 2) ? -0.25 : 0;
+      const onsetScoopSt = isBoyVoice
+        ? (!isVoiced(i - 1) ? -0.65 : !isVoiced(i - 2) ? -0.22 : 0)
+        : (!isVoiced(i - 1) ? 2.2 : !isVoiced(i - 2) ? 1.2 : !isVoiced(i - 3) ? 0.45 : 0);
+      const tailCurlSt = !isBoyVoice && !isVoiced(i + 1) && fr.phrasePos > 0.85 ? 0.85 : 0;
       const vibAmt = isVowel && fr.k.dtMs >= 65 ? 0.12 * Math.sin(Math.PI * fr.u) : 0.03;
       const microVibSt = vibAmt * Math.sin(TWO_PI * 5.2 * tSec + wispPhases[2]);
       const microSt =
@@ -784,7 +794,8 @@ export function resolveDemon(text, options = {}) {
         0.12 * wispWaveA +
         microVibSt -
         0.08 * jawOpen +
-        onsetScoopSt;
+        onsetScoopSt +
+        tailCurlSt;
       f0Out = clamp(f0Out * Math.pow(2, microSt / 12), 155, 560);
     }
 

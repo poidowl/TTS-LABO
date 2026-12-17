@@ -232,9 +232,9 @@ function buildFramePlan(text, p) {
       k.kind === "closure" && k.dtMs < 28
         ? 28
         : isHighAfterVoiceless
-          ? Math.max(32, Math.round(k.dtMs * 0.50))
+          ? Math.max(38, Math.round(k.dtMs * 0.60))
           : isAfterTap
-            ? Math.max(44, Math.round(k.dtMs * 0.72))
+            ? Math.max(46, Math.round(k.dtMs * 0.76))
             : k.dtMs;
     endMs += effDtMs;
     if (!Number.isFinite(endMs) || endMs > 120000) {
@@ -795,29 +795,28 @@ export function resolveDemon(text, options = {}) {
         const wispRibbon4Hz = 5650 + 520 * sylRise + 340 * wispWaveC;
         const wispRibbon5Hz = 7600 + 480 * wispWaveB - 300 * wispWaveA;
         const risingTendril =
-          (4.8 + 6.8 * Math.pow(wispPresence, 1.4)) * bell(h, wispRibbon3Hz, 260 + 70 * (0.5 + 0.5 * wispWaveC)) +
-          (1.2 + 6.8 * Math.pow(wispPresence, 2.0)) * bell(h, wispRibbon4Hz, 340) +
-          (0.2 + 5.2 * Math.pow(wispPresence, 2.6)) * bell(h, wispRibbon5Hz, 420);
+          (4.8 + 6.8 * Math.pow(wispPresence, 1.4)) * bell(h, wispRibbon3Hz, 380 + 80 * (0.5 + 0.5 * wispWaveC)) +
+          (1.2 + 6.8 * Math.pow(wispPresence, 2.0)) * bell(h, wispRibbon4Hz, 480) +
+          (0.2 + 5.2 * Math.pow(wispPresence, 2.6)) * bell(h, wispRibbon5Hz, 580);
         const upperValley =
-          -11.5 * bell(h, 0.5 * (wispCenter2 + wispRibbon3Hz), 280) -
-          11.0 * bell(h, 0.5 * (wispRibbon3Hz + wispRibbon4Hz), 340) -
-          9.5 * bell(h, 0.5 * (wispRibbon4Hz + wispRibbon5Hz), 420);
+          -8.0 * bell(h, 0.5 * (wispCenter2 + wispRibbon3Hz), 280) -
+          7.5 * bell(h, 0.5 * (wispRibbon3Hz + wispRibbon4Hz), 340) -
+          6.5 * bell(h, 0.5 * (wispRibbon4Hz + wispRibbon5Hz), 420);
 
         const afterNasal =
           (i > 0 && track[i - 1].nasal) ||
           (i > 1 && track[i - 2].nasal) ||
           (i > 2 && track[i - 3].nasal) ||
           (i > 3 && track[i - 4].nasal);
-        const roundDarkCut = -(6.2 * lipRound + (afterNasal ? 4.8 : 0)) * clamp((h - 2600) / 2000, 0, 1);
+        const roundDarkCut = -(4.0 * lipRound + (afterNasal ? 2.5 : 0)) * clamp((h - 3800) / 2200, 0, 1);
 
         const loCut = -36.0 * clamp((2100 - h) / 1200, 0, 1);
-        const hiCut = -(16.5 - 7.5 * wispPresence) * clamp((h - plumeCeilingHz) / 3400, 0, 1);
-        const nyquistSoft = -18.0 * clamp((h - 8200) / 2600, 0, 1);
+        const hiCut = -(13.5 - 6.5 * wispPresence) * clamp((h - plumeCeilingHz) / 3800, 0, 1);
+        const nyquistSoft = -13.0 * clamp((h - 8600) / 2800, 0, 1);
         const nasalCut = fr.nasal ? -16.0 : 0;
         const vbarCut = fr.vbar ? -18.0 : 0;
         const tailCut = -24.0 * tailAmt * clamp((h - 1350) / 2200, 0, 1);
 
-        const highVowelAirLift = isHighV ? 3.2 : 0;
         const prevSil1 = i > 0 && track[i - 1].k.kind === "silence";
         const prevSil2 = i > 1 && track[i - 2].k.kind === "silence";
         const silenceOnsetSoft = prevSil1 ? -12.0 : prevSil2 ? -5.0 : 0;
@@ -825,9 +824,8 @@ export function resolveDemon(text, options = {}) {
         // Layered narrow smoke ribbons + dark sky over nasal/rounded vowels (zero uniform static wall!)
         const voicedAir =
           levelDb -
-          46.0 +
+          45.0 +
           roundDarkCut +
-          highVowelAirLift +
           silenceOnsetSoft +
           filament1 +
           filament2 +
@@ -842,7 +840,7 @@ export function resolveDemon(text, options = {}) {
           vbarCut +
           tailCut +
           p.breath +
-          13.0 * (adductionEnv - 0.55) -
+          12.5 * (adductionEnv - 0.55) -
           2.0 * edge;
         airDb = Math.max(airDb, voicedAir);
       }
@@ -860,19 +858,19 @@ export function resolveDemon(text, options = {}) {
 
         let centerHz = 3400 + coartShift;
         let widthFactor = 0.52;
-        let consLevel = -31.8;
+        let consLevel = -33.5;
         let spireBoost = 0;
 
         if (airKey === "s" || airKey === "ts") {
           centerHz = 7200 + 280 * Math.sin(Math.PI * fr.u) + coartShift * 0.35;
           widthFactor = 0.44;
-          consLevel = -32.8;
-          spireBoost = 2.0 * bell(h, 7400, 1800);
+          consLevel = -35.2;
+          spireBoost = 1.6 * bell(h, 7400, 1800);
         } else if (airKey === "sh" || airKey === "ch") {
           centerHz = 4000 + coartShift * 0.55;
           widthFactor = 0.48;
-          consLevel = -33.2;
-          spireBoost = 2.0 * bell(h, 5600, 1700);
+          consLevel = -35.5;
+          spireBoost = 1.6 * bell(h, 5600, 1700);
         } else if (airKey === "hy") {
           centerHz = 3500 + coartShift * 0.6;
           widthFactor = 0.52;

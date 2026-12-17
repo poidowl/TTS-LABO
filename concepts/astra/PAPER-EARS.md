@@ -81,6 +81,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 
 ## 方式と評価の対照 / Synthesis and evaluation controls
 
+- **[Ultra-Lightweight Neural Differential DSP Vocoder for High Quality Speech Synthesis](https://arxiv.org/html/2401.10460v1)**（Agrawal et al., 2024）
+  - **何がわかった:** 高さ・12帯域ごとの周期音と雑音の比・響きの形をニューラルで予測し、波形は学習重みのないDSPで生成した。英語2話者の聴取評価は高さと発音の長さを参照音声にそろえた比較。TTS全体がゼロニューラルという意味ではない。
+  - **ラボで何を一つ試す:** 同じ「シ」で高さ・尺・息の総量・再生レベルを固定し、息を配る帯域だけ変えて、母音へのつながりと「シ」の聞き取りを別々に比べる。
+
 - **[Physical Modeling Voice Codec](https://github.com/takuma104/physical-modeling-voice-codec/blob/9ec5f1147f9bcbffb36a9cd936723d476776a05b/docs/report/physical_modeling_voice_codec_report_ja.pdf)**（takuma104、2026、技術報告）
   - **何がわかった:** 10 msごとの発声動作をCHIMERAで鳴らす実験で、自動音質点だけを頼りに調整すると余分なクリックが増えたと作者が報告。譜面作りはニューラル、譜面から音への復号は物理モデル。 [実験記録](https://github.com/takuma104/physical-modeling-voice-codec/blob/9ec5f1147f9bcbffb36a9cd936723d476776a05b/docs/experiments.md)・[検出コード](https://github.com/takuma104/physical-modeling-voice-codec/blob/9ec5f1147f9bcbffb36a9cd936723d476776a05b/pmvc/clicks.py#L148-L190)・[作者の日本語デモ](https://huggingface.co/spaces/takuma104/pmvc-tts?ja)
   - **ラボで何を一つ試す:** 同じ素材の原音と再合成を位置合わせし、原音にもある破裂と再合成でだけ増えた粒を別々に印す。時間差を許す場合と許さない場合を両方残し、まだ音は消さない。

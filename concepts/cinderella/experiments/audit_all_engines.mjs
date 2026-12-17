@@ -1,19 +1,14 @@
 #!/usr/bin/env node
 /**
- * concepts/cinderella/experiments/audit_all_engines.mjs — Round 4 Blind Cross-Engine Perceptual X-Ray Map
+ * concepts/cinderella/experiments/audit_all_engines.mjs — Complete 13-Pipeline Blind Perceptual X-Ray Map (`core`)
  *
- * Audits all 10 zero-dependency synthesis & KOE1 shader pipelines in `TTS-LABO` across a 3-sentence
- * phonetically balanced Japanese benchmark (plosives, affricates, geminates, nasals, long vowels, questions):
- *   1. `haruko`                (48 kHz additive + glottal breath)
- *   2. `carbon_koe`            (48 kHz KOE1 phase-ring silk crystallization)
- *   3. `hikkoshi`              (Physical waveguide + open-glottis chink)
- *   4. `chimera01`             (Hybrid physical/formant breathy engine)
- *   5. `kuda`                  (44-section Kelly-Lochbaum vocal-tract waveguide)
- *   6. `hitofude`              (24 kHz single-wire 5-pole subtractive)
- *   7. `karui`                 (Lightweight baseline oscillator)
- *   8. `solo02`                (Early discrete-frame baseline)
- *   9. `neon_tsuya_24k`        (karui -> KOE1 -> Neon Tsuya Shader -> Neon 24 kHz renderer)
- *  10. `neon_tsuya_carbon48k`  (karui -> KOE1 -> Neon Tsuya Shader -> Carbon 48 kHz renderer)
+ * Audits all 10 baseline zero-dependency synthesis & KOE1 pipelines PLUS the 3 `core` Round-5
+ * synergy/cured pipelines across a 3-sentence phonetically balanced Japanese benchmark:
+ *   1..10. Baseline pipelines (`haruko`, `carbon_koe`, `hikkoshi`, `chimera01`, `kuda`,
+ *          `hitofude`, `karui`, `solo02`, `neon_tsuya_24k`, `neon_tsuya_carbon48k`)
+ *   11. `tsuya_synergy_48k`   (52B Tsuya KOE1 -> 48 kHz Carbon + LR4 Parseval H1 Silk Coupler)
+ *   12. `carbon_synergy_48k`  (52B CarbonKoe KOE1 -> 48 kHz Carbon + LR4 Parseval H1 Silk Coupler)
+ *   13. `kuda_astra_silk`     (44-section Kelly-Lochbaum waveguide with oralGlideMs=36 warble cure)
  *
  * Zero audio files written to disk. Zero external dependencies.
  */
@@ -45,6 +40,7 @@ import {
   renderKoeToWav,
 } from "../../../src/neon_clear_koe.mjs";
 import { WORK_SR, inspectSingle, loadTo48kMono } from "../ear/glassbox_ear.mjs";
+import { coupleParsevalGlottalSilk48k, renderKoeSynergy48k } from "../ear/silk_coupler.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 
@@ -98,7 +94,7 @@ export function auditAllEngines(sentences = BENCHMARK_SENTENCES) {
       family: "44_tube_kelly_lochbaum",
       run: (t) =>
         normalizeEngineOut(
-          synthKuda(t, { ...(KUDA_PRESETS?.default || Object.values(KUDA_PRESETS || {})[0] || {}), seed: 42 }),
+          synthKuda(t, { ...(KUDA_PRESETS?.kawaii || Object.values(KUDA_PRESETS || {})[0] || {}), seed: 42 }),
           KUDA_SR
         ),
     },
@@ -140,6 +136,30 @@ export function auditAllEngines(sentences = BENCHMARK_SENTENCES) {
         const koe = applyTsuyaVoiceKoeShader(encodeKaruiToKoe(t).koeBytes);
         return normalizeEngineOut(renderKoeCarbon(koe, { seed: 108 }), 48000);
       },
+    },
+    {
+      id: "tsuya_synergy_48k",
+      family: "core_52b_koe1_lr4_parseval_synergy",
+      run: (t) => {
+        const koe = applyTsuyaVoiceKoeShader(encodeKaruiToKoe(t).koeBytes);
+        return normalizeEngineOut(renderKoeSynergy48k(koe, { seed: 108, targetVoicedAirRatio: 0.0125 }), 48000);
+      },
+    },
+    {
+      id: "carbon_synergy_48k",
+      family: "core_52b_koe1_lr4_parseval_synergy",
+      run: (t) => {
+        const base = synthCarbonKoe(t, { frontend: "kusanagi", seed: 42 });
+        return {
+          samples: coupleParsevalGlottalSilk48k(base.samples, { sr: base.sr, targetVoicedAirRatio: 0.0125 }),
+          sr: base.sr,
+        };
+      },
+    },
+    {
+      id: "kuda_astra_silk",
+      family: "core_44_tube_glide36_cured",
+      run: (t) => normalizeEngineOut(synthKuda(t, { ...KUDA_PRESETS.astra_silk, seed: 42 }), KUDA_SR),
     },
   ];
 
@@ -186,16 +206,16 @@ export function auditAllEngines(sentences = BENCHMARK_SENTENCES) {
   return {
     sentenceCount: sentences.length,
     engineCount: matrix.length,
+    kawaiiSilkFusedCount: matrix.filter((r) => r.tier === "PASS_KAWAII_SILK_FUSED").length,
     matrix,
   };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
   const report = auditAllEngines();
-
-  // Core cross-engine invariants proven empirically:
   const byId = Object.fromEntries(report.matrix.map((r) => [r.engine, r]));
-  // 1. Raw 1D Air-Caress f^3 paradox holds on real repository engines: breath-starved `karui` outscores silk-rich `hikkoshi`!
+
+  // 1. Raw 1D Air-Caress f^3 paradox holds on real repository engines
   assert.ok(
     byId.karui.rawAirCaress1DPct > 70 && byId.karui.riskKinds.includes("paper_tube_aperiodic_starvation"),
     "Paper-tube starved karui receives artificially high raw 1D Air-Caress score"
@@ -204,14 +224,22 @@ if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
     byId.hikkoshi.rawAirCaress1DPct < 50 && byId.hikkoshi.tier === "PASS_KAWAII_SILK_FUSED",
     "Silk-fused hikkoshi passes Glassbox kawaii silk lock despite low raw 1D Air-Caress"
   );
-  // 2. H2-v2 plosive VOT filter saves physical 44-tube waveguide `kuda` from false-positive plosive barcode cuts!
+
+  // 2. H2-v2 plosive VOT filter saves physical 44-tube waveguide `kuda` from false-positive plosive barcode cuts
   assert.equal(byId.kuda.barcodeCuts, 0);
   assert.ok(byId.kuda.plosiveStopsSavedV2 >= 3);
-  // 3. Neon Tsuya KOE1 shader cures `karui` paper-tube starvation on both 24k Neon (high H1 lock) and 48k Carbon (high D_aud)!
+
+  // 3. Neon Tsuya KOE1 shader cures `karui` paper-tube starvation on both 24k Neon and 48k Carbon
   assert.equal(byId.neon_tsuya_24k.riskKinds.length, 0);
   assert.equal(byId.neon_tsuya_carbon48k.riskKinds.length, 0);
   assert.ok(byId.neon_tsuya_24k.f0HalfCorr > byId.neon_tsuya_carbon48k.f0HalfCorr);
   assert.ok(byId.neon_tsuya_carbon48k.medianD > byId.neon_tsuya_24k.medianD);
+
+  // 4. Core Round-5 inventions promote all 3 upgraded pipelines cleanly into PASS_KAWAII_SILK_FUSED (5 total!)
+  assert.equal(byId.tsuya_synergy_48k.tier, "PASS_KAWAII_SILK_FUSED");
+  assert.equal(byId.carbon_synergy_48k.tier, "PASS_KAWAII_SILK_FUSED");
+  assert.equal(byId.kuda_astra_silk.tier, "PASS_KAWAII_SILK_FUSED");
+  assert.equal(report.kawaiiSilkFusedCount, 5);
 
   console.log(JSON.stringify(report, null, 2));
 }

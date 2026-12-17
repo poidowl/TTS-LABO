@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
- * cli.mjs — TTS研究所 (tts-lab v0.4.1-carbon) Zero-Dependency Node.js CLI
+ * cli.mjs — TTS研究所 (tts-lab v0.5.0-core) Zero-Dependency Node.js CLI
  *
  * Supports:
- *   - Multi-engine synthesis (-e haruko|koharu|sayo|tsuya_*|solo02|chimera|astra|hikkoshi|kusanagi|bioref)
+ *   - Multi-engine synthesis (-e haruko|koharu|sayo|tsuya_*|tsuya_synergy|carbon_synergy|astra_silk|solo02|chimera|astra|hikkoshi|kusanagi|bioref)
+ *   - Cinderella Glassbox Perceptual Ear (--cinderella [in.wav|in.koe] [--ref <ref.wav|ref.koe>])
  *   - Multi-axis living vowel control (--vowel-richness <0..1.4>, default 1.0; 0.0 = v1.2 4-axis baseline)
  *   - Pure-JS Flight 28-Band Voiced Spectral SVD & weight(h) 2-Dir Audit (--flight <audio.wav> | --flight-corpus)
  *   - Pure-JS Link 01 3 kHz Cross-Band Envelope Coherence (--link <audio.wav>)
@@ -21,7 +22,14 @@ import {
   synthKuda,
   synthHikkoshi,
   synthKusanagi,
+  synthCarbonKoe,
   synthBioReference,
+  applyTsuyaVoiceKoeShader,
+  encodeKaruiToKoe,
+  renderKoeSynergy48k,
+  coupleParsevalGlottalSilk48k,
+  inspectSingle,
+  inspectPair,
   measureAirCaress1D,
   evaluateMimi01,
   measureCrossBandLink1D,
@@ -51,9 +59,24 @@ const BENCH_PHRASE = "わたし、にほんご、ちょっとしゃべれます�
 
 export function runEngine(engine, text, opts = {}) {
   const seed = opts.seed ?? 2026;
-  // Haruko family and Astra Solo 02 share synthGrok. `astra` stays the KUDA preset below.
+  // Haruko family and Astra Solo 02 share synthGrok. `astra` / `astra_silk` stay KUDA presets below.
   if (resolveGrokEngine(engine)) {
     return synthGrok(text, { ...opts, engine });
+  }
+  if (engine === "tsuya_synergy") {
+    const koe = applyTsuyaVoiceKoeShader(encodeKaruiToKoe(text).koeBytes);
+    const syn = renderKoeSynergy48k(koe, { seed, targetVoicedAirRatio: 0.0125 });
+    return { samples: syn.pcm, sr: syn.sr, wav: encodeWav(syn.pcm, syn.sr), koeBytes: koe };
+  }
+  if (engine === "carbon_synergy") {
+    const base = synthCarbonKoe(text, { frontend: "kusanagi", seed });
+    const coupled = Float32Array.from(
+      coupleParsevalGlottalSilk48k(base.samples, { sr: base.sr, targetVoicedAirRatio: 0.0125 })
+    );
+    return { samples: coupled, sr: base.sr, wav: encodeWav(coupled, base.sr), koeBytes: base.koeBytes };
+  }
+  if (engine === "astra_silk") {
+    return synthKuda(text, { preset: "astra_silk", srOut: 44100, seed });
   }
   if (engine === "chimera") {
     return synthChimera01(text, { seed, eps: opts.eps, coStiff: opts.co, inertiaMs: opts.inertia, lungRateScale: opts.lung });
@@ -82,7 +105,9 @@ export function runEngine(engine, text, opts = {}) {
     const r = synthBioReference(text, { preset: "female_ideal", sr: 48000, seed });
     return { samples: r.samples, sr: r.sr, wav: encodeWav(r.samples, r.sr) };
   }
-  throw new Error(`Unknown engine: ${engine} (expected haruko|koharu|sayo|tsuya_neon|tsuya_deep|tsuya_fresh|solo02|karui|sotto|kibi|tsuya|chimera|astra|hikkoshi|kusanagi|bioref)`);
+  throw new Error(
+    `Unknown engine: ${engine} (expected haruko|koharu|sayo|tsuya_neon|tsuya_deep|tsuya_fresh|tsuya_synergy|carbon_synergy|astra_silk|solo02|karui|sotto|kibi|tsuya|chimera|astra|hikkoshi|kusanagi|bioref)`
+  );
 }
 
 function loadWavDir(dirPath, group) {
@@ -125,6 +150,8 @@ let runBench = false;
 let runAudit = false;
 let runGate = false;
 let gateWav = null;
+let runCinderella = false;
+let cinderellaIn = null;
 let mdOut = false;
 let jsonOut = false;
 let seed = 2026;
@@ -142,8 +169,12 @@ for (let i = 0; i < argv.length; i++) {
     if (argv[i + 1] && !argv[i + 1].startsWith("-") && /\.wav$/i.test(argv[i + 1])) {
       gateWav = argv[++i];
     }
-  }
-  else if (a === "--flight-corpus") runFlightCorpus = true;
+  } else if (a === "--cinderella") {
+    runCinderella = true;
+    if (argv[i + 1] && !argv[i + 1].startsWith("-") && /\.(wav|koe)$/i.test(argv[i + 1])) {
+      cinderellaIn = argv[++i];
+    }
+  } else if (a === "--flight-corpus") runFlightCorpus = true;
   else if (a === "--markdown" || a === "--md") mdOut = true;
   else if (a === "--json" || (a === "--format" && argv[i + 1] === "json")) {
     if (a === "--format") i++;
@@ -177,6 +208,8 @@ for (let i = 0; i < argv.length; i++) {
     console.log([
       "Usage:",
       "  node cli.mjs [options] \"<日本語テキスト>\"",
+      "  node cli.mjs --cinderella [audio.wav|score.koe] [--ref <ref.wav|ref.koe>] [--json]",
+      "  node cli.mjs --cinderella -e <engine> [\"<テキスト>\"] [--json]",
       "  node cli.mjs --gate <audio.wav> [--json]",
       "  node cli.mjs --gate -e <engine> [\"<テキスト>\"] [--json]",
       "  node cli.mjs --flight <audio.wav> [--json]",
@@ -190,8 +223,9 @@ for (let i = 0; i < argv.length; i++) {
       "  node cli.mjs --bench [--json]",
       "",
       "Options:",
-      "  -e, --engine <haruko|koharu|sayo|tsuya_neon|tsuya_deep|tsuya_fresh|solo02|karui|chimera|astra|hikkoshi|kusanagi|bioref>  Engine (default: haruko). solo02 is Astra Solo 02 wasm. astra is the JS KUDA preset. node grok.mjs speaks the same Haruko and Solo 02 paths.",
+      "  -e, --engine <haruko|koharu|sayo|tsuya_neon|tsuya_deep|tsuya_fresh|tsuya_synergy|carbon_synergy|astra_silk|solo02|karui|chimera|astra|hikkoshi|kusanagi|bioref>",
       "  -o, --out <file>                                                     Output WAV or PNG file path",
+      "  --cinderella [in.wav|in.koe] [--ref <ref>]                           Run Cinderella Glassbox Perceptual Ear (4-bucket inspector)",
       "  --gate [in.wav]                                                      Run strict Unified Quality Gate (all 8 checks, exit 1 on REJECT)",
       "  --flight <in.wav>                                                    Measure Flight 28-band voiced SVD & vowel sobriety",
       "  --sobriety <in.wav>                                                  Run Anti-Drunk / Anti-Shin-chan vowel sobriety falsifier",
@@ -219,6 +253,40 @@ for (let i = 0; i < argv.length; i++) {
     console.error(`Unknown option: ${a}`);
     process.exit(1);
   }
+}
+
+if (runCinderella) {
+  let target, label;
+  if (cinderellaIn) {
+    target = cinderellaIn;
+    label = path.basename(cinderellaIn);
+  } else {
+    const phrase = texts.length ? texts.join(" ") : "あさひがしずかにうみをてらす。";
+    const r = runEngine(engine, phrase, { seed, eps, co, inertia, lung, f0, silkHz, tilt, tempo, async: asyncAmt, openA, consClarity, vowelRichness });
+    target = { samples: r.samples, sr: r.sr };
+    label = `${engine} ("${phrase.slice(0, 18)}")`;
+  }
+  const rep = refWav ? inspectPair(refWav, target, { seed }) : inspectSingle(target, { seed });
+  if (jsonOut) {
+    console.log(JSON.stringify({ label, ...rep }, null, 2));
+  } else if (rep.mode === "pair") {
+    console.log(
+      `[Cinderella Glassbox Pair] ${label} vs ${path.basename(refWav)} -> ltMAE=${rep.summary.longTermSpectrumMaeDb}dB | maskedMAE=${rep.summary.maskedGlobalMaeDb}dB | candD=${rep.summary.candMedianD} | H1Cycle=${rep.summary.candF0CycleCorr}`
+    );
+    console.log(`  likely_noticed (${rep.likely_noticed.length})          : ${rep.likely_noticed.map((x) => x.kind).join(", ") || "none"}`);
+    console.log(`  likely_unnoticed (${rep.likely_unnoticed.length})        : ${rep.likely_unnoticed.slice(0, 5).map((x) => x.kind).join(", ") || "none"}`);
+    console.log(`  stream_segregation_risk (${rep.stream_segregation_risk.length}) : ${rep.stream_segregation_risk.map((x) => x.kind).join(", ") || "none"}`);
+    console.log(`  insufficient_evidence (${rep.insufficient_evidence.length})   : ${rep.insufficient_evidence.map((x) => x.kind).join(", ") || "none"}`);
+  } else {
+    const m = rep.models;
+    console.log(
+      `[Cinderella Glassbox Single] ${label} -> D_aud=${m.dModel.medianD} | H1HalfLock=${m.modulationModel.f0HalfCorr} | airGap=${m.fateModel.airCoreGapDb}dB | warble=${m.surpriseModel.meanWarble} | mucAcc=${m.modulationModel.mucosalSub3kAccRatio}`
+    );
+    console.log(`  likely_noticed (${rep.likely_noticed.length})          : ${rep.likely_noticed.map((x) => x.kind).join(", ") || "none"}`);
+    console.log(`  stream_segregation_risk (${rep.stream_segregation_risk.length}) : ${rep.stream_segregation_risk.map((x) => x.kind).join(", ") || "none"}`);
+    console.log(`  insufficient_evidence (${rep.insufficient_evidence.length})   : ${rep.insufficient_evidence.map((x) => x.kind).join(", ") || "none"}`);
+  }
+  process.exit(0);
 }
 
 if (runGate) {
@@ -388,7 +456,7 @@ if (runAudit) {
 
 if (runBench) {
   const phrase = texts.join(" ").trim() || BENCH_PHRASE;
-  const engines = ["haruko", "koharu", "chimera", "astra", "hikkoshi", "kusanagi"];
+  const engines = ["haruko", "koharu", "chimera", "astra", "astra_silk", "tsuya_synergy", "hikkoshi", "kusanagi"];
   const results = {};
   for (const eng of engines) {
     const r = runEngine(eng, phrase, { seed, vowelRichness });

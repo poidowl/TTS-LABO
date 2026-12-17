@@ -1,7 +1,7 @@
 {
   "name": "tts-lab",
-  "version": "0.4.1-carbon",
-  "description": "Zero-dependency Pure JS TTS Research Lab (Carbon Branch): Zero-Base 48 kHz Haruko/Koharu v1.3.1 Sober Consonant-Assist & >3.3kHz Upper-Tract Vowels, Anti-Drunk Sobriety Falsifier, Flight 28-Band SVD, Link 01, MIMI 0.1 & Treasures Codex (1955-2026)",
+  "version": "0.5.0-core",
+  "description": "Zero-dependency Pure JS TTS & Perceptual Science Hub (Core Branch): Project Cinderella Glassbox Ear v0.5, 52-Byte KOE1 48 kHz LR4 Parseval Silk Coupler (H9-v1), 9-Axis Anti-Goodhart Core Suite, 13-Pipeline X-Ray, 48 kHz Haruko/Koharu v1.3.1, 44-Tube KUDA astra_silk, Astra Solo 02 Wasm & 18 Preserved Falsified Hypotheses",
   "type": "module",
   "main": "./src/index.mjs",
   "bin": {
@@ -10,6 +10,11 @@
   },
   "scripts": {
     "test": "node --test test/*.test.mjs",
+    "cinderella": "node concepts/cinderella/experiments/run_stage1_to_3.mjs",
+    "synergy": "node concepts/cinderella/experiments/run_stage5_synergy.mjs",
+    "xray": "node concepts/cinderella/experiments/audit_all_engines.mjs",
+    "triage": "node concepts/cinderella/ear/batch_triage.mjs --demo",
+    "core:all": "node --test test/*.test.mjs && node concepts/cinderella/experiments/run_stage1_to_3.mjs > /dev/null && node concepts/cinderella/experiments/audit_all_engines.mjs > /dev/null && node concepts/cinderella/experiments/run_stage5_synergy.mjs > /dev/null",
     "bench": "node cli.mjs --bench",
     "flight": "node cli.mjs --flight-corpus",
     "audit": "node cli.mjs --audit --markdown",
@@ -19,11 +24,11 @@
   "keywords": [
     "tts",
     "speech-synthesis",
+    "psychoacoustics",
+    "cinderella-glassbox-ear",
+    "koe1",
     "haruko",
-    "koharu",
-    "sober-vowels",
-    "flight-svd",
-    "mimi",
+    "kuda",
     "articulatory-phonology",
     "japanese-consonants",
     "lf-glottal",

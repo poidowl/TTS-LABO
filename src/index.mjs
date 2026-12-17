@@ -60,8 +60,39 @@ export { YATA_EAR_AXES_F79_F93, evaluateYataEarFalsifiers, exportYataEarPreceden
 export {
   UNIFIED_GATE_DEFAULTS,
   evaluateUnifiedGate,
+  evaluateCinderellaGate,
   formatUnifiedGateReport,
 } from "./unified_gate.mjs";
+export {
+  computeTimeAveragedBandMaeDb,
+  auditRibFogAndBreathPop,
+  auditBarcodeVacuum,
+  auditPitchAwareMoraTiming,
+  auditWaveformSparksAndSobriety,
+  auditRayleighSpeckleTrap,
+  auditCommonFateStreamLock,
+  auditGlottalModulationLock,
+  createSameMaeDecoyPair,
+  evaluateCoreBlindspots,
+} from "./core_blindspots.mjs";
+export {
+  analyzeAuditoryFrontend,
+  computeBasalModulationModel,
+  computeFiveModels,
+  inspectSingle,
+  inspectPair,
+  loadTo48kMono,
+} from "../concepts/cinderella/ear/glassbox_ear.mjs";
+export {
+  classifyPairReport,
+  triageBatch,
+  buildSyntheticDemoBatch,
+} from "../concepts/cinderella/ear/batch_triage.mjs";
+export {
+  makeLinkwitzRiley4,
+  coupleParsevalGlottalSilk48k,
+  renderKoeSynergy48k,
+} from "../concepts/cinderella/ear/silk_coupler.mjs";
 export { synthChimera01 };
 export { synthSolo02, SOLO02_SR } from "./engines/solo02.mjs";
 export { synthGrok, GROK_ENGINES, resolveGrokEngine, formatGrokEngines } from "./grok.mjs";

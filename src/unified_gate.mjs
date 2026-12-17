@@ -1,13 +1,17 @@
 /**
- * src/unified_gate.mjs — TTS-LABO 統一品質ゲート (Single Source of Truth)
+ * src/unified_gate.mjs — TTS-LABO 統一品質ゲート (Single Source of Truth on `core`)
  *
- * 複数のモノサシ（MIMI 0.1 / Vowel Sobriety / Link 01 / Air-Caress 1D /
- * 差分の鏡 31軸 / Yata F79-F93 / 10-Axis 生理プロファイル）を1本の AND ゲートに統合する。
+ * 複数のモノサシ（MIMI 0.1 / Vowel Sobriety / Link 01 / Two-Layer Air-Caress + Silk Lock /
+ * 差分の鏡 31軸 / Yata F79-F93 / 10-Axis 生理プロファイル / Cinderella Glassbox Ear）を統合する。
  *
  * 原則:
  *   - どれか1つでも基準未満なら容赦なく REJECT（都合の良い指標だけで PASS にしない）。
- *   - どの指標がなぜ落ちたかを人間・CI・ローカルLLMの全員に一目で分かる形で返す。
- *   - Flight 28-Band SVD も観測値として併記する。
+ *   - 全帯域 1D 3階差分（`|H_d3(f)| ∝ f^3`）が 48 kHz 開声門シルク気流を不当に罰して紙筒飢餓音を優遇する
+ *     `H_CARESS_RAW` パラドックスを解消するため、`AIR_CARESS_1D` は「全帯域 >= 65%」または
+ *     「3.2 kHz 以下粘膜平滑 (`mucosalSub3kAcc <= 0.45`) かつ非対称 H1 声門開放ロック (`f0HalfCorr >= 0.45`) かつ粗さ非混入」
+ *     の二層生体条件で判定する。
+ *   - `includeCinderellaCheck: true`（または `evaluateCinderellaGate`）では第9関門 `CINDERELLA_GLASSBOX` を有効化し、
+ *     紙筒気流飢餓 (`paper_tube_aperiodic_starvation`) や耳に気づかれる破綻を厳格に REJECT する。
  */
 
 import { evaluateMimi01 } from "./mimi_audit.mjs";
@@ -16,6 +20,7 @@ import { measureCrossBandLink1D } from "./cross_band_link.mjs";
 import { measureAirCaress1D } from "./air_caress.mjs";
 import { evaluateMirror16 } from "./mirror_audit.mjs";
 import { evaluateYataEarFalsifiers } from "./yata_ear_bridge.mjs";
+import { inspectSingle } from "../concepts/cinderella/ear/glassbox_ear.mjs";
 
 export const UNIFIED_GATE_DEFAULTS = Object.freeze({
   minCaressPct: 65,
@@ -26,7 +31,22 @@ export const UNIFIED_GATE_DEFAULTS = Object.freeze({
   requireMimiPass: true,
   requireSobrietyPass: true,
   requireLinkCoherent: true,
+  allowGlottalSilkCaressRescue: true,
+  rejectPaperTubeInCaress: false,
+  includeCinderellaCheck: false,
 });
+
+function deriveCinderellaTier(gb) {
+  const noticedKinds = [...new Set(gb.likely_noticed.map((x) => x.kind))];
+  const riskKinds = [...new Set(gb.stream_segregation_risk.map((x) => x.kind))];
+  const evidenceKinds = [...new Set(gb.insufficient_evidence.map((x) => x.kind))];
+  let tier = "PASS_CLEAN_FUSED";
+  if (noticedKinds.length > 0 && riskKinds.length > 0) tier = "WARN_DUAL_DEFECT";
+  else if (riskKinds.includes("paper_tube_aperiodic_starvation")) tier = "WARN_PAPER_TUBE_STARVED";
+  else if (noticedKinds.length > 0) tier = "WARN_VOICED_WARBLE_OR_CUT";
+  else if (evidenceKinds.includes("kawaii_silk_husky_candidate")) tier = "PASS_KAWAII_SILK_FUSED";
+  return { tier, noticedKinds, riskKinds, evidenceKinds };
+}
 
 export function evaluateUnifiedGate(samples, sampleRate, opts = {}) {
   const cfg = { ...UNIFIED_GATE_DEFAULTS, ...opts };
@@ -38,11 +58,27 @@ export function evaluateUnifiedGate(samples, sampleRate, opts = {}) {
   const mirror = evaluateMirror16(samples, sampleRate);
   const yata = evaluateYataEarFalsifiers(samples, sampleRate, { mirrorResult: mirror });
   const flight = measureFlightVowelSvd(samples, sampleRate);
+  const cinderella = inspectSingle({ samples, sr: sampleRate });
+  const cTier = deriveCinderellaTier(cinderella);
+  const mod = cinderella.models.modulationModel;
 
   const mimiPass = !cfg.requireMimiPass || mimi.rules.SOLO.status === "PASS";
   const sobrietyPass = !cfg.requireSobrietyPass || sobriety.status === "SOBER_CRISP";
   const linkPass = !cfg.requireLinkCoherent || link.status === "COHERENT";
-  const caressPass = caress.caressScorePct >= cfg.minCaressPct && !caress.electricClickFlag;
+
+  const silkRescuePass =
+    cfg.allowGlottalSilkCaressRescue &&
+    mod.mucosalSub3kAccRatio <= 0.45 &&
+    mod.f0HalfCorr >= 0.45 &&
+    mod.fastlRoughness < 0.048 &&
+    cTier.noticedKinds.length === 0 &&
+    cTier.riskKinds.length === 0;
+  const rawCaressPass =
+    !caress.electricClickFlag &&
+    caress.caressScorePct >= cfg.minCaressPct &&
+    (!cfg.rejectPaperTubeInCaress || !cinderella.models.dModel.paperTubeStarved);
+  const caressPass = rawCaressPass || (mimiPass && silkRescuePass);
+
   const mirrorCorePass = mirror.coreVetoCount <= cfg.maxCoreVeto;
   const mirrorDiagPass = mirror.diagDefectCount <= cfg.maxDiagDefects;
   const yataItems = yata.axes || yata.falsifiers || yata.results || [];
@@ -76,8 +112,8 @@ export function evaluateUnifiedGate(samples, sampleRate, opts = {}) {
     {
       id: "AIR_CARESS_1D",
       pass: caressPass,
-      value: `${caress.caressScorePct}% (jerk/vel=${caress.jerkToVelRatio}, click=${caress.electricClickFlag})`,
-      threshold: `>= ${cfg.minCaressPct}% & no click`,
+      value: `${caress.caressScorePct}% (mucAcc=${mod.mucosalSub3kAccRatio}, H1Lock=${mod.f0HalfCorr}, silkRescue=${silkRescuePass}, click=${caress.electricClickFlag})`,
+      threshold: `>= ${cfg.minCaressPct}% or Mucosal+H1SilkLock & no click`,
     },
     {
       id: "MIRROR_31_CORE",
@@ -105,6 +141,16 @@ export function evaluateUnifiedGate(samples, sampleRate, opts = {}) {
     },
   ];
 
+  if (cfg.includeCinderellaCheck) {
+    const cinderellaPass = cTier.noticedKinds.length === 0 && cTier.riskKinds.length === 0;
+    checks.push({
+      id: "CINDERELLA_GLASSBOX",
+      pass: cinderellaPass,
+      value: `${cTier.tier} (D=${cinderella.models.dModel.medianD}, H1Lock=${mod.f0HalfCorr}, warble=${cinderella.models.surpriseModel.meanWarble})`,
+      threshold: "0 noticed defects & 0 stream segregation risks",
+    });
+  }
+
   const failedChecks = checks.filter((c) => !c.pass);
   const passed = failedChecks.length === 0;
 
@@ -119,14 +165,36 @@ export function evaluateUnifiedGate(samples, sampleRate, opts = {}) {
       flightTractSvd90: flight.tractSvd90,
       durationSec: Number((samples.length / sampleRate).toFixed(2)),
       sampleRate,
+      cinderella: {
+        tier: cTier.tier,
+        medianD: cinderella.models.dModel.medianD,
+        f0HalfCorr: mod.f0HalfCorr,
+        mucosalSub3kAccRatio: mod.mucosalSub3kAccRatio,
+        airCoreGapDb: cinderella.models.fateModel.airCoreGapDb,
+        meanWarble: cinderella.models.surpriseModel.meanWarble,
+        paperTubeStarved: cinderella.models.dModel.paperTubeStarved,
+        kawaiiSilkFused: mod.kawaiiSilkFused,
+        noticedKinds: cTier.noticedKinds,
+        riskKinds: cTier.riskKinds,
+      },
     },
-    raw: { mimi, sobriety, link, caress, mirror, yata, flight },
+    raw: { mimi, sobriety, link, caress, mirror, yata, flight, cinderella },
   };
 }
 
+export function evaluateCinderellaGate(samples, sampleRate, opts = {}) {
+  return evaluateUnifiedGate(samples, sampleRate, {
+    ...opts,
+    rejectPaperTubeInCaress: true,
+    includeCinderellaCheck: true,
+  });
+}
+
 export function formatUnifiedGateReport(res, label = "audio") {
+  const cObs = res.observations.cinderella;
+  const cSuffix = cObs ? ` | Cinderella=${cObs.tier}(D=${cObs.medianD}, H1=${cObs.f0HalfCorr})` : "";
   const lines = [
-    `[Unified Gate] ${label} -> ${res.verdict} (${res.passedCount}/${res.totalChecks} passed) | dur=${res.observations.durationSec}s @ ${res.observations.sampleRate}Hz | FlightSVD=${res.observations.flightTractSvd90}`,
+    `[Unified Gate] ${label} -> ${res.verdict} (${res.passedCount}/${res.totalChecks} passed) | dur=${res.observations.durationSec}s @ ${res.observations.sampleRate}Hz | FlightSVD=${res.observations.flightTractSvd90}${cSuffix}`,
   ];
   for (const c of res.checks) {
     const mark = c.pass ? "PASS" : "FAIL";

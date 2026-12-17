@@ -207,6 +207,7 @@ const kawaii = { hz: 296.0, smile: 0.54, rd_base: 1.40, rd_tail: 2.14, scoop: 1.
 export const KUDA_PRESETS = {
   kawaii,
   astra: { ...kawaii, oralGlideMs: 55, velumGlideMs: 95, clearArtic: true, voiceAttackMs: 80, softHandoff: true, accentLung: 0.055, epiLen: 5, epiArea: 0.34, closureSharpness: 1.4, returnTimeScale: 0.88 },
+  astra_silk: { ...kawaii, oralGlideMs: 36, velumGlideMs: 95, clearArtic: true, voiceAttackMs: 80, softHandoff: true, accentLung: 0.055, epiLen: 5, epiArea: 0.34, closureSharpness: 1.4, returnTimeScale: 0.88 },
   clear: {
     ...kawaii,
     epiLen: 6, epiArea: 0.30, pharOpen: 1.35, mpLen: 5, sinOnNasal: true,

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>TTS-LABO Core × Cinderella — 同一MAE実聴＆9軸反証スタジオ</title>
+  <title>TTS-LABO Core × Cinderella — 同一MAE実聴＆10法則反証スタジオ</title>
   <style>
     :root {
       color-scheme: dark;
@@ -25,12 +25,12 @@
       color: var(--text);
       line-height: 1.6;
     }
-    .wrap { max-width: 1120px; margin: 0 auto; }
+    .wrap { max-width: 1140px; margin: 0 auto; }
     h1 { font-size: 1.55rem; margin: 0 0 6px; }
     .sub { color: var(--muted); font-size: 0.94rem; margin-bottom: 20px; }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
       gap: 14px;
       margin-bottom: 18px;
     }
@@ -40,15 +40,15 @@
       border-radius: 14px;
       padding: 16px;
     }
-    .card h2 { font-size: 1.01rem; margin: 0 0 6px; }
-    .card p { font-size: 0.84rem; color: var(--muted); margin: 0 0 12px; }
+    .card h2 { font-size: 1.0rem; margin: 0 0 6px; }
+    .card p { font-size: 0.83rem; color: var(--muted); margin: 0 0 12px; }
     .btns { display: flex; gap: 8px; flex-wrap: wrap; }
     button {
       cursor: pointer;
       border-radius: 999px;
       border: 1px solid var(--border);
       padding: 8px 14px;
-      font-size: 0.82rem;
+      font-size: 0.81rem;
       font-weight: 600;
       background: #1d2433;
       color: var(--text);
@@ -66,17 +66,17 @@
     }
     .metrics {
       display: flex;
-      gap: 18px;
+      gap: 16px;
       flex-wrap: wrap;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       margin-bottom: 10px;
     }
     .badge-pass { color: var(--good); font-weight: 700; }
     .badge-fail { color: var(--bad); font-weight: 700; }
     canvas {
       width: 100%;
-      height: 190px;
+      height: 195px;
       background: #090c12;
       border-radius: 10px;
       border: 1px solid var(--border);
@@ -86,9 +86,9 @@
 </head>
 <body>
   <div class="wrap">
-    <h1>TTS-LABO Core × Cinderella — 「紙の耳」9軸反証スタジオ</h1>
+    <h1>TTS-LABO Core × Cinderella — 「ガラスの靴」10法則・同一ラウドネス実聴反証スタジオ</h1>
     <div class="sub">
-      時間平均スペクトル誤差（MAE）・マクロ音節包絡・全体RMS（-19.0 dBFS厳密一致）が同一なのに、人間の耳には「生きた同一話者の愛嬌」と「壊れた合成音・別客体・汚濁ノイズ」に分かれる7組（9盲点）をその場で合成・実聴できます。
+      時間平均スペクトル誤差（MAE）・マクロ音節包絡・全体RMS（-19.00 dBFS厳密一致）が同一なのに、人間の耳には「生きた単一話者の愛嬌」と「壊れた合成音・別客体・汚濁ノイズ」に真っ二つに分かれる9組（18モード）をその場で純JS合成・実聴・基底膜復調監査できます。
     </div>
 
     <div class="grid">
@@ -129,11 +129,11 @@
       </div>
 
       <div class="card">
-        <h2>⑤ 60ms蝸牛ブレス統合 vs フレームL1過研磨（紙筒音）</h2>
-        <p>5msフレーム毎スペクトルL1や生1D躍度(d3/d1)を最適化すると気流が枯渇（数値は90%満点なのに生気が死ぬ）。</p>
+        <h2>⑤ 60ms蝸牛ブレス統合 vs 生1D躍度(f³)過研磨の紙筒音</h2>
+        <p>5msフレームL1や全帯域1D躍度(d3/d1)を最大化すると、8kHz気流が4,096倍罰されて息ゼロの死んだ紙筒ブザー声に陥る。</p>
         <div class="btns">
           <button class="good" onclick="playCase('speckle_good')">▶ 理想: 生きた確率的シルク気流</button>
-          <button class="bad" onclick="playCase('speckle_bad')">▶ LLM罠: L1/1D過研磨の紙筒ブザー声</button>
+          <button class="bad" onclick="playCase('speckle_bad')">▶ LLM罠: 1Dスコア満点の紙筒ブザー声</button>
         </div>
       </div>
 
@@ -148,17 +148,35 @@
 
       <div class="card">
         <h2>⑦ 愛嬌シルク吐息（H1非対称開放ロック） vs 62Hz汚濁ガラガラ粗さ</h2>
-        <p>25ms音節マクロ包絡は完全同一（ラグ0ms）。左は声門1周期に1回だけ高域シルク息が吹き「壊れてるのにかわいい」、右は62Hz粗さ帯域で痰絡み音に化ける。</p>
+        <p>25ms音節マクロ包絡は完全同一。左は声門1周期に1回だけ高域シルク息が吹き「壊れてるのにかわいい」、右は62Hz粗さ帯域で痰絡み音に化ける。</p>
         <div class="btns">
           <button class="good" onclick="playCase('husky_good')">▶ 理想: H1開放同期・愛嬌シルク吐息</button>
           <button class="bad" onclick="playCase('husky_bad')">▶ LLM罠: 同一マクロ包絡の62Hzガラガラ粗さ</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>⑧ LR4オールパス相補Parseval結合 (H9-v1) vs 1次相補漏れワーブル (H9-v0b)</h2>
+        <p>52B .koe後段で高域シルクを声門同期させる際、LR4(2.4kHz)は母音芯を一切汚さず喉に吸い付くが、素朴な x - LP⁴ は低域漏れで母音が揺れる。</p>
+        <div class="btns">
+          <button class="good" onclick="playCase('lr4_good')">▶ 理想: LR4相補＋Parseval H1結合</button>
+          <button class="bad" onclick="playCase('lr4_bad')">▶ 反証H9-v0b: x-LP⁴ 低域漏れ母音揺れ</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>⑨ 物理破裂音閉鎖＋VOTバースト (H2-v2) vs 母音内バーコード切断 (H2-v1罠)</h2>
+        <p>どちらも発話途中に24msの無音閉鎖がある。左は直後に高域VOT破裂バーストを伴う自然な /k, t/ 子音、右はいきなりF1母音へ戻るデジタル切断。</p>
+        <div class="btns">
+          <button class="good" onclick="playCase('vot_good')">▶ 理想: 自然な破裂音閉鎖＋VOT開放</button>
+          <button class="bad" onclick="playCase('vot_bad')">▶ LLM罠: VOT無しのデジタル真空切断</button>
         </div>
       </div>
     </div>
 
     <div class="scope-panel">
       <div class="metrics" id="hud">
-        <span>選択: 待機中（上のボタンを押して実聴比較）</span>
+        <span>選択: 待機中（上のボタンを押して実聴・基底膜ロック監査）</span>
       </div>
       <canvas id="cv" width="980" height="220"></canvas>
     </div>
@@ -180,22 +198,46 @@
       };
     }
 
+    function makeLR4(fc, sr) {
+      const k = Math.tan((Math.PI * fc) / sr);
+      const k2 = k * k, s2k = Math.SQRT2 * k;
+      const norm = 1 / (1 + s2k + k2);
+      const lb0 = k2 * norm, lb1 = 2 * lb0, lb2 = lb0;
+      const hb0 = norm, hb1 = -2 * norm, hb2 = norm;
+      const a1 = 2 * (k2 - 1) * norm, a2 = (1 - s2k + k2) * norm;
+      let lx1 = 0, lx2 = 0, ly1 = 0, ly2 = 0, ly3 = 0, ly4 = 0;
+      let hx1 = 0, hx2 = 0, hy1 = 0, hy2 = 0, hy3 = 0, hy4 = 0;
+      return (x) => {
+        const l1 = lb0 * x + lb1 * lx1 + lb2 * lx2 - a1 * ly1 - a2 * ly2;
+        const l2 = lb0 * l1 + lb1 * ly1 + lb2 * ly2 - a1 * ly3 - a2 * ly4;
+        lx2 = lx1; lx1 = x; ly2 = ly1; ly1 = l1; ly4 = ly3; ly3 = l2;
+        const h1 = hb0 * x + hb1 * hx1 + hb2 * hx2 - a1 * hy1 - a2 * hy2;
+        const h2 = hb0 * h1 + hb1 * hy1 + hb2 * hy2 - a1 * hy3 - a2 * hy4;
+        hx2 = hx1; hx1 = x; hy2 = hy1; hy1 = h1; hy4 = hy3; hy3 = h2;
+        return [l2, h2];
+      };
+    }
+
     function buildCaseAudio(mode, sr) {
       const dur = 1.35;
       const n = Math.floor(sr * dur);
       const out = new Float32Array(n);
       const rand = rngFactory(98765);
       const hop = Math.floor(sr * 0.01);
+      const lr4 = makeLR4(2400, sr);
       let lp1 = 0, lp2 = 0, bp = 0, hi1 = 0, hi2 = 0;
+      let leakLp1 = 0, leakLp2 = 0, leakLp3 = 0, leakLp4 = 0, gSq = 1.0;
       const a3600 = 1 - Math.exp((-2 * Math.PI * 3600) / sr);
+      const a3400 = 1 - Math.exp((-2 * Math.PI * 3400) / sr);
+      const aNorm = 1 - Math.exp(-1 / (0.024 * sr));
 
       for (let i = 0; i < n; i++) {
         const t = i / sr;
-        const baseF0 = mode.startsWith("mora_") ? 162.0 : 215.0;
+        const baseF0 = mode.startsWith("mora_") ? 162.0 : 225.0;
         const f0 = baseF0 * (1.0 + 0.03 * Math.sin(2 * Math.PI * 2.4 * t));
         const ph = 2 * Math.PI * f0 * t;
         const glottalLock = 0.78 + 0.22 * Math.cos(ph);
-        const h1OpenPulse = 0.30 + 1.45 * Math.max(0, Math.sin(ph));
+        const h1OpenPulse = 0.14 + 1.85 * Math.pow(Math.max(0, Math.sin(ph)), 1.35);
 
         const w = rand();
         lp1 += 0.14 * (w - lp1);
@@ -213,31 +255,24 @@
             const form = 1.0 + 1.8 * Math.exp(-Math.pow((f - 2250) / 420, 2));
             sample += (0.18 / Math.pow(k, 0.92)) * form * Math.sin(k * ph);
           }
-          const breathDyn = 0.55 + 0.45 * Math.sin(2 * Math.PI * 3.2 * t);
-          sample += 0.016 * glottalLock * breathDyn * bp;
+          sample += 0.016 * glottalLock * (0.55 + 0.45 * Math.sin(2 * Math.PI * 3.2 * t)) * bp;
         } else if (mode === "rib_bad") {
-          for (let k = 1; k <= 5; k++) {
-            sample += (0.17 / Math.pow(k, 0.95)) * Math.sin(k * ph);
-          }
+          for (let k = 1; k <= 5; k++) sample += (0.17 / Math.pow(k, 0.95)) * Math.sin(k * ph);
           sample += 0.11 * bp + 0.16 * lowWind;
         } else if (mode === "legato_good" || mode === "legato_bad") {
           const sylPos = (t * 4.2) % 1.0;
           const env = mode === "legato_good"
             ? (0.42 + 0.58 * Math.pow(Math.sin(Math.PI * sylPos), 0.7))
             : (sylPos < 0.31 ? 0.0 : 1.16);
-          for (let k = 1; k <= 12; k++) {
-            sample += env * (0.16 / Math.pow(k, 0.9)) * Math.sin(k * ph);
-          }
+          for (let k = 1; k <= 12; k++) sample += env * (0.16 / Math.pow(k, 0.9)) * Math.sin(k * ph);
           sample += (mode === "legato_good" ? (0.014 + 0.012 * (1 - env)) : (env > 0 ? 0.018 : 0.0)) * glottalLock * bp;
         } else if (mode === "mora_good" || mode === "mora_bad") {
           const moraLen = 0.098;
           const u = (t % moraLen) / moraLen;
           const cRatio = mode === "mora_good" ? 0.39 : 0.57;
-          if (u < cRatio * 0.35) {
-            sample = 0.0;
-          } else if (u < cRatio) {
-            sample = 0.13 * bp;
-          } else {
+          if (u < cRatio * 0.35) sample = 0.0;
+          else if (u < cRatio) sample = 0.13 * bp;
+          else {
             const vPhase = (u - cRatio) / (1 - cRatio);
             const vEnv = Math.min(1, vPhase * 5.0) * Math.min(1, (1 - vPhase) * 6.0);
             for (let k = 1; k <= 14; k++) {
@@ -247,12 +282,9 @@
             }
           }
         } else if (mode === "spark_good" || mode === "spark_bad") {
-          for (let k = 1; k <= 12; k++) {
-            sample += (0.17 / Math.pow(k, 0.92)) * Math.sin(k * ph);
-          }
-          if (mode === "spark_good") {
-            sample += 0.022 * glottalLock * bp;
-          } else {
+          for (let k = 1; k <= 12; k++) sample += (0.17 / Math.pow(k, 0.92)) * Math.sin(k * ph);
+          if (mode === "spark_good") sample += 0.022 * glottalLock * bp;
+          else {
             const frameBurst = (i % hop) < 28 ? 2.8 : 0.45;
             sample += 0.024 * frameBurst * bp;
             if (i % (hop * 14) === 0 && i > 0) sample += 0.24;
@@ -265,11 +297,7 @@
             const atten = mode === "speckle_bad" && k > 8 ? 0.12 : 1.0;
             sample += syl * atten * (0.17 / Math.pow(k, 0.9)) * form * Math.sin(k * ph);
           }
-          if (mode === "speckle_good") {
-            sample += 0.048 * syl * h1OpenPulse * silkHi;
-          } else {
-            sample += 0.0015 * bp;
-          }
+          sample += mode === "speckle_good" ? (0.052 * syl * h1OpenPulse * silkHi) : (0.0015 * bp);
         } else if (mode === "fate_good" || mode === "fate_bad") {
           const phraseRate = 3.6;
           const corePos = (t * phraseRate) % 1.0;
@@ -290,13 +318,46 @@
             const form = 1.0 + 1.7 * Math.exp(-Math.pow((f - 2200) / 410, 2));
             sample += syl * (0.155 / Math.pow(k, 0.94)) * form * Math.sin(k * ph);
           }
-          if (mode === "husky_good") {
-            // 1-per-cycle open-glottis silk puff (>3.6 kHz, clean low-mid vocal folds)
-            sample += 0.072 * syl * h1OpenPulse * silkHi;
+          if (mode === "husky_good") sample += 0.072 * syl * h1OpenPulse * silkHi;
+          else sample += syl * (1.0 + 0.88 * Math.sin(2 * Math.PI * 62.0 * t)) * (0.045 * silkHi + 0.085 * lowWind);
+        } else if (mode === "lr4_good" || mode === "lr4_bad") {
+          let raw = 0;
+          const syl = 0.55 + 0.45 * Math.sin(Math.PI * ((t * 2.2) % 1.0));
+          for (let k = 1; k <= 15; k++) {
+            const f = k * f0;
+            const form = 1.0 + 1.8 * Math.exp(-Math.pow((f - 780) / 170, 2)) + 1.5 * Math.exp(-Math.pow((f - 2150) / 380, 2));
+            raw += syl * (0.14 / Math.pow(k, 0.92)) * form * Math.sin(k * ph);
+          }
+          raw += 0.032 * syl * silkHi;
+          gSq += aNorm * (h1OpenPulse * h1OpenPulse - gSq);
+          const pGain = h1OpenPulse / Math.sqrt(Math.max(0.2, gSq));
+          if (mode === "lr4_good") {
+            const [cLo, sHi] = lr4(raw);
+            sample = cLo + sHi * pGain * 2.2;
           } else {
-            // Identical syllable macro-envelope syl, but 62 Hz Fastl roughness + low-mid phlegm mud
-            const gargle62 = 1.0 + 0.88 * Math.sin(2 * Math.PI * 62.0 * t);
-            sample += syl * gargle62 * (0.045 * silkHi + 0.085 * lowWind);
+            leakLp1 += a3400 * (raw - leakLp1); leakLp2 += a3400 * (leakLp1 - leakLp2);
+            leakLp3 += a3400 * (leakLp2 - leakLp3); leakLp4 += a3400 * (leakLp3 - leakLp4);
+            const wob = 1.0 + 0.55 * Math.sin(2 * Math.PI * 9.5 * t);
+            sample = leakLp4 + (raw - leakLp4) * pGain * 2.2 * wob;
+          }
+        } else if (mode === "vot_good" || mode === "vot_bad") {
+          const cycle = (t * 2.6) % 1.0;
+          const inStop = cycle >= 0.42 && cycle < 0.48; // ~23 ms stop occlusion
+          const inVot = cycle >= 0.48 && cycle < 0.535; // ~21 ms post-stop VOT release
+          if (inStop) {
+            sample = 0.0;
+          } else if (inVot && mode === "vot_good") {
+            const u = (cycle - 0.48) / 0.055;
+            const bEnv = Math.sin(Math.PI * u);
+            sample = 0.26 * bEnv * silkHi + 0.08 * u * Math.sin(ph);
+          } else {
+            const vEnv = mode === "vot_good" && cycle >= 0.535 ? Math.min(1, (cycle - 0.535) * 18) : 1.0;
+            for (let k = 1; k <= 14; k++) {
+              const f = k * f0;
+              const form = 1.0 + 1.7 * Math.exp(-Math.pow((f - 720) / 180, 2)) + 1.4 * Math.exp(-Math.pow((f - 2050) / 360, 2));
+              sample += vEnv * (0.15 / Math.pow(k, 0.92)) * form * Math.sin(k * ph);
+            }
+            sample += 0.032 * vEnv * h1OpenPulse * silkHi;
           }
         }
 
@@ -304,29 +365,76 @@
         out[i] = sample * fade;
       }
 
-      // Normalize strictly to identical -19.0 dBFS RMS so loudness cannot bias comparison!
       let s2 = 0;
       for (let i = 0; i < n; i++) s2 += out[i] * out[i];
       const rms = Math.sqrt(s2 / n) || 1e-6;
-      const targetRms = Math.pow(10, -19.0 / 20.0);
-      const g = targetRms / rms;
+      const g = Math.pow(10, -19.0 / 20.0) / rms;
       for (let i = 0; i < n; i++) out[i] = Math.max(-0.96, Math.min(0.96, out[i] * g));
       return out;
     }
 
     function auditPcm(samples, sr, mode) {
       let s2 = 0, maxAcc = 0, clicks = 0;
+      let muc1 = 0, muc2 = 0, pM = 0, p2M = 0, mD1 = 0, mD2 = 0;
+      let lp110 = 0, lp380_1 = 0, lp380_2 = 0, l1 = 0, l2 = 0, l3 = 0, l4 = 0, envLp = 0;
+      const a3200 = 1 - Math.exp((-2 * Math.PI * 3200) / sr);
+      const a110 = 1 - Math.exp((-2 * Math.PI * 110) / sr);
+      const a380 = 1 - Math.exp((-2 * Math.PI * 380) / sr);
+      const a3600 = 1 - Math.exp((-2 * Math.PI * 3600) / sr);
+      const a600 = 1 - Math.exp((-2 * Math.PI * 600) / sr);
+      const dec = Math.max(1, Math.round(sr / 2000));
+      const h1Arr = [], hiArr = [];
+
       for (let i = 0; i < samples.length; i++) {
-        s2 += samples[i] * samples[i];
+        const x = samples[i];
+        s2 += x * x;
         if (i >= 2) {
-          const acc = Math.abs(samples[i] - 2 * samples[i - 1] + samples[i - 2]);
+          const acc = Math.abs(x - 2 * samples[i - 1] + samples[i - 2]);
           if (acc > maxAcc) maxAcc = acc;
           if (acc > 0.22) clicks++;
         }
+        muc1 += a3200 * (x - muc1); muc2 += a3200 * (muc1 - muc2);
+        if (i >= 2) {
+          const d1 = muc2 - pM, d2 = muc2 - 2 * pM + p2M;
+          mD1 += d1 * d1; mD2 += d2 * d2;
+        }
+        p2M = pM; pM = muc2;
+
+        lp110 += a110 * (x - lp110);
+        lp380_1 += a380 * ((x - lp110) - lp380_1);
+        lp380_2 += a380 * (lp380_1 - lp380_2);
+        l1 += a3600 * (x - l1); const h1 = x - l1;
+        l2 += a3600 * (h1 - l2); const h2 = h1 - l2;
+        l3 += a3600 * (h2 - l3); const h3 = h2 - l3;
+        l4 += a3600 * (h3 - l4);
+        envLp += a600 * (Math.abs(h3 - l4) - envLp);
+        if (i % dec === dec - 1) {
+          h1Arr.push(Math.max(0, lp380_2));
+          hiArr.push(envLp);
+        }
       }
-      const rmsDb = (20 * Math.log10(Math.sqrt(s2 / samples.length))).toFixed(2);
-      const isGood = mode.endsWith("_good");
-      return { rmsDb, maxAcc: maxAcc.toFixed(3), clicks, isGood };
+      let bestCorr = 0;
+      const m = h1Arr.length;
+      if (m > 40) {
+        let mh = 0, m1 = 0;
+        for (let i = 0; i < m; i++) { mh += hiArr[i] / m; m1 += h1Arr[i] / m; }
+        for (let lag = -6; lag <= 6; lag++) {
+          let num = 0, da = 0, db = 0;
+          for (let i = 6; i < m - 6; i++) {
+            const a = hiArr[i] - mh, b = h1Arr[i + lag] - m1;
+            num += a * b; da += a * a; db += b * b;
+          }
+          if (da > 1e-16 && db > 1e-16) bestCorr = Math.max(bestCorr, num / Math.sqrt(da * db));
+        }
+      }
+      return {
+        rmsDb: (20 * Math.log10(Math.sqrt(s2 / samples.length))).toFixed(2),
+        maxAcc: maxAcc.toFixed(3),
+        mucAcc: Math.sqrt(mD2 / Math.max(1e-16, mD1)).toFixed(3),
+        h1HalfLock: bestCorr.toFixed(3),
+        clicks,
+        isGood: mode.endsWith("_good"),
+      };
     }
 
     function drawWaveAndEnv(samples, info, mode) {
@@ -336,10 +444,7 @@
       g.clearRect(0, 0, W, H);
 
       g.strokeStyle = "#1f2738";
-      g.beginPath();
-      g.moveTo(0, H / 2);
-      g.lineTo(W, H / 2);
-      g.stroke();
+      g.beginPath(); g.moveTo(0, H / 2); g.lineTo(W, H / 2); g.stroke();
 
       g.strokeStyle = info.isGood ? "#3dd68c" : "#ff6b6b";
       g.lineWidth = 1.35;
@@ -353,31 +458,28 @@
           if (v < mn) mn = v;
           if (v > mx) mx = v;
         }
-        const y1 = H / 2 - mx * (H * 0.44);
-        const y2 = H / 2 - mn * (H * 0.44);
-        g.moveTo(x, y1);
-        g.lineTo(x, y2);
+        g.moveTo(x, H / 2 - mx * (H * 0.44));
+        g.lineTo(x, H / 2 - mn * (H * 0.44));
       }
       g.stroke();
 
       const hud = document.getElementById("hud");
       hud.innerHTML =
         `<span>モード: <b>${mode}</b></span>` +
-        `<span>RMSラウドネス: <b>${info.rmsDb} dBFS</b> (厳密一致)</span>` +
-        `<span>最大2階差分 maxAcc: <b>${info.maxAcc}</b> (click=${info.clicks})</span>` +
-        `<span class="${info.isGood ? 'badge-pass' : 'badge-fail'}">${info.isGood ? '9軸コア＆Cinderella反証: PASS (生きた単一話者構造)' : '9軸コア＆Cinderella反証: FAIL (平均指標デコイ／汚濁／分離)'}</span>`;
+        `<span>RMS: <b>${info.rmsDb} dBFS</b></span>` +
+        `<span>粘膜曲率(&lt;3.2k): <b>${info.mucAcc}</b></span>` +
+        `<span>H1半波開放ロック: <b>${info.h1HalfLock}</b></span>` +
+        `<span>maxAcc: <b>${info.maxAcc}</b> (click=${info.clicks})</span>` +
+        `<span class="${info.isGood ? 'badge-pass' : 'badge-fail'}">${info.isGood ? 'Core×Cinderella 10法則: PASS (生きた単一話者構造)' : 'Core×Cinderella 10法則: REJECT (平均指標デコイ／破綻)'}</span>`;
     }
 
     let currentSrc = null;
     window.playCase = function(mode) {
       const ac = getCtx();
-      if (currentSrc) {
-        try { currentSrc.stop(); } catch (_) {}
-      }
+      if (currentSrc) { try { currentSrc.stop(); } catch (_) {} }
       const pcm = buildCaseAudio(mode, ac.sampleRate);
       const info = auditPcm(pcm, ac.sampleRate, mode);
       drawWaveAndEnv(pcm, info, mode);
-
       const buf = ac.createBuffer(1, pcm.length, ac.sampleRate);
       buf.copyToChannel(pcm, 0);
       const src = ac.createBufferSource();

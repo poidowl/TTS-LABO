@@ -1,27 +1,39 @@
 {
   "requests": [
     {
-      "id": "nuku1000-m6-01",
+      "id": "nukumi-m6-0-500",
       "host": "m6",
-      "action": "run_live_script",
+      "action": "run_private_script",
+      "needs": [
+        "voicevox",
+        "private_voice"
+      ],
       "args": {
-        "script": "bench1000.py",
+        "script": "pilot/local.py",
         "argv": [
-          "m6"
+          "0",
+          "500"
         ],
-        "timeout_min": 59
+        "timeout_min": 120,
+        "stdout": "results/nukumi-1000/m6.jsonl"
       }
     },
     {
-      "id": "nuku1000-galleria-01",
+      "id": "nukumi-pc-500-1000",
       "host": "galleria",
-      "action": "run_live_script",
+      "action": "run_private_script",
+      "needs": [
+        "voicevox",
+        "private_voice"
+      ],
       "args": {
-        "script": "bench1000.py",
+        "script": "pilot/local.py",
         "argv": [
-          "galleria"
+          "500",
+          "1000"
         ],
-        "timeout_min": 59
+        "timeout_min": 120,
+        "stdout": "results/nukumi-1000/pc.jsonl"
       }
     }
   ]

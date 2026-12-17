@@ -77,6 +77,11 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **ラボで試す:** 同じ台詞を名前を隠して2本出し、「アニメらしい」と「自分は好き」を別に答えてもらう。
 
 - [Mandai et al. (CHI 2025), *Super Kawaii Vocalics*](https://arxiv.org/abs/2507.06235) — 合成音声・ゲームキャラクター声で、音高と共鳴の調整がかわいさに効く範囲は声によって違った。高い・幼い・かわいいを同じ尺度にしない。
+
+- **[Kawaii Game Vocalics: How Audio and Visual Stimuli Influence Kawaii, Gender, and Age Perceptions of Game Characters](https://doi.org/10.1080/10447318.2026.2725398)**（Wang・Seaborn・Nam・Kato、2026）
+  - **何がわかった:** 日本のゲームキャラ18体を使った調査で、声のみのときより静止画を添えたときのほうが、選ばれた3体の声がかわいいと評定された（§6.6.1）。別々の回答者群の比較で、絵なら何でも効く、配信でも同じ、とは言えない。
+  - **ラボで何を一つ試す:** 同じぬくみの音を、絵なし／本人の静止画ありで出し分ける。音を変えず、声そのものの印象とキャラ全体の印象を別々に聞く。レンダラを比べるときは逆に絵を固定する。
+
 - [Ishi et al. (Speech Prosody 2026), *Local Non-Modal Voice Quality Dynamics in Japanese Anime Speech*](https://www.isca-archive.org/speechprosody_2026/ishi26_speechprosody.html) — 日本のアニメ6場面で、句末の息を含む発声を分類。声が消えたあと息が残る型と、声から息へ徐々に移る型を区別した。著者の録音例：[声のあとに息](https://github.com/sigroup-official/localnonmodalvoicequality/blob/main/audio/ar-a-list.wav)／[声から息へ移行](https://github.com/sigroup-official/localnonmodalvoicequality/blob/main/audio/ar-av-list.wav)。好ましい息の長さや色気は測っていない。
 - [Bestelmeyer et al. (2010), *Auditory adaptation in vocal affect perception*](https://pubmed.ncbi.nlm.nih.gov/20804977/) — 先に聞いた感情表現が、その後に聞く声の感情判断をずらした。比較の順番や、前に聞いたお手本の影響も分けて扱う。倍音の補完を示したわけではない。
 - [Dang & Honda (1997), *Acoustic characteristics of the piriform fossa in models and humans*](https://pubmed.ncbi.nlm.nih.gov/9000736/) — 梨状陥凹が声道スペクトルに谷を作る音響の資料。ある帯域に谷を作れば艶が出るという聴取実験ではない。

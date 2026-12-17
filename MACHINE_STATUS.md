@@ -1,15 +1,15 @@
 # MACHINE_STATUS（M1 の live-autodeploy が自動で書いています。手で編集しない）
 
-- 更新: 2026-12-18 06:51:31 JST
-- テストした LIVE の版: `ba5f2fe5a91dbad4c4ea06baa60cc2fa9ea393c0` — Genesis: assemble both private banks on station over LAN and probe presenter audio (2026-12-18 06:49:28 +0900)
+- 更新: 2026-12-18 06:55:44 JST
+- テストした LIVE の版: `8a9f351dc5c36cd7317dc01a5d90046e9756969f` — Resolve local voice attribution and time two station renders (2026-12-18 06:53:52 +0900)
 - 結果: **promoted**
-- 本番の版（current）: `ba5f2fe`　直前の安定版（previous）: `cec867a`
+- 本番の版（current）: `8a9f351`　直前の安定版（previous）: `ba5f2fe`
 - 漫才への一言: ライブブランチの新版がテストを通って本番入りしたで
 - 配信への接続（current の声が本当に鳴るか）: 同じブランチの ONAIR_HOOKUP.md を見る
 
 ## テスト（M1 実機、taskpolicy -b / nice 19、失敗時は1回だけ再実行）
 
-### `concepts/live/test_live_loop.mjs` rc=0 (48.3s)
+### `concepts/live/test_live_loop.mjs` rc=0 (51.2s)
 
 ~~~
 {
@@ -35,8 +35,7 @@
 
 ## machine_requests
 
-- `repo:genesis-numpy` OK: Collecting numpy /   Using cached numpy-2.0.2-cp39-cp39-macosx_14_0_arm64.whl (5.3 MB) / Installing collected packages: numpy / Successfully installed numpy-2.0.2
-- `repo:genesis-bank-1` OK: rc=0 / received 0 500 / received 1 500 / units 23200 59 / expanded 23268 80 / probe 6 6 136372 / probe 13 14 212276 / station bank ready
+- `repo:genesis-credit-01` OK: rc=0 / probe 0 112396 2.196 / probe 0 195956 2.207 / render 0 / air 0 / fallback 0 / now 1797544549
 
 使える action（LIVE に `concepts/live/machine_requests.json` をコミット。形式: `{"requests":[{"id":"r1","action":"pip_install","args":{"packages":["scipy"]}}]}`。任意コマンドは不可）:
 
@@ -49,6 +48,7 @@
 
 ## 直近の履歴
 
+- 2026-12-18 06:55:44 JST `8a9f351` promoted 
 - 2026-12-18 06:51:31 JST `ba5f2fe` promoted 
 - 2026-12-18 06:18:51 JST `cec867a` promoted 
 - 2026-12-18 06:07:21 JST `dba0475` promoted 
@@ -58,7 +58,6 @@
 - 2026-12-17 21:51:46 JST `1d39367` promoted 
 - 2026-12-17 21:45:07 JST `02d1f68` promoted 
 - 2026-12-17 21:38:09 JST `4e5d69e` promoted 
-- 2026-12-17 21:35:00 JST `370ae62` promoted 
 
 詰まり（2 回続けてテスト失敗・許可外の依頼・取得できない依存・昇格失敗・見張り番自体のエラー）は GitHub の commit status `live-autodeploy` = failure になり、Grok Bot が拾います。
 

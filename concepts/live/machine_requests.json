@@ -1,11 +1,11 @@
 {
   "requests": [
     {
-      "id": "join-1",
+      "id": "check-join-01",
       "action": "run_live_script",
       "args": {
-        "script": "install_join.py",
-        "timeout_min": 2
+        "script": "verify_station.py",
+        "timeout_min": 4
       }
     }
   ]

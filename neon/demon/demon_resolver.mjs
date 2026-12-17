@@ -1299,10 +1299,10 @@ export function renderDemon(koeBytes, options = {}) {
     const st = Array.from({ length: 8 }, () => [0, 0, 0, 0]);
     const cH2Rel = isBoy ? makePeaking(455, 2.2, 3.6) : makePeaking(540, 2.2, -0.5);
     const cThroat = isBoy ? makePeaking(1280, 2.0, 0.0) : makePeaking(1280, 2.0, -1.0);
-    const cRing = isBoy ? makePeaking(1760, 2.2, 3.2) : makePeaking(1760, 2.4, 2.0);
+    const cRing = isBoy ? makePeaking(1760, 2.2, 3.2) : makePeaking(1760, 2.4, 1.8);
     const cSpark = isBoy ? makePeaking(3400, 1.8, -2.4) : makePeaking(3150, 1.7, 2.8);
-    const cSilk = isBoy ? makePeaking(5420, 2.0, 2.5) : makePeaking(5550, 1.7, 6.0);
-    const cAirGloss = isBoy ? makePeaking(8800, 1.5, 0.0) : makePeaking(8800, 1.4, 4.8);
+    const cSilk = isBoy ? makePeaking(5420, 2.0, 2.5) : makePeaking(5450, 1.8, 6.2);
+    const cAirGloss = isBoy ? makePeaking(9800, 1.5, 0.0) : makePeaking(9800, 1.4, 9.5);
     let voicedMix = 0;
     for (let i = 0; i < nFrames; i++) {
       const s0 = i * hopSmp;
@@ -1310,7 +1310,7 @@ export function renderDemon(koeBytes, options = {}) {
       const targetMix = frameF0[i] > 0 ? 1.0 : 0.55;
       const tSec = (i * hopSmp) / sr;
       const fcDip1 = 4520 + 180 * Math.sin(TWO_PI * 0.72 * tSec);
-      const fcDip2 = 7180 + 220 * Math.cos(TWO_PI * 0.54 * tSec + 1.1);
+      const fcDip2 = 7250 + 180 * Math.cos(TWO_PI * 0.54 * tSec + 1.1);
       const coeffs = [
         cH2Rel,
         cThroat,
@@ -1318,7 +1318,7 @@ export function renderDemon(koeBytes, options = {}) {
         cSpark,
         makePeaking(fcDip1, 4.2, -4.0),
         cSilk,
-        makePeaking(fcDip2, 4.0, -9.5),
+        makePeaking(fcDip2, isBoy ? 4.0 : 2.6, isBoy ? -9.5 : -18.5),
         cAirGloss,
       ];
       for (let k = s0; k < s1; k++) {

@@ -1,18 +1,22 @@
 #!/usr/bin/env node
 /**
- * concepts/cinderella/ear/glassbox_ear.mjs — Project Cinderella Stage 4 Glassbox Auditory Inspector (v0.2 on `core`)
+ * concepts/cinderella/ear/glassbox_ear.mjs — Project Cinderella Stage 4 Glassbox Auditory Inspector (v0.3 on `core`)
  *
  * Zero-dependency Pure-JS inspector for 48 kHz / 24 kHz WAV files, raw mono Float arrays, or KOE1 `.koe` scores.
  * Decomposes single voices or `(reference, candidate)` voice pairs into four glass-box diagnostic buckets:
  *   1. `likely_noticed`          (耳に気づかれそうな差)
  *   2. `likely_unnoticed`        (気づかれなさそうな差 — ガラスの靴の不変領域 / Auditory Nullspace)
- *   3. `stream_segregation_risk` (声が別の音響客体へ分離しそうな箇所 — Bregman 分離 / 紙筒崩壊 / 定規ノイズ床)
- *   4. `insufficient_evidence`   (判定する根拠が足りない箇所 — 短窓・ピッチ語彙曖昧・境界閾値付近・嗜好極性未較正)
+ *   3. `stream_segregation_risk` (声が別の音響客体へ分離しそうな箇所 — Bregman 分離 / 紙筒崩壊 / 定規ノイズ床 / 声門非同期ヒス幕)
+ *   4. `insufficient_evidence`   (判定する根拠が足りない箇所 — 短窓・ピッチ語彙曖昧・境界閾値・愛嬌シルク吐息の嗜好極性)
  *
- * v0.2 Additions (Round 2 on `core`):
- *   - Post-peak Forward Auditory Masking (`forwardMaskDb`: 5..95 ms exponential cochlear recovery, Oxenham & Plack).
- *   - Retroactive Splice-Continuity Binding (`retroactive_splice_discontinuity` vs smooth prefix continuation
- *     across >=60 ms shared bit-identical prefixes — addressing the Astra Earcheck 80 ms crossover puzzle).
+ * v0.3 Additions (Round 3 on `core`):
+ *   - 2 kHz Cochlear Basal Envelope Modulation Filterbank (`computeBasalModulationModel`, H8-v1):
+ *     separates Glottal-Cycle-Locked Kawaii Silk Huskiness (`kawaii_silk_husky_candidate`) from
+ *     Zwicker-Fastl 35-80 Hz Throat-Gargle Roughness (`fastl_roughness_gargle_distortion`),
+ *     100 Hz Vocoder Frame-Hop Flicker (`frame_hop_100hz_modulation_spark`), and
+ *     Syllable-Gated Unmodulated Static Hiss Veils (`aperiodic_glottal_unlock_veil`).
+ *   - Preserves dual-band Mucosal (<3.2 kHz) vs Silk (>3.6 kHz) 1D jerk diagnostics explaining why raw 1D d3/d1
+ *     penalizes 48 kHz open-glottis silk air while over-rewarding dead paper tubes.
  */
 
 import fs from "node:fs";
@@ -79,7 +83,7 @@ export function loadTo48kMono(input, { seed = 108 } = {}) {
 
 /**
  * Compute 24-band quasi-ERB spectrogram (80 Hz .. 12 kHz, 20 ms Hann, 5 ms hop),
- * simultaneous ERB masking + post-peak temporal forward masking (5..95 ms cochlear recovery),
+ * simultaneous ERB masking + post-peak temporal forward masking (5..75 ms cochlear recovery),
  * pitch proxy F0(t), and harmonic rib crest.
  */
 export function analyzeAuditoryFrontend(samples48k, sr = WORK_SR) {
@@ -184,10 +188,8 @@ export function analyzeAuditoryFrontend(samples48k, sr = WORK_SR) {
         const spread = rDb[m] - offset - slope * Math.abs(dist);
         if (spread > maskThresh) maskThresh = spread;
       }
-      // Forward temporal masking from preceding loud frames (df = 1..15 -> 5..75 ms)
       for (let df = 1; df <= 15 && f - df >= 0; df++) {
         const dtMs = df * 5.0;
-        // Log-time cochlear recovery (~12 dB initial drop + 18 dB per decade / 0.34 dB per ms)
         const fwd = rawDb[f - df][b] - 11.0 - 0.34 * dtMs;
         if (fwd > maskThresh) maskThresh = fwd;
       }
@@ -197,6 +199,169 @@ export function analyzeAuditoryFrontend(samples48k, sr = WORK_SR) {
   }
 
   return { sr, hopMs: 5, edges, nFrames, rawPower, rawDb, maskedDb, frameEnergy, ribCrest, f0TrackHz, maxEnergy };
+}
+
+/**
+ * Model 6 (Round 3 / H8-v1): 2 kHz Cochlear Basal Envelope Modulation Filterbank (>3.6 kHz vs H1 Glottal Cycle).
+ * Demodulates high-CF basal channel (>3.6 kHz, 4-pole HPF -> half-wave/abs rectification -> 600 Hz IHC LPF -> 2 kHz decimation)
+ * and compares it against the H1 glottal fundamental wave (110..380 Hz):
+ *   - `f0CycleCorr`    : Cross-channel cyclostationary glottal phase lock (fuses breathy silk into ONE kawaii throat).
+ *   - `fastlRoughness` : Zwicker-Fastl 37.5..75 Hz modulation power ratio (detects throat-phlegm / gargle roughness).
+ *   - `hop100Spike`    : Narrowband 100.0 Hz modulation line prominence (detects 10 ms vocoder frame-hop sparks).
+ *   - `mucosalSub3kJerkRatio` vs `rawFullBandJerkRatio` : Demonstrates why raw 1D d3/d1 penalizes 48 kHz silk air.
+ */
+export function computeBasalModulationModel(samples48k, f0TrackHz = [], sr = WORK_SR) {
+  const n = samples48k.length;
+  if (n < Math.round(0.16 * sr)) {
+    return {
+      airRatio: 0,
+      f0HalfCorr: 0,
+      f0CycleCorr: 0,
+      fastlRoughness: 0,
+      hop100Spike: 0,
+      rawFullBandAccRatio: 0,
+      mucosalSub3kAccRatio: 0,
+      kawaiiSilkFused: false,
+    };
+  }
+  const a110 = 1.0 - Math.exp((-2.0 * Math.PI * 110.0) / sr);
+  const a380 = 1.0 - Math.exp((-2.0 * Math.PI * 380.0) / sr);
+  const a3200 = 1.0 - Math.exp((-2.0 * Math.PI * 3200.0) / sr);
+  const a3600 = 1.0 - Math.exp((-2.0 * Math.PI * 3600.0) / sr);
+  const a600 = 1.0 - Math.exp((-2.0 * Math.PI * 600.0) / sr);
+
+  const DEC = Math.max(1, Math.round(sr / 2000)); // 2000 Hz envelope clock
+  const m = Math.floor(n / DEC);
+  const h1Half = new Float64Array(m);
+  const h1Full = new Float64Array(m);
+  const hiEnv = new Float64Array(m);
+  const fullEnv = new Float64Array(m);
+
+  let lp110 = 0, lp380_1 = 0, lp380_2 = 0;
+  let l1 = 0, l2 = 0, l3 = 0, l4 = 0, envLp = 0, fullLp = 0;
+  let muc1 = 0, muc2 = 0, prevX = 0, prev2X = 0, prevM = 0, prev2M = 0;
+  let rawD1Sq = 0, rawD2Sq = 0, mucD1Sq = 0, mucD2Sq = 0;
+
+  for (let i = 0; i < n; i++) {
+    const x = samples48k[i];
+    lp110 += a110 * (x - lp110);
+    lp380_1 += a380 * ((x - lp110) - lp380_1);
+    lp380_2 += a380 * (lp380_1 - lp380_2);
+
+    muc1 += a3200 * (x - muc1);
+    muc2 += a3200 * (muc1 - muc2);
+    if (i >= 2) {
+      const rd1 = x - prevX, rd2 = x - 2 * prevX + prev2X;
+      const md1 = muc2 - prevM, md2 = muc2 - 2 * prevM + prev2M;
+      rawD1Sq += rd1 * rd1; rawD2Sq += rd2 * rd2;
+      mucD1Sq += md1 * md1; mucD2Sq += md2 * md2;
+    }
+    prev2X = prevX; prevX = x;
+    prev2M = prevM; prevM = muc2;
+
+    l1 += a3600 * (x - l1); const h1 = x - l1;
+    l2 += a3600 * (h1 - l2); const h2 = h1 - l2;
+    l3 += a3600 * (h2 - l3); const h3 = h2 - l3;
+    l4 += a3600 * (h3 - l4); const hi = Math.abs(h3 - l4);
+    envLp += a600 * (hi - envLp);
+    fullLp += a110 * (Math.abs(x) - fullLp);
+
+    if (i % DEC === DEC - 1) {
+      const idx = (i / DEC) | 0;
+      if (idx < m) {
+        h1Half[idx] = Math.max(0.0, lp380_2);
+        h1Full[idx] = Math.abs(lp380_2);
+        hiEnv[idx] = envLp;
+        fullEnv[idx] = fullLp;
+      }
+    }
+  }
+
+  const W = 160; // 80 ms @ 2000 Hz (df = 12.5 Hz)
+  let maxFull = 0.0;
+  for (let i = 0; i < m; i++) if (fullEnv[i] > maxFull) maxFull = fullEnv[i];
+
+  const cHalfList = [], cCycleList = [], roughList = [], hop100List = [], airRatioList = [];
+  for (let s = 0; s + W <= m; s += 80) {
+    let mf = 0.0, mh = 0.0, m1 = 0.0, m2 = 0.0;
+    for (let i = 0; i < W; i++) {
+      mf += fullEnv[s + i] / W;
+      mh += hiEnv[s + i] / W;
+      m1 += h1Half[s + i] / W;
+      m2 += h1Full[s + i] / W;
+    }
+    if (mf < maxFull * 0.15 || m1 < maxFull * 0.03 || mh < 1e-7) continue;
+    airRatioList.push(mh / mf);
+
+    let bestHalf = -1.0, bestFull = -1.0;
+    for (let lag = -6; lag <= 6; lag++) {
+      let n1 = 0.0, n2 = 0.0, da = 0.0, db1 = 0.0, db2 = 0.0;
+      for (let i = 6; i < W - 6; i++) {
+        const a = hiEnv[s + i] - mh;
+        const u1 = h1Half[s + i + lag] - m1;
+        const u2 = h1Full[s + i + lag] - m2;
+        n1 += a * u1; n2 += a * u2;
+        da += a * a; db1 += u1 * u1; db2 += u2 * u2;
+      }
+      if (da > 1e-16 && db1 > 1e-16) bestHalf = Math.max(bestHalf, n1 / Math.sqrt(da * db1));
+      if (da > 1e-16 && db2 > 1e-16) bestFull = Math.max(bestFull, n2 / Math.sqrt(da * db2));
+    }
+    cHalfList.push(bestHalf);
+    cCycleList.push(Math.max(bestHalf, bestFull));
+
+    let pRough = 0.0, p100 = 0.0, pNeigh = 0.0;
+    const baseHi = mh * mh * W;
+    const baseFull = mf * mf * W;
+    for (let k = 2; k <= 28; k++) {
+      let reH = 0.0, imH = 0.0, reF = 0.0, imF = 0.0;
+      for (let i = 0; i < W; i++) {
+        const ang = (-2.0 * Math.PI * k * i) / W;
+        const cs = Math.cos(ang), sn = Math.sin(ang);
+        const vh = hiEnv[s + i] - mh;
+        const vf = fullEnv[s + i] - mf;
+        reH += vh * cs; imH += vh * sn;
+        reF += vf * cs; imF += vf * sn;
+      }
+      const ph = (reH * reH + imH * imH) / W;
+      const pf = (reF * reF + imF * imF) / W;
+      if (k >= 3 && k <= 6) pRough += ph / Math.max(1e-12, baseHi) + pf / Math.max(1e-12, baseFull);
+      if (k === 8) p100 = ph;
+      else if (k >= 5 && k <= 12 && k !== 8) pNeigh += ph / 7.0;
+    }
+    roughList.push(pRough);
+    hop100List.push(p100 / Math.max(1e-12, pNeigh));
+  }
+
+  const voicedF0 = Array.from(f0TrackHz).filter((f) => f > 80);
+  const medF0 = voicedF0.length ? median(voicedF0) : 200.0;
+  const f0Near100 = medF0 >= 92.0 && medF0 <= 108.0;
+
+  const airRatio = Number(median(airRatioList).toFixed(4));
+  const f0HalfCorr = Number(median(cHalfList).toFixed(3));
+  const f0CycleCorr = Number(median(cCycleList).toFixed(3));
+  const fastlRoughness = Number(median(roughList).toFixed(4));
+  const hop100Spike = f0Near100 ? 0.0 : Number(median(hop100List).toFixed(2));
+  const rawFullBandAccRatio = Number(Math.sqrt(rawD2Sq / Math.max(1e-16, rawD1Sq)).toFixed(3));
+  const mucosalSub3kAccRatio = Number(Math.sqrt(mucD2Sq / Math.max(1e-16, mucD1Sq)).toFixed(3));
+
+  // Asymmetric 1-per-cycle open-glottis phase lock (`f0HalfCorr`, NOT 2*F0 full-wave!) separates true glottal silk from macro-gated hiss veils
+  const kawaiiSilkFused =
+    airRatio >= 0.010 &&
+    f0HalfCorr >= 0.45 &&
+    fastlRoughness < 0.048 &&
+    hop100Spike < 3.0 &&
+    mucosalSub3kAccRatio <= 0.58;
+
+  return {
+    airRatio,
+    f0HalfCorr,
+    f0CycleCorr,
+    fastlRoughness,
+    hop100Spike,
+    rawFullBandAccRatio,
+    mucosalSub3kAccRatio,
+    kawaiiSilkFused,
+  };
 }
 
 export function computeFiveModels(fe) {
@@ -319,7 +484,7 @@ export function computeFiveModels(fe) {
     }
   }
 
-  // Model 3 (H3-v1): Periodic-Aperiodic Boundary-Speed Common-Fate Lock
+  // Model 3 (H3-v1b): Periodic-Aperiodic Boundary-Speed Common-Fate Lock
   const coreDb = new Float64Array(nFrames);
   const airDb = new Float64Array(nFrames);
   const voicedAir = [], voicedCore = [];
@@ -485,6 +650,7 @@ export function inspectSingle(input, opts = {}) {
   const s48 = loadTo48kMono(input, opts);
   const fe = analyzeAuditoryFrontend(s48, WORK_SR);
   const m = computeFiveModels(fe);
+  const modModel = computeBasalModulationModel(s48, fe.f0TrackHz, WORK_SR);
 
   const likelyNoticed = [];
   const streamSegregationRisk = [];
@@ -498,6 +664,18 @@ export function inspectSingle(input, opts = {}) {
   }
   if (m.surpriseModel.meanWarble > 0.72) {
     likelyNoticed.push({ startMs: 0, endMs: fe.nFrames * 5, kind: "periodic_warble_distortion", detail: `Sustained voiced warble=${m.surpriseModel.meanWarble}` });
+  }
+  if (modModel.fastlRoughness >= 0.065) {
+    likelyNoticed.push({
+      startMs: 0, endMs: fe.nFrames * 5, kind: "fastl_roughness_gargle_distortion",
+      detail: `Zwicker-Fastl 37-75Hz roughness modulation=${modModel.fastlRoughness} (>=0.065 gargle/phlegm zone)`,
+    });
+  }
+  if (modModel.hop100Spike >= 4.5) {
+    likelyNoticed.push({
+      startMs: 0, endMs: fe.nFrames * 5, kind: "frame_hop_100hz_modulation_spark",
+      detail: `100Hz frame-boundary envelope spike=${modModel.hop100Spike}x neighbors`,
+    });
   }
   if (m.dModel.paperTubeStarved) {
     streamSegregationRisk.push({
@@ -517,10 +695,22 @@ export function inspectSingle(input, opts = {}) {
       detail: `Global periodic-aperiodic lag=${m.fateModel.bestLagMs} ms`,
     });
   }
+  if (modModel.airRatio >= 0.020 && modModel.f0HalfCorr < 0.30) {
+    streamSegregationRisk.push({
+      startMs: 0, endMs: fe.nFrames * 5, kind: "aperiodic_glottal_unlock_veil",
+      detail: `High-band hiss (airRatio=${modModel.airRatio}) lacks asymmetric H1 glottal open-phase lock (f0HalfCorr=${modModel.f0HalfCorr} < 0.30)`,
+    });
+  }
   if (m.activeDurationMs < 140 || m.dModel.medianD === null) {
     insufficientEvidence.push({
       startMs: 0, endMs: fe.nFrames * 5, kind: "short_active_support",
       detail: `Active voiced support (${m.activeDurationMs} ms) < 140 ms`,
+    });
+  }
+  if (likelyNoticed.length === 0 && streamSegregationRisk.length === 0 && modModel.kawaiiSilkFused) {
+    insufficientEvidence.push({
+      startMs: 0, endMs: fe.nFrames * 5, kind: "kawaii_silk_husky_candidate",
+      detail: `Glottal-cycle-locked silk breathiness (airRatio=${modModel.airRatio}, f0CycleCorr=${modModel.f0CycleCorr}); route to human/LIVE ABX instead of raw jerk rejection`,
     });
   }
   if (likelyNoticed.length === 0 && streamSegregationRisk.length === 0 && m.surpriseModel.resolvedEvents > 0) {
@@ -539,6 +729,7 @@ export function inspectSingle(input, opts = {}) {
       fateModel: m.fateModel,
       surpriseModel: m.surpriseModel,
       gridModel: m.gridModel,
+      modulationModel: modModel,
     },
     diagnostics: m.diagnostics,
     likely_noticed: likelyNoticed,
@@ -564,6 +755,8 @@ export function inspectPair(refInput, candInput, opts = {}) {
   const feB = analyzeAuditoryFrontend(b, WORK_SR);
   const mA = computeFiveModels(feA);
   const mB = computeFiveModels(feB);
+  const modA = computeBasalModulationModel(a, feA.f0TrackHz, WORK_SR);
+  const modB = computeBasalModulationModel(b, feB.f0TrackHz, WORK_SR);
 
   const likelyNoticed = [];
   const likelyUnnoticed = [];
@@ -586,6 +779,18 @@ export function inspectPair(refInput, candInput, opts = {}) {
       detail: `Voiced warble jumped ${mA.surpriseModel.meanWarble} -> ${mB.surpriseModel.meanWarble}`,
     });
   }
+  if (modB.fastlRoughness >= 0.065 && modB.fastlRoughness > modA.fastlRoughness + 0.03) {
+    likelyNoticed.push({
+      startMs: 0, endMs: feB.nFrames * 5, kind: "fastl_roughness_gargle_distortion",
+      detail: `Candidate introduced 37-75Hz gargle roughness (${modA.fastlRoughness} -> ${modB.fastlRoughness})`,
+    });
+  }
+  if (modB.hop100Spike >= 4.5 && modB.hop100Spike > modA.hop100Spike * 2.5) {
+    likelyNoticed.push({
+      startMs: 0, endMs: feB.nFrames * 5, kind: "frame_hop_100hz_modulation_spark",
+      detail: `Candidate introduced 100Hz frame-boundary modulation spike (${modB.hop100Spike}x)`,
+    });
+  }
   if (mB.dModel.paperTubeStarved && !mA.dModel.paperTubeStarved) {
     streamSegregationRisk.push({
       startMs: 0, endMs: feB.nFrames * 5, kind: "paper_tube_aperiodic_starvation",
@@ -596,6 +801,12 @@ export function inspectPair(refInput, candInput, opts = {}) {
     streamSegregationRisk.push({
       startMs: 0, endMs: feB.nFrames * 5, kind: "stationary_noise_floor_detachment",
       detail: `Candidate froze high-band air modulation (${mA.fateModel.airStdDb} -> ${mB.fateModel.airStdDb} dB)`,
+    });
+  }
+  if (modB.airRatio >= 0.020 && modB.f0HalfCorr < 0.30 && modA.f0HalfCorr >= 0.31) {
+    streamSegregationRisk.push({
+      startMs: 0, endMs: feB.nFrames * 5, kind: "aperiodic_glottal_unlock_veil",
+      detail: `Candidate added high-band hiss without asymmetric H1 glottal lock (f0HalfCorr ${modA.f0HalfCorr} -> ${modB.f0HalfCorr})`,
     });
   }
 
@@ -625,7 +836,6 @@ export function inspectPair(refInput, candInput, opts = {}) {
   }
   const sharedPrefixMs = Number(((sharedPrefixSamples * 1000) / WORK_SR).toFixed(2));
 
-  // Round 2: Retroactive Continuity Binding across shared prefix splice boundary
   if (sharedPrefixMs >= 60.0 && sharedPrefixMs < nf * 5 * 0.9) {
     const fSplice = clamp(Math.floor(sharedPrefixMs / 5), 4, nf - 5);
     let stepJumpDb = 0.0;
@@ -677,6 +887,7 @@ export function inspectPair(refInput, candInput, opts = {}) {
     const s1 = Math.min(n, (f0 + BLOCK) * Math.round(0.005 * WORK_SR));
     const blockWaveCorr = pearsonCorr(a.subarray(s0, s1), b.subarray(s0, s1));
 
+    const quietPairLin = 20.0; // ~ -67 dB rel utterance peak: suppresses <-72 dB digital-dust ratios while catching -48 dB pause leaks
     for (let k = 0; k < 24; k++) {
       let linMaskA = 0.0, linMaskB = 0.0;
       for (let f = f0; f < f0 + BLOCK; f++) {
@@ -685,7 +896,9 @@ export function inspectPair(refInput, candInput, opts = {}) {
         linMaskA += Math.pow(10.0, feA.maskedDb[f][k] / 10.0) / BLOCK;
         linMaskB += Math.pow(10.0, feB.maskedDb[f][k] / 10.0) / BLOCK;
       }
-      const bDiff = Math.abs(10.0 * Math.log10(Math.max(1e-16, linMaskA)) - 10.0 * Math.log10(Math.max(1e-16, linMaskB)));
+      const bDiff = Math.abs(
+        10.0 * Math.log10(linMaskA + quietPairLin) - 10.0 * Math.log10(linMaskB + quietPairLin)
+      );
       if (bDiff > maxBandMaskedDiff) maxBandMaskedDiff = bDiff;
       meanMaskedDiff += bDiff / 24.0;
     }
@@ -695,7 +908,7 @@ export function inspectPair(refInput, candInput, opts = {}) {
         startMs, endMs, kind: "unmasked_spectral_shift",
         detail: `60ms-integrated masked delta=${meanMaskedDiff.toFixed(2)} dB (bandPeak=${maxBandMaskedDiff.toFixed(2)} dB, raw max=${maxRawDiff.toFixed(2)} dB)`,
       });
-    } else if (meanMaskedDiff >= 0.95 || maxBandMaskedDiff >= 5.5) {
+    } else if (meanMaskedDiff >= 1.25 || maxBandMaskedDiff >= 7.2) {
       insufficientEvidence.push({
         startMs, endMs, kind: "near_threshold_masked_shift",
         detail: `Borderline masked delta=${meanMaskedDiff.toFixed(2)} dB (bandPeak=${maxBandMaskedDiff.toFixed(2)} dB)`,
@@ -731,6 +944,25 @@ export function inspectPair(refInput, candInput, opts = {}) {
     });
   }
 
+  const hardDefectKinds = new Set([
+    "barcode_vacuum_cut",
+    "unresolved_dirac_glitch",
+    "periodic_warble_distortion",
+    "fastl_roughness_gargle_distortion",
+    "frame_hop_100hz_modulation_spark",
+    "retroactive_splice_discontinuity",
+    "intermittent_residual_contact",
+  ]);
+  const hasHardDefect = likelyNoticed.some((x) => hardDefectKinds.has(x.kind));
+  if (!hasHardDefect && streamSegregationRisk.length === 0 && modB.kawaiiSilkFused && modB.airRatio > modA.airRatio * 1.35) {
+    insufficientEvidence.push({
+      startMs: 0,
+      endMs: nf * 5,
+      kind: "kawaii_silk_husky_candidate",
+      detail: `Candidate increased glottal-locked silk breathiness (airRatio ${modA.airRatio} -> ${modB.airRatio}, f0CycleCorr=${modB.f0CycleCorr}); route to human/LIVE ABX`,
+    });
+  }
+
   if (mB.activeDurationMs < 140) {
     insufficientEvidence.push({
       startMs: 0, endMs: nf * 5, kind: "short_utterance_window",
@@ -750,6 +982,8 @@ export function inspectPair(refInput, candInput, opts = {}) {
       sharedPrefixMs,
       refMedianD: mA.dModel.medianD,
       candMedianD: mB.dModel.medianD,
+      candF0CycleCorr: modB.f0CycleCorr,
+      candFastlRoughness: modB.fastlRoughness,
     },
     likely_noticed: likelyNoticed,
     likely_unnoticed: likelyUnnoticed,

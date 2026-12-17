@@ -1,5 +1,5 @@
 /**
- * src/core_blindspots.mjs — Executable Falsifiers for the 8 Structural LLM Blindspots in TTS (`core` + `cinderella`)
+ * src/core_blindspots.mjs — Executable Falsifiers for the 9 Structural LLM Blindspots in TTS (`core` × `cinderella`)
  *
  * Why LLMs are structurally ill-suited to building TTS on scalar metrics alone:
  *   1. Rib-vs-Fog Blindness (Time-averaged MAE hides harmonic ribs buried in Lorentzian/pink noise)
@@ -10,6 +10,8 @@
  *   6. Sub-1.5 kHz Non-Integer Harmonic Spill (Single-F0 integer harmonic models dump quasi-periodic low-band energy into broadband airBinDb 200-1450 Hz -> "mic breath-pop" wind noise)
  *   7. Rayleigh Phase-Speckle L1 Over-Polishing Trap (5-10 ms frame-wise spectrogram L1 hallucinates 3-5 dB chi-square speckle error between ear-identical stochastic breath draws, tricking optimizers into collapsing organic breath into zero-variance plastic floors; requires 60 ms cochlear energy integration)
  *   8. Periodic-Aperiodic Common-Fate Stream Segregation (Long-term power MAE < 0.1 dB is completely blind to >= 25 ms timing slip between glottal core and high-band breath boundaries, splitting one husky voice into a dry buzzer + detached hiss)
+ *   9. 2 kHz Basal Envelope Glottal-Open-Phase Lock vs 35-80 Hz Fastl Gargle & Full-Band f^3 Jerk Paradox
+ *      (20 ms STFTs blur 40-350 Hz cochlear envelope modulation so 62 Hz throat-phlegm gargle and unmodulated hiss veils pass 25 ms macro-lag checks, while raw 1D d3/d1 jerk penalizes 48 kHz kawaii silk air by 4096x and rewards dead paper tubes!)
  *
  * Zero external dependencies. Pure Node.js / browser-compatible ESM.
  */
@@ -58,10 +60,6 @@ function linPowerToDb(p) {
   return p <= 1e-16 ? -160 : 10 * Math.log10(p);
 }
 
-/**
- * Compute conventional 24-band time-averaged spectral MAE (dB) between two frame traces.
- * Demonstrates how two perceptually opposite signals can score < 0.2 dB MAE!
- */
 export function computeTimeAveragedBandMaeDb(framesA, framesB) {
   if (!framesA.length || !framesB.length) return Infinity;
   const nBands = framesA[0].totalBandDb.length;
@@ -80,12 +78,6 @@ export function computeTimeAveragedBandMaeDb(framesA, framesB) {
   return Number((diffSum / nBands).toFixed(3));
 }
 
-/**
- * Blindspots 1 & 6:
- * - Mid-band (1.2-3.5 kHz) coherent harmonic ribs MUST stand >= +3.5 dB above residual noise.
- * - High-band (4.9-11.8 kHz) breath residual across voiced frames MUST breathe dynamically (`hiBreathStdDb >= 4.5 dB`).
- * - Low-band (200-1450 Hz) voiced residual MUST stay <= -36.0 dB relative to H1.
- */
 export function auditRibFogAndBreathPop(frames) {
   const voiced = frames.filter((f) => f.voiced);
   if (!voiced.length) {
@@ -119,9 +111,6 @@ export function auditRibFogAndBreathPop(frames) {
   };
 }
 
-/**
- * Blindspot 2: Tokenizer Digital-Vacuum Barcode Detector.
- */
 export function auditBarcodeVacuum(frames) {
   if (!frames.length) {
     return { pass: false, digitalVacuumPct: 100, transitionSharePct: 0, reasons: ["empty_trace"] };
@@ -150,9 +139,6 @@ export function auditBarcodeVacuum(frames) {
   };
 }
 
-/**
- * Blindspot 3: Pitch-Aware Fast-Speech Mora Balance & 40 ms Conformer Subsampling Law.
- */
 export function auditPitchAwareMoraTiming(moras, f0Hz) {
   if (!moras.length || !(f0Hz > 0)) {
     return { pass: false, cvConsonantSharePct: 0, minPostVotCycles: 0, reasons: ["invalid_input"] };
@@ -209,10 +195,6 @@ export function auditPitchAwareMoraTiming(moras, f0Hz) {
   };
 }
 
-/**
- * Blindspots 4 & 5: Sample-Level Pishi-Gashi Click (`acc > 0.22`), 100 Hz Frame-Hop Spark Flicker,
- * and Steady-Vowel Plateau Sobriety (`plateauDriftDb <= 0.58 dB`).
- */
 export function auditWaveformSparksAndSobriety(samples, sr, plateauBandDbSeries = []) {
   let maxAcc = 0;
   let clickCount = 0;
@@ -263,15 +245,6 @@ export function auditWaveformSparksAndSobriety(samples, sr, plateauBandDbSeries 
   };
 }
 
-/**
- * Blindspot 7 (Cinderella Discovery): Rayleigh Phase-Speckle L1 Over-Polishing Trap.
- * Compares 5 ms frame-wise dB L1 (`frame5msMaeDb`) vs 60 ms (12-frame) cochlear linear-energy integrated dB L1
- * (`cochlear60msMaeDb`), alongside candidate micro-speckle richness (`microSpeckleStdDb`) and macro breathing (`macroBreathStdDb`):
- * - Two ear-identical stochastic breath draws have high 5 ms frame L1 (`~3-5 dB` chi-square speckle),
- *   yet collapse under 60 ms cochlear energy integration (`cochlear60msMaeDb <= 1.15 dB`) while keeping natural speckle.
- * - An L1-overpolished candidate collapses stochastic fine structure (`microSpeckleStdDb < 1.20 dB` -> plastic paper-tube hiss)
- *   OR diverges on 60 ms cochlear energy (`cochlear60msMaeDb > 1.80 dB`).
- */
 export function auditRayleighSpeckleTrap(ref5msBandDb, cand5msBandDb, { blockFrames = 12 } = {}) {
   const n = Math.min(ref5msBandDb.length, cand5msBandDb.length);
   if (n < blockFrames) {
@@ -323,12 +296,6 @@ export function auditRayleighSpeckleTrap(ref5msBandDb, cand5msBandDb, { blockFra
   };
 }
 
-/**
- * Blindspot 8 (Cinderella Discovery): Periodic-Aperiodic Boundary-Speed Common-Fate Stream Lock.
- * Evaluates unsigned boundary-change velocity correlation (`|ΔsCore|` vs `|ΔsAir|`) across lags (-90..+90 ms at 5 ms hop):
- * - When glottal core and breath share common onset/release boundaries (`|bestLagMs| <= 15 ms`), husky breath fuses into a single voice.
- * - Shifting the exact same residual by >= 25 ms leaves long-term band power MAE ~ 0.00 dB, yet triggers Bregman stream segregation!
- */
 export function auditCommonFateStreamLock(core5msDb, air5msDb, { hopMs = 5 } = {}) {
   const n = Math.min(core5msDb.length, air5msDb.length);
   if (n < 24) {
@@ -389,11 +356,79 @@ export function auditCommonFateStreamLock(core5msDb, air5msDb, { hopMs = 5 } = {
 }
 
 /**
- * Construct a deterministic synthetic "Anti-Goodhart Counterexample Pair":
- * - `human`: passes all 8 auditory structure checks.
- * - `decoy`: achieves < 0.15 dB 24-band time-averaged MAE against `human`,
- *   yet fails every single human-ear structural blindspot (1 through 8)!
+ * Blindspot 9 (Cinderella Round 3): 2 kHz Cochlear Basal Envelope Modulation Filterbank.
+ * Separates genuine asymmetric 1-per-cycle open-glottis silk huskiness ("壊れてるのにかわいい") from:
+ *   - 37-75 Hz Zwicker-Fastl throat-gargle roughness (`fastl_roughness_gargle_distortion`)
+ *   - Unmodulated / unlocked static hiss veils (`aperiodic_glottal_unlock_veil`)
+ *   - 100 Hz vocoder frame-hop envelope lines (`frame_hop_100hz_modulation_spark`)
  */
+export function auditGlottalModulationLock(h1HalfEnv2k, hiAirEnv2k, { envSr = 2000, airRatio = 0.03 } = {}) {
+  const n = Math.min(h1HalfEnv2k.length, hiAirEnv2k.length);
+  if (n < 160) {
+    return {
+      pass: false,
+      f0HalfCorr: 0,
+      fastlRoughness: 0,
+      hop100Spike: 0,
+      reasons: ["short_2khz_envelope"],
+    };
+  }
+  const W = 160; // 80 ms @ 2000 Hz (12.5 Hz bin resolution)
+  const mh = mean(hiAirEnv2k.slice(0, W));
+  const m1 = mean(h1HalfEnv2k.slice(0, W));
+  let bestHalf = -1;
+  for (let lag = -6; lag <= 6; lag++) {
+    let num = 0;
+    let da = 0;
+    let db = 0;
+    for (let i = 6; i < W - 6; i++) {
+      const a = hiAirEnv2k[i] - mh;
+      const b = h1HalfEnv2k[i + lag] - m1;
+      num += a * b;
+      da += a * a;
+      db += b * b;
+    }
+    if (da > 1e-16 && db > 1e-16) bestHalf = Math.max(bestHalf, num / Math.sqrt(da * db));
+  }
+  let pRough = 0;
+  let p100 = 0;
+  let pNeigh = 0;
+  const baseHi = Math.max(1e-12, mh * mh * W);
+  const k100 = Math.round((100 * W) / envSr);
+  for (let k = 2; k <= 28; k++) {
+    let re = 0;
+    let im = 0;
+    for (let i = 0; i < W; i++) {
+      const ang = (-2 * Math.PI * k * i) / W;
+      const v = hiAirEnv2k[i] - mh;
+      re += v * Math.cos(ang);
+      im += v * Math.sin(ang);
+    }
+    const p = (re * re + im * im) / W;
+    const f = (k * envSr) / W;
+    if (f >= 35 && f <= 80) pRough += p / baseHi;
+    if (k === k100) p100 = p;
+    else if (k >= k100 - 1 && k <= k100 + 3) pNeigh += p / 4;
+  }
+
+  const f0HalfCorr = Number(bestHalf.toFixed(3));
+  const fastlRoughness = Number(pRough.toFixed(4));
+  const hop100Spike = Number((p100 / Math.max(1e-12, pNeigh)).toFixed(2));
+
+  const reasons = [];
+  if (fastlRoughness >= 0.065) reasons.push("fastl_roughness_gargle_distortion");
+  if (hop100Spike >= 4.5) reasons.push("frame_hop_100hz_modulation_spark");
+  if (airRatio >= 0.020 && f0HalfCorr < 0.30) reasons.push("aperiodic_glottal_unlock_veil");
+
+  return {
+    pass: reasons.length === 0,
+    f0HalfCorr,
+    fastlRoughness,
+    hop100Spike,
+    reasons,
+  };
+}
+
 export function createSameMaeDecoyPair({ sr = 24000, durationSec = 0.6 } = {}) {
   const nFrames = Math.round(durationSec / 0.01);
   const humanFrames = [];
@@ -467,12 +502,10 @@ export function createSameMaeDecoyPair({ sr = 24000, durationSec = 0.6 } = {}) {
     { kind: "s", consonantMs: 28, vowelMs: 62, votMs: 14, palatalGlide: false },
   ];
 
-  // Blindspots 7 & 8 traces (5 ms hop = 120 frames over 600 ms)
   const n5 = nFrames * 2;
   const makeSpeckle = (seed) => {
     let s = seed >>> 0;
     return Array.from({ length: n5 }, (_, t) => {
-      // Chi-square(4) Rayleigh-like narrowband dB draw around macro breathing contour
       let e = 0;
       for (let dof = 0; dof < 4; dof++) {
         s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
@@ -484,21 +517,35 @@ export function createSameMaeDecoyPair({ sr = 24000, durationSec = 0.6 } = {}) {
     });
   };
   const refBreath5msDb = makeSpeckle(108);
-  const humanBreath5msDb = makeSpeckle(345); // independent random-phase draw, identical 60 ms cochlear envelope!
-  // Overpolished L1-optimal decoy: wipes out stochastic Rayleigh variance into a zero-speckle deterministic curve
+  const humanBreath5msDb = makeSpeckle(345);
   const decoyPlasticBreath5msDb = Array.from(
     { length: n5 },
     (_, t) => -34.0 + 6.2 * Math.sin((2 * Math.PI * t) / 34)
   );
 
-  // Periodic core vs high-band air boundary envelope (5 ms hop): human locked (0 ms lag), decoy circularly slipped +60 ms (12 frames)
   const core5msDb = Array.from({ length: n5 }, (_, t) => {
     const ph = (t % 30) / 30;
     return ph < 0.2 ? -48 + 140 * ph : ph < 0.75 ? -20 : -20 - 112 * (ph - 0.75);
   });
   const humanAir5msDb = core5msDb.map((c, t) => c - 14.0 + 0.8 * Math.sin(t * 0.7));
-  const slip12 = 12; // 12 * 5 ms = +60 ms circular residual slip (identical long-term power!)
+  const slip12 = 12;
   const decoyAir5msDb = Array.from({ length: n5 }, (_, t) => humanAir5msDb[(t - slip12 + n5) % n5]);
+
+  // Blindspot 9 (2 kHz Basal Modulation Envelope, 200 samples = 100 ms @ 2000 Hz)
+  const envSr = 2000;
+  const nEnv = 200;
+  const h1HalfEnv2k = Array.from({ length: nEnv }, (_, i) =>
+    Math.max(0, Math.sin((2 * Math.PI * f0 * i) / envSr))
+  );
+  // Human kawaii silk: puffs once per open-glottis H1 half-wave!
+  const humanHiAirEnv2k = h1HalfEnv2k.map((h, i) => 0.35 + 0.55 * h + 0.04 * Math.sin(i * 1.9));
+  // Decoy dirty noise: exact same mean envelope level, but 62.5 Hz throat-gargle roughness + 100 Hz hop pulse, zero F0 lock!
+  const decoyHiAirEnv2k = Array.from(
+    { length: nEnv },
+    (_, i) =>
+      0.52 *
+      (1 + 0.65 * Math.sin((2 * Math.PI * 62.5 * i) / envSr) + 0.45 * Math.cos((2 * Math.PI * 100 * i) / envSr))
+  );
 
   return {
     sr,
@@ -513,6 +560,8 @@ export function createSameMaeDecoyPair({ sr = 24000, durationSec = 0.6 } = {}) {
       candBreath5msDb: humanBreath5msDb,
       core5msDb,
       air5msDb: humanAir5msDb,
+      h1HalfEnv2k,
+      hiAirEnv2k: humanHiAirEnv2k,
     },
     decoy: {
       frames: decoyFrames,
@@ -523,13 +572,12 @@ export function createSameMaeDecoyPair({ sr = 24000, durationSec = 0.6 } = {}) {
       candBreath5msDb: decoyPlasticBreath5msDb,
       core5msDb,
       air5msDb: decoyAir5msDb,
+      h1HalfEnv2k,
+      hiAirEnv2k: decoyHiAirEnv2k,
     },
   };
 }
 
-/**
- * Run all Core + Cinderella LLM-TTS Blindspot Falsifiers (Axes 1..8) in a single call.
- */
 export function evaluateCoreBlindspots({
   frames,
   pcm,
@@ -541,6 +589,8 @@ export function evaluateCoreBlindspots({
   candBreath5msDb = null,
   core5msDb = null,
   air5msDb = null,
+  h1HalfEnv2k = null,
+  hiAirEnv2k = null,
 }) {
   const ribAndPop = auditRibFogAndBreathPop(frames);
   const barcode = auditBarcodeVacuum(frames);
@@ -554,6 +604,10 @@ export function evaluateCoreBlindspots({
     core5msDb && air5msDb
       ? auditCommonFateStreamLock(core5msDb, air5msDb)
       : { pass: true, reasons: [] };
+  const modulation =
+    h1HalfEnv2k && hiAirEnv2k
+      ? auditGlottalModulationLock(h1HalfEnv2k, hiAirEnv2k)
+      : { pass: true, reasons: [] };
 
   const reasons = [
     ...ribAndPop.reasons,
@@ -562,6 +616,7 @@ export function evaluateCoreBlindspots({
     ...wave.reasons,
     ...speckle.reasons,
     ...commonFate.reasons,
+    ...modulation.reasons,
   ];
 
   return {
@@ -572,6 +627,7 @@ export function evaluateCoreBlindspots({
     wave,
     speckle,
     commonFate,
+    modulation,
     reasons,
   };
 }

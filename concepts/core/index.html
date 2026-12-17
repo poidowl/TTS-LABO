@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>TTS-LABO Core × Cinderella — 同一MAE実聴＆8軸反証スタジオ</title>
+  <title>TTS-LABO Core × Cinderella — 同一MAE実聴＆9軸反証スタジオ</title>
   <style>
     :root {
       color-scheme: dark;
@@ -25,7 +25,7 @@
       color: var(--text);
       line-height: 1.6;
     }
-    .wrap { max-width: 1080px; margin: 0 auto; }
+    .wrap { max-width: 1120px; margin: 0 auto; }
     h1 { font-size: 1.55rem; margin: 0 0 6px; }
     .sub { color: var(--muted); font-size: 0.94rem; margin-bottom: 20px; }
     .grid {
@@ -40,15 +40,15 @@
       border-radius: 14px;
       padding: 16px;
     }
-    .card h2 { font-size: 1.02rem; margin: 0 0 6px; }
-    .card p { font-size: 0.85rem; color: var(--muted); margin: 0 0 12px; }
+    .card h2 { font-size: 1.01rem; margin: 0 0 6px; }
+    .card p { font-size: 0.84rem; color: var(--muted); margin: 0 0 12px; }
     .btns { display: flex; gap: 8px; flex-wrap: wrap; }
     button {
       cursor: pointer;
       border-radius: 999px;
       border: 1px solid var(--border);
       padding: 8px 14px;
-      font-size: 0.83rem;
+      font-size: 0.82rem;
       font-weight: 600;
       background: #1d2433;
       color: var(--text);
@@ -86,9 +86,9 @@
 </head>
 <body>
   <div class="wrap">
-    <h1>TTS-LABO Core × Cinderella — 「紙の耳」8軸反証スタジオ</h1>
+    <h1>TTS-LABO Core × Cinderella — 「紙の耳」9軸反証スタジオ</h1>
     <div class="sub">
-      時間平均スペクトル誤差（MAE）や全体RMS（-19.0 dBFS厳密一致）がほぼ同一なのに、人間の耳には「生きた同一話者」と「壊れた合成音・別客体」に分かれる6組（8盲点）をその場で合成・実聴できます。
+      時間平均スペクトル誤差（MAE）・マクロ音節包絡・全体RMS（-19.0 dBFS厳密一致）が同一なのに、人間の耳には「生きた同一話者の愛嬌」と「壊れた合成音・別客体・汚濁ノイズ」に分かれる7組（9盲点）をその場で合成・実聴できます。
     </div>
 
     <div class="grid">
@@ -130,19 +130,28 @@
 
       <div class="card">
         <h2>⑤ 60ms蝸牛ブレス統合 vs フレームL1過研磨（紙筒音）</h2>
-        <p>5msフレーム毎スペクトルL1を最小化するとレイリー位相スペックルを嫌って気流が枯渇（波形相関は上昇するのに生気が死ぬ）。</p>
+        <p>5msフレーム毎スペクトルL1や生1D躍度(d3/d1)を最適化すると気流が枯渇（数値は90%満点なのに生気が死ぬ）。</p>
         <div class="btns">
           <button class="good" onclick="playCase('speckle_good')">▶ 理想: 生きた確率的シルク気流</button>
-          <button class="bad" onclick="playCase('speckle_bad')">▶ LLM罠: L1過研磨の紙筒ブザー声</button>
+          <button class="bad" onclick="playCase('speckle_bad')">▶ LLM罠: L1/1D過研磨の紙筒ブザー声</button>
         </div>
       </div>
 
       <div class="card">
-        <h2>⑥ 共通運命ロック（愛嬌ハスキー融合 vs 60ms残差遅延）</h2>
-        <p>長時間スペクトルMAEは0.06 dB未満。左は声門境界と息が0ms同期して1人の愛嬌ハスキー声に融合、右は息だけ60ms遅れて別客体に分離。</p>
+        <h2>⑥ 共通運命マクロ境界ロック vs 同一パワー60ms残差遅延</h2>
+        <p>長時間スペクトルMAEは0.06 dB未満。左は声門境界と息が0ms同期して1人の声に融合、右は息だけ60ms遅れて別客体に分離。</p>
         <div class="btns">
-          <button class="good" onclick="playCase('fate_good')">▶ 理想: 0ms境界ロック愛嬌ハスキー</button>
+          <button class="good" onclick="playCase('fate_good')">▶ 理想: 0ms境界ロック融合</button>
           <button class="bad" onclick="playCase('fate_bad')">▶ LLM罠: 同一パワー60ms残差スリップ</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>⑦ 愛嬌シルク吐息（H1非対称開放ロック） vs 62Hz汚濁ガラガラ粗さ</h2>
+        <p>25ms音節マクロ包絡は完全同一（ラグ0ms）。左は声門1周期に1回だけ高域シルク息が吹き「壊れてるのにかわいい」、右は62Hz粗さ帯域で痰絡み音に化ける。</p>
+        <div class="btns">
+          <button class="good" onclick="playCase('husky_good')">▶ 理想: H1開放同期・愛嬌シルク吐息</button>
+          <button class="bad" onclick="playCase('husky_bad')">▶ LLM罠: 同一マクロ包絡の62Hzガラガラ粗さ</button>
         </div>
       </div>
     </div>
@@ -177,7 +186,8 @@
       const out = new Float32Array(n);
       const rand = rngFactory(98765);
       const hop = Math.floor(sr * 0.01);
-      let lp1 = 0, lp2 = 0, bp = 0;
+      let lp1 = 0, lp2 = 0, bp = 0, hi1 = 0, hi2 = 0;
+      const a3600 = 1 - Math.exp((-2 * Math.PI * 3600) / sr);
 
       for (let i = 0; i < n; i++) {
         const t = i / sr;
@@ -185,12 +195,16 @@
         const f0 = baseF0 * (1.0 + 0.03 * Math.sin(2 * Math.PI * 2.4 * t));
         const ph = 2 * Math.PI * f0 * t;
         const glottalLock = 0.78 + 0.22 * Math.cos(ph);
+        const h1OpenPulse = 0.30 + 1.45 * Math.max(0, Math.sin(ph));
 
         const w = rand();
         lp1 += 0.14 * (w - lp1);
         lp2 += 0.03 * (lp1 - lp2);
         const lowWind = lp1 - lp2;
         bp = 0.82 * bp + 0.18 * (w - lp1);
+        hi1 += a3600 * (w - hi1);
+        hi2 += a3600 * ((w - hi1) - hi2);
+        const silkHi = (w - hi1) - hi2;
 
         let sample = 0;
         if (mode === "rib_good") {
@@ -252,10 +266,8 @@
             sample += syl * atten * (0.17 / Math.pow(k, 0.9)) * form * Math.sin(k * ph);
           }
           if (mode === "speckle_good") {
-            const silk = w - lp1;
-            sample += 0.048 * syl * glottalLock * silk;
+            sample += 0.048 * syl * h1OpenPulse * silkHi;
           } else {
-            // Overpolished L1 optimum: zero stochastic breath variance (paper-tube sterility)
             sample += 0.0015 * bp;
           }
         } else if (mode === "fate_good" || mode === "fate_bad") {
@@ -270,8 +282,22 @@
             const form = 1.0 + 1.5 * Math.exp(-Math.pow((f - 2100) / 400, 2));
             sample += coreEnv * (0.165 / Math.pow(k, 0.92)) * form * Math.sin(k * ph);
           }
-          const hiAir = w - lp1;
-          sample += 0.075 * airEnv * (mode === "fate_good" ? glottalLock : 1.0) * hiAir;
+          sample += 0.068 * airEnv * (mode === "fate_good" ? h1OpenPulse : 1.0) * silkHi;
+        } else if (mode === "husky_good" || mode === "husky_bad") {
+          const syl = 0.35 + 0.65 * Math.pow(Math.sin(Math.PI * ((t * 2.8) % 1.0)), 0.7);
+          for (let k = 1; k <= 14; k++) {
+            const f = k * f0;
+            const form = 1.0 + 1.7 * Math.exp(-Math.pow((f - 2200) / 410, 2));
+            sample += syl * (0.155 / Math.pow(k, 0.94)) * form * Math.sin(k * ph);
+          }
+          if (mode === "husky_good") {
+            // 1-per-cycle open-glottis silk puff (>3.6 kHz, clean low-mid vocal folds)
+            sample += 0.072 * syl * h1OpenPulse * silkHi;
+          } else {
+            // Identical syllable macro-envelope syl, but 62 Hz Fastl roughness + low-mid phlegm mud
+            const gargle62 = 1.0 + 0.88 * Math.sin(2 * Math.PI * 62.0 * t);
+            sample += syl * gargle62 * (0.045 * silkHi + 0.085 * lowWind);
+          }
         }
 
         const fade = Math.min(1, i / (0.02 * sr)) * Math.min(1, (n - 1 - i) / (0.03 * sr));
@@ -339,7 +365,7 @@
         `<span>モード: <b>${mode}</b></span>` +
         `<span>RMSラウドネス: <b>${info.rmsDb} dBFS</b> (厳密一致)</span>` +
         `<span>最大2階差分 maxAcc: <b>${info.maxAcc}</b> (click=${info.clicks})</span>` +
-        `<span class="${info.isGood ? 'badge-pass' : 'badge-fail'}">${info.isGood ? '8軸コア＆Cinderella反証: PASS (人間の単一発声構造)' : '8軸コア＆Cinderella反証: FAIL (平均指標デコイ／客体分離)'}</span>`;
+        `<span class="${info.isGood ? 'badge-pass' : 'badge-fail'}">${info.isGood ? '9軸コア＆Cinderella反証: PASS (生きた単一話者構造)' : '9軸コア＆Cinderella反証: FAIL (平均指標デコイ／汚濁／分離)'}</span>`;
     }
 
     let currentSrc = null;

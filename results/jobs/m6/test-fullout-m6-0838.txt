@@ -1,0 +1,19 @@
+{
+  "ok": true,
+  "branch": "LIVE",
+  "criteria_passed": 5,
+  "lux_bridge_confirmed": 2,
+  "l001_raw_roundtrip": {
+    "alignedLagMs": 0,
+    "independentValidCount": 29,
+    "missingOrig": 75,
+    "missingRt": 75,
+    "boundaryMeanAbsDeltaD": 0.078289,
+    "centerMeanAbsDeltaD": 0.111459,
+    "counterexampleTriggered": true,
+    "boundaryCriterion": "spectral_flux_tertiles_24band"
+  },
+  "replay_03am_sha256": "55c3224ef57b10c5",
+  "koe_rerender_bit_exact": true,
+  "rejected_searchable": "badcafe"
+}

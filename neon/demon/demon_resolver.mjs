@@ -390,23 +390,21 @@ function buildFramePlan(text, p) {
       const tailRamp = -24.0 * Math.exp(-remFrames / 6.2);
       fr.releaseDb = headRamp + tailRamp;
 
-      // Supported lively breath arch with natural dynamic rise & settle
-      fr.phraseWaveDb = 3.2 * Math.sin(Math.PI * pos) - 1.2 * Math.cos(TWO_PI * pos * 0.9);
+      // Natural living breath arch: warm phrase head, gentle affectionate settle (no late-phrase shout!)
+      fr.phraseWaveDb = 2.6 * Math.sin(Math.PI * Math.pow(pos, 0.82)) - 1.4 * Math.pow(pos, 1.5);
 
       if (fr.f0 > 0) {
-        const declSt = -p.declination * clamp(tSec - 0.4 * lenSec, -0.55, 1.0);
-        // Japanese AP contour: Mora 0 low-rise -> Mora 1 high peak -> graceful cascade -> warm penultimate -> question/declarative tail
+        const declSt = -p.declination * clamp(tSec - 0.35 * lenSec, -0.5, 1.0);
+        // Smooth, living Japanese AP arc (zero flat terraces, zero mechanical spikes)
         const mPos = fr.mIdx >= 0 ? fr.mIdx + fr.u : 0;
         let apSt = 0;
         if (fr.mTot >= 3) {
-          if (mPos < 1.0) {
-            apSt = -1.1 + 2.4 * Math.pow(mPos, 1.1);
-          } else if (mPos < 2.2) {
-            apSt = 1.3 - 0.35 * (mPos - 1.0);
+          if (mPos < 1.2) {
+            apSt = -0.35 + 1.85 * Math.sin((Math.PI * 0.5 * mPos) / 1.2);
           } else {
             const remM = Math.max(0, fr.mTot - mPos);
-            const dropProg = clamp((mPos - 2.2) / Math.max(1.5, fr.mTot - 2.2), 0, 1);
-            apSt = 0.9 - 2.2 * Math.pow(dropProg, 0.85);
+            const dropProg = clamp((mPos - 1.2) / Math.max(1.5, fr.mTot - 1.2), 0, 1);
+            apSt = 1.5 - 2.6 * Math.pow(dropProg, 0.92);
             if (remM < 1.1 && fr.isQuestion) {
               apSt += 2.4 * Math.pow(1.0 - remM / 1.1, 1.4);
             }
@@ -414,11 +412,11 @@ function buildFramePlan(text, p) {
         } else {
           apSt = 1.2 * Math.sin(Math.PI * pos) - 0.4 * pos;
         }
-        const archSt = 1.6 * Math.sin(Math.PI * pos) - 0.55 * Math.pow(pos, 1.8);
+        const archSt = 1.4 * Math.sin(Math.PI * pos) - 0.5 * Math.pow(pos, 1.7);
         const driftSt =
-          0.14 * Math.sin(TWO_PI * 1.27 * tSec + driftPhases[0]) +
-          0.09 * Math.sin(TWO_PI * 2.31 * tSec + driftPhases[1]);
-        fr.f0 = clamp(fr.f0 * Math.pow(2, (declSt + 0.55 * archSt + 0.65 * apSt + driftSt) / 12), 155, 560);
+          0.16 * Math.sin(TWO_PI * 1.27 * tSec + driftPhases[0]) +
+          0.10 * Math.sin(TWO_PI * 2.31 * tSec + driftPhases[1]);
+        fr.f0 = clamp(fr.f0 * Math.pow(2, (declSt + 0.50 * archSt + 0.72 * apSt + driftSt) / 12), 155, 560);
       }
     }
 
@@ -508,29 +506,28 @@ function evalDemonEnvelope(h, f0, formants, gains, bwErb, nasal, vbar, isTap, vo
   const voicingBaseDb = vClamped < 0.9 ? 22.0 * Math.log10(vClamped / 0.96) : 0;
   const voicingHiCut = vClamped < 0.9 ? -24.0 * (0.96 - vClamped) * clamp((h - 450) / 1100, 0, 1) : 0;
 
-  // Rin & Len split + Full-Nude Forensic Laws (#2 & #5):
-  //   girl: dynamic H1-H2 vs loudness (r ~ -0.34): soft -> floating H1 (+6.0 dB) & relaxed H2 (-1.0 dB),
-  //         loud -> crisp core (+2.4 dB H1, +2.4 dB H2); pure flute mid-clarity (H1-A2 ~ +29 dB)
+  // Clean 0-3 kHz core balance (zero wild EQ pumping):
+  //   girl: natural soft-adduction H1-H2 (~+9..10 dB), gentle warmth when soft, crisp female F1-F3 focus
   //   boy : firmer chest-voice H2 (+5.6 dB @ 510 Hz), warm demon 1.76 kHz ring
   const softAmt = clamp((0.72 - adduction) / 0.54, 0, 1);
-  const girlH1Db = 1.6 + 5.6 * softAmt;
-  const girlH2Db = 3.2 - 5.4 * softAmt;
+  const girlH1Db = 3.0 + 1.8 * softAmt;
+  const girlH2Db = 1.6 - 1.4 * softAmt;
   const demonLowWarmth = isBoy
     ? 1.4 * Math.exp(-0.5 * Math.pow((r - 1.0) / 0.45, 2)) +
       5.6 * Math.exp(-0.5 * Math.pow((h - 510.0) / 230.0, 2)) +
       3.6 * Math.exp(-0.5 * Math.pow((h - 1760.0) / 340.0, 2))
     : girlH1Db * Math.exp(-0.5 * Math.pow((r - 1.0) / 0.38, 2)) +
       girlH2Db * Math.exp(-0.5 * Math.pow((h - 540.0) / 160.0, 2)) -
-      3.2 * Math.exp(-0.5 * Math.pow((h - 1320.0) / 260.0, 2)) +
+      2.4 * Math.exp(-0.5 * Math.pow((h - 1300.0) / 250.0, 2)) +
       1.6 * Math.exp(-0.5 * Math.pow((h - 1850.0) / 340.0, 2)) +
-      2.2 * Math.exp(-0.5 * Math.pow((h - 3050.0) / 420.0, 2));
+      2.0 * Math.exp(-0.5 * Math.pow((h - 3050.0) / 420.0, 2));
 
   const glottalDb = -10.5 + tiltSlope * octFromF0 + harmonicCutoff + tailLp + voicingBaseDb + voicingHiCut + demonLowWarmth;
 
-  // ERB formant islands: girl keeps pure flute H1-A2 (~+29 dB) & female F3/F4; boy attenuates upper F3/F4
-  const p1 = (effG1 + (isBoy ? 0.9 : 0.2)) * Math.exp(-0.5 * Math.pow((erbH - e1) / (bw1 * 1.04), 2));
-  const p2 = G2 * (isBoy ? 0.84 : 0.78) * Math.exp(-0.5 * Math.pow((erbH - e2) / bw2, 2)) * clamp(((isBoy ? 4100 : 4600) - h) / 1600, isBoy ? 0.16 : 0.22, 1);
-  const p3 = (G3 * (isBoy ? 0.54 : 0.70) + 1.0 * wispLift) * Math.exp(-0.5 * Math.pow((erbH - e3) / bw3, 2)) * clamp(((isBoy ? 4300 : 5100) - h) / 1600, isBoy ? 0.06 : 0.16, 1);
+  // Crisp 0-3 kHz vocal-tract formant islands (living vowel clarity, not a flat synth bar)
+  const p1 = (effG1 + (isBoy ? 0.9 : 0.4)) * Math.exp(-0.5 * Math.pow((erbH - e1) / (bw1 * 0.94), 2));
+  const p2 = G2 * (isBoy ? 0.84 : 0.86) * Math.exp(-0.5 * Math.pow((erbH - e2) / (bw2 * 0.94), 2)) * clamp(((isBoy ? 4100 : 4600) - h) / 1600, isBoy ? 0.16 : 0.22, 1);
+  const p3 = (G3 * (isBoy ? 0.54 : 0.74) + 1.0 * wispLift) * Math.exp(-0.5 * Math.pow((erbH - e3) / (bw3 * 0.94), 2)) * clamp(((isBoy ? 4300 : 5100) - h) / 1600, isBoy ? 0.06 : 0.16, 1);
   const p4 = (isBoy ? 1.6 : 2.2) * Math.exp(-0.5 * Math.pow((erbH - e4) / 1.8, 2)) * clamp(((isBoy ? 4700 : 5500) - h) / 1600, isBoy ? 0.04 : 0.10, 1);
 
   const mid12 = 0.5 * (e1 + e2);
@@ -780,13 +777,13 @@ export function resolveDemon(text, options = {}) {
     const gentleDeclineDb = !isBoyVoice ? -4.8 * Math.pow(clamp((fr.phrasePos - 0.22) / 0.78, 0, 1), 1.35) : 0;
     const tailRelaxDb = -6.8 * tailAmt;
 
-    // Law #1 & #4: Real demon cute chirp-drop onset (+1.45 -> +0.50 -> 0 st: ピョコン↓) & playful tail curl!
+    // Natural, living human voice onset (zero artificial chirp-spike gimmick!)
     let f0Out = fr.f0;
     if (f0Out > 0) {
       const onsetScoopSt = isBoyVoice
-        ? (!isVoiced(i - 1) ? -0.65 : !isVoiced(i - 2) ? -0.22 : 0)
-        : (!isVoiced(i - 1) ? 2.2 : !isVoiced(i - 2) ? 1.2 : !isVoiced(i - 3) ? 0.45 : 0);
-      const tailCurlSt = !isBoyVoice && !isVoiced(i + 1) && fr.phrasePos > 0.85 ? 0.85 : 0;
+        ? (!isVoiced(i - 1) ? -0.55 : !isVoiced(i - 2) ? -0.18 : 0)
+        : (!isVoiced(i - 1) ? 0.35 : !isVoiced(i - 2) ? 0.12 : 0);
+      const tailCurlSt = !isBoyVoice && !isVoiced(i + 1) && fr.phrasePos > 0.88 ? 0.35 : 0;
       const vibAmt = isVowel && fr.k.dtMs >= 65 ? 0.12 * Math.sin(Math.PI * fr.u) : 0.03;
       const microVibSt = vibAmt * Math.sin(TWO_PI * 5.2 * tSec + wispPhases[2]);
       const microSt =
@@ -1300,9 +1297,9 @@ export function renderDemon(koeBytes, options = {}) {
     const cH2Rel = isBoy ? makePeaking(455, 2.2, 3.6) : makePeaking(540, 2.2, -0.5);
     const cThroat = isBoy ? makePeaking(1280, 2.0, 0.0) : makePeaking(1280, 2.0, -1.0);
     const cRing = isBoy ? makePeaking(1760, 2.2, 3.2) : makePeaking(1760, 2.4, 1.8);
-    const cSpark = isBoy ? makePeaking(3400, 1.8, -2.4) : makePeaking(3150, 1.7, 2.8);
-    const cSilk = isBoy ? makePeaking(5420, 2.0, 2.5) : makePeaking(5450, 1.8, 6.2);
-    const cAirGloss = isBoy ? makePeaking(9800, 1.5, 0.0) : makePeaking(9800, 1.4, 9.5);
+    const cSpark = isBoy ? makePeaking(3400, 1.8, -2.4) : makePeaking(3150, 1.8, 2.2);
+    const cSilk = isBoy ? makePeaking(5420, 2.0, 2.5) : makePeaking(5450, 1.9, 4.2);
+    const cAirGloss = isBoy ? makePeaking(9200, 1.5, 0.0) : makePeaking(9200, 1.5, 2.4);
     let voicedMix = 0;
     for (let i = 0; i < nFrames; i++) {
       const s0 = i * hopSmp;
@@ -1310,15 +1307,15 @@ export function renderDemon(koeBytes, options = {}) {
       const targetMix = frameF0[i] > 0 ? 1.0 : 0.55;
       const tSec = (i * hopSmp) / sr;
       const fcDip1 = 4520 + 180 * Math.sin(TWO_PI * 0.72 * tSec);
-      const fcDip2 = 7250 + 180 * Math.cos(TWO_PI * 0.54 * tSec + 1.1);
+      const fcDip2 = 7200 + 180 * Math.cos(TWO_PI * 0.54 * tSec + 1.1);
       const coeffs = [
         cH2Rel,
         cThroat,
         cRing,
         cSpark,
-        makePeaking(fcDip1, 4.2, -4.0),
+        makePeaking(fcDip1, 4.2, -3.5),
         cSilk,
-        makePeaking(fcDip2, isBoy ? 4.0 : 2.6, isBoy ? -9.5 : -18.5),
+        makePeaking(fcDip2, 3.6, -7.5),
         cAirGloss,
       ];
       for (let k = s0; k < s1; k++) {

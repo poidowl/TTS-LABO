@@ -1,32 +1,45 @@
 {
- "sha": "cec867a79a8d100fe7759cabf343beaa5c66f04b",
- "subject": "Build private FS01 context banks on two hosts and render held-out lines before reference synthesis (2026-12-18 06:17:53 +0900)",
- "time_jst": "2026-12-18 06:18:51 JST",
+ "sha": "ba5f2fe5a91dbad4c4ea06baa60cc2fa9ea393c0",
+ "subject": "Genesis: assemble both private banks on station over LAN and probe presenter audio (2026-12-18 06:49:28 +0900)",
+ "time_jst": "2026-12-18 06:51:31 JST",
  "result": "promoted",
  "tests": [
   {
    "test": "concepts/live/test_live_loop.mjs",
    "rc": 0,
-   "sec": 45.0,
+   "sec": 48.3,
    "tail": "{\n  \"ok\": true,\n  \"branch\": \"LIVE\",\n  \"criteria_passed\": 5,\n  \"lux_bridge_confirmed\": 2,\n  \"l001_raw_roundtrip\": {\n    \"alignedLagMs\": 0,\n    \"independentValidCount\": 29,\n    \"missingOrig\": 75,\n    \"missingRt\": 75,\n    \"boundaryMeanAbsDeltaD\": 0.078289,\n    \"centerMeanAbsDeltaD\": 0.111459,\n    \"counterexampleTriggered\": true,\n    \"boundaryCriterion\": \"spectral_flux_tertiles_24band\"\n  },\n  \"replay_03am_sha256\": \"55c3224ef57b10c5\",\n  \"koe_rerender_bit_exact\": true,\n  \"rejected_searchable\": \"badcafe\"\n}"
   }
  ],
  "requests": [
   {
-   "id": "repo:maxi-m6-01",
+   "id": "repo:genesis-numpy",
+   "action": "pip_install",
    "ok": true,
-   "result": "host=m6: M1 が ssh で実行させる（結果は下の「他ホストの実行結果」と hosts/m6/status.json）"
+   "sec": 16.7,
+   "result": "Collecting numpy\n  Using cached numpy-2.0.2-cp39-cp39-macosx_14_0_arm64.whl (5.3 MB)\nInstalling collected packages: numpy\nSuccessfully installed numpy-2.0.2",
+   "at": "2026-12-18 06:51:48 JST"
   },
   {
-   "id": "repo:maxi-galleria-01",
+   "id": "repo:genesis-bank-1",
+   "action": "run_live_script",
    "ok": true,
-   "result": "host=galleria: M1 が ssh で実行させる（結果は下の「他ホストの実行結果」と hosts/galleria/status.json）"
+   "sec": 51.6,
+   "result": "rc=0\nreceived 0 500\nreceived 1 500\nunits 23200 59\nexpanded 23268 80\nprobe 6 6 136372\nprobe 13 14 212276\nstation bank ready",
+   "at": "2026-12-18 06:52:40 JST"
   }
  ],
  "reason": null,
  "on_air": "ライブブランチの新版がテストを通って本番入りしたで",
  "attempts": 1,
  "history": [
+  {
+   "sha": "ba5f2fe5a91dbad4c4ea06baa60cc2fa9ea393c0",
+   "result": "promoted",
+   "time_jst": "2026-12-18 06:51:31 JST",
+   "reason": null,
+   "on_air": "ライブブランチの新版がテストを通って本番入りしたで"
+  },
   {
    "sha": "cec867a79a8d100fe7759cabf343beaa5c66f04b",
    "result": "promoted",
@@ -161,6 +174,6 @@
    "on_air": "LIVEの新しい版がテストを通って、いまから本番の版になったで"
   }
  ],
- "current": "cec867a79a8d100fe7759cabf343beaa5c66f04b",
- "previous": "dba0475506ccdee8d71328dd39f9bf8e473067ed"
+ "current": "ba5f2fe5a91dbad4c4ea06baa60cc2fa9ea393c0",
+ "previous": "cec867a79a8d100fe7759cabf343beaa5c66f04b"
 }

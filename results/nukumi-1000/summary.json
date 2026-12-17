@@ -1,0 +1,149 @@
+{
+ "experiment": "nukumi-1000",
+ "pack_sha256": "563b95691a9233ddf932325353e99f500f30ceced4a916cad78152677036b252",
+ "files": {
+  "m6.jsonl": "77e33a8bb7066c46f2565aec7ce14aa0b69392bd24719750c44a7d481c0d42d4",
+  "pc.jsonl": "c35707a985cdc366cbb2585a28e0735a7e3405d28361015d375fad458ad7d63e"
+ },
+ "ranges": {
+  "m6": [
+   0,
+   500
+  ],
+  "pc": [
+   500,
+   1000
+  ]
+ },
+ "success": 1000,
+ "failure": 0,
+ "per_host": {
+  "m6": {
+   "success": 500,
+   "failure": 0,
+   "wall_s": 558
+  },
+  "pc": {
+   "success": 500,
+   "failure": 0,
+   "wall_s": 599
+  }
+ },
+ "started_jst": "2026-12-18T05:59:24+09:00",
+ "env": {
+  "m6": {
+   "machine": "Mac mini Apple M6, 12 cores, 32 GB",
+   "os": "macOS 27.2.1 (26B131)",
+   "python": "3.12.16",
+   "numpy": "2.5.5",
+   "node": "v22.21.1",
+   "voicevox_engine": "0.25.2",
+   "nice": 10,
+   "threads": "OPENBLAS/OMP=1"
+  },
+  "pc": {
+   "machine": "GALLERIA AMD Ryzen 5 4500 6C/12T, 31 GiB",
+   "os": "Ubuntu 24.04.5 LTS (6.8.0-155-generic)",
+   "python": "3.12.3",
+   "numpy": "1.26.4",
+   "node": "v22.21.1",
+   "voicevox_engine": "0.25.2",
+   "nice": 10,
+   "threads": "OPENBLAS/OMP=1"
+  }
+ },
+ "smoke": {
+  "check_seconds": 2.21,
+  "id0_m6": {
+   "spectrum": 0.09431042350763652,
+   "ratio": 1.0669642857142858
+  },
+  "id0_pc": {
+   "spectrum": 0.09430892574494323,
+   "ratio": 1.0669642857142858
+  }
+ },
+ "rank_top10": [
+  {
+   "metric": "spectrum",
+   "id": 981,
+   "spectrum": 0.2662975865200713,
+   "jump": -0.09575801461910699,
+   "gap_ms": 30,
+   "ratio": 1.0775862068965518
+  },
+  {
+   "metric": "spectrum",
+   "id": 521,
+   "spectrum": 0.2654418975013583,
+   "jump": -0.0632921722213346,
+   "gap_ms": 10,
+   "ratio": 0.9912909836065574
+  },
+  {
+   "metric": "spectrum",
+   "id": 181,
+   "spectrum": 0.2595867619925193,
+   "jump": 0.021245178295957123,
+   "gap_ms": 20,
+   "ratio": 1.0692148760330578
+  },
+  {
+   "metric": "spectrum",
+   "id": 481,
+   "spectrum": 0.25726273943841865,
+   "jump": 0.021058742436231848,
+   "gap_ms": 70,
+   "ratio": 1.0931324110671936
+  },
+  {
+   "metric": "jump",
+   "id": 279,
+   "spectrum": 0.07642399365929552,
+   "jump": -0.5190191684027067,
+   "gap_ms": 10,
+   "ratio": 0.9887917933130699
+  },
+  {
+   "metric": "jump",
+   "id": 285,
+   "spectrum": 0.10041933771132552,
+   "jump": -0.5079530042587262,
+   "gap_ms": 40,
+   "ratio": 1.0809948979591837
+  },
+  {
+   "metric": "gap_ms",
+   "id": 690,
+   "spectrum": 0.06730924016927478,
+   "jump": -0.1510561889021942,
+   "gap_ms": 120,
+   "ratio": 1.0707831325301205
+  },
+  {
+   "metric": "gap_ms",
+   "id": 630,
+   "spectrum": 0.13724242210084164,
+   "jump": -0.17894597537027668,
+   "gap_ms": 110,
+   "ratio": 1.0676020408163265
+  },
+  {
+   "metric": "ratio",
+   "id": 680,
+   "spectrum": 0.12910144981584742,
+   "jump": -0.17852156584818812,
+   "gap_ms": 60,
+   "ratio": 1.1308365758754864
+  },
+  {
+   "metric": "ratio",
+   "id": 681,
+   "spectrum": 0.1493811950380502,
+   "jump": -0.10566503724067478,
+   "gap_ms": 60,
+   "ratio": 1.1308365758754864
+  }
+ ],
+ "stream_impact": "none observed: YouTube/X relays up, air_log max age 18s, LLM health 200 on M6:8090 and PC:8082/8083 throughout"
+}

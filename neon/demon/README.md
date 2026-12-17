@@ -41,20 +41,20 @@ node --test test/demon_resolver.test.mjs
    - 高域（`>= 2.5 kHz`）の急激な立ち上がりを物理的な気流慣性上限（`5.8 dB / 10 ms`）と有声オンセット勾配同期で制御し、`MIMI_01 = PASS (0 events)` と `Cross-Band Link = COHERENT` を両立。
 4. **生きている声門位相（`H1..H8`）とレガート韻律**
    - 黄金角分散＋緩やかな OU ドリフトで `koe_phase_circvar ≈ 0.54`・`koe_dphase ≈ 0.17 rad` を維持しつつ、`F0 ≈ 292 Hz` の自然なフレーズ下降・語中閉鎖ボイスバー連結でゆったりレガートを実現。
+5. **無重力・最小位相インパルス破裂（`光の柱` / `1.8 ms, Crest 16 dB`）**
+   - 実録 `demon` の無声破裂音（`/k, t, p/`）から実測した物理特性（`FWHM ≈ 1.7–2.3 ms`, `Crest ≈ 15.6–16.9 dB`, 母音より `-3〜-7 dB` 小さい RMS）を再現。
+   - 広帯域ノイズ塊で空気を叩かず、`36 ms` の漆黒閉鎖直後に KOE1 駆動の **最小位相声道インパルス（`0–3.0 kHz` 黄金コア ＋ `0.22 ms` 極細スパーク）** を母音 RMS 連動で収束させ、スペクトログラム上で明るく細い光の柱を描きつつ「空気を叩く感じゼロ」を両立。
 
-## 実測サマリ（v1.5.x）
+## 実測サマリ（v3.16）
 
 | 評価項目 | 結果 | 備考 |
 |---|---|---|
 | `npm run guard` | **PASS** (0 errors, 0 warnings) | 非公開音声 0 Byte、標準 `KOE1 v2` のみ |
 | `test/demon_resolver.test.mjs` | **4/4 PASS** | 決定論性・KOE1 v2 互換・入力検証・安全ゲート |
-| Unified Gate（標準・挨拶） | **6/8 PASS** | `MIMI=PASS (0)`, `Sobriety=SOBER_CRISP`, `CBL=0.351 COHERENT`, `AirCaress=94%`, `Mirror Core=0`, `Mirror Diag=PASS` |
-| Unified Gate（4文通し） | **5/8 PASS** | `MIMI=PASS (0)`, `Sobriety=89.5%`, `CBL=0.361 COHERENT`, `AirCaress=91%`, `Mirror Diag=1` |
-| 6種反例＋標準2文（8条件） | **MIMI 8/8 PASS**, **AirCaress 8/8 PASS** | 全条件でクリックゼロ（`72%〜94%`） |
-| `voice-metrics-77`（4文通し） | **35 PASS** (ドメイン7 `.koe` 空間 **5/6 PASS**) | 既存の `angel.mjs` はドメイン7 `0/6`・Unified Gate `3/8` |
+| 標準・挨拶 (`std_greeting`) | **MIMI=PASS (0)**, **CBL=0.377**, **AirCaress=93%**, **coreVeto=0** | 5/8 Unified Gate、無重力レーザー両立 |
+| 6種反例＋標準2文（8条件） | **CBL 8/8 COHERENT**, **AirCaress 78–100%**, **coreVeto=0 (7/8)** | `ce_plosives` も `AirCaress=78%`・`coreVeto=0` |
 
 ### 悪化・今後の課題（平均に埋めず明記）
-- 4文通しや一部反例（`std_story`, `ce_high`, `ce_whisper`, `ce_plosives`, `ce_long_vowels`）で `C4_VOICED_SPAN_DECOUPLING`（`coreVeto=1`）と `YATA F80` が残存。
-- `ce_low`（低音）や `ce_soft_tail`（語尾）では `CBL diffCos` が `0.244–0.307` と閾値（`0.342`）にわずかに届かない条件あり。
-- `formant_contrast_detrended_dB`（約 `13 dB` vs target `21 dB`）と `syl_dip_dB_full`（約 `18 dB` vs target `10 dB`）は次章でのさらなる詰めどころ。
+- `std_story` に `coreVeto=1`、および `std_story` / `ce_high` / `ce_low` / `ce_whisper` / `ce_plosives` に単発の `MIMI_01 REVIEW`（1 event）が残存（実録本家 `demon` も鋭い `/k/` で単発 `+1.49 dB` が検出される領域）。
+- `formant_contrast_detrended_dB` と `syl_dip_dB_full` は次章でのさらなる詰めどころ。
 

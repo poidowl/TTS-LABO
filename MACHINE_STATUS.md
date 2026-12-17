@@ -69,7 +69,7 @@ LIVE の concepts/live/machine_requests.json で host に m6 か galleria を付
 
 ### M6 Mac mini（m6）— 到達: OK / 停止スイッチ: OFF
 
-- できること（2026-12-18 06:19:42 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE cec867a, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 94.25 GiB（apfs） / node v22.21.1
+- できること（2026-12-18 06:22:50 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE cec867a, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 94.23 GiB（apfs） / node v22.21.1
 
 - `maxi-m6-01` run_live_script @cec867a 実行中: 2026-12-18 06:19:44 JST — 
 - `nukumi-m6-0-500` run_private_script @dba0475 NG: 2026-12-18 06:08:21 JST — already running on this host: pilot/local.py (pid 51159); not started twice
@@ -85,9 +85,9 @@ LIVE の concepts/live/machine_requests.json で host に m6 か galleria を付
 
 ### GALLERIA（PC）（galleria）— 到達: OK / 停止スイッチ: OFF
 
-- できること（2026-12-18 06:19:43 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE cec867a, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 13.51 GiB（tmpfs） / node v22.21.1
+- できること（2026-12-18 06:22:52 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE cec867a, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 13.5 GiB（tmpfs） / node v22.21.1
 
-- `maxi-galleria-01` run_live_script @cec867a 待ち:  — [ssh timeout 60s]
+- `maxi-galleria-01` run_live_script @cec867a 実行中: 2026-12-18 06:22:53 JST — [ssh timeout 60s]
 - `nukumi-pc-500-1000` run_private_script @dba0475 NG: 2026-12-18 06:08:22 JST — already running on this host: pilot/local.py (pid 538146); not started twice
 - `nuku1000-galleria-01` run_live_script @0b0e4ac NG: 2026-12-18 06:05:14 JST — rc=1 / external_run_detected
 - `prep-pair-galleria-01` run_live_script @dc74492 OK: 2026-12-18 03:38:09 JST — rc=0 / {"pin":"e9690fb9e2c75db8ee3269b3e65316976d31d16b","role":"PC","rows":[["205",[19,1.8619,450,2.1738,-0.5671,-0.3351],[21,1.6602,950,2.3683,0.1745,0.5032]],["011",[15,1.6979,1950,2.1056,0.0457,0.1588],[20,1.3833,1950,2.4436,0.2912,0.6775]],["026",[22,1.455,2650,4.0308,-0.5994,-0.1257],[29,1.503,1050,4.1595,-1.5215,-0.6812]],["035",[23,1.719,3050,2.7786,0.2924,0.8839],[29,1.5178,3050,4.6085,-1.0605,-0.2602]],["225",[14,1.6939,1350,1.6226,0.0886,0.1609],[20,1.3998,1150,1.4013,0.1935,0.3267]]]}

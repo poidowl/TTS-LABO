@@ -33,11 +33,11 @@ const DB_STEP = 0.5;
 const TWO_PI = 2.0 * Math.PI;
 
 export const DEMON_DEFAULTS = Object.freeze({
-  voice: "girl",         // 'girl' (bubbly cute female demon) or 'boy' (boyish demon — Rin & Len split!)
-  pitch: 310.0,          // Median F0 (Hz): 310 Hz bubbly 'girl', auto-defaults to 248 Hz for 'boy'
-  mora: 112,             // Base mora duration (ms): snappy 112 ms 'girl', 128 ms 'boy'
-  contrast: 1.38,        // Expressive bubbly demon pitch contour contrast (1.12 for 'boy')
-  breath: -0.5,          // Relative breath offset (dB), -12..+9 (clean core, not slack)
+  voice: "girl",         // 'girl' (sweet intimate cute demon) or 'boy' (boyish demon — Rin & Len split!)
+  pitch: 294.0,          // Median F0 (Hz): 294 Hz sweet 'girl' (exact real demon median), 248 Hz 'boy'
+  mora: 120,             // Base mora duration (ms): smiling 120 ms 'girl', 128 ms 'boy'
+  contrast: 1.24,        // Expressive affectionate demon pitch contour contrast (1.12 for 'boy')
+  breath: 1.2,           // Relative breath offset (dB): pillowy soft close-mic warmth for 'girl' (-0.5 for 'boy')
   declination: 0.95,     // Natural phrase declination
   tilt: -8.2,            // Clear, lively glottal slope (dB/oct) — eliminates slack/ghostly mumble
   silkShelfDb: 4.8,      // 3.5-5.5 kHz clear gloss shelf (dB)
@@ -176,7 +176,7 @@ function normalizeOptions(options = {}) {
     throw new RangeError(`demon_resolver: invalid option 'voice' (${voice}), expected 'girl' or 'boy'`);
   }
   const baseDefaults = voice === "boy"
-    ? { ...DEMON_DEFAULTS, voice: "boy", pitch: 248.0, mora: 128, contrast: 1.12 }
+    ? { ...DEMON_DEFAULTS, voice: "boy", pitch: 248.0, mora: 128, contrast: 1.12, breath: -0.5 }
     : DEMON_DEFAULTS;
   const p = { ...baseDefaults, ...options, voice };
   const checks = [
@@ -764,10 +764,13 @@ export function resolveDemon(text, options = {}) {
     const dropletDb = isHighV
       ? -5.8 * Math.pow(Math.abs(fr.u - 0.38) / 0.62, 1.55)
       : 0;
+    const isBoyVoice = p.voice === "boy";
     const sonorityDb = isVowel
-      ? 3.6 * (jawOpen - 0.42) - (isHighV ? (afterVoiceless ? 7.2 : 5.4) : 0) - (fr.isTap ? 4.2 : 0) + dropletDb
+      ? 3.6 * (jawOpen - 0.42) - (isHighV ? (afterVoiceless ? (isBoyVoice ? 7.2 : 10.2) : (isBoyVoice ? 5.4 : 6.2)) : 0) - (fr.isTap ? 4.2 : 0) + dropletDb
       : 0;
     const sylArch = pulse * (1.8 * Math.exp(-Math.pow((fr.u - 0.30) / 0.32, 2)) - 3.2 * Math.pow(fr.u, 2.0));
+    // Tender affectionate phrase melt (peaks warmly on phrase head, melts softly into breathy tail — never shouts late syllables!)
+    const gentleDeclineDb = !isBoyVoice ? -4.8 * Math.pow(clamp((fr.phrasePos - 0.22) / 0.78, 0, 1), 1.35) : 0;
     const tailRelaxDb = -6.8 * tailAmt;
 
     // Gentle, sweet demon F0 with soft onset scoop & delicate 5.2 Hz micro-vibrato (no harsh pitch slam!)
@@ -795,14 +798,16 @@ export function resolveDemon(text, options = {}) {
       riseDb +
       fallDb +
       sylArch +
+      gentleDeclineDb +
       tailRelaxDb -
       0.5 * edge;
 
     // Drive vocal-fold adduction directly from live vocal loudness (levelDb):
-    // Loud syllables adduct tightly (+bright), soft syllables relax cleanly (-sizzle) -> positive adductionSwing!
+    // Girl mode keeps a softer, pillowy touch (ceiling 0.80, extra-light on voiceless+high-vowel droplets) -> sweet intimate HNR ~ 7 dB!
     const loudNorm = clamp((levelDb + 26.0) / 16.0, 0, 1);
+    const highSoft = !isBoyVoice && isHighV && afterVoiceless ? 0.16 : 0;
     const targetAdduction = fr.f0 > 0
-      ? clamp(0.24 + 0.68 * loudNorm + 0.08 * jawOpen - (fr.nasal ? 0.16 : 0) - (fr.vbar ? 0.24 : 0) - 0.12 * edge, 0.18, 0.96)
+      ? clamp(0.24 + (isBoyVoice ? 0.68 : 0.56) * loudNorm + 0.08 * jawOpen - highSoft - (fr.nasal ? 0.16 : 0) - (fr.vbar ? 0.24 : 0) - 0.12 * edge, 0.18, isBoyVoice ? 0.96 : 0.80)
       : 0.18;
     adductionEnv += 0.85 * (targetAdduction - adductionEnv);
 

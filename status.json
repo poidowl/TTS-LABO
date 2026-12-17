@@ -1,13 +1,13 @@
 {
- "sha": "a58fed04575bdedc6b5208376672a92d0d1edf03",
- "subject": "LIVE: let the measured seed response choose the next spoken hypothesis and test it on a different reading (2026-12-17 21:14:12 +0900)",
- "time_jst": "2026-12-17 21:16:00 JST",
+ "sha": "c7273324448386ed7a51952342fb2c8f925f20a5",
+ "subject": "docs(live): add self-contained white-background-safe live_architecture.svg (2026-12-17 21:16:01 +0900)",
+ "time_jst": "2026-12-17 21:18:56 JST",
  "result": "promoted",
  "tests": [
   {
    "test": "concepts/live/test_live_loop.mjs",
    "rc": 0,
-   "sec": 48.4,
+   "sec": 51.0,
    "tail": "{\n  \"ok\": true,\n  \"branch\": \"LIVE\",\n  \"criteria_passed\": 5,\n  \"lux_bridge_confirmed\": 2,\n  \"l001_raw_roundtrip\": {\n    \"alignedLagMs\": 0,\n    \"independentValidCount\": 29,\n    \"missingOrig\": 75,\n    \"missingRt\": 75,\n    \"boundaryMeanAbsDeltaD\": 0.078289,\n    \"centerMeanAbsDeltaD\": 0.111459,\n    \"counterexampleTriggered\": true,\n    \"boundaryCriterion\": \"spectral_flux_tertiles_24band\"\n  },\n  \"replay_03am_sha256\": \"55c3224ef57b10c5\",\n  \"koe_rerender_bit_exact\": true,\n  \"rejected_searchable\": \"badcafe\"\n}"
   }
  ],
@@ -16,6 +16,13 @@
  "on_air": "ライブブランチの新版がテストを通って本番入りしたで",
  "attempts": 1,
  "history": [
+  {
+   "sha": "c7273324448386ed7a51952342fb2c8f925f20a5",
+   "result": "promoted",
+   "time_jst": "2026-12-17 21:18:56 JST",
+   "reason": null,
+   "on_air": "ライブブランチの新版がテストを通って本番入りしたで"
+  },
   {
    "sha": "a58fed04575bdedc6b5208376672a92d0d1edf03",
    "result": "promoted",
@@ -73,6 +80,6 @@
    "on_air": "LIVEの新しい版がテストを通って、いまから本番の版になったで"
   }
  ],
- "current": "a58fed04575bdedc6b5208376672a92d0d1edf03",
- "previous": "733e1ef0564e3b0e2fc112e72ab6522a8a4da294"
+ "current": "c7273324448386ed7a51952342fb2c8f925f20a5",
+ "previous": "a58fed04575bdedc6b5208376672a92d0d1edf03"
 }

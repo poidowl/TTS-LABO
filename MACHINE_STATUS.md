@@ -69,7 +69,7 @@ LIVE の concepts/live/machine_requests.json で host に m6 か galleria を付
 
 ### M6 Mac mini（m6）— 到達: OK / 停止スイッチ: OFF
 
-- できること（2026-12-18 06:10:28 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE dba0475, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 94.24 GiB（apfs） / node v22.21.1
+- できること（2026-12-18 06:16:44 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE dba0475, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 94.25 GiB（apfs） / node v22.21.1
 
 - `nukumi-m6-0-500` run_private_script @dba0475 NG: 2026-12-18 06:08:21 JST — already running on this host: pilot/local.py (pid 51159); not started twice
 - `nuku1000-m6-01` run_live_script @0b0e4ac NG: 2026-12-18 06:05:11 JST — rc=1 / external_run_detected
@@ -85,7 +85,7 @@ LIVE の concepts/live/machine_requests.json で host に m6 か galleria を付
 
 ### GALLERIA（PC）（galleria）— 到達: OK / 停止スイッチ: OFF
 
-- できること（2026-12-18 06:10:29 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE dba0475, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 13.51 GiB（tmpfs） / node v22.21.1
+- できること（2026-12-18 06:16:46 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE dba0475, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 13.51 GiB（tmpfs） / node v22.21.1
 
 - `nukumi-pc-500-1000` run_private_script @dba0475 NG: 2026-12-18 06:08:22 JST — already running on this host: pilot/local.py (pid 538146); not started twice
 - `nuku1000-galleria-01` run_live_script @0b0e4ac NG: 2026-12-18 06:05:14 JST — rc=1 / external_run_detected

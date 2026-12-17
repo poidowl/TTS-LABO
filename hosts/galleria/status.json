@@ -1,11 +1,11 @@
 {
  "host": "galleria",
  "label": "GALLERIA（PC）",
- "updated": "2026-12-17 21:55:00 JST",
+ "updated": "2026-12-17 21:57:58 JST",
  "reachable_from_m1": true,
  "off_switch": "~/nukumi_autofix/live_runner.off",
  "off": false,
- "checked": "2026-12-17 21:54:59 JST",
+ "checked": "2026-12-17 21:57:58 JST",
  "jobs": [
   {
    "id": "nuku-galleria-20-5",
@@ -57,9 +57,9 @@
      "--help"
     ]
    },
-   "state": "running",
+   "state": "pending",
    "started": "2026-12-17 21:49:33 JST",
-   "last_error": "[ssh timeout 60s]"
+   "last_error": "job died without result (retry 1): dead\n"
   },
   {
    "id": "nuku-galleria-01",

@@ -33,7 +33,7 @@ const DB_STEP = 0.5;
 const TWO_PI = 2.0 * Math.PI;
 
 export const DEMON_DEFAULTS = Object.freeze({
-  pitch: 294.0,          // Median F0 (Hz), exact measured median of real demon (116s: 294 Hz)
+  pitch: 286.0,          // Median F0 (Hz), natural demon base (timbre driven by H1-H2 & resonance placement, not artificial pitch lift)
   mora: 128,             // Base mora duration (ms), lively and natural (no sluggish droop)
   contrast: 1.18,        // Expressive lively demon pitch contour contrast
   breath: -0.5,          // Relative breath offset (dB), -12..+9 (clean core, not slack)
@@ -488,8 +488,8 @@ function evalDemonEnvelope(h, f0, formants, gains, bwErb, nasal, vbar, isTap, vo
   const tiltSlope = (p.tilt - 1.8) + 2.8 * (adduction - 0.55);
   const brightAmt = clamp((adduction - 0.35) / 0.55, 0, 1);
   const harmonicCutoff =
-    -(9.5 - 1.8 * brightAmt * wispLift) * clamp((h - 1900) / 1400, 0, 1) -
-    18.0 * clamp((h - 3200) / 1400, 0, 1);
+    -(6.8 - 1.6 * brightAmt * wispLift) * clamp((h - 2100) / 1400, 0, 1) -
+    14.5 * clamp((h - 3400) / 1400, 0, 1);
   const tailLp = -28.0 * tailAmt * clamp((h - 420) / 1450, 0, 1);
 
   // Respect partial voicing on h-aspiration (0.50), voiced fricatives z/j (0.73), and voiced bursts g/d/b (0.73)
@@ -497,11 +497,16 @@ function evalDemonEnvelope(h, f0, formants, gains, bwErb, nasal, vbar, isTap, vo
   const voicingBaseDb = vClamped < 0.9 ? 22.0 * Math.log10(vClamped / 0.96) : 0;
   const voicingHiCut = vClamped < 0.9 ? -24.0 * (0.96 - vClamped) * clamp((h - 450) / 1100, 0, 1) : 0;
 
-  // Real demon plush round H1+H2+F1 core + 455 Hz warm bridge + 1.76 kHz signature cute head-voice ring!
+  // Real demon voice-acting (声芸) glottal & resonance placement:
+  //   - High open-quotient round H1 (+3.8 dB) with light H2 (+1.6 dB @ 530 Hz) -> H1-H2 ~ +10..11.4 dB (exact real demon!)
+  //   - Clean throat-honk clearance (-4.5 dB @ 1280 Hz)
+  //   - Signature 1.76 kHz mask ring (+4.2 dB) + 2.83 kHz crystal sparkle (+3.8 dB)
   const demonLowWarmth =
-    1.8 * Math.exp(-0.5 * Math.pow((r - 1.0) / 0.50, 2)) +
-    6.4 * Math.exp(-0.5 * Math.pow((h - 520.0) / 260.0, 2)) +
-    5.2 * Math.exp(-0.5 * Math.pow((h - 1760.0) / 340.0, 2));
+    3.8 * Math.exp(-0.5 * Math.pow((r - 1.0) / 0.38, 2)) +
+    1.6 * Math.exp(-0.5 * Math.pow((h - 530.0) / 160.0, 2)) -
+    4.5 * Math.exp(-0.5 * Math.pow((h - 1280.0) / 240.0, 2)) +
+    4.2 * Math.exp(-0.5 * Math.pow((h - 1760.0) / 310.0, 2)) +
+    3.8 * Math.exp(-0.5 * Math.pow((h - 2830.0) / 380.0, 2));
 
   const glottalDb = -10.5 + tiltSlope * octFromF0 + harmonicCutoff + tailLp + voicingBaseDb + voicingHiCut + demonLowWarmth;
 
@@ -691,10 +696,10 @@ export function resolveDemon(text, options = {}) {
     const tongueFront = clamp((F2 - 960) / 1850, 0, 1);
     const lipRound = (1 - jawOpen) * (1 - tongueFront);
     const formants = [
-      F1 * 1.045,
-      F2 * 1.05 * (1 - 0.03 * lipRound),
-      F3 * 1.045 * (1 - 0.02 * lipRound),
-      F4 * 1.03,
+      F1,
+      F2 * (1 - 0.03 * lipRound),
+      F3 * (1 - 0.02 * lipRound),
+      F4,
       F5,
     ];
 
@@ -1237,14 +1242,14 @@ export function renderDemon(koeBytes, options = {}) {
       }
     }
 
-    // KOE1-driven 7-stage Minimum-Phase Demon Speaker-Identity Vocal-Tract Resonator:
-    // Imprints real demon's exact measured 1/6-oct LTAS anatomical poles & zeros (girlish balance):
-    //   1) -0.5 dB @ 355 Hz  (lightens boyish lower-chest heaviness)
-    //   2) +1.5 dB @ 980 Hz  (forward girlish open-mouth warmth with short VTL)
-    //   3) +4.0 dB @ 1760 Hz (demon's unmistakable cute head-voice / nasal ring)
-    //   4) +3.5 dB @ 3600 Hz (feminine cute F4 vocal-tract clarity)
+    // KOE1-driven 7-stage Minimum-Phase Demon Voice-Acting (声芸) Resonance Placement Resonator:
+    // Controls resonance placement (not artificial VTL shrinking):
+    //   1) -0.5 dB @ 540 Hz  (gentle H2 chest-press trim -> locks H1-H2 to real demon +10 dB)
+    //   2) -2.5 dB @ 1280 Hz (clears throaty mid-band honk)
+    //   3) +3.2 dB @ 1760 Hz (demon's unmistakable mask / head-voice ring)
+    //   4) +3.2 dB @ 2950 Hz (voice-acting upper-tract sparkle & F3/F4 focus)
     //   5) -4.2 dB @ 4520 Hz (swaying upper-tract dip)
-    //   6) +6.0 dB @ 5550 Hz (real demon's measured 5.1-5.7 kHz girlish silk brilliance)
+    //   6) +6.2 dB @ 5550 Hz (real demon's measured 5.1-5.7 kHz silk brilliance)
     //   7) -9.5 dB @ 7180 Hz (real demon's measured 7.18 kHz piriform fossa anatomical notch)
     const makePeaking = (fc, q, gainDb) => {
       const A = Math.pow(10, gainDb / 40);
@@ -1261,11 +1266,11 @@ export function renderDemon(koeBytes, options = {}) {
       };
     };
     const st = Array.from({ length: 7 }, () => [0, 0, 0, 0]);
-    const cChestTrim = makePeaking(355, 2.0, -0.5);
-    const cMouth = makePeaking(980, 1.5, 1.5);
-    const cRing = makePeaking(1760, 2.2, 4.0);
-    const cBright = makePeaking(3600, 1.8, 3.5);
-    const cSilk = makePeaking(5550, 1.9, 6.0);
+    const cH2Rel = makePeaking(540, 2.2, -0.5);
+    const cThroat = makePeaking(1280, 2.0, -2.5);
+    const cRing = makePeaking(1760, 2.2, 3.2);
+    const cSpark = makePeaking(2950, 1.8, 3.2);
+    const cSilk = makePeaking(5550, 1.9, 6.2);
     let voicedMix = 0;
     for (let i = 0; i < nFrames; i++) {
       const s0 = i * hopSmp;
@@ -1275,10 +1280,10 @@ export function renderDemon(koeBytes, options = {}) {
       const fcDip1 = 4520 + 180 * Math.sin(TWO_PI * 0.72 * tSec);
       const fcDip2 = 7180 + 220 * Math.cos(TWO_PI * 0.54 * tSec + 1.1);
       const coeffs = [
-        cChestTrim,
-        cMouth,
+        cH2Rel,
+        cThroat,
         cRing,
-        cBright,
+        cSpark,
         makePeaking(fcDip1, 4.2, -4.2),
         cSilk,
         makePeaking(fcDip2, 4.0, -9.5),

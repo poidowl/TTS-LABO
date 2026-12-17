@@ -267,51 +267,55 @@ function buildFramePlan(text, p) {
 
 /**
  * Evaluate demon vocal-tract + glottal-source spectral envelope (dB relative to H1) at frequency h.
- * v2.0 Kawaii Clear: firmer glottal adduction (eliminates slack mumble), bright smile-tract F2/F3,
- * gentle piriform cushion (no harsh twang), and silky 4 kHz gloss.
+ * v2.1 Spectrogram-Matched Kawaii Clear:
+ *   - Golden, pure 0-1.5 kHz harmonic core (H1..H4)
+ *   - Crisp, isolated 1.5-3.8 kHz formant islands (F2/F3) separated by deep dark valleys
+ *   - Clean black > 4.2 kHz background during vowels (no purple haze, lets consonants pop cleanly)
+ *   - High-frequency-first phrase tail fade so H1 finishes cleanly without ghostly droop
  */
-function evalDemonEnvelope(h, f0, formants, bwScale, nasal, adduction, p, modePerturbDb) {
-  const [F1, F2, F3, F4, F5] = formants;
+function evalDemonEnvelope(h, f0, formants, bwScale, nasal, adduction, p, modePerturbDb, tailAmt) {
+  const [F1, F2, F3, F4] = formants;
   const r = h / Math.max(80, f0);
 
-  // Clear, well-adducted glottal slope (-8.2 dB/oct + strong loudness-coupled adduction brightness)
+  // Steep, clean upper roll-off above 3.6 kHz keeps vowel >4 kHz genuinely dark like the demon reference
   const octFromF0 = Math.log2(Math.max(1.0, r));
-  const tiltSlope = p.tilt + 2.2 * (adduction - 0.52);
-  const glottalDb =
-    -5.8 +
-    tiltSlope * octFromF0 -
-    3.5 * clamp((h - 2200) / 2800, 0, 1);
+  const tiltSlope = p.tilt + 1.8 * (adduction - 0.55);
+  const upperCutoff =
+    -14.0 * clamp((h - 3400) / 1800, 0, 1) -
+    18.0 * clamp((h - 5200) / 2600, 0, 1);
+  // Phrase tail fades upper frequencies first, leaving a pure, cute H1 finish
+  const tailLp = -26.0 * tailAmt * clamp((h - 480) / 2400, 0, 1);
 
-  // Crisp, articulate 5-formant vocal tract resonances (sweet & intelligible vowels)
-  const b1 = 98 * bwScale;
-  const b2 = 162 * bwScale;
+  const glottalDb = -10.5 + tiltSlope * octFromF0 + upperCutoff + tailLp;
+
+  // Crisp 4-formant vocal tract islands (deep valleys between formants -> no flat comb-like stripes)
+  const b1 = 96 * bwScale;
+  const b2 = 155 * bwScale;
   const b3 = 175 * bwScale;
-  const b4 = 275 * bwScale;
-  const b5 = 355 * bwScale;
+  const b4 = 240 * bwScale;
 
-  const p1 = 21.5 * bell(h, F1, b1);
-  const p2 = (17.5 - 2.8 * bell(F1, 410, 110) * bell(F2, 1340, 360)) * bell(h, F2, b2);
-  const p3 = 15.8 * bell(h, F3, b3);
-  const p4 = (7.2 + 0.7 * p.silkShelfDb) * bell(h, F4, b4);
-  const p5 = (5.4 + 0.45 * p.silkShelfDb) * bell(h, F5, b5);
+  const p1 = 23.0 * bell(h, F1, b1);
+  const p2 = (20.5 - 3.0 * bell(F1, 410, 110) * bell(F2, 1340, 360)) * bell(h, F2, b2);
+  const p3 = 17.5 * bell(h, F3, b3);
+  const p4 = (5.0 + 0.45 * p.silkShelfDb) * bell(h, F4, b4);
 
-  // Gentle piriform cushion keeps 2.6-3.0 kHz sweet without hollowing out clarity
-  const piriformNotch = -4.2 * bell(h, 2780, 390);
-  const valley12 = -4.8 * bell(h, 0.5 * (F1 + F2), 175);
-  const valley23 = -3.8 * bell(h, 0.5 * (F2 + F3), 240);
+  // Deep inter-formant valleys match the dark gaps seen in the demon spectrogram
+  const valley12 = -8.5 * bell(h, 0.5 * (F1 + F2), 185);
+  const valley23 = -7.5 * bell(h, 0.5 * (F2 + F3), 245);
+  const piriformNotch = -5.5 * bell(h, 2780, 360);
   const nasalTerm = nasal
-    ? 3.8 * bell(h, 285, 90) - 9.5 * bell(h, 1180, 320) - 4.5 * clamp((h - 1700) / 1800, 0, 1)
+    ? 4.0 * bell(h, 285, 90) - 11.5 * bell(h, 1180, 320) - 7.0 * clamp((h - 1650) / 1800, 0, 1)
     : 0;
 
   const tractDb =
-    glottalDb + p1 + p2 + p3 + p4 + p5 + piriformNotch + valley12 + valley23 + nasalTerm + modePerturbDb;
+    glottalDb + p1 + p2 + p3 + p4 + valley12 + valley23 + piriformNotch + nasalTerm + modePerturbDb;
 
-  // Sweet, clear H1-H2 balance (~9.5 dB instead of overly slack -12 dB -> bright cute presence, zero ghostliness)
+  // Golden H1..H3 dominance: bright, sweet presence without slack/ghostly droop
   if (r < 1.22) return 0.0;
-  const h2Target = -9.4 + clamp((F1 - 510) / 115, -3.0, 3.8) + 1.8 * (adduction - 0.55) - (nasal ? 3.5 : 0);
+  const h2Target = -8.8 + clamp((F1 - 510) / 115, -2.8, 3.6) + 1.6 * (adduction - 0.55) - (nasal ? 3.5 : 0);
   if (r < 1.78) return mix(0.0, h2Target, (r - 1.22) / 0.56);
   if (r < 2.18) return h2Target;
-  return mix(h2Target, tractDb, clamp((r - 2.18) / 0.54, 0, 1));
+  return mix(h2Target, tractDb, clamp((r - 2.18) / 0.52, 0, 1));
 }
 
 /**
@@ -342,14 +346,15 @@ export function resolveDemon(text, options = {}) {
 
   const rng = makeRng(p.seed ^ 0x9e3779b9);
 
-  // Subtle organic vocal-tract texture modes (tighter amplitude than v1 -> focused, solid voice core)
-  const modeIndices = [3, 4, 5, 7, 9, 11, 14, 16, 18, 20, 22, 24];
+  // Subtle organic vocal-tract texture modes concentrated in 0.6..4.2 kHz (clean above 4.5 kHz)
+  const modeIndices = [3, 4, 5, 7, 9, 11, 14, 16, 18, 20];
   const spatialModes = modeIndices.map((kIdx) => {
     const curve = new Float64Array(N_VOICED_ERB);
     for (let b = 0; b < N_VOICED_ERB; b++) {
       const hz = VOICED_HZ_GRID[b];
-      const weight = kIdx >= 14 ? clamp((hz - 1100) / 1100, 0, 1) : clamp((hz - 550) / 700, 0, 1);
-      curve[b] = weight * Math.cos((Math.PI * kIdx * (b + 0.5)) / N_VOICED_ERB);
+      const loW = clamp((hz - 550) / 650, 0, 1);
+      const hiW = clamp((4800 - hz) / 1400, 0, 1);
+      curve[b] = loW * hiW * Math.cos((Math.PI * kIdx * (b + 0.5)) / N_VOICED_ERB);
     }
     return curve;
   });
@@ -359,7 +364,7 @@ export function resolveDemon(text, options = {}) {
   const phaseState = new Float64Array(N_LOW_PHASE);
   for (let h = 0; h < N_LOW_PHASE; h++) {
     phaseCenter[h] = wrapPi(h * 2.39996323);
-    phaseState[h] = wrapPi(phaseCenter[h] + (rng() - 0.5) * 1.4);
+    phaseState[h] = wrapPi(phaseCenter[h] + (rng() - 0.5) * 1.3);
   }
 
   const jawLagFrames = p.jawLagMs / 10;
@@ -401,7 +406,7 @@ export function resolveDemon(text, options = {}) {
     for (let m = 0; m < modeIndices.length; m++) {
       const isHi = modeIndices[m] >= 14;
       const alpha = isHi ? 0.88 : 0.9;
-      const sigma = (isHi ? 1.15 : 0.95) * (1.0 + 0.2 * edge);
+      const sigma = (isHi ? 0.95 : 0.85) * (1.0 + 0.2 * edge);
       modeState[m] = alpha * modeState[m] + Math.sqrt(1 - alpha * alpha) * (rng() * 2 - 1) * sigma;
     }
 
@@ -439,11 +444,14 @@ export function resolveDemon(text, options = {}) {
 
     // Active, clear glottal adduction (eliminates slack/ghostly feel)
     const targetAdduction = fr.f0 > 0
-      ? clamp(0.62 + 0.34 * jawOpen + clamp(fr.k.gainDb, -16, 4) / 30 - (fr.nasal ? 0.14 : 0) - 0.14 * edge, 0.25, 0.98)
+      ? clamp(0.64 + 0.32 * jawOpen + clamp(fr.k.gainDb, -16, 4) / 30 - (fr.nasal ? 0.14 : 0) - 0.12 * edge, 0.28, 0.98)
       : 0.22;
     adductionEnv += 0.38 * (targetAdduction - adductionEnv);
 
-    // Neat, crisp onset & tidy offset (matched to HF slew limit -> CBL lockstep + no sluggishness)
+    // High-first phrase-tail amount (0 in interior, rises smoothly to 1 at phrase end)
+    const tailAmt = fr.phrasePos > 0.75 ? Math.pow((fr.phrasePos - 0.75) / 0.25, 2.0) : 0;
+
+    // Neat, crisp onset & tidy offset
     const riseDb = isVoiced(i - 1) ? (isVoiced(i - 2) ? 0 : -4.2) : -9.5;
     const fallDb = isVoiced(i + 1) ? (isVoiced(i + 2) ? 0 : -2.2) : -6.8;
 
@@ -451,18 +459,17 @@ export function resolveDemon(text, options = {}) {
     const pulse = isVowel ? clamp((fr.k.dtMs - 45) / 50, 0, 1) : 0;
     const sylArch = pulse * (1.2 - (1.4 + 1.5 * edge) * Math.exp(-Math.pow((fr.u - 0.92) / 0.16, 2)));
 
-    // Clean, steady pitch core (tiny natural flutter, zero ghostly wobble)
     let f0Out = fr.f0;
     if (f0Out > 0) {
-      const microSt = (0.025 + 0.18 * edge * edge) * (rng() * 2 - 1) - 0.1 * jawOpen;
+      const microSt = (0.025 + 0.16 * edge * edge) * (rng() * 2 - 1) - 0.1 * jawOpen;
       f0Out = clamp(f0Out * Math.pow(2, microSt / 12), 155, 560);
     }
 
-    const levelDb = -14.2 + clamp(fr.k.gainDb, -16, 4) + fr.releaseDb + fr.phraseWaveDb + riseDb + fallDb + sylArch - 0.6 * edge;
+    const levelDb = -14.0 + clamp(fr.k.gainDb, -16, 4) + fr.releaseDb + fr.phraseWaveDb + riseDb + fallDb + sylArch - 0.5 * edge;
 
     dv.setUint16(off, f0Out > 0 ? Math.round(f0Out * 32) : 0, true);
-    koe[off + 2] = f0Out > 0 ? clamp(Math.round(1 + 42 * edge * edge), 0, 255) : 0;
-    koe[off + 3] = f0Out > 0 ? clamp(Math.round(1 + 52 * edge * edge), 0, 255) : 0;
+    koe[off + 2] = f0Out > 0 ? clamp(Math.round(1 + 38 * edge * edge), 0, 255) : 0;
+    koe[off + 3] = f0Out > 0 ? clamp(Math.round(1 + 48 * edge * edge), 0, 255) : 0;
 
     // 28-ERB Voiced Spectral Envelope
     const voicedDb28 = new Float64Array(N_VOICED_ERB);
@@ -472,7 +479,7 @@ export function resolveDemon(text, options = {}) {
         const h = VOICED_HZ_GRID[b];
         let perturb = 0;
         for (let m = 0; m < modeIndices.length; m++) perturb += modeState[m] * spatialModes[m][b];
-        const envDb = evalDemonEnvelope(h, f0Out, formants, bwScale, fr.nasal, adductionEnv, p, perturb);
+        const envDb = evalDemonEnvelope(h, f0Out, formants, bwScale, fr.nasal, adductionEnv, p, perturb, tailAmt);
         const vDb = levelDb + envDb;
         voicedDb28[b] = vDb;
         koe[off + 4 + b] = dbToQ(vDb);
@@ -485,13 +492,15 @@ export function resolveDemon(text, options = {}) {
     // Low 8-harmonic glottal phase offsets
     for (let h = 0; h < N_LOW_PHASE; h++) {
       const pull = -0.012 * wrapPi(phaseState[h] - phaseCenter[h]);
-      const kick = (0.26 + 0.06 * edge) * (rng() * 2 - 1);
+      const kick = (0.25 + 0.06 * edge) * (rng() * 2 - 1);
       phaseState[h] = wrapPi(phaseState[h] + pull + kick);
       const qPhase = clamp(Math.round(((phaseState[h] + Math.PI) / TWO_PI) * 255), 0, 255);
       koe[off + 32 + h] = f0Out > 0 ? qPhase : 128;
     }
 
     // 12-ERB Air / Breath / Consonant Noise
+    // v2.1: Keep > 4.5 kHz clean/dark during vowels (no purple haze!) and let unvoiced consonants
+    // stand out as crisp, bright vertical columns just like the demon reference spectrogram.
     const isNoise = fr.k.kind === "fric" || fr.k.kind === "burst" || fr.k.kind === "aspir" || fr.k.kind === "breath_in";
     const airKey = (fr.k.airKey || "").toLowerCase();
 
@@ -505,26 +514,26 @@ export function resolveDemon(text, options = {}) {
 
     for (let j = 0; j < N_AIR_ERB; j++) {
       const h = AIR_HZ_GRID[j];
+      // Deep, quiet room floor (black background in spectrogram)
       let airDb = p.roomFloor
-        ? -67.5 - 5.5 * Math.max(0, Math.log2(h / 250)) + (rng() * 2 - 1) * 0.6
+        ? -74.0 - 6.0 * Math.max(0, Math.log2(h / 250)) + (rng() * 2 - 1) * 0.5
         : DB_FLOOR;
 
       if (fr.k.kind === "closure") {
-        airDb = Math.max(airDb, -52.0 - 11.0 * Math.abs(Math.log2(h / 700)) - 5.0 * fr.u);
+        airDb = Math.max(airDb, -60.0 - 12.0 * Math.abs(Math.log2(h / 650)) - 5.0 * fr.u);
       }
 
       if (f0Out > 0) {
-        // Same-mouth clear silk air: bright, airy sparkle without slack/breathy sag
+        // Same-mouth silk air strictly focused in 1.8..4.8 kHz; rolls off steeply above 5 kHz
+        // so vowel background > 5 kHz stays clean & dark like the demon reference!
         const tractAtH = sampleVoicedAtHz(h);
-        const lowSuppress = -26.0 * clamp((1600 - h) / 1400, 0, 1);
-        const silkCrossover =
-          6.8 * clamp((h - 1700) / 1900, 0, 1) +
-          6.2 * clamp((h - 3300) / 2600, 0, 1) +
-          3.4 * bell(h, 4800, 1500) +
-          10.5 * bell(h, 9600, 2400);
-        const edgeBoost = (2.0 - 1.3 * clamp((h - 2400) / 2600, 0, 1)) * edge;
-        const breathOffset = -7.4 + edgeBoost + p.breath + 1.0 * (1 - adductionEnv);
-        const voicedAir = tractAtH + lowSuppress + silkCrossover + breathOffset;
+        const lowSuppress = -28.0 * clamp((1700 - h) / 1450, 0, 1);
+        const silkBand =
+          5.5 * bell(h, 3600, 1100) -
+          16.0 * clamp((h - 5000) / 2600, 0, 1);
+        const edgeBoost = (1.6 - 1.0 * clamp((h - 2400) / 2400, 0, 1)) * edge;
+        const breathOffset = -12.5 + edgeBoost + p.breath + 0.8 * (1 - adductionEnv) - 10.0 * tailAmt;
+        const voicedAir = tractAtH + lowSuppress + silkBand + breathOffset;
         airDb = Math.max(airDb, voicedAir);
       }
 
@@ -535,39 +544,39 @@ export function resolveDemon(text, options = {}) {
           ? 20 * Math.log10(0.32 + 0.68 * Math.sin(Math.PI * clamp(fr.u, 0.12, 0.88))) - 4.5 * fr.u
           : 20 * Math.log10(0.24 + 0.76 * Math.sin(Math.PI * fr.u));
 
-        // Crisp, cute, non-harsh consonants
-        let centerHz = 2400;
-        let widthFactor = 0.42;
-        let consLevel = -35.8;
+        // Crisp, bright independent vertical consonant columns (s ~ 7.5 kHz, sh ~ 3.8 kHz)
+        let centerHz = 2500;
+        let widthFactor = 0.4;
+        let consLevel = -32.5;
 
         if (airKey === "s" || airKey === "ts") {
-          centerHz = 7850;
-          widthFactor = 0.28;
-          consLevel = -32.8;
+          centerHz = 7400;
+          widthFactor = 0.3;
+          consLevel = -28.2;
         } else if (airKey === "sh" || airKey === "ch") {
-          centerHz = 3850;
-          widthFactor = 0.35;
-          consLevel = -35.0;
+          centerHz = 3800;
+          widthFactor = 0.36;
+          consLevel = -30.5;
         } else if (airKey.startsWith("k")) {
-          centerHz = 3250;
+          centerHz = 3200;
           widthFactor = 0.4;
-          consLevel = -37.5;
+          consLevel = -34.5;
         } else if (airKey === "t") {
-          centerHz = 5100;
+          centerHz = 5000;
           widthFactor = 0.38;
-          consLevel = -38.5;
+          consLevel = -35.5;
         } else if (airKey === "p" || airKey === "f") {
           centerHz = 1800;
           widthFactor = 0.48;
-          consLevel = -37.5;
+          consLevel = -35.0;
         } else if (isBreathIn) {
-          centerHz = 1950;
+          centerHz = 2000;
           widthFactor = 0.55;
-          consLevel = -44.0;
+          consLevel = -42.5;
         }
 
         const shapeDb = -10.5 * Math.pow((h - centerHz) / (centerHz * widthFactor + 480), 2);
-        const lowBodyDb = (airKey === "s" ? -56 : airKey === "sh" ? -44 : -39) - 10 * Math.abs(Math.log2(h / 1000));
+        const lowBodyDb = (airKey === "s" ? -60 : airKey === "sh" ? -48 : -42) - 10 * Math.abs(Math.log2(h / 1000));
         const consDb =
           Math.max(lowBodyDb, consLevel + shapeDb) +
           rampEnv +

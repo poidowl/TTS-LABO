@@ -1,11 +1,11 @@
 {
  "host": "galleria",
  "label": "GALLERIA（PC）",
- "updated": "2026-12-18 06:05:16 JST",
+ "updated": "2026-12-18 06:08:23 JST",
  "reachable_from_m1": true,
  "off_switch": "~/nukumi_autofix/live_runner.off",
  "off": false,
- "checked": "2026-12-18 06:05:10 JST",
+ "checked": "2026-12-18 06:08:20 JST",
  "capabilities": {
   "akina_worktree": {
    "dir": "/home/p/TTS-LABO-AKINA",
@@ -16,10 +16,10 @@
    "bd06fe1": "/dev/shm/nukumi_live_runner/akina_hosts/akina_bd06fe1.cjs",
    "108a3a6": "/dev/shm/nukumi_live_runner/akina_hosts/akina_108a3a6.cjs"
   },
-  "tmpfs_free_gib": 13.52,
+  "tmpfs_free_gib": 13.51,
   "host": "galleria",
   "machine": "galleria-llm",
-  "checked": "2026-12-18 06:05:10 JST",
+  "checked": "2026-12-18 06:08:20 JST",
   "runner_off": false,
   "voicevox": {
    "url": "http://127.0.0.1:50021",
@@ -59,7 +59,7 @@
   ],
   "work_dir": {
    "path": "/dev/shm/nukumi_live_runner",
-   "free_gib": 13.52,
+   "free_gib": 13.51,
    "fstype": "tmpfs"
   },
   "node": "v22.21.1",
@@ -69,6 +69,24 @@
  "capabilities_error": null,
  "attention": [],
  "jobs": [
+  {
+   "id": "nukumi-pc-500-1000",
+   "key": "galleria-nukumi-pc-500-1000-dba0475",
+   "sha": "dba0475506ccdee8d71328dd39f9bf8e473067ed",
+   "ref": "LIVE",
+   "action": "run_private_script",
+   "args": {
+    "script": "pilot/local.py",
+    "argv": [
+     "500",
+     "1000"
+    ],
+    "timeout_min": 120,
+    "stdout": "results/nukumi-1000/pc.jsonl"
+   },
+   "state": "running",
+   "started": "2026-12-18 06:08:22 JST"
+  },
   {
    "id": "nuku1000-galleria-01",
    "key": "galleria-nuku1000-galleria-01-0b0e4ac",
@@ -82,8 +100,14 @@
     ],
     "timeout_min": 59
    },
-   "state": "running",
-   "started": "2026-12-18 06:05:14 JST"
+   "state": "done",
+   "ok": false,
+   "sec": 2.4,
+   "started": "2026-12-18 06:05:12 JST",
+   "at": "2026-12-18 06:05:14 JST",
+   "result": "rc=1\nexternal_run_detected",
+   "work_dir": "/dev/shm/nukumi_live_runner",
+   "work_fstype": "tmpfs"
   },
   {
    "id": "prep-pair-galleria-01",

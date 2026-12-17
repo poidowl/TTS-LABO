@@ -83,6 +83,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった:** 言葉を話さないロボット声の音程の動きだけで感情と態度を表現。学生14人のゲーム内4択では「喜び＋肯定」は14人が当て、「怒り＋肯定」は2人。かわいさや音声単独での判定は測っていない。
   - **ラボで何を一つ試す:** 言葉のない同じ合成声で、最後の音程だけ「上げる／下げる」。姿やラベルを見せず、肯定・疑問の聞こえ方と、かわいさを別々に記録する。
 
+- **[Effects of signal bandwidth and noise on individual speaker identification](https://doi.org/10.1121/1.5078770)**（Schwartz ら、2018、[要旨](https://pubmed.ncbi.nlm.nih.gov/30522302/)を確認）
+  - **何がわかった:** 雑音下の英語で、上限を3 kHzから10 kHzに広げると、母音を含む短い音と文章の両方で話者を当てやすくなった。配信圧縮、16 kHz付近の差、かわいさは検証していない。
+  - **ラボで何を一つ試す:** 同じ台詞・音量・背景音のまま、声の高域の上限だけを変える。「同じ話者に聞こえるか」と「どちらを聴き続けたいか」を別々に問う。
+
 ## 方式と評価の対照 / Synthesis and evaluation controls
 
 - **[Ultra-Lightweight Neural Differential DSP Vocoder for High Quality Speech Synthesis](https://arxiv.org/html/2401.10460v1)**（Agrawal et al., 2024）

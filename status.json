@@ -1,0 +1,29 @@
+{
+ "sha": "b6984fb42c1c39b692ca6d5db07a70568ab9ee15",
+ "subject": "feat(live): wire LIVE 0.2 loop to native 48kHz carbon_koe KOE1 & lux_live prepared-playback bridge (2026-12-17 20:01:49 +0900)",
+ "time_jst": "2026-12-17 20:07:23 JST",
+ "result": "promoted",
+ "tests": [
+  {
+   "test": "concepts/live/test_live_loop.mjs",
+   "rc": 0,
+   "sec": 68.0,
+   "tail": "{\n  \"ok\": true,\n  \"branch\": \"LIVE\",\n  \"criteria_passed\": 5,\n  \"lux_bridge_confirmed\": 2,\n  \"l001_raw_roundtrip\": {\n    \"alignedLagMs\": 0,\n    \"independentValidCount\": 29,\n    \"missingOrig\": 75,\n    \"missingRt\": 75,\n    \"boundaryMeanAbsDeltaD\": 0.078289,\n    \"centerMeanAbsDeltaD\": 0.111459,\n    \"counterexampleTriggered\": true,\n    \"boundaryCriterion\": \"spectral_flux_tertiles_24band\"\n  },\n  \"replay_03am_sha256\": \"55c3224ef57b10c5\",\n  \"koe_rerender_bit_exact\": true,\n  \"rejected_searchable\": \"badcafe\"\n}"
+  }
+ ],
+ "requests": [],
+ "reason": null,
+ "on_air": "LIVEの新しい版がテストを通って、いまから本番の版になったで",
+ "attempts": 1,
+ "history": [
+  {
+   "sha": "b6984fb42c1c39b692ca6d5db07a70568ab9ee15",
+   "result": "promoted",
+   "time_jst": "2026-12-17 20:07:23 JST",
+   "reason": null,
+   "on_air": "LIVEの新しい版がテストを通って、いまから本番の版になったで"
+  }
+ ],
+ "current": "b6984fb42c1c39b692ca6d5db07a70568ab9ee15",
+ "previous": null
+}

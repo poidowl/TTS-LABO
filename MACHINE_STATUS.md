@@ -1,15 +1,15 @@
 # MACHINE_STATUS（M1 の live-autodeploy が自動で書いています。手で編集しない）
 
-- 更新: 2026-12-17 21:32:03 JST
-- テストした LIVE の版: `f77fbcf639e176a5c939bffe1fcb5cdcc14bd4f4` — Normalize Git checkout line endings for two-host DSP comparison and accept UTF-8 BOM reports (2026-12-17 21:31:00 +0900)
+- 更新: 2026-12-17 21:35:00 JST
+- テストした LIVE の版: `370ae6263c2e38c64e45b17698b8849f7239c095` — Split Lux FS01 measurements across M6 and GALLERIA with independent reading 205 (2026-12-17 21:34:29 +0900)
 - 結果: **promoted**
-- 本番の版（current）: `f77fbcf`　直前の安定版（previous）: `c727332`
+- 本番の版（current）: `370ae62`　直前の安定版（previous）: `f77fbcf`
 - 漫才への一言: ライブブランチの新版がテストを通って本番入りしたで
 - 配信への接続（current の声が本当に鳴るか）: 同じブランチの ONAIR_HOOKUP.md を見る
 
 ## テスト（M1 実機、taskpolicy -b / nice 19、失敗時は1回だけ再実行）
 
-### `concepts/live/test_live_loop.mjs` rc=0 (48.1s)
+### `concepts/live/test_live_loop.mjs` rc=0 (48.3s)
 
 ~~~
 {
@@ -35,7 +35,8 @@
 
 ## machine_requests
 
-- なし
+- `repo:lux205-m6-01` OK: host=m6: M1 が ssh で実行させる（結果は下の「他ホストの実行結果」と hosts/m6/status.json）
+- `repo:lux205-galleria-01` OK: host=galleria: M1 が ssh で実行させる（結果は下の「他ホストの実行結果」と hosts/galleria/status.json）
 
 使える action（LIVE に `concepts/live/machine_requests.json` をコミット。形式: `{"requests":[{"id":"r1","action":"pip_install","args":{"packages":["scipy"]}}]}`。任意コマンドは不可）:
 
@@ -47,6 +48,7 @@
 
 ## 直近の履歴
 
+- 2026-12-17 21:35:00 JST `370ae62` promoted 
 - 2026-12-17 21:32:03 JST `f77fbcf` promoted 
 - 2026-12-17 21:18:56 JST `c727332` promoted 
 - 2026-12-17 21:16:00 JST `a58fed0` promoted 
@@ -56,7 +58,6 @@
 - 2026-12-17 20:51:38 JST `6ffc18e` promoted 
 - 2026-12-17 20:44:41 JST `9e4c611` promoted 
 - 2026-12-17 20:14:52 JST `5d90b0b` promoted 
-- 2026-12-17 20:07:23 JST `b6984fb` promoted 
 
 詰まり（2 回続けてテスト失敗・許可外の依頼・取得できない依存・昇格失敗・見張り番自体のエラー）は GitHub の commit status `live-autodeploy` = failure になり、Grok Bot が拾います。
 

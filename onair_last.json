@@ -1,69 +1,69 @@
 {
- "release": "6ffc18e39d42b3bfce8fbf6151ffddd74657b94d",
+ "release": "5f3ad8500a9099a16917d23cab885c130be94c4e",
  "results": [
   {
-   "utt": "L6ffc18e_lux035_0",
+   "utt": "L5f3ad85_lux205_0",
    "status": "aired",
-   "jst": "2026-12-17 20:52:59.579 JST",
-   "dur_ms": 4910,
+   "jst": "2026-12-17 20:59:53.252 JST",
+   "dur_ms": 5160,
    "route": "SENDER_TTS",
    "reason": null,
-   "text": "音声研究です。ラミさんのラックス音声を分解します。"
+   "text": "音声研究です。別の文で、前の結果を疑ってみます。"
   },
   {
-   "utt": "L6ffc18e_lux035_1",
+   "utt": "L5f3ad85_lux205_1",
    "status": "aired",
-   "jst": "2026-12-17 20:53:04.672 JST",
+   "jst": "2026-12-17 20:59:58.557 JST",
    "dur_ms": 2950,
    "route": "SENDER_TTS",
    "reason": null,
    "text": "音が急に変わるとこほど、元の声と差が出るんちゃう？"
   },
   {
-   "utt": "L6ffc18e_lux035_2",
+   "utt": "L5f3ad85_lux205_2",
    "status": "aired",
-   "jst": "2026-12-17 20:53:07.826 JST",
+   "jst": "2026-12-17 21:00:01.737 JST",
    "dur_ms": 3920,
    "route": "SENDER_TTS",
    "reason": null,
    "text": "順番は原音、再合成、成分を減らした再合成や。"
   },
   {
-   "utt": "L6ffc18e_lux035_3",
+   "utt": "L5f3ad85_lux205_3",
    "status": "aired",
-   "jst": "2026-12-17 20:53:12.013 JST",
-   "dur_ms": 3687,
+   "jst": "2026-12-17 21:00:05.860 JST",
+   "dur_ms": 2625,
    "route": "LIVE_WAV",
    "reason": null,
    "text": "原音　Lux Japanese Speech Corpus © Lami / CC BY 4.0"
   },
   {
-   "utt": "L6ffc18e_lux035_4",
+   "utt": "L5f3ad85_lux205_4",
    "status": "aired",
-   "jst": "2026-12-17 20:53:15.903 JST",
-   "dur_ms": 3687,
+   "jst": "2026-12-17 21:00:08.693 JST",
+   "dur_ms": 2625,
    "route": "LIVE_WAV",
    "reason": null,
    "text": "再合成・十枠　Lux Japanese Speech Corpus © Lami / CC BY 4.0"
   },
   {
-   "utt": "L6ffc18e_lux035_5",
+   "utt": "L5f3ad85_lux205_5",
    "status": "aired",
-   "jst": "2026-12-17 20:53:19.796 JST",
-   "dur_ms": 3687,
+   "jst": "2026-12-17 21:00:11.542 JST",
+   "dur_ms": 2625,
    "route": "LIVE_WAV",
    "reason": null,
    "text": "再合成・三枠　Lux Japanese Speech Corpus © Lami / CC BY 4.0"
   },
   {
-   "utt": "L6ffc18e_lux035_6",
+   "utt": "L5f3ad85_lux205_6",
    "status": "aired",
-   "jst": "2026-12-17 20:53:23.664 JST",
-   "dur_ms": 7280,
+   "jst": "2026-12-17 21:00:14.357 JST",
+   "dur_ms": 8000,
    "route": "SENDER_TTS",
    "reason": null,
-   "text": "予想が外れました。穏やかな場所の方が、実効次元の差が大きい場合がありました。"
+   "text": "三枠まで減らすと、穏やかな所の方が実効次元の差が大きいのは、三例中二例でした。"
   }
  ],
- "finished": "2026-12-17 20:53:49 JST"
+ "finished": "2026-12-17 21:00:42 JST"
 }

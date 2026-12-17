@@ -116,6 +116,11 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 
 - **[The CHANT Project](https://www.ee.columbia.edu/~dpwe/papers/RodetPB84-CHANT.pdf#page=8)（Rodetら、1984）**｜**新しい響きが鳴っても古い響きを残す方式と、一つの響きを滑らせる方式は別。** 図10〜12で二つの作り方を比較。重なっても強くならないことの証明ではない。[Csoundでの切り替え](https://csound.com/docs/manual/fof.html)。
   - **ラボで試す:** 同じ「ア→イ」で、古い響きを残す／一つの響きを動かすだけを切り替え、レベル測定とは別に一人の声に聞こえるかを確かめる。
+
+- **[Detrending the Waveforms of Steady-State Vowels](https://pmc.ncbi.nlm.nih.gov/articles/PMC7516789/)**（Van Soom・de Boer、2020）
+  - **何がわかった:** 同じ母音を伸ばした波形を、声帯の振動1回ごとに区切り、声帯由来のゆっくりした波と減衰する共鳴に分けた。合成した母音では、基音が高くなると前の振動の余韻が次に持ち越され、この分け方の精度が落ちた。論文の条件での結果で、女性声一般が分析できないという意味ではない（本文 §4.1）。
+  - **ラボで何を一つ試す:** 同じ「あ」で、声帯が振動する時刻と一発の強さを固定し、前回の共鳴を次の振動まで持ち越す版と、そこで短く減衰させる版を作る。低い音と高い音でそれぞれ音量を揃え、ビュイーンが出る条件を切り分ける。
+
 - **[Can Text-LLMs Directly Read and Write Audio?](https://arxiv.org/html/2612.22854v1#S5.SS1)（Panら、AudioGram、2026年12月プレプリント）**｜**音質の自動点と聞き取りの指標が逆に動いた。** Csoundを使う比較では自然さの自動指標が改善した一方、英語の単語誤り率は比較可能な22モデル中21で悪化。人の聴感評価や日本語での結果ではない。[著者の試聴（Writing）](https://david-pigeon.github.io/audiogram_proj_page/)。
   - **ラボで試す:** 同じ .koe でSummitとHanabiを比較し、聞き取った台詞と声の好みを別々に記録する。
 

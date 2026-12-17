@@ -1,11 +1,11 @@
 {
  "host": "m6",
  "label": "M6 Mac mini",
- "updated": "2026-12-18 06:08:23 JST",
+ "updated": "2026-12-18 06:10:31 JST",
  "reachable_from_m1": true,
  "off_switch": "~/nukumi_autofix/live_runner.off",
  "off": false,
- "checked": "2026-12-18 06:08:18 JST",
+ "checked": "2026-12-18 06:10:28 JST",
  "capabilities": {
   "akina_worktree": {
    "dir": "/Users/p/TTS-LABO-AKINA",
@@ -19,7 +19,7 @@
   "tmpfs_free_gib": null,
   "host": "m6",
   "machine": "M6.local",
-  "checked": "2026-12-18 06:08:18 JST",
+  "checked": "2026-12-18 06:10:28 JST",
   "runner_off": false,
   "voicevox": {
    "url": "http://127.0.0.1:50021",
@@ -84,8 +84,14 @@
     "timeout_min": 120,
     "stdout": "results/nukumi-1000/m6.jsonl"
    },
-   "state": "running",
-   "started": "2026-12-18 06:08:21 JST"
+   "state": "done",
+   "ok": false,
+   "sec": 0.0,
+   "started": "2026-12-18 06:08:21 JST",
+   "at": "2026-12-18 06:08:21 JST",
+   "result": "already running on this host: pilot/local.py (pid 51159); not started twice",
+   "work_dir": "/Users/p/nukumi_live_runner",
+   "work_fstype": "apfs"
   },
   {
    "id": "nuku1000-m6-01",

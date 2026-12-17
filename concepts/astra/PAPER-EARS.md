@@ -151,6 +151,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった:** 日本語母語の学生5人が合成音の /p・t・k/ を聞き分けた。破裂の音色が主要な手がかりで、音色が似る条件では後続ノイズの長さも効いた。母音へのつなぎを省いても /k/ の識別はほぼ維持されたが、自然さは測っていない。
   - **ラボで何を一つ試す:** 同じ「く」で破裂の波形、母音、全体の尺を固定し、破裂直後の息が続く長さだけ変える。「く」に聞こえるかと「叩く音が混ざるか」を別に比べる。
 
+- **[ディジタルパターンプレイバックによる日本語子音キューの分析](https://ndlsearch.ndl.go.jp/books/R000000004-I030151333)** — 井原健紘・井原哲茂（2019、書誌と[著者解説・試聴リンク](https://tihara.hatenadiary.org/entry/2019/11/02/151203)を確認、予稿本文は未確認）
+  - **何がわかった：** 著者は録音素材を使わず、子音のスペクトログラムを矩形で近似して合成し、要素を一つずつ除いて弁別の手掛かりを探った。解説だけでは個別の子音の結果や聴取試験の条件は確認できない。
+  - **ラボで何を一つ試す：** 同じ「く」で母音と子音全体の長さを固定し、破裂直後の高域を残す版とそこだけを除く版で、「く」に聞こえるかを比べる。
+
 ## 帯域の足並みと音のまとまり / Temporal coherence
 
 - **[The effect of amplitude comodulation on auditory object formation in sentence perception](https://link.springer.com/content/pdf/10.3758/BF03206703.pdf#page=1)**（Carrell & Opie, 1992）

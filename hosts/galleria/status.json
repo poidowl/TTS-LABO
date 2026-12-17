@@ -1,12 +1,26 @@
 {
  "host": "galleria",
  "label": "GALLERIA（PC）",
- "updated": "2026-12-17 21:40:24 JST",
+ "updated": "2026-12-17 21:41:04 JST",
  "reachable_from_m1": true,
  "off_switch": "~/nukumi_autofix/live_runner.off",
  "off": false,
- "checked": "2026-12-17 21:40:23 JST",
+ "checked": "2026-12-17 21:41:03 JST",
  "jobs": [
+  {
+   "id": "test-pc-py",
+   "key": "galleria-test-pc-py-4e5d69e",
+   "sha": "4e5d69e8234603a754ac9b7229bfaa7984422df9",
+   "action": "run_live_script",
+   "args": {
+    "script": "lux_live.py",
+    "argv": [
+     "--help"
+    ]
+   },
+   "state": "running",
+   "started": "2026-12-17 21:41:03 JST"
+  },
   {
    "id": "test-pc-pip2",
    "key": "galleria-test-pc-pip2-4e5d69e",
@@ -17,7 +31,12 @@
      "numpy"
     ]
    },
-   "state": "pending",
+   "state": "done",
+   "ok": true,
+   "sec": 83.0,
+   "started": "2026-12-17 21:39:18 JST",
+   "at": "2026-12-17 21:40:41 JST",
+   "result": "Collecting numpy\n  Downloading numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (6.6 kB)\nDownloading numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (15.7 MB)\n   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 15.7/15.7 MB 1.8 MB/s  0:00:08\nInstalling collected packages: numpy\nSuccessfully installed numpy-2.5.5",
    "last_error": "[ssh timeout 60s]"
   },
   {

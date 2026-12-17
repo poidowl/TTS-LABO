@@ -1,12 +1,23 @@
 {
  "host": "m6",
  "label": "M6 Mac mini",
- "updated": "2026-12-17 21:40:24 JST",
+ "updated": "2026-12-17 21:41:04 JST",
  "reachable_from_m1": true,
  "off_switch": "~/nukumi_autofix/live_runner.off",
- "off": true,
- "checked": "2026-12-17 21:40:14 JST",
+ "off": false,
+ "checked": "2026-12-17 21:41:03 JST",
  "jobs": [
+  {
+   "id": "test-m6-offswitch2",
+   "key": "m6-test-m6-offswitch2-4e5d69e",
+   "sha": "4e5d69e8234603a754ac9b7229bfaa7984422df9",
+   "action": "run_live_script",
+   "args": {
+    "script": "fs01_d_metric.mjs"
+   },
+   "state": "running",
+   "started": "2026-12-17 21:41:02 JST"
+  },
   {
    "id": "test-m6-pip",
    "key": "m6-test-m6-pip-4e5d69e",

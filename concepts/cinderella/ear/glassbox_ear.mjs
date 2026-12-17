@@ -451,6 +451,7 @@ export function computeFiveModels(fe) {
     }
   }
   let turnCenters = 0, sync45 = 0, relayed = 0;
+  let plosiveStopFpV1 = 0;
   const barcodeSpansMs = [];
   for (let t = 2; t < n10 - 2; t++) {
     const midEnergy = Math.min(frameEnergy[2 * t], frameEnergy[2 * t + 1]);
@@ -463,10 +464,23 @@ export function computeFiveModels(fe) {
       if (leftDrop > 18.0 && rightRise > 18.0) sharpNotchBands++;
     }
     if (sharpNotchBands === 5 || (midEnergy < maxEnergy * 5e-6 && leftActive && rightActive)) {
-      const sMs = t * 10 - 10, eMs = t * 10 + 15;
-      const last = barcodeSpansMs[barcodeSpansMs.length - 1];
-      if (last && sMs <= last[1]) last[1] = eMs;
-      else barcodeSpansMs.push([sMs, eMs]);
+      // H2-v2: Distinguish physical voiceless stop/affricate oral occlusion (/p, t, k, tɕ/) followed by high-band VOT release burst
+      // (`hiRawDb - lowRawDb >= -7.5 dB` within +10..+30 ms) from artificial digital barcode cuts inside voiced speech (`<< -10 dB`).
+      let maxReleaseVotTiltDb = -99.0;
+      for (let dt = 1; dt <= 3 && t + dt < n10; dt++) {
+        let lowR = 0.0, hiR = 0.0;
+        for (let b = 5; b < 10; b++) lowR += 0.5 * (rawDb[2 * (t + dt)][b] + rawDb[2 * (t + dt) + 1][b]) / 5.0;
+        for (let b = 19; b < 24; b++) hiR += 0.5 * (rawDb[2 * (t + dt)][b] + rawDb[2 * (t + dt) + 1][b]) / 5.0;
+        if (hiR - lowR > maxReleaseVotTiltDb) maxReleaseVotTiltDb = hiR - lowR;
+      }
+      if (maxReleaseVotTiltDb >= -7.5) {
+        plosiveStopFpV1++;
+      } else {
+        const sMs = t * 10 - 10, eMs = t * 10 + 15;
+        const last = barcodeSpansMs[barcodeSpansMs.length - 1];
+        if (last && sMs <= last[1]) last[1] = eMs;
+        else barcodeSpansMs.push([sMs, eMs]);
+      }
     }
 
     let sim = 0;
@@ -640,6 +654,7 @@ export function computeFiveModels(fe) {
     },
     diagnostics: {
       falsified_H1_v0_linearAmpMedianD: medianDLinearV0 !== null ? Number(medianDLinearV0.toFixed(4)) : null,
+      falsified_H2_v1_plosiveStopFalsePositives: plosiveStopFpV1,
       falsified_H3_v0_cvNaiveLagWindows: cvNaiveLagFpV0,
     },
     f0TrackHz,

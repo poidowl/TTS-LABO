@@ -1,0 +1,42 @@
+{
+ "release": "5d90b0b1ee5ecff3d470db1c5fe09c084045641b",
+ "results": [
+  {
+   "utt": "bunshin-live-onair_L001_u01",
+   "status": "aired",
+   "jst": "2026-12-17 20:29:10.204 JST",
+   "dur_ms": 4460,
+   "route": "LIVE_WAV",
+   "reason": null,
+   "text": "先生は、立ったままニュースを見ていました。"
+  },
+  {
+   "utt": "bunshin-live-onair_L001_u02",
+   "status": "aired",
+   "jst": "2026-12-17 20:29:14.845 JST",
+   "dur_ms": 8410,
+   "route": "LIVE_WAV",
+   "reason": null,
+   "text": "今回の問いはＦＳ０１往復の実効次元です。予想は子音境界での変化集中です。"
+  },
+  {
+   "utt": "bunshin-live-onair_L001_u03",
+   "status": "aired",
+   "jst": "2026-12-17 20:29:23.446 JST",
+   "dur_ms": 7860,
+   "route": "LIVE_WAV",
+   "reason": null,
+   "text": "独立再計算の差はゼロ。母音中央で同等以上に変われば反例として棄却します。"
+  },
+  {
+   "utt": "bunshin-live-onair_L001_u04",
+   "status": "aired",
+   "jst": "2026-12-17 20:29:31.580 JST",
+   "dur_ms": 6020,
+   "route": "LIVE_WAV",
+   "reason": null,
+   "text": "実験結果を報告します。反例成立（母音中央差 0.111459 が子音境界差 0.078289 以上）。"
+  }
+ ],
+ "finished": "2026-12-17 20:29:35 JST"
+}

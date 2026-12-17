@@ -1,24 +1,24 @@
 {
- "sha": "0b0e4ac8e3d177f439eb2cc66b7f608fb5442b49",
- "subject": "Dispatch two local 500-line evaluation shards and report numeric outliers only (2026-12-18 06:03:48 +0900)",
- "time_jst": "2026-12-18 06:04:13 JST",
+ "sha": "dba0475506ccdee8d71328dd39f9bf8e473067ed",
+ "subject": "Use native private runner with duplicate protection and numeric result collection (2026-12-18 06:04:39 +0900)",
+ "time_jst": "2026-12-18 06:07:21 JST",
  "result": "promoted",
  "tests": [
   {
    "test": "concepts/live/test_live_loop.mjs",
    "rc": 0,
-   "sec": 48.0,
+   "sec": 49.2,
    "tail": "{\n  \"ok\": true,\n  \"branch\": \"LIVE\",\n  \"criteria_passed\": 5,\n  \"lux_bridge_confirmed\": 2,\n  \"l001_raw_roundtrip\": {\n    \"alignedLagMs\": 0,\n    \"independentValidCount\": 29,\n    \"missingOrig\": 75,\n    \"missingRt\": 75,\n    \"boundaryMeanAbsDeltaD\": 0.078289,\n    \"centerMeanAbsDeltaD\": 0.111459,\n    \"counterexampleTriggered\": true,\n    \"boundaryCriterion\": \"spectral_flux_tertiles_24band\"\n  },\n  \"replay_03am_sha256\": \"55c3224ef57b10c5\",\n  \"koe_rerender_bit_exact\": true,\n  \"rejected_searchable\": \"badcafe\"\n}"
   }
  ],
  "requests": [
   {
-   "id": "repo:nuku1000-m6-01",
+   "id": "repo:nukumi-m6-0-500",
    "ok": true,
    "result": "host=m6: M1 が ssh で実行させる（結果は下の「他ホストの実行結果」と hosts/m6/status.json）"
   },
   {
-   "id": "repo:nuku1000-galleria-01",
+   "id": "repo:nukumi-pc-500-1000",
    "ok": true,
    "result": "host=galleria: M1 が ssh で実行させる（結果は下の「他ホストの実行結果」と hosts/galleria/status.json）"
   }
@@ -27,6 +27,13 @@
  "on_air": "ライブブランチの新版がテストを通って本番入りしたで",
  "attempts": 1,
  "history": [
+  {
+   "sha": "dba0475506ccdee8d71328dd39f9bf8e473067ed",
+   "result": "promoted",
+   "time_jst": "2026-12-18 06:07:21 JST",
+   "reason": null,
+   "on_air": "ライブブランチの新版がテストを通って本番入りしたで"
+  },
   {
    "sha": "0b0e4ac8e3d177f439eb2cc66b7f608fb5442b49",
    "result": "promoted",
@@ -147,6 +154,6 @@
    "on_air": "LIVEの新しい版がテストを通って、いまから本番の版になったで"
   }
  ],
- "current": "0b0e4ac8e3d177f439eb2cc66b7f608fb5442b49",
- "previous": "dc74492bd7a2e540939808ffbd4cfe38da76d619"
+ "current": "dba0475506ccdee8d71328dd39f9bf8e473067ed",
+ "previous": "0b0e4ac8e3d177f439eb2cc66b7f608fb5442b49"
 }

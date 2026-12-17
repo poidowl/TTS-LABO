@@ -1,15 +1,15 @@
 # MACHINE_STATUS（M1 の live-autodeploy が自動で書いています。手で編集しない）
 
-- 更新: 2026-12-18 06:04:13 JST
-- テストした LIVE の版: `0b0e4ac8e3d177f439eb2cc66b7f608fb5442b49` — Dispatch two local 500-line evaluation shards and report numeric outliers only (2026-12-18 06:03:48 +0900)
+- 更新: 2026-12-18 06:07:21 JST
+- テストした LIVE の版: `dba0475506ccdee8d71328dd39f9bf8e473067ed` — Use native private runner with duplicate protection and numeric result collection (2026-12-18 06:04:39 +0900)
 - 結果: **promoted**
-- 本番の版（current）: `0b0e4ac`　直前の安定版（previous）: `dc74492`
+- 本番の版（current）: `dba0475`　直前の安定版（previous）: `0b0e4ac`
 - 漫才への一言: ライブブランチの新版がテストを通って本番入りしたで
 - 配信への接続（current の声が本当に鳴るか）: 同じブランチの ONAIR_HOOKUP.md を見る
 
 ## テスト（M1 実機、taskpolicy -b / nice 19、失敗時は1回だけ再実行）
 
-### `concepts/live/test_live_loop.mjs` rc=0 (48.0s)
+### `concepts/live/test_live_loop.mjs` rc=0 (49.2s)
 
 ~~~
 {
@@ -35,8 +35,8 @@
 
 ## machine_requests
 
-- `repo:nuku1000-m6-01` OK: host=m6: M1 が ssh で実行させる（結果は下の「他ホストの実行結果」と hosts/m6/status.json）
-- `repo:nuku1000-galleria-01` OK: host=galleria: M1 が ssh で実行させる（結果は下の「他ホストの実行結果」と hosts/galleria/status.json）
+- `repo:nukumi-m6-0-500` OK: host=m6: M1 が ssh で実行させる（結果は下の「他ホストの実行結果」と hosts/m6/status.json）
+- `repo:nukumi-pc-500-1000` OK: host=galleria: M1 が ssh で実行させる（結果は下の「他ホストの実行結果」と hosts/galleria/status.json）
 
 使える action（LIVE に `concepts/live/machine_requests.json` をコミット。形式: `{"requests":[{"id":"r1","action":"pip_install","args":{"packages":["scipy"]}}]}`。任意コマンドは不可）:
 
@@ -49,6 +49,7 @@
 
 ## 直近の履歴
 
+- 2026-12-18 06:07:21 JST `dba0475` promoted 
 - 2026-12-18 06:04:13 JST `0b0e4ac` promoted 
 - 2026-12-18 03:37:07 JST `dc74492` promoted 
 - 2026-12-17 21:57:05 JST `07798c7` promoted 
@@ -58,7 +59,6 @@
 - 2026-12-17 21:35:00 JST `370ae62` promoted 
 - 2026-12-17 21:32:03 JST `f77fbcf` promoted 
 - 2026-12-17 21:18:56 JST `c727332` promoted 
-- 2026-12-17 21:16:00 JST `a58fed0` promoted 
 
 詰まり（2 回続けてテスト失敗・許可外の依頼・取得できない依存・昇格失敗・見張り番自体のエラー）は GitHub の commit status `live-autodeploy` = failure になり、Grok Bot が拾います。
 

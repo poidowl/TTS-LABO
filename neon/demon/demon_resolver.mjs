@@ -232,9 +232,9 @@ function buildFramePlan(text, p) {
       k.kind === "closure" && k.dtMs < 28
         ? 28
         : isHighAfterVoiceless
-          ? Math.max(38, Math.round(k.dtMs * 0.62))
+          ? Math.max(32, Math.round(k.dtMs * 0.50))
           : isAfterTap
-            ? Math.max(46, Math.round(k.dtMs * 0.78))
+            ? Math.max(44, Math.round(k.dtMs * 0.72))
             : k.dtMs;
     endMs += effDtMs;
     if (!Number.isFinite(endMs) || endMs > 120000) {
@@ -790,28 +790,43 @@ export function resolveDemon(text, options = {}) {
         const filament2 = (12.0 + 2.0 * wispWaveC) * bell(h, wispCenter2, wispWidth2);
         const interRibbonValley = -9.0 * bell(h, valleyMidHz, 220);
 
+        // Sculpted narrow horizontal smoke ribbons with deep dark valleys (eliminates grainy static rectangle!)
+        const wispRibbon3Hz = wispCenter3;
+        const wispRibbon4Hz = 5650 + 520 * sylRise + 340 * wispWaveC;
+        const wispRibbon5Hz = 7600 + 480 * wispWaveB - 300 * wispWaveA;
         const risingTendril =
-          (3.2 + 6.0 * Math.pow(wispPresence, 1.5)) * bell(h, wispCenter3, wispWidth3 * 0.82) +
-          (0.6 + 6.5 * Math.pow(wispPresence, 2.2)) * bell(h, 6600 + 700 * sylRise + 420 * wispWaveC, 1150) +
-          (0.2 + 5.8 * Math.pow(wispPresence, 2.5)) * bell(h, 8800 + 600 * wispWaveB - 350 * wispWaveA, 1300);
-        const upperValley = -7.5 * bell(h, 0.5 * (wispCenter2 + wispCenter3), 360);
+          (4.8 + 6.8 * Math.pow(wispPresence, 1.4)) * bell(h, wispRibbon3Hz, 260 + 70 * (0.5 + 0.5 * wispWaveC)) +
+          (1.2 + 6.8 * Math.pow(wispPresence, 2.0)) * bell(h, wispRibbon4Hz, 340) +
+          (0.2 + 5.2 * Math.pow(wispPresence, 2.6)) * bell(h, wispRibbon5Hz, 420);
+        const upperValley =
+          -11.5 * bell(h, 0.5 * (wispCenter2 + wispRibbon3Hz), 280) -
+          11.0 * bell(h, 0.5 * (wispRibbon3Hz + wispRibbon4Hz), 340) -
+          9.5 * bell(h, 0.5 * (wispRibbon4Hz + wispRibbon5Hz), 420);
+
+        const afterNasal =
+          (i > 0 && track[i - 1].nasal) ||
+          (i > 1 && track[i - 2].nasal) ||
+          (i > 2 && track[i - 3].nasal) ||
+          (i > 3 && track[i - 4].nasal);
+        const roundDarkCut = -(6.2 * lipRound + (afterNasal ? 4.8 : 0)) * clamp((h - 2600) / 2000, 0, 1);
 
         const loCut = -36.0 * clamp((2100 - h) / 1200, 0, 1);
-        const hiCut = -(15.0 - 7.5 * wispPresence) * clamp((h - plumeCeilingHz) / 3800, 0, 1);
-        const nyquistSoft = -14.0 * clamp((h - 9000) / 2800, 0, 1);
-        const nasalCut = fr.nasal ? -14.0 : 0;
-        const vbarCut = fr.vbar ? -16.0 : 0;
-        const tailCut = -22.0 * tailAmt * clamp((h - 1350) / 2200, 0, 1);
+        const hiCut = -(16.5 - 7.5 * wispPresence) * clamp((h - plumeCeilingHz) / 3400, 0, 1);
+        const nyquistSoft = -18.0 * clamp((h - 8200) / 2600, 0, 1);
+        const nasalCut = fr.nasal ? -16.0 : 0;
+        const vbarCut = fr.vbar ? -18.0 : 0;
+        const tailCut = -24.0 * tailAmt * clamp((h - 1350) / 2200, 0, 1);
 
-        const highVowelAirLift = isHighV ? 2.4 : 0;
+        const highVowelAirLift = isHighV ? 3.2 : 0;
         const prevSil1 = i > 0 && track[i - 1].k.kind === "silence";
         const prevSil2 = i > 1 && track[i - 2].k.kind === "silence";
         const silenceOnsetSoft = prevSil1 ? -12.0 : prevSil2 ? -5.0 : 0;
 
-        // Feather-light sparse wisps with clean dark air between them (zero constant static wall!)
+        // Layered narrow smoke ribbons + dark sky over nasal/rounded vowels (zero uniform static wall!)
         const voicedAir =
           levelDb -
-          48.2 +
+          46.0 +
+          roundDarkCut +
           highVowelAirLift +
           silenceOnsetSoft +
           filament1 +
@@ -827,7 +842,7 @@ export function resolveDemon(text, options = {}) {
           vbarCut +
           tailCut +
           p.breath +
-          8.5 * (adductionEnv - 0.55) -
+          13.0 * (adductionEnv - 0.55) -
           2.0 * edge;
         airDb = Math.max(airDb, voicedAir);
       }
@@ -880,7 +895,7 @@ export function resolveDemon(text, options = {}) {
         } else if (airKey === "t") {
           centerHz = 4800 + coartShift * 0.35;
           widthFactor = isBurst ? 1.45 : 0.46;
-          consLevel = isBurst ? -46.5 : -34.2;
+          consLevel = isBurst ? -48.5 : -34.2;
           spireBoost = isBurst
             ? 2.2 * bell(h, 4800, 1400) - 3.8 * Math.max(0, Math.log2(h / 4200))
             : 1.8 * bell(h, 6000, 1600);

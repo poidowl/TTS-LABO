@@ -112,7 +112,13 @@ try {
 
   // 2. Criterion 3: Live on-air build succeeds while Mac/PC talk; Nukumi switches at utterance boundary!
   const staleLookahead = [{ speaker: "ぬくみ", stale: true }];
+  let delivered = 0;
   const ep1 = runShowEpisode(tmpWork, {
+    onPrepared24k(id, wav) {
+      assert.ok(id);
+      assert.equal(Buffer.from(wav).readUInt32LE(24), 24000);
+      delivered++;
+    },
     programId: "suji-tv-midnight",
     sessionStartIso: "2026-12-18T02:59:50+09:00", // Crosses 03:00:00 JST!
     simmerState: { queue_depth: 2, idle_wait_ms: 900 },
@@ -210,7 +216,9 @@ try {
   assert.equal(epReplay.mode, "REPLAY");
   assert.ok(epReplay.hud.banner.includes("再演"));
 
-  const luxConfirmed = confirmLuxPreparedPlayback(tmpWork, {
+  assert.ok(delivered > 0);
+  assert.equal(fs.readdirSync(tmpWork,{recursive:true}).some(f=>/\.(wav|pcm16|pcm)$/i.test(f)),false);
+  const manifest = {
     status: "prepared",
     revision_hint: "7c037a509c51582ea1327c9f616c7a4b1d58da9f",
     config_sha256: "abc1234",
@@ -220,6 +228,10 @@ try {
       { route: "reference", bytes: 192000, shared_bytes: 0, start_sample: 0, samples: 96000, pcm_sha256: "111", fs01_sha256: null },
       { route: "FS01", bytes: 20816, shared_bytes: 0, start_sample: 105000, samples: 96000, pcm_sha256: "222", fs01_sha256: "333" },
     ],
+  };
+  assert.throws(()=>confirmLuxPreparedPlayback(tmpWork,manifest), /Explicit playback/);
+  const luxConfirmed = confirmLuxPreparedPlayback(tmpWork,manifest,{
+    airStartIso:"2026-12-18T03:10:00+09:00", playedClipsCount:2
   });
   assert.equal(luxConfirmed.confirmedCount, 2);
   assert.equal(luxConfirmed.rev7, "7c037a5");

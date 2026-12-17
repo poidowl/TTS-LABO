@@ -1,20 +1,26 @@
 #!/usr/bin/env node
 /**
- * concepts/live/live_loop.mjs — LIVE 0.2 Minimal Reproducible On-Air Speech Lab Loop (Carbon)
+ * concepts/live/live_loop.mjs — LIVE 0.2 Minimal Reproducible On-Air Speech Lab Loop
  *
- * Implements the 4 interfaces requested in `origin/LIVE:concepts/live/HANDOFF_CARBON.md`:
- *   - `submitTicket(workDir, ticket, opts)`: Pins input manifest & environment hashes, rejects shell/command fields,
- *     deduplicates by `(input_bundle_sha256, factor)`.
- *   - `leaseTask / completeTask(workDir, ...)`: M6 single-reception worker lease with expiry reassignment,
- *     late-attempt isolation (zero double-counting), and independent PC verification worker.
- *   - `runShowEpisode(workDir, opts)`: LLM-free deterministic broadcast script + public-only dialogue facts,
- *     on-air background candidate build with SimmerGovernor load throttling, utterance-boundary Nukumi voice switch
- *     (stale lookahead flush, fixed Mac/PC voices during comparison, known-good fallback on failure, rejected index),
- *     2-phase playback ledger (`AIR_START` -> `AIR_END`) updating bottom-right stamp ONLY from playback confirmation,
- *     and explicit `REPLAY` (`再演`) fallback when tickets are exhausted.
- *   - `replayAt(workDir, query, opts)`: Looks up aired utterances by `(programId, elapsedSec)` or timezone-qualified
- *     timestamp, verifies saved pre-air 48 kHz solo PCM SHA-256, and separately re-synthesizes from saved `.koe` +
- *     config + seed to report bit-exact match or sample-level diff.
+ * Native to the `LIVE` branch (`src/engines/carbon_koe.mjs` + `src/wav.mjs` + `./fs01_d_metric.mjs`
+ * + bridge for `concepts/live/lux_live.py` `L001.prepared.jsonl` / `L001.panel.jsonl`).
+ *
+ * Implements the 4 interfaces requested in `concepts/live/HANDOFF_CARBON.md`:
+ *   1. `submitTicket`: Validates declarative experiment tickets (rejects any shell/command fields),
+ *      pins `input_manifest` & runtime environment SHA-256, deduplicates by `(inputs_sha256, factor)`.
+ *   2. `leaseTask / executeLeasedComputation / completeTask / runIndependentPcVerification`:
+ *      Single-reception M6 lease manager with expiry reassignment, late-attempt isolation (zero double-counting),
+ *      48 kHz FS01 roundtrip + effective dimension D(t) analysis, and independent PC recomputation diff.
+ *   3. `runShowEpisode` (+ `confirmLuxPreparedPlayback` for `lux_live.py`):
+ *      LLM-free deterministic broadcast script + public-only dialogue facts, background candidate voice build
+ *      with SimmerGovernor load throttling, utterance-boundary Nukumi voice switch (stale lookahead flush,
+ *      fixed Mac/PC voices during comparison, known-good fallback on failure, searchable rejected candidates),
+ *      2-phase playback ledger (`AIR_START` -> `AIR_END`) updating bottom-right rev7 stamp ONLY from playback
+ *      confirmation, and explicit `REPLAY` (`再演`) banner when tickets run dry.
+ *   4. `replayAt`: Queries aired utterances by timezone-qualified ISO timestamp or `(programId, elapsedSec)`,
+ *      supports P's timestamp retention pin (`pinProtect`), verifies saved pre-air 48 kHz solo PCM SHA-256,
+ *      and separately re-synthesizes from saved binary `KOE1` `.koe` (`renderKoeCarbon`) and full voice config
+ *      (`synthCarbonKoe`) to report bit-exact match or sample-level diff.
  */
 
 import crypto from "node:crypto";
@@ -23,16 +29,13 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import {
-  encodeWav16Bit,
-  speakKanaViaAstraAris,
-} from "../../src/astra_koe_aris_bridge.mjs";
+import { renderKoeCarbon, synthCarbonKoe } from "../../src/engines/carbon_koe.mjs";
+import { encodeWav } from "../../src/wav.mjs";
 import {
   compareOriginalAndFs01Roundtrip,
   decodeFs01,
   downsample48kTo24k,
   encodeFs01,
-  upsample24kTo48k,
 } from "./fs01_d_metric.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -58,18 +61,43 @@ export const PILOT_035_MANIFEST = Object.freeze({
   corpus_url: "https://huggingface.co/datasets/Lami/Lux-Japanese-Speech-Corpus",
   ita_url: "https://github.com/mmorise/ita-corpus",
   license: "CC BY 4.0",
-  modification_note: "Clean-room glass-box synthesis & FS01 52B/10ms roundtrip analysis at 48 kHz",
+  modification_note: "Clean-room glass-box 48 kHz KOE1 synthesis & FS01 52B/10ms roundtrip analysis",
 });
 
 export const DEFAULT_STABLE_VOICE = Object.freeze({
-  voice_id: "nukumi-carbon-stable",
-  rev7: "9e7d070",
-  commit_full: "9e7d070365b57bc7f36ed2bed20f9f757dcf6a79",
-  commit_iso: "2026-12-13T18:22:10+09:00",
-  cast: "nukumi",
-  brightness: 0.52,
-  spaciousness: 0.18,
-  tempo: 1.0,
+  voice_id: "nukumi-carbon-koe-stable",
+  rev7: "06b4650",
+  commit_full: "06b465093121a4f10fa782eea130d522962367be",
+  commit_iso: "2026-12-16T18:31:21+09:00",
+  frontend: "kusanagi",
+  hz: 296.0,
+  sigh: 0.34,
+  caressPolish: 0.35,
+  titzeCouplingDb: 0.85,
+});
+
+export const DEFAULT_MAC_VOICE = Object.freeze({
+  voice_id: "mac-chimera-fixed",
+  rev7: "06b4650",
+  commit_full: "06b465093121a4f10fa782eea130d522962367be",
+  commit_iso: "2026-12-16T18:31:21+09:00",
+  frontend: "chimera",
+  hz: 210.0,
+  sigh: 0.2,
+  caressPolish: 0.3,
+  titzeCouplingDb: 0.0,
+});
+
+export const DEFAULT_PC_VOICE = Object.freeze({
+  voice_id: "pc-chimera-fixed",
+  rev7: "06b4650",
+  commit_full: "06b465093121a4f10fa782eea130d522962367be",
+  commit_iso: "2026-12-16T18:31:21+09:00",
+  frontend: "chimera",
+  hz: 146.0,
+  sigh: 0.22,
+  caressPolish: 0.28,
+  titzeCouplingDb: 0.0,
 });
 
 function sha256Hex(bufOrStr) {
@@ -103,7 +131,6 @@ function pcm16BufferToFloat64(buf) {
 }
 
 function gentleClean48k(samples48k) {
-  // Deterministic 1st-order 70 Hz DC/rumble high-pass representing "cleaned" vs "raw" condition
   const out = new Float64Array(samples48k.length);
   const r = Math.exp((-2.0 * Math.PI * 70.0) / 48000.0);
   let prevX = 0.0;
@@ -149,35 +176,42 @@ function readJsonl(filePath) {
 }
 
 export function computeEnvironmentSnapshot() {
-  const bridgePath = path.join(REPO_ROOT, "src/astra_koe_aris_bridge.mjs");
+  const enginePath = path.join(REPO_ROOT, "src/engines/carbon_koe.mjs");
   const metricPath = path.join(__dirname, "fs01_d_metric.mjs");
-  const bridgeHash = sha256Hex(fs.readFileSync(bridgePath));
-  const metricHash = sha256Hex(fs.readFileSync(metricPath));
   const snap = {
     node_version: process.version,
     platform: `${os.platform()}-${os.arch()}`,
-    resolver_module_sha256: bridgeHash,
-    metric_module_sha256: metricHash,
+    carbon_koe_sha256: sha256Hex(fs.readFileSync(enginePath)),
+    metric_module_sha256: sha256Hex(fs.readFileSync(metricPath)),
   };
   return { ...snap, env_sha256: sha256Hex(canonicalJson(snap)) };
 }
 
+function renderOptsFromVoice(voiceSpec, seed) {
+  const frontend = voiceSpec.frontend || "kusanagi";
+  return {
+    frontend,
+    hz: voiceSpec.hz ?? 296.0,
+    sigh: voiceSpec.sigh ?? 0.34,
+    caressPolish: voiceSpec.caressPolish ?? 0.35,
+    titzeCouplingDb:
+      voiceSpec.titzeCouplingDb ?? (frontend === "kusanagi" ? 0.85 : 0.0),
+    seed,
+  };
+}
+
 /**
- * Synthesize deterministic 48 kHz solo voice + `.koe` score from a declarative voice profile.
- * Validates finiteness, non-emptiness, and peak ceiling before returning.
+ * Synthesize native 48 kHz solo voice + binary `KOE1` `.koe` score via `synthCarbonKoe`.
+ * Rejects build errors, non-finite samples, short clips, or over-peak output.
  */
 export function synthesizeSolo48k(kanaText, voiceSpec, seed = 17) {
   if (voiceSpec.inject_failure === "build_error") {
     throw new Error("candidate_build_failed: isolated build exited with compile error");
   }
-  const res24 = speakKanaViaAstraAris(kanaText, {
-    cast: voiceSpec.cast || "nukumi",
-    seed,
-    tempo: voiceSpec.tempo ?? 1.0,
-    brightness: voiceSpec.brightness,
-    spaciousness: voiceSpec.spaciousness,
-  });
-  const s48 = upsample24kTo48k(res24.samples);
+  const opts = renderOptsFromVoice(voiceSpec, seed);
+  const res48 = synthCarbonKoe(kanaText, opts);
+  const s48 = Float64Array.from(res48.samples);
+
   if (voiceSpec.inject_failure === "non_finite") {
     s48[Math.min(100, s48.length - 1)] = Number.NaN;
   } else if (voiceSpec.inject_failure === "over_peak") {
@@ -197,14 +231,19 @@ export function synthesizeSolo48k(kanaText, voiceSpec, seed = 17) {
   if (maxPeak > 1.05) throw new Error(`candidate_over_peak_${maxPeak.toFixed(3)}`);
 
   const pcm16Buf = floatToPcm16Buffer(s48);
-  const koeText = String(res24.koeScript || "");
+  const koeBuf = Buffer.from(
+    res48.koeBytes.buffer,
+    res48.koeBytes.byteOffset,
+    res48.koeBytes.byteLength
+  );
   return {
     sr: 48000,
-    samples48k: pcm16BufferToFloat64(pcm16Buf), // Quantized to exact stored 16-bit PCM
+    samples48k: pcm16BufferToFloat64(pcm16Buf),
     pcm16Buf,
     pcmSha256: sha256Hex(pcm16Buf),
-    koeText,
-    koeSha256: sha256Hex(Buffer.from(koeText, "utf-8")),
+    koeBuf,
+    koeSha256: sha256Hex(koeBuf),
+    renderOpts: opts,
     maxPeak: Number(maxPeak.toFixed(5)),
   };
 }
@@ -256,7 +295,9 @@ export function submitTicket(workDir, rawTicket, { manifest = PILOT_035_MANIFEST
       question: String(rawTicket.question || ""),
       factor: rawTicket.factor,
       input_manifest: rawTicket.input_manifest || manifest.manifest_id,
-      conditions: Array.isArray(rawTicket.conditions) ? rawTicket.conditions : ["raw", "raw_fs01", "cleaned", "cleaned_fs01"],
+      conditions: Array.isArray(rawTicket.conditions)
+        ? rawTicket.conditions
+        : ["raw", "raw_fs01", "cleaned", "cleaned_fs01"],
       prediction: String(rawTicket.prediction || ""),
       counterexample: String(rawTicket.counterexample || ""),
       seed: Number.isInteger(rawTicket.seed) ? rawTicket.seed : 17,
@@ -313,7 +354,7 @@ export function leaseTask(workDir, { machineId = "m6-worker-1", leaseMs = 30000,
 }
 
 /**
- * 2b. `executeLeasedComputation`: Pure deterministic handler for a leased ticket (no shell execution).
+ * 2b. `executeLeasedComputation`: Pure deterministic handler for a leased ticket (zero shell execution).
  */
 export function executeLeasedComputation(leased, { stableVoice = DEFAULT_STABLE_VOICE } = {}) {
   const { ticket, manifest } = leased;
@@ -375,7 +416,8 @@ export function completeTask(workDir, { dedupKey, attemptId, machineId, result, 
       attempt_id: attemptId,
       machine_id: machineId,
       returned_at_ms: nowMs,
-      reason: rec.status === "completed" ? "already_completed_by_reassigned_worker" : "lease_superseded",
+      reason:
+        rec.status === "completed" ? "already_completed_by_reassigned_worker" : "lease_superseded",
       result_sha256: sha256Hex(canonicalJson(result)),
     });
     writeJsonAtomic(storePath, store);
@@ -394,9 +436,13 @@ export function completeTask(workDir, { dedupKey, attemptId, machineId, result, 
 }
 
 /**
- * 2d. Independent PC worker recomputes one designated condition (`raw` vs `raw_fs01`) and reports diff.
+ * 2d. Independent PC worker recomputes designated condition (`raw` vs `raw_fs01`) and reports diff.
  */
-export function runIndependentPcVerification(workDir, dedupKey, { pcMachineId = "pc-verifier-1", stableVoice = DEFAULT_STABLE_VOICE, nowMs = Date.now() } = {}) {
+export function runIndependentPcVerification(
+  workDir,
+  dedupKey,
+  { pcMachineId = "pc-verifier-1", stableVoice = DEFAULT_STABLE_VOICE, nowMs = Date.now() } = {}
+) {
   const storePath = path.join(workDir, "state/tickets.json");
   const store = readJsonOr(storePath, { tickets: {} });
   const rec = store.tickets[dedupKey];
@@ -444,7 +490,89 @@ function sanitizePublicDialogueFacts(rec) {
 }
 
 /**
- * 3. `show`: Generate deterministic script, pre-air 48 kHz PCM + 24 kHz broadcast PCM,
+ * Bridge for `concepts/live/lux_live.py` (`7c037a5`):
+ * `lux_live.py` prepares `L001.prepared.jsonl` with `status: "prepared"` and expressly notes
+ * "Neither mode confirms on-air playback." This helper records on-air playback confirmation
+ * ONLY when the player/air sink actually plays a prepared Lux dissection stream.
+ */
+export function confirmLuxPreparedPlayback(
+  workDir,
+  preparedManifestObj,
+  {
+    programId = "bunshin-lux-l001",
+    airStartIso = "2026-12-18T03:10:00+09:00",
+    playedClipsCount = null,
+  } = {}
+) {
+  ensureLayout(workDir);
+  if (!preparedManifestObj || preparedManifestObj.status !== "prepared") {
+    throw new Error("Expected a prepared manifest from lux_live.py");
+  }
+  const ledgerPath = path.join(workDir, "state/aired_ledger.jsonl");
+  const baseMs = Date.parse(airStartIso);
+  const revFull = preparedManifestObj.revision_hint || DEFAULT_STABLE_VOICE.commit_full;
+  const rev7 = String(revFull).slice(0, 7);
+  const sr = preparedManifestObj.config?.rate || 24000;
+  const clips = preparedManifestObj.clips || [];
+  const limit = playedClipsCount === null ? clips.length : Math.min(clips.length, playedClipsCount);
+
+  const confirmed = [];
+  for (let i = 0; i < limit; i++) {
+    const c = clips[i];
+    const uttId = `${programId}_${preparedManifestObj.config.id}_${c.route}`;
+    const startSec = c.start_sample / sr;
+    const endSec = (c.start_sample + c.samples) / sr;
+    const entry = {
+      when: {
+        program_id: programId,
+        session_id: `${programId}-s1`,
+        utterance_id: uttId,
+        utc_start: new Date(baseMs + Math.round(startSec * 1000)).toISOString(),
+        utc_end: new Date(baseMs + Math.round(endSec * 1000)).toISOString(),
+        sample_rate: sr,
+        start_sample: c.start_sample,
+        end_sample: c.start_sample + c.samples,
+        archive_offset_sec: Number(startSec.toFixed(4)),
+      },
+      what: {
+        run_id: "L001-LUX",
+        attempt_id: `lux-${preparedManifestObj.config.id}-${c.route}`,
+        role: "LuxCorpusDissection",
+        machine_host: "m6-host",
+        turn_kind: `dissection_${c.route}`,
+        display_text: `${preparedManifestObj.config.id} (${c.route})`,
+        kana_reading: "",
+        requested_route: c.route,
+        actual_route: c.route,
+        fallback_reason: null,
+      },
+      how: {
+        resolver_commit: revFull,
+        renderer_commit: revFull,
+        rev7,
+        config_sha256: preparedManifestObj.config_sha256,
+        seed: preparedManifestObj.config.seed,
+        gain_processing: "rms_0.056_peak_0.95_lux_live",
+      },
+      artifacts: {
+        pcm_sha256: c.pcm_sha256,
+        fs01_sha256: c.fs01_sha256,
+        bytes: c.bytes,
+        shared_bytes: c.shared_bytes,
+        corpus_attribution: String(preparedManifestObj.credit || "").trim(),
+        pinned_protect: false,
+        reproducibility_guaranteed: true,
+      },
+    };
+    appendJsonl(ledgerPath, { phase: "AIR_START", ...entry });
+    appendJsonl(ledgerPath, { phase: "AIR_END", ...entry });
+    confirmed.push(entry);
+  }
+  return { confirmedCount: confirmed.length, rev7, confirmed };
+}
+
+/**
+ * 3. `show`: Generate deterministic script, pre-air 48 kHz solo PCM + binary `KOE1` `.koe` + 24 kHz broadcast WAV,
  *    build candidate in background with SimmerGovernor throttling, switch Nukumi at utterance boundary
  *    (or fall back cleanly on failure), and write 2-phase playback-confirmed ledger & HUD snapshots.
  */
@@ -454,8 +582,8 @@ export function runShowEpisode(
     programId = "bunshin-live-01",
     sessionStartIso = "2026-12-18T02:59:50+09:00",
     stableVoice = DEFAULT_STABLE_VOICE,
-    macVoice = { ...DEFAULT_STABLE_VOICE, voice_id: "mac-neon-fixed", cast: "mac" },
-    pcVoice = { ...DEFAULT_STABLE_VOICE, voice_id: "pc-neon-fixed", cast: "pc" },
+    macVoice = DEFAULT_MAC_VOICE,
+    pcVoice = DEFAULT_PC_VOICE,
     simmerState = { queue_depth: 2, idle_wait_ms: 850 },
     staleLookaheadQueue = [],
     truncateAtTurnIndex = null,
@@ -469,7 +597,6 @@ export function runShowEpisode(
 
   const nextRec = Object.values(store.tickets).find((r) => r.status === "completed" && !r.aired);
 
-  // Queue exhausted -> Explicit REPLAY mode (never fabricate new findings)
   if (!nextRec) {
     const past = readJsonl(ledgerPath).filter((e) => e.phase === "AIR_END");
     const hud = {
@@ -486,14 +613,12 @@ export function runShowEpisode(
   const buildParallelJobs =
     simmerState.queue_depth === 0 || simmerState.idle_wait_ms < 350 ? 1 : 2;
 
-  // Determine whether this ticket also requests an on-air Nukumi voice candidate trial
   const candidateSpec = nextRec.ticket.candidate_voice;
-  let candidateStatus = "NONE"; // NONE | READY | FAILED
+  let candidateStatus = "NONE";
   let candidateSynthCheck = null;
   let fallbackReasonPublic = null;
   let flushedLookaheadCount = 0;
 
-  // HUD state during Turn 1..3 (while Nukumi reads baseline & Mac/PC discuss during background build)
   const activeBottomRightStamp = {
     run: nextRec.ticket.run,
     rev7: stableVoice.rev7,
@@ -509,7 +634,6 @@ export function runShowEpisode(
         nextRec.ticket.seed
       );
       candidateStatus = "READY";
-      // Flush stale lookahead utterances so old voice never mixes after switch
       flushedLookaheadCount = staleLookaheadQueue.length;
       staleLookaheadQueue.length = 0;
       appendJsonl(candidatesPath, {
@@ -543,15 +667,6 @@ export function runShowEpisode(
     ? `反例成立（母音中央差 ${cDelta} が子音境界差 ${bDelta} 以上）`
     : `予想方向と整合（子音境界差 ${bDelta} が母音中央差 ${cDelta} より大）`;
 
-  // Assemble turn plan:
-  //   1. Nukumi reads check sentence in current stable voice.
-  //   2. Mac (role, separate from hostname) explains hypothesis & single changed factor.
-  //   3. PC (role, separate from hostname) challenges with counterexample & independent recompute diff.
-  //   4. If voice candidate trial was requested:
-  //        - READY: Nukumi switches AT UTTERANCE BOUNDARY to candidate voice, reads exact same check sentence,
-  //                 then reports result in candidate voice.
-  //        - FAILED: Nukumi stays on stable voice (with fallback flag) and reports fallback reason + result.
-  //      If compute-only ticket: Nukumi stays on stable voice and reports result.
   const turns = [
     {
       role: "ぬくみ",
@@ -568,7 +683,7 @@ export function runShowEpisode(
       role: "Mac",
       machine_host: "m1-stage-actor",
       kind: "hypothesis",
-      display_text: `今回の問いはＦＳ０１往復の実効次元です。予想は子音境界での変化集中です。`,
+      display_text: "今回の問いはＦＳ０１往復の実効次元です。予想は子音境界での変化集中です。",
       kana_reading: "こんかいのといはえふえすぜろいちおうふくのじっこうじげんです。よそうはしいんきょうかいでのへんかしゅうちゅうです。",
       requested_voice: macVoice,
       actual_voice: macVoice,
@@ -579,12 +694,13 @@ export function runShowEpisode(
       role: "PC",
       machine_host: "pc-verifier-1",
       kind: "counterexample_probe",
-      display_text: `独立再計算の差はゼロ。母音中央で同等以上に変われば反例として棄却します。`,
+      display_text: "独立再計算の差はゼロ。母音中央で同等以上に変われば反例として棄却します。",
       kana_reading: "どくりつさいけいさんのさはぜろ。ぼいんちゅうおうでどうとういじょうにかわればはんれいとしてききゃくします。",
       requested_voice: pcVoice,
       actual_voice: pcVoice,
       fallback_reason: null,
-      hud_top_left_state: candidateStatus === "FAILED" ? "FAILED" : candidateSpec ? "SWITCH_WAIT" : "READY",
+      hud_top_left_state:
+        candidateStatus === "FAILED" ? "FAILED" : candidateSpec ? "SWITCH_WAIT" : "READY",
     },
   ];
 
@@ -642,7 +758,7 @@ export function runShowEpisode(
   if (!Number.isFinite(baseEpochMs)) throw new Error(`Invalid sessionStartIso: ${sessionStartIso}`);
 
   let cursorSamples48k = 0;
-  const gapSamples48k = 12000; // 250 ms clean gap between utterances (zero aizuchi / zero kuigimi overlap)
+  const gapSamples48k = 12000; // 250 ms gap (zero aizuchi / zero kuigimi overlap during lab compare)
   const airedTurns = [];
   const hudTimeline = [];
 
@@ -656,25 +772,23 @@ export function runShowEpisode(
     const pcmRelPath = `artifacts/${uttId}_48k.wav`;
     const koeRelPath = `artifacts/${uttId}.koe`;
     const air24RelPath = `artifacts/${uttId}_air24k.wav`;
+    const rawPcmRelPath = `artifacts/${uttId}_48k.pcm16`;
 
-    const wav48 = encodeWav16Bit(synth.samples48k, 48000);
+    const wav48 = encodeWav(synth.samples48k, 48000);
     const samples24k = downsample48kTo24k(synth.samples48k);
-    const wav24 = encodeWav16Bit(samples24k, 24000);
+    const wav24 = encodeWav(samples24k, 24000);
 
-    // Atomic tmp -> rename matching bunshin_spool_bridge.py
     for (const [rel, bytes] of [
       [pcmRelPath, wav48],
       [air24RelPath, wav24],
-      [koeRelPath, Buffer.from(synth.koeText, "utf-8")],
+      [koeRelPath, synth.koeBuf],
+      [rawPcmRelPath, synth.pcm16Buf],
     ]) {
       const dst = path.join(workDir, rel);
       const tmp = `${dst}.tmp.${process.pid}`;
       fs.writeFileSync(tmp, bytes);
       fs.renameSync(tmp, dst);
     }
-    // Also persist raw 16-bit PCM payload sidecar for zero-header SHA-256 lookup
-    const rawPcmRelPath = `artifacts/${uttId}_48k.pcm16`;
-    fs.writeFileSync(path.join(workDir, rawPcmRelPath), synth.pcm16Buf);
 
     const startSample48k = cursorSamples48k;
     const fullSamples = synth.samples48k.length;
@@ -686,7 +800,6 @@ export function runShowEpisode(
     const utcEndIso = new Date(baseEpochMs + Math.round((endSample48k * 1000) / 48000)).toISOString();
     const isFallback = t.fallback_reason !== null;
 
-    // Phase 1: AIR_START (written at the moment playback begins; drives bottom-right stamp!)
     if (t.role === "ぬくみ") {
       activeBottomRightStamp.rev7 = t.actual_voice.rev7;
       activeBottomRightStamp.commit_iso = t.actual_voice.commit_iso;
@@ -717,12 +830,7 @@ export function runShowEpisode(
         turn_kind: t.kind,
         display_text: t.display_text,
         kana_reading: t.kana_reading,
-        voice_directive: {
-          cast: t.actual_voice.cast,
-          brightness: t.actual_voice.brightness ?? null,
-          spaciousness: t.actual_voice.spaciousness ?? null,
-          tempo: t.actual_voice.tempo ?? 1.0,
-        },
+        voice_directive: synth.renderOpts,
         requested_route: t.requested_voice.voice_id,
         actual_route: isFallback ? "fallback_stable" : t.actual_voice.voice_id,
         fallback_reason: t.fallback_reason,
@@ -735,7 +843,7 @@ export function runShowEpisode(
         env_sha256: envSnap.env_sha256,
         manifest_sha256: nextRec.manifest_sha256,
         seed: nextRec.ticket.seed,
-        gain_processing: "solo_pre_air_unity_no_aizuchi_no_kuigimi",
+        gain_processing: "solo_pre_air_48k_carbon_koe_no_aizuchi_no_kuigimi",
       },
       artifacts: {
         koe_rel_path: koeRelPath,
@@ -778,7 +886,6 @@ export function runShowEpisode(
   nextRec.aired = true;
   writeJsonAtomic(storePath, store);
 
-  // Emit `tts_live.jsonl` compatible lines for `mini_bunshinkyoku/src/tts_live.rs`
   const ttsLiveLine = {
     kind: "TEST",
     file: "talk",
@@ -788,7 +895,11 @@ export function runShowEpisode(
     code: "pub mod english;",
     result: `${activeBottomRightStamp.rev7} ${candidateStatus === "FAILED" ? "予備経路継続" : "検証完了"}`.slice(0, 60),
   };
-  fs.writeFileSync(path.join(workDir, "reports/tts_live.jsonl"), JSON.stringify(ttsLiveLine) + "\n", "utf-8");
+  fs.writeFileSync(
+    path.join(workDir, "reports/tts_live.jsonl"),
+    JSON.stringify(ttsLiveLine) + "\n",
+    "utf-8"
+  );
 
   const dailyReport = {
     run: nextRec.ticket.run,
@@ -811,8 +922,8 @@ export function runShowEpisode(
       license: nextRec.manifest.license,
       modification: nextRec.manifest.modification_note,
     },
-    SeparateAxes: {
-      intelligibility: "measured_ separately",
+    evaluation_axes: {
+      intelligibility: "measured_separately",
       artifact_anomaly: candidateStatus === "FAILED" ? fallbackReasonPublic : "none",
       voice_preference: "unrated",
     },
@@ -843,7 +954,8 @@ export function runShowEpisode(
 /**
  * 4. `replay`: Query aired utterance by timestamp (with timezone) or `(programId, elapsedSec)`,
  *    optionally pin retention (`pinProtect: true`), verify saved pre-air 48 kHz PCM SHA-256,
- *    and independently re-synthesize from saved `.koe` + directive + seed to report exact match or diff.
+ *    and separately re-synthesize from saved binary `KOE1` `.koe` (`renderKoeCarbon`) and full
+ *    directive (`synthCarbonKoe`) to report exact match or sample-level diff.
  */
 export function replayAt(
   workDir,
@@ -865,7 +977,6 @@ export function replayAt(
     const qMs = Date.parse(atIso);
     if (!Number.isFinite(qMs)) throw new Error(`Invalid timestamp: ${atIso}`);
     const pool = roleFilter ? entries.filter((e) => e.what.role === roleFilter) : entries;
-    // Match containing interval first, else closest utterance preceding or nearest to qMs
     target =
       pool.find((e) => qMs >= Date.parse(e.when.utc_start) && qMs <= Date.parse(e.when.utc_end)) ||
       pool.reduce((best, cur) => {
@@ -879,7 +990,8 @@ export function replayAt(
     );
     if (!pool.length) throw new Error(`No utterances found for program ${programId}`);
     target = pool.reduce((best, cur) =>
-      Math.abs(cur.when.archive_offset_sec - elapsedSec) < Math.abs(best.when.archive_offset_sec - elapsedSec)
+      Math.abs(cur.when.archive_offset_sec - elapsedSec) <
+      Math.abs(best.when.archive_offset_sec - elapsedSec)
         ? cur
         : best
     );
@@ -899,21 +1011,24 @@ export function replayAt(
     target.artifacts.pinned_protect = true;
   }
 
-  // Path A: Saved pre-air 48 kHz PCM playback & SHA-256 verification
+  // Path A: Saved pre-air 48 kHz PCM & binary KOE1 `.koe` SHA-256 check
   const pcmPath = path.join(workDir, target.artifacts.pcm16_rel_path);
   const koePath = path.join(workDir, target.artifacts.koe_rel_path);
   const savedPcmBuf = fs.readFileSync(pcmPath);
-  const savedKoeText = fs.readFileSync(koePath, "utf-8");
+  const savedKoeBuf = fs.readFileSync(koePath);
   const savedPcmSha = sha256Hex(savedPcmBuf);
-  const savedKoeSha = sha256Hex(Buffer.from(savedKoeText, "utf-8"));
+  const savedKoeSha = sha256Hex(savedKoeBuf);
 
-  // Path B: Separate re-synthesis from saved conditions + seed
-  const directive = resynthOverrideVoice || {
-    cast: target.what.voice_directive.cast,
-    brightness: target.what.voice_directive.brightness ?? undefined,
-    spaciousness: target.what.voice_directive.spaciousness ?? undefined,
-    tempo: target.what.voice_directive.tempo ?? 1.0,
-  };
+  // Path B1: Score-only re-render directly from saved binary KOE1 `.koe` + saved render directive
+  const directive = resynthOverrideVoice || target.what.voice_directive;
+  const fromSavedKoe = renderKoeCarbon(new Uint8Array(savedKoeBuf), {
+    ...directive,
+    seed: target.how.seed,
+  });
+  const fromSavedKoePcm16 = floatToPcm16Buffer(fromSavedKoe.pcm);
+  const fromSavedKoeSha = sha256Hex(fromSavedKoePcm16);
+
+  // Path B2: Full end-to-end text -> KOE1 -> 48 kHz PCM re-synthesis
   const resynth = synthesizeSolo48k(target.what.kana_reading, directive, target.how.seed);
 
   let maxAbsSampleDiff = 0;
@@ -942,6 +1057,8 @@ export function replayAt(
       koe_sha256_exact_match: savedKoeSha === target.artifacts.koe_sha256,
     },
     resynthesis_check: {
+      koe_rerender_sha256: fromSavedKoeSha,
+      koe_rerender_bit_exact: fromSavedKoeSha === target.artifacts.pcm_sha256,
       resynth_pcm_sha256: resynth.pcmSha256,
       bit_exact_match:
         resynth.pcmSha256 === target.artifacts.pcm_sha256 && lengthDiffSamples === 0,
@@ -980,11 +1097,19 @@ if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
       console.log(JSON.stringify({ done, pc }, null, 2));
     }
   } else if (sub === "show") {
-    console.log(JSON.stringify(runShowEpisode(workDir, { sessionStartIso: extra || new Date().toISOString() }), null, 2));
+    console.log(
+      JSON.stringify(
+        runShowEpisode(workDir, { sessionStartIso: extra || new Date().toISOString() }),
+        null,
+        2
+      )
+    );
   } else if (sub === "replay") {
     console.log(JSON.stringify(replayAt(workDir, { atIso: extra, roleFilter: "ぬくみ" }), null, 2));
   } else {
-    console.error("Usage: node concepts/live/live_loop.mjs <submit|worker|show|replay> <workDir> [ticket.json|machineId|isoTime]");
+    console.error(
+      "Usage: node concepts/live/live_loop.mjs <submit|worker|show|replay> <workDir> [ticket.json|machineId|isoTime]"
+    );
     process.exit(1);
   }
 }

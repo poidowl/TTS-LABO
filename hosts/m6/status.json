@@ -1,11 +1,11 @@
 {
  "host": "m6",
  "label": "M6 Mac mini",
- "updated": "2026-12-17 21:43:12 JST",
+ "updated": "2026-12-17 21:44:39 JST",
  "reachable_from_m1": true,
  "off_switch": "~/nukumi_autofix/live_runner.off",
  "off": false,
- "checked": "2026-12-17 21:42:56 JST",
+ "checked": "2026-12-17 21:44:39 JST",
  "jobs": [
   {
    "id": "test-m6-scipy",
@@ -17,8 +17,12 @@
      "scipy"
     ]
    },
-   "state": "running",
-   "started": "2026-12-17 21:42:56 JST"
+   "state": "done",
+   "ok": true,
+   "sec": 29.8,
+   "started": "2026-12-17 21:42:56 JST",
+   "at": "2026-12-17 21:43:26 JST",
+   "result": "Collecting scipy\n  Downloading scipy-1.13.1-cp39-cp39-macosx_12_0_arm64.whl (30.3 MB)\nRequirement already satisfied: numpy<2.3,>=1.22.4 in ./venv/lib/python3.9/site-packages (from scipy) (2.0.2)\nInstalling collected packages: scipy\nSuccessfully installed scipy-1.13.1"
   },
   {
    "id": "test-m6-offswitch2",

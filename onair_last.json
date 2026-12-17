@@ -1,51 +1,69 @@
 {
- "release": "9e4c61130d51c34de663c7f99bbf7771ac46911a",
+ "release": "6ffc18e39d42b3bfce8fbf6151ffddd74657b94d",
  "results": [
   {
-   "utt": "bunshin-live-onair_L001_u01",
+   "utt": "L6ffc18e_lux035_0",
    "status": "aired",
-   "jst": "2026-12-17 20:46:21.113 JST",
-   "dur_ms": 9194,
-   "route": "LIVE_WAV",
+   "jst": "2026-12-17 20:52:59.579 JST",
+   "dur_ms": 4910,
+   "route": "SENDER_TTS",
    "reason": null,
-   "text": "ここから音声研究です。三人とも実験用の声に変わります。お題は、この一文です。"
+   "text": "音声研究です。ラミさんのラックス音声を分解します。"
   },
   {
-   "utt": "bunshin-live-onair_L001_u02",
+   "utt": "L6ffc18e_lux035_1",
    "status": "aired",
-   "jst": "2026-12-17 20:46:30.531 JST",
-   "dur_ms": 4460,
-   "route": "LIVE_WAV",
+   "jst": "2026-12-17 20:53:04.672 JST",
+   "dur_ms": 2950,
+   "route": "SENDER_TTS",
    "reason": null,
-   "text": "先生は、立ったままニュースを見ていました。"
+   "text": "音が急に変わるとこほど、元の声と差が出るんちゃう？"
   },
   {
-   "utt": "bunshin-live-onair_L001_u03",
+   "utt": "L6ffc18e_lux035_2",
    "status": "aired",
-   "jst": "2026-12-17 20:46:35.153 JST",
-   "dur_ms": 5640,
-   "route": "LIVE_WAV",
+   "jst": "2026-12-17 20:53:07.826 JST",
+   "dur_ms": 3920,
+   "route": "SENDER_TTS",
    "reason": null,
-   "text": "今の一文を譜面にして鳴らし直したで。どこが変わると思う？"
+   "text": "順番は原音、再合成、成分を減らした再合成や。"
   },
   {
-   "utt": "bunshin-live-onair_L001_u04",
+   "utt": "L6ffc18e_lux035_3",
    "status": "aired",
-   "jst": "2026-12-17 20:46:41.022 JST",
-   "dur_ms": 6810,
+   "jst": "2026-12-17 20:53:12.013 JST",
+   "dur_ms": 3687,
    "route": "LIVE_WAV",
    "reason": null,
-   "text": "音が動くとこやろ。周波数ごとの動き方が、どれだけずれたか比べたで。"
+   "text": "原音　Lux Japanese Speech Corpus © Lami / CC BY 4.0"
   },
   {
-   "utt": "bunshin-live-onair_L001_u05",
+   "utt": "L6ffc18e_lux035_4",
    "status": "aired",
-   "jst": "2026-12-17 20:46:48.061 JST",
-   "dur_ms": 10900,
+   "jst": "2026-12-17 20:53:15.903 JST",
+   "dur_ms": 3687,
    "route": "LIVE_WAV",
    "reason": null,
-   "text": "予想は外れました。音の動きが小さい所で、ずれが大きくなりました。 では、いつもの漫才に戻ります。"
+   "text": "再合成・十枠　Lux Japanese Speech Corpus © Lami / CC BY 4.0"
+  },
+  {
+   "utt": "L6ffc18e_lux035_5",
+   "status": "aired",
+   "jst": "2026-12-17 20:53:19.796 JST",
+   "dur_ms": 3687,
+   "route": "LIVE_WAV",
+   "reason": null,
+   "text": "再合成・三枠　Lux Japanese Speech Corpus © Lami / CC BY 4.0"
+  },
+  {
+   "utt": "L6ffc18e_lux035_6",
+   "status": "aired",
+   "jst": "2026-12-17 20:53:23.664 JST",
+   "dur_ms": 7280,
+   "route": "SENDER_TTS",
+   "reason": null,
+   "text": "予想が外れました。穏やかな場所の方が、実効次元の差が大きい場合がありました。"
   }
  ],
- "finished": "2026-12-17 20:47:09 JST"
+ "finished": "2026-12-17 20:53:49 JST"
 }

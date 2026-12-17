@@ -183,6 +183,9 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 
 ## 発声の動きを書く / Notating speech gestures
 
+- **[Waveguide Physical Modeling of Vocal Tract Acoustics: Flexible Formant Bandwidth Control From Increased Model Dimensionality](https://pure.york.ac.uk/portal/en/publications/waveguide-physical-modeling-of-vocal-tract-acoustics-flexible-for/)（Mullen・Howard・Murphy、2006）**｜**声道を幅のある格子にすると、共鳴の山の太さを調整できた。** 1次元の管モデルと2次元の導波路モデルの比較。ここでの次元は空間の次元で、音声特徴の実効次元とは別。自然さの聴取評価を示す結果ではない（論文要旨を確認）。
+  - **ラボで試す:** 同じ母音・声帯パルスで、共鳴の山の位置をそろえ、山の太さだけ変えた対照を作る。響きが変わっても母音が同じに聞こえるかを分けて聞く。
+
 - **[Articulatory Dynamics using Physical Vocal-tract Models](https://doi.org/10.21437/Interspeech.2026-840)（荒井、2026）**｜**舌を動かし始めるのを遅らせるだけで、子音の間に母音らしい区間が現れた。** 物理的な声道模型で英語風の無意味語を発音。8条件×10回の録音を調べ、認識器が子音の連続と判定する率は最初の条件の10/10から最後は0/10へ。人の聞き取り実験ではない。
   - **ラボで何を一つ試す：** Air Tracerで同じ2つの子音動作を使い、後ろの舌の動きの開始だけずらして、書いていない母音が聞こえるか比べる。
 

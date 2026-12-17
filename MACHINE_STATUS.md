@@ -1,15 +1,15 @@
 # MACHINE_STATUS（M1 の live-autodeploy が自動で書いています。手で編集しない）
 
-- 更新: 2026-12-17 21:51:46 JST
-- テストした LIVE の版: `1d39367c5ec9049e3535b0b4a089527b1d76179a` — Use measured winner as next AKINA center and halve timing step (2026-12-17 21:50:05 +0900)
+- 更新: 2026-12-17 21:57:05 JST
+- テストした LIVE の版: `07798c798ff132f3104879dbd30f39214e17cb0e` — Air the host timing pair, preserve both machine rounds and retire the batch (2026-12-17 21:55:35 +0900)
 - 結果: **promoted**
-- 本番の版（current）: `1d39367`　直前の安定版（previous）: `02d1f68`
+- 本番の版（current）: `07798c7`　直前の安定版（previous）: `1d39367`
 - 漫才への一言: ライブブランチの新版がテストを通って本番入りしたで
 - 配信への接続（current の声が本当に鳴るか）: 同じブランチの ONAIR_HOOKUP.md を見る
 
 ## テスト（M1 実機、taskpolicy -b / nice 19、失敗時は1回だけ再実行）
 
-### `concepts/live/test_live_loop.mjs` rc=0 (50.5s)
+### `concepts/live/test_live_loop.mjs` rc=0 (46.9s)
 
 ~~~
 {
@@ -35,8 +35,7 @@
 
 ## machine_requests
 
-- `repo:nuku-m6-20-5` OK: host=m6: M1 が ssh で実行させる（結果は下の「他ホストの実行結果」と hosts/m6/status.json）
-- `repo:nuku-galleria-20-5` OK: host=galleria: M1 が ssh で実行させる（結果は下の「他ホストの実行結果」と hosts/galleria/status.json）
+- なし
 
 使える action（LIVE に `concepts/live/machine_requests.json` をコミット。形式: `{"requests":[{"id":"r1","action":"pip_install","args":{"packages":["scipy"]}}]}`。任意コマンドは不可）:
 
@@ -48,6 +47,7 @@
 
 ## 直近の履歴
 
+- 2026-12-17 21:57:05 JST `07798c7` promoted 
 - 2026-12-17 21:51:46 JST `1d39367` promoted 
 - 2026-12-17 21:45:07 JST `02d1f68` promoted 
 - 2026-12-17 21:38:09 JST `4e5d69e` promoted 
@@ -57,7 +57,6 @@
 - 2026-12-17 21:16:00 JST `a58fed0` promoted 
 - 2026-12-17 21:09:00 JST `733e1ef` promoted 
 - 2026-12-17 21:03:34 JST `1e30f33` promoted 
-- 2026-12-17 20:58:36 JST `5f3ad85` promoted 
 
 詰まり（2 回続けてテスト失敗・許可外の依頼・取得できない依存・昇格失敗・見張り番自体のエラー）は GitHub の commit status `live-autodeploy` = failure になり、Grok Bot が拾います。
 

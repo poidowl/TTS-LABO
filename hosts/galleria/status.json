@@ -1,11 +1,11 @@
 {
  "host": "galleria",
  "label": "GALLERIA（PC）",
- "updated": "2026-12-17 21:41:04 JST",
+ "updated": "2026-12-17 21:41:33 JST",
  "reachable_from_m1": true,
  "off_switch": "~/nukumi_autofix/live_runner.off",
  "off": false,
- "checked": "2026-12-17 21:41:03 JST",
+ "checked": "2026-12-17 21:41:33 JST",
  "jobs": [
   {
    "id": "test-pc-py",
@@ -18,8 +18,12 @@
      "--help"
     ]
    },
-   "state": "running",
-   "started": "2026-12-17 21:41:03 JST"
+   "state": "done",
+   "ok": false,
+   "sec": 0.2,
+   "started": "2026-12-17 21:41:03 JST",
+   "at": "2026-12-17 21:41:03 JST",
+   "result": "rc=1\nTraceback (most recent call last):\n  File \"/home/p/nukumi_live_runner/releases/4e5d69e8234603a754ac9b7229bfaa7984422df9/concepts/live/lux_live.py\", line 14, in <module>\n    import scipy\nModuleNotFoundError: No module named 'scipy'"
   },
   {
    "id": "test-pc-pip2",

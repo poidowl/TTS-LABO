@@ -67,7 +67,7 @@ LIVE の concepts/live/machine_requests.json で host に m6 か galleria を付
 
 ### M6 Mac mini（m6）— 到達: OK / 停止スイッチ: OFF
 
-- `test-m6-offswitch2` run_live_script @4e5d69e 実行中: 2026-12-17 21:41:02 JST — 
+- `test-m6-offswitch2` run_live_script @4e5d69e OK: 2026-12-17 21:41:02 JST — rc=0
 - `test-m6-pip` pip_install @4e5d69e OK: 2026-12-17 21:38:02 JST — Collecting numpy /   Downloading numpy-2.0.2-cp39-cp39-macosx_14_0_arm64.whl (5.3 MB) / Installing collected packages: numpy / Successfully installed numpy-2.0.2
 - `test-m6-hf` fetch_hf_dataset @4e5d69e OK: 2026-12-17 21:37:52 JST — saved under /Users/p/nukumi_live_runner/data/Lami__Lux-Japanese-Speech-Corpus: data/raw/ita_recitation/RECITATION324_205.wav (504044 bytes)
 - `test-m6-npm` npm_install @4e5d69e OK: 2026-12-17 21:37:35 JST — up to date in 1s
@@ -77,7 +77,7 @@ LIVE の concepts/live/machine_requests.json で host に m6 か galleria を付
 
 ### GALLERIA（PC）（galleria）— 到達: OK / 停止スイッチ: OFF
 
-- `test-pc-py` run_live_script @4e5d69e 実行中: 2026-12-17 21:41:03 JST — 
+- `test-pc-py` run_live_script @4e5d69e NG: 2026-12-17 21:41:03 JST — rc=1 / Traceback (most recent call last): /   File "/home/p/nukumi_live_runner/releases/4e5d69e8234603a754ac9b7229bfaa7984422df9/concepts/live/lux_live.py", line 14, in <module> /     import scipy / ModuleNotFoundError: No module named 'scipy'
 - `test-pc-pip2` pip_install @4e5d69e OK: 2026-12-17 21:40:41 JST — Collecting numpy /   Downloading numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (6.6 kB) / Downloading numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (15.7 MB) /    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 15.7/15.7 MB 1.8 MB/s  0:00:08 / Installing collected packages: numpy / Successfully installed numpy-2.5.5
 - `test-pc-hf` fetch_hf_dataset @4e5d69e OK: 2026-12-17 21:37:53 JST — saved under /home/p/nukumi_live_runner/data/Lami__Lux-Japanese-Speech-Corpus: data/raw/ita_recitation/RECITATION324_205.wav (504044 bytes)
 - `test-pc-pip` pip_install @4e5d69e NG: 2026-12-17 21:37:51 JST — The virtual environment was not created successfully because ensurepip is not / available.  On Debian/Ubuntu systems, you need to install the python3-venv / package using the following command. /  /     apt install python3.12-venv /  / You may need to use sudo with that command.  After installing the python3-venv / package, recreate your virtual environment. /  / Failing command: /home/p/nukumi_live_runner/venv/bin/python3

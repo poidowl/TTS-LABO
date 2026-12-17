@@ -69,7 +69,7 @@ LIVE の concepts/live/machine_requests.json で host に m6 か galleria を付
 
 ### M6 Mac mini（m6）— 到達: OK / 停止スイッチ: OFF
 
-- できること（2026-12-18 06:31:26 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE cec867a, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 94.21 GiB（apfs） / node v22.21.1
+- できること（2026-12-18 06:35:40 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE cec867a, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 94.23 GiB（apfs） / node v22.21.1
 
 - `maxi-m6-01` run_live_script @cec867a OK: 2026-12-18 06:30:04 JST — rc=0 / {"train": 500, "units": 11600, "types": 59, "tested": 20, "hits": 358, "moras": 358, "median_distance": 0.26613, "worst_id": 201}
 - `nukumi-m6-0-500` run_private_script @dba0475 NG: 2026-12-18 06:08:21 JST — already running on this host: pilot/local.py (pid 51159); not started twice
@@ -85,7 +85,7 @@ LIVE の concepts/live/machine_requests.json で host に m6 か galleria を付
 
 ### GALLERIA（PC）（galleria）— 到達: OK / 停止スイッチ: OFF
 
-- できること（2026-12-18 06:31:30 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE cec867a, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 13.48 GiB（tmpfs） / node v22.21.1
+- できること（2026-12-18 06:35:41 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE cec867a, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 13.48 GiB（tmpfs） / node v22.21.1
 
 - `maxi-galleria-01` run_live_script @cec867a OK: 2026-12-18 06:30:37 JST — rc=0 / {"train": 500, "units": 11600, "types": 59, "tested": 20, "hits": 358, "moras": 358, "median_distance": 0.29224, "worst_id": 200}
 - `nukumi-pc-500-1000` run_private_script @dba0475 NG: 2026-12-18 06:08:22 JST — already running on this host: pilot/local.py (pid 538146); not started twice

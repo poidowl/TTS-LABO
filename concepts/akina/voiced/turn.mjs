@@ -1,3 +1,4 @@
+import {parseWisp} from "./wisp.mjs";
 // One final contour over the voiced portion of the last two moras.
 // SETTLE lowers the penultimate anchor. INVITE leaves a rising exit.
 // When both apply the speaker can land first, then reopen the turn.
@@ -21,14 +22,16 @@ export function ending(p, goals) {
 
 export function score(src) {
   const lines = src.trim().split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
-  if (lines.shift() !== "AKINA VOICED 1") throw Error("Expected AKINA VOICED 1");
+  const header = lines.shift();
+  if (!/^AKINA VOICED [12]$/.test(header ?? "")) throw Error("Expected AKINA VOICED 1 or 2");
   const say = /^SAY ([ぁ-ゖァ-ヴー]+)[。！]?$/u.exec(lines.pop() ?? "");
   if (!say) throw Error("Expected one kana phrase");
-  const goals = {};
+  const goals = {}, wisps = [];
   for (const line of lines) {
+    if (header.endsWith("2") && line.startsWith("WISP ")) { wisps.push(line); continue; }
     const m = /^INTENT (SETTLE|INVITE)(?: (0(?:\.\d+)?|1(?:\.0+)?))?$/.exec(line);
     if (!m || Object.hasOwn(goals,m[1])) throw Error(line);
     goals[m[1]] = Number(m[2] ?? 1);
   }
-  return { goals, kana: say[1] };
+  return { goals, kana: say[1], ...(header.endsWith("2") ? {rules:parseWisp(wisps)} : {}) };
 }

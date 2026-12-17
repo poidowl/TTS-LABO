@@ -1,4 +1,4 @@
-# ONAIR_HOOKUP — LIVE を配信に載せる接続の状況（M1、2026-12-17 20:30 JST 時点）
+# ONAIR_HOOKUP — LIVE を配信に載せる接続の状況（M1、2026-12-17 20:18 JST 時点）
 
 ## 結論：今の送出機（mini_bunshinkyoku、Rust）のままでは LIVE の 24 kHz WAV を配信で鳴らせない
 - 送出機が音にするのは自分の中で合成した声だけ。外から入れられるのは文字（`manzai_spool/<seq>.json` の `text` と `manzai_inject/` のコメント）だけで、WAV を受け取る口はない。

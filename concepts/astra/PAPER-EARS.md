@@ -101,6 +101,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **耳でわかったこと**：[実験3–4（著者稿）](https://cogsci.se/publications/pdf/anikin_2025_S4_preprint.pdf)では、参加者が合成のつまみで作った声を別の聞き手が評価。声の不規則な成分は、何回出るかよりも、どのくらい長く、深くかかるかのほうが、煩わしさの評定と強く結びついた。発話のクリアさやかわいさを測った研究ではない。
   - **LABOで試すなら**：同じぬくみの一言で、音程・総尺・聴取音量を揃え、同じ深さの周期の乱れを同じ箇所で短く／長くかける。加工の有無が分かるか、声が曇るかは別々に聞く。機械の警告に使う前に、持続時間だけで判断が動くかを見る。
 
+- **[Sweet voice: The role of voice quality in a Japanese feminine style](https://doi.org/10.1017/S0047404514000724)**（Starr、2015）
+  - **わかったこと**：声優4人のアニメでの演技を同じ声優の別の演技と比較。「sweet voice」では2 kHz付近に対して3–4 kHzの成分が目立つ傾向があり、平均音程が上がったのは4人中2人。この話し方の観察であって、かわいさや好みの因果試験ではない。
+  - **LABOで試すなら**：ぬくみの同じ司会台詞で、音程・息の指示・尺を固定し、有声部の3–4 kHz付近だけ少し持ち上げる。息や摩擦も変えるプリセットは使わず、実際に鳴った音量と息を確認してから「司会として聞き取りやすいか」「ぬくみらしいか」を別々に聞く。
+
 ## 方式と評価の対照 / Synthesis and evaluation controls
 
 - **[Ultra-Lightweight Neural Differential DSP Vocoder for High Quality Speech Synthesis](https://arxiv.org/html/2401.10460v1)**（Agrawal et al., 2024）
@@ -225,6 +229,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 - **[ユーモアを生み出すための「間」―ボケとツッコミのタイミングに関する考察](https://www.jcss.gr.jp/meetings/jcss2018/proceedings/pdf/JCSS2018_sP2-5.pdf)** — 宿利由希子・Gøran Vaage・林良子・定延利之（2018）
   - **何がわかった：** 同じ録音の5対話で、返しの開始だけを10 ms刻みで動かすと、日本語母語話者19人が面白いと選んだ位置は早めと遅めに分かれる傾向。実際の笑いや関西漫才の最適値は測っていない。
   - **ラボで何を一つ試す：** ボケとツッコミのWAV・各音量を固定し、ツッコミの開始だけを動かして聴く。間の面白さと、ボケの語尾が聞こえたかは別々に記録する。
+
+- **[Which One Sounds More Human-like? — Comparison of Synthetic Speech Trained on Japanese Daily Conversational Data with and without Disfluency](https://doi.org/10.5715/jnlp.33.186)**（Mokhtariほか、2026）
+  - **耳でわかったこと**：近畿方言の1話者を元にしたニューラル合成で、106人が短い台詞5組を比較。言いよどみなどを含む版が、平均約7割の回答で「より人らしい」と選ばれた。「ね」を途中に足した例もあったが、音程だけを変えた比較ではなく、司会の聞き取りやすさも未評価。
+  - **LABOで試すなら**：実況の同じ台詞で、すでにある「ね」一箇所の高さだけを動かし、尺と息は固定する。親しみと聞き取りを別々に聞く。声色の実験とは混ぜない。
 
 ## 比較を始める前に / Before listening
 

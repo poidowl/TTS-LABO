@@ -9,6 +9,7 @@ import {
   auditRayleighSpeckleTrap,
   auditCommonFateStreamLock,
   auditGlottalModulationLock,
+  auditSubharmonicAndSyllabicLock,
   createSameMaeDecoyPair,
   evaluateCoreBlindspots,
 } from "../src/core_blindspots.mjs";
@@ -16,9 +17,10 @@ import { applyTsuyaVoiceKoeShader, encodeKaruiToKoe } from "../src/neon_clear_ko
 import { renderKoeCarbon } from "../src/engines/carbon_koe.mjs";
 import { WORK_SR, inspectPair, inspectSingle, loadTo48kMono } from "../concepts/cinderella/ear/glassbox_ear.mjs";
 import { buildSyntheticDemoBatch, triageBatch } from "../concepts/cinderella/ear/batch_triage.mjs";
-import { makeLinkwitzRiley4, renderKoeSynergy48k } from "../concepts/cinderella/ear/silk_coupler.mjs";
+import { coupleParsevalGlottalSilk48k, makeLinkwitzRiley4, renderKoeSynergy48k } from "../concepts/cinderella/ear/silk_coupler.mjs";
+import { runStage6Frontiers } from "../concepts/cinderella/experiments/run_stage6_frontiers.mjs";
 
-test("Anti-Goodhart Proof: time-averaged 24-band MAE (<0.2 dB) passes broken LLM decoy while 9-axis Core+Cinderella suite catches every blindspot", () => {
+test("Anti-Goodhart Proof: time-averaged 24-band MAE (<0.2 dB) passes broken LLM decoy while 10-axis Core+Cinderella suite catches every blindspot", () => {
   const pair = createSameMaeDecoyPair();
 
   assert.ok(pair.maeDb < 0.2);
@@ -32,6 +34,9 @@ test("Anti-Goodhart Proof: time-averaged 24-band MAE (<0.2 dB) passes broken LLM
   assert.equal(humanAudit.pass, true, `Human-like trace failed: ${humanAudit.reasons.join(", ")}`);
   assert.ok(humanAudit.modulation.f0HalfCorr >= 0.85);
   assert.ok(humanAudit.modulation.fastlRoughness < 0.03);
+  assert.ok(humanAudit.subharmonicSyllabic.subharmonic1F0Share >= 0.70);
+  assert.ok(humanAudit.subharmonicSyllabic.syllabicModDepth >= 0.12);
+  assert.ok(humanAudit.subharmonicSyllabic.macroEnvTimeCorr >= 0.95);
 
   const decoyAudit = evaluateCoreBlindspots({
     ...pair.decoy,
@@ -58,6 +63,9 @@ test("Anti-Goodhart Proof: time-averaged 24-band MAE (<0.2 dB) passes broken LLM
     "fastl_roughness_gargle_distortion",
     "frame_hop_100hz_modulation_spark",
     "aperiodic_glottal_unlock_veil",
+    "double_pulse_2f0_flutter_veil",
+    "syllabic_modulation_slur_collapse",
+    "temporal_envelope_reversal_or_scramble",
   ];
   for (const reason of expectedFailures) {
     assert.ok(
@@ -86,7 +94,7 @@ test("Pitch-aware 1.55x fast-speech balance distinguishes 162 Hz baritone starva
   assert.ok(pcRestored.minPostVotCycles >= 7.0);
 });
 
-test("Cinderella Glassbox Ear v0.4 + M6/GALLERIA Batch Triage routes Kawaii Silk vs Dirty Gargle vs Kawanne cleanly", () => {
+test("Cinderella Glassbox Ear v0.6 + M6/GALLERIA Batch Triage routes Kawaii Silk vs Dirty Gargle vs Kawanne cleanly", () => {
   const n = Math.round(0.42 * WORK_SR);
   const vowelEnd = Math.round(0.18 * WORK_SR);
   const ref = new Float64Array(n);
@@ -129,6 +137,7 @@ test("Individual detectors enforce clean boundaries on empty and borderline inpu
   assert.equal(auditRayleighSpeckleTrap([], []).pass, false);
   assert.equal(auditCommonFateStreamLock([], []).pass, false);
   assert.equal(auditGlottalModulationLock([], []).pass, false);
+  assert.equal(auditSubharmonicAndSyllabicLock([], []).pass, false);
   const cleanSine = Float32Array.from({ length: 2400 }, (_, i) =>
     0.2 * Math.sin((2 * Math.PI * 220 * i) / 24000)
   );
@@ -137,8 +146,7 @@ test("Individual detectors enforce clean boundaries on empty and borderline inpu
   assert.equal(w.clickCount, 0);
 });
 
-test("52-byte KOE1 LR4 Parseval Silk Coupler (H9-v1) unites 48 kHz medianD and H1 glottal phase lock inside <0.35 dB nullspace", () => {
-  // Verify LR4 impulse sum preserves unit allpass Parseval energy
+test("52-byte KOE1 LR4 Parseval Silk Coupler (H9-v2) unites 48 kHz medianD and H1 glottal phase lock inside <0.35 dB nullspace", () => {
   const lr4 = makeLinkwitzRiley4(2400, 48000);
   let sumEnergy = 0.0;
   for (let i = 0; i < 1024; i++) {
@@ -171,4 +179,16 @@ test("52-byte KOE1 LR4 Parseval Silk Coupler (H9-v1) unites 48 kHz medianD and H
     repKawaii.insufficient_evidence.some((x) => x.kind === "kawaii_silk_husky_candidate"),
     "Kawaii silk chink mode activates glottal-locked silk candidate without defects"
   );
+});
+
+test("Round 6 Frontiers (H8-v2, H9-v2, H11-v1, H12-v1): 2*F0 flutter, 490 Hz soprano, H1=0 Licklider virtual pitch, 0.00 dB MAE time-reversal, and 1.55x slurring", () => {
+  const res = runStage6Frontiers();
+  assert.equal(res.koeFrameBytesUnchanged, 52);
+  assert.equal(res.exp6A_strongH2_2F0FlutterTrap.true_1F0_silk.kawaiiSilkFused, true);
+  assert.equal(res.exp6A_strongH2_2F0FlutterTrap.fake_2F0_doublePulse_decoy.doublePulse2F0Flutter, true);
+  assert.equal(res.exp6B_highSoprano490Hz.kawaiiSilkFused, true);
+  assert.equal(res.exp6C_missingFundamentalLickliderVirtualPitch.usedVirtualPitchResidue, true);
+  assert.equal(res.exp6C_missingFundamentalLickliderVirtualPitch.kawaiiSilkFused, true);
+  assert.equal(res.exp6D_timeArrowSelfFalsificationAndPairwiseCatch.survivedPairwiseReversalCatch.triageVerdict, "REJECT_ARTIFACT");
+  assert.equal(res.exp6E_fast155xSyllabicSlurAndMonotoneProsody.slurred_155x.triageVerdict, "REJECT_ARTIFACT");
 });

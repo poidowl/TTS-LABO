@@ -1,7 +1,7 @@
 {
   "name": "tts-lab",
-  "version": "0.5.0-core",
-  "description": "Zero-dependency Pure JS TTS & Perceptual Science Hub (Core Branch): Project Cinderella Glassbox Ear v0.5, 52-Byte KOE1 48 kHz LR4 Parseval Silk Coupler (H9-v1), 9-Axis Anti-Goodhart Core Suite, 13-Pipeline X-Ray, 48 kHz Haruko/Koharu v1.3.1, 44-Tube KUDA astra_silk, Astra Solo 02 Wasm & 18 Preserved Falsified Hypotheses",
+  "version": "0.6.0-core",
+  "description": "Zero-dependency Pure JS TTS & Perceptual Science Hub (Core Branch): Project Cinderella Glassbox Ear v0.6 (Boersma NCCF 85-640 Hz, Licklider Virtual-Pitch H8-v2, 1.55x Syllabic Modulation H12-v1, 0 dB MAE Reversal H11-v1), 52-Byte KOE1 48 kHz LR4 Parseval Silk Coupler (H9-v2), 10-Axis Anti-Goodhart Core Suite, 13-Pipeline X-Ray & 24 Preserved Falsified Hypotheses",
   "type": "module",
   "main": "./src/index.mjs",
   "bin": {
@@ -12,9 +12,10 @@
     "test": "node --test test/*.test.mjs",
     "cinderella": "node concepts/cinderella/experiments/run_stage1_to_3.mjs",
     "synergy": "node concepts/cinderella/experiments/run_stage5_synergy.mjs",
+    "frontiers": "node concepts/cinderella/experiments/run_stage6_frontiers.mjs",
     "xray": "node concepts/cinderella/experiments/audit_all_engines.mjs",
     "triage": "node concepts/cinderella/ear/batch_triage.mjs --demo",
-    "core:all": "node --test test/*.test.mjs && node concepts/cinderella/experiments/run_stage1_to_3.mjs > /dev/null && node concepts/cinderella/experiments/audit_all_engines.mjs > /dev/null && node concepts/cinderella/experiments/run_stage5_synergy.mjs > /dev/null",
+    "core:all": "node --test test/*.test.mjs && node concepts/cinderella/experiments/run_stage1_to_3.mjs > /dev/null && node concepts/cinderella/experiments/audit_all_engines.mjs > /dev/null && node concepts/cinderella/experiments/run_stage5_synergy.mjs > /dev/null && node concepts/cinderella/experiments/run_stage6_frontiers.mjs > /dev/null",
     "bench": "node cli.mjs --bench",
     "flight": "node cli.mjs --flight-corpus",
     "audit": "node cli.mjs --audit --markdown",
@@ -33,6 +34,7 @@
     "japanese-consonants",
     "lf-glottal",
     "linkwitz-riley",
+    "virtual-pitch",
     "zero-dependency"
   ],
   "license": "MIT",

@@ -72,12 +72,14 @@ export {
   auditRayleighSpeckleTrap,
   auditCommonFateStreamLock,
   auditGlottalModulationLock,
+  auditSubharmonicAndSyllabicLock,
   createSameMaeDecoyPair,
   evaluateCoreBlindspots,
 } from "./core_blindspots.mjs";
 export {
   analyzeAuditoryFrontend,
   computeBasalModulationModel,
+  computeProsodyAndSyllabicModel,
   computeFiveModels,
   inspectSingle,
   inspectPair,

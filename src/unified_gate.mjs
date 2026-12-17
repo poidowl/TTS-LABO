@@ -43,6 +43,9 @@ function deriveCinderellaTier(gb) {
   let tier = "PASS_CLEAN_FUSED";
   if (noticedKinds.length > 0 && riskKinds.length > 0) tier = "WARN_DUAL_DEFECT";
   else if (riskKinds.includes("paper_tube_aperiodic_starvation")) tier = "WARN_PAPER_TUBE_STARVED";
+  else if (riskKinds.includes("double_pulse_2f0_flutter_veil")) tier = "WARN_DOUBLE_PULSE_2F0_FLUTTER";
+  else if (riskKinds.length > 0) tier = "WARN_STREAM_SEGREGATION_RISK";
+  else if (noticedKinds.includes("syllabic_modulation_slur_collapse")) tier = "WARN_SYLLABIC_SLUR_COLLAPSE";
   else if (noticedKinds.length > 0) tier = "WARN_VOICED_WARBLE_OR_CUT";
   else if (evidenceKinds.includes("kawaii_silk_husky_candidate")) tier = "PASS_KAWAII_SILK_FUSED";
   return { tier, noticedKinds, riskKinds, evidenceKinds };

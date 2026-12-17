@@ -1,5 +1,5 @@
 /**
- * src/core_blindspots.mjs — Executable Falsifiers for the 9 Structural LLM Blindspots in TTS (`core` × `cinderella`)
+ * src/core_blindspots.mjs — Executable Falsifiers for the 10 Structural LLM Blindspots in TTS (`core` × `cinderella`)
  *
  * Why LLMs are structurally ill-suited to building TTS on scalar metrics alone:
  *   1. Rib-vs-Fog Blindness (Time-averaged MAE hides harmonic ribs buried in Lorentzian/pink noise)
@@ -12,6 +12,8 @@
  *   8. Periodic-Aperiodic Common-Fate Stream Segregation (Long-term power MAE < 0.1 dB is completely blind to >= 25 ms timing slip between glottal core and high-band breath boundaries, splitting one husky voice into a dry buzzer + detached hiss)
  *   9. 2 kHz Basal Envelope Glottal-Open-Phase Lock vs 35-80 Hz Fastl Gargle & Full-Band f^3 Jerk Paradox
  *      (20 ms STFTs blur 40-350 Hz cochlear envelope modulation so 62 Hz throat-phlegm gargle and unmodulated hiss veils pass 25 ms macro-lag checks, while raw 1D d3/d1 jerk penalizes 48 kHz kawaii silk air by 4096x and rewards dead paper tubes!)
+ *  10. Strong-H2 2*F0 Double-Pulsed Flutter, 1.55x Syllabic Slurring & 0.00 dB MAE Time-Arrow Reversal
+ *      (Fixed 380 Hz fundamental LPFs mistake strong H2 = 2*F0 for H1 on 140-175 Hz voices and pass 2*F0 double-pulsed flutter decoys; long-term spectrum MAE = 0.00 dB is completely blind to 2.5-10.5 Hz consonant-vowel syllabic slurring and 100% time-reversed speech!)
  *
  * Zero external dependencies. Pure Node.js / browser-compatible ESM.
  */
@@ -429,6 +431,89 @@ export function auditGlottalModulationLock(h1HalfEnv2k, hiAirEnv2k, { envSr = 20
   };
 }
 
+/**
+ * Blindspot 10 (Cinderella Round 6): 1*F0 vs 2*F0 Subharmonic Quadrature Share,
+ * STI-like 2.5-10.5 Hz Syllabic Modulation Intelligibility & 0.00 dB MAE Time-Arrow Lock.
+ *   - Defeats strong-H2 2*F0 double-pulsed flutter decoys (`double_pulse_2f0_flutter_veil`)
+ *   - Catches 1.55x consonant-vowel slurring (`syllabic_modulation_slur_collapse`)
+ *   - Catches 0.00 dB MAE time-reversed / temporally scrambled decoys (`temporal_envelope_reversal_or_scramble`)
+ */
+export function auditSubharmonicAndSyllabicLock(
+  hiAirEnv2k,
+  candSoneEnv100Hz,
+  { f0Hz = 162.0, envSr = 2000, airRatio = 0.03, refSoneEnv100Hz = null } = {}
+) {
+  if (!hiAirEnv2k || hiAirEnv2k.length < 160 || !candSoneEnv100Hz || candSoneEnv100Hz.length < 24) {
+    return {
+      pass: false,
+      subharmonic1F0Share: 0,
+      syllabicModDepth: 0,
+      macroEnvTimeCorr: 0,
+      reasons: ["insufficient_subharmonic_or_syllabic_trace"],
+    };
+  }
+  const W = 160;
+  const mh = mean(hiAirEnv2k.slice(0, W));
+  let re1 = 0;
+  let im1 = 0;
+  let re2 = 0;
+  let im2 = 0;
+  const nyqMod = 0.46 * envSr;
+  for (let i = 0; i < W; i++) {
+    const vh = hiAirEnv2k[i] - mh;
+    const a1 = (-2 * Math.PI * f0Hz * i) / envSr;
+    re1 += vh * Math.cos(a1);
+    im1 += vh * Math.sin(a1);
+    if (2 * f0Hz <= nyqMod) {
+      re2 += vh * Math.cos(2 * a1);
+      im2 += vh * Math.sin(2 * a1);
+    }
+  }
+  const amp1 = Math.hypot(re1, im1);
+  const amp2 = 2 * f0Hz <= nyqMod ? Math.hypot(re2, im2) : 0;
+  const subharmonic1F0Share = Number((amp1 / (amp1 + amp2 + 1e-12)).toFixed(3));
+
+  const M = candSoneEnv100Hz.length;
+  const dc = mean(candSoneEnv100Hz);
+  let modPow = 0;
+  for (let freq = 2.5; freq <= 10.5; freq += 0.5) {
+    let re = 0;
+    let im = 0;
+    for (let i = 0; i < M; i++) {
+      const ang = -2 * Math.PI * freq * (i / 100);
+      const w = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (M - 1));
+      const v = (candSoneEnv100Hz[i] - dc) * w;
+      re += v * Math.cos(ang);
+      im += v * Math.sin(ang);
+    }
+    modPow += (re * re + im * im) / (M * M);
+  }
+  const syllabicModDepth = Number((Math.sqrt(modPow) / Math.max(1e-9, dc)).toFixed(4));
+  const macroEnvTimeCorr =
+    refSoneEnv100Hz && refSoneEnv100Hz.length >= 12
+      ? Number(pearsonCorr(refSoneEnv100Hz, candSoneEnv100Hz).toFixed(4))
+      : 1.0;
+
+  const reasons = [];
+  if (airRatio >= 0.012 && subharmonic1F0Share < 0.24) {
+    reasons.push("double_pulse_2f0_flutter_veil");
+  }
+  if (M >= 40 && syllabicModDepth < 0.070) {
+    reasons.push("syllabic_modulation_slur_collapse");
+  }
+  if (refSoneEnv100Hz && refSoneEnv100Hz.length >= 24 && macroEnvTimeCorr < 0.20) {
+    reasons.push("temporal_envelope_reversal_or_scramble");
+  }
+
+  return {
+    pass: reasons.length === 0,
+    subharmonic1F0Share,
+    syllabicModDepth,
+    macroEnvTimeCorr,
+    reasons,
+  };
+}
+
 export function createSameMaeDecoyPair({ sr = 24000, durationSec = 0.6 } = {}) {
   const nFrames = Math.round(durationSec / 0.01);
   const humanFrames = [];
@@ -547,6 +632,23 @@ export function createSameMaeDecoyPair({ sr = 24000, durationSec = 0.6 } = {}) {
       (1 + 0.65 * Math.sin((2 * Math.PI * 62.5 * i) / envSr) + 0.45 * Math.cos((2 * Math.PI * 100 * i) / envSr))
   );
 
+  // Blindspot 10 (2*F0 double-pulsed flutter + 1.55x smeared syllabic modulation + time-reversed envelope)
+  const decoySubharmonicHiAirEnv2k = Array.from(
+    { length: nEnv },
+    (_, i) => 0.35 + 0.55 * Math.max(0, Math.sin((2 * Math.PI * 2 * f0 * i) / envSr))
+  );
+  const refSoneEnv100Hz = Array.from({ length: nFrames }, (_, t) => {
+    const phrase = 1.0 - 0.42 * (t / nFrames);
+    const syl = 0.55 + 0.32 * Math.sin((2 * Math.PI * 5.5 * t) / 100);
+    return phrase * syl;
+  });
+  const humanSoneEnv100Hz = refSoneEnv100Hz.map((v, t) => v + 0.015 * Math.sin(t * 1.3));
+  const decoySoneEnv100Hz = Array.from({ length: nFrames }, (_, t) => {
+    const revPhrase = 0.58 + 0.42 * (t / nFrames);
+    const slurredSyl = 0.55 + 0.025 * Math.sin((2 * Math.PI * 5.5 * t) / 100);
+    return revPhrase * slurredSyl;
+  });
+
   return {
     sr,
     f0Hz: f0,
@@ -562,6 +664,9 @@ export function createSameMaeDecoyPair({ sr = 24000, durationSec = 0.6 } = {}) {
       air5msDb: humanAir5msDb,
       h1HalfEnv2k,
       hiAirEnv2k: humanHiAirEnv2k,
+      subharmonicHiAirEnv2k: humanHiAirEnv2k,
+      refSoneEnv100Hz,
+      candSoneEnv100Hz: humanSoneEnv100Hz,
     },
     decoy: {
       frames: decoyFrames,
@@ -574,6 +679,9 @@ export function createSameMaeDecoyPair({ sr = 24000, durationSec = 0.6 } = {}) {
       air5msDb: decoyAir5msDb,
       h1HalfEnv2k,
       hiAirEnv2k: decoyHiAirEnv2k,
+      subharmonicHiAirEnv2k: decoySubharmonicHiAirEnv2k,
+      refSoneEnv100Hz,
+      candSoneEnv100Hz: decoySoneEnv100Hz,
     },
   };
 }
@@ -591,6 +699,9 @@ export function evaluateCoreBlindspots({
   air5msDb = null,
   h1HalfEnv2k = null,
   hiAirEnv2k = null,
+  subharmonicHiAirEnv2k = null,
+  refSoneEnv100Hz = null,
+  candSoneEnv100Hz = null,
 }) {
   const ribAndPop = auditRibFogAndBreathPop(frames);
   const barcode = auditBarcodeVacuum(frames);
@@ -608,6 +719,13 @@ export function evaluateCoreBlindspots({
     h1HalfEnv2k && hiAirEnv2k
       ? auditGlottalModulationLock(h1HalfEnv2k, hiAirEnv2k)
       : { pass: true, reasons: [] };
+  const subharmonicSyllabic =
+    (subharmonicHiAirEnv2k || hiAirEnv2k) && candSoneEnv100Hz
+      ? auditSubharmonicAndSyllabicLock(subharmonicHiAirEnv2k || hiAirEnv2k, candSoneEnv100Hz, {
+          f0Hz,
+          refSoneEnv100Hz,
+        })
+      : { pass: true, reasons: [] };
 
   const reasons = [
     ...ribAndPop.reasons,
@@ -617,6 +735,7 @@ export function evaluateCoreBlindspots({
     ...speckle.reasons,
     ...commonFate.reasons,
     ...modulation.reasons,
+    ...subharmonicSyllabic.reasons,
   ];
 
   return {
@@ -628,6 +747,7 @@ export function evaluateCoreBlindspots({
     speckle,
     commonFate,
     modulation,
+    subharmonicSyllabic,
     reasons,
   };
 }

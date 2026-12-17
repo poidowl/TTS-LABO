@@ -1,9 +1,9 @@
-# TTS研究所 (`tts-lab` `v0.5.0-core` / Core × Cinderella Flagship Branch)
+# TTS研究所 (`tts-lab` `v0.6.0-core` / Core × Cinderella Flagship Branch)
 
-> **Core Branch Hub — 聴覚のガラスの靴（10大法則・反証墓標18件・全13パイプライン統合）**
-> - **Cinderella Glassbox 聴覚検査器 & 52B `.koe` 48kHz シナジー結合器**: [`concepts/cinderella/README.md`](concepts/cinderella/README.md) / [`HANDOFF_ASTRA.md`](concepts/cinderella/HANDOFF_ASTRA.md)
-> - **LLM-TTS 構造的10大盲点 & 9カード18モード `-19.0 dBFS` 実聴反証スタジオ**: [`concepts/core/README.md`](concepts/core/README.md) / [`concepts/core/index.html`](concepts/core/index.html)
-> - **ワンコマンド全検証**: `npm run core:all` ／ **CLI 聴覚X線**: `node cli.mjs --cinderella -e tsuya_synergy "あさひがしずかにうみをてらす。"`
+> **Core Branch Hub — 聴覚のガラスの靴（10大盲点スイート・反証墓標24件・全13パイプライン・基音欠落仮想ピッチ統合）**
+> - **Cinderella Glassbox 聴覚検査器 v0.6 & 52B `.koe` 48kHz シナジー結合器 (`H9-v2`)**: [`concepts/cinderella/README.md`](concepts/cinderella/README.md) / [`HANDOFF_ASTRA.md`](concepts/cinderella/HANDOFF_ASTRA.md)
+> - **LLM-TTS 構造的10大盲点 & 10カード20モード `-19.0 dBFS` 実聴反証スタジオ**: [`concepts/core/README.md`](concepts/core/README.md) / [`concepts/core/index.html`](concepts/core/index.html)
+> - **ワンコマンド全検証 (`39/39` tests + Stage 1–6)**: `npm run core:all` ／ **CLI 聴覚X線**: `node cli.mjs --cinderella -e tsuya_synergy "あさひがしずかにうみをてらす。"`
 
 > **Bring your ears. Bring your curiosity.**<br>
 > **Being human is optional.**

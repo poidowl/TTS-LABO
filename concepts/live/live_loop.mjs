@@ -667,9 +667,14 @@ export function runShowEpisode(
 
   const bDelta = facts.boundary_mean_abs_delta_d;
   const cDelta = facts.center_mean_abs_delta_d;
-  const verdictJa = facts.counterexample_triggered
-    ? `反例成立（母音中央差 ${cDelta} が子音境界差 ${bDelta} 以上）`
-    : `予想方向と整合（子音境界差 ${bDelta} が母音中央差 ${cDelta} より大）`;
+  const report = !Number.isFinite(bDelta) || !Number.isFinite(cDelta)
+    ? ["比べられる区間が足りません。今回は保留です。", "くらべられるくかんがたりません。こんかいわほりゅうです。"]
+    : bDelta === cDelta
+    ? ["丸めた数値は同じです。今回は引き分けです。", "まるめたすうちわおなじです。こんかいわひきわけです。"]
+    : bDelta > cDelta
+    ? ["今回は、音の動きが大きい所で、ずれが大きくなりました。", "こんかいわ、おとのうごきがおおきいところで、ずれがおおきくなりました。"]
+    : ["予想は外れました。音の動きが小さい所で、ずれが大きくなりました。", "よそうわはずれました。おとのうごきがちいさいところで、ずれがおおきくなりました。"];
+  const [verdictJa, verdictKana] = report;
 
   const turns = [
     {
@@ -687,8 +692,8 @@ export function runShowEpisode(
       role: "Mac",
       machine_host: "m1-stage-actor",
       kind: "hypothesis",
-      display_text: "今回の問いはＦＳ０１往復の実効次元です。予想は子音境界での変化集中です。",
-      kana_reading: "こんかいのといはえふえすぜろいちおうふくのじっこうじげんです。よそうはしいんきょうかいでのへんかしゅうちゅうです。",
+      display_text: "今の一文を譜面にして鳴らし直したで。どこが変わると思う？",
+      kana_reading: "いまのいちぶんをふめんにしてならしなおしたで。どこがかわるとおもう？",
       requested_voice: macVoice,
       actual_voice: macVoice,
       fallback_reason: null,
@@ -698,8 +703,8 @@ export function runShowEpisode(
       role: "PC",
       machine_host: "pc-verifier-1",
       kind: "counterexample_probe",
-      display_text: "独立再計算の差はゼロ。母音中央で同等以上に変われば反例として棄却します。",
-      kana_reading: "どくりつさいけいさんのさはぜろ。ぼいんちゅうおうでどうとういじょうにかわればはんれいとしてききゃくします。",
+      display_text: "音が動くとこやろ。周波数ごとの動き方が、どれだけずれたか比べたで。",
+      kana_reading: "おとがうごくとこやろ。しゅうはすうごとのうごきかたが、どれだけずれたかくらべたで。",
       requested_voice: pcVoice,
       actual_voice: pcVoice,
       fallback_reason: null,
@@ -725,8 +730,8 @@ export function runShowEpisode(
       role: "ぬくみ",
       machine_host: "m6-host",
       kind: "report_result",
-      display_text: `候補版の声で報告します。${verdictJa}。`,
-      kana_reading: "こうほばんのこえでほうこくします。けっかはきろくにのこしました。",
+      display_text: `候補版の声で報告します。${verdictJa}`,
+      kana_reading: "こうほばんのこえでほうこくします。" + verdictKana,
       requested_voice: candidateSpec,
       actual_voice: candidateSpec,
       fallback_reason: null,
@@ -737,8 +742,8 @@ export function runShowEpisode(
       role: "ぬくみ",
       machine_host: "m6-host",
       kind: "fallback_report",
-      display_text: `候補ビルド失敗のため安定版の声で継続します。${verdictJa}。`,
-      kana_reading: "こうほびるどしっぱいのためあんていばんのこえでけいぞくします。けっかはきろくにのこしました。",
+      display_text: `候補ビルド失敗のため安定版の声で継続します。${verdictJa}`,
+      kana_reading: "こうほびるどしっぱいのためあんていばんのこえでけいぞくします。" + verdictKana,
       requested_voice: candidateSpec,
       actual_voice: stableVoice,
       fallback_reason: fallbackReasonPublic,
@@ -749,8 +754,8 @@ export function runShowEpisode(
       role: "ぬくみ",
       machine_host: "m6-host",
       kind: "report_result",
-      display_text: `実験結果を報告します。${verdictJa}。`,
-      kana_reading: "じっけんけっかをほうこくします。けっかはきろくにのこしました。",
+      display_text: `${verdictJa} では、いつもの漫才に戻ります。`,
+      kana_reading: verdictKana + "でわ、いつものまんざいにもどります。",
       requested_voice: stableVoice,
       actual_voice: stableVoice,
       fallback_reason: null,
@@ -763,6 +768,13 @@ export function runShowEpisode(
 
   let cursorSamples48k = 0;
   const gapSamples48k = 12000; // 250 ms gap (zero aizuchi / zero kuigimi overlap during lab compare)
+  if (!candidateSpec) {
+    turns.unshift({
+      ...turns[0], kind: "research_intro",
+      display_text: "ここから音声研究です。三人とも実験用の声に変わります。お題は、この一文です。",
+      kana_reading: "ここからおんせいけんきゅうです。さんにんともじっけんようのこえにかわります。おだいわ、このいちぶんです。",
+    });
+  }
   const airedTurns = [];
   const hudTimeline = [];
 

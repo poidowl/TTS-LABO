@@ -1,11 +1,71 @@
 {
  "host": "galleria",
  "label": "GALLERIA（PC）",
- "updated": "2026-12-18 03:38:10 JST",
+ "updated": "2026-12-18 06:03:27 JST",
  "reachable_from_m1": true,
  "off_switch": "~/nukumi_autofix/live_runner.off",
  "off": false,
- "checked": "2026-12-18 03:38:10 JST",
+ "checked": "2026-12-18 06:03:26 JST",
+ "capabilities": {
+  "akina_worktree": {
+   "dir": "/home/p/TTS-LABO-AKINA",
+   "present": true,
+   "sha": "bb4e14a842fb5cb5aecc59148f02abaf0378fb6f"
+  },
+  "akina_pinned_hosts": {
+   "bd06fe1": "/dev/shm/nukumi_live_runner/akina_hosts/akina_bd06fe1.cjs",
+   "108a3a6": "/dev/shm/nukumi_live_runner/akina_hosts/akina_108a3a6.cjs"
+  },
+  "tmpfs_free_gib": 13.52,
+  "host": "galleria",
+  "machine": "galleria-llm",
+  "checked": "2026-12-18 06:03:26 JST",
+  "runner_off": false,
+  "voicevox": {
+   "url": "http://127.0.0.1:50021",
+   "reachable": true,
+   "version": "0.25.2"
+  },
+  "private_voice": {
+   "dir": "/dev/shm/nukumi-private",
+   "present": true
+  },
+  "refs": {
+   "LIVE": "dc74492bd7a2e540939808ffbd4cfe38da76d619",
+   "AKINA": "bb4e14a842fb5cb5aecc59148f02abaf0378fb6f",
+   "Astra": "124bfba0d4a87103171f93afccc9225bd24a4114"
+  },
+  "actions": [
+   "fetch_hf_dataset",
+   "npm_install",
+   "pip_install",
+   "rerun",
+   "run_live_script",
+   "run_private_script"
+  ],
+  "script_roots": [
+   "concepts/live/<name>.mjs|.py",
+   "concepts/**/<name>.mjs|.py"
+  ],
+  "timeout_max_min": 180,
+  "job_env": [
+   "VOICEVOX_URL",
+   "NUKUMI_PRIVATE_VOICE_DIR",
+   "LIVE_RELEASE_DIR",
+   "LIVE_WORK_DIR",
+   "AKINA_WORKTREE"
+  ],
+  "work_dir": {
+   "path": "/dev/shm/nukumi_live_runner",
+   "free_gib": 13.52,
+   "fstype": "tmpfs"
+  },
+  "node": "v22.21.1",
+  "python": "3.12.3",
+  "caps_conf": null
+ },
+ "capabilities_error": null,
+ "attention": [],
  "jobs": [
   {
    "id": "prep-pair-galleria-01",
@@ -19,8 +79,14 @@
     ],
     "timeout_min": 4
    },
-   "state": "running",
-   "started": "2026-12-18 03:38:09 JST"
+   "state": "done",
+   "ok": true,
+   "sec": 12.9,
+   "started": "2026-12-18 03:37:56 JST",
+   "at": "2026-12-18 03:38:09 JST",
+   "result": "rc=0\n{\"pin\":\"e9690fb9e2c75db8ee3269b3e65316976d31d16b\",\"role\":\"PC\",\"rows\":[[\"205\",[19,1.8619,450,2.1738,-0.5671,-0.3351],[21,1.6602,950,2.3683,0.1745,0.5032]],[\"011\",[15,1.6979,1950,2.1056,0.0457,0.1588],[20,1.3833,1950,2.4436,0.2912,0.6775]],[\"026\",[22,1.455,2650,4.0308,-0.5994,-0.1257],[29,1.503,1050,4.1595,-1.5215,-0.6812]],[\"035\",[23,1.719,3050,2.7786,0.2924,0.8839],[29,1.5178,3050,4.6085,-1.0605,-0.2602]],[\"225\",[14,1.6939,1350,1.6226,0.0886,0.1609],[20,1.3998,1150,1.4013,0.1935,0.3267]]]}",
+   "work_dir": "/dev/shm/nukumi_live_runner",
+   "work_fstype": "tmpfs"
   },
   {
    "id": "test-galleria-tmpfs-1",

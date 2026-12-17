@@ -1,3 +1,10 @@
+> LIVE MUST ON STREAM ｜ 放送優先。現行の単体試験は模擬進行で、配信機には未接続。
+> 録音の蓄積は撤回。下記と旧発注書の保存音に関する記述にはこの変更を優先する。
+> runShowEpisode は onPrepared24k(id, wav) で送出用データをメモリ上で渡す。これは再生通知ではない。
+> 実際のLux再生を記録する呼び出し側は airStartIso と playedClipsCount を明示する。
+> replayAt の saved_playback は互換名。再生成したPCMを当時のハッシュと比較する。
+> サンプル差は譜面からの再生成と台詞からの再合成の間で測る。Lux素材は別途入力から再生成する。
+
 # LIVE 0.2 Carbon 設計確定メモ & 最小一周実装（`LIVE` ブランチ統合版）
 
 `concepts/live/HANDOFF_CARBON.md`（`1173233`）および先行実装 `concepts/live/lux_live.py`（`7c037a5`）に対する設計確定と、依存ゼロ Pure-JS で完走・検証できる最小一周実装です。
@@ -22,9 +29,9 @@
    - 右下スタンプ（7桁版＋コミット日時＋予備経路フラグ）はキュー先頭ではなく、再生シンクが `AIR_START` を返した時点でのみ更新する。
    - `concepts/live/lux_live.py` が出力する `L001.prepared.jsonl`（`status: "prepared"`、それ自体は再生未確定）も `confirmLuxPreparedPlayback` を通して実再生時にのみ `AIR_START` / `AIR_END` 台帳へ昇格させる。
 
-5. **時刻引きと保存音／`.koe` 再合成の二系統検証（`replay`）**
+5. **時刻引きと `.koe` 再合成の検証（`replay`）**
    - タイムゾーン付き ISO 時刻または `(program_id, elapsed_sec)` から該当発話を引き、P 指定回のピン留め保護（`pinProtect`）に対応する。
-   - ① 保存済み送出前単独 48 kHz PCM の SHA-256 照合、② 保存済みバイナリ `.koe` からの直接再レンダリング（`renderKoeCarbon`）照合、③ 発声指示からの一貫再合成（`synthCarbonKoe`）照合を分離し、不一致時は最大サンプル差と最初の不一致サンプル位置を報告する。
+   - 譜面と発声指示の各経路で再合成し、記録したハッシュに照合する。
 
 ## 2. 実行・セルフテスト
 

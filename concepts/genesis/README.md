@@ -1,5 +1,7 @@
 # Genesis 01 — Nukumi with full assistance
 
+TTS-LABO is the audio section of Project Genesis, part of 文心局.
+
 Can the presenter deliver a new script using speech gestures collected from other lines?
 Start with every available aid. Keep the source of each choice inspectable.
 
@@ -17,6 +19,8 @@ Python 3.10+, NumPy, Node 20+, local query service and the pinned private pilot 
 The smoke test uses simulated records and the pilot. The second command checks all 1,000 records, queries the reading and prosody, selects FS01 spans, fills uncovered moras with the pilot, then renders with Sparkless. It writes voice.koe, voice.wav and trace.json in a fresh genesis-* directory under the private root. Source IDs are zero-based. Source and output intervals are half-open 10 ms frame ranges. Unselected spans retain the pilot output. The voice service supplies no target waveform during playback.
 
 ## 創声記（1）マキシ補助輪ぬくみ
+
+文心局のプロジェクト「Genesis」。その音響セクションを担うのが TTS-LABO。最初の研究対象は、局アナのぬくみ。
 
 初見の台本を、別の台詞から集めた発声でどこまで喋れるか。読み、長さ、音程は外部の音声合成エンジンに頼る。選んだ発声の出所を手元に記録する。
 

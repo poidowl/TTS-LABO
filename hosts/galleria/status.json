@@ -1,11 +1,11 @@
 {
  "host": "galleria",
  "label": "GALLERIA（PC）",
- "updated": "2026-12-17 22:06:43 JST",
+ "updated": "2026-12-17 22:08:37 JST",
  "reachable_from_m1": true,
  "off_switch": "~/nukumi_autofix/live_runner.off",
  "off": false,
- "checked": "2026-12-17 22:06:43 JST",
+ "checked": "2026-12-17 22:08:37 JST",
  "jobs": [
   {
    "id": "test-galleria-tmpfs-1",
@@ -16,8 +16,14 @@
     "script": "test_live_loop.mjs",
     "timeout_min": 10
    },
-   "state": "running",
-   "started": "2026-12-17 22:06:35 JST"
+   "state": "done",
+   "ok": true,
+   "sec": 16.5,
+   "started": "2026-12-17 22:06:19 JST",
+   "at": "2026-12-17 22:06:35 JST",
+   "result": "rc=0\n{\n  \"ok\": true,\n  \"branch\": \"LIVE\",\n  \"criteria_passed\": 5,\n  \"lux_bridge_confirmed\": 2,\n  \"l001_raw_roundtrip\": {\n    \"alignedLagMs\": 0,\n    \"independentValidCount\": 29,\n    \"missingOrig\": 75,\n    \"missingRt\": 75,\n    \"boundaryMeanAbsDeltaD\": 0.078289,\n    \"centerMeanAbsDeltaD\": 0.111459,\n    \"counterexampleTriggered\": true,\n    \"boundaryCriterion\": \"spectral_flux_tertiles_24band\"\n  },\n  \"replay_03am_sha256\": \"55c3224ef57b10c5\",\n  \"koe_rerender_bit_exact\": true,\n  \"rejected_searchable\": \"badcafe\"\n}",
+   "work_dir": "/dev/shm/nukumi_live_runner",
+   "work_fstype": "tmpfs"
   },
   {
    "id": "nuku-galleria-20-5",

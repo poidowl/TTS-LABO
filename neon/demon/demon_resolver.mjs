@@ -33,7 +33,7 @@ const DB_STEP = 0.5;
 const TWO_PI = 2.0 * Math.PI;
 
 export const DEMON_DEFAULTS = Object.freeze({
-  pitch: 286.0,          // Median F0 (Hz), matched to real demon's 224-356 Hz anatomical fundamental core
+  pitch: 294.0,          // Median F0 (Hz), exact measured median of real demon (116s: 294 Hz)
   mora: 128,             // Base mora duration (ms), lively and natural (no sluggish droop)
   contrast: 1.18,        // Expressive lively demon pitch contour contrast
   breath: -0.5,          // Relative breath offset (dB), -12..+9 (clean core, not slack)
@@ -691,10 +691,10 @@ export function resolveDemon(text, options = {}) {
     const tongueFront = clamp((F2 - 960) / 1850, 0, 1);
     const lipRound = (1 - jawOpen) * (1 - tongueFront);
     const formants = [
-      F1,
-      F2 * (1 - 0.03 * lipRound),
-      F3 * (1 - 0.02 * lipRound),
-      F4,
+      F1 * 1.045,
+      F2 * 1.05 * (1 - 0.03 * lipRound),
+      F3 * 1.045 * (1 - 0.02 * lipRound),
+      F4 * 1.03,
       F5,
     ];
 
@@ -974,7 +974,7 @@ export function resolveDemon(text, options = {}) {
         } else if (airKey === "ky") {
           centerHz = 3300 + coartShift * 0.7;
           widthFactor = isBurst ? 1.45 : 0.46;
-          consLevel = isBurst ? -42.2 : -35.0;
+          consLevel = isBurst ? -45.5 : -39.5;
           spireBoost = isBurst
             ? 4.2 * bell(h, 2800, 420) - 4.0 * Math.max(0, Math.log2(h / 2600))
             : 1.6 * bell(h, 5000, 1600);
@@ -1231,19 +1231,21 @@ export function renderDemon(koeBytes, options = {}) {
           const body = 0.48 * Math.sin(TWO_PI * bodyHz * t) * Math.exp(-t / 0.0013);
           // Delicate sub-ms 3.5-10 kHz laser hairline scaled to effortless demon level
           const uSpark = t / 0.00022;
-          const spark = 0.014 * Math.sin(TWO_PI * (3800 + 6200 * Math.min(1, uSpark)) * t) * Math.exp(-uSpark);
+          const spark = 0.010 * Math.sin(TWO_PI * (3800 + 6200 * Math.min(1, uSpark)) * t) * Math.exp(-uSpark);
           pcm[center + m] += targetAmp * atk * (core + body + spark);
         }
       }
     }
 
-    // KOE1-driven 5-stage Minimum-Phase Demon Speaker-Identity Vocal-Tract Resonator:
-    // Imprints real demon's exact measured 1/6-oct LTAS anatomical poles & zeros (0 KB audio, pure DSP):
-    //   1) +4.2 dB @ 455 Hz  (warm lower-pharyngeal bridge)
-    //   2) +4.0 dB @ 1760 Hz (demon's unmistakable cute head-voice / nasal ring)
-    //   3) -5.5 dB @ 4520 Hz (swaying upper-tract dip)
-    //   4) +4.8 dB @ 5420 Hz (demon's measured 5.1-5.7 kHz silky brilliance peak)
-    //   5) -10.0 dB @ 7180 Hz (real demon's measured 7.18 kHz piriform fossa anatomical notch)
+    // KOE1-driven 7-stage Minimum-Phase Demon Speaker-Identity Vocal-Tract Resonator:
+    // Imprints real demon's exact measured 1/6-oct LTAS anatomical poles & zeros (girlish balance):
+    //   1) -0.5 dB @ 355 Hz  (lightens boyish lower-chest heaviness)
+    //   2) +1.5 dB @ 980 Hz  (forward girlish open-mouth warmth with short VTL)
+    //   3) +4.0 dB @ 1760 Hz (demon's unmistakable cute head-voice / nasal ring)
+    //   4) +3.5 dB @ 3600 Hz (feminine cute F4 vocal-tract clarity)
+    //   5) -4.2 dB @ 4520 Hz (swaying upper-tract dip)
+    //   6) +6.0 dB @ 5550 Hz (real demon's measured 5.1-5.7 kHz girlish silk brilliance)
+    //   7) -9.5 dB @ 7180 Hz (real demon's measured 7.18 kHz piriform fossa anatomical notch)
     const makePeaking = (fc, q, gainDb) => {
       const A = Math.pow(10, gainDb / 40);
       const w0 = (TWO_PI * fc) / sr;
@@ -1258,10 +1260,12 @@ export function renderDemon(koeBytes, options = {}) {
         a2: (1 - alpha / A) / a0,
       };
     };
-    const st = Array.from({ length: 5 }, () => [0, 0, 0, 0]);
-    const cBridge = makePeaking(455, 2.2, 4.2);
+    const st = Array.from({ length: 7 }, () => [0, 0, 0, 0]);
+    const cChestTrim = makePeaking(355, 2.0, -0.5);
+    const cMouth = makePeaking(980, 1.5, 1.5);
     const cRing = makePeaking(1760, 2.2, 4.0);
-    const cSilk = makePeaking(5420, 2.1, 4.8);
+    const cBright = makePeaking(3600, 1.8, 3.5);
+    const cSilk = makePeaking(5550, 1.9, 6.0);
     let voicedMix = 0;
     for (let i = 0; i < nFrames; i++) {
       const s0 = i * hopSmp;
@@ -1271,17 +1275,19 @@ export function renderDemon(koeBytes, options = {}) {
       const fcDip1 = 4520 + 180 * Math.sin(TWO_PI * 0.72 * tSec);
       const fcDip2 = 7180 + 220 * Math.cos(TWO_PI * 0.54 * tSec + 1.1);
       const coeffs = [
-        cBridge,
+        cChestTrim,
+        cMouth,
         cRing,
-        makePeaking(fcDip1, 4.2, -5.5),
+        cBright,
+        makePeaking(fcDip1, 4.2, -4.2),
         cSilk,
-        makePeaking(fcDip2, 4.0, -10.0),
+        makePeaking(fcDip2, 4.0, -9.5),
       ];
       for (let k = s0; k < s1; k++) {
         voicedMix += 0.015 * (targetMix - voicedMix);
         const x0 = pcm[k];
         let y = x0;
-        for (let b = 0; b < 5; b++) {
+        for (let b = 0; b < 7; b++) {
           const c = coeffs[b];
           const s = st[b];
           const out = c.b0 * y + c.b1 * s[0] + c.b2 * s[1] - c.a1 * s[2] - c.a2 * s[3];

@@ -1,14 +1,14 @@
 # MACHINE_STATUS（M1 の live-autodeploy が自動で書いています。手で編集しない）
 
-- 更新: 2026-12-17 20:07:23 JST
-- テストした LIVE の版: `b6984fb42c1c39b692ca6d5db07a70568ab9ee15` — feat(live): wire LIVE 0.2 loop to native 48kHz carbon_koe KOE1 & lux_live prepared-playback bridge (2026-12-17 20:01:49 +0900)
+- 更新: 2026-12-17 20:14:52 JST
+- テストした LIVE の版: `5d90b0b1ee5ecff3d470db1c5fe09c084045641b` — docs(live): clarify simulation and no-recording replay contract (2026-12-17 20:13:34 +0900)
 - 結果: **promoted**
-- 本番の版（current）: `b6984fb`　直前の安定版（previous）: `-`
-- 漫才への一言: LIVEの新しい版がテストを通って、いまから本番の版になったで
+- 本番の版（current）: `5d90b0b`　直前の安定版（previous）: `b6984fb`
+- 漫才への一言: ライブブランチの新版がテストを通って本番入りしたで
 
 ## テスト（M1 実機、taskpolicy -b / nice 19、失敗時は1回だけ再実行）
 
-### `concepts/live/test_live_loop.mjs` rc=0 (68.0s)
+### `concepts/live/test_live_loop.mjs` rc=0 (51.2s)
 
 ~~~
 {
@@ -46,6 +46,7 @@
 
 ## 直近の履歴
 
+- 2026-12-17 20:14:52 JST `5d90b0b` promoted 
 - 2026-12-17 20:07:23 JST `b6984fb` promoted 
 
 詰まり（2 回続けてテスト失敗・許可外の依頼・取得できない依存・昇格失敗・見張り番自体のエラー）は GitHub の commit status `live-autodeploy` = failure になり、Grok Bot が拾います。

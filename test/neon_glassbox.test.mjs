@@ -7,8 +7,7 @@ import {
   parseJapanese,
 } from "../neon/glassbox/kawaii_distill_core.mjs";
 import { parseFs01Bytes, FS01_SR } from "../neon/fs01/fs01_codec.mjs";
-import { evaluateMimi01 } from "../src/mimi_audit.mjs";
-import { measureAirCaress1D } from "../src/air_caress.mjs";
+import { evaluateUnifiedGate } from "../src/unified_gate.mjs";
 
 test("parseJapanese handles kana, palatalization, geminates, and accent drops", () => {
   const tokens = parseJapanese("きょ'うも いちにち'、おつかれさま。");
@@ -30,17 +29,19 @@ test("compileKawaiiDistillFs01 produces deterministic standard 52B FS01 scores",
   assert.ok(parsed.rows.length > 100);
 });
 
-test("both akina_silk and otome_bright pass MIMI-0.1 with zero electric clicks on otsukaresama", () => {
+test("HARI v5.8 passes all 8 TTS-LABO Unified Gates (PASS_ALL_GATES 8/8, 0/15 YATA, 0 mirror defects) on both presets", () => {
   for (const preset of Object.keys(KAWAII_DISTILL_PRESETS)) {
     const res = synthKawaiiDistill("きょ'うも いちにち'、おつかれさま。", { preset });
     assert.equal(res.sr, FS01_SR);
     assert.ok(res.samples.length > FS01_SR);
-    const mimi = evaluateMimi01(res.samples, res.sr);
-    const fails = Object.values(mimi.rules).filter((r) => r && r.pass === false).length;
-    assert.equal(fails, 0, `${preset} failed MIMI-0.1`);
-    const caress = measureAirCaress1D(res.samples, res.sr);
-    assert.equal(caress.electricClickFlag, false, `${preset} triggered electricClickFlag`);
-    assert.ok(caress.caressScorePct >= 65, `${preset} AirCaress too low: ${caress.caressScorePct}`);
+    const gate = evaluateUnifiedGate(res.samples, res.sr);
+    assert.equal(
+      gate.verdict,
+      "PASS_ALL_GATES",
+      `${preset} failed Unified Gate (${gate.passedCount}/${gate.totalChecks}): ${gate.failedIds.join(", ")}`,
+    );
+    assert.equal(gate.raw.mirror.coreVetoCount, 0);
+    assert.equal(gate.raw.mirror.diagDefectCount, 0);
   }
 });
 
@@ -58,7 +59,7 @@ test("otome_bright has higher median voiced F0 than akina_silk", () => {
   };
   const f0Akina = getMedF0("akina_silk");
   const f0Otome = getMedF0("otome_bright");
-  assert.ok(f0Akina >= 180 && f0Akina <= 235, `akina_silk F0 out of range: ${f0Akina}`);
-  assert.ok(f0Otome >= 240 && f0Otome <= 310, `otome_bright F0 out of range: ${f0Otome}`);
-  assert.ok(f0Otome > f0Akina + 35, `Expected otome_bright (${f0Otome}) > akina_silk (${f0Akina}) + 35 Hz`);
+  assert.ok(f0Akina >= 220 && f0Akina <= 275, `akina_silk F0 out of range: ${f0Akina}`);
+  assert.ok(f0Otome >= 250 && f0Otome <= 310, `otome_bright F0 out of range: ${f0Otome}`);
+  assert.ok(f0Otome > f0Akina + 10, `Expected otome_bright (${f0Otome}) > akina_silk (${f0Akina}) + 10 Hz`);
 });

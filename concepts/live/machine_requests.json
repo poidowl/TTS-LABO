@@ -1,20 +1,11 @@
 {
   "requests": [
     {
-      "id": "genesis-numpy",
-      "action": "pip_install",
-      "args": {
-        "packages": [
-          "numpy"
-        ]
-      }
-    },
-    {
-      "id": "genesis-bank-1",
+      "id": "genesis-credit-01",
       "action": "run_live_script",
       "args": {
-        "script": "prepare.py",
-        "timeout_min": 8
+        "script": "credit.py",
+        "timeout_min": 2
       }
     }
   ]

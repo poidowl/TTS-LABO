@@ -33,7 +33,8 @@ const DB_STEP = 0.5;
 const TWO_PI = 2.0 * Math.PI;
 
 export const DEMON_DEFAULTS = Object.freeze({
-  pitch: 286.0,          // Median F0 (Hz), natural demon base (timbre driven by H1-H2 & resonance placement, not artificial pitch lift)
+  voice: "girl",         // 'girl' (cute female demon) or 'boy' (boyish demon — Rin & Len split!)
+  pitch: 298.0,          // Median F0 (Hz): 298 Hz for 'girl', auto-defaults to 248 Hz for 'boy'
   mora: 128,             // Base mora duration (ms), lively and natural (no sluggish droop)
   contrast: 1.18,        // Expressive lively demon pitch contour contrast
   breath: -0.5,          // Relative breath offset (dB), -12..+9 (clean core, not slack)
@@ -48,49 +49,49 @@ export const DEMON_DEFAULTS = Object.freeze({
 });
 
 // 5-formant vowel & sonorant targets [F1, F2, F3, F4, F5] (Hz) + per-vowel [G1, G2, G3] (dB)
-// Calibrated Japanese cute-female vocal tract (+5% bright forward shift): crisp a/i/u/e/o separation at F0 ~ 304 Hz
+// True female/cute-girl Japanese vocal tract (F3 = 3050-3520 Hz, F4 = 4220-4480 Hz — eliminates boyish 2400 Hz F3!)
 const VOWEL_FORMANTS = Object.freeze({
-  a:        [795, 1340, 2860, 4020, 4850],
-  i:        [315, 2450, 3220, 4120, 4920],
-  u:        [355, 1390, 2660, 3920, 4800],
-  e:        [530, 2100, 2880, 4050, 4880],
-  o:        [480,  910, 2760, 3940, 4820],
-  N:        [280, 1140, 2620, 3900, 4780],
-  w:        [325,  790, 2580, 3860, 4760],
-  y:        [310, 2520, 3280, 4150, 4950],
-  voicebar: [220, 1050, 2400, 3750, 4680],
+  a:        [850, 1520, 3050, 4200, 5050],
+  i:        [335, 2580, 3380, 4350, 5150],
+  u:        [375, 1650, 2950, 4120, 5000],
+  e:        [575, 2280, 3120, 4250, 5100],
+  o:        [520, 1080, 2980, 4140, 5020],
+  N:        [300, 1320, 2880, 4080, 4950],
+  w:        [340,  900, 2840, 4050, 4920],
+  y:        [330, 2640, 3420, 4380, 5180],
+  voicebar: [235, 1180, 2760, 3980, 4850],
 });
 
 const VOWEL_GAINS = Object.freeze({
-  a:        [15.0, 13.5,  6.0],
-  i:        [ 6.2, 15.0,  8.5],
-  u:        [ 6.5, 11.2,  4.8],
-  e:        [13.5, 14.5,  8.0],
-  o:        [14.2, 12.5,  4.5],
-  N:        [10.0,  3.5,  3.5],
-  w:        [ 8.5, 11.5,  3.5],
-  y:        [ 8.5, 15.5,  9.5],
-  voicebar: [ 8.5, -6.0, -8.0],
+  a:        [14.5, 13.5,  8.0],
+  i:        [ 6.2, 15.0, 10.0],
+  u:        [ 6.5, 11.8,  7.2],
+  e:        [13.0, 14.5,  9.5],
+  o:        [13.8, 12.5,  6.8],
+  N:        [ 9.5,  4.0,  4.5],
+  w:        [ 8.5, 11.5,  5.0],
+  y:        [ 8.5, 15.5, 10.5],
+  voicebar: [ 8.0, -6.0, -8.0],
 });
 
-// Consonant place-of-articulation loci [F1_locus, F2_locus, F3_locus] for CV/VC coarticulation
+// Consonant place-of-articulation loci [F1_locus, F2_locus, F3_locus] calibrated to true female vocal tract
 const CONS_LOCI = Object.freeze({
-  p:  [240,  740, 2320],
-  b:  [240,  740, 2320],
-  m:  [250,  820, 2380],
-  t:  [260, 1840, 2840],
-  d:  [260, 1840, 2840],
-  n:  [260, 1800, 2820],
-  r:  [280, 1720, 2680],
-  s:  [270, 1860, 2900],
-  z:  [270, 1860, 2900],
-  sh: [270, 2360, 3160],
-  j:  [270, 2360, 3160],
-  ch: [270, 2360, 3160],
-  k:  [270, 1580, 2480],
-  g:  [270, 1580, 2480],
-  h:  [420, 1500, 2920],
-  f:  [260,  860, 2460],
+  p:  [280,  940, 2920],
+  b:  [280,  940, 2920],
+  m:  [290, 1040, 2960],
+  t:  [300, 2120, 3240],
+  d:  [300, 2120, 3240],
+  n:  [300, 2080, 3220],
+  r:  [320, 1980, 3120],
+  s:  [310, 2160, 3280],
+  z:  [310, 2160, 3280],
+  sh: [310, 2640, 3480],
+  j:  [310, 2640, 3480],
+  ch: [310, 2640, 3480],
+  k:  [310, 1880, 3020],
+  g:  [310, 1880, 3020],
+  h:  [460, 1780, 3260],
+  f:  [300, 1080, 2980],
 });
 
 const clamp = (x, lo, hi) => (x < lo ? lo : x > hi ? hi : x);
@@ -170,7 +171,12 @@ function inferConsonantPlace(airKey, sourceLabel) {
  * Validate and normalize resolver options.
  */
 function normalizeOptions(options = {}) {
-  const p = { ...DEMON_DEFAULTS, ...options };
+  const voice = options.voice ?? DEMON_DEFAULTS.voice;
+  if (voice !== "girl" && voice !== "boy") {
+    throw new RangeError(`demon_resolver: invalid option 'voice' (${voice}), expected 'girl' or 'boy'`);
+  }
+  const baseDefaults = voice === "boy" ? { ...DEMON_DEFAULTS, voice: "boy", pitch: 248.0 } : DEMON_DEFAULTS;
+  const p = { ...baseDefaults, ...options, voice };
   const checks = [
     ["pitch", 180, 420],
     ["mora", 85, 220],
@@ -484,12 +490,15 @@ function evalDemonEnvelope(h, f0, formants, gains, bwErb, nasal, vbar, isTap, vo
 
   // Mirror-locked glottal slope matched to real demon's measured voiced spectrum:
   // Effortless, low-force demon vocal-fold slope: warm round low core, gentle relaxed mids (zero forceful push!)
+  const isBoy = p.voice === "boy";
   const octFromF0 = Math.log2(Math.max(1.0, r));
   const tiltSlope = (p.tilt - 1.8) + 2.8 * (adduction - 0.55);
   const brightAmt = clamp((adduction - 0.35) / 0.55, 0, 1);
-  const harmonicCutoff =
-    -(6.8 - 1.6 * brightAmt * wispLift) * clamp((h - 2100) / 1400, 0, 1) -
-    14.5 * clamp((h - 3400) / 1400, 0, 1);
+  const harmonicCutoff = isBoy
+    ? -(9.2 - 1.6 * brightAmt * wispLift) * clamp((h - 1950) / 1400, 0, 1) -
+      18.0 * clamp((h - 3200) / 1400, 0, 1)
+    : -(6.4 - 1.5 * brightAmt * wispLift) * clamp((h - 2450) / 1450, 0, 1) -
+      15.5 * clamp((h - 3700) / 1400, 0, 1);
   const tailLp = -28.0 * tailAmt * clamp((h - 420) / 1450, 0, 1);
 
   // Respect partial voicing on h-aspiration (0.50), voiced fricatives z/j (0.73), and voiced bursts g/d/b (0.73)
@@ -497,24 +506,26 @@ function evalDemonEnvelope(h, f0, formants, gains, bwErb, nasal, vbar, isTap, vo
   const voicingBaseDb = vClamped < 0.9 ? 22.0 * Math.log10(vClamped / 0.96) : 0;
   const voicingHiCut = vClamped < 0.9 ? -24.0 * (0.96 - vClamped) * clamp((h - 450) / 1100, 0, 1) : 0;
 
-  // Real demon voice-acting (声芸) glottal & resonance placement:
-  //   - High open-quotient round H1 (+3.8 dB) with light H2 (+1.6 dB @ 530 Hz) -> H1-H2 ~ +10..11.4 dB (exact real demon!)
-  //   - Clean throat-honk clearance (-4.5 dB @ 1280 Hz)
-  //   - Signature 1.76 kHz mask ring (+4.2 dB) + 2.83 kHz crystal sparkle (+3.8 dB)
-  const demonLowWarmth =
-    3.8 * Math.exp(-0.5 * Math.pow((r - 1.0) / 0.38, 2)) +
-    1.6 * Math.exp(-0.5 * Math.pow((h - 530.0) / 160.0, 2)) -
-    4.5 * Math.exp(-0.5 * Math.pow((h - 1280.0) / 240.0, 2)) +
-    4.2 * Math.exp(-0.5 * Math.pow((h - 1760.0) / 310.0, 2)) +
-    3.8 * Math.exp(-0.5 * Math.pow((h - 2830.0) / 380.0, 2));
+  // Rin & Len split:
+  //   girl: high open-quotient round H1 (+4.0 dB), clean 1.28 kHz throat clearance, unchoked 3.05 kHz female F3
+  //   boy : firmer chest-voice H2 (+5.6 dB @ 510 Hz), warm demon 1.76 kHz ring
+  const demonLowWarmth = isBoy
+    ? 1.4 * Math.exp(-0.5 * Math.pow((r - 1.0) / 0.45, 2)) +
+      5.6 * Math.exp(-0.5 * Math.pow((h - 510.0) / 230.0, 2)) +
+      3.6 * Math.exp(-0.5 * Math.pow((h - 1760.0) / 340.0, 2))
+    : 3.8 * Math.exp(-0.5 * Math.pow((r - 1.0) / 0.38, 2)) +
+      1.8 * Math.exp(-0.5 * Math.pow((h - 540.0) / 160.0, 2)) -
+      2.2 * Math.exp(-0.5 * Math.pow((h - 1280.0) / 240.0, 2)) +
+      2.0 * Math.exp(-0.5 * Math.pow((h - 1850.0) / 340.0, 2)) +
+      2.4 * Math.exp(-0.5 * Math.pow((h - 3050.0) / 420.0, 2));
 
   const glottalDb = -10.5 + tiltSlope * octFromF0 + harmonicCutoff + tailLp + voicingBaseDb + voicingHiCut + demonLowWarmth;
 
-  // Delicate ERB formant islands (light, airy, unforced)
-  const p1 = (effG1 + 0.8) * Math.exp(-0.5 * Math.pow((erbH - e1) / (bw1 * 1.06), 2));
-  const p2 = G2 * 0.84 * Math.exp(-0.5 * Math.pow((erbH - e2) / bw2, 2)) * clamp((4200 - h) / 1600, 0.16, 1);
-  const p3 = (G3 * 0.54 + 1.0 * wispLift) * Math.exp(-0.5 * Math.pow((erbH - e3) / bw3, 2)) * clamp((4400 - h) / 1600, 0.06, 1);
-  const p4 = 1.8 * Math.exp(-0.5 * Math.pow((erbH - e4) / 1.9, 2)) * clamp((4800 - h) / 1600, 0.04, 1);
+  // ERB formant islands: girl preserves female F3/F4; boy attenuates upper F3/F4
+  const p1 = (effG1 + (isBoy ? 0.9 : 0.4)) * Math.exp(-0.5 * Math.pow((erbH - e1) / (bw1 * 1.04), 2));
+  const p2 = G2 * (isBoy ? 0.84 : 0.86) * Math.exp(-0.5 * Math.pow((erbH - e2) / bw2, 2)) * clamp(((isBoy ? 4100 : 4600) - h) / 1600, isBoy ? 0.16 : 0.22, 1);
+  const p3 = (G3 * (isBoy ? 0.54 : 0.72) + 1.0 * wispLift) * Math.exp(-0.5 * Math.pow((erbH - e3) / bw3, 2)) * clamp(((isBoy ? 4300 : 5100) - h) / 1600, isBoy ? 0.06 : 0.16, 1);
+  const p4 = (isBoy ? 1.6 : 2.4) * Math.exp(-0.5 * Math.pow((erbH - e4) / 1.8, 2)) * clamp(((isBoy ? 4700 : 5500) - h) / 1600, isBoy ? 0.04 : 0.10, 1);
 
   const mid12 = 0.5 * (e1 + e2);
   const sep12 = Math.max(0.5, e2 - e1);
@@ -695,11 +706,12 @@ export function resolveDemon(text, options = {}) {
     const jawOpen = clamp((F1 - 320) / 520, 0, 1);
     const tongueFront = clamp((F2 - 960) / 1850, 0, 1);
     const lipRound = (1 - jawOpen) * (1 - tongueFront);
+    const vtlScale = p.voice === "boy" ? 0.86 : 1.0;
     const formants = [
-      F1,
-      F2 * (1 - 0.03 * lipRound),
-      F3 * (1 - 0.02 * lipRound),
-      F4,
+      F1 * vtlScale,
+      F2 * vtlScale * (1 - 0.03 * lipRound),
+      F3 * vtlScale * (1 - 0.02 * lipRound),
+      F4 * vtlScale,
       F5,
     ];
 
@@ -1265,12 +1277,13 @@ export function renderDemon(koeBytes, options = {}) {
         a2: (1 - alpha / A) / a0,
       };
     };
+    const isBoy = options.voice === "boy";
     const st = Array.from({ length: 7 }, () => [0, 0, 0, 0]);
-    const cH2Rel = makePeaking(540, 2.2, -0.5);
-    const cThroat = makePeaking(1280, 2.0, -2.5);
-    const cRing = makePeaking(1760, 2.2, 3.2);
-    const cSpark = makePeaking(2950, 1.8, 3.2);
-    const cSilk = makePeaking(5550, 1.9, 6.2);
+    const cH2Rel = isBoy ? makePeaking(455, 2.2, 3.6) : makePeaking(540, 2.2, -0.5);
+    const cThroat = isBoy ? makePeaking(1280, 2.0, 0.0) : makePeaking(1280, 2.0, -1.0);
+    const cRing = isBoy ? makePeaking(1760, 2.2, 3.2) : makePeaking(1760, 2.4, 1.8);
+    const cSpark = isBoy ? makePeaking(3400, 1.8, -2.4) : makePeaking(3150, 1.8, 2.8);
+    const cSilk = isBoy ? makePeaking(5420, 2.0, 2.5) : makePeaking(5550, 1.9, 5.5);
     let voicedMix = 0;
     for (let i = 0; i < nFrames; i++) {
       const s0 = i * hopSmp;
@@ -1337,6 +1350,7 @@ export function synthesizeDemon(text, options = {}) {
   const rendered = renderDemon(resolved.koe, {
     sampleRate: options.sampleRate ?? 48000,
     normalize: options.normalize !== false,
+    voice: resolved.params.voice,
   });
   return {
     ...resolved,

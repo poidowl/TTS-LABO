@@ -1,11 +1,11 @@
 {
  "host": "galleria",
  "label": "GALLERIA（PC）",
- "updated": "2026-12-17 21:57:58 JST",
+ "updated": "2026-12-17 22:00:13 JST",
  "reachable_from_m1": true,
  "off_switch": "~/nukumi_autofix/live_runner.off",
  "off": false,
- "checked": "2026-12-17 21:57:58 JST",
+ "checked": "2026-12-17 22:00:12 JST",
  "jobs": [
   {
    "id": "nuku-galleria-20-5",
@@ -57,8 +57,10 @@
      "--help"
     ]
    },
-   "state": "pending",
+   "state": "done",
+   "ok": false,
    "started": "2026-12-17 21:49:33 JST",
+   "result": "test cancelled: lux_live.py is meant to run inside the extracted Lux kit (imports fetch/restore from cwd); GALLERIA disk I/O stall left it in D state, killed 21:55",
    "last_error": "job died without result (retry 1): dead\n"
   },
   {

@@ -397,38 +397,36 @@ function evalDemonEnvelope(h, f0, formants, gains, bwErb, nasal, vbar, isTap, vo
   const e4 = hzToErb(clamp(Math.max(F3 + 380.0, F4), 2900.0, 4850.0));
 
   // Mirror-locked glottal slope matched to real demon's measured voiced spectrum:
-  // Plush 200-1200 Hz warmth (-5.6 dB @ 400-750 Hz, -13.6 dB @ 750-1200 Hz) +
-  // gentle relaxed harmonic roll-off above 1.7 kHz (-29.6 dB @ 1.8-2.6k, -35.8 dB @ 2.6-3.6k) -> zero robotic barcode!
+  // Effortless, low-force demon vocal-fold slope: warm round low core, gentle relaxed mids (zero forceful push!)
   const octFromF0 = Math.log2(Math.max(1.0, r));
-  const tiltSlope = (p.tilt - 0.8) + 3.6 * (adduction - 0.55);
+  const tiltSlope = (p.tilt - 1.8) + 2.8 * (adduction - 0.55);
   const brightAmt = clamp((adduction - 0.35) / 0.55, 0, 1);
   const harmonicCutoff =
-    -(8.5 - 2.0 * brightAmt * wispLift) * clamp((h - 2350) / 1350, 0, 1) -
-    18.0 * clamp((h - 3400) / 1400, 0, 1);
-  const tailLp = -26.0 * tailAmt * clamp((h - 420) / 1450, 0, 1);
+    -(9.5 - 1.8 * brightAmt * wispLift) * clamp((h - 1900) / 1400, 0, 1) -
+    18.0 * clamp((h - 3200) / 1400, 0, 1);
+  const tailLp = -28.0 * tailAmt * clamp((h - 420) / 1450, 0, 1);
 
   // Respect partial voicing on h-aspiration (0.50), voiced fricatives z/j (0.73), and voiced bursts g/d/b (0.73)
   const vClamped = clamp(voicing ?? 0.96, 0.08, 1.0);
   const voicingBaseDb = vClamped < 0.9 ? 22.0 * Math.log10(vClamped / 0.96) : 0;
   const voicingHiCut = vClamped < 0.9 ? -24.0 * (0.96 - vClamped) * clamp((h - 450) / 1100, 0, 1) : 0;
 
-  // Real demon plush round H1+H2+F1 core (-5.6 dB @ 400-750 Hz, -13.6 dB @ 750-1200 Hz)
+  // Real demon plush round H1+H2+F1 core (soft & warm, not pressurized!)
   const demonLowWarmth =
-    2.2 * Math.exp(-0.5 * Math.pow((r - 1.0) / 0.45, 2)) +
-    9.2 * Math.exp(-0.5 * Math.pow((h - 580.0) / 290.0, 2));
+    2.8 * Math.exp(-0.5 * Math.pow((r - 1.0) / 0.45, 2)) +
+    7.6 * Math.exp(-0.5 * Math.pow((h - 560.0) / 270.0, 2));
 
   const glottalDb = -10.5 + tiltSlope * octFromF0 + harmonicCutoff + tailLp + voicingBaseDb + voicingHiCut + demonLowWarmth;
 
-  // True ERB-space pole-zero formant resonances (crisp 1.2-2.6 kHz forward punch, soft above 2.8 kHz)
-  const p1 = (effG1 + 1.5) * Math.exp(-0.5 * Math.pow((erbH - e1) / (bw1 * 1.08), 2));
-  const p2 = G2 * 1.04 * Math.exp(-0.5 * Math.pow((erbH - e2) / bw2, 2)) * clamp((4300 - h) / 1600, 0.20, 1);
-  const p3 = (G3 * 0.68 + 1.2 * wispLift) * Math.exp(-0.5 * Math.pow((erbH - e3) / bw3, 2)) * clamp((4500 - h) / 1600, 0.08, 1);
-  const p4 = 2.4 * Math.exp(-0.5 * Math.pow((erbH - e4) / 1.9, 2)) * clamp((5000 - h) / 1600, 0.04, 1);
+  // Delicate ERB formant islands (light, airy, unforced)
+  const p1 = (effG1 + 0.8) * Math.exp(-0.5 * Math.pow((erbH - e1) / (bw1 * 1.06), 2));
+  const p2 = G2 * 0.84 * Math.exp(-0.5 * Math.pow((erbH - e2) / bw2, 2)) * clamp((4200 - h) / 1600, 0.16, 1);
+  const p3 = (G3 * 0.54 + 1.0 * wispLift) * Math.exp(-0.5 * Math.pow((erbH - e3) / bw3, 2)) * clamp((4400 - h) / 1600, 0.06, 1);
+  const p4 = 1.8 * Math.exp(-0.5 * Math.pow((erbH - e4) / 1.9, 2)) * clamp((4800 - h) / 1600, 0.04, 1);
 
-  // Sculpted inter-formant valleys (clean vowel clarity without hollowing out 1-2 kHz punch!)
   const mid12 = 0.5 * (e1 + e2);
   const sep12 = Math.max(0.5, e2 - e1);
-  const valley12 = -clamp((sep12 - 2.3) * 1.45, 0.0, 5.4) * Math.exp(-0.5 * Math.pow((erbH - mid12) / Math.max(1.05, 0.34 * sep12), 2));
+  const valley12 = -clamp((sep12 - 2.1) * 1.65, 0.0, 6.8) * Math.exp(-0.5 * Math.pow((erbH - mid12) / Math.max(1.05, 0.34 * sep12), 2));
 
   const mid23 = 0.5 * (e2 + e3);
   const sep23 = Math.max(0.5, e3 - e2);
@@ -644,9 +642,9 @@ export function resolveDemon(text, options = {}) {
 
     const tailAmt = fr.phrasePos > 0.72 ? Math.pow((fr.phrasePos - 0.72) / 0.28, 1.8) : 0;
 
-    // Snappy forward momentum: no heavy braking between syllables (matches real demon's 11 dB/10ms flow!)
-    const riseDb = isVoiced(i - 1) ? 0 : -3.2;
-    const fallDb = isVoiced(i + 1) ? 0 : -2.6;
+    // Gentle, unforced onset & release (no slamming attack or hard push!)
+    const riseDb = isVoiced(i - 1) ? (isVoiced(i - 2) ? 0 : -2.2) : -6.2;
+    const fallDb = isVoiced(i + 1) ? (isVoiced(i + 2) ? 0 : -1.8) : -5.5;
 
     const isVowel = fr.k.kind === "vowel";
     const isHighV = isVowel && (fr.k.vowelStart === "u" || fr.k.vowelStart === "i");
@@ -655,34 +653,25 @@ export function resolveDemon(text, options = {}) {
       (track[i - 1].k.kind === "burst" || track[i - 1].k.kind === "fric" || (i > 1 && track[i - 2].k.kind === "burst")) &&
       (track[Math.max(0, i - 1)].k.voicing ?? 0) < 0.25;
     const pulse = isVowel ? clamp((fr.k.dtMs - 34) / 50, 0, 1) : 0;
-    const pitchAccentDb = fr.f0 > 0 ? clamp(5.8 * Math.log2(fr.f0 / p.pitch), -5.5, 5.2) : 0;
+    const pitchAccentDb = fr.f0 > 0 ? clamp(5.0 * Math.log2(fr.f0 / p.pitch), -5.5, 4.0) : 0;
     const sonorityDb = isVowel
-      ? 3.8 * (jawOpen - 0.38) - (isHighV ? (afterVoiceless ? 3.8 : 2.5) : 0) - (fr.isTap ? 2.2 : 0)
+      ? 3.4 * (jawOpen - 0.42) - (isHighV ? (afterVoiceless ? 6.5 : 4.8) : 0) - (fr.isTap ? 3.5 : 0)
       : 0;
-    const sylArch = pulse * (2.6 * Math.exp(-Math.pow((fr.u - 0.22) / 0.28, 2)) - 2.4 * Math.pow(fr.u, 2.2));
-    const tailRelaxDb = -5.5 * tailAmt;
+    const sylArch = pulse * (1.8 * Math.exp(-Math.pow((fr.u - 0.30) / 0.32, 2)) - 3.2 * Math.pow(fr.u, 2.0));
+    const tailRelaxDb = -6.8 * tailAmt;
 
-    // Expressive F0 with brisk ~80 st/s physiological voiceless-release pitch flick & lively mora-onset spring!
+    // Gentle, sweet demon F0 with soft onset scoop & delicate 5.2 Hz micro-vibrato (no harsh pitch slam!)
     let f0Out = fr.f0;
     if (f0Out > 0) {
-      // Voiceless stop/fric release flicks F0 briskly upward (+1.9 st -> settles in 25 ms), voiced onset scoops cleanly
-      const voicelessFlickSt = afterVoiceless
-        ? 1.95 * Math.exp(-fr.u / 0.28)
-        : !isVoiced(i - 1)
-          ? -1.65
-          : !isVoiced(i - 2)
-            ? 0.55
-            : 0;
-      const moraKickSt = isVowel ? 0.85 * Math.exp(-fr.u / 0.22) - 0.45 * fr.u : 0;
-      const vibAmt = isVowel && fr.k.dtMs >= 65 ? 0.14 * Math.sin(Math.PI * fr.u) : 0.04;
+      const onsetScoopSt = !isVoiced(i - 1) ? -0.75 : !isVoiced(i - 2) ? -0.25 : 0;
+      const vibAmt = isVowel && fr.k.dtMs >= 65 ? 0.12 * Math.sin(Math.PI * fr.u) : 0.03;
       const microVibSt = vibAmt * Math.sin(TWO_PI * 5.2 * tSec + wispPhases[2]);
       const microSt =
-        (0.03 + 0.16 * edge * edge) * (rng() * 2 - 1) +
-        0.16 * wispWaveA +
+        (0.025 + 0.14 * edge * edge) * (rng() * 2 - 1) +
+        0.12 * wispWaveA +
         microVibSt -
-        0.10 * jawOpen +
-        voicelessFlickSt +
-        moraKickSt;
+        0.08 * jawOpen +
+        onsetScoopSt;
       f0Out = clamp(f0Out * Math.pow(2, microSt / 12), 155, 560);
     }
 
@@ -802,27 +791,27 @@ export function resolveDemon(text, options = {}) {
         const interRibbonValley = -9.0 * bell(h, valleyMidHz, 220);
 
         const risingTendril =
-          (5.2 + 6.8 * wispPresence) * bell(h, wispCenter3, wispWidth3) +
-          (4.5 + 6.5 * Math.pow(wispPresence, 1.3)) * bell(h, 6600 + 700 * sylRise + 420 * wispWaveC, 1550) +
-          (4.2 + 6.0 * Math.pow(wispPresence, 1.4)) * bell(h, 8800 + 600 * wispWaveB - 350 * wispWaveA, 1850);
-        const upperValley = -5.0 * bell(h, 0.5 * (wispCenter2 + wispCenter3), 380);
+          (3.2 + 6.0 * Math.pow(wispPresence, 1.5)) * bell(h, wispCenter3, wispWidth3 * 0.82) +
+          (0.6 + 6.5 * Math.pow(wispPresence, 2.2)) * bell(h, 6600 + 700 * sylRise + 420 * wispWaveC, 1150) +
+          (0.2 + 5.8 * Math.pow(wispPresence, 2.5)) * bell(h, 8800 + 600 * wispWaveB - 350 * wispWaveA, 1300);
+        const upperValley = -7.5 * bell(h, 0.5 * (wispCenter2 + wispCenter3), 360);
 
-        const loCut = -34.0 * clamp((1950 - h) / 1150, 0, 1);
-        const hiCut = -(7.5 - 3.5 * wispPresence) * clamp((h - plumeCeilingHz) / 4500, 0, 1);
-        const nyquistSoft = -6.0 * clamp((h - 9600) / 2600, 0, 1);
-        const nasalCut = fr.nasal ? -12.0 : 0;
-        const vbarCut = fr.vbar ? -15.0 : 0;
-        const tailCut = -16.0 * tailAmt * clamp((h - 1350) / 2200, 0, 1);
+        const loCut = -36.0 * clamp((2100 - h) / 1200, 0, 1);
+        const hiCut = -(15.0 - 7.5 * wispPresence) * clamp((h - plumeCeilingHz) / 3800, 0, 1);
+        const nyquistSoft = -14.0 * clamp((h - 9000) / 2800, 0, 1);
+        const nasalCut = fr.nasal ? -14.0 : 0;
+        const vbarCut = fr.vbar ? -16.0 : 0;
+        const tailCut = -22.0 * tailAmt * clamp((h - 1350) / 2200, 0, 1);
 
-        const highVowelAirLift = isHighV ? 4.2 : 0;
+        const highVowelAirLift = isHighV ? 2.4 : 0;
         const prevSil1 = i > 0 && track[i - 1].k.kind === "silence";
         const prevSil2 = i > 1 && track[i - 2].k.kind === "silence";
         const silenceOnsetSoft = prevSil1 ? -12.0 : prevSil2 ? -5.0 : 0;
 
-        // Matched to real demon's measured 4-10 kHz wispy halo (-39 dB @ 5-7k, -44 dB @ 7-9.5k) locked to adductionEnv
+        // Feather-light sparse wisps with clean dark air between them (zero constant static wall!)
         const voicedAir =
           levelDb -
-          42.5 +
+          48.2 +
           highVowelAirLift +
           silenceOnsetSoft +
           filament1 +
@@ -891,9 +880,9 @@ export function resolveDemon(text, options = {}) {
         } else if (airKey === "t") {
           centerHz = 4800 + coartShift * 0.35;
           widthFactor = isBurst ? 1.45 : 0.46;
-          consLevel = isBurst ? -41.5 : -33.2;
+          consLevel = isBurst ? -46.5 : -34.2;
           spireBoost = isBurst
-            ? 2.8 * bell(h, 4800, 1400) - 3.5 * Math.max(0, Math.log2(h / 4200))
+            ? 2.2 * bell(h, 4800, 1400) - 3.8 * Math.max(0, Math.log2(h / 4200))
             : 1.8 * bell(h, 6000, 1600);
         } else if (airKey === "p") {
           centerHz = clamp(1500 + coartShift * 0.5, 950, 2400);
@@ -1113,42 +1102,46 @@ export function renderDemon(koeBytes, options = {}) {
         for (let k = s0; k < s1; k++) {
           const dt = k - center;
           const focus = Math.exp(-0.5 * (dt / sigmaSmp) * (dt / sigmaSmp));
-          pcm[k] *= 0.03 + 0.15 * focus;
+          pcm[k] *= 0.03 + 0.05 * focus;
         }
 
         // 2. Add phase-coherent minimum-phase vocal-tract release impulse (crest ~16 dB, zero air-slap!)
         const impLen = Math.min(pcm.length - center, Math.round(0.008 * sr));
-        const coreHz = clamp(pinchHz, 1200, 2150);
+        const coreHz = clamp(pinchHz, 1200, 2050);
         const bodyHz = clamp(coreHz * 0.38, 480, 920);
         for (let m = 0; m < impLen; m++) {
           const t = m / sr;
-          // Smooth 0.18 ms onset ramp (zero digital step click, lets continuous 3-10 kHz hairline shine)
-          const atk = 1.0 - Math.exp(-t / 0.00018);
-          // Golden velar/stop pinch core (0-3.0 kHz bright needle matching real demon's pk_diff ~ 0 dB)
+          // Smooth 0.20 ms onset ramp (zero digital step click)
+          const atk = 1.0 - Math.exp(-t / 0.00020);
+          // Golden velar/stop pinch core (0-2.8 kHz bright needle)
           const core = Math.sin(TWO_PI * coreHz * t) * Math.exp(-t / 0.00095);
           // Warm lower tract cavity body (0.4-1.0 kHz)
           const body = 0.48 * Math.sin(TWO_PI * bodyHz * t) * Math.exp(-t / 0.0013);
-          // Continuous unbroken 3.5-10 kHz sub-ms laser hairline (0.22 ms chirp-spark: glowing beam, MIMI-safe RMS!)
+          // Delicate sub-ms 3.5-10 kHz laser hairline scaled to effortless demon level
           const uSpark = t / 0.00022;
-          const spark = 0.032 * Math.sin(TWO_PI * (3800 + 6200 * Math.min(1, uSpark)) * t) * Math.exp(-uSpark);
+          const spark = 0.014 * Math.sin(TWO_PI * (3800 + 6200 * Math.min(1, uSpark)) * t) * Math.exp(-uSpark);
           pcm[center + m] += targetAmp * atk * (core + body + spark);
         }
       }
     }
   }
 
-  // Gentle target-RMS normalization (-22 dBFS active-like headroom) with soft ceiling
+  // Gentle, uncompressed real-demon speaking loudness (~-32 dBFS RMS / ~-29 dBFS ActiveRMS, zero tanh!)
   if (options.normalize !== false) {
     let peak = 0;
+    let sumSq = 0;
     for (let i = 0; i < pcm.length; i++) {
       const a = Math.abs(pcm[i]);
       if (a > peak) peak = a;
+      sumSq += pcm[i] * pcm[i];
     }
-    if (peak > 1e-6) {
-      const gain = Math.min(0.85 / peak, 3.5);
+    const rms = pcm.length > 0 ? Math.sqrt(sumSq / pcm.length) : 0;
+    if (peak > 1e-6 && rms > 1e-6) {
+      const targetRms = 0.025; // ~-32.0 dBFS RMS matching real demon (-33.9 dBFS full / -35.4 dBFS kurikuri)
+      const gain = Math.min(targetRms / rms, 0.28 / peak, 2.5);
       const scaled = new Float32Array(pcm.length);
       for (let i = 0; i < pcm.length; i++) {
-        scaled[i] = Math.tanh(pcm[i] * gain * 0.92) / 0.92;
+        scaled[i] = pcm[i] * gain;
       }
       pcm = scaled;
     }

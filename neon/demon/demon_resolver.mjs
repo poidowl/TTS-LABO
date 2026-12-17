@@ -35,7 +35,7 @@ const TWO_PI = 2.0 * Math.PI;
 export const DEMON_DEFAULTS = Object.freeze({
   voice: "girl",         // 'girl' (sweet intimate cute demon) or 'boy' (boyish demon — Rin & Len split!)
   pitch: 294.0,          // Median F0 (Hz): 294 Hz sweet 'girl' (exact real demon median), 248 Hz 'boy'
-  mora: 120,             // Base mora duration (ms): smiling 120 ms 'girl', 128 ms 'boy'
+  mora: 146,             // Base mora duration (ms): matched to real demon's relaxed speaking pace (~140 ms/mora)
   contrast: 1.24,        // Expressive affectionate demon pitch contour contrast (1.12 for 'boy')
   breath: 1.2,           // Relative breath offset (dB): pillowy soft close-mic warmth for 'girl' (-0.5 for 'boy')
   declination: 0.95,     // Natural phrase declination
@@ -176,7 +176,7 @@ function normalizeOptions(options = {}) {
     throw new RangeError(`demon_resolver: invalid option 'voice' (${voice}), expected 'girl' or 'boy'`);
   }
   const baseDefaults = voice === "boy"
-    ? { ...DEMON_DEFAULTS, voice: "boy", pitch: 248.0, mora: 128, contrast: 1.12, breath: -0.5 }
+    ? { ...DEMON_DEFAULTS, voice: "boy", pitch: 248.0, mora: 146, contrast: 1.12, breath: -0.5 }
     : DEMON_DEFAULTS;
   const p = { ...baseDefaults, ...options, voice };
   const checks = [
@@ -518,16 +518,16 @@ function evalDemonEnvelope(h, f0, formants, gains, bwErb, nasal, vbar, isTap, vo
       3.6 * Math.exp(-0.5 * Math.pow((h - 1760.0) / 340.0, 2))
     : girlH1Db * Math.exp(-0.5 * Math.pow((r - 1.0) / 0.38, 2)) +
       girlH2Db * Math.exp(-0.5 * Math.pow((h - 540.0) / 160.0, 2)) -
-      2.4 * Math.exp(-0.5 * Math.pow((h - 1300.0) / 250.0, 2)) +
-      1.6 * Math.exp(-0.5 * Math.pow((h - 1850.0) / 340.0, 2)) +
+      1.6 * Math.exp(-0.5 * Math.pow((h - 1300.0) / 250.0, 2)) +
+      1.8 * Math.exp(-0.5 * Math.pow((h - 1850.0) / 340.0, 2)) +
       2.0 * Math.exp(-0.5 * Math.pow((h - 3050.0) / 420.0, 2));
 
   const glottalDb = -10.5 + tiltSlope * octFromF0 + harmonicCutoff + tailLp + voicingBaseDb + voicingHiCut + demonLowWarmth;
 
   // Crisp 0-3 kHz vocal-tract formant islands (living vowel clarity, not a flat synth bar)
-  const p1 = (effG1 + (isBoy ? 0.9 : 0.4)) * Math.exp(-0.5 * Math.pow((erbH - e1) / (bw1 * 0.94), 2));
-  const p2 = G2 * (isBoy ? 0.84 : 0.86) * Math.exp(-0.5 * Math.pow((erbH - e2) / (bw2 * 0.94), 2)) * clamp(((isBoy ? 4100 : 4600) - h) / 1600, isBoy ? 0.16 : 0.22, 1);
-  const p3 = (G3 * (isBoy ? 0.54 : 0.74) + 1.0 * wispLift) * Math.exp(-0.5 * Math.pow((erbH - e3) / (bw3 * 0.94), 2)) * clamp(((isBoy ? 4300 : 5100) - h) / 1600, isBoy ? 0.06 : 0.16, 1);
+  const p1 = (effG1 + (isBoy ? 0.9 : 0.4)) * Math.exp(-0.5 * Math.pow((erbH - e1) / (bw1 * 1.02), 2));
+  const p2 = G2 * (isBoy ? 0.84 : 0.86) * Math.exp(-0.5 * Math.pow((erbH - e2) / bw2, 2)) * clamp(((isBoy ? 4100 : 4600) - h) / 1600, isBoy ? 0.16 : 0.22, 1);
+  const p3 = (G3 * (isBoy ? 0.54 : 0.72) + 1.0 * wispLift) * Math.exp(-0.5 * Math.pow((erbH - e3) / bw3, 2)) * clamp(((isBoy ? 4300 : 5100) - h) / 1600, isBoy ? 0.06 : 0.16, 1);
   const p4 = (isBoy ? 1.6 : 2.2) * Math.exp(-0.5 * Math.pow((erbH - e4) / 1.8, 2)) * clamp(((isBoy ? 4700 : 5500) - h) / 1600, isBoy ? 0.04 : 0.10, 1);
 
   const mid12 = 0.5 * (e1 + e2);

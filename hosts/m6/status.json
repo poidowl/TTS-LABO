@@ -1,11 +1,11 @@
 {
  "host": "m6",
  "label": "M6 Mac mini",
- "updated": "2026-12-17 21:36:04 JST",
+ "updated": "2026-12-17 21:36:29 JST",
  "reachable_from_m1": true,
  "off_switch": "~/nukumi_autofix/live_runner.off",
  "off": false,
- "checked": "2026-12-17 21:36:03 JST",
+ "checked": "2026-12-17 21:36:28 JST",
  "jobs": [
   {
    "id": "lux205-m6-01",
@@ -19,8 +19,12 @@
     ],
     "timeout_min": 3
    },
-   "state": "running",
-   "started": "2026-12-17 21:35:56 JST"
+   "state": "done",
+   "ok": true,
+   "sec": 6.6,
+   "started": "2026-12-17 21:35:56 JST",
+   "at": "2026-12-17 21:36:02 JST",
+   "result": "rc=0\n{\"version\":\"205a61e003e2c95dca9febbef96c3d39961bdf6d1031ffef0fa6c7e2f184c0b6\",\"role\":\"M6\",\"results\":[{\"id\":\"075\",\"sha256\":\"72b8247925f1bae1e257bbb76cedc4735273c0217e52bdfc59c8b09449c1380f\",\"rows\":[{\"name\":\"slots10\",\"bytes\":20504,\"activeLayoutBytes\":20504,\"highFlux\":0.134791,\"lowFlux\":0.083988,\"nHigh\":7,\"nLow\":9},{\"name\":\"slots3\",\"bytes\":20504,\"activeLayoutBytes\":9472,\"highFlux\":0.310378,\"lowFlux\":0.307239,\"nHigh\":7,\"nLow\":9},{\"name\":\"slots1\",\"bytes\":20504,\"activeLayoutBytes\":6320,\"highFlux\":0.350665,\"lowFlux\":0.556723,\"nHigh\":7,\"nLow\":9}]},{\"id\":\"205\",\"sha256\":\"9dd61b483619a12b766102d784fb0eff768ed8eba8d608ea6003ab860350e45c\",\"rows\":[{\"name\":\"slots10\",\"bytes\":13692,\"activeLayoutBytes\":13692,\"highFlux\":0.155318,\"lowFlux\":0.151069,\"nHigh\":6,\"nLow\":9},{\"name\":\"slots3\",\"bytes\":13692,\"activeLayoutBytes\":6328,\"highFlux\":0.168337,\"lowFlux\":0.231254,\"nHigh\":6,\"nLow\":9},{\"name\":\"slots1\",\"bytes\":13692,\"activeLayoutBytes\":4224,\"highFlux\":0.71104,\"lowFlux\":0.379642,\"nHigh\":6,\"nLow\":9}]}]}"
   },
   {
    "id": "test-m6-001",
@@ -31,8 +35,8 @@
     "script": "test_live_loop.mjs",
     "timeout_min": 10
    },
-   "state": "pending",
-   "started": "2026-12-17 21:32:58 JST",
+   "state": "running",
+   "started": "2026-12-17 21:36:08 JST",
    "last_error": "job died without result (retry 1): ls/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/json/encoder.py\", line 438, in _iterencode\n    o = _default(o)\n  File \"/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/json/encoder.py\", line 179, in default\n    raise TypeError(f'Object of type {o.__class__.__name__} '\nTypeError: Object of type PosixPath is not JSON serializable\n"
   }
  ]

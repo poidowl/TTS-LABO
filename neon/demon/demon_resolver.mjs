@@ -228,14 +228,17 @@ function buildFramePlan(text, p) {
       prevK &&
       (prevK.kind === "tap" || (prevK.sourceLabel || "").includes(":tap")) &&
       k.dtMs >= 55;
+    const isOpenVowel = k.kind === "vowel" && (k.vowelStart === "a" || k.vowelStart === "e" || k.vowelStart === "o") && k.dtMs >= 65;
     const effDtMs =
       k.kind === "closure" && k.dtMs < 28
         ? 28
         : isHighAfterVoiceless
-          ? Math.max(38, Math.round(k.dtMs * 0.60))
+          ? Math.max(36, Math.round(k.dtMs * 0.56))
           : isAfterTap
-            ? Math.max(46, Math.round(k.dtMs * 0.76))
-            : k.dtMs;
+            ? Math.max(44, Math.round(k.dtMs * 0.72))
+            : isOpenVowel
+              ? Math.round(k.dtMs * 1.07)
+              : k.dtMs;
     endMs += effDtMs;
     if (!Number.isFinite(endMs) || endMs > 120000) {
       throw new Error("demon_resolver: utterance exceeds 120 s limit");
@@ -652,10 +655,14 @@ export function resolveDemon(text, options = {}) {
       i > 0 &&
       (track[i - 1].k.kind === "burst" || track[i - 1].k.kind === "fric" || (i > 1 && track[i - 2].k.kind === "burst")) &&
       (track[Math.max(0, i - 1)].k.voicing ?? 0) < 0.25;
-    const pulse = isVowel ? clamp((fr.k.dtMs - 34) / 50, 0, 1) : 0;
+    const pulse = isVowel ? clamp((fr.k.dtMs - 30) / 50, 0, 1) : 0;
     const pitchAccentDb = fr.f0 > 0 ? clamp(5.0 * Math.log2(fr.f0 / p.pitch), -5.5, 4.0) : 0;
+    // Teardrop droplet envelope on high close vowels (/u, /i) & taps -> delicate dots surrounded by dark air (like real demon!)
+    const dropletDb = isHighV
+      ? -5.8 * Math.pow(Math.abs(fr.u - 0.38) / 0.62, 1.55)
+      : 0;
     const sonorityDb = isVowel
-      ? 3.4 * (jawOpen - 0.42) - (isHighV ? (afterVoiceless ? 6.5 : 4.8) : 0) - (fr.isTap ? 3.5 : 0)
+      ? 3.6 * (jawOpen - 0.42) - (isHighV ? (afterVoiceless ? 7.2 : 5.4) : 0) - (fr.isTap ? 4.2 : 0) + dropletDb
       : 0;
     const sylArch = pulse * (1.8 * Math.exp(-Math.pow((fr.u - 0.30) / 0.32, 2)) - 3.2 * Math.pow(fr.u, 2.0));
     const tailRelaxDb = -6.8 * tailAmt;
@@ -815,7 +822,7 @@ export function resolveDemon(text, options = {}) {
         const nyquistSoft = -13.0 * clamp((h - 8600) / 2800, 0, 1);
         const nasalCut = fr.nasal ? -16.0 : 0;
         const vbarCut = fr.vbar ? -18.0 : 0;
-        const tailCut = -24.0 * tailAmt * clamp((h - 1350) / 2200, 0, 1);
+        const tailCut = -15.0 * tailAmt * clamp((h - 1350) / 2200, 0, 1);
 
         const prevSil1 = i > 0 && track[i - 1].k.kind === "silence";
         const prevSil2 = i > 1 && track[i - 2].k.kind === "silence";
@@ -874,50 +881,50 @@ export function resolveDemon(text, options = {}) {
         } else if (airKey === "hy") {
           centerHz = 3500 + coartShift * 0.6;
           widthFactor = 0.52;
-          consLevel = -33.5;
-          spireBoost = 1.8 * bell(h, 5200, 1800);
+          consLevel = -35.0;
+          spireBoost = 1.6 * bell(h, 5200, 1800);
         } else if (airKey === "ky") {
           centerHz = 3300 + coartShift * 0.7;
           widthFactor = 0.46;
-          consLevel = -33.5;
-          spireBoost = 1.8 * bell(h, 5000, 1600);
+          consLevel = -35.0;
+          spireBoost = 1.6 * bell(h, 5000, 1600);
         } else if (airKey.startsWith("k")) {
           // Real /k/ weightless razor-thin 0-10 kHz laser: velar pinch core + gentle natural tilt (contrast, not air-slap!)
           const pinchHz = clamp(nextF2 * 1.18, 1650, 2950);
           centerHz = pinchHz;
           widthFactor = isBurst ? 1.55 : 0.48;
-          consLevel = isBurst ? -40.2 : -32.0;
+          consLevel = isBurst ? -40.2 : -33.5;
           spireBoost = isBurst
             ? 5.2 * bell(h, pinchHz, 340) - 4.2 * Math.max(0, Math.log2(h / Math.max(pinchHz, 2200)))
             : 1.8 * bell(h, 4400, 1500);
         } else if (airKey === "t") {
           centerHz = 4800 + coartShift * 0.35;
           widthFactor = isBurst ? 1.45 : 0.46;
-          consLevel = isBurst ? -48.5 : -34.2;
+          consLevel = isBurst ? -48.5 : -35.0;
           spireBoost = isBurst
             ? 2.2 * bell(h, 4800, 1400) - 3.8 * Math.max(0, Math.log2(h / 4200))
             : 1.8 * bell(h, 6000, 1600);
         } else if (airKey === "p") {
           centerHz = clamp(1500 + coartShift * 0.5, 950, 2400);
           widthFactor = isBurst ? 1.4 : 0.58;
-          consLevel = isBurst ? -40.8 : -31.5;
+          consLevel = isBurst ? -40.8 : -33.0;
           spireBoost = isBurst
             ? 3.8 * bell(h, 1500, 560) - 4.5 * Math.max(0, Math.log2(h / 1800))
             : 1.2 * bell(h, 3600, 1600);
         } else if (airKey === "f") {
           centerHz = 1950 + coartShift * 0.45;
           widthFactor = 0.58;
-          consLevel = -32.5;
+          consLevel = -34.0;
           spireBoost = 1.5 * bell(h, 4600, 1800);
         } else if (airKey === "h") {
           centerHz = clamp(nextF2 * 1.12, 1400, 3200);
           widthFactor = 0.55;
-          consLevel = -32.8;
+          consLevel = -34.2;
           spireBoost = 1.5 * bell(h, 4800, 1800);
         } else if (isBreathIn) {
           centerHz = 2800 + 250 * wispWaveA;
           widthFactor = 0.66;
-          consLevel = -40.0;
+          consLevel = -42.0;
           spireBoost = 1.5 * bell(h, 5600, 1900);
         }
 
@@ -933,7 +940,7 @@ export function resolveDemon(text, options = {}) {
           consNyqSoft +
           rampEnv +
           clamp(fr.k.gainDb, -8, 1.5) +
-          p.breath * 0.4;
+          Math.min(0, p.breath) * 0.4;
         airDb = Math.max(airDb, consDb);
       }
 
@@ -1135,6 +1142,46 @@ export function renderDemon(koeBytes, options = {}) {
           const spark = 0.014 * Math.sin(TWO_PI * (3800 + 6200 * Math.min(1, uSpark)) * t) * Math.exp(-uSpark);
           pcm[center + m] += targetAmp * atk * (core + body + spark);
         }
+      }
+    }
+
+    // KOE1-driven 2-stage slowly-swaying vocal-tract anti-resonance notches (voiced frames only):
+    // Carves the crisp horizontal dark gaps (~4.5 kHz & ~6.85 kHz) that separate layered smoke ribbons
+    // in real demon's 3-9 kHz spectrum (finer than KOE1's coarse 12-ERB air grid can draw alone).
+    const makePeaking = (fc, q, gainDb) => {
+      const A = Math.pow(10, gainDb / 40);
+      const w0 = (TWO_PI * fc) / sr;
+      const cw = Math.cos(w0);
+      const alpha = Math.sin(w0) / (2 * q);
+      const a0 = 1 + alpha / A;
+      return {
+        b0: (1 + alpha * A) / a0,
+        b1: (-2 * cw) / a0,
+        b2: (1 - alpha * A) / a0,
+        a1: (-2 * cw) / a0,
+        a2: (1 - alpha / A) / a0,
+      };
+    };
+    let z1x1 = 0, z1x2 = 0, z1y1 = 0, z1y2 = 0;
+    let z2x1 = 0, z2x2 = 0, z2y1 = 0, z2y2 = 0;
+    let voicedMix = 0;
+    for (let i = 0; i < nFrames; i++) {
+      const s0 = i * hopSmp;
+      const s1 = Math.min(pcm.length, s0 + hopSmp);
+      const targetMix = frameF0[i] > 0 ? 1.0 : 0.55;
+      const tSec = (i * hopSmp) / sr;
+      const fc1 = 4480 + 240 * Math.sin(TWO_PI * 0.72 * tSec);
+      const fc2 = 6820 + 290 * Math.cos(TWO_PI * 0.54 * tSec + 1.1);
+      const c1 = makePeaking(fc1, 4.4, -8.2);
+      const c2 = makePeaking(fc2, 3.8, -9.2);
+      for (let k = s0; k < s1; k++) {
+        voicedMix += 0.015 * (targetMix - voicedMix);
+        const x = pcm[k];
+        const y1 = c1.b0 * x + c1.b1 * z1x1 + c1.b2 * z1x2 - c1.a1 * z1y1 - c1.a2 * z1y2;
+        z1x2 = z1x1; z1x1 = x; z1y2 = z1y1; z1y1 = y1;
+        const y2 = c2.b0 * y1 + c2.b1 * z2x1 + c2.b2 * z2x2 - c2.a1 * z2y1 - c2.a2 * z2y2;
+        z2x2 = z2x1; z2x1 = y1; z2y2 = z2y1; z2y1 = y2;
+        pcm[k] = x + voicedMix * (y2 - x);
       }
     }
   }

@@ -58,6 +58,7 @@ rerun を M6 / GALLERIA に宛てた場合は、その機で concepts/live/test_
 - M1: MACHINE_STATUS.md の machine_requests 節と status.json
 - M6: hosts/m6/status.json と MACHINE_STATUS.md の「他ホストの実行結果」節
 - GALLERIA（PC）: hosts/galleria/status.json と同上
+- GALLERIA は USB メモリから起動しているので、GALLERIA での実行場所（コードの展開・venv・pip/npm のキャッシュ・HF のダウンロード・結果）はすべて RAM ディスク /dev/shm/nukumi_live_runner に置く。pip_install で入れた物は再起動で消えるが、次の依頼のときに自動で作り直す。作業場所が tmpfs でなければ実行を拒否する。各結果の work_dir / work_fstype に実行場所とファイルシステムの種類を書く。
 - 各機とも最低優先度（nice 19）で実行する。届かなかったときは次の回で自動で再試行する。
 
 ## 止めるとき

@@ -1,12 +1,24 @@
 {
  "host": "galleria",
  "label": "GALLERIA（PC）",
- "updated": "2026-12-17 22:00:13 JST",
+ "updated": "2026-12-17 22:06:43 JST",
  "reachable_from_m1": true,
  "off_switch": "~/nukumi_autofix/live_runner.off",
  "off": false,
- "checked": "2026-12-17 22:00:12 JST",
+ "checked": "2026-12-17 22:06:43 JST",
  "jobs": [
+  {
+   "id": "test-galleria-tmpfs-1",
+   "key": "galleria-test-galleria-tmpfs-1-07798c7",
+   "sha": "07798c798ff132f3104879dbd30f39214e17cb0e",
+   "action": "run_live_script",
+   "args": {
+    "script": "test_live_loop.mjs",
+    "timeout_min": 10
+   },
+   "state": "running",
+   "started": "2026-12-17 22:06:35 JST"
+  },
   {
    "id": "nuku-galleria-20-5",
    "key": "galleria-nuku-galleria-20-5-1d39367",

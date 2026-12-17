@@ -1,15 +1,15 @@
 # MACHINE_STATUS（M1 の live-autodeploy が自動で書いています。手で編集しない）
 
-- 更新: 2026-12-18 03:37:07 JST
-- テストした LIVE の版: `dc74492bd7a2e540939808ffbd4cfe38da76d619` — Dispatch nine paired readings with a shared control to M6 and GALLERIA (2026-12-18 03:35:47 +0900)
+- 更新: 2026-12-18 06:04:13 JST
+- テストした LIVE の版: `0b0e4ac8e3d177f439eb2cc66b7f608fb5442b49` — Dispatch two local 500-line evaluation shards and report numeric outliers only (2026-12-18 06:03:48 +0900)
 - 結果: **promoted**
-- 本番の版（current）: `dc74492`　直前の安定版（previous）: `07798c7`
+- 本番の版（current）: `0b0e4ac`　直前の安定版（previous）: `dc74492`
 - 漫才への一言: ライブブランチの新版がテストを通って本番入りしたで
 - 配信への接続（current の声が本当に鳴るか）: 同じブランチの ONAIR_HOOKUP.md を見る
 
 ## テスト（M1 実機、taskpolicy -b / nice 19、失敗時は1回だけ再実行）
 
-### `concepts/live/test_live_loop.mjs` rc=0 (42.4s)
+### `concepts/live/test_live_loop.mjs` rc=0 (48.0s)
 
 ~~~
 {
@@ -35,19 +35,21 @@
 
 ## machine_requests
 
-- `repo:prep-pair-m6-01` OK: host=m6: M1 が ssh で実行させる（結果は下の「他ホストの実行結果」と hosts/m6/status.json）
-- `repo:prep-pair-galleria-01` OK: host=galleria: M1 が ssh で実行させる（結果は下の「他ホストの実行結果」と hosts/galleria/status.json）
+- `repo:nuku1000-m6-01` OK: host=m6: M1 が ssh で実行させる（結果は下の「他ホストの実行結果」と hosts/m6/status.json）
+- `repo:nuku1000-galleria-01` OK: host=galleria: M1 が ssh で実行させる（結果は下の「他ホストの実行結果」と hosts/galleria/status.json）
 
 使える action（LIVE に `concepts/live/machine_requests.json` をコミット。形式: `{"requests":[{"id":"r1","action":"pip_install","args":{"packages":["scipy"]}}]}`。任意コマンドは不可）:
 
 - `npm_install`: そのコミットの package.json で npm ci/install（--ignore-scripts、リポジトリ内のみ）
 - `pip_install`: ~/ttslabo_live_deploy/venv に許可リストのパッケージを入れる: huggingface_hub, librosa, numpy, praat-parselmouth, pyworld, scipy, soundfile
 - `fetch_hf_dataset`: Hugging Face のデータセットのファイルを ~/ttslabo_live_deploy/data/ に取る（許可: Lami/Lux-Japanese-Speech-Corpus）
-- `run_live_script`: concepts/live/ 直下の .mjs/.py を低優先度で実行し出力末尾を返す（引数は英数記号のみ、最長60分）
+- `run_live_script`: リポジトリ内の .mjs/.py を低優先度で実行し出力末尾を返す（script は concepts/live/ 直下の名前、または concepts/ 以下のパス。ref で AKINA など別ブランチの版を指定できる。最長180分）
 - `rerun`: 指定 sha（省略時は LIVE 先頭）をもう一度テスト→昇格する
+- `run_private_script`: M6 / GALLERIA の非公開パック（NUKUMI_PRIVATE_VOICE_DIR）の中の .py/.mjs/.cjs を、そのパックの場所で低優先度で実行する。args.stdout を付ければ標準出力を全部ファイルに保存し、M1 が LIVE_MACHINE の results/<stdout> に数値と試験 ID だけを載せる
 
 ## 直近の履歴
 
+- 2026-12-18 06:04:13 JST `0b0e4ac` promoted 
 - 2026-12-18 03:37:07 JST `dc74492` promoted 
 - 2026-12-17 21:57:05 JST `07798c7` promoted 
 - 2026-12-17 21:51:46 JST `1d39367` promoted 
@@ -57,7 +59,6 @@
 - 2026-12-17 21:32:03 JST `f77fbcf` promoted 
 - 2026-12-17 21:18:56 JST `c727332` promoted 
 - 2026-12-17 21:16:00 JST `a58fed0` promoted 
-- 2026-12-17 21:09:00 JST `733e1ef` promoted 
 
 詰まり（2 回続けてテスト失敗・許可外の依頼・取得できない依存・昇格失敗・見張り番自体のエラー）は GitHub の commit status `live-autodeploy` = failure になり、Grok Bot が拾います。
 

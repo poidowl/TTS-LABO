@@ -704,8 +704,11 @@ export function resolveDemon(text, options = {}) {
     adductionEnv += 0.85 * (targetAdduction - adductionEnv);
 
     dv.setUint16(off, f0Out > 0 ? Math.round(f0Out * 32) : 0, true);
-    koe[off + 2] = f0Out > 0 ? clamp(Math.round(1 + 36 * edge * edge), 0, 255) : 0;
-    koe[off + 3] = f0Out > 0 ? clamp(Math.round(1 + 46 * edge * edge), 0, 255) : 0;
+    // Real human laryngeal micro-jitter & shimmer even on sustained vowels (dissolves rigid parallel synth rails!)
+    const baseJit = 10 + 4 * (0.5 + 0.5 * wispWaveB);
+    const baseShim = 14 + 6 * (0.5 + 0.5 * wispWaveA) + 8 * tailAmt;
+    koe[off + 2] = f0Out > 0 ? clamp(Math.round(baseJit + 34 * edge * edge), 0, 255) : 0;
+    koe[off + 3] = f0Out > 0 ? clamp(Math.round(baseShim + 42 * edge * edge), 0, 255) : 0;
 
     // 28-ERB Voiced Harmonic Spectral Envelope
     for (let b = 0; b < N_VOICED_ERB; b++) {
@@ -822,11 +825,12 @@ export function resolveDemon(text, options = {}) {
         const nyquistSoft = -13.0 * clamp((h - 8600) / 2800, 0, 1);
         const nasalCut = fr.nasal ? -16.0 : 0;
         const vbarCut = fr.vbar ? -18.0 : 0;
-        const tailCut = -15.0 * tailAmt * clamp((h - 1350) / 2200, 0, 1);
+        const tailCut = -7.5 * tailAmt * clamp((h - 1350) / 2200, 0, 1);
 
         const prevSil1 = i > 0 && track[i - 1].k.kind === "silence";
         const prevSil2 = i > 1 && track[i - 2].k.kind === "silence";
         const silenceOnsetSoft = prevSil1 ? -12.0 : prevSil2 ? -5.0 : 0;
+        const effBreath = p.breath > 0 ? 3.0 * Math.tanh(p.breath / 4.2) : p.breath;
 
         // Layered narrow smoke ribbons + dark sky over nasal/rounded vowels (zero uniform static wall!)
         const voicedAir =
@@ -846,7 +850,7 @@ export function resolveDemon(text, options = {}) {
           nasalCut +
           vbarCut +
           tailCut +
-          p.breath +
+          effBreath +
           12.5 * (adductionEnv - 0.55) -
           2.0 * edge;
         airDb = Math.max(airDb, voicedAir);

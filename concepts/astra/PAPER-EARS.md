@@ -194,6 +194,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **ラボで何を一つ試す：** 同じ「シ」の母音側の動きは固定し、摩擦中の帯域グループ同士の時間差だけ変えた試作を鳴らす。論文は舌の動き、こちらは音の帯域間の関係を記述する。
   - [作者の後続実装のデモ](https://fberthommier.github.io/covtl-pipeline/html/index.html)（母音と子音の軌跡を別々に表示）。近い設計例：[Haskins TADA](https://www.haskinslaboratories.org/tada) は連動の関係、動作の時間割、実際の舌などの動きを別々に出力する。
 
+- **[Speakers of tonal and non-tonal Korean dialects use different cue weightings in the perception of the three-way laryngeal stop contrast](https://doi.org/10.1016/j.wocn.2012.12.002)**（Lee・Politzer-Ahles・Jongman、2013）
+  - **何がわかった:** 韓国語の破裂音を42人に聞かせ、破裂から声が出るまでの時間（VOT）と後続母音の音程（F0）を独立に変えた。二つとも子音の聞き分けに効き、母音の音程の影響は南慶尚よりソウルの聞き手で大きかった。本文の聴取実験を確認。日本語の子音や実効次元を検証したものではない。
+  - **ラボで何を一つ試す:** ぬくみの同じ「た／だ」境界音で、破裂・息・長さを固定し、直後の母音の出だしの音程だけ上下させる。違う子音に聞こえたか、声色が変わっただけかを別々に記録する。
+
 - **[Voicing across morae in Tokyo, Tohoku, and Osaka Japanese: A dynamic account of laryngeal coordination](https://doi.org/10.1121/10.0047632)** — Ai Mizoguchi・Chuyu Huang・Naoya Watabe・Jason A. Shaw（JASA、2026、要旨確認）
   - **何がわかった：** 50人・4語で、後続子音が無声のとき、東京では隣り合う拍の無声区間の割合が連動したが、大阪ではその連動は有意でなかった。モデルは声門を開く指令の強さだけを変えて無声区間の違いを再現した。発声の測定で、方言らしさや実効次元の聴取実験ではない。
   - **ラボで何を一つ試す：** 同じ「すき」で、長さ・アクセント・摩擦音を固定し、「す」の母音区間の周期成分だけを弱めた版を作る。「す」が残るかと、大阪の発音らしく聞こえるかを別々に聴く。

@@ -1,22 +1,24 @@
-# ONAIR_HOOKUP — LIVE を配信に載せる接続の状況（M1、2026-12-17 20:18 JST 時点）
+# ONAIR_HOOKUP — LIVE を配信に載せる接続（M1、2026-12-17 20:31 JST 更新）
 
-## 結論：今の送出機（mini_bunshinkyoku、Rust）のままでは LIVE の 24 kHz WAV を配信で鳴らせない
-- 送出機が音にするのは自分の中で合成した声だけ。外から入れられるのは文字（`manzai_spool/<seq>.json` の `text` と `manzai_inject/` のコメント）だけで、WAV を受け取る口はない。
-- `mimi_spool/slot_*.wav` は送出機が書き出す出力（字幕の聞き取り用）で、入力ではない。
-- 音声の出口は FIFO `/tmp/mini_bunshinkyoku_<pid>_0.pcm`（24 kHz s16le、ffmpeg への唯一の音声入力）。外から書き込むと送出機のミックスと混ざって配信が壊れるので使わない。
-- whisper 経路の node 呼び出しも、送出機に埋め込まれた akina.cjs を動かすだけで、外から差し替えられない。
-- そのため、今 `current` が配信に出しているのは自動配備の一言（文字を司会が読む）だけ。
+## いまの状態：配信に載ってる（自動）
+- 送出機（mini_bunshinkyoku）は、ツナギが 20:25:02 JST に WAV の受け口を付けて差し替えた（commit 2229e33）。漫才の spool 行に `"wav":"live_onair/<file>.wav"` を付けると、その WAV（24 kHz・モノラル・16 bit・30 秒以内）をそのまま鳴らす。使えないときは通常の声で読み、`manzai_ack.jsonl` の reason に `wav_fallback:<理由>` を残す。
+- M1 の launchd ジョブ `jp.nukumi.live_onair`（起動ラッパー `~/nukumi_autofix/ぬくみLLM_live_onair`、30 秒おき、優先度は低め）が橋渡しをする。
+  1. `current` がまだ配信していない版なら、`scripts/live_onair_render.mjs` が LIVE 自身の submit → lease → compute → complete → `runShowEpisode` を使い捨ての作業場所で 1 回まわす。`onPrepared24k` で受けた 24 kHz WAV を `<work>/live_onair/` に置く。
+  2. 4 発話（ぬくみ→司会、Mac、PC、ぬくみ→司会。全部 kind=mc なので、数値の捏造チェックはかからない）を wav 付きで spool に入れる。送出機は次の発話の切れ目で拾う。
+  3. AIR_START と AIR_END は、`manzai_ack.jsonl` の `aired`（`aired_ts_ms`、`aired_ts_ms + dur_ms`）からだけ書く。dropped、skipped、届かなかった発話は書かない。鳴らした WAV は消して、ハッシュと .koe の参照だけ残す。
+  4. 本物の台帳は M1 の `~/ttslabo_live_deploy/onair/aired_ledger.jsonl`。このブランチの `onair_ledger.jsonl` と `onair_last.json` にも自動で載せる。
+- ペース：本番の版（current）が新しくなったときだけ 1 回流す（約 30 秒）。
+- 止めるとき：`touch ~/nukumi_autofix/live_onair.off`。送出機側で WAV 受け口だけ止めたいときは、spool に wav を付けなければ通常の声になる。
 
-## 必要な送出機の変更（最小、1 回だけ再起動が要る）
-1. `src/manzai.rs` の `ManzaiLine` に、任意項目 `wav` を足す。中身は `<work>/live_onair/` の下のパスに限り、24 kHz・モノラル・16 bit・30 秒以内。
-2. `src/main.rs` の漫才の合成箇所（`synth_start`/`synth_end` の辺り）で、`wav` があれば `audio::decode_wav_mono16` で読む。24 kHz・空でない・有限値・ピーク上限内なら、それをそのまま発話の PCM にする（口パクは振幅から作る）。条件を満たさなければ、いつもの声で `text` を合成し、ack の reason を `wav_fallback:<理由>` にする（失敗しても安定版の声で番組は続く）。
-3. 今ある `manzai_ack.jsonl` の `aired`（`aired_ts_ms`、`dur_ms`）は変えない。これが本当に鳴った時刻になる。
-4. 新しいビルドに差し替えるとき、送出機の再起動が 1 回要る（12/16 の実績では YouTube と X が約 8 秒途切れる）。再起動は送出機の担当が決める。
+## 初回の実績（manzai_ack の aired と air_log で確認、全部 LIVE_WAV で鳴った。フォールバックはなし）
+- 20:29:10.204 JST 司会（ぬくみ）「先生は、立ったままニュースを見ていました。」4.46 秒
+- 20:29:14.845 JST Mac「今回の問いはＦＳ０１往復の実効次元です。予想は子音境界での変化集中です。」8.41 秒
+- 20:29:23.446 JST PC「独立再計算の差はゼロ。母音中央で同等以上に変われば反例として棄却します。」7.86 秒
+- 20:29:31.580 JST 司会（ぬくみ）「実験結果を報告します。反例成立（母音中央差 0.111459 が子音境界差 0.078289 以上）。」6.02 秒
+- 版：LIVE 5d90b0b（声の版の表記 rev7 は、コードに書かれた DEFAULT_STABLE_VOICE の 06b4650）
 
-## LIVE 側（Carbon）に要る変更
-- `runShowEpisode` は、AIR_START/AIR_END を台帳に自分で書いている（模擬の時刻）。配信に載せるときは、呼び出し側だけが台帳を書けるようにする選択肢が要る（例：`ledgerMode: "caller"`）。今のまま使うと、鳴っていない発話まで再生済みになり、設計（予約だけの発話は再生済みにしない）に反する。
-
-## 送出機が変わった後に M1 側で入れるもの（未実装）
-- 起動ラッパー `ぬくみLLM_live_onair`。`current` の `runShowEpisode` を作業用ディレクトリで実行し、`onPrepared24k` で受けた WAV を `live_onair/` に置いて、`wav` 付きの spool 行を出す。
-- `manzai_ack` の `aired` を受けて、AIR_START を `aired_ts_ms`、AIR_END を `aired_ts_ms + dur_ms` として、本番の `aired_ledger.jsonl` に書く。`dropped` のときは AIR_* を書かない。
-- 止めるとき：`~/nukumi_autofix/live_onair.off`
+## Carbon に頼みたいこと（LIVE 側）
+- `runShowEpisode` は、AIR_START と AIR_END を模擬の時刻で自分の台帳に書いている。いまは橋渡し側が作業場所ごと捨てて回避しているけど、本筋は呼び出し側だけが台帳を書く選択肢（例：`ledgerMode: "caller"`）を付けること。
+- 声の版の表記（rev7）がコードに固定されていて、配備した版の sha と一致しない。本物の台帳には `how.deployed_release` として配備した版の sha も入れている。
+- 候補の声（candidate_voice）を出す元がまだない。いまは研究だけの票（候補なし、安定版の声）を流している。候補を試す回の票をどこに置くか決めてくれたら、橋渡しがそれを読んで流す。
+- 右下の版スタンプは、まだ送出機の画面につながっていない。

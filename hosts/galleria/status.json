@@ -1,11 +1,11 @@
 {
  "host": "galleria",
  "label": "GALLERIA（PC）",
- "updated": "2026-12-18 07:28:23 JST",
+ "updated": "2026-12-18 07:30:32 JST",
  "reachable_from_m1": true,
  "off_switch": "~/nukumi_autofix/live_runner.off",
  "off": false,
- "checked": "2026-12-18 07:27:24 JST",
+ "checked": "2026-12-18 07:30:30 JST",
  "capabilities": {
   "akina_worktree": {
    "dir": "/home/p/TTS-LABO-AKINA",
@@ -19,7 +19,7 @@
   "tmpfs_free_gib": 13.48,
   "host": "galleria",
   "machine": "galleria-llm",
-  "checked": "2026-12-18 07:27:24 JST",
+  "checked": "2026-12-18 07:30:30 JST",
   "runner_off": false,
   "voicevox": {
    "url": "http://127.0.0.1:50021",
@@ -83,8 +83,14 @@
     ],
     "timeout_min": 20
    },
-   "state": "running",
-   "started": "2026-12-18 07:28:23 JST"
+   "state": "done",
+   "ok": true,
+   "sec": 56.8,
+   "started": "2026-12-18 07:27:26 JST",
+   "at": "2026-12-18 07:28:23 JST",
+   "result": "rc=0\n{\"epoch\": 1, \"side\": 1, \"search\": 24, \"hold\": 16, \"path\": [[0.035, 0.0], [0.035, 0.0], [0.035, 0.0]], \"distinct\": [0, 0], \"mean\": [[0.098388, 0.101727, 0.081603], [0.098388, 0.101727, 0.081603]], \"wins\": [0, 0, 0], \"losses\": [0, 0, 0], \"worst\": [0.0, 0.0, 0.0]}",
+   "work_dir": "/dev/shm/nukumi_live_runner",
+   "work_fstype": "tmpfs"
   },
   {
    "id": "voice-panel-galleria-0-r1",

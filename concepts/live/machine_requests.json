@@ -1,11 +1,11 @@
 {
   "requests": [
     {
-      "id": "genesis-credit-01",
+      "id": "genesis-check-air-01",
       "action": "run_live_script",
       "args": {
-        "script": "credit.py",
-        "timeout_min": 2
+        "script": "verify_station.py",
+        "timeout_min": 4
       }
     }
   ]

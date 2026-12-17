@@ -1,15 +1,15 @@
 # MACHINE_STATUS（M1 の live-autodeploy が自動で書いています。手で編集しない）
 
-- 更新: 2026-12-17 21:18:56 JST
-- テストした LIVE の版: `c7273324448386ed7a51952342fb2c8f925f20a5` — docs(live): add self-contained white-background-safe live_architecture.svg (2026-12-17 21:16:01 +0900)
+- 更新: 2026-12-17 21:32:03 JST
+- テストした LIVE の版: `f77fbcf639e176a5c939bffe1fcb5cdcc14bd4f4` — Normalize Git checkout line endings for two-host DSP comparison and accept UTF-8 BOM reports (2026-12-17 21:31:00 +0900)
 - 結果: **promoted**
-- 本番の版（current）: `c727332`　直前の安定版（previous）: `a58fed0`
+- 本番の版（current）: `f77fbcf`　直前の安定版（previous）: `c727332`
 - 漫才への一言: ライブブランチの新版がテストを通って本番入りしたで
 - 配信への接続（current の声が本当に鳴るか）: 同じブランチの ONAIR_HOOKUP.md を見る
 
 ## テスト（M1 実機、taskpolicy -b / nice 19、失敗時は1回だけ再実行）
 
-### `concepts/live/test_live_loop.mjs` rc=0 (51.0s)
+### `concepts/live/test_live_loop.mjs` rc=0 (48.1s)
 
 ~~~
 {
@@ -47,6 +47,7 @@
 
 ## 直近の履歴
 
+- 2026-12-17 21:32:03 JST `f77fbcf` promoted 
 - 2026-12-17 21:18:56 JST `c727332` promoted 
 - 2026-12-17 21:16:00 JST `a58fed0` promoted 
 - 2026-12-17 21:09:00 JST `733e1ef` promoted 

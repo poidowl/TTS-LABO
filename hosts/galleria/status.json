@@ -1,11 +1,11 @@
 {
  "host": "galleria",
  "label": "GALLERIA（PC）",
- "updated": "2026-12-18 06:27:09 JST",
+ "updated": "2026-12-18 06:29:19 JST",
  "reachable_from_m1": true,
  "off_switch": "~/nukumi_autofix/live_runner.off",
  "off": false,
- "checked": "2026-12-18 06:27:08 JST",
+ "checked": "2026-12-18 06:29:18 JST",
  "capabilities": {
   "akina_worktree": {
    "dir": "/home/p/TTS-LABO-AKINA",
@@ -16,10 +16,10 @@
    "bd06fe1": "/dev/shm/nukumi_live_runner/akina_hosts/akina_bd06fe1.cjs",
    "108a3a6": "/dev/shm/nukumi_live_runner/akina_hosts/akina_108a3a6.cjs"
   },
-  "tmpfs_free_gib": 13.49,
+  "tmpfs_free_gib": 13.48,
   "host": "galleria",
   "machine": "galleria-llm",
-  "checked": "2026-12-18 06:27:08 JST",
+  "checked": "2026-12-18 06:29:18 JST",
   "runner_off": false,
   "voicevox": {
    "url": "http://127.0.0.1:50021",
@@ -59,7 +59,7 @@
   ],
   "work_dir": {
    "path": "/dev/shm/nukumi_live_runner",
-   "free_gib": 13.49,
+   "free_gib": 13.48,
    "fstype": "tmpfs"
   },
   "node": "v22.21.1",

@@ -1,1 +1,28 @@
-{"requests":[]}
+{
+  "requests": [
+    {
+      "id": "prep-pair-m6-01",
+      "host": "m6",
+      "action": "run_live_script",
+      "args": {
+        "script": "prep_pair.mjs",
+        "argv": [
+          "M6"
+        ],
+        "timeout_min": 4
+      }
+    },
+    {
+      "id": "prep-pair-galleria-01",
+      "host": "galleria",
+      "action": "run_live_script",
+      "args": {
+        "script": "prep_pair.mjs",
+        "argv": [
+          "PC"
+        ],
+        "timeout_min": 4
+      }
+    }
+  ]
+}

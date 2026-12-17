@@ -69,7 +69,7 @@ LIVE の concepts/live/machine_requests.json で host に m6 か galleria を付
 
 ### M6 Mac mini（m6）— 到達: OK / 停止スイッチ: OFF
 
-- できること（2026-12-18 07:30:28 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE 1590431, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 94.19 GiB（apfs） / node v22.21.1
+- できること（2026-12-18 07:36:47 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE 1590431, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 93.44 GiB（apfs） / node v22.21.1
 
 - `voice-panel-m6-1-r1` run_live_script @1590431 OK: 2026-12-18 07:28:33 JST — rc=0 / {"epoch": 1, "side": 0, "search": 24, "hold": 16, "path": [[0.35, 0.5], [0.35, 0.5], [0.035, 0.0]], "distinct": [2, 0], "mean": [[0.094395, 0.09934, 0.080349], [0.094395, 0.09934, 0.080349]], "wins": [0, 0, 0], "losses": [0, 0, 0], "worst": [0.0, 0.0, 0.0]}
 - `voice-panel-m6-0-r1` run_live_script @173066b OK: 2026-12-18 07:21:59 JST — rc=0 / {"epoch": 0, "side": 0, "search": 24, "hold": 16, "path": [[0.035, 0.0], [0.035, 0.0], [0.035, 0.0]], "mean": [[0.093677, 0.102474, 0.089925], [0.093677, 0.102474, 0.089925]], "wins": [0, 0, 0], "losses": [0, 0, 0], "worst": [0.0, 0.0, 0.0]}
@@ -85,7 +85,7 @@ LIVE の concepts/live/machine_requests.json で host に m6 か galleria を付
 
 ### GALLERIA（PC）（galleria）— 到達: OK / 停止スイッチ: OFF
 
-- できること（2026-12-18 07:30:30 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE 1590431, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 13.48 GiB（tmpfs） / node v22.21.1
+- できること（2026-12-18 07:36:49 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE 1590431, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 13.48 GiB（tmpfs） / node v22.21.1
 
 - `voice-panel-galleria-1-r1` run_live_script @1590431 OK: 2026-12-18 07:28:23 JST — rc=0 / {"epoch": 1, "side": 1, "search": 24, "hold": 16, "path": [[0.035, 0.0], [0.035, 0.0], [0.035, 0.0]], "distinct": [0, 0], "mean": [[0.098388, 0.101727, 0.081603], [0.098388, 0.101727, 0.081603]], "wins": [0, 0, 0], "losses": [0, 0, 0], "worst": [0.0, 0.0, 0.0]}
 - `voice-panel-galleria-0-r1` run_live_script @173066b OK: 2026-12-18 07:21:52 JST — rc=0 / {"epoch": 0, "side": 1, "search": 24, "hold": 16, "path": [[0.035, 0.0], [0.035, 0.0], [0.035, 0.0]], "mean": [[0.098207, 0.103984, 0.081697], [0.098207, 0.103984, 0.081697]], "wins": [0, 0, 0], "losses": [0, 0, 0], "worst": [0.0, 0.0, 0.0]}

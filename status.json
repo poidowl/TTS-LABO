@@ -1,13 +1,13 @@
 {
- "sha": "1e30f33ea972e50c2edad2b63956acef1eb7b729",
- "subject": "LIVE: split FS01 experiments across workers, cross-check shared reading and reject mixed versions (2026-12-17 21:01:32 +0900)",
- "time_jst": "2026-12-17 21:03:34 JST",
+ "sha": "733e1ef0564e3b0e2fc112e72ab6522a8a4da294",
+ "subject": "LIVE: follow up slot reversal by testing residual seeds, air matched-gain FS01 counterexample (2026-12-17 21:07:37 +0900)",
+ "time_jst": "2026-12-17 21:09:00 JST",
  "result": "promoted",
  "tests": [
   {
    "test": "concepts/live/test_live_loop.mjs",
    "rc": 0,
-   "sec": 61.1,
+   "sec": 44.3,
    "tail": "{\n  \"ok\": true,\n  \"branch\": \"LIVE\",\n  \"criteria_passed\": 5,\n  \"lux_bridge_confirmed\": 2,\n  \"l001_raw_roundtrip\": {\n    \"alignedLagMs\": 0,\n    \"independentValidCount\": 29,\n    \"missingOrig\": 75,\n    \"missingRt\": 75,\n    \"boundaryMeanAbsDeltaD\": 0.078289,\n    \"centerMeanAbsDeltaD\": 0.111459,\n    \"counterexampleTriggered\": true,\n    \"boundaryCriterion\": \"spectral_flux_tertiles_24band\"\n  },\n  \"replay_03am_sha256\": \"55c3224ef57b10c5\",\n  \"koe_rerender_bit_exact\": true,\n  \"rejected_searchable\": \"badcafe\"\n}"
   }
  ],
@@ -16,6 +16,13 @@
  "on_air": "ライブブランチの新版がテストを通って本番入りしたで",
  "attempts": 1,
  "history": [
+  {
+   "sha": "733e1ef0564e3b0e2fc112e72ab6522a8a4da294",
+   "result": "promoted",
+   "time_jst": "2026-12-17 21:09:00 JST",
+   "reason": null,
+   "on_air": "ライブブランチの新版がテストを通って本番入りしたで"
+  },
   {
    "sha": "1e30f33ea972e50c2edad2b63956acef1eb7b729",
    "result": "promoted",
@@ -59,6 +66,6 @@
    "on_air": "LIVEの新しい版がテストを通って、いまから本番の版になったで"
   }
  ],
- "current": "1e30f33ea972e50c2edad2b63956acef1eb7b729",
- "previous": "5f3ad8500a9099a16917d23cab885c130be94c4e"
+ "current": "733e1ef0564e3b0e2fc112e72ab6522a8a4da294",
+ "previous": "1e30f33ea972e50c2edad2b63956acef1eb7b729"
 }

@@ -68,6 +68,7 @@ LIVE の concepts/live/machine_requests.json で host に m6 か galleria を付
 
 ### M6 Mac mini（m6）— 到達: OK / 停止スイッチ: OFF
 
+- `nuku-m6-01` run_live_script @02d1f68 実行中: 2026-12-17 21:46:05 JST — 
 - `test-m6-scipy` pip_install @4e5d69e OK: 2026-12-17 21:43:26 JST — Collecting scipy /   Downloading scipy-1.13.1-cp39-cp39-macosx_12_0_arm64.whl (30.3 MB) / Requirement already satisfied: numpy<2.3,>=1.22.4 in ./venv/lib/python3.9/site-packages (from scipy) (2.0.2) / Installing collected packages: scipy / Successfully installed scipy-1.13.1
 - `test-m6-offswitch2` run_live_script @4e5d69e OK: 2026-12-17 21:41:02 JST — rc=0
 - `test-m6-pip` pip_install @4e5d69e OK: 2026-12-17 21:38:02 JST — Collecting numpy /   Downloading numpy-2.0.2-cp39-cp39-macosx_14_0_arm64.whl (5.3 MB) / Installing collected packages: numpy / Successfully installed numpy-2.0.2
@@ -79,6 +80,7 @@ LIVE の concepts/live/machine_requests.json で host に m6 か galleria を付
 
 ### GALLERIA（PC）（galleria）— 到達: OK / 停止スイッチ: OFF
 
+- `nuku-galleria-01` run_live_script @02d1f68 待ち:  — [ssh timeout 60s]
 - `test-pc-scipy` pip_install @4e5d69e 実行中: 2026-12-17 21:44:38 JST — [ssh timeout 60s]
 - `test-pc-py` run_live_script @4e5d69e NG: 2026-12-17 21:41:03 JST — rc=1 / Traceback (most recent call last): /   File "/home/p/nukumi_live_runner/releases/4e5d69e8234603a754ac9b7229bfaa7984422df9/concepts/live/lux_live.py", line 14, in <module> /     import scipy / ModuleNotFoundError: No module named 'scipy'
 - `test-pc-pip2` pip_install @4e5d69e OK: 2026-12-17 21:40:41 JST — Collecting numpy /   Downloading numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (6.6 kB) / Downloading numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (15.7 MB) /    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 15.7/15.7 MB 1.8 MB/s  0:00:08 / Installing collected packages: numpy / Successfully installed numpy-2.5.5

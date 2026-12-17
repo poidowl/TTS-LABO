@@ -209,12 +209,46 @@ function buildFramePlan(text, p) {
   const css = `@voice demon { pitch: ${p.pitch.toFixed(1)}Hz; mora: ${Math.round(p.mora)}ms; swing: 5.8st; tail: natural; }`;
   const { keyframes } = compileKoeScript(script, css, "demon");
 
+  // Pre-compute phrase-local mora index (mIdx / mTotal) so demon owns its own Japanese rhythm & AP accent!
+  const kfMoraIdx = new Int32Array(keyframes.length).fill(-1);
+  const kfMoraTotal = new Int32Array(keyframes.length).fill(1);
+  const kfIsQuestion = new Uint8Array(keyframes.length);
+  const hasQuestionMark = /[？?]/.test(trimmed);
+  for (let pa = 0, pb; pa < keyframes.length; pa = pb) {
+    if (keyframes[pa].kind === "silence") {
+      pb = pa + 1;
+      continue;
+    }
+    pb = pa + 1;
+    while (pb < keyframes.length && keyframes[pb].kind !== "silence") pb++;
+    let mCount = 0;
+    for (let ki = pa; ki < pb; ki++) {
+      const kk = keyframes[ki];
+      const lbl = kk.sourceLabel || "";
+      const isMoraCore = kk.kind === "vowel" || kk.vowelStart === "N" || lbl.includes(":nasal");
+      if (isMoraCore) mCount++;
+    }
+    const tot = Math.max(1, mCount);
+    let curM = 0;
+    for (let ki = pa; ki < pb; ki++) {
+      const kk = keyframes[ki];
+      const lbl = kk.sourceLabel || "";
+      const isMoraCore = kk.kind === "vowel" || kk.vowelStart === "N" || lbl.includes(":nasal");
+      kfMoraIdx[ki] = Math.min(curM, tot - 1);
+      kfMoraTotal[ki] = tot;
+      if (hasQuestionMark && pb >= keyframes.length - 1) kfIsQuestion[ki] = 1;
+      if (isMoraCore) curM++;
+    }
+  }
+
   const frames = [];
   let endMs = 0;
   for (let ki = 0; ki < keyframes.length; ki++) {
     const k = keyframes[ki];
     const prevK = ki > 0 ? keyframes[ki - 1] : null;
     const startMs = endMs;
+    const mIdx = kfMoraIdx[ki];
+    const mTot = kfMoraTotal[ki];
     const isHighAfterVoiceless =
       k.kind === "vowel" &&
       (k.vowelStart === "u" || k.vowelStart === "i") &&
@@ -229,7 +263,17 @@ function buildFramePlan(text, p) {
       (prevK.kind === "tap" || (prevK.sourceLabel || "").includes(":tap")) &&
       k.dtMs >= 55;
     const isOpenVowel = k.kind === "vowel" && (k.vowelStart === "a" || k.vowelStart === "e" || k.vowelStart === "o") && k.dtMs >= 65;
-    const effDtMs =
+
+    // Demon-native phrase-position rhythm grouping: warm lead-in -> brisk nimble medial -> warm penultimate -> soft final
+    let posRate = 1.0;
+    if (k.kind === "vowel" && mTot >= 4 && mIdx >= 0) {
+      if (mIdx <= 1) posRate = 1.08;
+      else if (mIdx === mTot - 2) posRate = 1.12;
+      else if (mIdx === mTot - 1) posRate = 0.95;
+      else posRate = 0.95;
+    }
+
+    const baseDt =
       k.kind === "closure" && k.dtMs < 28
         ? 28
         : isHighAfterVoiceless
@@ -237,8 +281,9 @@ function buildFramePlan(text, p) {
           : isAfterTap
             ? Math.max(44, Math.round(k.dtMs * 0.72))
             : isOpenVowel
-              ? Math.round(k.dtMs * 1.07)
+              ? Math.round(k.dtMs * 1.06)
               : k.dtMs;
+    const effDtMs = k.kind === "vowel" ? Math.max(34, Math.round(baseDt * posRate)) : baseDt;
     endMs += effDtMs;
     if (!Number.isFinite(endMs) || endMs > 120000) {
       throw new Error("demon_resolver: utterance exceeds 120 s limit");
@@ -267,6 +312,9 @@ function buildFramePlan(text, p) {
       return {
         k,
         u,
+        mIdx,
+        mTot,
+        isQuestion: kfIsQuestion[ki] === 1,
         shape,
         gains,
         locus,
@@ -307,7 +355,7 @@ function buildFramePlan(text, p) {
     }
   }
 
-  // Phrase-level prosodic arc: bouncy, bright, clean tail (no ghostly droop or eerie warble)
+  // Demon-native Japanese Accentual Phrase (AP) prosody: Tokyo initial low-high rise + crisp cascade + expressive tail
   const rng = makeRng(p.seed);
   const driftPhases = [rng() * TWO_PI, rng() * TWO_PI];
 
@@ -329,7 +377,7 @@ function buildFramePlan(text, p) {
       fr.phrasePos = pos;
       fr.phraseLenSec = lenSec;
 
-      // Crisp-yet-soft phrase attack & tidy cute release (no dragging ghostly fade-out)
+      // Crisp-yet-soft phrase attack & tidy cute release
       const headRamp = -11.0 * Math.exp(-(j - a) / 2.6);
       const tailRamp = -24.0 * Math.exp(-remFrames / 6.2);
       fr.releaseDb = headRamp + tailRamp;
@@ -339,14 +387,49 @@ function buildFramePlan(text, p) {
 
       if (fr.f0 > 0) {
         const declSt = -p.declination * clamp(tSec - 0.4 * lenSec, -0.55, 1.0);
-        // Cute upward phrase lift in first half, neat melodic settle at end
-        const archSt = 1.85 * Math.sin(Math.PI * pos) - 0.65 * Math.pow(pos, 1.8);
-        // Very light natural micro-drift
+        // Japanese AP contour: Mora 0 low-rise -> Mora 1 high peak -> graceful cascade -> warm penultimate -> question/declarative tail
+        const mPos = fr.mIdx >= 0 ? fr.mIdx + fr.u : 0;
+        let apSt = 0;
+        if (fr.mTot >= 3) {
+          if (mPos < 1.0) {
+            apSt = -1.1 + 2.4 * Math.pow(mPos, 1.1);
+          } else if (mPos < 2.2) {
+            apSt = 1.3 - 0.35 * (mPos - 1.0);
+          } else {
+            const remM = Math.max(0, fr.mTot - mPos);
+            const dropProg = clamp((mPos - 2.2) / Math.max(1.5, fr.mTot - 2.2), 0, 1);
+            apSt = 0.9 - 2.2 * Math.pow(dropProg, 0.85);
+            if (remM < 1.1 && fr.isQuestion) {
+              apSt += 2.4 * Math.pow(1.0 - remM / 1.1, 1.4);
+            }
+          }
+        } else {
+          apSt = 1.2 * Math.sin(Math.PI * pos) - 0.4 * pos;
+        }
+        const archSt = 1.6 * Math.sin(Math.PI * pos) - 0.55 * Math.pow(pos, 1.8);
         const driftSt =
-          0.12 * Math.sin(TWO_PI * 1.27 * tSec + driftPhases[0]) +
-          0.08 * Math.sin(TWO_PI * 2.31 * tSec + driftPhases[1]);
-        fr.f0 = clamp(fr.f0 * Math.pow(2, (declSt + archSt + driftSt) / 12), 155, 560);
+          0.14 * Math.sin(TWO_PI * 1.27 * tSec + driftPhases[0]) +
+          0.09 * Math.sin(TWO_PI * 2.31 * tSec + driftPhases[1]);
+        fr.f0 = clamp(fr.f0 * Math.pow(2, (declSt + 0.55 * archSt + 0.65 * apSt + driftSt) / 12), 155, 560);
       }
+    }
+
+    // Smooth 30 ms laryngeal F0 glide across voiced frames inside the phrase (zero stair-steps!)
+    const rawPhraseF0 = new Float64Array(lenFrames);
+    for (let k = 0; k < lenFrames; k++) rawPhraseF0[k] = frames[a + k].f0;
+    for (let k = 0; k < lenFrames; k++) {
+      if (rawPhraseF0[k] <= 0) continue;
+      let sum = 0;
+      let wSum = 0;
+      for (let d = -2; d <= 2; d++) {
+        const idx = k + d;
+        if (idx >= 0 && idx < lenFrames && rawPhraseF0[idx] > 0) {
+          const w = d === 0 ? 0.36 : Math.abs(d) === 1 ? 0.24 : 0.08;
+          sum += Math.log(rawPhraseF0[idx]) * w;
+          wSum += w;
+        }
+      }
+      if (wSum > 0) frames[a + k].f0 = clamp(Math.exp(sum / wSum), 155, 560);
     }
   }
 
@@ -656,7 +739,7 @@ export function resolveDemon(text, options = {}) {
       (track[i - 1].k.kind === "burst" || track[i - 1].k.kind === "fric" || (i > 1 && track[i - 2].k.kind === "burst")) &&
       (track[Math.max(0, i - 1)].k.voicing ?? 0) < 0.25;
     const pulse = isVowel ? clamp((fr.k.dtMs - 30) / 50, 0, 1) : 0;
-    const pitchAccentDb = fr.f0 > 0 ? clamp(5.0 * Math.log2(fr.f0 / p.pitch), -5.5, 4.0) : 0;
+    const pitchAccentDb = fr.f0 > 0 ? clamp(5.0 * Math.log2(fr.f0 / p.pitch), -4.8, 4.2) : 0;
     // Teardrop droplet envelope on high close vowels (/u, /i) & taps -> delicate dots surrounded by dark air (like real demon!)
     const dropletDb = isHighV
       ? -5.8 * Math.pow(Math.abs(fr.u - 0.38) / 0.62, 1.55)
@@ -830,12 +913,12 @@ export function resolveDemon(text, options = {}) {
         const prevSil1 = i > 0 && track[i - 1].k.kind === "silence";
         const prevSil2 = i > 1 && track[i - 2].k.kind === "silence";
         const silenceOnsetSoft = prevSil1 ? -12.0 : prevSil2 ? -5.0 : 0;
-        const effBreath = p.breath > 0 ? 3.0 * Math.tanh(p.breath / 4.2) : p.breath;
+        const effBreath = p.breath > 0 ? 2.1 * Math.tanh(p.breath / 4.0) : p.breath;
 
         // Layered narrow smoke ribbons + dark sky over nasal/rounded vowels (zero uniform static wall!)
         const voicedAir =
           levelDb -
-          45.0 +
+          44.0 +
           roundDarkCut +
           silenceOnsetSoft +
           filament1 +
@@ -889,9 +972,11 @@ export function resolveDemon(text, options = {}) {
           spireBoost = 1.6 * bell(h, 5200, 1800);
         } else if (airKey === "ky") {
           centerHz = 3300 + coartShift * 0.7;
-          widthFactor = 0.46;
-          consLevel = -35.0;
-          spireBoost = 1.6 * bell(h, 5000, 1600);
+          widthFactor = isBurst ? 1.45 : 0.46;
+          consLevel = isBurst ? -42.2 : -35.0;
+          spireBoost = isBurst
+            ? 4.2 * bell(h, 2800, 420) - 4.0 * Math.max(0, Math.log2(h / 2600))
+            : 1.6 * bell(h, 5000, 1600);
         } else if (airKey.startsWith("k")) {
           // Real /k/ weightless razor-thin 0-10 kHz laser: velar pinch core + gentle natural tilt (contrast, not air-slap!)
           const pinchHz = clamp(nextF2 * 1.18, 1650, 2950);
@@ -939,11 +1024,13 @@ export function resolveDemon(text, options = {}) {
         const consNyqSoft = isBurst
           ? -4.0 * clamp((h - 10000) / 2000, 0, 1)
           : -22.0 * clamp((h - 8200) / 2800, 0, 1);
+        const tiltConsScale = 0.65 * Math.min(0, p.tilt - DEMON_DEFAULTS.tilt);
         const consDb =
           Math.max(lowBodyDb, consLevel + shapeDb + spireBoost + turbWisp) +
           consNyqSoft +
           rampEnv +
           clamp(fr.k.gainDb, -8, 1.5) +
+          tiltConsScale +
           Math.min(0, p.breath) * 0.4;
         airDb = Math.max(airDb, consDb);
       }

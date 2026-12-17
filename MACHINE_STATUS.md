@@ -65,8 +65,9 @@
 
 LIVE の concepts/live/machine_requests.json で host に m6 か galleria を付けた依頼を、M1 が ssh で各機に実行させて、ここへ書く。書き方は同じブランチの MACHINE_REQUESTS.md。
 
-### M6 Mac mini（m6）— 到達: OK / 停止スイッチ: OFF
+### M6 Mac mini（m6）— 到達: OK / 停止スイッチ: ON（保留中）
 
+- `test-m6-scipy` pip_install @4e5d69e 保留（停止スイッチ）:  — 
 - `test-m6-offswitch2` run_live_script @4e5d69e OK: 2026-12-17 21:41:02 JST — rc=0
 - `test-m6-pip` pip_install @4e5d69e OK: 2026-12-17 21:38:02 JST — Collecting numpy /   Downloading numpy-2.0.2-cp39-cp39-macosx_14_0_arm64.whl (5.3 MB) / Installing collected packages: numpy / Successfully installed numpy-2.0.2
 - `test-m6-hf` fetch_hf_dataset @4e5d69e OK: 2026-12-17 21:37:52 JST — saved under /Users/p/nukumi_live_runner/data/Lami__Lux-Japanese-Speech-Corpus: data/raw/ita_recitation/RECITATION324_205.wav (504044 bytes)
@@ -75,8 +76,9 @@ LIVE の concepts/live/machine_requests.json で host に m6 か galleria を付
 - `lux205-m6-01` run_live_script @370ae62 OK: 2026-12-17 21:36:02 JST — rc=0 / {"version":"205a61e003e2c95dca9febbef96c3d39961bdf6d1031ffef0fa6c7e2f184c0b6","role":"M6","results":[{"id":"075","sha256":"72b8247925f1bae1e257bbb76cedc4735273c0217e52bdfc59c8b09449c1380f","rows":[{"name":"slots10","bytes":20504,"activeLayoutBytes":20504,"highFlux":0.134791,"lowFlux":0.083988,"nHigh":7,"nLow":9},{"name":"slots3","bytes":20504,"activeLayoutBytes":9472,"highFlux":0.310378,"lowFlux":0.307239,"nHigh":7,"nLow":9},{"name":"slots1","bytes":20504,"activeLayoutBytes":6320,"highFlux":0.350665,"lowFlux":0.556723,"nHigh":7,"nLow":9}]},{"id":"205","sha256":"9dd61b483619a12b766102d784fb0eff768ed8eba8d608ea6003ab860350e45c","rows":[{"name":"slots10","bytes":13692,"activeLayoutBytes":13692,"highFlux":0.155318,"lowFlux":0.151069,"nHigh":6,"nLow":9},{"name":"slots3","bytes":13692,"activeLayoutBytes":6328,"highFlux":0.168337,"lowFlux":0.231254,"nHigh":6,"nLow":9},{"name":"slots1","bytes":13692,"activeLayoutBytes":4224,"highFlux":0.71104,"lowFlux":0.379642,"nHigh":6,"nLow":9}]}]}
 - 詳細: hosts/m6/status.json
 
-### GALLERIA（PC）（galleria）— 到達: OK / 停止スイッチ: OFF
+### GALLERIA（PC）（galleria）— 到達: OK / 停止スイッチ: ON（保留中）
 
+- `test-pc-scipy` pip_install @4e5d69e 保留（停止スイッチ）:  — 
 - `test-pc-py` run_live_script @4e5d69e NG: 2026-12-17 21:41:03 JST — rc=1 / Traceback (most recent call last): /   File "/home/p/nukumi_live_runner/releases/4e5d69e8234603a754ac9b7229bfaa7984422df9/concepts/live/lux_live.py", line 14, in <module> /     import scipy / ModuleNotFoundError: No module named 'scipy'
 - `test-pc-pip2` pip_install @4e5d69e OK: 2026-12-17 21:40:41 JST — Collecting numpy /   Downloading numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl.metadata (6.6 kB) / Downloading numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (15.7 MB) /    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 15.7/15.7 MB 1.8 MB/s  0:00:08 / Installing collected packages: numpy / Successfully installed numpy-2.5.5
 - `test-pc-hf` fetch_hf_dataset @4e5d69e OK: 2026-12-17 21:37:53 JST — saved under /home/p/nukumi_live_runner/data/Lami__Lux-Japanese-Speech-Corpus: data/raw/ita_recitation/RECITATION324_205.wav (504044 bytes)

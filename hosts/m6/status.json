@@ -1,12 +1,25 @@
 {
  "host": "m6",
  "label": "M6 Mac mini",
- "updated": "2026-12-17 21:41:33 JST",
+ "updated": "2026-12-17 21:41:48 JST",
  "reachable_from_m1": true,
  "off_switch": "~/nukumi_autofix/live_runner.off",
- "off": false,
- "checked": "2026-12-17 21:41:32 JST",
+ "off": true,
+ "checked": "2026-12-17 21:41:48 JST",
  "jobs": [
+  {
+   "id": "test-m6-scipy",
+   "key": "m6-test-m6-scipy-4e5d69e",
+   "sha": "4e5d69e8234603a754ac9b7229bfaa7984422df9",
+   "action": "pip_install",
+   "args": {
+    "packages": [
+     "scipy"
+    ]
+   },
+   "state": "pending",
+   "note": "paused"
+  },
   {
    "id": "test-m6-offswitch2",
    "key": "m6-test-m6-offswitch2-4e5d69e",

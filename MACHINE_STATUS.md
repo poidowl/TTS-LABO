@@ -69,9 +69,9 @@ LIVE の concepts/live/machine_requests.json で host に m6 か galleria を付
 
 ### M6 Mac mini（m6）— 到達: OK / 停止スイッチ: OFF
 
-- できること（2026-12-18 06:29:14 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE cec867a, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 94.21 GiB（apfs） / node v22.21.1
+- できること（2026-12-18 06:31:26 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE cec867a, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 94.21 GiB（apfs） / node v22.21.1
 
-- `maxi-m6-01` run_live_script @cec867a 実行中: 2026-12-18 06:19:44 JST — 
+- `maxi-m6-01` run_live_script @cec867a OK: 2026-12-18 06:30:04 JST — rc=0 / {"train": 500, "units": 11600, "types": 59, "tested": 20, "hits": 358, "moras": 358, "median_distance": 0.26613, "worst_id": 201}
 - `nukumi-m6-0-500` run_private_script @dba0475 NG: 2026-12-18 06:08:21 JST — already running on this host: pilot/local.py (pid 51159); not started twice
 - `nuku1000-m6-01` run_live_script @0b0e4ac NG: 2026-12-18 06:05:11 JST — rc=1 / external_run_detected
 - `nuku-m6-20-5` run_live_script @1d39367 OK: 2026-12-17 21:53:01 JST — rc=0 / {"part":"A","pin":"e30e5d73756c10029b0cc248a7565d34ffd3a90b","times":[20,15,25],"result":[[[0.12414,0.22669,3.06594,1.0532],[0.12413,0.22389,3.10571,1.0528],[0.12416,0.22885,3.03066,1.05254]],[[0.08762,0.18481,2.65626,0.89173],[0.08763,0.18399,2.676,0.89337],[0.08797,0.18527,2.63475,0.88907]],[[0.07894,0.17348,2.79231,0.87578],[0.08253,0.17404,2.81925,0.87778],[0.07706,0.1734,2.76516,0.87408]],[[0.18629,0.16924,2.74303,0.77972],[0.18911,0.17047,2.77092,0.78221],[0.18148,0.17041,2.70881,0.77719]],[[0.16747,0.25012,2.9811,1.06752],[0.16747,0.24776,3.01473,1.07089],[0.16746,0.25204,2.94484,1.06431]]]}
@@ -85,9 +85,9 @@ LIVE の concepts/live/machine_requests.json で host に m6 か galleria を付
 
 ### GALLERIA（PC）（galleria）— 到達: OK / 停止スイッチ: OFF
 
-- できること（2026-12-18 06:29:18 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE cec867a, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 13.48 GiB（tmpfs） / node v22.21.1
+- できること（2026-12-18 06:31:30 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE cec867a, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 13.48 GiB（tmpfs） / node v22.21.1
 
-- `maxi-galleria-01` run_live_script @cec867a 実行中: 2026-12-18 06:22:53 JST — [ssh timeout 60s]
+- `maxi-galleria-01` run_live_script @cec867a OK: 2026-12-18 06:30:37 JST — rc=0 / {"train": 500, "units": 11600, "types": 59, "tested": 20, "hits": 358, "moras": 358, "median_distance": 0.29224, "worst_id": 200}
 - `nukumi-pc-500-1000` run_private_script @dba0475 NG: 2026-12-18 06:08:22 JST — already running on this host: pilot/local.py (pid 538146); not started twice
 - `nuku1000-galleria-01` run_live_script @0b0e4ac NG: 2026-12-18 06:05:14 JST — rc=1 / external_run_detected
 - `prep-pair-galleria-01` run_live_script @dc74492 OK: 2026-12-18 03:38:09 JST — rc=0 / {"pin":"e9690fb9e2c75db8ee3269b3e65316976d31d16b","role":"PC","rows":[["205",[19,1.8619,450,2.1738,-0.5671,-0.3351],[21,1.6602,950,2.3683,0.1745,0.5032]],["011",[15,1.6979,1950,2.1056,0.0457,0.1588],[20,1.3833,1950,2.4436,0.2912,0.6775]],["026",[22,1.455,2650,4.0308,-0.5994,-0.1257],[29,1.503,1050,4.1595,-1.5215,-0.6812]],["035",[23,1.719,3050,2.7786,0.2924,0.8839],[29,1.5178,3050,4.6085,-1.0605,-0.2602]],["225",[14,1.6939,1350,1.6226,0.0886,0.1609],[20,1.3998,1150,1.4013,0.1935,0.3267]]]}

@@ -1,11 +1,11 @@
 {
  "host": "m6",
  "label": "M6 Mac mini",
- "updated": "2026-12-17 21:41:48 JST",
+ "updated": "2026-12-17 21:43:12 JST",
  "reachable_from_m1": true,
  "off_switch": "~/nukumi_autofix/live_runner.off",
- "off": true,
- "checked": "2026-12-17 21:41:48 JST",
+ "off": false,
+ "checked": "2026-12-17 21:42:56 JST",
  "jobs": [
   {
    "id": "test-m6-scipy",
@@ -17,8 +17,8 @@
      "scipy"
     ]
    },
-   "state": "pending",
-   "note": "paused"
+   "state": "running",
+   "started": "2026-12-17 21:42:56 JST"
   },
   {
    "id": "test-m6-offswitch2",

@@ -1,12 +1,27 @@
 {
  "host": "galleria",
  "label": "GALLERIA（PC）",
- "updated": "2026-12-17 21:33:35 JST",
+ "updated": "2026-12-17 21:36:04 JST",
  "reachable_from_m1": true,
  "off_switch": "~/nukumi_autofix/live_runner.off",
  "off": false,
- "checked": "2026-12-17 21:33:35 JST",
+ "checked": "2026-12-17 21:36:03 JST",
  "jobs": [
+  {
+   "id": "lux205-galleria-01",
+   "key": "galleria-lux205-galleria-01-370ae62",
+   "sha": "370ae6263c2e38c64e45b17698b8849f7239c095",
+   "action": "run_live_script",
+   "args": {
+    "script": "replica_worker.mjs",
+    "argv": [
+     "PC"
+    ],
+    "timeout_min": 3
+   },
+   "state": "running",
+   "started": "2026-12-17 21:36:03 JST"
+  },
   {
    "id": "test-pc-001",
    "key": "galleria-test-pc-001-f77fbcf",
@@ -16,8 +31,9 @@
     "script": "test_live_loop.mjs",
     "timeout_min": 10
    },
-   "state": "running",
-   "started": "2026-12-17 21:33:32 JST"
+   "state": "pending",
+   "started": "2026-12-17 21:33:32 JST",
+   "last_error": "job died without result (retry 1): \n  File \"/usr/lib/python3.12/json/encoder.py\", line 406, in _iterencode_dict\n    yield from chunks\n  File \"/usr/lib/python3.12/json/encoder.py\", line 439, in _iterencode\n    o = _default(o)\n        ^^^^^^^^^^^\n  File \"/usr/lib/python3.12/json/encoder.py\", line 180, in default\n    raise TypeError(f'Object of type {o.__class__.__name__} '\nTypeError: Object of type PosixPath is not JSON serializable\n"
   }
  ]
 }

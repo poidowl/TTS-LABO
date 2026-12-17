@@ -68,12 +68,14 @@ LIVE の concepts/live/machine_requests.json で host に m6 か galleria を付
 
 ### M6 Mac mini（m6）— 到達: OK / 停止スイッチ: OFF
 
-- `test-m6-001` run_live_script @f77fbcf 実行中: 2026-12-17 21:32:58 JST — 
+- `lux205-m6-01` run_live_script @370ae62 実行中: 2026-12-17 21:35:56 JST — 
+- `test-m6-001` run_live_script @f77fbcf 待ち: 2026-12-17 21:32:58 JST — job died without result (retry 1): ls/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/json/encoder.py", line 438, in _iterencode /     o = _default(o) /   File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/json/encoder.py", line 179, in default /     raise TypeError(f'Object of type {o.__class__.__name__} ' / TypeError: Object of type PosixPath is not JSON serializable
 - 詳細: hosts/m6/status.json
 
 ### GALLERIA（PC）（galleria）— 到達: OK / 停止スイッチ: OFF
 
-- `test-pc-001` run_live_script @f77fbcf 実行中: 2026-12-17 21:33:32 JST — 
+- `lux205-galleria-01` run_live_script @370ae62 実行中: 2026-12-17 21:36:03 JST — 
+- `test-pc-001` run_live_script @f77fbcf 待ち: 2026-12-17 21:33:32 JST — job died without result (retry 1):  /   File "/usr/lib/python3.12/json/encoder.py", line 406, in _iterencode_dict /     yield from chunks /   File "/usr/lib/python3.12/json/encoder.py", line 439, in _iterencode /     o = _default(o) /         ^^^^^^^^^^^ /   File "/usr/lib/python3.12/json/encoder.py", line 180, in default /     raise TypeError(f'Object of type {o.__class__.__name__} ' / TypeError: Object of type PosixPath is not JSON serializable
 - 詳細: hosts/galleria/status.json
 
 - `test-badhost-001`: rejected: host 'mars' not in ['m1', 'm6', 'galleria']

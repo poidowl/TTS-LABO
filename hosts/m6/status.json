@@ -1,12 +1,27 @@
 {
  "host": "m6",
  "label": "M6 Mac mini",
- "updated": "2026-12-17 21:33:35 JST",
+ "updated": "2026-12-17 21:36:04 JST",
  "reachable_from_m1": true,
  "off_switch": "~/nukumi_autofix/live_runner.off",
  "off": false,
- "checked": "2026-12-17 21:33:32 JST",
+ "checked": "2026-12-17 21:36:03 JST",
  "jobs": [
+  {
+   "id": "lux205-m6-01",
+   "key": "m6-lux205-m6-01-370ae62",
+   "sha": "370ae6263c2e38c64e45b17698b8849f7239c095",
+   "action": "run_live_script",
+   "args": {
+    "script": "replica_worker.mjs",
+    "argv": [
+     "M6"
+    ],
+    "timeout_min": 3
+   },
+   "state": "running",
+   "started": "2026-12-17 21:35:56 JST"
+  },
   {
    "id": "test-m6-001",
    "key": "m6-test-m6-001-f77fbcf",
@@ -16,8 +31,9 @@
     "script": "test_live_loop.mjs",
     "timeout_min": 10
    },
-   "state": "running",
-   "started": "2026-12-17 21:32:58 JST"
+   "state": "pending",
+   "started": "2026-12-17 21:32:58 JST",
+   "last_error": "job died without result (retry 1): ls/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/json/encoder.py\", line 438, in _iterencode\n    o = _default(o)\n  File \"/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/json/encoder.py\", line 179, in default\n    raise TypeError(f'Object of type {o.__class__.__name__} '\nTypeError: Object of type PosixPath is not JSON serializable\n"
   }
  ]
 }

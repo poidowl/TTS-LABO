@@ -84,44 +84,55 @@ export function show(bytes,out,prefix,variant="raw",stages,probe){
   end.artifacts.results=[results[0],probe.rows[0]].map((m,i)=>({...m,name:"slots10_seed"+(i?probe.seed:108)}));
   return {run:"Lux"+id,turns,duo_probe:true};
 }
-// Fixed replication set. Challenge the last finding before choosing the on-air example.
-export function replicate(read,out,prefix){
-  const trials=[];
-  let selected;
-  for(const id of ["075","205","225"]){
-    const bytes=read(id);
-    const stages=experiment(bytes,id);
-    const rows=stages.slice(1).map(({audio,...m})=>m);
-    if(rows.some(m=>!m.nHigh||!m.nLow||!Number.isFinite(m.highFlux+m.lowFlux))) throw Error("missing window");
-    const flips=rows.map(m=>m.lowFlux>m.highFlux);
-    trials.push({id,sha256:hashes[id],rows,flips});
-    // Prefer a case where reducing slots again reverses the direction.
-    if(!selected || (flips[1]&&!flips[2])) selected={id,stages,bytes};
-  }
-  // Test whether changing only the residual seed can undo the reversal.
+// Test the seed sensitivity seen on 205 on a different reading. Branch once
+// on the ten-slot result and use an unused reading for the next broadcast.
+export function replicate(read,out,prefix,step="first"){
+  if(!["first","stable","flip"].includes(step)) throw Error("invalid step");
+  const id=step==="first"?"075":"225";
+  const bytes=read(id);
+  const stages=experiment(bytes,id);
+  const baseline=stages.slice(1).map(m=>Math.sign(m.lowFlux-m.highFlux));
   const attempts=[];
-  const baseline=selected.stages.slice(1).map(m=>m.lowFlux>m.highFlux);
   for(const seed of [109,110,111,112]){
-    const rows=experiment(selected.bytes,selected.id,seed).slice(1).map(({audio,...m})=>m);
+    const rows=experiment(bytes,id,seed).slice(1).map(({audio,...m})=>m);
     if(rows.some(m=>!m.nHigh||!m.nLow||!Number.isFinite(m.highFlux+m.lowFlux)))throw Error("missing comparison");
-    const changed=rows.flatMap((m,i)=>(m.lowFlux>m.highFlux)!==baseline[i]?[m.name]:[]);
+    const changed=rows.flatMap((m,i)=>(m.lowFlux-m.highFlux)*baseline[i]<0?[m.name]:[]);
     attempts.push({seed,rows,changed});
-    if(baseline.every((_,i)=>attempts.some(a=>a.changed.includes(rows[i].name))))break;
   }
-  const probe=attempts.find(a=>a.changed.includes("slots10"))||attempts[0];
-  const episode=show(selected.bytes,out,prefix,selected.id,selected.stages,probe);
+  const flips=attempts.filter(a=>a.changed.includes("slots10"));
+  const probe=flips[0]||attempts[0];
+  const episode=show(bytes,out,prefix,id,stages,probe);
   const data=episode.turns.at(-1).artifacts;
-  data.trials=trials;
-  data.seedProbe={selected:selected.id,baseline,attempts};
+  data.seedProbe={selected:id,baseline,attempts};
   data.reversedSeeds=[10,3,1].map(i=>attempts.filter(a=>a.changed.includes("slots"+i)).length);
+  data.test={step,expectedFlip:step!=="stable",observedFlip:!!flips.length,
+    rule:"any sign reversal vs 108 at 10 slots, 109..112", exploratory:true};
+  const turns=episode.turns;
+  function say(index,text,kana){
+    Object.assign(turns.at(index).what,{display_text:text,kana_reading:kana});
+  }
+  if(step==="first"){
+    say(0,"音声研究です。別の文でも、乱数で判定が逆転するか調べます。","おんせいけんきゅうです。べつのぶんでも、らんすうではんていがぎゃくてんするかしらべます。");
+    episode.follow=flips.length?"flip":"stable";
+  }else{
+    say(0,"音声研究の続きです。前の結果を、別の文で疑います。","おんせいけんきゅうのつづきです。まえのけっかを、べつのぶんでうたがいます。");
+    say(1,...(step==="stable"?["さっきは逆転せんかったし、今度も同じやろ？","さっきわぎゃくてんせんかったし、こんどもおなじやろ？"]:
+      ["さっきは逆転したし、今度もひっくり返るやろ？","さっきわぎゃくてんしたし、こんどもひっくりかえるやろ？"]));
+  }
+  say(2,"原音の次は、同じ譜面の二通りや。","げんおんのつぎわ、おなじふめんのふたとおりや。");
+  const count=flips.length;
+  const label=["なし","一回","二回","三回","四回"][count];
+  const kana=["なし","いっかい","にかい","さんかい","よんかい"][count];
+  say(-1,"乱数を四回変えて、実効次元の差の逆転は"+label+"でした。",
+         "らんすうをよんかいかえて、じっこうじげんのさのぎゃくてんわ"+kana+"でした。");
   return episode;
 }
 if(process.argv[1]&&fs.existsSync(process.argv[1])&&import.meta.url===pathToFileURL(fs.realpathSync(process.argv[1])).href){
-  const [, ,release,out,prefix]=process.argv;
+  const [, ,release,out,prefix,step]=process.argv;
   function read(id){
     const file="data/raw/ita_recitation/RECITATION324_"+id+".wav";
     const local=path.resolve(release,"../../data/Lami__Lux-Japanese-Speech-Corpus",file);
     return fs.existsSync(local)?fs.readFileSync(local):execFileSync("/usr/bin/curl",["-q","-fsSL","--proto","=https","--max-time","20","--max-filesize","800000",source+"/resolve/main/"+file],{maxBuffer:810000,timeout:23000});
   }
-  process.stdout.write(JSON.stringify(replicate(read,out,prefix)));
+  process.stdout.write(JSON.stringify(replicate(read,out,prefix,step)));
 }

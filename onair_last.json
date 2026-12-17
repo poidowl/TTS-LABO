@@ -1,87 +1,93 @@
 {
- "release": "733e1ef0564e3b0e2fc112e72ab6522a8a4da294",
+ "release": "a58fed04575bdedc6b5208376672a92d0d1edf03",
  "results": [
   {
-   "utt": "L733e1ef_lux205_0",
+   "utt": "La58fed0_lux075_0",
    "status": "aired",
-   "jst": "2026-12-17 21:10:48.548 JST",
-   "dur_ms": 5270,
+   "jst": "2026-12-17 21:17:41.934 JST",
+   "dur_ms": 6410,
    "route": "SENDER_TTS",
    "reason": null,
-   "text": "音声研究です。同じ譜面で、残差の乱数だけ変えます。"
+   "text": "音声研究です。別の文でも、乱数で判定が逆転するか調べます。"
   },
   {
-   "utt": "L733e1ef_lux205_1",
+   "utt": "La58fed0_lux075_1",
    "status": "aired",
-   "jst": "2026-12-17 21:10:54.091 JST",
+   "jst": "2026-12-17 21:17:48.513 JST",
    "dur_ms": 2660,
    "route": "SENDER_TTS",
    "reason": null,
    "text": "同じ楽譜なら、差が目立つ場所も同じやろ？"
   },
   {
-   "utt": "L733e1ef_lux205_2",
+   "utt": "La58fed0_lux075_2",
    "status": "aired",
-   "jst": "2026-12-17 21:10:56.930 JST",
-   "dur_ms": 2690,
+   "jst": "2026-12-17 21:17:51.393 JST",
+   "dur_ms": 2740,
    "route": "SENDER_TTS",
    "reason": null,
-   "text": "原音のあと、同じ譜面で二回鳴らすで。"
+   "text": "原音の次は、同じ譜面の二通りや。"
   },
   {
-   "utt": "L733e1ef_lux205_3",
+   "utt": "La58fed0_lux075_3",
    "status": "aired",
-   "jst": "2026-12-17 21:10:59.792 JST",
-   "dur_ms": 2625,
+   "jst": "2026-12-17 21:17:54.361 JST",
+   "dur_ms": 3937,
    "route": "LIVE_WAV",
    "reason": null,
    "text": "原音　Lux Japanese Speech Corpus © Lami / CC BY 4.0"
   },
   {
-   "utt": "L733e1ef_lux205_4",
+   "utt": "La58fed0_lux075_4",
    "status": "aired",
-   "jst": "2026-12-17 21:11:02.671 JST",
-   "dur_ms": 2625,
+   "jst": "2026-12-17 21:17:58.505 JST",
+   "dur_ms": 3937,
    "route": "LIVE_WAV",
    "reason": null,
    "text": "再合成・十枠　Lux Japanese Speech Corpus © Lami / CC BY 4.0"
   },
   {
-   "utt": "L733e1ef_lux205_5",
+   "utt": "La58fed0_lux075_5",
    "status": "aired",
-   "jst": "2026-12-17 21:11:05.478 JST",
-   "dur_ms": 2625,
+   "jst": "2026-12-17 21:18:02.697 JST",
+   "dur_ms": 3937,
    "route": "LIVE_WAV",
    "reason": null,
    "text": "再合成・十枠　Lux Japanese Speech Corpus © Lami / CC BY 4.0"
   },
   {
-   "utt": "L733e1ef_lux205_6",
+   "utt": "La58fed0_lux075_6",
    "status": "aired",
-   "jst": "2026-12-17 21:11:08.306 JST",
-   "dur_ms": 5320,
+   "jst": "2026-12-17 21:18:06.860 JST",
+   "dur_ms": 5110,
    "route": "SENDER_TTS",
    "reason": null,
-   "text": "同じ譜面でも、実効次元の差が大きい場所は逆転しました。"
+   "text": "乱数を四回変えて、実効次元の差の逆転はなしでした。"
   },
   {
-   "utt": "L733e1ef_lux205_0_Mac",
+   "utt": "La58fed0_lux075_0_Mac",
    "status": "aired",
-   "jst": "2026-12-17 21:11:13.843 JST",
-   "dur_ms": 1640,
+   "jst": "2026-12-17 21:18:12.187 JST",
+   "dur_ms": 2390,
    "route": "SENDER_TTS",
    "reason": null,
    "text": "研究漫才 Mac"
   },
   {
-   "utt": "L733e1ef_lux205_0_PC",
+   "utt": "La58fed0_lux075_0_PC",
    "status": "aired",
-   "jst": "2026-12-17 21:11:15.357 JST",
-   "dur_ms": 2490,
+   "jst": "2026-12-17 21:18:14.485 JST",
+   "dur_ms": 2240,
    "route": "SENDER_TTS",
    "reason": null,
    "text": "研究漫才 PC（Mac代役）"
   }
  ],
- "finished": "2026-12-17 21:11:33 JST"
+ "finished": "2026-12-17 21:18:29 JST",
+ "step": "first",
+ "follow": {
+  "release": "a58fed04575bdedc6b5208376672a92d0d1edf03",
+  "step": "stable",
+  "due": 1797510089.611669
+ }
 }

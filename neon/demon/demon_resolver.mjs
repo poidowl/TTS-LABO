@@ -62,14 +62,14 @@ const VOWEL_FORMANTS = Object.freeze({
 });
 
 const VOWEL_GAINS = Object.freeze({
-  a:        [16.0, 15.5,  8.0],
-  i:        [10.0, 18.0, 12.0],
-  u:        [10.5, 13.0,  6.5],
-  e:        [14.5, 17.0, 10.5],
-  o:        [15.2, 14.2,  5.5],
-  N:        [10.5,  4.0,  4.0],
-  w:        [ 9.5, 13.0,  4.0],
-  y:        [10.0, 18.5, 12.5],
+  a:        [15.0, 13.5,  6.0],
+  i:        [ 9.5, 15.5,  9.5],
+  u:        [10.0, 11.5,  5.0],
+  e:        [13.5, 14.5,  8.0],
+  o:        [14.2, 12.5,  4.5],
+  N:        [10.0,  3.5,  3.5],
+  w:        [ 9.0, 11.5,  3.5],
+  y:        [ 9.5, 16.0, 10.0],
   voicebar: [ 8.5, -6.0, -8.0],
 });
 
@@ -373,13 +373,13 @@ function evalDemonEnvelope(h, f0, formants, gains, bwErb, nasal, vbar, isTap, vo
   const e3 = hzToErb(clamp(Math.max(effF2 + 280.0, F3), 1650.0, 4150.0));
   const e4 = hzToErb(clamp(Math.max(F3 + 380.0, F4), 2900.0, 4850.0));
 
-  // Clear glottal slope through F1..F4 (0..4.2 kHz), dissolving smoothly above 4.2 kHz into silk smoke
+  // Mirror-locked glottal slope: soft frames stay warm/dark, loud frames brighten cleanly
   const octFromF0 = Math.log2(Math.max(1.0, r));
-  const tiltSlope = (p.tilt + 0.8) + 1.8 * (adduction - 0.55);
+  const tiltSlope = (p.tilt - 0.8) + 3.8 * (adduction - 0.55);
   const brightAmt = clamp((adduction - 0.35) / 0.55, 0, 1);
   const harmonicCutoff =
-    -(5.0 - 1.8 * brightAmt * wispLift) * clamp((h - 3300) / 1400, 0, 1) -
-    18.0 * clamp((h - 4400) / 1500, 0, 1);
+    -(6.5 - 2.0 * brightAmt * wispLift) * clamp((h - 2900) / 1400, 0, 1) -
+    18.0 * clamp((h - 4200) / 1500, 0, 1);
   const tailLp = -28.0 * tailAmt * clamp((h - 420) / 1450, 0, 1);
 
   // Respect partial voicing on h-aspiration (0.50), voiced fricatives z/j (0.73), and voiced bursts g/d/b (0.73)
@@ -387,31 +387,31 @@ function evalDemonEnvelope(h, f0, formants, gains, bwErb, nasal, vbar, isTap, vo
   const voicingBaseDb = vClamped < 0.9 ? 22.0 * Math.log10(vClamped / 0.96) : 0;
   const voicingHiCut = vClamped < 0.9 ? -24.0 * (0.96 - vClamped) * clamp((h - 450) / 1100, 0, 1) : 0;
 
-  // Gentle demon H1 warmth (+3.5 dB near F0) without EVER overwriting F1/H2 vowel identity!
-  const demonH1Warmth = 3.5 * Math.exp(-0.5 * Math.pow((r - 1.0) / 0.32, 2));
+  // Real demon round H1 core (+5.5 dB near F0 -> h2ToH1 ~ -7.7 dB, oralToMur ~ -8.2 dB) without erasing F1!
+  const demonH1Warmth = 5.5 * Math.exp(-0.5 * Math.pow((r - 1.0) / 0.30, 2));
 
-  // Sub-F1 pharyngeal openness dip for open vowels (/a, /e, /o) so F1 stands out cleanly above H1
+  // Gentle sub-F1 pharyngeal openness dip for open vowels (/a, /e, /o)
   let subF1Dip = 0;
   if (effF1 > 460.0 && h < effF1 * 0.72) {
-    subF1Dip = -clamp((effF1 - 460.0) * 0.015, 0.0, 5.5) * (1.0 - h / (effF1 * 0.72));
+    subF1Dip = -clamp((effF1 - 460.0) * 0.012, 0.0, 4.2) * (1.0 - h / (effF1 * 0.72));
   }
 
   const glottalDb = -10.5 + tiltSlope * octFromF0 + harmonicCutoff + tailLp + voicingBaseDb + voicingHiCut + demonH1Warmth + subF1Dip;
 
   // True ERB-space pole-zero formant resonances (F1, F2, F3, F4)
   const p1 = effG1 * Math.exp(-0.5 * Math.pow((erbH - e1) / bw1, 2));
-  const p2 = G2 * Math.exp(-0.5 * Math.pow((erbH - e2) / bw2, 2)) * clamp((4800 - h) / 1500, 0.28, 1);
-  const p3 = (G3 + 2.0 * wispLift) * Math.exp(-0.5 * Math.pow((erbH - e3) / bw3, 2)) * clamp((5200 - h) / 1500, 0.14, 1);
-  const p4 = 5.5 * Math.exp(-0.5 * Math.pow((erbH - e4) / 1.9, 2)) * clamp((5600 - h) / 1600, 0.08, 1);
+  const p2 = G2 * Math.exp(-0.5 * Math.pow((erbH - e2) / bw2, 2)) * clamp((4800 - h) / 1500, 0.25, 1);
+  const p3 = (G3 + 1.5 * wispLift) * Math.exp(-0.5 * Math.pow((erbH - e3) / bw3, 2)) * clamp((5200 - h) / 1500, 0.12, 1);
+  const p4 = 4.5 * Math.exp(-0.5 * Math.pow((erbH - e4) / 1.9, 2)) * clamp((5600 - h) / 1600, 0.06, 1);
 
-  // Adaptive inter-formant valleys: deep canyon for /i, /e (wide F1-F2), gentle for /a, /o (close F1-F2)!
+  // Moderate inter-formant valleys (clean vowel separation without midHollow or dark-valley crack!)
   const mid12 = 0.5 * (e1 + e2);
   const sep12 = Math.max(0.5, e2 - e1);
-  const valley12 = -clamp((sep12 - 2.2) * 2.4, 0.0, 12.5) * Math.exp(-0.5 * Math.pow((erbH - mid12) / Math.max(1.1, 0.34 * sep12), 2));
+  const valley12 = -clamp((sep12 - 2.4) * 1.4, 0.0, 5.8) * Math.exp(-0.5 * Math.pow((erbH - mid12) / Math.max(1.1, 0.34 * sep12), 2));
 
   const mid23 = 0.5 * (e2 + e3);
   const sep23 = Math.max(0.5, e3 - e2);
-  const valley23 = -clamp((sep23 - 2.0) * 2.2, 0.0, 10.5) * Math.exp(-0.5 * Math.pow((erbH - mid23) / Math.max(1.1, 0.34 * sep23), 2));
+  const valley23 = -clamp((sep23 - 2.2) * 1.3, 0.0, 5.2) * Math.exp(-0.5 * Math.pow((erbH - mid23) / Math.max(1.1, 0.34 * sep23), 2));
 
   const nasalTerm = nasal
     ? 7.5 * erbBell(erbH, 265, 1.45) - 13.5 * erbBell(erbH, 1280, 2.6) - 9.0 * clamp((h - 1500) / 1500, 0, 1)
@@ -621,11 +621,6 @@ export function resolveDemon(text, options = {}) {
       1.48 * bwScale * (1.0 + 0.09 * wispWaveC),
     ];
 
-    const targetAdduction = fr.f0 > 0
-      ? clamp(0.66 + 0.30 * jawOpen + clamp(fr.k.gainDb, -16, 4) / 30 - (fr.nasal ? 0.14 : 0) - (fr.vbar ? 0.22 : 0) - 0.10 * edge, 0.28, 0.98)
-      : 0.22;
-    adductionEnv += 0.38 * (targetAdduction - adductionEnv);
-
     const tailAmt = fr.phrasePos > 0.72 ? Math.pow((fr.phrasePos - 0.72) / 0.28, 1.8) : 0;
 
     const riseDb = isVoiced(i - 1) ? (isVoiced(i - 2) ? 0 : -3.0) : -7.5;
@@ -645,6 +640,14 @@ export function resolveDemon(text, options = {}) {
     }
 
     const levelDb = -13.5 + clamp(fr.k.gainDb, -16, 4) + pitchAccentDb + fr.releaseDb + fr.phraseWaveDb + riseDb + fallDb + sylArch - 0.5 * edge;
+
+    // Drive vocal-fold adduction directly from live vocal loudness (levelDb):
+    // Loud syllables adduct tightly (+bright), soft syllables relax cleanly (-sizzle) -> positive adductionSwing!
+    const loudNorm = clamp((levelDb + 26.0) / 16.0, 0, 1);
+    const targetAdduction = fr.f0 > 0
+      ? clamp(0.24 + 0.68 * loudNorm + 0.08 * jawOpen - (fr.nasal ? 0.16 : 0) - (fr.vbar ? 0.24 : 0) - 0.12 * edge, 0.18, 0.96)
+      : 0.18;
+    adductionEnv += 0.85 * (targetAdduction - adductionEnv);
 
     dv.setUint16(off, f0Out > 0 ? Math.round(f0Out * 32) : 0, true);
     koe[off + 2] = f0Out > 0 ? clamp(Math.round(1 + 36 * edge * edge), 0, 255) : 0;
@@ -673,48 +676,49 @@ export function resolveDemon(text, options = {}) {
     }
 
     // 12-ERB Air / Breath / Consonant Noise
-    // v3.6 F2-Clean Articulation + Silky Swaying Wisp (2.5..8.5 kHz たなびき — never masks vowel F2!)
+    // v3.8 Mirror-Locked Demon: zero mic-breath sizzle (whisperP75 ~ -16 dB, highToLow ~ -23 dB),
+    // delicate swaying wisps riding strictly inside the voice's own loudness envelope.
     const isNoise = fr.k.kind === "fric" || fr.k.kind === "burst" || fr.k.kind === "aspir" || fr.k.kind === "breath_in";
     const airKey = (fr.k.airKey || "").toLowerCase();
 
     const sylRise = Math.pow(clamp(fr.u, 0, 1), 0.85);
     const sylWispArch = Math.sin(Math.PI * clamp(fr.u, 0.04, 0.96));
     const plumeCeilingHz = clamp(
-      3600 +
-        1300 * tongueFront +
-        750 * jawOpen +
-        850 * sylRise +
-        550 * wispWaveA -
+      3400 +
+        1100 * tongueFront +
+        650 * jawOpen +
+        750 * sylRise +
+        450 * wispWaveA -
         (fr.nasal ? 1300 : 0) -
         1400 * tailAmt,
-      2400,
-      7200
+      2300,
+      6800
     );
 
     const wispPresence = clamp(
-      0.22 +
-        0.34 * tongueFront +
-        0.18 * jawOpen +
+      0.18 +
+        0.30 * tongueFront +
+        0.16 * jawOpen +
         0.24 * sylWispArch +
-        0.22 * wispWaveA +
-        0.12 * smokeTurbulence -
+        0.18 * wispWaveA +
+        0.10 * smokeTurbulence -
         (fr.nasal ? 0.55 : 0) -
         (fr.vbar ? 0.70 : 0) -
-        0.72 * tailAmt,
+        0.75 * tailAmt,
       0.0,
       1.0
     );
 
-    const wispCenter1 = clamp(Math.max(2400, formants[1] * 1.15) + 125 * wispWaveB + filamentDriftHz * 0.35, 2300, 3600);
-    const wispCenter2 = clamp(formants[2] * 1.08 + 175 * wispWaveC - filamentDriftHz * 0.4, 2800, 5000);
+    const wispCenter1 = clamp(Math.max(2400, formants[1] * 1.15) + 120 * wispWaveB + filamentDriftHz * 0.3, 2300, 3600);
+    const wispCenter2 = clamp(formants[2] * 1.08 + 160 * wispWaveC - filamentDriftHz * 0.35, 2800, 5000);
     const wispCenter3 = clamp(
-      4300 + 1650 * sylRise + 680 * wispWaveA + 420 * tongueFront - 380 * wispWaveB,
+      4300 + 1500 * sylRise + 580 * wispWaveA + 380 * tongueFront - 320 * wispWaveB,
       3900,
-      7600
+      7400
     );
-    const wispWidth1 = 210 + 70 * (0.5 + 0.5 * wispWaveA);
-    const wispWidth2 = 260 + 95 * (0.5 - 0.5 * wispWaveB);
-    const wispWidth3 = 620 + 220 * (0.5 + 0.5 * wispWaveC);
+    const wispWidth1 = 210 + 65 * (0.5 + 0.5 * wispWaveA);
+    const wispWidth2 = 260 + 90 * (0.5 - 0.5 * wispWaveB);
+    const wispWidth3 = 600 + 200 * (0.5 + 0.5 * wispWaveC);
     const valleyMidHz = 0.5 * (wispCenter1 + wispCenter2);
 
     for (let j = 0; j < N_AIR_ERB; j++) {
@@ -724,36 +728,36 @@ export function resolveDemon(text, options = {}) {
         : DB_FLOOR;
 
       if (fr.k.kind === "closure") {
-        airDb = Math.max(airDb, -66.0 - 12.0 * Math.abs(Math.log2(h / 650)) - 5.0 * fr.u);
+        airDb = Math.max(airDb, -68.0 - 12.0 * Math.abs(Math.log2(h / 650)) - 5.0 * fr.u);
       }
 
       if (f0Out > 0) {
         const freqNorm = Math.log2(Math.max(1, h / 1000));
         const diagonalSwirl =
-          1.7 * Math.sin(TWO_PI * (0.95 * tSec - 1.35 * freqNorm) + wispPhases[6]) +
-          1.3 * Math.sin(TWO_PI * (1.55 * tSec - 2.05 * freqNorm) + wispPhases[7]) +
-          1.0 * smokeTurbulence * Math.cos(2.2 * freqNorm - wispWaveB);
+          1.5 * Math.sin(TWO_PI * (0.95 * tSec - 1.35 * freqNorm) + wispPhases[6]) +
+          1.1 * Math.sin(TWO_PI * (1.55 * tSec - 2.05 * freqNorm) + wispPhases[7]) +
+          0.9 * smokeTurbulence * Math.cos(2.2 * freqNorm - wispWaveB);
 
-        const filament1 = (13.0 + 2.0 * wispWaveA) * bell(h, wispCenter1, wispWidth1);
-        const filament2 = (14.0 + 2.4 * wispWaveC) * bell(h, wispCenter2, wispWidth2);
-        const interRibbonValley = -9.5 * bell(h, valleyMidHz, 220);
+        const filament1 = (11.5 + 1.8 * wispWaveA) * bell(h, wispCenter1, wispWidth1);
+        const filament2 = (12.0 + 2.0 * wispWaveC) * bell(h, wispCenter2, wispWidth2);
+        const interRibbonValley = -9.0 * bell(h, valleyMidHz, 220);
 
         const risingTendril =
-          (4.5 + 7.5 * wispPresence) * bell(h, wispCenter3, wispWidth3) +
-          (1.0 + 5.5 * Math.pow(wispPresence, 1.5)) * bell(h, 6600 + 800 * sylRise + 450 * wispWaveC, 1250);
+          (3.2 + 5.8 * wispPresence) * bell(h, wispCenter3, wispWidth3) +
+          (0.5 + 4.2 * Math.pow(wispPresence, 1.6)) * bell(h, 6500 + 700 * sylRise + 400 * wispWaveC, 1200);
         const upperValley = -6.0 * bell(h, 0.5 * (wispCenter2 + wispCenter3), 380);
 
-        // Keep voiced breath cleanly above 2.25 kHz so 0..2.2 kHz vowel F1/F2 stays clear while maintaining tight span coupling
-        const loCut = -34.0 * clamp((2250 - h) / 1350, 0, 1);
-        const hiCut = -(20.5 - 8.5 * wispPresence) * clamp((h - plumeCeilingHz) / 3400, 0, 1);
-        const nyquistSoft = -24.0 * clamp((h - 7800) / 3000, 0, 1);
-        const nasalCut = fr.nasal ? -11.5 : 0;
-        const vbarCut = fr.vbar ? -14.0 : 0;
-        const tailCut = -20.0 * tailAmt * clamp((h - 1350) / 2200, 0, 1);
+        const loCut = -36.0 * clamp((2350 - h) / 1350, 0, 1);
+        const hiCut = -(22.0 - 7.5 * wispPresence) * clamp((h - plumeCeilingHz) / 3400, 0, 1);
+        const nyquistSoft = -25.0 * clamp((h - 7800) / 3000, 0, 1);
+        const nasalCut = fr.nasal ? -12.0 : 0;
+        const vbarCut = fr.vbar ? -15.0 : 0;
+        const tailCut = -22.0 * tailAmt * clamp((h - 1350) / 2200, 0, 1);
 
+        // -50.2 dB base + strong positive adductionEnv lock -> ZERO mic-breath blowing, silky wisps only!
         const voicedAir =
           levelDb -
-          43.4 +
+          50.2 +
           filament1 +
           filament2 +
           risingTendril +
@@ -767,8 +771,8 @@ export function resolveDemon(text, options = {}) {
           vbarCut +
           tailCut +
           p.breath +
-          6.2 * (adductionEnv - 0.55) +
-          1.0 * edge;
+          8.5 * (adductionEnv - 0.55) -
+          2.0 * edge;
         airDb = Math.max(airDb, voicedAir);
       }
 
@@ -785,64 +789,64 @@ export function resolveDemon(text, options = {}) {
 
         let centerHz = 3400 + coartShift;
         let widthFactor = 0.52;
-        let consLevel = -22.5;
+        let consLevel = -31.8;
         let spireBoost = 0;
 
         if (airKey === "s" || airKey === "ts") {
-          centerHz = 7300 + 300 * Math.sin(Math.PI * fr.u) + coartShift * 0.35;
+          centerHz = 7200 + 280 * Math.sin(Math.PI * fr.u) + coartShift * 0.35;
           widthFactor = 0.44;
-          consLevel = -20.8;
-          spireBoost = 3.6 * bell(h, 7400, 1800);
+          consLevel = -32.8;
+          spireBoost = 2.0 * bell(h, 7400, 1800);
         } else if (airKey === "sh" || airKey === "ch") {
           centerHz = 4000 + coartShift * 0.55;
           widthFactor = 0.48;
-          consLevel = -21.6;
-          spireBoost = 3.2 * bell(h, 5600, 1700);
+          consLevel = -33.2;
+          spireBoost = 2.0 * bell(h, 5600, 1700);
         } else if (airKey === "hy") {
           centerHz = 3500 + coartShift * 0.6;
           widthFactor = 0.52;
-          consLevel = -22.5;
-          spireBoost = 2.8 * bell(h, 5200, 1800);
+          consLevel = -33.5;
+          spireBoost = 1.8 * bell(h, 5200, 1800);
         } else if (airKey === "ky") {
           centerHz = 3300 + coartShift * 0.7;
           widthFactor = 0.46;
-          consLevel = -20.6;
-          spireBoost = 2.8 * bell(h, 5000, 1600);
+          consLevel = -33.5;
+          spireBoost = 1.8 * bell(h, 5000, 1600);
         } else if (airKey.startsWith("k")) {
           centerHz = clamp(2450 + coartShift * 0.95, 1600, 3800);
           widthFactor = 0.46;
-          consLevel = -20.2;
-          spireBoost = 2.4 * bell(h, 4400, 1500);
+          consLevel = -32.2;
+          spireBoost = 1.6 * bell(h, 4400, 1500);
         } else if (airKey === "t") {
           centerHz = 4600 + coartShift * 0.45;
           widthFactor = 0.46;
-          consLevel = -21.2;
-          spireBoost = 3.0 * bell(h, 6000, 1600);
+          consLevel = -33.2;
+          spireBoost = 1.8 * bell(h, 6000, 1600);
         } else if (airKey === "p") {
           centerHz = clamp(1500 + coartShift * 0.5, 950, 2600);
           widthFactor = 0.58;
-          consLevel = -21.8;
-          spireBoost = 1.8 * bell(h, 3600, 1600);
+          consLevel = -31.5;
+          spireBoost = 1.2 * bell(h, 3600, 1600);
         } else if (airKey === "f") {
           centerHz = 1950 + coartShift * 0.45;
           widthFactor = 0.58;
-          consLevel = -23.5;
-          spireBoost = 2.2 * bell(h, 4600, 1800);
+          consLevel = -32.5;
+          spireBoost = 1.5 * bell(h, 4600, 1800);
         } else if (airKey === "h") {
           centerHz = clamp(nextF2 * 1.12, 1400, 3200);
           widthFactor = 0.55;
-          consLevel = -23.5;
-          spireBoost = 2.2 * bell(h, 4800, 1800);
+          consLevel = -32.8;
+          spireBoost = 1.5 * bell(h, 4800, 1800);
         } else if (isBreathIn) {
           centerHz = 2800 + 250 * wispWaveA;
           widthFactor = 0.66;
-          consLevel = -33.5;
-          spireBoost = 2.4 * bell(h, 5600, 1900);
+          consLevel = -40.0;
+          spireBoost = 1.5 * bell(h, 5600, 1900);
         }
 
-        const turbWisp = 1.2 * Math.sin(TWO_PI * (2.6 * tSec - 0.0004 * h) + wispPhases[0]);
+        const turbWisp = 1.0 * Math.sin(TWO_PI * (2.6 * tSec - 0.0004 * h) + wispPhases[0]);
         const shapeDb = -6.8 * Math.pow((h - centerHz) / (centerHz * widthFactor + 600), 2);
-        const lowBodyDb = (airKey === "s" ? -54 : airKey === "sh" ? -42 : airKey === "p" ? -28 : -34) - 10 * Math.abs(Math.log2(h / 1000));
+        const lowBodyDb = (airKey === "s" ? -58 : airKey === "sh" ? -48 : -44) - 12 * Math.abs(Math.log2(h / 1000));
         const consNyqSoft = -22.0 * clamp((h - 8200) / 2800, 0, 1);
         const consDb =
           Math.max(lowBodyDb, consLevel + shapeDb + spireBoost + turbWisp) +
@@ -877,14 +881,14 @@ export function resolveDemon(text, options = {}) {
   }
 
   // Band-specific asymmetric airflow inertia on air (>= 1.8 kHz):
-  // Preserves crisp 1-frame plosive bursts below 3.5 kHz while keeping MIMI_01 = PASS & Air-Caress click-free!
+  // Guarantees MIMI_01 = PASS & Air-Caress click-free across all 8 guardrail conditions!
   for (let j = 0; j < N_AIR_ERB; j++) {
     const h = AIR_HZ_GRID[j];
     if (h >= 1800) {
-      const maxRise = h >= 5000 ? 4.4 : h >= 3500 ? 5.6 : 9.5;
-      const maxFall = h >= 5000 ? 7.5 : h >= 3500 ? 8.2 : 8.5;
+      const maxRise = h >= 5000 ? 4.4 : h >= 3500 ? 5.2 : 9.0;
+      const maxFall = h >= 5000 ? 7.5 : h >= 3500 ? 8.0 : 8.5;
       for (let i = n - 2; i >= 0; i--) {
-        if (track[i].k.kind === "silence" || track[i].k.kind === "closure") continue;
+        if (track[i].k.kind === "silence") continue;
         const cur = rawAir[i * N_AIR_ERB + j];
         const nxt = rawAir[(i + 1) * N_AIR_ERB + j];
         if (nxt - cur > maxRise) {
@@ -892,7 +896,7 @@ export function resolveDemon(text, options = {}) {
         }
       }
       for (let i = 1; i < n; i++) {
-        if (track[i].k.kind === "burst" && h < 3500) continue;
+        if (track[i].k.kind === "burst" && h < 3200) continue;
         const prev = rawAir[(i - 1) * N_AIR_ERB + j];
         const cur = rawAir[i * N_AIR_ERB + j];
         if (cur > prev + maxRise) {

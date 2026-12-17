@@ -1,15 +1,15 @@
 # MACHINE_STATUS（M1 の live-autodeploy が自動で書いています。手で編集しない）
 
-- 更新: 2026-12-18 06:59:21 JST
-- テストした LIVE の版: `500f185737bfcce5db5052754f63a5e198748119` — Verify station deploy and first Genesis audio frame using only status timestamps (2026-12-18 06:56:16 +0900)
+- 更新: 2026-12-18 07:02:22 JST
+- テストした LIVE の版: `b34570f43060465a6f9aa4d1157da91b0f868881` — Compare contextual FS01 joins per utterance and preserve contiguous spans (2026-12-18 07:02:01 +0900)
 - 結果: **promoted**
-- 本番の版（current）: `500f185`　直前の安定版（previous）: `8a9f351`
+- 本番の版（current）: `b34570f`　直前の安定版（previous）: `500f185`
 - 漫才への一言: ライブブランチの新版がテストを通って本番入りしたで
 - 配信への接続（current の声が本当に鳴るか）: 同じブランチの ONAIR_HOOKUP.md を見る
 
 ## テスト（M1 実機、taskpolicy -b / nice 19、失敗時は1回だけ再実行）
 
-### `concepts/live/test_live_loop.mjs` rc=0 (45.3s)
+### `concepts/live/test_live_loop.mjs` rc=0 (46.9s)
 
 ~~~
 {
@@ -35,7 +35,7 @@
 
 ## machine_requests
 
-- `repo:genesis-check-air-01` OK: rc=0 / deployed 67abfdf ok / credit 1 / render 1797544755 / air 1797544591 / fallback 0 / now 1797544762
+- `repo:join-1` OK: rc=0 / 2.524 212276 JOIN 447 338 10 7 / 2.146 280460 JOIN 533 495 12 5 / 1.642 168116 JOIN 214 190 13 2
 
 使える action（LIVE に `concepts/live/machine_requests.json` をコミット。形式: `{"requests":[{"id":"r1","action":"pip_install","args":{"packages":["scipy"]}}]}`。任意コマンドは不可）:
 
@@ -48,6 +48,7 @@
 
 ## 直近の履歴
 
+- 2026-12-18 07:02:22 JST `b34570f` promoted 
 - 2026-12-18 06:59:21 JST `500f185` promoted 
 - 2026-12-18 06:55:44 JST `8a9f351` promoted 
 - 2026-12-18 06:51:31 JST `ba5f2fe` promoted 
@@ -57,7 +58,6 @@
 - 2026-12-18 03:37:07 JST `dc74492` promoted 
 - 2026-12-17 21:57:05 JST `07798c7` promoted 
 - 2026-12-17 21:51:46 JST `1d39367` promoted 
-- 2026-12-17 21:45:07 JST `02d1f68` promoted 
 
 詰まり（2 回続けてテスト失敗・許可外の依頼・取得できない依存・昇格失敗・見張り番自体のエラー）は GitHub の commit status `live-autodeploy` = failure になり、Grok Bot が拾います。
 

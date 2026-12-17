@@ -1,0 +1,28 @@
+{
+  "requests": [
+    {
+      "id": "lux205-m6-01",
+      "host": "m6",
+      "action": "run_live_script",
+      "args": {
+        "script": "replica_worker.mjs",
+        "argv": [
+          "M6"
+        ],
+        "timeout_min": 3
+      }
+    },
+    {
+      "id": "lux205-galleria-01",
+      "host": "galleria",
+      "action": "run_live_script",
+      "args": {
+        "script": "replica_worker.mjs",
+        "argv": [
+          "PC"
+        ],
+        "timeout_min": 3
+      }
+    }
+  ]
+}

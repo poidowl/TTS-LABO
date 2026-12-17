@@ -7,6 +7,8 @@
 
 The `LIVE` branch turns a 24/7 autonomous livestream (`mini_bunshinkyoku`) into a live falsification lab: background workers split experiments and cross-check shared items while the show stays on air, host **Nukumi** switches to candidate voices only on utterance boundaries, and **only confirmed on-air playback (`manzai_ack: aired`)** enters the research ledger.
 
+![LIVE Branch Architecture](./live_architecture.svg)
+
 ```mermaid
 flowchart TB
   subgraph PLAN["1. 仮説と実験票 / Hypothesis & Ticket"]

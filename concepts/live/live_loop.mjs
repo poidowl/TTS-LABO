@@ -18,7 +18,7 @@
  *      2-phase playback ledger (`AIR_START` -> `AIR_END`) updating bottom-right rev7 stamp ONLY from playback
  *      confirmation, and explicit `REPLAY` (`再演`) banner when tickets run dry.
  *   4. `replayAt`: Queries aired utterances by timezone-qualified ISO timestamp or `(programId, elapsedSec)`,
- *      supports P's timestamp retention pin (`pinProtect`), verifies saved pre-air 48 kHz solo PCM SHA-256,
+ *      supports P's timestamp retention pin (`pinProtect`), verifies regenerated 48 kHz solo PCM SHA-256,
  *      and separately re-synthesizes from saved binary `KOE1` `.koe` (`renderKoeCarbon`) and full voice config
  *      (`synthCarbonKoe`) to report bit-exact match or sample-level diff.
  */
@@ -500,8 +500,8 @@ export function confirmLuxPreparedPlayback(
   preparedManifestObj,
   {
     programId = "bunshin-lux-l001",
-    airStartIso = "2026-12-18T03:10:00+09:00",
-    playedClipsCount = null,
+    airStartIso,
+    playedClipsCount,
   } = {}
 ) {
   ensureLayout(workDir);
@@ -510,11 +510,14 @@ export function confirmLuxPreparedPlayback(
   }
   const ledgerPath = path.join(workDir, "state/aired_ledger.jsonl");
   const baseMs = Date.parse(airStartIso);
-  const revFull = preparedManifestObj.revision_hint || DEFAULT_STABLE_VOICE.commit_full;
+  const revFull = preparedManifestObj.revision_hint || "unknown";
   const rev7 = String(revFull).slice(0, 7);
   const sr = preparedManifestObj.config?.rate || 24000;
   const clips = preparedManifestObj.clips || [];
-  const limit = playedClipsCount === null ? clips.length : Math.min(clips.length, playedClipsCount);
+  if (!Number.isFinite(baseMs) || !Number.isInteger(playedClipsCount) ||
+      playedClipsCount < 0 || playedClipsCount > clips.length)
+    throw Error("Explicit playback time and completed clip count required");
+  const limit = playedClipsCount;
 
   const confirmed = [];
   for (let i = 0; i < limit; i++) {
@@ -587,6 +590,7 @@ export function runShowEpisode(
     simmerState = { queue_depth: 2, idle_wait_ms: 850 },
     staleLookaheadQueue = [],
     truncateAtTurnIndex = null,
+    onPrepared24k = null,
   } = {}
 ) {
   ensureLayout(workDir);
@@ -769,25 +773,16 @@ export function runShowEpisode(
       t.precomputed_synth ||
       synthesizeSolo48k(t.kana_reading, t.actual_voice, nextRec.ticket.seed);
 
-    const pcmRelPath = `artifacts/${uttId}_48k.wav`;
-    const koeRelPath = `artifacts/${uttId}.koe`;
-    const air24RelPath = `artifacts/${uttId}_air24k.wav`;
-    const rawPcmRelPath = `artifacts/${uttId}_48k.pcm16`;
-
-    const wav48 = encodeWav(synth.samples48k, 48000);
-    const samples24k = downsample48kTo24k(synth.samples48k);
-    const wav24 = encodeWav(samples24k, 24000);
-
-    for (const [rel, bytes] of [
-      [pcmRelPath, wav48],
-      [air24RelPath, wav24],
-      [koeRelPath, synth.koeBuf],
-      [rawPcmRelPath, synth.pcm16Buf],
-    ]) {
-      const dst = path.join(workDir, rel);
-      const tmp = `${dst}.tmp.${process.pid}`;
-      fs.writeFileSync(tmp, bytes);
+    // Retain only the score. The caller may consume the WAV in memory.
+    const koeRelPath = `artifacts/${synth.koeSha256 || sha256Hex(synth.koeBuf)}.koe`;
+    const dst = path.join(workDir, koeRelPath);
+    if (!fs.existsSync(dst)) {
+      const tmp = dst + "." + crypto.randomUUID();
+      fs.writeFileSync(tmp, synth.koeBuf);
       fs.renameSync(tmp, dst);
+    }
+    if (onPrepared24k) {
+      onPrepared24k(uttId, encodeWav(downsample48kTo24k(synth.samples48k), 24000));
     }
 
     const startSample48k = cursorSamples48k;
@@ -848,9 +843,6 @@ export function runShowEpisode(
       artifacts: {
         koe_rel_path: koeRelPath,
         koe_sha256: synth.koeSha256,
-        pcm16_rel_path: rawPcmRelPath,
-        wav48_rel_path: pcmRelPath,
-        air24_rel_path: air24RelPath,
         pcm_sha256: synth.pcmSha256,
         corpus_attribution: `${nextRec.manifest.corpus_title} (${nextRec.manifest.license})`,
         modification_note: nextRec.manifest.modification_note,
@@ -953,7 +945,7 @@ export function runShowEpisode(
 
 /**
  * 4. `replay`: Query aired utterance by timestamp (with timezone) or `(programId, elapsedSec)`,
- *    optionally pin retention (`pinProtect: true`), verify saved pre-air 48 kHz PCM SHA-256,
+ *    optionally pin retention (`pinProtect: true`), verify regenerated 48 kHz PCM SHA-256,
  *    and separately re-synthesize from saved binary `KOE1` `.koe` (`renderKoeCarbon`) and full
  *    directive (`synthCarbonKoe`) to report exact match or sample-level diff.
  */
@@ -1011,16 +1003,12 @@ export function replayAt(
     target.artifacts.pinned_protect = true;
   }
 
-  // Path A: Saved pre-air 48 kHz PCM & binary KOE1 `.koe` SHA-256 check
-  const pcmPath = path.join(workDir, target.artifacts.pcm16_rel_path);
-  const koePath = path.join(workDir, target.artifacts.koe_rel_path);
-  const savedPcmBuf = fs.readFileSync(pcmPath);
-  const savedKoeBuf = fs.readFileSync(koePath);
-  const savedPcmSha = sha256Hex(savedPcmBuf);
+  if (!target.artifacts.koe_rel_path) throw Error("External clip: regenerate from its source manifest");
+  const savedKoeBuf = fs.readFileSync(path.join(workDir, target.artifacts.koe_rel_path));
   const savedKoeSha = sha256Hex(savedKoeBuf);
 
   // Path B1: Score-only re-render directly from saved binary KOE1 `.koe` + saved render directive
-  const directive = resynthOverrideVoice || target.what.voice_directive;
+  const directive = target.what.voice_directive;
   const fromSavedKoe = renderKoeCarbon(new Uint8Array(savedKoeBuf), {
     ...directive,
     seed: target.how.seed,
@@ -1029,8 +1017,11 @@ export function replayAt(
   const fromSavedKoeSha = sha256Hex(fromSavedKoePcm16);
 
   // Path B2: Full end-to-end text -> KOE1 -> 48 kHz PCM re-synthesis
-  const resynth = synthesizeSolo48k(target.what.kana_reading, directive, target.how.seed);
+  const resynth = synthesizeSolo48k(target.what.kana_reading, resynthOverrideVoice || directive, target.how.seed);
 
+  // Sample differences compare two reconstructions. Only hashes survive from the run.
+  const savedPcmBuf = fromSavedKoePcm16;
+  const savedPcmSha = fromSavedKoeSha;
   let maxAbsSampleDiff = 0;
   let firstDiffSampleIndex = -1;
   const nCmp = Math.min(savedPcmBuf.byteLength, resynth.pcm16Buf.byteLength) >> 1;
@@ -1050,7 +1041,7 @@ export function replayAt(
     rev7: target.how.rev7,
     pinned_protect: target.artifacts.pinned_protect,
     saved_playback: {
-      wav48_path: path.join(workDir, target.artifacts.wav48_rel_path),
+      source: "rerendered_score",
       expected_pcm_sha256: target.artifacts.pcm_sha256,
       actual_pcm_sha256: savedPcmSha,
       sha256_exact_match: savedPcmSha === target.artifacts.pcm_sha256,

@@ -154,6 +154,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった:** 合成音を使った比較では、波形から声の高さの微細な揺れを測る一部の方法が、振幅の揺れや息のノイズにも反応した。声道フィルタを通す前後で誤差も変わる。YINは検証対象外。
   - **ラボで何を一つ試す:** 同じ母音で声帯パルスが閉じる時刻を固定し、振幅の揺れだけを変える。レンダラが記録した閉じ時刻の間隔と、出力波形から推定した音程の揺れを別に比べる。
 
+- **[Subjective Evaluation of Join Cost and Smoothing Methods for Unit Selection Speech Synthesis](https://publications.idiap.ch/publications/show/314)**（Vepa・King、2006）
+  - **耳でわかったこと**：英語の録音断片を選んでつなぐTTSで、つなぎ目を数値化する方式3種と、境界を滑らかにする処理3種を比較した。[聴取試験の結果](https://www.cstr.ed.ac.uk/downloads/publications/2005/vepa_king_ieee2005.pdf#page=7)では、選び方によって好みは変わったが、どの方式同士にも明確な差が出たわけではない。Genesisの指標を検証した研究ではない。
+  - **LABOで試すなら**：同じ台詞・候補集合・レンダラ・聴取音量で、元の選択とJOIN LOSSで選び直した版を比較。「段差が聞こえるか」と「台詞としてどちらがいいか」を別に聞き、平均値が下がったのに一箇所だけ悪化した例も残す。
+
 ## 摩擦音の途中と母音へのつなぎ / Fricatives in motion
 
 - **[Spectral dynamics of sibilant fricatives are contrastive and language specific](https://pubmed.ncbi.nlm.nih.gov/27794290/)**（Reidy, 2016）

@@ -61,6 +61,9 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 
 ## 声色・かわいさ・息 / Voice quality
 
+- **[The effects of noise vocoding on speech quality perception](https://pubmed.ncbi.nlm.nih.gov/24333929/)（Anderson・Arehart・Kates、2014）**｜**1.5 kHzより上の細かな波形を雑音で置き換えると、静かな環境では声の品質評定が下がった。** 20人による聴取実験。周囲に話し声がある条件では影響が小さかった（論文要旨を確認）。同じ雑音方式で乱数の種だけを変えた実験ではない。
+  - **ラボで試す:** 同じFS01譜面・尺・音量で乱数の種だけを変え、実効次元の判定が逆になる組と同じままの組を各々用意。どちらが自然かと、そもそも差が聞こえるかを別々に記録する。
+
 - **[Identifiability of vowels and speakers from whispered syllables](https://doi.org/10.3758/BF03205994)（Tartter、1991・要旨確認）**｜**普通の声と同じ人か、ささやきでも偶然以上に当てられた。** 英語の音節で、普通の声を手本に同じ性別のささやき3候補から選ぶ実験。母音の聞き取りは別の試験で平均82%。日本語や合成声、個性を運ぶ成分の因果までは未検証。
   - **ラボで何を一つ試す：** AKINAの話者入れ替え比較を、同じ台詞・音量で順番を伏せて出し、「声は違うか」と「誰に聞こえたか」を別々に聞く。
 

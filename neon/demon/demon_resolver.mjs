@@ -229,12 +229,12 @@ function buildFramePlan(text, p) {
       (prevK.kind === "tap" || (prevK.sourceLabel || "").includes(":tap")) &&
       k.dtMs >= 55;
     const effDtMs =
-      k.kind === "closure" && k.dtMs < 36
-        ? 36
+      k.kind === "closure" && k.dtMs < 28
+        ? 28
         : isHighAfterVoiceless
-          ? Math.max(40, Math.round(k.dtMs * 0.60))
+          ? Math.max(38, Math.round(k.dtMs * 0.62))
           : isAfterTap
-            ? Math.max(50, Math.round(k.dtMs * 0.78))
+            ? Math.max(46, Math.round(k.dtMs * 0.78))
             : k.dtMs;
     endMs += effDtMs;
     if (!Number.isFinite(endMs) || endMs > 120000) {
@@ -400,12 +400,12 @@ function evalDemonEnvelope(h, f0, formants, gains, bwErb, nasal, vbar, isTap, vo
   // Plush 200-1200 Hz warmth (-5.6 dB @ 400-750 Hz, -13.6 dB @ 750-1200 Hz) +
   // gentle relaxed harmonic roll-off above 1.7 kHz (-29.6 dB @ 1.8-2.6k, -35.8 dB @ 2.6-3.6k) -> zero robotic barcode!
   const octFromF0 = Math.log2(Math.max(1.0, r));
-  const tiltSlope = (p.tilt - 1.5) + 3.4 * (adduction - 0.55);
+  const tiltSlope = (p.tilt - 0.8) + 3.6 * (adduction - 0.55);
   const brightAmt = clamp((adduction - 0.35) / 0.55, 0, 1);
   const harmonicCutoff =
-    -(7.8 - 2.0 * brightAmt * wispLift) * clamp((h - 2050) / 1450, 0, 1) -
-    18.0 * clamp((h - 3300) / 1500, 0, 1);
-  const tailLp = -28.0 * tailAmt * clamp((h - 420) / 1450, 0, 1);
+    -(8.5 - 2.0 * brightAmt * wispLift) * clamp((h - 2350) / 1350, 0, 1) -
+    18.0 * clamp((h - 3400) / 1400, 0, 1);
+  const tailLp = -26.0 * tailAmt * clamp((h - 420) / 1450, 0, 1);
 
   // Respect partial voicing on h-aspiration (0.50), voiced fricatives z/j (0.73), and voiced bursts g/d/b (0.73)
   const vClamped = clamp(voicing ?? 0.96, 0.08, 1.0);
@@ -414,21 +414,21 @@ function evalDemonEnvelope(h, f0, formants, gains, bwErb, nasal, vbar, isTap, vo
 
   // Real demon plush round H1+H2+F1 core (-5.6 dB @ 400-750 Hz, -13.6 dB @ 750-1200 Hz)
   const demonLowWarmth =
-    2.5 * Math.exp(-0.5 * Math.pow((r - 1.0) / 0.45, 2)) +
-    9.8 * Math.exp(-0.5 * Math.pow((h - 580.0) / 290.0, 2));
+    2.2 * Math.exp(-0.5 * Math.pow((r - 1.0) / 0.45, 2)) +
+    9.2 * Math.exp(-0.5 * Math.pow((h - 580.0) / 290.0, 2));
 
   const glottalDb = -10.5 + tiltSlope * octFromF0 + harmonicCutoff + tailLp + voicingBaseDb + voicingHiCut + demonLowWarmth;
 
-  // True ERB-space pole-zero formant resonances (sculpted islands, not flat barcode bricks!)
+  // True ERB-space pole-zero formant resonances (crisp 1.2-2.6 kHz forward punch, soft above 2.8 kHz)
   const p1 = (effG1 + 1.5) * Math.exp(-0.5 * Math.pow((erbH - e1) / (bw1 * 1.08), 2));
-  const p2 = G2 * 0.88 * Math.exp(-0.5 * Math.pow((erbH - e2) / bw2, 2)) * clamp((4200 - h) / 1600, 0.18, 1);
-  const p3 = (G3 * 0.62 + 1.2 * wispLift) * Math.exp(-0.5 * Math.pow((erbH - e3) / bw3, 2)) * clamp((4500 - h) / 1600, 0.08, 1);
+  const p2 = G2 * 1.04 * Math.exp(-0.5 * Math.pow((erbH - e2) / bw2, 2)) * clamp((4300 - h) / 1600, 0.20, 1);
+  const p3 = (G3 * 0.68 + 1.2 * wispLift) * Math.exp(-0.5 * Math.pow((erbH - e3) / bw3, 2)) * clamp((4500 - h) / 1600, 0.08, 1);
   const p4 = 2.4 * Math.exp(-0.5 * Math.pow((erbH - e4) / 1.9, 2)) * clamp((5000 - h) / 1600, 0.04, 1);
 
-  // Sculpted inter-formant valleys (creates organic curving formant islands seen in real demon!)
+  // Sculpted inter-formant valleys (clean vowel clarity without hollowing out 1-2 kHz punch!)
   const mid12 = 0.5 * (e1 + e2);
   const sep12 = Math.max(0.5, e2 - e1);
-  const valley12 = -clamp((sep12 - 2.1) * 1.85, 0.0, 7.6) * Math.exp(-0.5 * Math.pow((erbH - mid12) / Math.max(1.05, 0.34 * sep12), 2));
+  const valley12 = -clamp((sep12 - 2.3) * 1.45, 0.0, 5.4) * Math.exp(-0.5 * Math.pow((erbH - mid12) / Math.max(1.05, 0.34 * sep12), 2));
 
   const mid23 = 0.5 * (e2 + e3);
   const sep23 = Math.max(0.5, e3 - e2);
@@ -644,8 +644,9 @@ export function resolveDemon(text, options = {}) {
 
     const tailAmt = fr.phrasePos > 0.72 ? Math.pow((fr.phrasePos - 0.72) / 0.28, 1.8) : 0;
 
-    const riseDb = isVoiced(i - 1) ? (isVoiced(i - 2) ? 0 : -3.0) : -7.5;
-    const fallDb = isVoiced(i + 1) ? (isVoiced(i + 2) ? 0 : -2.0) : -6.5;
+    // Snappy forward momentum: no heavy braking between syllables (matches real demon's 11 dB/10ms flow!)
+    const riseDb = isVoiced(i - 1) ? 0 : -3.2;
+    const fallDb = isVoiced(i + 1) ? 0 : -2.6;
 
     const isVowel = fr.k.kind === "vowel";
     const isHighV = isVowel && (fr.k.vowelStart === "u" || fr.k.vowelStart === "i");
@@ -654,17 +655,25 @@ export function resolveDemon(text, options = {}) {
       (track[i - 1].k.kind === "burst" || track[i - 1].k.kind === "fric" || (i > 1 && track[i - 2].k.kind === "burst")) &&
       (track[Math.max(0, i - 1)].k.voicing ?? 0) < 0.25;
     const pulse = isVowel ? clamp((fr.k.dtMs - 34) / 50, 0, 1) : 0;
-    const pitchAccentDb = fr.f0 > 0 ? clamp(6.5 * Math.log2(fr.f0 / p.pitch), -6.5, 5.5) : 0;
+    const pitchAccentDb = fr.f0 > 0 ? clamp(5.8 * Math.log2(fr.f0 / p.pitch), -5.5, 5.2) : 0;
     const sonorityDb = isVowel
-      ? 4.8 * (jawOpen - 0.38) - (isHighV ? (afterVoiceless ? 8.5 : 6.2) : 0) - (fr.isTap ? 4.5 : 0)
+      ? 3.8 * (jawOpen - 0.38) - (isHighV ? (afterVoiceless ? 3.8 : 2.5) : 0) - (fr.isTap ? 2.2 : 0)
       : 0;
-    const sylArch = pulse * (2.8 * Math.exp(-Math.pow((fr.u - 0.28) / 0.30, 2)) - 4.0 * Math.pow(fr.u, 2.0));
-    const tailRelaxDb = -7.2 * tailAmt;
+    const sylArch = pulse * (2.6 * Math.exp(-Math.pow((fr.u - 0.22) / 0.28, 2)) - 2.4 * Math.pow(fr.u, 2.2));
+    const tailRelaxDb = -5.5 * tailAmt;
 
-    // Expressive F0 with gentle onset scoop, organic 5.2 Hz laryngeal micro-vibrato, and breath sway
+    // Expressive F0 with brisk ~80 st/s physiological voiceless-release pitch flick & lively mora-onset spring!
     let f0Out = fr.f0;
     if (f0Out > 0) {
-      const onsetScoopSt = !isVoiced(i - 1) ? -0.85 : !isVoiced(i - 2) ? -0.35 : 0;
+      // Voiceless stop/fric release flicks F0 briskly upward (+1.9 st -> settles in 25 ms), voiced onset scoops cleanly
+      const voicelessFlickSt = afterVoiceless
+        ? 1.95 * Math.exp(-fr.u / 0.28)
+        : !isVoiced(i - 1)
+          ? -1.65
+          : !isVoiced(i - 2)
+            ? 0.55
+            : 0;
+      const moraKickSt = isVowel ? 0.85 * Math.exp(-fr.u / 0.22) - 0.45 * fr.u : 0;
       const vibAmt = isVowel && fr.k.dtMs >= 65 ? 0.14 * Math.sin(Math.PI * fr.u) : 0.04;
       const microVibSt = vibAmt * Math.sin(TWO_PI * 5.2 * tSec + wispPhases[2]);
       const microSt =
@@ -672,7 +681,8 @@ export function resolveDemon(text, options = {}) {
         0.16 * wispWaveA +
         microVibSt -
         0.10 * jawOpen +
-        onsetScoopSt;
+        voicelessFlickSt +
+        moraKickSt;
       f0Out = clamp(f0Out * Math.pow(2, microSt / 12), 155, 560);
     }
 

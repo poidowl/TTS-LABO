@@ -33,10 +33,10 @@ const DB_STEP = 0.5;
 const TWO_PI = 2.0 * Math.PI;
 
 export const DEMON_DEFAULTS = Object.freeze({
-  voice: "girl",         // 'girl' (cute female demon) or 'boy' (boyish demon — Rin & Len split!)
-  pitch: 298.0,          // Median F0 (Hz): 298 Hz for 'girl', auto-defaults to 248 Hz for 'boy'
-  mora: 128,             // Base mora duration (ms), lively and natural (no sluggish droop)
-  contrast: 1.18,        // Expressive lively demon pitch contour contrast
+  voice: "girl",         // 'girl' (bubbly cute female demon) or 'boy' (boyish demon — Rin & Len split!)
+  pitch: 310.0,          // Median F0 (Hz): 310 Hz bubbly 'girl', auto-defaults to 248 Hz for 'boy'
+  mora: 112,             // Base mora duration (ms): snappy 112 ms 'girl', 128 ms 'boy'
+  contrast: 1.38,        // Expressive bubbly demon pitch contour contrast (1.12 for 'boy')
   breath: -0.5,          // Relative breath offset (dB), -12..+9 (clean core, not slack)
   declination: 0.95,     // Natural phrase declination
   tilt: -8.2,            // Clear, lively glottal slope (dB/oct) — eliminates slack/ghostly mumble
@@ -175,7 +175,9 @@ function normalizeOptions(options = {}) {
   if (voice !== "girl" && voice !== "boy") {
     throw new RangeError(`demon_resolver: invalid option 'voice' (${voice}), expected 'girl' or 'boy'`);
   }
-  const baseDefaults = voice === "boy" ? { ...DEMON_DEFAULTS, voice: "boy", pitch: 248.0 } : DEMON_DEFAULTS;
+  const baseDefaults = voice === "boy"
+    ? { ...DEMON_DEFAULTS, voice: "boy", pitch: 248.0, mora: 128, contrast: 1.12 }
+    : DEMON_DEFAULTS;
   const p = { ...baseDefaults, ...options, voice };
   const checks = [
     ["pitch", 180, 420],
@@ -1278,12 +1280,13 @@ export function renderDemon(koeBytes, options = {}) {
       };
     };
     const isBoy = options.voice === "boy";
-    const st = Array.from({ length: 7 }, () => [0, 0, 0, 0]);
+    const st = Array.from({ length: 8 }, () => [0, 0, 0, 0]);
     const cH2Rel = isBoy ? makePeaking(455, 2.2, 3.6) : makePeaking(540, 2.2, -0.5);
     const cThroat = isBoy ? makePeaking(1280, 2.0, 0.0) : makePeaking(1280, 2.0, -1.0);
-    const cRing = isBoy ? makePeaking(1760, 2.2, 3.2) : makePeaking(1760, 2.4, 1.8);
-    const cSpark = isBoy ? makePeaking(3400, 1.8, -2.4) : makePeaking(3150, 1.8, 2.8);
-    const cSilk = isBoy ? makePeaking(5420, 2.0, 2.5) : makePeaking(5550, 1.9, 5.5);
+    const cRing = isBoy ? makePeaking(1760, 2.2, 3.2) : makePeaking(1760, 2.4, 2.0);
+    const cSpark = isBoy ? makePeaking(3400, 1.8, -2.4) : makePeaking(3150, 1.7, 2.8);
+    const cSilk = isBoy ? makePeaking(5420, 2.0, 2.5) : makePeaking(5550, 1.7, 6.0);
+    const cAirGloss = isBoy ? makePeaking(8800, 1.5, 0.0) : makePeaking(8800, 1.4, 4.8);
     let voicedMix = 0;
     for (let i = 0; i < nFrames; i++) {
       const s0 = i * hopSmp;
@@ -1297,15 +1300,16 @@ export function renderDemon(koeBytes, options = {}) {
         cThroat,
         cRing,
         cSpark,
-        makePeaking(fcDip1, 4.2, -4.2),
+        makePeaking(fcDip1, 4.2, -4.0),
         cSilk,
         makePeaking(fcDip2, 4.0, -9.5),
+        cAirGloss,
       ];
       for (let k = s0; k < s1; k++) {
         voicedMix += 0.015 * (targetMix - voicedMix);
         const x0 = pcm[k];
         let y = x0;
-        for (let b = 0; b < 7; b++) {
+        for (let b = 0; b < 8; b++) {
           const c = coeffs[b];
           const s = st[b];
           const out = c.b0 * y + c.b1 * s[0] + c.b2 * s[1] - c.a1 * s[2] - c.a2 * s[3];

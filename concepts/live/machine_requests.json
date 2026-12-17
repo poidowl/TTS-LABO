@@ -1,7 +1,7 @@
 {
   "requests": [
     {
-      "id": "voice-panel-m6-1-r1",
+      "id": "voice-path-m6-02-11",
       "host": "m6",
       "needs": [
         "private_voice",
@@ -9,16 +9,17 @@
       ],
       "action": "run_live_script",
       "args": {
-        "script": "voice_panel.py",
+        "script": "voice_path.py",
         "argv": [
           "0",
-          "1"
+          "2",
+          "12"
         ],
-        "timeout_min": 20
+        "timeout_min": 100
       }
     },
     {
-      "id": "voice-panel-galleria-1-r1",
+      "id": "voice-path-galleria-02-11",
       "host": "galleria",
       "needs": [
         "private_voice",
@@ -26,12 +27,13 @@
       ],
       "action": "run_live_script",
       "args": {
-        "script": "voice_panel.py",
+        "script": "voice_path.py",
         "argv": [
           "1",
-          "1"
+          "2",
+          "12"
         ],
-        "timeout_min": 20
+        "timeout_min": 100
       }
     }
   ]

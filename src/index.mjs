@@ -61,6 +61,7 @@ export {
   UNIFIED_GATE_DEFAULTS,
   evaluateUnifiedGate,
   evaluateCinderellaGate,
+  evaluateFullEarGate,
   formatUnifiedGateReport,
 } from "./unified_gate.mjs";
 export {
@@ -122,13 +123,23 @@ export {
   falsifiedColloquialVariants,
 } from "../concepts/cinderella/ear/colloquial_koe.mjs";
 export {
+  findPhonemicGeminateSpansKoe,
+  prepareFullEarKoeScore,
+  renderKoeFullEar48k,
+  falsifiedCoreRendererVariants,
+} from "../concepts/cinderella/ear/full_ear_koe.mjs";
+export {
   parseMachineStatusMarkdown,
   pollRepositoryBus,
 } from "./autonomy/repo_bus.mjs";
 export {
+  AUTOPILOT_CORPUS,
+  AUTOPILOT_SPEEDS,
   applyFastSpeechCoarticulationKoe,
   BUILTIN_AUTOPILOT_PROPOSALS,
   generateParametricProposals,
+  evaluateCorpusFullEar10Gates,
+  evaluateFullEar10GateProposals,
   evaluateAutopilotProposals,
   runAutopilotCycle,
 } from "./autonomy/core_autopilot.mjs";

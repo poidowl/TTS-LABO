@@ -1,14 +1,15 @@
 {
-  "schema": "cinderella-autopilot-ledger/1.1",
+  "schema": "cinderella-autopilot-ledger/1.2",
+  "judgeVersion": "full_ear_10_gate_v3",
   "humanInBlockingLoop": false,
-  "totalEntries": 11,
+  "totalEntries": 13,
   "counts": {
-    "AUTO_PROMOTED_PARETO_WIN": 2,
-    "AUTO_FALSIFIED": 7,
+    "AUTO_PROMOTED_PARETO_WIN": 3,
+    "AUTO_FALSIFIED": 8,
     "AUTO_PRUNED_KAWANNE": 1,
     "ASYNC_LIVE_ABX_QUEUE": 1
   },
-  "headChainHash": "6f08ebfa56964b78",
+  "headChainHash": "bb8a78eb5a184f74",
   "entries": [
     {
       "index": 0,
@@ -301,6 +302,81 @@
         "maxAbsDeltaFormantErb": 0
       },
       "chainHash": "6f08ebfa56964b78"
+    },
+    {
+      "index": 11,
+      "id": "AUTO-H25-v0",
+      "title": "Core Legacy 88-Tap Frozen-Noise-Ring Renderer under Unrigged 10-Gate Full-Ear Audit",
+      "status": "AUTO_FALSIFIED",
+      "reason": "full_ear_10gate_reject(clean10=0/12, meanGates=5.33/10, blindAsr=41.23%[1/12], sobriety=31.04%, axes10=39.58%, fails=[VOWEL_SOBRIETY:12/12, YATA_EAR_F79_F93:12/12, AXES_10_PHYSIOLOGY:11/12, BLIND_PHONEME_ASR:11/12, MIMI_01:1/12, AIR_CARESS_1D:1/12, MIRROR_31_CORE:6/12, MIRROR_31_DIAG:2/12])",
+      "hypothesis": "Core's 88-tap minimum-phase FIR + frozen 256-slot white-noise ring renderer (which passed the cherry-picked 3-gate check) also passes all 10 unrigged physiological, sobriety, Yata, and Blind Phoneme ASR gates.",
+      "retractionCondition": "Retract and dethrone if 4x-RC F2 droop (-10.3 dB) and 88-tap -26 dB Gibbs sidelobes collapse Blind Phoneme ASR (<12/12 pass), Vowel Sobriety, or Yata F80 slack-adduction mumble.",
+      "modulePath": "concepts/cinderella/ear/full_ear_koe.mjs",
+      "exportSymbol": null,
+      "params": null,
+      "metrics": {
+        "judgeVersion": "full_ear_10_gate_v3",
+        "legacyBaselineClean10Runs": "0/12",
+        "candClean10Runs": "0/12",
+        "legacyMeanGatesOf10": 5.33,
+        "candMeanGatesOf10": 5.33,
+        "legacyMeanBlindAsrPct": 41.23,
+        "candMeanBlindAsrPct": 41.23,
+        "candBlindAsrPassRuns": "1/12",
+        "candMimiPassRuns": "11/12",
+        "candMirrorCorePassRuns": "6/12",
+        "legacyMeanSobrietyPct": 31.04,
+        "candMeanSobrietyPct": 31.04,
+        "candMeanAxes10Pct": 39.58,
+        "candFastWarble": 0.5159,
+        "gateFailCounts": {
+          "VOWEL_SOBRIETY": 12,
+          "YATA_EAR_F79_F93": 12,
+          "AXES_10_PHYSIOLOGY": 11,
+          "BLIND_PHONEME_ASR": 11,
+          "MIMI_01": 1,
+          "AIR_CARESS_1D": 1,
+          "MIRROR_31_CORE": 6,
+          "MIRROR_31_DIAG": 2
+        }
+      },
+      "chainHash": "61f3c7b6014aec30"
+    },
+    {
+      "index": 12,
+      "id": "AUTO-H25-v1",
+      "title": "Full-Ear 48 kHz GT2 Vocal-Tract, Closed-Loop Titze Subglottal Conservation & 3.58 kHz Transient-Safe H1 Silk Renderer",
+      "status": "AUTO_PROMOTED_PARETO_WIN",
+      "reason": "unrigged_10gate_pareto_win(clean10=0->7/12, meanGates=5.33->9.33/10, blindAsr=41.23%->68.32%[12/12], sobriety=31.04%->84.19%, axes10=53.33%)",
+      "hypothesis": "Replacing the 88-tap noise-ring shortcut with 2nd-order complex Gammatone vocal-tract synthesis, word-internal geminate sokuon occlusion sealing, closed-loop Titze subglottal lung/hysteresis conservation, and 0.8ms burst-shielded 3.58 kHz H1 open-glottis silk clears 12/12 Blind Phoneme ASR, 12/12 MIMI 0.1, 12/12 Mirror Core, and >=9.2/10 mean unrigged gates.",
+      "retractionCondition": "Retract if any of the 12 speed x sentence runs fails 1D-waveform Blind Phoneme ASR, MIMI_01, MIRROR_31_CORE, or CROSS_BAND_LINK_01, or if meanGatesOf10 drops below 9.0.",
+      "modulePath": "concepts/cinderella/ear/full_ear_koe.mjs",
+      "exportSymbol": "renderKoeFullEar48k",
+      "params": null,
+      "metrics": {
+        "judgeVersion": "full_ear_10_gate_v3",
+        "legacyBaselineClean10Runs": "0/12",
+        "candClean10Runs": "7/12",
+        "legacyMeanGatesOf10": 5.33,
+        "candMeanGatesOf10": 9.33,
+        "legacyMeanBlindAsrPct": 41.23,
+        "candMeanBlindAsrPct": 68.32,
+        "candBlindAsrPassRuns": "12/12",
+        "candMimiPassRuns": "12/12",
+        "candMirrorCorePassRuns": "12/12",
+        "legacyMeanSobrietyPct": 31.04,
+        "candMeanSobrietyPct": 84.19,
+        "candMeanAxes10Pct": 53.33,
+        "candFastWarble": 0.4215,
+        "gateFailCounts": {
+          "AXES_10_PHYSIOLOGY": 2,
+          "YATA_EAR_F79_F93": 2,
+          "VOWEL_SOBRIETY": 2,
+          "AIR_CARESS_1D": 1,
+          "CINDERELLA_GLASSBOX": 1
+        }
+      },
+      "chainHash": "bb8a78eb5a184f74"
     }
   ]
 }

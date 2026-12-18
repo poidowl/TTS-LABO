@@ -12,6 +12,9 @@
  *     の二層生体条件で判定する。
  *   - `includeCinderellaCheck: true`（または `evaluateCinderellaGate`）では第9関門 `CINDERELLA_GLASSBOX` を有効化し、
  *     紙筒気流飢餓 (`paper_tube_aperiodic_starvation`) や耳に気づかれる破綻を厳格に REJECT する。
+ *   - `expectedText` 指定時（または `includeBlindAsrCheck: true` / `evaluateFullEarGate`）では第10関門 `BLIND_PHONEME_ASR`
+ *     (`H23-v1` 1D波形ブラインド蝸牛CMN音素ASR＋促音「っ」閉鎖比検査) を強制し、母音崩壊（モゴモゴ中立シュワーやF2脱落）や
+ *     波形上で促音が消えた音声が音響テクスチャ指標だけで通過する抜け道を完全に塞ぐ。
  */
 
 import { evaluateMimi01 } from "./mimi_audit.mjs";
@@ -20,6 +23,7 @@ import { measureCrossBandLink1D } from "./cross_band_link.mjs";
 import { measureAirCaress1D } from "./air_caress.mjs";
 import { evaluateMirror16 } from "./mirror_audit.mjs";
 import { evaluateYataEarFalsifiers } from "./yata_ear_bridge.mjs";
+import { evaluateBlindPhoneticAsr } from "./blind_phoneme_asr.mjs";
 import { inspectSingle } from "../concepts/cinderella/ear/glassbox_ear.mjs";
 
 export const UNIFIED_GATE_DEFAULTS = Object.freeze({
@@ -34,6 +38,8 @@ export const UNIFIED_GATE_DEFAULTS = Object.freeze({
   allowGlottalSilkCaressRescue: true,
   rejectPaperTubeInCaress: false,
   includeCinderellaCheck: false,
+  includeBlindAsrCheck: false,
+  expectedText: null,
 });
 
 function deriveCinderellaTier(gb) {
@@ -154,6 +160,21 @@ export function evaluateUnifiedGate(samples, sampleRate, opts = {}) {
     });
   }
 
+  const runBlindAsr =
+    cfg.includeBlindAsrCheck ||
+    (typeof cfg.expectedText === "string" && cfg.expectedText.trim().length > 0);
+  const blindAsr = runBlindAsr
+    ? evaluateBlindPhoneticAsr(samples, sampleRate, cfg.expectedText || "")
+    : null;
+  if (blindAsr) {
+    checks.push({
+      id: "BLIND_PHONEME_ASR",
+      pass: blindAsr.pass,
+      value: `${blindAsr.pass ? "PASS" : "REJECT"} (acc=${blindAsr.accuracyPct}%, CER=${blindAsr.cerPct}%, Q=${blindAsr.decodedSokuonCount}/${blindAsr.expectedSokuonCount}, span=${blindAsr.cochlearVowelSpanDb}dB)`,
+      threshold: "Blind 1D-Waveform Cochlear-CMN Phoneme ASR pass & sokuon match",
+    });
+  }
+
   const failedChecks = checks.filter((c) => !c.pass);
   const passed = failedChecks.length === 0;
 
@@ -180,8 +201,21 @@ export function evaluateUnifiedGate(samples, sampleRate, opts = {}) {
         noticedKinds: cTier.noticedKinds,
         riskKinds: cTier.riskKinds,
       },
+      ...(blindAsr
+        ? {
+            blindAsr: {
+              pass: blindAsr.pass,
+              accuracyPct: blindAsr.accuracyPct,
+              cerPct: blindAsr.cerPct,
+              expectedSokuonCount: blindAsr.expectedSokuonCount,
+              decodedSokuonCount: blindAsr.decodedSokuonCount,
+              cochlearVowelSpanDb: blindAsr.cochlearVowelSpanDb,
+              reasons: blindAsr.reasons,
+            },
+          }
+        : {}),
     },
-    raw: { mimi, sobriety, link, caress, mirror, yata, flight, cinderella },
+    raw: { mimi, sobriety, link, caress, mirror, yata, flight, cinderella, ...(blindAsr ? { blindAsr } : {}) },
   };
 }
 
@@ -193,11 +227,21 @@ export function evaluateCinderellaGate(samples, sampleRate, opts = {}) {
   });
 }
 
+export function evaluateFullEarGate(samples, sampleRate, expectedText, opts = {}) {
+  return evaluateCinderellaGate(samples, sampleRate, {
+    ...opts,
+    expectedText: expectedText ?? opts.expectedText ?? "",
+    includeBlindAsrCheck: true,
+  });
+}
+
 export function formatUnifiedGateReport(res, label = "audio") {
   const cObs = res.observations.cinderella;
   const cSuffix = cObs ? ` | Cinderella=${cObs.tier}(D=${cObs.medianD}, H1=${cObs.f0HalfCorr})` : "";
+  const asrObs = res.observations.blindAsr;
+  const asrSuffix = asrObs ? ` | BlindASR=${asrObs.accuracyPct}%(Q=${asrObs.decodedSokuonCount}/${asrObs.expectedSokuonCount})` : "";
   const lines = [
-    `[Unified Gate] ${label} -> ${res.verdict} (${res.passedCount}/${res.totalChecks} passed) | dur=${res.observations.durationSec}s @ ${res.observations.sampleRate}Hz | FlightSVD=${res.observations.flightTractSvd90}${cSuffix}`,
+    `[Unified Gate] ${label} -> ${res.verdict} (${res.passedCount}/${res.totalChecks} passed) | dur=${res.observations.durationSec}s @ ${res.observations.sampleRate}Hz | FlightSVD=${res.observations.flightTractSvd90}${cSuffix}${asrSuffix}`,
   ];
   for (const c of res.checks) {
     const mark = c.pass ? "PASS" : "FAIL";

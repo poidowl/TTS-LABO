@@ -23,13 +23,13 @@ import {
 
 const GIT_BIN = fs.existsSync("/usr/local/bin/git") ? "/usr/local/bin/git" : "git";
 
-test("Constitutional Guard passes on real repository with >= 44 preserved falsified hypotheses and 52B KOE1 invariant", () => {
+test("Constitutional Guard passes on real repository with >= 56 preserved falsified hypotheses and 52B KOE1 invariant", () => {
   const report = runConstitutionalGuard({ repoRoot: process.cwd() });
   assert.equal(report.passed, true, `Unexpected violations: ${JSON.stringify(report.violations)}`);
   assert.equal(report.koeFrameBytes, 52);
-  assert.ok(report.preservedMarkdownFalsifiedCount >= 37);
-  assert.ok(report.autopilotFalsifiedCount >= 7);
-  assert.ok(report.totalPreservedFalsifications >= 44);
+  assert.ok(report.preservedMarkdownFalsifiedCount >= 48);
+  assert.ok(report.autopilotFalsifiedCount >= 8);
+  assert.ok(report.totalPreservedFalsifications >= 56);
   assert.equal(report.violations.length, 0);
 });
 
@@ -112,7 +112,7 @@ test("Zero-Relay Cross-Branch Git Telemetry Bus parses LIVE_MACHINE status witho
   assert.ok(liveBus.refs.core && liveBus.refs.core.sha.length >= 7);
 });
 
-test("Autopilot v2 catches Smooth-Pudding & Geminate-Slur decoys, promotes AUTO-H20-v1 as activeChampion, and preserves 52B KOE1", () => {
+test("Autopilot v3 preserves historical replay, promotes Full-Ear 10-gate AUTO-H25-v1 as activeChampion, and preserves 52B KOE1", () => {
   const raw = applyTsuyaVoiceKoeShader(encodeKaruiToKoe("しずかにすこしずつちかづく。").koeBytes);
   const warped = warpKoePhoneticElastic(raw, { speedScale: 1.55 }).koeBytes;
   const healed = applyFastSpeechCoarticulationKoe(warped, { speedScale: 1.55 });
@@ -121,7 +121,7 @@ test("Autopilot v2 catches Smooth-Pudding & Geminate-Slur decoys, promotes AUTO-
   assert.equal(colloq.byteLength, warped.byteLength);
   assert.equal((colloq.byteLength - 16) % 52, 0);
 
-  // Verify subset covering all 4 routing outcomes + Round-8 pudding/colloquial checks
+  // Verify subset covering historical replay routing outcomes + Round-8 pudding/colloquial checks
   const subset = BUILTIN_AUTOPILOT_PROPOSALS.filter((p) =>
     ["AUTO-H17-v0", "AUTO-H18-ABX", "AUTO-H19-v0b", "AUTO-H20-v0a", "AUTO-H20-v1"].includes(p.id)
   );
@@ -137,6 +137,8 @@ test("Autopilot v2 catches Smooth-Pudding & Geminate-Slur decoys, promotes AUTO-
 
   const dry = runAutopilotCycle({ repoRoot: process.cwd(), exploreCount: 1, seed: 20261218, dryRun: true });
   assert.equal(dry.dryRun, true);
-  assert.equal(dry.activeChampionId, "AUTO-H20-v1");
-  assert.equal(generateParametricProposals(42, 3, 10).length, 3);
+  assert.equal(dry.activeChampionId, "AUTO-H25-v1");
+  const explored = generateParametricProposals(42, 3, 10);
+  assert.equal(explored.length, 3);
+  assert.ok(explored.every((p) => p.judgeMode === "full_ear_10_gate" && typeof p.renderWaveform === "function"));
 });

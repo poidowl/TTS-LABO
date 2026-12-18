@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 /**
- * cli.mjs — TTS研究所 (tts-lab v1.0.0-core) Zero-Dependency Node.js CLI
+ * cli.mjs — TTS研究所 (tts-lab v1.2.0-core) Zero-Dependency Node.js CLI
  *
  * Supports:
- *   - Multi-engine synthesis (-e haruko|koharu|sayo|tsuya_*|tsuya_synergy|tsuya_colloquial|hanabi|hanabi_shakudama|husky|demon_fs01|demon_fs01_boy|carbon_synergy|astra_silk|solo02|chimera|astra|hikkoshi|kusanagi|bioref)
+ *   - Multi-engine synthesis (-e haruko|koharu|sayo|tsuya_*|tsuya_synergy|tsuya_fullear|tsuya_noisering_v0|tsuya_colloquial|hanabi|hanabi_shakudama|husky|demon_fs01|demon_fs01_boy|carbon_synergy|astra_silk|solo02|chimera|astra|hikkoshi|kusanagi|bioref)
  *   - 52-Byte KOE1 Non-Linear Phonetic Elasticity (--rate <0.55..2.0>, e.g. -e tsuya_synergy --rate 1.35 or 1.55)
+ *   - Unrigged 10-Gate Full-Ear Audit (--gate -e <engine> "<text>" | --gate <audio.wav> [--expect "<text>"])
  *   - Cinderella Glassbox Perceptual Ear v0.8 (--cinderella [in.wav|in.koe] [--ref <ref.wav|ref.koe>])
  *   - Multi-axis living vowel control (--vowel-richness <0..1.4>, default 1.0; 0.0 = v1.2 4-axis baseline)
  *   - Pure-JS Flight 28-Band Voiced Spectral SVD & weight(h) 2-Dir Audit (--flight <audio.wav> | --flight-corpus)
@@ -30,6 +31,8 @@ import {
   encodeKaruiToKoe,
   warpKoePhoneticElastic,
   renderKoeElasticSynergy48k,
+  renderKoeFullEar48k,
+  falsifiedCoreRendererVariants,
   applyColloquialPhonologyKoe,
   coupleParsevalGlottalSilk48k,
   renderHanabi,
@@ -58,6 +61,7 @@ import {
   synthGrok,
   resolveGrokEngine,
   evaluateUnifiedGate,
+  evaluateFullEarGate,
   formatUnifiedGateReport,
   evaluateBlindPhoneticAsr,
   falsifiedBlindAsrVariants,
@@ -73,17 +77,21 @@ export function runEngine(engine, text, opts = {}) {
   if (resolveGrokEngine(engine)) {
     return synthGrok(text, { ...opts, ...(opts.rate !== undefined ? { rate: opts.rate } : {}), engine });
   }
-  if (engine === "tsuya_synergy" || engine === "tsuya_colloquial") {
+  if (engine === "tsuya_synergy" || engine === "tsuya_colloquial" || engine === "tsuya_fullear") {
     const koe = applyTsuyaVoiceKoeShader(encodeKaruiToKoe(text).koeBytes);
     const speedScale = opts.rate ?? opts.tempo ?? 1.0;
-    const colloquialAmount = opts.colloquial ?? 1.0;
-    const warped = warpKoePhoneticElastic(koe, { speedScale }).koeBytes;
-    const ChampKoe =
-      colloquialAmount > 0
-        ? applyColloquialPhonologyKoe(warped, { speedScale, colloquialAmount })
-        : warped;
-    const syn = renderKoeElasticSynergy48k(ChampKoe, { seed, speedScale: 1.0, targetVoicedAirRatio: 0.0125 });
-    return { samples: syn.pcm, sr: syn.sr, wav: encodeWav(syn.pcm, syn.sr), koeBytes: ChampKoe };
+    const syn = renderKoeFullEar48k(koe, {
+      seed,
+      speedScale,
+      ...(opts.colloquial !== undefined ? { colloquialAmount: opts.colloquial } : {}),
+    });
+    return { samples: syn.pcm, sr: syn.sr, wav: encodeWav(syn.pcm, syn.sr), koeBytes: syn.koeBytes };
+  }
+  if (engine === "tsuya_noisering_v0") {
+    const koe = applyTsuyaVoiceKoeShader(encodeKaruiToKoe(text).koeBytes);
+    const speedScale = opts.rate ?? opts.tempo ?? 1.0;
+    const syn = falsifiedCoreRendererVariants.H25_v0_rigged3GateNoiseRing88Tap(koe, { seed, speedScale });
+    return { samples: syn.pcm, sr: syn.sr, wav: encodeWav(syn.pcm, syn.sr), koeBytes: koe };
   }
   if (engine === "hanabi" || engine === "hanabi_hitotsubu" || engine === "hanabi_shakudama") {
     const koe = applyTsuyaVoiceKoeShader(encodeKaruiToKoe(text).koeBytes);
@@ -387,20 +395,22 @@ if (runCinderella) {
 }
 
 if (runGate) {
-  let samples, sr, label;
+  let samples, sr, label, targetText = null;
   if (gateWav) {
     const dec = decodeWav(fs.readFileSync(gateWav));
     samples = dec.samples;
     sr = dec.sampleRate;
     label = path.basename(gateWav);
+    targetText = expectText || (texts.length ? texts.join(" ") : null);
   } else {
-    const phrase = texts.length ? texts.join(" ") : "あした、すきなけしきをみにいこう。";
+    const phrase = expectText || (texts.length ? texts.join(" ") : "ちょっときいて、あさひがしずかにうみをてらす。");
     const r = runEngine(engine, phrase, { seed, eps, co, inertia, lung, f0, silkHz, tilt, tempo, rate, colloquial, async: asyncAmt, openA, consClarity, vowelRichness });
     samples = r.samples;
     sr = r.sr;
-    label = `${engine} ("${phrase.slice(0, 18)}")`;
+    targetText = phrase;
+    label = `${engine}${rate ? `@${rate}x` : ""} ("${phrase.slice(0, 18)}")`;
   }
-  const rep = evaluateUnifiedGate(samples, sr);
+  const rep = targetText ? evaluateFullEarGate(samples, sr, targetText) : evaluateUnifiedGate(samples, sr);
   if (jsonOut) {
     const { raw, ...summary } = rep;
     console.log(JSON.stringify({ label, ...summary }, null, 2));

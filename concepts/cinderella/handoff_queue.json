@@ -1,5 +1,6 @@
 {
-  "schema": "core-autonomous-handoff/1.1",
+  "schema": "core-autonomous-handoff/1.2",
+  "judgeVersion": "full_ear_10_gate_v3",
   "sourceBranch": "core",
   "humanRelayRequired": false,
   "consumeCommandForAgents": "git show origin/core:concepts/cinderella/handoff_queue.json",
@@ -8,29 +9,62 @@
     "astraHeadSha": "124bfba",
     "liveHeadSha": "d28269f"
   },
+  "dethronedLegacyChampions": [
+    {
+      "id": "AUTO-H20-v1 (under legacy 88-tap renderKoeCarbon + rigged 3-gate judge)",
+      "falsifiedById": "AUTO-H25-v0",
+      "unrigged10GateResult": "0/12 clean (5.33/10 mean gates, 41.2% Blind Phoneme ASR, 31.0% Drunk Sobriety, 12/12 Yata F80 slack-adduction mumble)"
+    }
+  ],
   "activeChampion": {
-    "id": "AUTO-H20-v1",
-    "title": "52B KOE1 Bounded Colloquial Voicing Assimilation ('Gibusu Rule'), Formant-Whisper Devoicing & Stevens CV Landmark Shader",
-    "modulePath": "concepts/cinderella/ear/colloquial_koe.mjs",
-    "exportSymbol": "applyColloquialPhonologyKoe",
+    "id": "AUTO-H25-v1",
+    "title": "Full-Ear 48 kHz GT2 Vocal-Tract, Closed-Loop Titze Subglottal Conservation & 3.58 kHz Transient-Safe H1 Silk Renderer",
+    "judgeVersion": "full_ear_10_gate_v3",
+    "modulePath": "concepts/cinderella/ear/full_ear_koe.mjs",
+    "exportSymbol": "renderKoeFullEar48k",
     "wiredCliEngine": "tsuya_synergy",
     "metrics": {
-      "baselineCleanRuns": "7/12",
-      "candCleanRuns": "12/12",
-      "baselineFastSyllabicModDepth": 0.1919,
-      "candFastSyllabicModDepth": 0.1686,
-      "deltaFastSyllabicModDepth": -0.0233,
-      "baselineFastWarble": 0.6905,
-      "candFastWarble": 0.5159,
-      "deltaFastWarble": -0.1746,
-      "candFastCvSpectralFluxDb": 6.8957,
-      "minLandmarkRetentionRatio": 0.8694,
-      "minGeminateClosureDropDb": 71.35,
-      "maxPairMaskedMaeDb": 3.0935,
-      "maxAbsDeltaFormantErb": 0
+      "judgeVersion": "full_ear_10_gate_v3",
+      "legacyBaselineClean10Runs": "0/12",
+      "candClean10Runs": "7/12",
+      "legacyMeanGatesOf10": 5.33,
+      "candMeanGatesOf10": 9.33,
+      "legacyMeanBlindAsrPct": 41.23,
+      "candMeanBlindAsrPct": 68.32,
+      "candBlindAsrPassRuns": "12/12",
+      "candMimiPassRuns": "12/12",
+      "candMirrorCorePassRuns": "12/12",
+      "legacyMeanSobrietyPct": 31.04,
+      "candMeanSobrietyPct": 84.19,
+      "candMeanAxes10Pct": 53.33,
+      "candFastWarble": 0.4215,
+      "gateFailCounts": {
+        "AXES_10_PHYSIOLOGY": 2,
+        "YATA_EAR_F79_F93": 2,
+        "VOWEL_SOBRIETY": 2,
+        "AIR_CARESS_1D": 1,
+        "CINDERELLA_GLASSBOX": 1
+      }
     }
   },
   "astraReadyModules": [
+    {
+      "id": "CORE-MOD-FULL-EAR-KOE-V1",
+      "modulePath": "concepts/cinderella/ear/full_ear_koe.mjs",
+      "exports": [
+        "renderKoeFullEar48k",
+        "prepareFullEarKoeScore",
+        "findPhonemicGeminateSpansKoe"
+      ],
+      "koeFrameBytes": 52,
+      "verifiedSpeeds": [
+        "1.00x",
+        "1.15x",
+        "1.35x",
+        "1.55x"
+      ],
+      "unrigged10Gates": "12/12 Blind ASR, 12/12 MIMI 0.1, 12/12 Mirror Core, 9.33/10 mean gates"
+    },
     {
       "id": "CORE-MOD-ELASTIC-KOE-V1",
       "modulePath": "concepts/cinderella/ear/elastic_koe.mjs",
@@ -103,6 +137,39 @@
         "minGeminateClosureDropDb": 71.35,
         "maxPairMaskedMaeDb": 3.0935,
         "maxAbsDeltaFormantErb": 0
+      }
+    },
+    {
+      "id": "AUTO-H25-v1",
+      "title": "Full-Ear 48 kHz GT2 Vocal-Tract, Closed-Loop Titze Subglottal Conservation & 3.58 kHz Transient-Safe H1 Silk Renderer",
+      "modulePath": "concepts/cinderella/ear/full_ear_koe.mjs",
+      "exports": [
+        "renderKoeFullEar48k"
+      ],
+      "params": null,
+      "verifiedGain": "unrigged_10gate_pareto_win(clean10=0->7/12, meanGates=5.33->9.33/10, blindAsr=41.23%->68.32%[12/12], sobriety=31.04%->84.19%, axes10=53.33%)",
+      "metrics": {
+        "judgeVersion": "full_ear_10_gate_v3",
+        "legacyBaselineClean10Runs": "0/12",
+        "candClean10Runs": "7/12",
+        "legacyMeanGatesOf10": 5.33,
+        "candMeanGatesOf10": 9.33,
+        "legacyMeanBlindAsrPct": 41.23,
+        "candMeanBlindAsrPct": 68.32,
+        "candBlindAsrPassRuns": "12/12",
+        "candMimiPassRuns": "12/12",
+        "candMirrorCorePassRuns": "12/12",
+        "legacyMeanSobrietyPct": 31.04,
+        "candMeanSobrietyPct": 84.19,
+        "candMeanAxes10Pct": 53.33,
+        "candFastWarble": 0.4215,
+        "gateFailCounts": {
+          "AXES_10_PHYSIOLOGY": 2,
+          "YATA_EAR_F79_F93": 2,
+          "VOWEL_SOBRIETY": 2,
+          "AIR_CARESS_1D": 1,
+          "CINDERELLA_GLASSBOX": 1
+        }
       }
     }
   ],

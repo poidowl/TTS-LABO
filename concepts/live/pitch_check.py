@@ -25,20 +25,30 @@ def pitch(x,rate):
     return np.where((ac[:,lo:].max(axis=1)>.55)&(rms>.001)&near.any(1),rate/lag,np.nan)
 
 def run(side,panel):
-    if panel!=21 or side not in (0,1):raise ValueError('args')
+    if panel not in (21,22) or side not in (0,1):raise ValueError('args')
     prompts=[a+b for a in ('ところで、','さて皆さん、','続きまして、','もう一度だけ、')
              for b in ('手元の時計をご覧ください。','お二人の意見を伺います。','拍手で応援してください。','今回の得点を読み上げます。','次の出題をお願いします。')]
+    if panel==22:
+        from mora_clock import SourceCuts,render
+        prompts=[a+b for a in ('このあとは、','それでは皆さん、','最後の最後に、','お待たせしました、')
+                 for b in ('会場の様子をお伝えします。','こちらの写真をご覧ください。','得点を確かめてみましょう。','拍手の準備をお願いします。','二人に質問してみます。')]
     bank=load_bank(side,prompts)
     engine=mx.ak.Engine()
     rows=[]
     changed=0
     coverage=np.zeros(4,int)
     params=[[.065,5,10],[.065,2,20]]
+    if panel==22:
+        params=[[.065,5,10,0],[.065,2,20,1]]
+        cuts=SourceCuts(engine,(mx.pilot/'cases.txt').read_text().splitlines())
     for text in prompts:
         q=engine.create_audio_query(text,69)
         line=mx.ak.rows(q.accent_phrases)
         scores=[]
-        for penalty,continuity,weight in params:
+        for penalty,continuity,weight,*mode in params:
+            if mode and mode[0]:
+                scores.append(render(bank,line,cuts,weight,continuity))
+                continue
             trace=[]
             code=mx.compile_line(bank,line,trace,continuity=continuity,pitch_weight=weight)[0]
             scores.append(joins.optimize(code,bank,line,trace,penalty,0)[0])

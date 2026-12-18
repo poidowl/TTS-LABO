@@ -45,6 +45,24 @@ TEST42 = [
     '次は夜の放送でお会いしましょう。','今朝もご参加ありがとうございました。'
 ]
 
+TEST43 = [
+    '駅前の特設ステージからお送りします。','会場の時計が九時を指しました。','早速くじを引いていただきます。',
+    '結果を集計している間にこちらをご覧ください。','先週の記録を超えられるでしょうか。','今の一球は速かったですね。',
+    '次の挑戦者をご紹介します。','視聴者の皆さんも一緒に考えてください。','赤い席から順にお答えください。',
+    '写真の真ん中に小さく写っています。','お手元のスイッチを押してください。','各地の気温を確認しましょう。',
+    '最終列車の出発時刻が変わります。','しばらく強い風に気をつけてください。','ここで速報が入ってきました。',
+    '決勝進出が決まりました。','正解の数を数えてみましょう。','客席から大きな歓声が上がりました。',
+    '本日の出演者に拍手をお願いします。','引き続きこちらの番組をお楽しみください。'
+]
+
+def guarded_cut(j,m,n,blend,arm):
+    # Keep J42 skip as control. Test stricter guards only on contractions.
+    target=limited_cut(j,m,n,blend,2)
+    if target is None or n>=m or arm==0: return target
+    if arm==1 and target!=round(n*j/m): return None
+    if arm==2 and min(target,n-target)<2: return None
+    return target
+
 def limited_cut(j,m,n,blend,arm):
     # Only guard contractions. Limit the departure from proportional
     # mapping to one frame, or preserve the original joined span entirely.
@@ -62,7 +80,7 @@ def load(side):
             if not a<k<b or (i,a) in cuts: raise ValueError('cuts')
             cuts[i,a]=(k-a,b-a)
     cases=(mx.pilot/'cases.txt').read_text().splitlines()
-    if set(cases).intersection(LINES + NEW_LINES + TEST41 + TEST42): raise ValueError('overlap')
+    if set(cases).intersection(LINES + NEW_LINES + TEST41 + TEST42 + TEST43): raise ValueError('overlap')
     samples=[]
     bank={}
     for i,text in enumerate(cases):
@@ -79,7 +97,7 @@ def load(side):
     if not samples or len(samples)!=len(cuts): raise ValueError('coverage')
     return cuts,bank,fit(samples)
 
-def trial(bank,line,cuts,model,local=False, direction=False,guard=False):
+def trial(bank,line,cuts,model,local=False, direction=False,guard=False,strict=False):
     chosen=[]
     base=render(bank,line,cuts,weight=10,continuity=5,split=False,log=chosen)
     truth=dict(boundaries(line))
@@ -97,7 +115,7 @@ def trial(bank,line,cuts,model,local=False, direction=False,guard=False):
             blend=max(1,min(n-1,round((j+n*j/m)/2)))
         for idx,(frames,t) in enumerate(zip(arms,(share,blend,k))):
             if guard:
-                t=limited_cut(j,m,n,blend,idx)
+                t=(guarded_cut if strict else limited_cut)(j,m,n,blend,idx)
                 if t is None: continue
             elif direction:
                 # Arm 0 retimes only expansions, arm 1 only contractions,
@@ -110,26 +128,26 @@ def trial(bank,line,cuts,model,local=False, direction=False,guard=False):
     return [base]+[base[:16]+x.tobytes() for x in arms],sorted(truth)
 
 def run(side,panel):
-    if side not in (0,1) or panel not in (39,40,41,42): raise ValueError('args')
+    if side not in (0,1) or panel not in (39,40,41,42,43): raise ValueError('args')
     engine=mx.ak.Engine()
     args=load(side)
     diffs=[]
     changes=[]
-    for text in (TEST42 if panel==42 else TEST41 if panel==41 else NEW_LINES if panel==40 else LINES):
+    for text in (TEST43 if panel==43 else TEST42 if panel==42 else TEST41 if panel==41 else NEW_LINES if panel==40 else LINES):
         q=engine.create_audio_query(text,69)
         line=mx.ak.rows(q.accent_phrases)
-        scores,starts=trial(args[1],line,args[0],args[2],panel>=40,panel==41,panel==42)
+        scores,starts=trial(args[1],line,args[0],args[2],panel>=40,panel==41,panel>=42,panel==43)
         ref=features(mx.ak.audio(engine.synthesis(q,69)),24000)
         if not starts or not ref.any(): raise ValueError('reference')
         metrics=np.stack([measure(mx.play(s),ref,starts) for s in scores])
         pairs=[(1,0),(2,0),(3,0),(2,1)]
-        if panel==42: pairs.append((3,1))
+        if panel>=42: pairs.append((3,1))
         diffs.append([metrics[i]-metrics[j] for i,j in pairs])
         changes.append([scores[i]!=scores[j] for i,j in pairs])
     d=np.array(diffs)
     if not np.isfinite(d).all(): raise ValueError('metrics')
     print(json.dumps(dict(side=side,panel=panel,n=len(d),params=[.065,5,10],
-        comparisons=["both-whole","cap-whole","skip-whole","cap-both","skip-both"] if panel==42 else ['expand-whole','shrink-whole','both-whole','shrink-expand'] if panel==41 else ['pool-whole','source-whole','query-whole','source-pool'] if panel==40 else ['share-whole','blend-whole','query-whole','blend-share'],
+        comparisons=["skip-whole","aligned-whole","min2-whole","aligned-skip","min2-skip"] if panel==43 else ["both-whole","cap-whole","skip-whole","cap-both","skip-both"] if panel==42 else ['expand-whole','shrink-whole','both-whole','shrink-expand'] if panel==41 else ['pool-whole','source-whole','query-whole','source-pool'] if panel==40 else ['share-whole','blend-whole','query-whole','blend-share'],
         changed=np.sum(changes,0).tolist(),delta=d.mean(0).tolist(),
         tail=np.sort(d,axis=0)[-2:].mean(0).tolist(),
         wins=(d < -1e-7).sum(0).tolist(),losses=(d > 1e-7).sum(0).tolist())))

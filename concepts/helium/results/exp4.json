@@ -1,0 +1,177 @@
+{
+  "experiment": "Helium Exp 4 — host_trial.json (AKINA timing-01) monotonicity / Goodhart clamp audit",
+  "episode": "timing-01",
+  "rounds": [
+    {
+      "round": 0,
+      "sha": "02d1f68",
+      "timesTestedSorted": [
+        20,
+        30,
+        40
+      ],
+      "chosenNextT": 20,
+      "nextStep": 5,
+      "perMetric": [
+        {
+          "metric": "vowel_margin (↑)",
+          "meanByT": [
+            {
+              "T": 20,
+              "mean": 0.1229
+            },
+            {
+              "T": 30,
+              "mean": 0.12005
+            },
+            {
+              "T": 40,
+              "mean": 0.11255
+            }
+          ],
+          "strictlyMonotonicCount": "5/9"
+        },
+        {
+          "metric": "frame_curvature (↓)",
+          "meanByT": [
+            {
+              "T": 20,
+              "mean": 0.19273
+            },
+            {
+              "T": 30,
+              "mean": 0.19307
+            },
+            {
+              "T": 40,
+              "mean": 0.1921
+            }
+          ],
+          "strictlyMonotonicCount": "1/9"
+        },
+        {
+          "metric": "spectral_spread (↑)",
+          "meanByT": [
+            {
+              "T": 20,
+              "mean": 2.71996
+            },
+            {
+              "T": 30,
+              "mean": 2.66638
+            },
+            {
+              "T": 40,
+              "mean": 2.61969
+            }
+          ],
+          "strictlyMonotonicCount": "9/9"
+        },
+        {
+          "metric": "upper_band_retention (↑)",
+          "meanByT": [
+            {
+              "T": 20,
+              "mean": 0.97606
+            },
+            {
+              "T": 30,
+              "mean": 0.9721
+            },
+            {
+              "T": 40,
+              "mean": 0.96837
+            }
+          ],
+          "strictlyMonotonicCount": "9/9"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "sha": "1d39367",
+      "timesTestedSorted": [
+        15,
+        20,
+        25
+      ],
+      "chosenNextT": 15,
+      "nextStep": 2,
+      "perMetric": [
+        {
+          "metric": "vowel_margin (↑)",
+          "meanByT": [
+            {
+              "T": 15,
+              "mean": 0.12378
+            },
+            {
+              "T": 20,
+              "mean": 0.1229
+            },
+            {
+              "T": 25,
+              "mean": 0.12148
+            }
+          ],
+          "strictlyMonotonicCount": "3/9"
+        },
+        {
+          "metric": "frame_curvature (↓)",
+          "meanByT": [
+            {
+              "T": 15,
+              "mean": 0.19256
+            },
+            {
+              "T": 20,
+              "mean": 0.19273
+            },
+            {
+              "T": 25,
+              "mean": 0.19311
+            }
+          ],
+          "strictlyMonotonicCount": "3/9"
+        },
+        {
+          "metric": "spectral_spread (↑)",
+          "meanByT": [
+            {
+              "T": 15,
+              "mean": 2.74631
+            },
+            {
+              "T": 20,
+              "mean": 2.71996
+            },
+            {
+              "T": 25,
+              "mean": 2.69181
+            }
+          ],
+          "strictlyMonotonicCount": "9/9"
+        },
+        {
+          "metric": "upper_band_retention (↑)",
+          "meanByT": [
+            {
+              "T": 15,
+              "mean": 0.97308
+            },
+            {
+              "T": 20,
+              "mean": 0.97168
+            },
+            {
+              "T": 25,
+              "mean": 0.96961
+            }
+          ],
+          "strictlyMonotonicCount": "7/9"
+        }
+      ]
+    }
+  ],
+  "conclusion": "Both rounds step strictly downward (30 -> 20 -> 15 ms). Inspect strictlyMonotonicCount to see whether metrics provide any interior optimum or simply reward shrinking T toward the 10 ms clamp."
+}

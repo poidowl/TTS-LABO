@@ -1,0 +1,141 @@
+{
+  "experiment": "Helium Exp 1 — FS01 (52 B) roundtrip, ghost atoms, residual calibration & D(t) seed sensitivity",
+  "probes": [
+    {
+      "probe": "steady_vowel_220Hz",
+      "bytes": 4176,
+      "rmsGainErrorDb": -0.015,
+      "atoms": {
+        "nRows": 80,
+        "activeRows": 80,
+        "dupRows": 0,
+        "dupRowFraction": 0,
+        "totalDupSlots": 0,
+        "totalActiveSlots": 800,
+        "dupSlotFraction": 0,
+        "maxAtomFreqHz": 2860
+      },
+      "dMetricSeedSpread": {
+        "nSeeds": 12,
+        "baselineCounterexample": null,
+        "flipsVsSeed108": 0,
+        "boundaryMeanAbsDeltaD_seed108": null,
+        "centerMeanAbsDeltaD_seed108": 2.908767,
+        "meanSeedStd_vowelCenter": 0.58236,
+        "meanSeedStd_consonantBoundary": null,
+        "nCenterIndependent": 8,
+        "nBoundaryIndependent": 0
+      },
+      "mimi": {
+        "origCount": null,
+        "rtCount": null
+      },
+      "crossBandLink": {
+        "origDiffCosine": 0.968,
+        "rtDiffCosine": 0.84
+      }
+    },
+    {
+      "probe": "glide_vowel_200_320Hz",
+      "bytes": 4176,
+      "rmsGainErrorDb": 0.002,
+      "atoms": {
+        "nRows": 80,
+        "activeRows": 80,
+        "dupRows": 0,
+        "dupRowFraction": 0,
+        "totalDupSlots": 0,
+        "totalActiveSlots": 800,
+        "dupSlotFraction": 0,
+        "maxAtomFreqHz": 3162.5
+      },
+      "dMetricSeedSpread": {
+        "nSeeds": 12,
+        "baselineCounterexample": true,
+        "flipsVsSeed108": 0,
+        "boundaryMeanAbsDeltaD_seed108": 0.062081,
+        "centerMeanAbsDeltaD_seed108": 0.394773,
+        "meanSeedStd_vowelCenter": 0.05318,
+        "meanSeedStd_consonantBoundary": 0.01181,
+        "nCenterIndependent": 2,
+        "nBoundaryIndependent": 2
+      },
+      "mimi": {
+        "origCount": null,
+        "rtCount": null
+      },
+      "crossBandLink": {
+        "origDiffCosine": 0.96,
+        "rtDiffCosine": 0.879
+      }
+    },
+    {
+      "probe": "fricative_4_8kHz",
+      "bytes": 4176,
+      "rmsGainErrorDb": -0.854,
+      "atoms": {
+        "nRows": 80,
+        "activeRows": 80,
+        "dupRows": 0,
+        "dupRowFraction": 0,
+        "totalDupSlots": 0,
+        "totalActiveSlots": 800,
+        "dupSlotFraction": 0,
+        "maxAtomFreqHz": 7969.75
+      },
+      "dMetricSeedSpread": {
+        "nSeeds": 12,
+        "baselineCounterexample": true,
+        "flipsVsSeed108": 6,
+        "boundaryMeanAbsDeltaD_seed108": 1.586072,
+        "centerMeanAbsDeltaD_seed108": 1.681032,
+        "meanSeedStd_vowelCenter": 0.43104,
+        "meanSeedStd_consonantBoundary": 0.34845,
+        "nCenterIndependent": 3,
+        "nBoundaryIndependent": 2
+      },
+      "mimi": {
+        "origCount": null,
+        "rtCount": null
+      },
+      "crossBandLink": {
+        "origDiffCosine": 0.806,
+        "rtDiffCosine": 0.77
+      }
+    },
+    {
+      "probe": "vowel_fric_vowel_transition",
+      "bytes": 4592,
+      "rmsGainErrorDb": -0.032,
+      "atoms": {
+        "nRows": 88,
+        "activeRows": 86,
+        "dupRows": 2,
+        "dupRowFraction": 0.0233,
+        "totalDupSlots": 4,
+        "totalActiveSlots": 860,
+        "dupSlotFraction": 0.0047,
+        "maxAtomFreqHz": 8103
+      },
+      "dMetricSeedSpread": {
+        "nSeeds": 12,
+        "baselineCounterexample": true,
+        "flipsVsSeed108": 1,
+        "boundaryMeanAbsDeltaD_seed108": 0.89296,
+        "centerMeanAbsDeltaD_seed108": 1.142424,
+        "meanSeedStd_vowelCenter": 0.2208,
+        "meanSeedStd_consonantBoundary": 0.12777,
+        "nCenterIndependent": 3,
+        "nBoundaryIndependent": 3
+      },
+      "mimi": {
+        "origCount": null,
+        "rtCount": null
+      },
+      "crossBandLink": {
+        "origDiffCosine": 0.279,
+        "rtDiffCosine": 0.5
+      }
+    }
+  ]
+}

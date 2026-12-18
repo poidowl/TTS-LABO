@@ -1,0 +1,66 @@
+{
+  "experiment": "Helium Exp 3 — Ablation of D(t) seed sensitivity (residual noise vs atom slots)",
+  "origDStats": {
+    "vowelCenterMeanD": 1.3624,
+    "vowelCenterCount": 4,
+    "consonantBoundaryMeanD": 1.4178,
+    "consonantBoundaryCount": 4
+  },
+  "conditions": [
+    {
+      "condition": "slots10_full_residual",
+      "residualScale": 1,
+      "boundaryMean_acrossSeeds": 0.15594,
+      "boundaryRange_acrossSeeds": 0.15371,
+      "centerMean_acrossSeeds": 0.81582,
+      "centerRange_acrossSeeds": 0.42194,
+      "counterexampleSeed108": true,
+      "counterexampleTrueCount": 12,
+      "flipsVsSeed108": 0
+    },
+    {
+      "condition": "slots10_half_residual",
+      "residualScale": 0.5,
+      "boundaryMean_acrossSeeds": 0.09054,
+      "boundaryRange_acrossSeeds": 0.13178,
+      "centerMean_acrossSeeds": 0.38674,
+      "centerRange_acrossSeeds": 0.18987,
+      "counterexampleSeed108": true,
+      "counterexampleTrueCount": 12,
+      "flipsVsSeed108": 0
+    },
+    {
+      "condition": "slots10_zero_residual",
+      "residualScale": 0,
+      "boundaryMean_acrossSeeds": 0.11483,
+      "boundaryRange_acrossSeeds": 0,
+      "centerMean_acrossSeeds": 0.17725,
+      "centerRange_acrossSeeds": 0,
+      "counterexampleSeed108": true,
+      "counterexampleTrueCount": 12,
+      "flipsVsSeed108": 0
+    },
+    {
+      "condition": "slots3_full_residual",
+      "residualScale": 1,
+      "boundaryMean_acrossSeeds": 0.31771,
+      "boundaryRange_acrossSeeds": 0.09216,
+      "centerMean_acrossSeeds": 0.45223,
+      "centerRange_acrossSeeds": 0.36585,
+      "counterexampleSeed108": true,
+      "counterexampleTrueCount": 11,
+      "flipsVsSeed108": 1
+    },
+    {
+      "condition": "slots3_zero_residual",
+      "residualScale": 0,
+      "boundaryMean_acrossSeeds": 0.36734,
+      "boundaryRange_acrossSeeds": 0,
+      "centerMean_acrossSeeds": 0.2432,
+      "centerRange_acrossSeeds": 0,
+      "counterexampleSeed108": false,
+      "counterexampleTrueCount": 0,
+      "flipsVsSeed108": 0
+    }
+  ]
+}

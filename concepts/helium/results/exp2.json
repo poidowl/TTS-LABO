@@ -1,0 +1,65 @@
+{
+  "experiment": "Helium Exp 2 — Raw-phase maxi.py-style splice + NN stretch vs phase-propagated resynthesis",
+  "setup": {
+    "unitA_f0Hz": 220,
+    "unitB_f0Hz": 228,
+    "unitB_phaseOffsetRad": 2.3,
+    "antiPhaseCase": "220 Hz -> 220 Hz with phase offset pi rad",
+    "stretchFactor": "26 -> 35 frames (1.35x) via nearest-neighbor frame repeat",
+    "spliceSample": 16800
+  },
+  "results_f0_offset": [
+    {
+      "strategy": "A_naive_raw_phase_nn_splice",
+      "durationMs": 700,
+      "spliceRmsDipDb": 0.176,
+      "maxSampleJumpAtSplice": 0.00887,
+      "splice2ndDerivBoostDb": 0.031,
+      "mimiTotalHits": 0,
+      "caressJerkToVelRatio": 0.096,
+      "caressScorePct": 86
+    },
+    {
+      "strategy": "B_phase_propagated_nn_splice",
+      "durationMs": 700,
+      "spliceRmsDipDb": 0.448,
+      "maxSampleJumpAtSplice": 0.00887,
+      "splice2ndDerivBoostDb": 0.286,
+      "mimiTotalHits": 0,
+      "caressJerkToVelRatio": 0.093,
+      "caressScorePct": 88
+    },
+    {
+      "strategy": "C_phase_propagated_20ms_xfade",
+      "durationMs": 680,
+      "spliceRmsDipDb": 0.438,
+      "maxSampleJumpAtSplice": 0.00887,
+      "splice2ndDerivBoostDb": 0.274,
+      "mimiTotalHits": 0,
+      "caressJerkToVelRatio": 0.093,
+      "caressScorePct": 88
+    }
+  ],
+  "results_antiphase_collision": [
+    {
+      "strategy": "A_naive_raw_phase_antiphase",
+      "durationMs": 700,
+      "spliceRmsDipDb": -0.414,
+      "maxSampleJumpAtSplice": 0.00836,
+      "splice2ndDerivBoostDb": -0.348,
+      "mimiTotalHits": 0,
+      "caressJerkToVelRatio": 0.091,
+      "caressScorePct": 85
+    },
+    {
+      "strategy": "B_phase_propagated_antiphase",
+      "durationMs": 700,
+      "spliceRmsDipDb": -0.125,
+      "maxSampleJumpAtSplice": 0.00836,
+      "splice2ndDerivBoostDb": -0.146,
+      "mimiTotalHits": 0,
+      "caressJerkToVelRatio": 0.088,
+      "caressScorePct": 86
+    }
+  ]
+}

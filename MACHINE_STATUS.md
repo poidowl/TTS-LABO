@@ -69,7 +69,7 @@ LIVE の concepts/live/machine_requests.json で host に m6 か galleria を付
 
 ### M6 Mac mini（m6）— 到達: OK / 停止スイッチ: OFF
 
-- できること（2026-12-18 18:38:12 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE d28269f, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 92.61 GiB（apfs） / node v22.21.1
+- できること（2026-12-18 18:41:21 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE d28269f, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 92.59 GiB（apfs） / node v22.21.1
 
 - `path6-panel-m6-01` run_live_script @d28269f 実行中: 2026-12-18 18:38:14 JST — 
 - `kai-astra-j24-m6-00` run_live_script @d28269f OK: 2026-12-18 18:35:13 JST — rc=0 / {"replay_delta":[0.0,0.0,0.0],"replay_changed":false,"changed_mean":[-0.1377886,-0.0956111,-0.1931116],"mode":"breadth_442","half_changed":[10,10],"worst_tenth":[-0.0644336,-0.0448075,-0.0461607],"panel":10,"side":0,"n":20,"params":[[0.065,0.8,242],[0.065,0.8,442]],"worst_index":[2,2,2],"changed":[20],"delta":[[-0.1377886,-0.0956111,-0.1931116]],"wins":[[20,20,20]],"losses":[[0,0,0]],"tail":[[-0.0464322,-0.0345887,-0.0283276]]} — 全文: results/jobs/m6/kai-astra-j24-m6-00.jsonl
@@ -85,9 +85,9 @@ LIVE の concepts/live/machine_requests.json で host に m6 か galleria を付
 
 ### GALLERIA（PC）（galleria）— 到達: OK / 停止スイッチ: OFF
 
-- できること（2026-12-18 18:38:13 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE d28269f, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 13.48 GiB（tmpfs） / node v22.21.1
+- できること（2026-12-18 18:41:23 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE d28269f, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 13.48 GiB（tmpfs） / node v22.21.1
 
-- `path6-panel-galleria-01` run_live_script @d28269f 待ち:  — [ssh timeout 60s]
+- `path6-panel-galleria-01` run_live_script @d28269f OK: 2026-12-18 18:40:59 JST — rc=0 / {"side":1,"n":96,"params":[[0.15,0],[0.08,0],[0.065,0],[0.1,0]],"changed":[78,81,71],"delta":[[-0.0008876,-0.000559,-0.002277],[-0.0005583,-0.0009352,-0.0025478],[-0.0009316,-0.000381,-0.0019096]],"wins":[[43,50,49],[41,53,49],[43,44,44]],"losses":[[35,28,29],[40,28,32],[28,27,27]],"worst":[[31,31,26],[31,31,26],[67,26,26]],"peak":[[0.00896,0.00604,0.00572],[0.00896,0.00604,0.00572],[0.00459,0.00525,0.00572]]} / GPU unavailable RuntimeError free MiB 454 / {"cpu": 100000, "negative": [[0.997, 0.971, 1.0], [0.931, 0.998, 1.0], [1.0, 0.93, 1.0]], "all_negative": [0.97, 0.93, 0.93]} — 全文: results/jobs/galleria/path6-panel-galleria-01.txt
 - `kai-astra-j24-galleria-00` run_live_script @d28269f OK: 2026-12-18 18:34:28 JST — rc=0 / {"replay_delta":[0.0,0.0,0.0],"replay_changed":false,"changed_mean":[-0.1408149,-0.098906,-0.200135],"mode":"breadth_442","half_changed":[10,10],"worst_tenth":[-0.063048,-0.0461005,-0.0500391],"panel":10,"side":1,"n":20,"params":[[0.065,0.8,242],[0.065,0.8,442]],"worst_index":[2,2,2],"changed":[20],"delta":[[-0.1408149,-0.098906,-0.200135]],"wins":[[20,20,20]],"losses":[[0,0,0]],"tail":[[-0.0463893,-0.0330257,-0.0285309]]} — 全文: results/jobs/galleria/kai-astra-j24-galleria-00.jsonl
 - `kai-astra-j23-galleria-00` run_live_script @d28269f OK: 2026-12-18 18:20:47 JST — rc=0 / {"replay_delta":[0.0,0.0,0.0],"replay_changed":false,"changed_mean":[-0.0073892,-0.0088228,-0.0167569],"mode":"depth_442","half_changed":[2,7],"worst_tenth":[0.0042892,0.0063513,0.0109572],"panel":9,"side":1,"n":20,"params":[[0.065,0.8,242],[0.065,0.8,442]],"worst_index":[13,13,10],"changed":[9],"delta":[[-0.0033251,-0.0039703,-0.0075406]],"wins":[[5,6,7]],"losses":[[4,3,2]],"tail":[[0.0044159,0.0107319,0.0126899]]} — 全文: results/jobs/galleria/kai-astra-j23-galleria-00.jsonl
 - `kai-astra-j22-galleria-00` run_live_script @d28269f OK: 2026-12-18 17:59:39 JST — rc=0 / {"replay_delta":[-0.038224,-0.0518428,-0.1202777],"replay_changed":true,"changed_mean":[-0.065692,-0.0551801,-0.1123377],"mode":"bulk_context","known_new_changed":[10,10],"worst_tenth":[-0.0067312,-0.0079813,0.0074274],"panel":8,"side":1,"n":20,"params":[[0.065,0.8,42],[0.065,0.8,242]],"worst_index":[9,9,9],"changed":[20],"delta":[[-0.065692,-0.0551801,-0.1123377]],"wins":[[20,19,19]],"losses":[[0,1,1]],"tail":[[-0.0009314,0.0034681,0.0220378]]} — 全文: results/jobs/galleria/kai-astra-j22-galleria-00.jsonl

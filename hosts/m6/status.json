@@ -1,11 +1,11 @@
 {
  "host": "m6",
  "label": "M6 Mac mini",
- "updated": "2026-12-18 18:29:49 JST",
+ "updated": "2026-12-18 18:36:07 JST",
  "reachable_from_m1": true,
  "off_switch": "~/nukumi_autofix/live_runner.off",
  "off": false,
- "checked": "2026-12-18 18:29:42 JST",
+ "checked": "2026-12-18 18:36:04 JST",
  "capabilities": {
   "akina_worktree": {
    "dir": "/Users/p/TTS-LABO-AKINA",
@@ -19,7 +19,7 @@
   "tmpfs_free_gib": null,
   "host": "m6",
   "machine": "M6.local",
-  "checked": "2026-12-18 18:29:42 JST",
+  "checked": "2026-12-18 18:36:04 JST",
   "runner_off": false,
   "voicevox": {
    "url": "http://127.0.0.1:50021",
@@ -59,7 +59,7 @@
   ],
   "work_dir": {
    "path": "/Users/p/nukumi_live_runner",
-   "free_gib": 92.6,
+   "free_gib": 92.61,
    "fstype": "apfs"
   },
   "node": "v22.21.1",
@@ -83,8 +83,15 @@
     ],
     "timeout_min": 14
    },
-   "state": "running",
-   "started": "2026-12-18 18:27:37 JST"
+   "state": "done",
+   "ok": true,
+   "sec": 455.9,
+   "started": "2026-12-18 18:27:37 JST",
+   "at": "2026-12-18 18:35:13 JST",
+   "result": "rc=0\n{\"replay_delta\":[0.0,0.0,0.0],\"replay_changed\":false,\"changed_mean\":[-0.1377886,-0.0956111,-0.1931116],\"mode\":\"breadth_442\",\"half_changed\":[10,10],\"worst_tenth\":[-0.0644336,-0.0448075,-0.0461607],\"panel\":10,\"side\":0,\"n\":20,\"params\":[[0.065,0.8,242],[0.065,0.8,442]],\"worst_index\":[2,2,2],\"changed\":[20],\"delta\":[[-0.1377886,-0.0956111,-0.1931116]],\"wins\":[[20,20,20]],\"losses\":[[0,0,0]],\"tail\":[[-0.0464322,-0.0345887,-0.0283276]]}",
+   "work_dir": "/Users/p/nukumi_live_runner",
+   "work_fstype": "apfs",
+   "result_file": "results/jobs/m6/kai-astra-j24-m6-00.jsonl"
   },
   {
    "id": "kai-astra-j23-m6-00",

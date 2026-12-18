@@ -61,6 +61,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 
 ## 声色・かわいさ・息 / Voice quality
 
+- **[Voice mapping reveals pitch- and level-dependent voice quality cues in text-to-speech systems](https://doi.org/10.1121/10.0047509)**（Cai・Dai・Lu、2026、要旨確認）
+  - **何がわかった：** 同じ100文を10種のTTSと人の録音で比べ、50人が自然さを評定。声ごとに一つの平均値にすると見えにくかった差が、発声中の音程やレベル別に分けると見えた。特にレベル別で見た振幅の揺れと第1・第2倍音の強さの差が、この10種では自然さの評定と相関した。合成声のパラメータを振った因果実験でも、日本語の聴取実験でもない。
+  - **ラボで何を一つ試す：** 同じぬくみの台詞と音程で、有声部の第1・第2倍音の比だけを、弱く発声する箇所に限って変える。再生時の全体音量を揃え、まず標準版と比べて小声部分が同じ話者らしく聞こえるかを確かめる。
+
 - **[Detection of high-frequency energy level changes in speech and singing](https://pmc.ncbi.nlm.nih.gov/articles/PMC3985959/)** — Brian B. Monson・Andrew J. Lotto・Brad H. Story（2014、DOI 10.1121/1.4829525）
   - **何がわかった：** 23人が録音の話し声と歌声を聞き、5.6〜11.3 kHzだけを弱めた音を聞き分けるのに必要な変化は、条件ごとの平均で約5 dBだった。艶や好みを測った実験ではなく、Demonでの聞き分けの閾値でもない。
   - **ラボで何を一つ試す：** Demonの同じ台詞で、いちばん高い息の帯域だけを変え、全体の音量を揃えて条件を隠す。まず「違うか」、次に「艶か、サーッという音か」を別に聞く。

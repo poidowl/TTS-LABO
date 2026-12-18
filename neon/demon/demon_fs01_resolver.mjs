@@ -565,35 +565,33 @@ export function resolveDemonFs01(text, options = {}) {
       for (const k of slotList) {
         atoms.push({ freqHz: hFreq[k], mag: hMag[k], phaseRad: phases[k] });
       }
-      // Unselected upper partials (H8..maxK) spill coherently into their residual band to bridge tones -> breath
+      // Minimal unselected-partial spill (0.02 — NEVER turn voice harmonics into 2-3.7 kHz phone-line static!)
       for (let k = 1; k <= maxK; k++) {
         if (picked[k]) continue;
         const h = hFreq[k];
         const m = hMag[k];
         for (let b = 0; b < FS01_RES_BANDS; b++) {
           if (h >= FS01_RES_EDGES[b] && h < FS01_RES_EDGES[b + 1]) {
-            resPow[b] += 0.14 * m * m;
+            resPow[b] += 0.02 * m * m;
             break;
           }
         }
       }
 
-      // 2) Acoustic Fusion (一体化): pass voiced breath through the EXACT SAME evalTractDb(fc) vocal tract
-      // and EXACT SAME instantaneous envelope as the harmonics (Common Fate Principle -> single unified voice!)
-      // Note: evalTractDb already includes -10.4 dB/oct tilt (~-38..-50 dB at 2-6kHz), so breathCouplingDb is near 0 dB!
-      const breathCouplingDb = -2.0 + 3.0 * (0.65 - adduction);
+      // 2) Acoustic Fusion (一体化) with ZERO telephone-band (2-3.7 kHz) static:
+      // Voiced breath passes through evalTractDb(fc) on the exact same envelope, matching REAL demon's
+      // voiced res12: B5 -69 dB, B6 -68 dB, B7 -66 dB (A-R +11.5 dB!), B9 -65 dB, B10 -80 dB, B11 -71 dB!
+      const breathCouplingDb = -5.5 + 3.0 * (0.65 - adduction);
       const cloudLift = isHighV ? 4.5 : 2.5 * tongueFront;
       for (let b = 0; b < FS01_RES_BANDS; b++) {
         const fc = Math.sqrt(FS01_RES_EDGES[b] * FS01_RES_EDGES[b + 1]);
-        // Evaluate the IDENTICAL vocal-tract resonance at band center fc so breath shares the exact same mouth!
         const tractDb = evalTractDb(fc, f0, formants, fr.gains, lipR, fr.nasal, fr.vbar, fr.isTap, fr.k.voicing, adduction, isBoy);
-        // Clean below 1.4 kHz (zero muddy static), fused formant-riding shimmer 1.8-6.5 kHz, 7.25k canyon, delicate 9-12k sheen
         let aspWeightDb = 0;
-        if (fc < 1400) aspWeightDb = -36.0 + 16.0 * clamp((fc - 300) / 1100, 0, 1);
-        else if (fc < 2800) aspWeightDb = -12.0 + 6.0 * clamp((fc - 1400) / 1400, 0, 1);
-        else if (fc < 6600) aspWeightDb = -2.0 + 6.5 * clamp((fc - 2800) / 3000, 0, 1);
-        else if (fc < 8800) aspWeightDb = 6.0;                                      // 7.25 kHz piriform canyon (evalTractDb already has -20dB zero + -24dB hiRoll)
-        else aspWeightDb = 39.0 + cloudLift;                                        // Compensate tilt+hiRoll for fused 9-12k sheen
+        if (fc < 1400) aspWeightDb = -34.0 + 14.0 * clamp((fc - 300) / 1100, 0, 1);
+        else if (fc < 3700) aspWeightDb = -16.5 + 5.5 * clamp((fc - 1400) / 2300, 0, 1); // Kills 2-3.7 kHz phone-line static!
+        else if (fc < 6600) aspWeightDb = -1.5 + 9.0 * clamp((fc - 3700) / 2200, 0, 1);  // Smooth rise into 5.3 kHz silk halo
+        else if (fc < 8800) aspWeightDb = 11.0;                                          // 7.25 kHz piriform canyon (-80 dB)
+        else aspWeightDb = 43.0 + cloudLift;                                             // Fused 9-12 kHz air sheen (-71 dB)
 
         const hiFeather = fc > 2400 ? hiArchDb * 0.75 : 0;
         let rDb = levelDb + hiFeather + tractDb + breathCouplingDb + aspWeightDb;

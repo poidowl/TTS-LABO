@@ -267,8 +267,8 @@ function buildFramePlan(text, p) {
   const voicedF0s = frames.filter((x) => x.f0 > 0).map((x) => x.f0).sort((a, b) => a - b);
   if (!voicedF0s.length) throw new Error("demon_fs01_resolver: no voiced frames produced");
   const medianF0 = voicedF0s[voicedF0s.length >> 1];
-  const f0Exp = p.voice !== "boy" ? 0.62 * p.contrast : p.contrast;
-  const f0Floor = p.voice !== "boy" ? 232 : 155;
+  const f0Exp = p.voice !== "boy" ? 0.78 * p.contrast : p.contrast;
+  const f0Floor = p.voice !== "boy" ? 242 : 155;
   for (const fr of frames) {
     if (fr.f0 > 0) fr.f0 = clamp(p.pitch * Math.pow(fr.f0 / medianF0, f0Exp), f0Floor, 540);
   }
@@ -287,26 +287,25 @@ function buildFramePlan(text, p) {
       const remF = b - 1 - j;
       const pos = lenF > 1 ? (j - a) / (lenF - 1) : 0;
       fr.phrasePos = pos;
-      fr.releaseDb = -6.0 * Math.exp(-(j - a) / 1.4) - 20.0 * Math.exp(-remF / 2.6);
-      fr.phraseWaveDb = 3.4 * Math.exp(-pos / 0.36) - 5.5 * Math.pow(pos, 1.15);
+      fr.releaseDb = -5.5 * Math.exp(-(j - a) / 1.3) - 18.0 * Math.exp(-remF / 2.4);
+      fr.phraseWaveDb = 2.6 * Math.exp(-pos / 0.42) - 2.6 * Math.pow(pos, 1.15);
       if (fr.f0 > 0) {
-        const declSt = -p.declination * clamp(tSec - 0.16 * lenS, -0.4, 1.1);
+        const declSt = -p.declination * clamp(tSec - 0.16 * lenS, -0.4, 1.0);
         const mPos = fr.mIdx >= 0 ? fr.mIdx + fr.u : 0;
         const prog = clamp(mPos / Math.max(1.5, fr.mTot - 0.5), 0, 1);
         const remM = Math.max(0, fr.mTot - mPos);
-        // Real demon cute contour: bright high entry (+3.6 st on first mora), gentle smile-drop through middle,
-        // and playful upward tail-flick (+2.4 st) on the final mora instead of a sultry 200 Hz sink!
+        // Lively cute demon contour: bright high entry (+4.0 st), buoyant middle bounce, playful upward tail-flick
         let apSt = fr.mTot >= 3
-          ? 3.8 * Math.exp(-mPos / 0.95) - 1.6 * prog
-          : 1.8 * (1 - pos) - 0.4 * pos;
+          ? 4.0 * Math.exp(-mPos / 0.90) - 1.4 * prog + 0.65 * Math.sin(Math.PI * mPos)
+          : 2.0 * (1 - pos) - 0.3 * pos;
         if (p.voice !== "boy" && remM < 1.05) {
-          const tailLift = fr.isQuestion ? 3.6 : 2.5;
-          apSt += tailLift * Math.pow(1 - remM / 1.05, 1.35);
+          const tailLift = fr.isQuestion ? 3.8 : 2.8;
+          apSt += tailLift * Math.pow(1 - remM / 1.05, 1.3);
         } else if (remM < 1.1 && fr.isQuestion) {
           apSt += 2.4 * Math.pow(1 - remM / 1.1, 1.4);
         }
-        const driftSt = 0.35 * Math.sin(TWO_PI * 1.45 * tSec + dp[0]) + 0.22 * Math.sin(TWO_PI * 2.55 * tSec + dp[1]);
-        fr.f0 = clamp(fr.f0 * Math.pow(2, (declSt + 0.95 * apSt + driftSt) / 12), f0Floor, 540);
+        const driftSt = 0.32 * Math.sin(TWO_PI * 1.45 * tSec + dp[0]) + 0.20 * Math.sin(TWO_PI * 2.55 * tSec + dp[1]);
+        fr.f0 = clamp(fr.f0 * Math.pow(2, (declSt + 0.96 * apSt + driftSt) / 12), f0Floor, 540);
       }
     }
   }
@@ -323,26 +322,26 @@ function evalTractDb(h, f0, formants, gains, lipR, nasal, vbar, isTap, voicing, 
   const r = h / Math.max(80, f0);
   const oct = Math.log2(Math.max(1.0, r));
 
-  // Exact bracketed real-demon flute-like balance: pure warm H1/H2 core (-11.4 dB/oct) with delicate, clear F2/F3
-  const tilt = (isBoy ? -9.8 : -11.4) + 1.8 * (adduction - 0.55);
+  // Bright, transparent, smiling demon voice: clean H1/H2 clarity (-10.3 dB/oct) with sparkling F2/F3/5.3k smile
+  const tilt = (isBoy ? -9.8 : -10.3) + 1.8 * (adduction - 0.55);
   const soft = clamp((0.72 - adduction) / 0.54, 0, 1);
-  const h1Boost = (isBoy ? 1.5 : 4.2 + 1.0 * soft) * bell(r, 1.0, 0.35);
-  const chestCut = !isBoy ? -4.2 * bell(h, 460, 125) : 0;
-  const h2Body  = (isBoy ? 4.8 : 5.4 - 0.5 * soft) * bell(h, 720, 210);
-  const oralBody = !isBoy ? 2.8 * bell(h, 1020, 260) : 0;
-  const maskRing = !isBoy ? 6.4 * (1 - 0.72 * lipR) * bell(h, 2950, 500) : 2.8 * bell(h, 1760, 340);
-  const silkBell = !isBoy ? 10.2 * (1 - 0.90 * lipR) * bell(h, 5350, 520) : 0;
+  const h1Boost = (isBoy ? 1.5 : 3.4 + 0.8 * soft) * bell(r, 1.0, 0.34);
+  const chestCut = !isBoy ? -5.0 * bell(h, 460, 125) : 0;
+  const h2Body  = (isBoy ? 4.8 : 5.2 - 0.4 * soft) * bell(h, 740, 210);
+  const oralBody = !isBoy ? 3.0 * bell(h, 1050, 260) : 0;
+  const maskRing = !isBoy ? 8.0 * (1 - 0.68 * lipR) * bell(h, 2980, 500) : 2.8 * bell(h, 1760, 340);
+  const silkBell = !isBoy ? 10.6 * (1 - 0.88 * lipR) * bell(h, 5350, 540) : 0;
 
-  // Delicate, natural vocal-tract poles (no nasal/metallic spikes, no dark muffled dip)
-  const bw1 = 70 + 0.045 * F1;
-  const bw2 = 100 + 0.045 * F2;
-  const bw3 = 145 + 0.045 * F3;
-  const bw4 = 220;
-  const effG1 = isBoy ? G1 : 4.8 + 0.32 * (G1 - 6.5);
+  // Clear, bright vocal-tract poles (smiling petite clarity, zero muffled gloom)
+  const bw1 = 68 + 0.042 * F1;
+  const bw2 = 96 + 0.042 * F2;
+  const bw3 = 140 + 0.042 * F3;
+  const bw4 = 215;
+  const effG1 = isBoy ? G1 : 5.0 + 0.34 * (G1 - 6.5);
   const p1 = effG1 * bell(h, F1, bw1);
-  const p2 = G2 * (isBoy ? 0.68 : 0.56) * bell(h, F2, bw2);
-  const p3 = G3 * (isBoy ? 0.44 : 0.50) * bell(h, F3, bw3);
-  const p4 = (isBoy ? 1.2 : 3.8) * bell(h, F4, bw4);
+  const p2 = G2 * (isBoy ? 0.68 : 0.66) * bell(h, F2, bw2);
+  const p3 = G3 * (isBoy ? 0.44 : 0.60) * bell(h, F3, bw3);
+  const p4 = (isBoy ? 1.2 : 4.2) * bell(h, F4, bw4);
 
   // Rounded vowel (/o/ in の・こ) deep pillowy carve > 1.7 kHz
   const roundCut = !isBoy ? -32.0 * Math.pow(lipR, 0.68) * clamp((h - 1650) / 1000, 0, 1) : 0;
@@ -481,23 +480,23 @@ export function resolveDemonFs01(text, options = {}) {
       : 0;
     const gentleDeclineDb = !isBoy ? -4.8 * Math.pow(clamp((fr.phrasePos - 0.16) / 0.84, 0, 1), 1.1) : 0;
     const riseDb = isVoiced(i - 1) ? 0 : -6.0;
-    // Smooth 40-50 ms pre-closure dissolution (kills guillotine vertical cut on の・が・り!)
+    // Nimble 20 ms pre-closure soften (clean without gloomy trailing off!)
     const preClosureFadeDb =
-      voicedDistR[i] >= 0 && voicedDistR[i] <= 4
-        ? -12.5 * Math.pow(1 - voicedDistR[i] / 4.5, 1.65)
+      voicedDistR[i] >= 0 && voicedDistR[i] <= 2
+        ? -6.5 * Math.pow(1 - voicedDistR[i] / 2.5, 1.5)
         : 0;
 
-    const edgeIn = voicedDistL[i] >= 0 ? clamp((voicedDistL[i] + 0.5) / 2.2, 0, 1) : 0;
-    const edgeOut = voicedDistR[i] >= 0 ? clamp((voicedDistR[i] + 0.5) / 3.2, 0, 1) : 0;
-    const hiArchDb = -7.5 * (1 - edgeIn * edgeOut);
+    const edgeIn = voicedDistL[i] >= 0 ? clamp((voicedDistL[i] + 0.5) / 2.0, 0, 1) : 0;
+    const edgeOut = voicedDistR[i] >= 0 ? clamp((voicedDistR[i] + 0.5) / 2.4, 0, 1) : 0;
+    const hiArchDb = -6.0 * (1 - edgeIn * edgeOut);
 
     // Calibrated to real demon RMS (-34.7 dBFS) & B0 atom (-31.4 dB)
     const levelDb = -22.2 + clamp(fr.k.gainDb, -14, 3) + sonorityDb + fr.releaseDb + fr.phraseWaveDb + gentleDeclineDb + riseDb + preClosureFadeDb;
     const loudNorm = clamp((levelDb + 38) / 16, 0, 1);
-    const targetAdd = fr.f0 > 0 ? clamp(0.24 + 0.56 * loudNorm + 0.08 * jawOpen - (fr.nasal ? 0.15 : 0), 0.18, 0.82) : 0.18;
+    const targetAdd = fr.f0 > 0 ? clamp(0.26 + 0.56 * loudNorm + 0.08 * jawOpen - (fr.nasal ? 0.14 : 0), 0.20, 0.84) : 0.20;
     adduction += 0.80 * (targetAdd - adduction);
 
-    // 1) Continuous Formant-Tracked 10-Atom Bank (H1..H4 + F2 pair + F3 + 5.25k silk + 2 H1 breath-skirts)
+    // 1) Crystal-Clear 10-Atom Harmonic Bank (H1..H4 + F2 pair + F3 pair + F4 + 5.25k silk; ZERO 44 Hz tremolo!)
     const atoms = [];
     const resPow = new Float64Array(FS01_RES_BANDS);
 
@@ -508,7 +507,7 @@ export function resolveDemonFs01(text, options = {}) {
       const hMag = new Float64Array(MAX_H + 1);
 
       for (let k = 1; k <= maxK; k++) {
-        const detune = k <= 2 ? 1.0 : 1.0 + (0.0008 * Math.min(k - 2, 10)) * Math.sin(TWO_PI * (1.0 * tSec + 0.37 * k) + wp[3]);
+        const detune = k <= 2 ? 1.0 : 1.0 + (0.0007 * Math.min(k - 2, 10)) * Math.sin(TWO_PI * (1.0 * tSec + 0.37 * k) + wp[3]);
         const h = Math.round(f0 * k * detune * 4) * 0.25;
         const hPrev = prevFreqs[k] > 0 ? prevFreqs[k] : h;
         phases[k] = (phases[k] + TWO_PI * 0.5 * (hPrev + h) * dt) % TWO_PI;
@@ -517,7 +516,7 @@ export function resolveDemonFs01(text, options = {}) {
 
         const hiFeather = h > 2400 ? hiArchDb * clamp((h - 2400) / 2800, 0, 1) : 0;
         const db = levelDb + hiFeather + evalTractDb(h, f0, formants, fr.gains, lipR, fr.nasal, fr.vbar, fr.isTap, fr.k.voicing, adduction, isBoy);
-        const shimmer = k >= 4 ? 1.0 * Math.sin(TWO_PI * (1.4 * tSec + 0.55 * k) + wp[2]) : 0;
+        const shimmer = k >= 4 ? 0.9 * Math.sin(TWO_PI * (1.4 * tSec + 0.55 * k) + wp[2]) : 0;
         const targetM = dbToLin(db + shimmer);
         smoothMag[k] = smoothMag[k] > 0 ? 0.42 * smoothMag[k] + 0.58 * targetM : targetM;
         hMag[k] = smoothMag[k];
@@ -534,37 +533,26 @@ export function resolveDemonFs01(text, options = {}) {
       };
       const picked = new Uint8Array(MAX_H + 1);
       const slotList = [];
-      const MAX_HARM_SLOTS = isBoy ? FS01_ATOMS : FS01_ATOMS - 2;
       const addK = (k) => {
-        if (k >= 1 && k <= maxK && !picked[k] && slotList.length < MAX_HARM_SLOTS) {
+        if (k >= 1 && k <= maxK && !picked[k] && slotList.length < FS01_ATOMS) {
           picked[k] = 1;
           slotList.push(k);
         }
       };
-      // Keep full H1..H4 warm body + F2 pair + F3 + 5.25k silk (= 8 slots) + 2 H1 breath-skirt sidebands (= 10 slots!)
+      // All 10 slots dedicated to pure, clean, sparkling voice harmonics (zero 44 Hz eerie tremolo!)
       addK(1); addK(2); addK(3); addK(4);
       lastKF2 = trackSlot(formants[1], lastKF2, 5, maxK);
       addK(lastKF2); addK(lastKF2 + 1);
       lastKF3 = trackSlot(formants[2], lastKF3, 7, maxK);
-      addK(lastKF3);
+      addK(lastKF3); addK(lastKF3 + 1);
+      lastKF4 = trackSlot(formants[3], lastKF4, 10, maxK);
+      addK(lastKF4);
       lastKSilk = trackSlot(5250, lastKSilk, 12, maxK);
       addK(lastKSilk);
-      for (let k = 5; k <= maxK && slotList.length < MAX_HARM_SLOTS; k++) addK(k);
+      for (let k = 5; k <= maxK && slotList.length < FS01_ATOMS; k++) addK(k);
 
       for (const k of slotList) {
         atoms.push({ freqHz: hFreq[k], mag: hMag[k], phaseRad: phases[k] });
-      }
-      // Real demon's transparent pillowy glottal bandwidth: f0 +/- 44 Hz breath-skirt sidebands (-19 dB below H1)
-      if (!isBoy && hMag[1] > 1e-4) {
-        const fL = Math.round(Math.max(120, f0 - 44) * 4) * 0.25;
-        const fR = Math.round((f0 + 44) * 4) * 0.25;
-        sidePhL = (sidePhL + TWO_PI * 0.5 * ((prevSideL > 0 ? prevSideL : fL) + fL) * dt) % TWO_PI;
-        sidePhR = (sidePhR + TWO_PI * 0.5 * ((prevSideR > 0 ? prevSideR : fR) + fR) * dt) % TWO_PI;
-        prevSideL = fL;
-        prevSideR = fR;
-        const skirtScale = dbToLin(-19.0 + 2.5 * (0.65 - adduction));
-        atoms.push({ freqHz: fL, mag: hMag[1] * skirtScale, phaseRad: sidePhL });
-        atoms.push({ freqHz: fR, mag: hMag[1] * skirtScale * 0.92, phaseRad: sidePhR });
       }
       // Unselected partials spill softly into their residual band
       for (let k = 1; k <= maxK; k++) {

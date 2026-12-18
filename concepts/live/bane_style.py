@@ -4,7 +4,7 @@ import numpy as np
 from style_clock import mx, LINES
 from clock_audio import NEW_LINES
 
-def measure(wave, line):
+def trajectory(wave):
     windows=np.lib.stride_tricks.sliding_window_view
     frames=windows(np.pad(wave,360),720)[::240]
     power=abs(np.fft.rfft(frames*np.hanning(720)))[:,1:241]**2
@@ -16,6 +16,10 @@ def measure(wave, line):
     g=x.transpose(0,2,1)@x
     d=np.trace(g,axis1=1,axis2=2)**2/(g*g).sum((1,2)).clip(1e-10)
     d[np.median(windows(level.ravel(),13),axis=1)<level.max()*.03]=np.nan
+    return d
+
+def measure(wave, line):
+    d=trajectory(wave)
     # Centers 6 and 9 frames after start, midpoint at 7.5.
     time=np.arange(len(d)-3)+7.5
     change=abs(d[3:]-d[:-3])

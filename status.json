@@ -1,40 +1,37 @@
 {
- "sha": "e5c510b0865d83fc25c094ae6f4f8678d29ba670",
- "subject": "ぬくみの連続区間の優遇を5から1へ。配信前に同じ発話の位置と尺を照合し、二台で司会40文を比較 (2026-12-18 10:29:29 +0900)",
- "time_jst": "2026-12-18 10:31:36 JST",
+ "sha": "08882c6258bcded990657bea6bbaa0a18b4dea50",
+ "subject": "Verify the original station dependencies and retain the previous selection default for existing callers (2026-12-18 10:33:33 +0900)",
+ "time_jst": "2026-12-18 10:35:10 JST",
  "result": "promoted",
  "tests": [
   {
    "test": "concepts/live/test_live_loop.mjs",
    "rc": 0,
-   "sec": 46.0,
+   "sec": 46.5,
    "tail": "{\n  \"ok\": true,\n  \"branch\": \"LIVE\",\n  \"criteria_passed\": 5,\n  \"lux_bridge_confirmed\": 2,\n  \"l001_raw_roundtrip\": {\n    \"alignedLagMs\": 0,\n    \"independentValidCount\": 29,\n    \"missingOrig\": 75,\n    \"missingRt\": 75,\n    \"boundaryMeanAbsDeltaD\": 0.078289,\n    \"centerMeanAbsDeltaD\": 0.111459,\n    \"counterexampleTriggered\": true,\n    \"boundaryCriterion\": \"spectral_flux_tertiles_24band\"\n  },\n  \"replay_03am_sha256\": \"55c3224ef57b10c5\",\n  \"koe_rerender_bit_exact\": true,\n  \"rejected_searchable\": \"badcafe\"\n}"
   }
  ],
  "requests": [
   {
-   "id": "repo:path1-air-01",
+   "id": "repo:path1-air-02",
    "action": "run_live_script",
-   "ok": false,
-   "sec": 0.1,
-   "result": "rc=1\ndependency changed joins.py",
-   "at": "2026-12-18 10:31:36 JST"
-  },
-  {
-   "id": "repo:path1-panel-m6-01",
    "ok": true,
-   "result": "host=m6: M1 が ssh で実行させる（結果は下の「他ホストの実行結果」と hosts/m6/status.json）"
-  },
-  {
-   "id": "repo:path1-panel-galleria-01",
-   "ok": true,
-   "result": "host=galleria: M1 が ssh で実行させる（結果は下の「他ホストの実行結果」と hosts/galleria/status.json）"
+   "sec": 17.2,
+   "result": "rc=0\nseconds 2.22 3.31 0\nseconds 1.85 1.83 0\nseconds 1.86 1.7 0\nseconds 2.04 2.21 0\nPATH1 active 1797557727 changed 0",
+   "at": "2026-12-18 10:35:27 JST"
   }
  ],
- "reason": "request repo:path1-air-01 (run_live_script) failed",
+ "reason": null,
  "on_air": "ライブブランチの新版がテストを通って本番入りしたで",
  "attempts": 1,
  "history": [
+  {
+   "sha": "08882c6258bcded990657bea6bbaa0a18b4dea50",
+   "result": "promoted",
+   "time_jst": "2026-12-18 10:35:10 JST",
+   "reason": null,
+   "on_air": "ライブブランチの新版がテストを通って本番入りしたで"
+  },
   {
    "sha": "e5c510b0865d83fc25c094ae6f4f8678d29ba670",
    "result": "promoted",
@@ -167,15 +164,8 @@
    "time_jst": "2026-12-17 21:35:00 JST",
    "reason": null,
    "on_air": "ライブブランチの新版がテストを通って本番入りしたで"
-  },
-  {
-   "sha": "f77fbcf639e176a5c939bffe1fcb5cdcc14bd4f4",
-   "result": "promoted",
-   "time_jst": "2026-12-17 21:32:03 JST",
-   "reason": null,
-   "on_air": "ライブブランチの新版がテストを通って本番入りしたで"
   }
  ],
- "current": "e5c510b0865d83fc25c094ae6f4f8678d29ba670",
- "previous": "ceaeff4ceafb193a0e820f1c81a1edea3288d8c3"
+ "current": "08882c6258bcded990657bea6bbaa0a18b4dea50",
+ "previous": "e5c510b0865d83fc25c094ae6f4f8678d29ba670"
 }

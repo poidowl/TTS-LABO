@@ -1,15 +1,15 @@
 # MACHINE_STATUS（M1 の live-autodeploy が自動で書いています。手で編集しない）
 
-- 更新: 2026-12-18 10:31:36 JST
-- テストした LIVE の版: `e5c510b0865d83fc25c094ae6f4f8678d29ba670` — ぬくみの連続区間の優遇を5から1へ。配信前に同じ発話の位置と尺を照合し、二台で司会40文を比較 (2026-12-18 10:29:29 +0900)
-- 結果: **promoted**（理由: request repo:path1-air-01 (run_live_script) failed）
-- 本番の版（current）: `e5c510b`　直前の安定版（previous）: `ceaeff4`
+- 更新: 2026-12-18 10:35:10 JST
+- テストした LIVE の版: `08882c6258bcded990657bea6bbaa0a18b4dea50` — Verify the original station dependencies and retain the previous selection default for existing callers (2026-12-18 10:33:33 +0900)
+- 結果: **promoted**
+- 本番の版（current）: `08882c6`　直前の安定版（previous）: `e5c510b`
 - 漫才への一言: ライブブランチの新版がテストを通って本番入りしたで
 - 配信への接続（current の声が本当に鳴るか）: 同じブランチの ONAIR_HOOKUP.md を見る
 
 ## テスト（M1 実機、taskpolicy -b / nice 19、失敗時は1回だけ再実行）
 
-### `concepts/live/test_live_loop.mjs` rc=0 (46.0s)
+### `concepts/live/test_live_loop.mjs` rc=0 (46.5s)
 
 ~~~
 {
@@ -35,9 +35,7 @@
 
 ## machine_requests
 
-- `repo:path1-air-01` NG: rc=1 / dependency changed joins.py
-- `repo:path1-panel-m6-01` OK: host=m6: M1 が ssh で実行させる（結果は下の「他ホストの実行結果」と hosts/m6/status.json）
-- `repo:path1-panel-galleria-01` OK: host=galleria: M1 が ssh で実行させる（結果は下の「他ホストの実行結果」と hosts/galleria/status.json）
+- `repo:path1-air-02` OK: rc=0 / seconds 2.22 3.31 0 / seconds 1.85 1.83 0 / seconds 1.86 1.7 0 / seconds 2.04 2.21 0 / PATH1 active 1797557727 changed 0
 
 使える action（LIVE に `concepts/live/machine_requests.json` をコミット。形式: `{"requests":[{"id":"r1","action":"pip_install","args":{"packages":["scipy"]}}]}`。任意コマンドは不可）:
 
@@ -50,6 +48,7 @@
 
 ## 直近の履歴
 
+- 2026-12-18 10:35:10 JST `08882c6` promoted 
 - 2026-12-18 10:31:36 JST `e5c510b` promoted request repo:path1-air-01 (run_live_script) failed
 - 2026-12-18 09:24:43 JST `ceaeff4` promoted 
 - 2026-12-18 07:45:14 JST `ffad588` promoted 
@@ -59,7 +58,6 @@
 - 2026-12-18 07:02:22 JST `b34570f` promoted 
 - 2026-12-18 06:59:21 JST `500f185` promoted 
 - 2026-12-18 06:55:44 JST `8a9f351` promoted 
-- 2026-12-18 06:51:31 JST `ba5f2fe` promoted 
 
 詰まり（2 回続けてテスト失敗・許可外の依頼・取得できない依存・昇格失敗・見張り番自体のエラー）は GitHub の commit status `live-autodeploy` = failure になり、Grok Bot が拾います。
 

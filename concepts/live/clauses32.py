@@ -51,6 +51,21 @@ def split_indices(m,n,c,d):
         return np.r_[indices(c,d,0),c+indices(m-c,n-d,0)]
     return indices(m,n,0)
 
+def retimed(raw,n,advance):
+    # Mirror the station's high phase advance on repeated clause frames.
+    src=indices(len(raw),n,0)
+    out=raw[src]
+    if advance:
+        copies=0
+        for j in range(1,n):
+            copies=copies+1 if src[j]==src[j-1] else 0
+            if not copies: continue
+            for peak in out[j,:96].reshape(24,4):
+                q=int(peak[0])+256*int(peak[1])
+                if q>=12000 and peak[2]:
+                    peak[3]=(int(peak[3])+((q%400)*copies*256+200)//400)%256
+    return out
+
 def run(side,panel):
     if side not in (0,1): raise ValueError('args')
     cases=(mx.pilot/'cases.txt').read_text().splitlines()
@@ -63,7 +78,7 @@ def run(side,panel):
         if row['hash']!=hashlib.sha256(cases[i].encode()).hexdigest(): raise ValueError('shard')
         for key,ctx,a,b,raw in row['units']:
             bank.setdefault(tuple(key),[]).append((ctx,i,a,b,np.frombuffer(bytes.fromhex(raw),'u1').reshape(-1,132)))
-    if panel not in (0,1,2,3,4,5): raise ValueError('panel')
+    if panel not in (0,1,2,3,4,5,6): raise ValueError('panel')
     engine=mx.ak.Engine()
     lines=[
 'はいどうも、こちらからお届けします。','ここで、今日の流れを振り返ります。',
@@ -114,7 +129,7 @@ def run(side,panel):
                  '初登場のお二人です、よろしくお願いします。','久しぶりの舞台は、どうでしたか。',
                  '昨日の放送について、質問が来ています。','生放送でお送りします、最後までお付き合いください。',
                  '答えの部分だけ、もう一度お願いします。']
-    if panel==5:
+    if panel in (5,6):
         assert len(lines)==32
         endings=['結果を発表します。','準備はできましたか。','早速いきましょう。','拍手でお迎えください。',
                  '少しお待ちください。','よろしくお願いします。','どうでしたか。','質問が来ています。',
@@ -123,7 +138,11 @@ def run(side,panel):
         leads=['全ての票が集まりました','続いて最終問題です','残りはあと一問です','次のコンビです',
                'しばらく集計に時間がかかります','本日の解説者です','今夜の感想は','会場の後ろから',
                '今日は二本立てです','今の掛け声を']
-        prompts=['投票が終わりました、結果を発表します。']+[a+'、'+b for a,b in zip(leads,endings)]
+        if panel==6:
+            leads=['お待ちかねの時間です','次は早押しです','制限時間は一分です','今夜の挑戦者です',
+                   '得点を確認しています','本日の審査員です','初出演の感想は','お二人宛てに',
+                   '今夜は特別編です','さっきの決めぜりふを']
+        prompts=['今の掛け声を、もう一度お願いします。' if panel==6 else '投票が終わりました、結果を発表します。']+[a+'、'+b for a,b in zip(leads,endings)]
     if set(prompts)&set(cases+lines):raise ValueError('overlap')
     extra={}
     cuts={}
@@ -159,14 +178,15 @@ def run(side,panel):
                 pos=v[3]
                 seq.append((a,b,v[-1],cuts.get(v[1],{}).get(v[2],0)))
             if len(seq)==len(target) and len(target)>=3:options.append((cost,seq,u[1]))
+        advance={a for key,a,b,ctx in target if panel==6 and key[0]}
         guarded=frames.copy()
-        if panel==5 and options:
+        if panel in (5,6) and options:
             for a,b,raw,c in min(options,key=lambda item:item[0])[1]:
-                guarded[a:b]=raw[indices(len(raw),b-a,0)]
+                guarded[a:b]=retimed(raw,b-a,a in advance)
             options=[entry for entry in options if entry[2]<32]
         if options:
             for a,b,raw,c in min(options,key=lambda item:item[0])[1]:
-                frames[a:b]=raw[indices(len(raw),b-a,0)]
+                frames[a:b]=retimed(raw,b-a,a in advance)
                 if panel==4:
                     guarded[a:b]=raw[split_indices(len(raw),b-a,c,dest.get(a,0))]
                 elif panel in (2,3):
@@ -180,7 +200,7 @@ def run(side,panel):
         assert new[fixed]==base[fixed]
         ref=features(mx.ak.audio(engine.synthesis(q,69)),24000)
         starts=[a for key,a,b,c in (target if panel else grid) if key[0]]
-        if panel in (2,3,4,5):
+        if panel in (2,3,4,5,6):
             trial=base[:16]+guarded.tobytes()
             assert trial[fixed]==new[fixed]
             return measure(mx.play(trial),ref,starts)-measure(mx.play(new),ref,starts),trial!=new
@@ -189,14 +209,14 @@ def run(side,panel):
     d=np.stack(values)
     if not np.isfinite(d).all():raise ValueError('invalid')
     replay={}
-    if panel in (2,3,4,5):
+    if panel in (2,3,4,5,6):
         replay=dict(replay_delta=d[0].round(7).tolist(),replay_changed=changed[0])
         d,changed=d[1:],changed[1:]
-    if panel in (3,4,5):
+    if panel in (3,4,5,6):
         affected=d[np.asarray(changed,dtype=bool)]
         replay['changed_mean']=affected.mean(0).round(7).tolist() if len(affected) else None
-        replay['mode']='extra_context' if panel==5 else 'split_cv' if panel==4 else 'skip_only'
-    print(json.dumps(dict(**replay,panel=panel,side=side,n=len(d),params=[[.065,.8,32],[.065,.8,42]] if panel==5 else [[.065,.8,32,0],[.065,.8,32,1]] if panel==4 else [[.065,.8,32,0],[.065,.8,32,4]] if panel in (2,3) else [[.065,.8,0],[.065,.8,32]],
+        replay['mode']='extra_context_phase' if panel==6 else 'extra_context' if panel in (5,6) else 'split_cv' if panel==4 else 'skip_only'
+    print(json.dumps(dict(**replay,panel=panel,side=side,n=len(d),params=[[.065,.8,32],[.065,.8,42]] if panel in (5,6) else [[.065,.8,32,0],[.065,.8,32,1]] if panel==4 else [[.065,.8,32,0],[.065,.8,32,4]] if panel in (2,3) else [[.065,.8,0],[.065,.8,32]],
         worst_index=d.argmax(0).tolist(),changed=[sum(changed)],delta=[d.mean(0).round(7).tolist()],wins=[(d<-1e-7).sum(0).tolist()],
         losses=[(d>1e-7).sum(0).tolist()],tail=[d.max(0).round(7).tolist()]),separators=(',',':')),flush=True)
 if __name__=='__main__':run(*map(int,sys.argv[1:]))

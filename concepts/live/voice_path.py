@@ -49,6 +49,12 @@ def run(side,first=2,stop=12,*,live=False):
         lines=[a+b for a in intros for b in endings]
         assert not set(lines).intersection(cases)
         cases=[v for i,v in enumerate(lines) if (i//8+i%8)%2==side]
+        if live=='check':
+            params=[(.15,0),(.035,0),(.08,0),(.15,.25)]
+            intros=['それでは、','続きまして、','いよいよ、','その前に、','もう一度、','今度は、']
+            endings=['お二人に同じ質問をします。','最初のお題に戻ります。','今日の見どころをご紹介します。','皆さんのご意見を聞かせてください。','制限時間を確認しましょう。','結果を発表してもらいましょう。','今の答えを一緒に確かめてみます。','次の対決に向けて意気込みを伺います。']
+            cases=[a+b for a in intros for b in endings]
+            if set(cases).intersection((mx.pilot/'cases.txt').read_text().splitlines()):raise ValueError('overlap')
     def compare(i):
         query=engine.create_audio_query(cases[i],69)
         line=mx.ak.rows(query.accent_phrases)
@@ -73,6 +79,15 @@ def run(side,first=2,stop=12,*,live=False):
         t=np.stack(values)
         if not np.isfinite(t).all():raise ValueError('invalid')
         d=t[:,1:]-t[:,:1]
+        if live=='check':
+            print(json.dumps(dict(side=side,n=len(t),params=params,changed=np.sum(distinct,0)[1:].tolist(),
+                delta=d.mean(0).round(7).tolist(),wins=(d<0).sum(0).tolist(),losses=(d>0).sum(0).tolist(),
+                worst=d.argmax(0).tolist(),peak=d.max(0).round(5).tolist()),separators=(',',':')),flush=True)
+            if side==1:
+                from join_bootstrap import run_gpu
+                try:run_gpu(d)
+                except Exception as err:print('GPU unavailable',type(err).__name__,str(err)[:80])
+            return
         print(json.dumps(dict(side=side,n=len(t),params=params,changed=np.sum(distinct,0)[1:].tolist(),
             delta=d.mean(0).round(6).tolist(),wins=(d<0).sum(0).tolist(),losses=(d>0).sum(0).tolist())))
         return
@@ -104,5 +119,5 @@ def run(side,first=2,stop=12,*,live=False):
         print(json.dumps(summary,separators=(',',':')),flush=True)
 
 if __name__=='__main__':
-    if len(sys.argv)==3 and sys.argv[2]=='live':run(int(sys.argv[1]),live=True)
+    if len(sys.argv)==3 and sys.argv[2] in ('live','check'):run(int(sys.argv[1]),live=sys.argv[2])
     else:run(*map(int,sys.argv[1:]))

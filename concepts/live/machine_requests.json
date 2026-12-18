@@ -1,3 +1,38 @@
 {
-  "requests": []
+  "requests": [
+    {
+      "id": "path4-panel-m6-01",
+      "host": "m6",
+      "action": "run_live_script",
+      "needs": [
+        "voicevox",
+        "private_voice"
+      ],
+      "args": {
+        "script": "voice_path.py",
+        "argv": [
+          "0",
+          "check"
+        ],
+        "timeout_min": 8
+      }
+    },
+    {
+      "id": "path4-panel-galleria-01",
+      "host": "galleria",
+      "action": "run_live_script",
+      "needs": [
+        "voicevox",
+        "private_voice"
+      ],
+      "args": {
+        "script": "voice_path.py",
+        "argv": [
+          "1",
+          "check"
+        ],
+        "timeout_min": 8
+      }
+    }
+  ]
 }

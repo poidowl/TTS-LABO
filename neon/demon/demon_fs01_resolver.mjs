@@ -552,67 +552,59 @@ export function resolveDemonFs01(text, options = {}) {
           slotList.push(k);
         }
       };
-      // All 10 slots dedicated to pure, clean, sparkling voice harmonics (zero 44 Hz eerie tremolo!)
-      addK(1); addK(2); addK(3); addK(4);
-      lastKF2 = trackSlot(formants[1], lastKF2, 5, maxK);
-      addK(lastKF2); addK(lastKF2 + 1);
-      lastKF3 = trackSlot(formants[2], lastKF3, 7, maxK);
-      addK(lastKF3); addK(lastKF3 + 1);
-      lastKF4 = trackSlot(formants[3], lastKF4, 10, maxK);
-      addK(lastKF4);
-      lastKSilk = trackSlot(5250, lastKSilk, 12, maxK);
+      // Contiguous H1..H7 core (0.3-2.2 kHz ZERO missing-harmonic gap!) + F2/F3/5.3k tracked bridge = seamless fusion!
+      addK(1); addK(2); addK(3); addK(4); addK(5); addK(6); addK(7);
+      lastKF2 = trackSlot(formants[1], lastKF2, 8, maxK);
+      addK(lastKF2);
+      lastKF3 = trackSlot(formants[2], lastKF3, 8, maxK);
+      addK(lastKF3);
+      lastKSilk = trackSlot(5350, lastKSilk, 12, maxK);
       addK(lastKSilk);
-      for (let k = 5; k <= maxK && slotList.length < FS01_ATOMS; k++) addK(k);
+      for (let k = 8; k <= maxK && slotList.length < FS01_ATOMS; k++) addK(k);
 
       for (const k of slotList) {
         atoms.push({ freqHz: hFreq[k], mag: hMag[k], phaseRad: phases[k] });
       }
-      // Unselected partials spill softly into their residual band
+      // Unselected upper partials (H8..maxK) spill coherently into their residual band to bridge tones -> breath
       for (let k = 1; k <= maxK; k++) {
         if (picked[k]) continue;
         const h = hFreq[k];
         const m = hMag[k];
         for (let b = 0; b < FS01_RES_BANDS; b++) {
           if (h >= FS01_RES_EDGES[b] && h < FS01_RES_EDGES[b + 1]) {
-            resPow[b] += 0.04 * m * m;
+            resPow[b] += 0.14 * m * m;
             break;
           }
         }
       }
 
-      // 2) Smooth Vocal-Tract-Sculpted Voiced Breath & Clouds
-      const breathBase = levelDb - 40.8 + 5.0 * (adduction - 0.50);
-      const cloudLift = isHighV ? 5.5 : 3.0 * tongueFront;
+      // 2) Acoustic Fusion (一体化): pass voiced breath through the EXACT SAME evalTractDb(fc) vocal tract
+      // and EXACT SAME instantaneous envelope as the harmonics (Common Fate Principle -> single unified voice!)
+      const breathCouplingDb = -20.5 + 3.5 * (0.65 - adduction);
+      const cloudLift = isHighV ? 3.5 : 2.0 * tongueFront;
       for (let b = 0; b < FS01_RES_BANDS; b++) {
         const fc = Math.sqrt(FS01_RES_EDGES[b] * FS01_RES_EDGES[b + 1]);
-        let rDb = breathBase + (fc > 2200 ? hiArchDb * 0.75 : 0);
-        const tractShape =
-          4.0 * bell(fc, formants[1], 400) +
-          4.8 * bell(fc, formants[2], 500) +
-          2.8 * bell(fc, formants[3], 580) -
-          5.0 * bell(fc, 1300, 360) -
-          6.0 * bell(fc, 4150, 480);
+        // Evaluate the IDENTICAL vocal-tract resonance at band center fc so breath shares the exact same mouth!
+        const tractDb = evalTractDb(fc, f0, formants, fr.gains, lipR, fr.nasal, fr.vbar, fr.isTap, fr.k.voicing, adduction, isBoy);
+        // Glottal aspiration rises gently with frequency (clean below 1.4 kHz, fused shimmer 2-6.5 kHz, canyon @ 7.25k, subtle sheen 9-12k)
+        let aspWeightDb = 0;
+        if (fc < 1400) aspWeightDb = -26.0 + 10.0 * clamp((fc - 300) / 1100, 0, 1); // Keep <1.4k crystal-clean, zero muddy static!
+        else if (fc < 2800) aspWeightDb = -10.5 + 5.5 * clamp((fc - 1400) / 1400, 0, 1);
+        else if (fc < 6600) aspWeightDb = -2.5 + 3.5 * clamp((fc - 2800) / 3000, 0, 1);
+        else if (fc < 8800) aspWeightDb = -12.0;                                    // 7.25 kHz piriform canyon
+        else aspWeightDb = 15.5 + cloudLift;                                        // Compensate hiRoll for delicate fused 9-12k sheen
 
-        const wisp = 2.4 * Math.sin(TWO_PI * (1.6 * tSec + 0.42 * b) + wp[1]);
-
-        if (fc < 1000) rDb -= 1.5;
-        else if (fc < 2700) rDb -= 8.0 - 2.0 * (1 - lipR) + tractShape * 0.75;
-        else if (fc < 4900) rDb -= 8.5 - 2.5 * (1 - lipR) + tractShape * 0.85;
-        else if (fc < 6600) rDb += 2.5 * (1 - lipR) - 1.5 + 0.5 * wisp;
-        else if (fc < 8800) rDb -= 15.0 - 0.45 * cloudLift - 0.5 * wisp;
-        else rDb += 2.2 * (1 - lipR) - 4.8 + cloudLift + 0.6 * wisp;
-
+        const hiFeather = fc > 2400 ? hiArchDb * 0.75 : 0;
+        let rDb = levelDb + hiFeather + tractDb + breathCouplingDb + aspWeightDb;
         if (!isBoy && fc >= 1950) {
-          rDb -= 30.0 * Math.pow(lipR, 0.72);
+          rDb -= 10.0 * Math.pow(lipR, 0.72); // extra dark carve on rounded /o/ (on top of evalTractDb roundCut)
         }
-        if (fr.nasal && fc >= 1500) rDb -= 24.0;
-        if (fr.isTap && fc >= 1000) rDb -= 16.0;
         const amp = dbToLin(rDb);
         resPow[b] += amp * amp;
       }
 
-      // Alveolar tap (/r/) nimble breathy release sparkle (matches real demon row 760ms @ F2/F3!)
-      if (fr.isTap && fr.u > 0.45 && atoms.length <= FS01_ATOMS - 2) {
+      // Alveolar tap (/r/) nimble breathy release sparkle
+      if (fr.isTap && fr.u > 0.45 && atoms.length <= FS01_ATOMS - 1) {
         const tapAmp = dbToLin(levelDb - 26.0);
         const fTap = clamp(nextVowelF2[i] * 0.96, 2200, 3100);
         atoms.push({ freqHz: fTap, mag: tapAmp, phaseRad: rng() * TWO_PI });
@@ -641,7 +633,6 @@ export function resolveDemonFs01(text, options = {}) {
       if (airKey === "s" || airKey === "ts") { centerHz = 7200; widthHz = 2200; cLvl = -51.0; }
       else if (airKey === "sh" || airKey === "ch") { centerHz = 4400; widthHz = 1900; cLvl = -51.5; }
       else if (airKey.startsWith("k")) {
-        // Real demon /k/ release tracks F2 of the following vowel (1950 Hz before u, 800 Hz before o!)
         centerHz = mix(clamp(nextF2 * 0.88, 1750, 2900), 780, clamp(nextLip * 1.15, 0, 1));
         widthHz = mix(3000, 900, clamp(nextLip * 1.1, 0, 1));
         cLvl = isBurst ? -51.0 : -54.5;
@@ -663,7 +654,6 @@ export function resolveDemonFs01(text, options = {}) {
         const amp = dbToLin(cDb);
         resPow[b] += amp * amp;
       }
-      // Real demon plosive release cluster (4 resonant atoms around F2_next & F1_next, matching row 660/940/1380ms!)
       if (isBurst) {
         const popAmp = dbToLin(cLvl + env + 1.5);
         const fLow = clamp(nextF1 * 1.15, 460, 780);
@@ -679,12 +669,13 @@ export function resolveDemonFs01(text, options = {}) {
     rows[i] = { atoms, resLevels };
   }
 
-  // Smooth 3-frame temporal blending on active residual frames
+  // Light causal-matched residual smoothing ONLY on voiced runs (keeps exact Common-Fate timing with smoothMag!)
   const origRes = rows.map((r) => Float64Array.from(r.resLevels));
-  for (let i = 1; i < n - 1; i++) {
-    if (track[i].k.kind === "silence" || track[i].k.kind === "closure") continue;
-    for (let b = 0; b < FS01_RES_BANDS; b++) {
-      rows[i].resLevels[b] = 0.22 * origRes[i - 1][b] + 0.56 * origRes[i][b] + 0.22 * origRes[i + 1][b];
+  for (let i = 1; i < n; i++) {
+    if (isVoiced(i) && isVoiced(i - 1)) {
+      for (let b = 0; b < FS01_RES_BANDS; b++) {
+        rows[i].resLevels[b] = 0.16 * origRes[i - 1][b] + 0.84 * origRes[i][b];
+      }
     }
   }
 

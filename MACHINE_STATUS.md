@@ -1,15 +1,15 @@
 # MACHINE_STATUS（M1 の live-autodeploy が自動で書いています。手で編集しない）
 
-- 更新: 2026-12-18 10:54:55 JST
-- テストした LIVE の版: `99aceddb39969bdcd6858340ee44e4625b9c4d6e` — Cross-check join changes on 48 fresh host lines with both banks and bounded GPU resampling (2026-12-18 10:54:20 +0900)
+- 更新: 2026-12-18 11:04:38 JST
+- テストした LIVE の版: `fe844b3dd49ffb429eba0da8600480d4db05db1d` — Run paired bootstrap on remote Metal GPU with CPU cross-check and retain CUDA headroom for broadcast (2026-12-18 11:01:59 +0900)
 - 結果: **promoted**
-- 本番の版（current）: `99acedd`　直前の安定版（previous）: `1eb512d`
+- 本番の版（current）: `fe844b3`　直前の安定版（previous）: `99acedd`
 - 漫才への一言: ライブブランチの新版がテストを通って本番入りしたで
 - 配信への接続（current の声が本当に鳴るか）: 同じブランチの ONAIR_HOOKUP.md を見る
 
 ## テスト（M1 実機、taskpolicy -b / nice 19、失敗時は1回だけ再実行）
 
-### `concepts/live/test_live_loop.mjs` rc=0 (56.4s)
+### `concepts/live/test_live_loop.mjs` rc=0 (61.5s)
 
 ~~~
 {
@@ -35,8 +35,8 @@
 
 ## machine_requests
 
-- `repo:path4-panel-m6-01` OK: host=m6: M1 が ssh で実行させる（結果は下の「他ホストの実行結果」と hosts/m6/status.json）
-- `repo:path4-panel-galleria-01` OK: host=galleria: M1 が ssh で実行させる（結果は下の「他ホストの実行結果」と hosts/galleria/status.json）
+- `repo:path5-panel-m6-01` OK: host=m6: M1 が ssh で実行させる（結果は下の「他ホストの実行結果」と hosts/m6/status.json）
+- `repo:path5-panel-galleria-01` OK: host=galleria: M1 が ssh で実行させる（結果は下の「他ホストの実行結果」と hosts/galleria/status.json）
 
 使える action（LIVE に `concepts/live/machine_requests.json` をコミット。形式: `{"requests":[{"id":"r1","action":"pip_install","args":{"packages":["scipy"]}}]}`。任意コマンドは不可）:
 
@@ -49,6 +49,7 @@
 
 ## 直近の履歴
 
+- 2026-12-18 11:04:38 JST `fe844b3` promoted 
 - 2026-12-18 10:54:55 JST `99acedd` promoted 
 - 2026-12-18 10:49:42 JST `1eb512d` promoted 
 - 2026-12-18 10:46:03 JST `98a1bd0` promoted 
@@ -58,7 +59,6 @@
 - 2026-12-18 10:31:36 JST `e5c510b` promoted request repo:path1-air-01 (run_live_script) failed
 - 2026-12-18 09:24:43 JST `ceaeff4` promoted 
 - 2026-12-18 07:45:14 JST `ffad588` promoted 
-- 2026-12-18 07:26:12 JST `1590431` promoted 
 
 詰まり（2 回続けてテスト失敗・許可外の依頼・取得できない依存・昇格失敗・見張り番自体のエラー）は GitHub の commit status `live-autodeploy` = failure になり、Grok Bot が拾います。
 

@@ -1,12 +1,10 @@
 /**
  * neon/dm01/demon_dm01_resolver.mjs
  *
- * Direct Japanese Kana/Text -> DM01 (16 B / 10 ms demon-locked format) -> 48 kHz PCM.
+ * Direct Japanese Kana/Text -> Studio DM01 (96 B / 10 ms, 48-band demon-locked format) -> 48 kHz PCM.
  *
- * Because `DM01` hard-wires `demon`'s entire physical vocal instrument (glottal pulse,
- * pitch-synchronous Wagyu aspiration, H2 sweet bell, 1.12 kHz anti-honk, 2.74 kHz fairy bell,
- * 5.35 kHz silk halo, 7.25 kHz piriform canyon, 9-12 kHz airy revival), this resolver
- * ONLY emits compact 16-byte articulatory gestures!
+ * Emits full 48-band (120..16,000 Hz) vocal-tract envelopes anchored to `DEMON_BASE_48`
+ * plus 16-band studio aperiodicity, decoded by `neon/dm01/dm01_codec.mjs`.
  *
  * Zero neural weights. Zero recorded audio. Zero external dependencies.
  */
@@ -15,6 +13,12 @@ import { compileKoeScript } from "../../concepts/koe-script/src/koe_script.mjs";
 import {
   DM01_SR,
   DM01_HOP,
+  DM01_ENV_BANDS,
+  DM01_AP_BANDS,
+  DM01_CENTERS_48,
+  DEMON_BASE_48,
+  DEMON_LO_48,
+  DEMON_HI_48,
   buildDm01Bytes,
   decodeDm01,
   clampDemonF0,
@@ -25,29 +29,28 @@ export const DEMON_DM01_DEFAULTS = Object.freeze({
   mora: 136,
   contrast: 1.15,
   declination: 0.85,
-  smile: 0.5,
   seed: 20260419,
 });
 
 const VOWEL_FORMANTS = Object.freeze({
-  a:        [1020, 1755, 2860],
-  i:        [ 330, 3120, 3720],
-  u:        [ 380, 2450, 2960],
-  e:        [ 570, 2760, 3380],
-  o:        [ 520, 1320, 2790],
-  N:        [ 310, 1480, 2850],
-  w:        [ 350, 1020, 2800],
-  y:        [ 330, 3050, 3680],
-  voicebar: [ 270, 1280, 2780],
+  a:        [ 960, 1720, 2820],
+  i:        [ 320, 2920, 3550],
+  u:        [ 360, 2320, 2900],
+  e:        [ 540, 2640, 3280],
+  o:        [ 500, 1280, 2750],
+  N:        [ 310, 1450, 2820],
+  w:        [ 340, 1040, 2760],
+  y:        [ 320, 2880, 3520],
+  voicebar: [ 270, 1260, 2750],
 });
 
 const CONS_LOCI = Object.freeze({
-  p:  [280, 1050, 2950], b:  [280, 1050, 2950], m:  [290, 1150, 2980],
-  t:  [300, 2320, 3350], d:  [300, 2320, 3350], n:  [300, 2280, 3320],
-  r:  [320, 2180, 3220], s:  [310, 2380, 3380], z:  [310, 2380, 3380],
-  sh: [310, 2860, 3580], j:  [310, 2860, 3580], ch: [310, 2860, 3580],
-  k:  [310, 2150, 3120], g:  [310, 2150, 3120], h:  [460, 1980, 3320],
-  f:  [300, 1180, 3000],
+  p:  [280, 1050, 2900], b:  [280, 1050, 2900], m:  [290, 1150, 2920],
+  t:  [300, 2280, 3300], d:  [300, 2280, 3300], n:  [300, 2240, 3260],
+  r:  [320, 2150, 3180], s:  [310, 2340, 3320], z:  [310, 2340, 3320],
+  sh: [310, 2780, 3500], j:  [310, 2780, 3500], ch: [310, 2780, 3500],
+  k:  [310, 2120, 3080], g:  [310, 2120, 3080], h:  [460, 1960, 3260],
+  f:  [300, 1180, 2950],
 });
 
 const KANA_CONS_MAP = Object.freeze({
@@ -61,6 +64,7 @@ const KANA_CONS_MAP = Object.freeze({
 
 const clamp = (x, lo, hi) => (x < lo ? lo : x > hi ? hi : x);
 const mix = (a, b, u) => a + (b - a) * u;
+const bell = (x, c, w) => Math.exp(-0.5 * ((x - c) / w) ** 2);
 
 function getFormants(v) {
   return VOWEL_FORMANTS[v] || VOWEL_FORMANTS.a;
@@ -79,7 +83,36 @@ function inferLocus(airKey, label) {
 }
 
 /**
- * Compile Japanese kana/text into a compact `16 B / 10 ms` DM01 binary.
+ * Build a 48-band vocal-tract envelope anchored directly on `DEMON_BASE_48`
+ * and modulated cleanly by vowel formants, lip rounding, nasality, or consonant air.
+ */
+function buildEnv48(f1, f2, f3, lipR, nasal, vbar, isTap, isNoise, consFreq, consWidth) {
+  const env = new Float32Array(DM01_ENV_BANDS);
+  for (let b = 0; b < DM01_ENV_BANDS; b++) {
+    const fc = DM01_CENTERS_48[b];
+    let db = DEMON_BASE_48[b];
+    if (isNoise) {
+      const shape = -12.0 * Math.pow((fc - consFreq) / (consWidth + 900), 2);
+      const lowCut = fc < 900 ? -24.0 * clamp((900 - fc) / 600, 0, 1) : 0;
+      db = DEMON_HI_48[b] - 6.0 + shape + lowCut;
+    } else {
+      // Modulate around `DEMON_BASE_48` with smooth vowel poles & lip-rounding carve
+      const p1 = 9.0 * bell(fc, f1, 85 + 0.08 * f1);
+      const p2 = 12.5 * bell(fc, f2, 130 + 0.08 * f2);
+      const p3 = 8.0 * bell(fc, f3, 190 + 0.08 * f3);
+      const roundCut = -20.0 * Math.pow(lipR, 0.8) * clamp((fc - 1650) / 1400, 0, 1);
+      const nCut = nasal ? (-10.0 * bell(fc, 1300, 360) - 14.0 * clamp((fc - 1500) / 1400, 0, 1)) : 0;
+      const vbCut = vbar ? -14.0 * clamp((fc - 900) / 1200, 0, 1) : 0;
+      const tapCut = isTap ? -12.0 * clamp((fc - 700) / 1000, 0, 1) : 0;
+      db = db - 2.5 + p1 + p2 + p3 + roundCut + nCut + vbCut + tapCut;
+    }
+    env[b] = clamp(db, DEMON_LO_48[b], DEMON_HI_48[b]);
+  }
+  return env;
+}
+
+/**
+ * Compile Japanese kana/text into a studio-grade `96 B / 10 ms` DM01 binary.
  */
 export function resolveDemonDm01(text, options = {}) {
   if (typeof text !== "string" || !text.trim()) {
@@ -209,7 +242,6 @@ export function resolveDemonDm01(text, options = {}) {
     }
   }
 
-  // Normalize F0 and apply `demon` phrase prosody
   const voicedF0s = plan.filter((x) => x.f0 > 0).map((x) => x.f0).sort((a, b) => a - b);
   const medianF0 = voicedF0s.length ? voicedF0s[voicedF0s.length >> 1] : p.pitch;
   for (const fr of plan) {
@@ -219,24 +251,23 @@ export function resolveDemonDm01(text, options = {}) {
   const n = plan.length;
   const rows = new Array(n);
 
-  // Track next-vowel F2 for consonant coarticulation
-  const nextF2 = new Float64Array(n).fill(2100);
+  const nextF2 = new Float64Array(n).fill(2050);
   const nextLip = new Float64Array(n).fill(0);
-  let lF2 = 2100, lLip = 0;
+  let lF2 = 2050, lLip = 0;
   for (let i = n - 1; i >= 0; i--) {
     nextF2[i] = lF2;
     nextLip[i] = lLip;
     if (plan[i].f0 > 0 && !plan[i].vbar) {
       lF2 = plan[i].shape[1];
-      const jO = clamp((plan[i].shape[0] - 320) / 680, 0, 1);
-      const tF = clamp((lF2 - 1100) / 2050, 0, 1);
+      const jO = clamp((plan[i].shape[0] - 300) / 650, 0, 1);
+      const tF = clamp((lF2 - 1050) / 1900, 0, 1);
       lLip = (1 - jO) * (1 - tF);
     }
   }
 
   for (let a = 0, b; a < n; a = b) {
     if (plan[a].k.kind === "silence") {
-      rows[a] = { f0: 0, gainDb: -96, consGainDb: -96 };
+      rows[a] = { f0: 0, rmsDb: -96 };
       b = a + 1;
       continue;
     }
@@ -256,7 +287,7 @@ export function resolveDemonDm01(text, options = {}) {
       const pos = lenF > 1 ? (j - a) / (lenF - 1) : 0;
 
       if (fr.k.kind === "closure") {
-        rows[j] = { f0: 0, gainDb: -96, consGainDb: -96, f1: fr.shape[0], f2: nextF2[j], f3: fr.shape[2], lipR: nextLip[j] };
+        rows[j] = { f0: 0, rmsDb: -96 };
         continue;
       }
 
@@ -279,7 +310,6 @@ export function resolveDemonDm01(text, options = {}) {
         f0 = clampDemonF0(f0 * Math.pow(2, (declSt + 0.94 * apSt) / 12));
       }
 
-      // Coarticulated formants
       let [f1, f2, f3] = fr.shape;
       if (f0 > 0 && !fr.nasal && !fr.vbar && !fr.isTap) {
         const prevC = j > a && (plan[j - 1].f0 === 0 || plan[j - 1].nasal || plan[j - 1].isTap) ? plan[j - 1] : null;
@@ -295,56 +325,58 @@ export function resolveDemonDm01(text, options = {}) {
         }
       }
 
-      const jawOpen = clamp((f1 - 320) / 680, 0, 1);
-      const tongueFront = clamp((f2 - 1100) / 2050, 0, 1);
+      const jawOpen = clamp((f1 - 300) / 650, 0, 1);
+      const tongueFront = clamp((f2 - 1050) / 1900, 0, 1);
       const lipR = (1 - jawOpen) * (1 - tongueFront);
       const tailSoft = remF < 12 ? clamp(1 - remF / 12, 0, 1) * (cKind === 2 ? 1.0 : 0.45) : 0;
 
-      const releaseDb = -2.2 * Math.exp(-(j - a) / 0.8) - 18.0 * Math.exp(-remF / tailDecay);
-      const phraseWaveDb = 2.2 * Math.exp(-pos / 0.42) - 2.4 * Math.pow(pos, 1.15);
-      const gainDb = f0 > 0
-        ? clamp(-16.0 + clamp(fr.k.gainDb, -14, 3) + releaseDb + phraseWaveDb - (fr.isTap ? 4.0 : 0) - (fr.vbar ? 5.0 : 0), -56, -4)
-        : -96;
-
-      // Consonant air gesture
       const isNoise = fr.k.kind === "fric" || fr.k.kind === "burst" || fr.k.kind === "aspir" || fr.k.kind === "breath_in";
-      let consType = 0;
-      let consGainDb = -96;
-      let consFreq = 3600;
+      let consFreq = 3600, consWidth = 1800, noiseDb = -96;
       if (isNoise) {
         const ak = (fr.k.airKey || "").toLowerCase();
-        const isBurst = fr.k.kind === "burst";
         const env = 20 * Math.log10(0.38 + 0.62 * Math.sin(Math.PI * clamp(fr.u, 0.12, 0.88)));
-        if (ak === "s" || ak === "ts") { consType = 3; consFreq = 6800; consGainDb = -29 + env; }
-        else if (ak === "sh" || ak === "ch") { consType = 4; consFreq = 4400; consGainDb = -29.5 + env; }
+        if (ak === "s" || ak === "ts") { consFreq = 6800; consWidth = 1800; noiseDb = -36 + env; }
+        else if (ak === "sh" || ak === "ch") { consFreq = 4400; consWidth = 1700; noiseDb = -37 + env; }
         else if (ak.startsWith("k")) {
-          consType = 1;
-          consFreq = mix(clamp(nextF2[j] * 0.88, 1750, 2900), 950, clamp(nextLip[j] * 1.1, 0, 1));
-          consGainDb = (isBurst ? -29.5 : -33.0) + env;
+          consFreq = mix(clamp(nextF2[j] * 0.88, 1750, 2900), 1000, clamp(nextLip[j] * 1.1, 0, 1));
+          consWidth = 1800;
+          noiseDb = -39 + env;
         }
-        else if (ak === "t") { consType = 2; consFreq = 5000; consGainDb = (isBurst ? -29.5 : -33.0) + env; }
-        else if (ak === "p" || ak === "f") { consType = 5; consFreq = 1800; consGainDb = -33.0 + env; }
-        else { consType = 6; consFreq = clamp(nextF2[j] * 1.05, 1800, 3600); consGainDb = -33.5 + env; }
+        else if (ak === "t") { consFreq = 5000; consWidth = 2000; noiseDb = -38 + env; }
+        else { consFreq = clamp(nextF2[j] * 1.05, 1800, 3600); consWidth = 1900; noiseDb = -41 + env; }
+      }
+
+      const releaseDb = -2.2 * Math.exp(-(j - a) / 0.8) - 18.0 * Math.exp(-remF / tailDecay);
+      const phraseWaveDb = 2.2 * Math.exp(-pos / 0.42) - 2.4 * Math.pow(pos, 1.15);
+      const rmsDb = f0 > 0
+        ? clamp(-28.0 + clamp(fr.k.gainDb, -14, 3) + releaseDb + phraseWaveDb - (fr.isTap ? 4.0 : 0) - (fr.vbar ? 5.0 : 0), -68, -12)
+        : (isNoise ? clamp(noiseDb, -68, -22) : -96);
+
+      const envRelDb = buildEnv48(f1, f2, f3, lipR, fr.nasal, fr.vbar, fr.isTap, isNoise && f0 === 0, consFreq, consWidth);
+      const ap16 = new Float32Array(DM01_AP_BANDS);
+      for (let bi = 0; bi < DM01_AP_BANDS; bi++) {
+        if (f0 === 0) {
+          ap16[bi] = 1.0;
+        } else {
+          const fc = 120 * Math.pow(16000 / 120, bi / (DM01_AP_BANDS - 1));
+          ap16[bi] = fc < 2400 ? 0.015 + 0.03 * tailSoft
+            : fc < 5600 ? 0.06 + 0.14 * ((fc - 2400) / 3200) + 0.12 * tailSoft
+            : 0.55 + 0.40 * clamp((fc - 5600) / 6000, 0, 1);
+        }
       }
 
       rows[j] = {
         f0,
-        gainDb,
-        f1, f2, f3,
-        breath: clamp(0.40 + 0.32 * tailSoft + (fr.nasal ? 0.15 : 0), 0.25, 0.92),
-        lipR,
-        nasal: fr.nasal ? 0.85 : 0.0,
-        consType,
-        consGainDb,
-        consFreq,
-        smile: p.smile,
-        flags: (f0 > 0 ? 1 : 0) | (fr.k.kind === "burst" ? 2 : 0) | (fr.isTap ? 4 : 0),
+        rmsDb,
+        hnr: f0 > 0 ? 0.96 - 0.15 * tailSoft : 0,
+        envRelDb,
+        ap16,
+        flags: f0 > 0 ? 1 : (isNoise ? 2 : 0),
       };
     }
   }
 
-  // Append 8 silent release rows (80 ms)
-  for (let t = 0; t < 8; t++) rows.push({ f0: 0, gainDb: -96, consGainDb: -96 });
+  for (let t = 0; t < 8; t++) rows.push({ f0: 0, rmsDb: -96 });
 
   const dm01 = buildDm01Bytes(rows, DM01_SR, DM01_HOP);
   return {

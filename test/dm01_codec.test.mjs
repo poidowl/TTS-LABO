@@ -16,13 +16,13 @@ import {
 import { synthesizeDemonDm01 } from "../neon/dm01/demon_dm01_resolver.mjs";
 import { measureAirCaress1D } from "../src/air_caress.mjs";
 
-test("DM01 binary format is 16 B/10ms (12.8 kbps) and strictly clamps any F0 into demon manifold", () => {
+test("DM01 binary format is 96 B/10ms (76.8 kbps) and strictly clamps any F0 into demon manifold", () => {
   assert.ok(clampDemonF0(90) >= DM01_F0_MIN && clampDemonF0(90) <= DM01_F0_MAX);
   assert.ok(clampDemonF0(1200) >= DM01_F0_MIN && clampDemonF0(1200) <= DM01_F0_MAX);
 
   const bytes = buildDm01Bytes([
-    { f0: 95, gainDb: -12, f1: 500, f2: 1800, f3: 3000 },
-    { f0: 1500, gainDb: -12, f1: 20, f2: 9999, f3: 5000 },
+    { f0: 95, rmsDb: -24 },
+    { f0: 1500, rmsDb: -24 },
   ]);
   assert.equal(bytes.length, DM01_HEADER_BYTES + 2 * DM01_ROW_BYTES);
   const parsed = parseDm01Bytes(bytes);

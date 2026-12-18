@@ -1,53 +1,19 @@
-"""Stage just the station entry point. Keep the running bank and renderer."""
+"""Return to the exact pre-trial entry point without rendering on the broadcast host."""
 from pathlib import Path
-import hashlib,os,struct,subprocess,sys,time
-os.umask(0o077)
-src=Path(__file__).resolve().parent
-root=Path.home()/'.local/share/nukumi-genesis/current'
-active=root/'station2.py'
-if not (root/'join.ready').exists() or any((root.parent/f).exists() for f in ('join.off','off','path.off')):
-    sys.exit('station disabled')
-known={'maxi2.py':'f75375c7d76913b04cf7a19217a63684ce143342cf465b8250396150658b7ec7',
-       'joins.py':'33c448bd22cf66b7befe838b66bf7a0f50dcd3ae311e24a04704b45f5517c179'}
-for f,digest in known.items():
-    data=(root/f).read_bytes()
-    if data!=(src/f).read_bytes() and hashlib.sha256(data).hexdigest()!=digest:
-        sys.exit('dependency changed '+f)
+import hashlib,os,tempfile,time
+base=Path.home()/'.local/share/nukumi-genesis'
+active=base/'current/station2.py'
+new=Path(__file__).with_name('station2.py').read_bytes()
 old=active.read_bytes()
-new=(src/active.name).read_bytes()
-if old!=new and hashlib.sha256(old).hexdigest()!='e70fb4ec9664efabaf7f9856b5eb361c8fc227d481955ebe10cf096615a1f369':sys.exit('station changed')
-# The first station used a hardcoded 5. With the new optional keyword,
-# old callers still use 5. Both versions of joins have the same defaults.
-dep=root/'maxi2.py'
-if dep.read_bytes()!=(src/dep.name).read_bytes():
-    blob=(src/dep.name).read_bytes()
-    compile(blob,dep.name,'exec')
-    pending=root/'maxi2.py.path1'
-    with pending.open('xb') as out:out.write(blob)
-    os.replace(pending,dep)
-stage=root/'station2_probe.py'
-def probe(script,line):
-    start=time.monotonic()
-    r=subprocess.run([sys.executable,'-B',str(script)],input=line.encode(),capture_output=True,
-                     timeout=5,env=dict(os.environ,GENESIS_PROBE='1'))
-    if r.returncode or b'JOIN ' not in r.stderr:sys.exit('render failed')
-    n,=struct.unpack_from('<I',r.stdout)
-    head=4+n*4
-    if not n or n%2 or head>=len(r.stdout) or (len(r.stdout)-head)%960:sys.exit('packet')
-    marks=struct.unpack_from('<'+'I'*n,r.stdout,4)
-    if sorted(marks)!=list(marks) or marks[-1]>=(len(r.stdout)-head)//960:sys.exit('alignment')
-    return r.stdout[:head],len(r.stdout),r.stdout[head:],round(time.monotonic()-start,2)
-with stage.open('xb') as out:out.write(new)
-try:
-    changed=0
-    for line in ['おはようございます。ぬくみです。','さて、おふたりとも、じゅんびはいいですか','つぎのらうんどにすすみましょう','おまたせしました。ここまでのおふたりのおはなしを、もういちどふりかえってみましょう。']:
-        a=probe(active,line)
-        b=probe(stage,line)
-        if a[:2]!=b[:2]:sys.exit('timing changed')
-        changed+=a[2]!=b[2]
-        print('seconds',a[-1],b[-1],int(a[2]!=b[2]),flush=True)
-    if active.read_bytes()!=old:sys.exit('conflict')
-    os.replace(stage,active)
-    print('STATION active',int(time.time()),'changed',changed,flush=True)
-finally:
-    if stage.exists():stage.unlink()
+if hashlib.sha256(new).hexdigest()!='7cf0615b81fd7dd16b9fa6a3b277dd3a9b0c161b7c45800000bff5866e10d494':
+    raise SystemExit('unexpected target')
+if old!=new:
+    if hashlib.sha256(old).hexdigest()!='e70fb4ec9664efabaf7f9856b5eb361c8fc227d481955ebe10cf096615a1f369':raise SystemExit('station changed')
+    with tempfile.NamedTemporaryFile(dir=active.parent,delete=False) as f:
+        f.write(new)
+    if active.read_bytes()!=old:raise SystemExit('conflict')
+    os.replace(f.name,active)
+print('baseline',active.read_bytes()==new,int(time.time()),flush=True)
+for k in ('path1','render','fallback'):
+    p=base/(k+'.stamp')
+    if p.exists():print(k,p.stat().st_mtime)

@@ -1,45 +1,11 @@
 {
   "requests": [
     {
-      "id": "path2-air-01",
+      "id": "path2-air-02",
       "action": "run_live_script",
       "args": {
         "script": "install_path.py",
         "timeout_min": 3
-      }
-    },
-    {
-      "id": "path2-panel-m6-01",
-      "host": "m6",
-      "action": "run_live_script",
-      "needs": [
-        "voicevox",
-        "private_voice"
-      ],
-      "args": {
-        "script": "voice_path.py",
-        "argv": [
-          "0",
-          "live"
-        ],
-        "timeout_min": 8
-      }
-    },
-    {
-      "id": "path2-panel-galleria-01",
-      "host": "galleria",
-      "action": "run_live_script",
-      "needs": [
-        "voicevox",
-        "private_voice"
-      ],
-      "args": {
-        "script": "voice_path.py",
-        "argv": [
-          "1",
-          "live"
-        ],
-        "timeout_min": 8
       }
     }
   ]

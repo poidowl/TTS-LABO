@@ -1,15 +1,15 @@
 # MACHINE_STATUS（M1 の live-autodeploy が自動で書いています。手で編集しない）
 
-- 更新: 2026-12-18 10:42:54 JST
-- テストした LIVE の版: `a593502a60021478bec8b3a0e38953c98c3c7df8` — Restore verified pre-trial station atomically without extra synthesis load on air (2026-12-18 10:41:14 +0900)
+- 更新: 2026-12-18 10:46:03 JST
+- テストした LIVE の版: `98a1bd0c3d491ba83f64fcf4cb79210416d4c1b3` — Trial fewer unit replacements at joins after paired host evaluations. Preserve continuity and fallback (2026-12-18 10:44:46 +0900)
 - 結果: **promoted**
-- 本番の版（current）: `a593502`　直前の安定版（previous）: `928bfb2`
+- 本番の版（current）: `98a1bd0`　直前の安定版（previous）: `a593502`
 - 漫才への一言: ライブブランチの新版がテストを通って本番入りしたで
 - 配信への接続（current の声が本当に鳴るか）: 同じブランチの ONAIR_HOOKUP.md を見る
 
 ## テスト（M1 実機、taskpolicy -b / nice 19、失敗時は1回だけ再実行）
 
-### `concepts/live/test_live_loop.mjs` rc=0 (49.3s)
+### `concepts/live/test_live_loop.mjs` rc=0 (48.1s)
 
 ~~~
 {
@@ -35,7 +35,7 @@
 
 ## machine_requests
 
-- `repo:path2-air-02` OK: rc=0 / baseline True 1797558175 / path1 1797558138.5850084 / render 1797558138.6047592 / fallback 1797556268.4030542
+- `repo:path3-air-01` OK: rc=0 / join15 active 1797558364 / join15 render fallback 1797558400477147162 1797558400494222001 1797556268403054139
 
 使える action（LIVE に `concepts/live/machine_requests.json` をコミット。形式: `{"requests":[{"id":"r1","action":"pip_install","args":{"packages":["scipy"]}}]}`。任意コマンドは不可）:
 
@@ -48,6 +48,7 @@
 
 ## 直近の履歴
 
+- 2026-12-18 10:46:03 JST `98a1bd0` promoted 
 - 2026-12-18 10:42:54 JST `a593502` promoted 
 - 2026-12-18 10:38:32 JST `928bfb2` promoted request repo:path2-air-01 (run_live_script) failed
 - 2026-12-18 10:35:10 JST `08882c6` promoted 
@@ -57,7 +58,6 @@
 - 2026-12-18 07:26:12 JST `1590431` promoted 
 - 2026-12-18 07:19:51 JST `173066b` promoted 
 - 2026-12-18 07:05:29 JST `8e74183` promoted 
-- 2026-12-18 07:02:22 JST `b34570f` promoted 
 
 詰まり（2 回続けてテスト失敗・許可外の依頼・取得できない依存・昇格失敗・見張り番自体のエラー）は GitHub の commit status `live-autodeploy` = failure になり、Grok Bot が拾います。
 

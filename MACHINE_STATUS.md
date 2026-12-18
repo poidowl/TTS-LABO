@@ -68,7 +68,7 @@ LIVE の concepts/live/machine_requests.json で host に m6 か galleria を付
 
 ### M6 Mac mini（m6）— 到達: OK / 停止スイッチ: OFF
 
-- できること（2026-12-18 09:55:53 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE ceaeff4, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 92.77 GiB（apfs） / node v22.21.1
+- できること（2026-12-18 09:58:12 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE ceaeff4, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 92.77 GiB（apfs） / node v22.21.1
 
 - `mcp-e2e-m6-0852` run_live_script @ffad588 OK: 2026-12-18 08:57:27 JST — rc=0 / { /   "ok": true, /   "branch": "LIVE", /   "criteria_passed": 5, /   "lux_bridge_confirmed": 2, /   "l001_raw_roundtrip": { /     "alignedLagMs": 0, /     "independentValidCount": 29, /     "missingOrig": 75, /     "missingRt": 75, /     "boundaryMeanAbsDeltaD": 0.078289, /     "centerMeanAbsDeltaD": 0.111459, /     "counterexampleTriggered": true, /     "boundaryCriterion": "spectral_flux_tertiles_24band" /   }, /   "replay_03am_sha256": "55c3224ef57b10c5", /   "koe_rerender_bit_exact": true, /   "rejected_searchable": "badcafe" / } — 全文: results/jobs/m6/mcp-e2e-m6-0852.txt
 - `test-fullout-m6-0838` run_live_script @ffad588 OK: 2026-12-18 08:38:57 JST — rc=0 / { /   "ok": true, /   "branch": "LIVE", /   "criteria_passed": 5, /   "lux_bridge_confirmed": 2, /   "l001_raw_roundtrip": { /     "alignedLagMs": 0, /     "independentValidCount": 29, /     "missingOrig": 75, /     "missingRt": 75, /     "boundaryMeanAbsDeltaD": 0.078289, /     "centerMeanAbsDeltaD": 0.111459, /     "counterexampleTriggered": true, /     "boundaryCriterion": "spectral_flux_tertiles_24band" /   }, /   "replay_03am_sha256": "55c3224ef57b10c5", /   "koe_rerender_bit_exact": true, /   "rejected_searchable": "badcafe" / } — 全文: results/jobs/m6/test-fullout-m6-0838.txt
@@ -82,7 +82,7 @@ LIVE の concepts/live/machine_requests.json で host に m6 か galleria を付
 - `test-m6-luxhelp` run_live_script @02d1f68 NG: 2026-12-17 21:48:53 JST — rc=1 / Traceback (most recent call last): /   File "/Users/p/nukumi_live_runner/releases/02d1f689d0581578200b9f02dc42da21d31fc1ab/concepts/live/lux_live.py", line 16, in <module> /     from fetch import fetch, rows, src / ModuleNotFoundError: No module named 'fetch'
 - 詳細: hosts/m6/status.json
 
-### GALLERIA（PC）（galleria）— 到達: OK / 停止スイッチ: OFF
+### GALLERIA（PC）（galleria）— 到達: NG / 停止スイッチ: OFF
 
 - できること（2026-12-18 09:56:01 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE ceaeff4, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 13.48 GiB（tmpfs） / node v22.21.1
 

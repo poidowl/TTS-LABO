@@ -24,6 +24,7 @@ const TWO_PI = 2 * Math.PI;
 
 export const DEMON_FS01_DEFAULTS = Object.freeze({
   voice: "girl",      // "girl" (default demon) | "boy"
+  style: "natural",   // "natural" | "burikko" (1980 Seiko-chan debut idol-cute)
   pitch: 288.0,       // Median speaking F0 (Hz) — allows real demon's 233-367 Hz (+6.2 st) cute swing
   mora: 136,          // Nimble base pace (ms/mora) with elastic phrase-level rhythm
   contrast: 1.15,     // Expressive pitch contour swing
@@ -124,10 +125,16 @@ function normalizeOptions(options = {}) {
   if (voice !== "girl" && voice !== "boy") {
     throw new RangeError(`demon_fs01_resolver: invalid voice '${voice}'`);
   }
+  const style = options.style ?? DEMON_FS01_DEFAULTS.style;
+  if (style !== "natural" && style !== "burikko") {
+    throw new RangeError(`demon_fs01_resolver: invalid style '${style}'`);
+  }
   const base = voice === "boy"
-    ? { ...DEMON_FS01_DEFAULTS, voice: "boy", pitch: 242.0 }
-    : DEMON_FS01_DEFAULTS;
-  const p = { ...base, ...options, voice };
+    ? { ...DEMON_FS01_DEFAULTS, voice: "boy", style, pitch: 242.0 }
+    : style === "burikko"
+      ? { ...DEMON_FS01_DEFAULTS, voice: "girl", style: "burikko", pitch: 318.0, mora: 144, contrast: 1.28, declination: 0.55 }
+      : DEMON_FS01_DEFAULTS;
+  const p = { ...base, ...options, voice, style };
   p.seed = (Number(p.seed) >>> 0) || DEMON_FS01_DEFAULTS.seed;
   return p;
 }
@@ -221,16 +228,18 @@ function buildFramePlan(text, p) {
       (prevK.kind === "tap" || (prevK.sourceLabel || "").includes(":tap")) &&
       k.dtMs >= 55;
 
-    // Elastic conversational Japanese rhythm (breaks Nagai-san metronome!)
+    const isBurikko = p.style === "burikko" && p.voice !== "boy";
+    // Elastic conversational Japanese rhythm (extra sweet lingering in burikko mode!)
     let posRate = 1.0;
     if (k.kind === "vowel" && mTot >= 3 && mIdx >= 0) {
       const isFinalMora = mIdx === mTot - 1;
-      if (mIdx === 0) posRate = 1.08;
-      else if (isFinalMora && cKind === 2) posRate = 1.30;      // Period: lingering sweet demon dissolve
-      else if (isFinalMora && cKind === 3) posRate = 1.24;      // Question: cute curled tail
-      else if (isFinalMora && cKind === 1) posRate = 1.18;      // Comma: light floating pause
-      else if (mIdx > 0 && mIdx < mTot - 1 && FAST_PARTICLES.has(ch0)) posRate = 0.84; // Nimble inner particles!
-      else posRate = 0.94;
+      if (mIdx === 0) posRate = isBurikko ? 1.16 : 1.08;
+      else if (isFinalMora && cKind === 2) posRate = isBurikko ? 1.50 : 1.30; // Period: sweet lingering dissolve
+      else if (isFinalMora && cKind === 3) posRate = isBurikko ? 1.42 : 1.24; // Question: cute curled tail
+      else if (isFinalMora && cKind === 1) posRate = isBurikko ? 1.34 : 1.18; // Comma: coy floating lift
+      else if (isFinalMora && isBurikko) posRate = 1.44;
+      else if (mIdx > 0 && mIdx < mTot - 1 && FAST_PARTICLES.has(ch0)) posRate = isBurikko ? 0.80 : 0.84;
+      else posRate = isBurikko ? 0.96 : 0.94;
     }
 
     // Real-demon organic timing: unhurried 72-88 ms stop closures, crisp 18-24 ms plosive release
@@ -289,11 +298,12 @@ function buildFramePlan(text, p) {
   const voicedF0s = frames.filter((x) => x.f0 > 0).map((x) => x.f0).sort((a, b) => a - b);
   if (!voicedF0s.length) throw new Error("demon_fs01_resolver: no voiced frames produced");
   const medianF0 = voicedF0s[voicedF0s.length >> 1];
-  const f0Exp = p.voice !== "boy" ? 0.82 * p.contrast : p.contrast;
-  // Real demon 60s measured range: Q25=233 Hz .. Q90=367 Hz (+6.2..+7.9 st cute swing!)
-  const f0Floor = p.voice !== "boy" ? 232 : 155;
+  const isBurikko = p.style === "burikko" && p.voice !== "boy";
+  const f0Exp = p.voice !== "boy" ? (isBurikko ? 0.90 : 0.82) * p.contrast : p.contrast;
+  // Real demon 60s measured range: Q25=233 Hz .. Q90=367 Hz (burikko lifts floor to sparkling 268 Hz)
+  const f0Floor = p.voice !== "boy" ? (isBurikko ? 268 : 232) : 155;
   for (const fr of frames) {
-    if (fr.f0 > 0) fr.f0 = clamp(p.pitch * Math.pow(fr.f0 / medianF0, f0Exp), f0Floor, 560);
+    if (fr.f0 > 0) fr.f0 = clamp(p.pitch * Math.pow(fr.f0 / medianF0, f0Exp), f0Floor, 590);
   }
 
   const rng = makeRng(p.seed);
@@ -306,10 +316,10 @@ function buildFramePlan(text, p) {
     const lenS = lenF / 100;
     const cKind = frames[a].cKind;
     const pIdx = frames[a].pIdx;
-    // Alternate phrase entry height naturally (sentence-openers sparkle higher, inner clauses slightly cozier)
-    const entryBoostSt = pIdx === 0 || (pIdx > 0 && a > 1 && frames[a - 1].cKind >= 2) ? 3.9 : 2.7;
-    // Real demon 130 ms breathy phrase-final dissolve on statement endings
-    const tailDecayFrames = cKind === 2 ? 4.8 : cKind === 1 ? 2.6 : 3.2;
+    const entryBoostSt = pIdx === 0 || (pIdx > 0 && a > 1 && frames[a - 1].cKind >= 2)
+      ? (isBurikko ? 4.4 : 3.9)
+      : (isBurikko ? 3.2 : 2.7);
+    const tailDecayFrames = cKind === 2 ? (isBurikko ? 6.5 : 4.8) : cKind === 1 ? (isBurikko ? 3.8 : 2.6) : (isBurikko ? 5.2 : 3.2);
 
     for (let j = a; j < b; j++) {
       const fr = frames[j];
@@ -317,29 +327,39 @@ function buildFramePlan(text, p) {
       const remF = b - 1 - j;
       const pos = lenF > 1 ? (j - a) / (lenF - 1) : 0;
       fr.phrasePos = pos;
-      fr.tailSoft = remF < 11 ? clamp(1 - remF / 11, 0, 1) * (cKind === 2 ? 1.0 : 0.45) : 0;
+      const tailWin = isBurikko ? 15 : 11;
+      fr.tailSoft = remF < tailWin ? clamp(1 - remF / tailWin, 0, 1) * (isBurikko ? 1.15 : cKind === 2 ? 1.0 : 0.45) : 0;
       fr.releaseDb = -2.5 * Math.exp(-(j - a) / 0.8) - 19.0 * Math.exp(-remF / tailDecayFrames);
-      fr.phraseWaveDb = 2.4 * Math.exp(-pos / 0.42) - 2.4 * Math.pow(pos, 1.15);
+      fr.phraseWaveDb = 2.4 * Math.exp(-pos / 0.42) - (isBurikko ? 1.4 : 2.4) * Math.pow(pos, 1.15);
       if (fr.f0 > 0) {
         const declSt = -p.declination * clamp(tSec - 0.14 * lenS, -0.4, 1.2);
         const mPos = fr.mIdx >= 0 ? fr.mIdx + fr.u : 0;
         const prog = clamp(mPos / Math.max(1.5, fr.mTot - 0.5), 0, 1);
         const remM = Math.max(0, fr.mTot - mPos);
-        // Real demon 60s measured contour: bright +3.9 st entry -> cozy -1.8 st middle -> clause-authentic tail!
         let apSt = fr.mTot >= 3
-          ? entryBoostSt * Math.exp(-mPos / 1.05) - 1.9 * prog
+          ? entryBoostSt * Math.exp(-mPos / 1.05) - (isBurikko ? 1.3 : 1.9) * prog
           : 2.2 * (1 - pos) - 0.4 * pos;
-        if (p.voice !== "boy" && remM < 1.15) {
+        if (isBurikko) {
+          // 1980 Seiko-chan trademark #1: sweet upward onset scoop (-2.1 st -> 0 over 55ms: "お↗はよ〜う♪")
+          apSt -= 2.1 * Math.exp(-tSec / 0.055);
+          // 1980 Seiko-chan trademark #2: coy upward-then-melting-sigh phrase tail!
+          if (remM < 1.25) {
+            const uTail = clamp(1 - remM / 1.25, 0, 1);
+            if (cKind === 3) apSt += 5.4 * Math.pow(uTail, 1.25);                        // Question: super-cute high curl!
+            else if (cKind === 1) apSt += 3.6 * Math.sin(Math.PI * 0.72 * uTail);        // Comma: sweet lilting lift!
+            else apSt += 3.2 * Math.sin(Math.PI * 0.88 * uTail) - 0.9 * uTail * uTail;   // Period/short: coy lift -> melting sigh!
+          }
+        } else if (p.voice !== "boy" && remM < 1.15) {
           const uTail = Math.pow(1 - remM / 1.15, 1.35);
-          if (cKind === 3) apSt += 4.6 * uTail;       // Question (？): sparkling cute upward curl!
-          else if (cKind === 1) apSt += 2.2 * uTail;  // Comma (、): gentle floating continuation lift!
-          else if (cKind === 2) apSt -= 1.2 * uTail;  // Period (。): warm, sweet settling cradle!
-          else apSt += 1.6 * uTail;                   // Short unpunctuated phrase (e.g. めがくりくりのこ): coy lift
+          if (cKind === 3) apSt += 4.6 * uTail;
+          else if (cKind === 1) apSt += 2.2 * uTail;
+          else if (cKind === 2) apSt -= 1.2 * uTail;
+          else apSt += 1.6 * uTail;
         } else if (remM < 1.1 && fr.isQuestion) {
           apSt += 2.4 * Math.pow(1 - remM / 1.1, 1.4);
         }
         const driftSt = 0.05 * Math.sin(TWO_PI * 1.45 * tSec + dp[0]) + 0.03 * Math.sin(TWO_PI * 2.55 * tSec + dp[1]);
-        fr.f0 = clamp(fr.f0 * Math.pow(2, (declSt + 0.96 * apSt + driftSt) / 12), f0Floor, 560);
+        fr.f0 = clamp(fr.f0 * Math.pow(2, (declSt + 0.96 * apSt + driftSt) / 12), f0Floor, 590);
       }
     }
   }
@@ -484,12 +504,13 @@ export function resolveDemonFs01(text, options = {}) {
       continue;
     }
 
-    const vScale = isBoy ? 0.80 : 1.04;
+    const isBurikko = p.style === "burikko" && !isBoy;
+    const vScale = isBoy ? 0.80 : isBurikko ? 1.075 : 1.04;
     const formants = [
-      fr.shape[0] * (isBoy ? 0.84 : 1.02) + 3 * wA,
+      fr.shape[0] * (isBoy ? 0.84 : isBurikko ? 1.04 : 1.02) + 3 * wA,
       fr.shape[1] * vScale + 7 * wB,
-      fr.shape[2] * (isBoy ? 0.86 : 1.035) + 11 * wC,
-      fr.shape[3] * (isBoy ? 0.88 : 1.02),
+      fr.shape[2] * (isBoy ? 0.86 : isBurikko ? 1.055 : 1.035) + 11 * wC,
+      fr.shape[3] * (isBoy ? 0.88 : isBurikko ? 1.04 : 1.02),
     ];
     if (fr.f0 > 0 && !fr.nasal && !fr.vbar && !fr.isTap) {
       // Carryover coarticulation from previous consonant locus or vowel

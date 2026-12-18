@@ -62,3 +62,26 @@ test("synthesizeDemonFs01 produces finite 48 kHz PCM with valid dynamics and zer
   const caress = measureAirCaress1D(pcm, sr);
   assert.ok(!caress.electricClickFlag, "Air-Caress detected electric click");
 });
+
+test("style: burikko produces deterministic, click-free 48 kHz PCM distinct from natural", () => {
+  const nat = resolveDemonFs01("めがくりくりのこ", { style: "natural" });
+  const bur1 = resolveDemonFs01("めがくりくりのこ", { style: "burikko" });
+  const bur2 = resolveDemonFs01("めがくりくりのこ", { style: "burikko" });
+  assert.deepEqual(bur1.fs01, bur2.fs01, "burikko FS01 output must be deterministic");
+  assert.notDeepEqual(nat.fs01, bur1.fs01, "burikko must differ from natural");
+  assert.equal(bur1.fs01.length, FS01_HEADER_BYTES + bur1.rows * FS01_ROW_BYTES);
+
+  const line = "えへへ、なんだかてれちゃうな。もう、そんなにみつめないでよぉ。";
+  const { pcm, sr } = synthesizeDemonFs01(line, { style: "burikko" });
+  assert.equal(sr, 48000);
+  let peak = 0;
+  for (let i = 0; i < pcm.length; i++) {
+    assert.ok(Number.isFinite(pcm[i]), "non-finite sample");
+    const a = Math.abs(pcm[i]);
+    if (a > peak) peak = a;
+  }
+  assert.ok(peak > 0.05 && peak <= 0.99, `unexpected peak: ${peak}`);
+  const caress = measureAirCaress1D(pcm, sr);
+  assert.ok(!caress.electricClickFlag, "Air-Caress detected electric click in burikko");
+});
+

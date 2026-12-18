@@ -612,23 +612,34 @@ export function resolveDemonFs01(text, options = {}) {
         }
       }
 
-      // 2) Acoustic Fusion (一体化) with ZERO telephone-band (2-3.7 kHz) static:
-      // Voiced breath passes through evalTractDb(fc) on the exact same envelope, matching REAL demon's
-      // voiced res12: B5 -69 dB, B6 -68 dB, B7 -66 dB (A-R +11.5 dB!), B9 -65 dB, B10 -80 dB, B11 -71 dB!
+      // 2) Enveloping Breath Cushion (包容力・一体化):
+      // Wrap the entire voice from 200 Hz to 12 kHz in REAL demon's continuous warm breath cushion:
+      //   - Warm 0.2-1.5 kHz pillowy base (-64..-66 dB, including の・こ!) so upper air NEVER floats detached
+      //   - Clean 2.0-3.7 kHz telephone band (-68..-69 dB, zero static)
+      //   - Silky 5.3 kHz halo (-65 dB), 7.25 kHz piriform canyon (-80 dB), fused 9-12 kHz sheen (-71 dB)
       const breathCouplingDb = -5.5 + 3.0 * (0.65 - adduction);
       const cloudLift = isHighV ? 4.5 : 2.5 * tongueFront;
       for (let b = 0; b < FS01_RES_BANDS; b++) {
         const fc = Math.sqrt(FS01_RES_EDGES[b] * FS01_RES_EDGES[b + 1]);
         const tractDb = evalTractDb(fc, f0, formants, fr.gains, lipR, fr.nasal, fr.vbar, fr.isTap, fr.k.voicing, adduction, isBoy);
         let aspWeightDb = 0;
-        if (fc < 1400) aspWeightDb = -34.0 + 14.0 * clamp((fc - 300) / 1100, 0, 1);
-        else if (fc < 3700) aspWeightDb = -16.5 + 5.5 * clamp((fc - 1400) / 2300, 0, 1); // Kills 2-3.7 kHz phone-line static!
-        else if (fc < 6600) aspWeightDb = -1.5 + 9.0 * clamp((fc - 3700) / 2200, 0, 1);  // Smooth rise into 5.3 kHz silk halo
-        else if (fc < 8800) aspWeightDb = 11.0;                                          // 7.25 kHz piriform canyon (-80 dB)
-        else aspWeightDb = 43.0 + cloudLift;                                             // Fused 9-12 kHz air sheen (-71 dB)
+        if (fc < 1450) {
+          // Warm enveloping low-band cushion (matches REAL demon B0-B4 = -64..-66 dB!)
+          aspWeightDb = -25.0 + 11.5 * clamp((fc - 240) / 1200, 0, 1);
+        } else if (fc < 3700) {
+          // Stay clean in 2-3.7 kHz phone band while bridging smoothly from low cushion -> silk
+          aspWeightDb = -15.5 + 5.5 * clamp((fc - 1450) / 2250, 0, 1);
+        } else if (fc < 6600) {
+          aspWeightDb = -1.5 + 9.0 * clamp((fc - 3700) / 2200, 0, 1);
+        } else if (fc < 8800) {
+          aspWeightDb = 11.0;
+        } else {
+          aspWeightDb = 43.0 + cloudLift;
+        }
 
         const hiFeather = fc > 2400 ? hiArchDb * 0.75 : 0;
         let rDb = levelDb + hiFeather + tractDb + breathCouplingDb + aspWeightDb;
+        // On rounded /o/ (の・こ): preserve warm <1.8 kHz cushion, carve >2 kHz dark!
         if (!isBoy && fc >= 1950) {
           rDb -= 8.0 * Math.pow(lipR, 0.72);
         }
@@ -649,7 +660,7 @@ export function resolveDemonFs01(text, options = {}) {
       prevSideR = 0;
     }
 
-    // 3) Unvoiced / Breathy Consonants with Formant-Locked Multi-Atom Release Clusters
+    // 3) Unvoiced / Breathy Consonants (softly nestled inside the enveloping voice — no harsh magenta bars!)
     const isNoise = fr.k.kind === "fric" || fr.k.kind === "burst" || fr.k.kind === "aspir" || fr.k.kind === "breath_in";
     if (isNoise) {
       const airKey = (fr.k.airKey || "").toLowerCase();
@@ -662,17 +673,17 @@ export function resolveDemonFs01(text, options = {}) {
         : 20 * Math.log10(0.32 + 0.68 * Math.sin(Math.PI * clamp(fr.u, 0.10, 0.90)));
       let centerHz = 3600;
       let widthHz = 1800;
-      let cLvl = -52.5;
-      if (airKey === "s" || airKey === "ts") { centerHz = 7200; widthHz = 2200; cLvl = -51.0; }
-      else if (airKey === "sh" || airKey === "ch") { centerHz = 4400; widthHz = 1900; cLvl = -51.5; }
+      let cLvl = -54.0;
+      if (airKey === "s" || airKey === "ts") { centerHz = 7200; widthHz = 2200; cLvl = -52.0; }
+      else if (airKey === "sh" || airKey === "ch") { centerHz = 4400; widthHz = 1900; cLvl = -52.5; }
       else if (airKey.startsWith("k")) {
         centerHz = mix(clamp(nextF2 * 0.88, 1750, 2900), 780, clamp(nextLip * 1.15, 0, 1));
         widthHz = mix(3000, 900, clamp(nextLip * 1.1, 0, 1));
-        cLvl = isBurst ? -51.0 : -54.5;
+        cLvl = isBurst ? -54.2 : -56.5; // Softer, rounder /k/ nestled into the breath cushion
       }
-      else if (airKey === "t") { centerHz = 5200; widthHz = 2400; cLvl = isBurst ? -52.0 : -55.0; }
-      else if (airKey === "p" || airKey === "f") { centerHz = 1800; widthHz = 1600; cLvl = -55.5; }
-      else if (airKey === "h" || airKey === "hy") { centerHz = clamp(nextF2 * 1.05, 1800, 3600); widthHz = 2000; cLvl = -55.0; }
+      else if (airKey === "t") { centerHz = 5200; widthHz = 2400; cLvl = isBurst ? -54.0 : -56.5; }
+      else if (airKey === "p" || airKey === "f") { centerHz = 1800; widthHz = 1600; cLvl = -57.0; }
+      else if (airKey === "h" || airKey === "hy") { centerHz = clamp(nextF2 * 1.05, 1800, 3600); widthHz = 2000; cLvl = -56.5; }
 
       for (let b = 0; b < FS01_RES_BANDS; b++) {
         const fc = Math.sqrt(FS01_RES_EDGES[b] * FS01_RES_EDGES[b + 1]);
@@ -688,12 +699,12 @@ export function resolveDemonFs01(text, options = {}) {
         resPow[b] += amp * amp;
       }
       if (isBurst) {
-        const popAmp = dbToLin(cLvl + env + 1.5);
+        const popAmp = dbToLin(cLvl + env + 1.0);
         const fLow = clamp(nextF1 * 1.15, 460, 780);
         atoms.push({ freqHz: fLow, mag: popAmp * 0.95, phaseRad: rng() * TWO_PI });
         atoms.push({ freqHz: fLow + 85, mag: popAmp * 0.80, phaseRad: rng() * TWO_PI });
-        atoms.push({ freqHz: centerHz, mag: popAmp * 0.90, phaseRad: rng() * TWO_PI });
-        atoms.push({ freqHz: centerHz + 75, mag: popAmp * 0.75, phaseRad: rng() * TWO_PI });
+        atoms.push({ freqHz: centerHz, mag: popAmp * 0.85, phaseRad: rng() * TWO_PI });
+        atoms.push({ freqHz: centerHz + 75, mag: popAmp * 0.70, phaseRad: rng() * TWO_PI });
       }
     }
 
@@ -702,13 +713,13 @@ export function resolveDemonFs01(text, options = {}) {
     rows[i] = { atoms, resLevels };
   }
 
-  // Light causal-matched residual smoothing ONLY on voiced runs (keeps exact Common-Fate timing with smoothMag!)
+  // Misty enveloping edge wrapping on the breath cushion (feathers vertical onset/offset edges into warm mist!)
   const origRes = rows.map((r) => Float64Array.from(r.resLevels));
-  for (let i = 1; i < n; i++) {
-    if (isVoiced(i) && isVoiced(i - 1)) {
-      for (let b = 0; b < FS01_RES_BANDS; b++) {
-        rows[i].resLevels[b] = 0.16 * origRes[i - 1][b] + 0.84 * origRes[i][b];
-      }
+  for (let i = 1; i < n - 1; i++) {
+    if (track[i].k.kind === "silence") continue;
+    for (let b = 0; b < FS01_RES_BANDS; b++) {
+      // Soften closure-adjacent & syllable-boundary edges gently without smearing sharp sibilants
+      rows[i].resLevels[b] = 0.22 * origRes[i - 1][b] + 0.56 * origRes[i][b] + 0.22 * origRes[i + 1][b];
     }
   }
 

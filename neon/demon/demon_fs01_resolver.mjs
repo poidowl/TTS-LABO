@@ -580,24 +580,25 @@ export function resolveDemonFs01(text, options = {}) {
 
       // 2) Acoustic Fusion (一体化): pass voiced breath through the EXACT SAME evalTractDb(fc) vocal tract
       // and EXACT SAME instantaneous envelope as the harmonics (Common Fate Principle -> single unified voice!)
-      const breathCouplingDb = -20.5 + 3.5 * (0.65 - adduction);
-      const cloudLift = isHighV ? 3.5 : 2.0 * tongueFront;
+      // Note: evalTractDb already includes -10.4 dB/oct tilt (~-38..-50 dB at 2-6kHz), so breathCouplingDb is near 0 dB!
+      const breathCouplingDb = -2.0 + 3.0 * (0.65 - adduction);
+      const cloudLift = isHighV ? 4.5 : 2.5 * tongueFront;
       for (let b = 0; b < FS01_RES_BANDS; b++) {
         const fc = Math.sqrt(FS01_RES_EDGES[b] * FS01_RES_EDGES[b + 1]);
         // Evaluate the IDENTICAL vocal-tract resonance at band center fc so breath shares the exact same mouth!
         const tractDb = evalTractDb(fc, f0, formants, fr.gains, lipR, fr.nasal, fr.vbar, fr.isTap, fr.k.voicing, adduction, isBoy);
-        // Glottal aspiration rises gently with frequency (clean below 1.4 kHz, fused shimmer 2-6.5 kHz, canyon @ 7.25k, subtle sheen 9-12k)
+        // Clean below 1.4 kHz (zero muddy static), fused formant-riding shimmer 1.8-6.5 kHz, 7.25k canyon, delicate 9-12k sheen
         let aspWeightDb = 0;
-        if (fc < 1400) aspWeightDb = -26.0 + 10.0 * clamp((fc - 300) / 1100, 0, 1); // Keep <1.4k crystal-clean, zero muddy static!
-        else if (fc < 2800) aspWeightDb = -10.5 + 5.5 * clamp((fc - 1400) / 1400, 0, 1);
-        else if (fc < 6600) aspWeightDb = -2.5 + 3.5 * clamp((fc - 2800) / 3000, 0, 1);
-        else if (fc < 8800) aspWeightDb = -12.0;                                    // 7.25 kHz piriform canyon
-        else aspWeightDb = 15.5 + cloudLift;                                        // Compensate hiRoll for delicate fused 9-12k sheen
+        if (fc < 1400) aspWeightDb = -36.0 + 16.0 * clamp((fc - 300) / 1100, 0, 1);
+        else if (fc < 2800) aspWeightDb = -12.0 + 6.0 * clamp((fc - 1400) / 1400, 0, 1);
+        else if (fc < 6600) aspWeightDb = -2.0 + 6.5 * clamp((fc - 2800) / 3000, 0, 1);
+        else if (fc < 8800) aspWeightDb = -10.0;                                    // 7.25 kHz piriform canyon
+        else aspWeightDb = 24.5 + cloudLift;                                        // Compensate hiRoll for fused 9-12k sheen
 
         const hiFeather = fc > 2400 ? hiArchDb * 0.75 : 0;
         let rDb = levelDb + hiFeather + tractDb + breathCouplingDb + aspWeightDb;
         if (!isBoy && fc >= 1950) {
-          rDb -= 10.0 * Math.pow(lipR, 0.72); // extra dark carve on rounded /o/ (on top of evalTractDb roundCut)
+          rDb -= 8.0 * Math.pow(lipR, 0.72);
         }
         const amp = dbToLin(rDb);
         resPow[b] += amp * amp;

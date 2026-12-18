@@ -592,8 +592,8 @@ export function resolveDemonFs01(text, options = {}) {
         if (fc < 1400) aspWeightDb = -36.0 + 16.0 * clamp((fc - 300) / 1100, 0, 1);
         else if (fc < 2800) aspWeightDb = -12.0 + 6.0 * clamp((fc - 1400) / 1400, 0, 1);
         else if (fc < 6600) aspWeightDb = -2.0 + 6.5 * clamp((fc - 2800) / 3000, 0, 1);
-        else if (fc < 8800) aspWeightDb = -10.0;                                    // 7.25 kHz piriform canyon
-        else aspWeightDb = 24.5 + cloudLift;                                        // Compensate hiRoll for fused 9-12k sheen
+        else if (fc < 8800) aspWeightDb = 6.0;                                      // 7.25 kHz piriform canyon (evalTractDb already has -20dB zero + -24dB hiRoll)
+        else aspWeightDb = 39.0 + cloudLift;                                        // Compensate tilt+hiRoll for fused 9-12k sheen
 
         const hiFeather = fc > 2400 ? hiArchDb * 0.75 : 0;
         let rDb = levelDb + hiFeather + tractDb + breathCouplingDb + aspWeightDb;

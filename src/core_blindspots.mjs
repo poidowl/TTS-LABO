@@ -23,6 +23,7 @@
  */
 
 import { evaluateBlindPhoneticAsr } from "./blind_phoneme_asr.mjs";
+import { evaluateMimi01 } from "./mimi_audit.mjs";
 
 function clamp(x, lo, hi) {
   return x < lo ? lo : x > hi ? hi : x;
@@ -743,6 +744,638 @@ export function auditBlindPhoneticIntelligibility({
   return evaluateBlindPhoneticAsr(pcm, sr, expectedText, { minAccuracyPct, minCochlearVowelSpanDb });
 }
 
+function buildBlackmanLowpassFir(numTaps, cutoffHz, sr) {
+  const taps = new Float64Array(numTaps);
+  const mid = (numTaps - 1) / 2;
+  const fcNorm = cutoffHz / sr;
+  let sum = 0;
+  for (let n = 0; n < numTaps; n++) {
+    const k = n - mid;
+    const sinc = Math.abs(k) < 1e-12 ? 2 * fcNorm : Math.sin(2 * Math.PI * fcNorm * k) / (Math.PI * k);
+    const w =
+      0.42 -
+      0.5 * Math.cos((2 * Math.PI * n) / (numTaps - 1)) +
+      0.08 * Math.cos((4 * Math.PI * n) / (numTaps - 1));
+    taps[n] = sinc * w;
+    sum += taps[n];
+  }
+  if (Math.abs(sum) > 1e-12) {
+    for (let n = 0; n < numTaps; n++) taps[n] /= sum;
+  }
+  return taps;
+}
+
+function bandDftMeanPower(frame, sr, fLo, fHi) {
+  const n = frame.length;
+  const nyq = 0.49 * sr;
+  const hi = Math.min(fHi, nyq);
+  if (hi <= fLo || n < 16) return 0;
+  const df = Math.max(80, sr / n);
+  let sumP = 0;
+  let cnt = 0;
+  for (let f = fLo; f <= hi + 1e-6; f += df) {
+    let re = 0;
+    let im = 0;
+    const wStep = (-2 * Math.PI * f) / sr;
+    for (let i = 0; i < n; i++) {
+      const w = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (n - 1));
+      const v = frame[i] * w;
+      const ang = wStep * i;
+      re += v * Math.cos(ang);
+      im += v * Math.sin(ang);
+    }
+    sumP += (2 * (re * re + im * im)) / (0.375 * n * n);
+    cnt++;
+  }
+  return cnt > 0 ? sumP / cnt : 0;
+}
+
+function bandDftSumPower(frame, sr, fLo, fHi) {
+  const n = frame.length;
+  const nyq = 0.49 * sr;
+  const hi = Math.min(fHi, nyq);
+  if (hi <= fLo || n < 16) return 0;
+  const df = sr / n;
+  let sumP = 0;
+  for (let f = fLo; f <= hi + 1e-6; f += df) {
+    let re = 0;
+    let im = 0;
+    const wStep = (-2 * Math.PI * f) / sr;
+    for (let i = 0; i < n; i++) {
+      const w = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (n - 1));
+      const v = frame[i] * w;
+      const ang = wStep * i;
+      re += v * Math.cos(ang);
+      im += v * Math.sin(ang);
+    }
+    sumP += (2 * (re * re + im * im)) / (0.375 * n * n);
+  }
+  return sumP;
+}
+
+/**
+ * Self-Falsified v0 Counterparts for Blindspots 15–17 (`H27-v0`, `H28-v0`, `H29-v0`).
+ * Preserved as executable falsifiers so future agents never regress to earless shortcuts.
+ */
+export const falsifiedEarBlindspotVariants = Object.freeze({
+  /**
+   * `H27-v0` [SELF-FALSIFIED]: Unfiltered 2:1 stride decimation (`samples[2*i]`).
+   * Aliases 13–20 kHz ultrasonic sibilant energy down across 12 kHz Nyquist into 4–11 kHz,
+   * hallucinating fake `/s/` alveolar brightness at 24 kHz that vanishes on real halfband broadcast delivery.
+   */
+  H27_v0_unfilteredStrideDecimate24k(samples48k, sr = 48000) {
+    if (!samples48k || sr <= 24000) {
+      return { samples24k: Float32Array.from(samples48k || []), sr24k: sr, decimated: false };
+    }
+    const nOut = Math.floor(samples48k.length / 2);
+    const out = new Float32Array(nOut);
+    for (let i = 0; i < nOut; i++) out[i] = samples48k[2 * i];
+    return { samples24k: out, sr24k: Math.round(sr / 2), decimated: true };
+  },
+
+  /**
+   * `H28-v0` [SELF-FALSIFIED]: Ungated whole-utterance `|dF0| >= 9.0 st` pitch-jump detector
+   * without contiguous bidirectional voicing & steady-energy continuity gating.
+   * False-alarms on natural Japanese post-pause phrase pitch resets and consonant-vowel edges.
+   */
+  H28_v0_ungatedWholeTracePitchJump(samples, sr = 48000) {
+    const hop = Math.max(1, Math.round(sr * 0.01));
+    const win = Math.max(32, Math.round(sr * 0.025));
+    const tauMin = Math.max(2, Math.floor(sr / 620));
+    const tauMax = Math.max(tauMin + 2, Math.ceil(sr / 85));
+    const f0s = [];
+    for (let start = 0; start + win <= samples.length; start += hop) {
+      let sq = 0;
+      for (let i = 0; i < win; i++) sq += samples[start + i] * samples[start + i];
+      if (Math.sqrt(sq / win) < 1e-4) continue;
+      let bestTau = tauMin;
+      let bestScore = -2;
+      for (let tau = tauMin; tau <= tauMax && tau < win - 8; tau++) {
+        let num = 0;
+        let ea = 0;
+        let eb = 0;
+        const m = win - tau;
+        for (let i = 0; i < m; i++) {
+          const a = samples[start + i];
+          const b = samples[start + i + tau];
+          num += a * b;
+          ea += a * a;
+          eb += b * b;
+        }
+        const nccf = ea > 1e-16 && eb > 1e-16 ? num / Math.sqrt(ea * eb) : 0;
+        const score = nccf - 0.02 * Math.log2(tau / tauMin);
+        if (score > bestScore) {
+          bestScore = score;
+          bestTau = tau;
+        }
+      }
+      if (bestScore >= 0.45) f0s.push(sr / bestTau);
+    }
+    let maxJumpSt = 0;
+    let jumpCount = 0;
+    for (let i = 1; i < f0s.length; i++) {
+      const st = Math.abs(12 * Math.log2(f0s[i] / f0s[i - 1]));
+      if (st > maxJumpSt) maxJumpSt = st;
+      if (st >= 9.0) jumpCount++;
+    }
+    return {
+      pass: jumpCount === 0,
+      maxJumpSt: Number(maxJumpSt.toFixed(2)),
+      jumpCount,
+      reasons: jumpCount > 0 ? ["naive_ungated_pitch_jump_alarm"] : [],
+    };
+  },
+
+  /**
+   * `H29-v0` [SELF-FALSIFIED]: Ungated whole-buffer raw RMS difference `20*log10(rms(normal)/rms(quiet))`.
+   * Fooled into reporting >= 6 dB "quietness" when an auto-normalized loud utterance simply has trailing silence.
+   */
+  H29_v0_ungatedWholeBufferRmsDelta(normalPcm, quietPcm, { expectedMinDropDb = 6.0 } = {}) {
+    const rmsDb = (arr) => {
+      if (!arr || !arr.length) return -160;
+      let s = 0;
+      for (let i = 0; i < arr.length; i++) s += arr[i] * arr[i];
+      return 10 * Math.log10(Math.max(1e-16, s / arr.length));
+    };
+    const dropDb = Number((rmsDb(normalPcm) - rmsDb(quietPcm)).toFixed(2));
+    return {
+      pass: dropDb >= expectedMinDropDb,
+      dropDb,
+      reasons: dropDb < expectedMinDropDb ? ["per_utterance_autonorm_quiet_erasure"] : [],
+    };
+  },
+});
+
+/**
+ * Blindspot 15a (Round 13 / H27-v1):
+ * Linear-phase 39-tap Blackman-sinc anti-alias halfband decimation (`48 kHz -> 24 kHz`, `fc = 10.4 kHz`),
+ * modeling real 24 kHz broadcast delivery (`12 kHz` Nyquist) without ultrasonic stride aliasing.
+ */
+export function decimate48kTo24kAir(samples, sr = 48000) {
+  if (!samples || !samples.length) {
+    return { samples24k: new Float32Array(0), sr24k: 24000, decimated: false };
+  }
+  if (sr <= 24000) {
+    return { samples24k: Float32Array.from(samples), sr24k: sr, decimated: false };
+  }
+  const numTaps = 39;
+  const half = (numTaps - 1) >> 1;
+  const cutoffHz = Math.min(10400, 0.218 * sr);
+  const taps = buildBlackmanLowpassFir(numTaps, cutoffHz, sr);
+  const nIn = samples.length;
+  const nOut = Math.floor(nIn / 2);
+  const out = new Float32Array(nOut);
+  for (let i = 0; i < nOut; i++) {
+    const center = 2 * i;
+    let acc = 0;
+    for (let k = 0; k < numTaps; k++) {
+      const idx = center + k - half;
+      if (idx >= 0 && idx < nIn) acc += samples[idx] * taps[k];
+    }
+    out[i] = acc;
+  }
+  return { samples24k: out, sr24k: Math.round(sr / 2), decimated: true };
+}
+
+/**
+ * Blindspot 15b (Round 13 / H27-v1):
+ * 48 kHz Lab vs 24 kHz On-Air Broadcast Survival Ear.
+ * Catches:
+ *   1. `sibilant_24k_nyquist_alveolar_collapse`: unvoiced sibilants placed above 11.4–18.5 kHz at 48 kHz
+ *      whose 6.5–10.3 kHz surviving alveolar ridge energy collapses at 24 kHz (turning `/s, ts/` into dull `/sh/` or mute).
+ *   2. `onair_24k_decimation_click_glitch`: decimation filter overshoot/clicks on the 24 kHz air stream.
+ */
+export function auditOnAir24kSurvival(samples, sr = 48000) {
+  if (!samples || samples.length < Math.round(sr * 0.08)) {
+    return {
+      pass: false,
+      srIn: sr,
+      srAir: 24000,
+      sibilantFrames48k: 0,
+      collapsedAlveolarFrames: 0,
+      maxSibilantAirLossDb: 0,
+      clickCount24k: 0,
+      mimi24kStatus: "REJECT",
+      reasons: ["insufficient_waveform_for_24k_air_audit"],
+    };
+  }
+  const air = decimate48kTo24kAir(samples, sr);
+  const mimi48 = evaluateMimi01(samples, sr).rules.SOLO;
+  const mimi24 = evaluateMimi01(air.samples24k, air.sr24k).rules.SOLO;
+
+  // Physical continuous-time acceleration scale (sr / 48000)^2 so 6-10 kHz sibilants at 24 kHz are not misflagged as clicks
+  const dtScale2 = Math.pow(air.sr24k / 48000, 2);
+  let maxPhysAcc24k = 0;
+  let clickCount24k = 0;
+  for (let i = 2; i < air.samples24k.length; i++) {
+    const acc = Math.abs(air.samples24k[i] - 2 * air.samples24k[i - 1] + air.samples24k[i - 2]) * dtScale2;
+    if (acc > maxPhysAcc24k) maxPhysAcc24k = acc;
+    if (acc > 0.25) clickCount24k++;
+  }
+
+  let sibilantFrames48k = 0;
+  let collapsedAlveolarFrames = 0;
+  let maxSibilantAirLossDb = 0;
+
+  if (sr >= 44100) {
+    const hop48 = Math.round(sr * 0.01);
+    const win48 = Math.round(sr * 0.015);
+    const hop24 = Math.round(air.sr24k * 0.01);
+    const win24 = Math.round(air.sr24k * 0.015);
+
+    const nFrames = Math.floor((samples.length - win48) / hop48);
+    const lowPow48 = new Float64Array(Math.max(0, nFrames));
+    const shPow48 = new Float64Array(Math.max(0, nFrames));
+    const alvPow48 = new Float64Array(Math.max(0, nFrames));
+    const ultPow48 = new Float64Array(Math.max(0, nFrames));
+    let peakHiDb = -160;
+
+    for (let f = 0; f < nFrames; f++) {
+      const fr48 = samples.subarray(f * hop48, f * hop48 + win48);
+      lowPow48[f] = bandDftSumPower(fr48, sr, 120, 1400);
+      shPow48[f] = bandDftSumPower(fr48, sr, 3200, 6400);
+      alvPow48[f] = bandDftSumPower(fr48, sr, 6500, 10300);
+      ultPow48[f] = bandDftSumPower(fr48, sr, 11400, 19000);
+      const hiDb = linPowerToDb(shPow48[f] + alvPow48[f] + ultPow48[f]);
+      if (hiDb > peakHiDb) peakHiDb = hiDb;
+    }
+
+    for (let f = 0; f < nFrames; f++) {
+      const off24 = f * hop24;
+      if (off24 + win24 > air.samples24k.length) break;
+      const pSib48 = shPow48[f] + alvPow48[f] + ultPow48[f];
+      const sib48Db = linPowerToDb(pSib48);
+      const lowDb = linPowerToDb(lowPow48[f]);
+      // Active unvoiced friction: near high-band peak and not dominated by >14 dB of low-band vowel H1/F1
+      if (sib48Db >= peakHiDb - 20.0 && sib48Db >= lowDb - 14.0) {
+        sibilantFrames48k++;
+        const fr24 = air.samples24k.subarray(off24, off24 + win24);
+        const pSib24 = bandDftSumPower(fr24, air.sr24k, 3200, 10300);
+        const sib24Db = linPowerToDb(pSib24);
+        const ultraDb = linPowerToDb(ultPow48[f]);
+        const inBandDb = linPowerToDb(shPow48[f] + alvPow48[f]);
+        const lossDb = sib48Db - sib24Db;
+        if (lossDb > maxSibilantAirLossDb) maxSibilantAirLossDb = lossDb;
+        if (ultraDb >= inBandDb + 3.5 && lossDb >= 5.5) {
+          collapsedAlveolarFrames++;
+        }
+      }
+    }
+  }
+
+  const decimationInducedMimi = mimi48.status === "PASS" && mimi24.status !== "PASS";
+  const reasons = [];
+  if (collapsedAlveolarFrames >= 2) {
+    reasons.push("sibilant_24k_nyquist_alveolar_collapse");
+  }
+  if (clickCount24k > 0 || decimationInducedMimi) {
+    reasons.push("onair_24k_decimation_click_glitch");
+  }
+
+  return {
+    pass: reasons.length === 0,
+    srIn: sr,
+    srAir: air.sr24k,
+    sibilantFrames48k,
+    collapsedAlveolarFrames,
+    maxSibilantAirLossDb: Number(maxSibilantAirLossDb.toFixed(2)),
+    clickCount24k,
+    maxAcc24k: Number(maxPhysAcc24k.toFixed(3)),
+    mimi48kStatus: mimi48.status,
+    mimi24kStatus: mimi24.status,
+    reasons,
+  };
+}
+
+/**
+ * Blindspot 16 (Round 13 / H28-v1):
+ * Contiguous-Voiced Pitch-Floor Octave-Fold Yodel & 48-Band Box-Clamp Two-Tongue Chimera Vowel Ear.
+ * Operates purely on 1D waveform `(samples, sr)`:
+ *   1. `voiced_octave_fold_yodel_jump`: detects instantaneous `>= 9.2 st` (~1 octave) F0 jumps inside
+ *      continuous steady-energy voicing (`NCCF >= 0.78` across contiguous frames, `|dRms| <= 3.5 dB`),
+ *      catching `while (f < 215) f *= 2` pitch-floor folding without false-alarming on post-pause resets.
+ *   2. `impossible_two_tongue_chimera_vowel`: detects physically impossible simultaneous open-pharynx `/a/` F1
+ *      (`760–1140 Hz`) AND extreme high-palatal `/i/` F2/F3 (`2750–3550 Hz`) peaks separated by a deep
+ *      `>= 13.0 dB` mid-cavity trough (`1340–2060 Hz`) permitted by independent 48-band box clamping.
+ */
+export function auditOctaveYodelAndBoxChimera(samples, sr = 48000) {
+  const hop = Math.max(1, Math.round(sr * 0.01));
+  const win = Math.max(64, Math.round(sr * 0.025));
+  if (!samples || samples.length < win + 3 * hop) {
+    return {
+      pass: false,
+      voicedFrames: 0,
+      octaveYodelCount: 0,
+      maxContiguousVoicedJumpSt: 0,
+      chimeraVowelFrames: 0,
+      maxChimeraProminenceDb: 0,
+      reasons: ["insufficient_waveform_for_yodel_chimera_audit"],
+    };
+  }
+
+  const alpha = clamp((2 * Math.PI * 1150) / (sr + 2 * Math.PI * 1150), 0.02, 0.65);
+  const lp = new Float64Array(samples.length);
+  let z = samples[0];
+  for (let i = 0; i < samples.length; i++) {
+    z += alpha * (samples[i] - z);
+    lp[i] = z;
+  }
+  z = lp[samples.length - 1];
+  for (let i = samples.length - 1; i >= 0; i--) {
+    z += alpha * (lp[i] - z);
+    lp[i] = z;
+  }
+
+  const tauMin = Math.max(2, Math.floor(sr / 620));
+  const tauMax = Math.min(win - 12, Math.ceil(sr / 85));
+  const nFrames = Math.floor((samples.length - win) / hop) + 1;
+  const frameDb = new Float64Array(nFrames);
+  const frameLpDb = new Float64Array(nFrames);
+  const frameF0 = new Float64Array(nFrames);
+  const frameNccf = new Float64Array(nFrames);
+  let peakDb = -160;
+
+  for (let f = 0; f < nFrames; f++) {
+    const off = f * hop;
+    let sq = 0;
+    let sqLp = 0;
+    for (let i = 0; i < win; i++) {
+      sq += samples[off + i] * samples[off + i];
+      sqLp += lp[off + i] * lp[off + i];
+    }
+    const db = linPowerToDb(sq / win);
+    frameDb[f] = db;
+    frameLpDb[f] = linPowerToDb(sqLp / win);
+    if (db > peakDb) peakDb = db;
+  }
+
+  let voicedFrames = 0;
+  let chimeraVowelFrames = 0;
+  let chimeraRun = 0;
+  let maxChimeraRun = 0;
+  let maxChimeraProminenceDb = 0;
+
+  for (let f = 0; f < nFrames; f++) {
+    if (frameDb[f] < peakDb - 26.0) {
+      chimeraRun = 0;
+      continue;
+    }
+    const off = f * hop;
+    let bestTau = tauMin;
+    let bestScore = -2;
+    let bestRawNccf = 0;
+    const nccfArr = new Float64Array(tauMax + 2);
+    for (let tau = tauMin; tau <= tauMax; tau++) {
+      let num = 0;
+      let ea = 0;
+      let eb = 0;
+      const m = win - tau;
+      for (let i = 0; i < m; i++) {
+        const a = lp[off + i];
+        const b = lp[off + i + tau];
+        num += a * b;
+        ea += a * a;
+        eb += b * b;
+      }
+      const nccf = ea > 1e-16 && eb > 1e-16 ? num / Math.sqrt(ea * eb) : 0;
+      nccfArr[tau] = nccf;
+      const score = nccf - 0.024 * Math.log2(tau / tauMin);
+      if (score > bestScore) {
+        bestScore = score;
+        bestTau = tau;
+        bestRawNccf = nccf;
+      }
+    }
+    let refinedTau = bestTau;
+    if (bestTau > tauMin && bestTau < tauMax) {
+      const yM = nccfArr[bestTau - 1];
+      const y0 = nccfArr[bestTau];
+      const yP = nccfArr[bestTau + 1];
+      const denom = yM - 2 * y0 + yP;
+      if (Math.abs(denom) > 1e-9) {
+        refinedTau = bestTau + clamp((0.5 * (yM - yP)) / denom, -0.5, 0.5);
+      }
+    }
+    frameNccf[f] = bestRawNccf;
+    if (bestRawNccf >= 0.78) {
+      frameF0[f] = sr / refinedTau;
+      voicedFrames++;
+
+      const fr = samples.subarray(off, off + win);
+      const eLowF1 = linPowerToDb(bandDftMeanPower(fr, sr, 240, 520));
+      const eOpenA = linPowerToDb(bandDftMeanPower(fr, sr, 760, 1140));
+      const eMidTrough = linPowerToDb(bandDftMeanPower(fr, sr, 1340, 2060));
+      const ePalatalI = linPowerToDb(bandDftMeanPower(fr, sr, 2750, 3550));
+
+      const promOpen = eOpenA - eMidTrough;
+      const promPalatal = ePalatalI - eMidTrough;
+      const dualProm = Math.min(promOpen, promPalatal);
+      const openDominatesCloseF1 = eOpenA >= eLowF1 - 2.0;
+      const balancedTwinPeaks = Math.abs(eOpenA - ePalatalI) <= 9.5;
+
+      if (openDominatesCloseF1 && balancedTwinPeaks && promOpen >= 13.0 && promPalatal >= 11.5) {
+        chimeraVowelFrames++;
+        chimeraRun++;
+        if (chimeraRun > maxChimeraRun) maxChimeraRun = chimeraRun;
+        if (dualProm > maxChimeraProminenceDb) maxChimeraProminenceDb = dualProm;
+      } else {
+        chimeraRun = 0;
+      }
+    } else {
+      chimeraRun = 0;
+    }
+  }
+
+  let octaveYodelCount = 0;
+  let maxContiguousVoicedJumpSt = 0;
+  let lastYodelFrame = -10;
+  for (let fR = 1; fR < nFrames - 1; fR++) {
+    if (!(frameNccf[fR] >= 0.78 && frameDb[fR] >= peakDb - 22.0)) continue;
+    const nextOk = frameNccf[fR + 1] >= 0.78 && frameDb[fR + 1] >= peakDb - 22.0;
+    if (nextOk && Math.abs(12 * Math.log2(frameF0[fR + 1] / frameF0[fR])) > 3.0) continue;
+
+    let bestLocalJump = 0;
+    for (let span = 1; span <= 3; span++) {
+      const fL = fR - span;
+      if (fL < 0) break;
+      if (!(frameNccf[fL] >= 0.78 && frameDb[fL] >= peakDb - 22.0)) continue;
+      const prevOk = fL >= 1 && frameNccf[fL - 1] >= 0.78 && frameDb[fL - 1] >= peakDb - 22.0;
+      if (!prevOk && !nextOk) continue;
+      if (prevOk && Math.abs(12 * Math.log2(frameF0[fL] / frameF0[fL - 1])) > 3.0) continue;
+      if (Math.abs(frameDb[fR] - frameDb[fL]) > 4.0) continue;
+
+      // Every straddling 10ms frame must maintain continuous low-band (<1150 Hz) glottal energy (no pause / no voiceless consonant)
+      const minEndLpDb = Math.min(frameLpDb[fL], frameLpDb[fR]);
+      let glottalContinuous = true;
+      for (let m = fL; m <= fR; m++) {
+        if (frameLpDb[m] < minEndLpDb - 3.5 || frameDb[m] < peakDb - 22.0) {
+          glottalContinuous = false;
+          break;
+        }
+      }
+      if (!glottalContinuous) continue;
+
+      const jumpSt = Math.abs(12 * Math.log2(frameF0[fR] / frameF0[fL]));
+      if (jumpSt > bestLocalJump) bestLocalJump = jumpSt;
+    }
+    if (bestLocalJump > maxContiguousVoicedJumpSt) maxContiguousVoicedJumpSt = bestLocalJump;
+    if (bestLocalJump >= 9.2 && fR - lastYodelFrame >= 3) {
+      octaveYodelCount++;
+      lastYodelFrame = fR;
+    }
+  }
+
+  const reasons = [];
+  if (octaveYodelCount > 0) reasons.push("voiced_octave_fold_yodel_jump");
+  if (maxChimeraRun >= 3) reasons.push("impossible_two_tongue_chimera_vowel");
+
+  return {
+    pass: reasons.length === 0,
+    voicedFrames,
+    octaveYodelCount,
+    maxContiguousVoicedJumpSt: Number(maxContiguousVoicedJumpSt.toFixed(2)),
+    chimeraVowelFrames,
+    maxChimeraRun,
+    maxChimeraProminenceDb: Number(maxChimeraProminenceDb.toFixed(2)),
+    reasons,
+  };
+}
+
+/**
+ * Helper for Blindspot 17: ITU-R BS.1770-inspired K-weighted active-speech gated loudness
+ * + high-band (>3.2 kHz) vs low-band (<1.5 kHz) close-mic hiss balance.
+ * Immune to leading/trailing silence padding!
+ */
+export function measureActiveSpeechKWeightedLoudness(pcm, sr = 48000) {
+  if (!pcm || pcm.length < Math.round(sr * 0.06)) {
+    return { activeLoudnessDb: -160, activeHiBandDb: -160, hiToLoDb: 0, activeBlocks: 0 };
+  }
+  const n = pcm.length;
+  const aHp = Math.exp((-2 * Math.PI * 100) / sr);
+  const aShelf = clamp((2 * Math.PI * 1600) / (sr + 2 * Math.PI * 1600), 0.02, 0.75);
+  const aSplit = clamp((2 * Math.PI * 3200) / (sr + 2 * Math.PI * 3200), 0.04, 0.85);
+  const kSig = new Float64Array(n);
+  const hiSig = new Float64Array(n);
+  const loSig = new Float64Array(n);
+
+  let hpPrevX = 0;
+  let hpPrevY = 0;
+  let lpShelf = 0;
+  let lpSplit = 0;
+  for (let i = 0; i < n; i++) {
+    const x = pcm[i];
+    const hp = aHp * (hpPrevY + x - hpPrevX);
+    hpPrevX = x;
+    hpPrevY = hp;
+    lpShelf += aShelf * (hp - lpShelf);
+    const hi16 = hp - lpShelf;
+    kSig[i] = hp + 0.58 * hi16;
+
+    lpSplit += aSplit * (hp - lpSplit);
+    loSig[i] = lpSplit;
+    hiSig[i] = hp - lpSplit;
+  }
+
+  const blockWin = Math.max(64, Math.round(sr * 0.05));
+  const blockHop = Math.max(32, Math.round(sr * 0.025));
+  const blocks = [];
+  for (let off = 0; off + blockWin <= n; off += blockHop) {
+    let pk = 0;
+    let phi = 0;
+    let plo = 0;
+    for (let i = 0; i < blockWin; i++) {
+      pk += kSig[off + i] * kSig[off + i];
+      phi += hiSig[off + i] * hiSig[off + i];
+      plo += loSig[off + i] * loSig[off + i];
+    }
+    pk /= blockWin;
+    phi /= blockWin;
+    plo /= blockWin;
+    const db = linPowerToDb(pk);
+    if (db > -70.0) {
+      blocks.push({ db, pk, phi, plo });
+    }
+  }
+  if (!blocks.length) {
+    return { activeLoudnessDb: -160, activeHiBandDb: -160, hiToLoDb: 0, activeBlocks: 0 };
+  }
+  const sortedDb = blocks.map((b) => b.db).sort((a, b) => a - b);
+  const p85Db = sortedDb[Math.min(sortedDb.length - 1, Math.floor(0.85 * sortedDb.length))];
+  const relGateDb = p85Db - 12.0;
+  const active = blocks.filter((b) => b.db >= relGateDb);
+
+  let sumK = 0;
+  let sumHi = 0;
+  let sumLo = 0;
+  for (const b of active) {
+    sumK += b.pk;
+    sumHi += b.phi;
+    sumLo += b.plo;
+  }
+  const activeLoudnessDb = Number(linPowerToDb(sumK / active.length).toFixed(2));
+  const activeHiBandDb = Number(linPowerToDb(sumHi / active.length).toFixed(2));
+  const activeLoBandDb = linPowerToDb(sumLo / active.length);
+  const hiToLoDb = Number((activeHiBandDb - activeLoBandDb).toFixed(2));
+
+  return {
+    activeLoudnessDb,
+    activeHiBandDb,
+    hiToLoDb,
+    activeBlocks: active.length,
+  };
+}
+
+/**
+ * Blindspot 17 (Round 13 / H29-v1):
+ * Per-Utterance Auto-Normalization Dialogue Loudness Erasure & Whisper Close-Mic Hiss-Blast Ear.
+ * Catches:
+ *   1. `per_utterance_autonorm_quiet_erasure`: per-line peak/RMS auto-normalization (`0.78/max`, `0.06/std`,
+ *      `0.55/peak`) boosting an intended quiet/whisper line (`INTENT QUIET`) back up to normal loudness,
+ *      even when disguised with trailing silence padding.
+ *   2. `autonorm_whisper_close_mic_hiss_blast`: auto-normalizing a breathy/whispered utterance so its
+ *      absolute >3.2 kHz aspiration energy blasts louder than normal full-voiced speech.
+ */
+export function auditDialogueLoudnessDynamics({
+  normalPcm,
+  quietPcm,
+  sr = 48000,
+  expectedMinDropDb = 6.0,
+} = {}) {
+  if (!normalPcm || !quietPcm || !normalPcm.length || !quietPcm.length) {
+    return {
+      pass: false,
+      normalActiveLoudnessDb: -160,
+      quietActiveLoudnessDb: -160,
+      activeLoudnessDropDb: 0,
+      quietHiBandExcessDb: 0,
+      reasons: ["missing_dialogue_pair_waveforms"],
+    };
+  }
+  const norm = measureActiveSpeechKWeightedLoudness(normalPcm, sr);
+  const quiet = measureActiveSpeechKWeightedLoudness(quietPcm, sr);
+  const activeLoudnessDropDb = Number((norm.activeLoudnessDb - quiet.activeLoudnessDb).toFixed(2));
+  const quietHiBandExcessDb = Number((quiet.activeHiBandDb - norm.activeHiBandDb).toFixed(2));
+
+  const reasons = [];
+  if (activeLoudnessDropDb < expectedMinDropDb) {
+    reasons.push("per_utterance_autonorm_quiet_erasure");
+  }
+  if (quiet.hiToLoDb >= norm.hiToLoDb + 5.0 && quietHiBandExcessDb >= 2.0) {
+    reasons.push("autonorm_whisper_close_mic_hiss_blast");
+  }
+
+  return {
+    pass: reasons.length === 0,
+    normalActiveLoudnessDb: norm.activeLoudnessDb,
+    quietActiveLoudnessDb: quiet.activeLoudnessDb,
+    activeLoudnessDropDb,
+    normalHiToLoDb: norm.hiToLoDb,
+    quietHiToLoDb: quiet.hiToLoDb,
+    quietHiBandExcessDb,
+    reasons,
+  };
+}
+
 export function createSameMaeDecoyPair({ sr = 24000, durationSec = 0.6 } = {}) {
   const nFrames = Math.round(durationSec / 0.01);
   const humanFrames = [];
@@ -993,6 +1626,9 @@ export function evaluateCoreBlindspots({
   speedCurveSibilantMs = null,
   colloquialLandmarkMetrics = null,
   blindAsrInput = null,
+  onAir24kInput = null,
+  yodelChimeraInput = null,
+  dialogueLoudnessInput = null,
 }) {
   const ribAndPop = auditRibFogAndBreathPop(frames);
   const barcode = auditBarcodeVacuum(frames);
@@ -1038,6 +1674,21 @@ export function evaluateCoreBlindspots({
     ? auditBlindPhoneticIntelligibility(blindAsrInput)
     : { pass: true, reasons: [] };
 
+  const onAir24k = onAir24kInput
+    ? auditOnAir24kSurvival(onAir24kInput.pcm || onAir24kInput.samples, onAir24kInput.sr ?? sr)
+    : { pass: true, reasons: [] };
+
+  const yodelChimera = yodelChimeraInput
+    ? auditOctaveYodelAndBoxChimera(
+        yodelChimeraInput.pcm || yodelChimeraInput.samples,
+        yodelChimeraInput.sr ?? sr
+      )
+    : { pass: true, reasons: [] };
+
+  const dialogueLoudness = dialogueLoudnessInput
+    ? auditDialogueLoudnessDynamics(dialogueLoudnessInput)
+    : { pass: true, reasons: [] };
+
   const reasons = [
     ...ribAndPop.reasons,
     ...barcode.reasons,
@@ -1051,6 +1702,9 @@ export function evaluateCoreBlindspots({
     ...identityAndElasticity.reasons,
     ...colloquialLandmarks.reasons,
     ...blindPhoneticAsr.reasons,
+    ...onAir24k.reasons,
+    ...yodelChimera.reasons,
+    ...dialogueLoudness.reasons,
   ];
 
   return {
@@ -1067,6 +1721,9 @@ export function evaluateCoreBlindspots({
     identityAndElasticity,
     colloquialLandmarks,
     blindPhoneticAsr,
+    onAir24k,
+    yodelChimera,
+    dialogueLoudness,
     reasons,
   };
 }

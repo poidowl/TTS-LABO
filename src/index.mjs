@@ -62,6 +62,7 @@ export {
   evaluateUnifiedGate,
   evaluateCinderellaGate,
   evaluateFullEarGate,
+  evaluateBroadcastAirGate,
   formatUnifiedGateReport,
 } from "./unified_gate.mjs";
 export {
@@ -78,6 +79,12 @@ export {
   auditSpeakerIdentityAndElasticity,
   auditColloquialLandmarksAndPuddingTrap,
   auditBlindPhoneticIntelligibility,
+  falsifiedEarBlindspotVariants,
+  decimate48kTo24kAir,
+  auditOnAir24kSurvival,
+  auditOctaveYodelAndBoxChimera,
+  measureActiveSpeechKWeightedLoudness,
+  auditDialogueLoudnessDynamics,
   createSameMaeDecoyPair,
   evaluateCoreBlindspots,
 } from "./core_blindspots.mjs";

@@ -24,6 +24,11 @@ import { measureAirCaress1D } from "./air_caress.mjs";
 import { evaluateMirror16 } from "./mirror_audit.mjs";
 import { evaluateYataEarFalsifiers } from "./yata_ear_bridge.mjs";
 import { evaluateBlindPhoneticAsr } from "./blind_phoneme_asr.mjs";
+import {
+  decimate48kTo24kAir,
+  auditOnAir24kSurvival,
+  auditOctaveYodelAndBoxChimera,
+} from "./core_blindspots.mjs";
 import { inspectSingle } from "../concepts/cinderella/ear/glassbox_ear.mjs";
 
 export const UNIFIED_GATE_DEFAULTS = Object.freeze({
@@ -39,6 +44,7 @@ export const UNIFIED_GATE_DEFAULTS = Object.freeze({
   rejectPaperTubeInCaress: false,
   includeCinderellaCheck: false,
   includeBlindAsrCheck: false,
+  onAir24k: false,
   expectedText: null,
 });
 
@@ -60,14 +66,22 @@ function deriveCinderellaTier(gb) {
 export function evaluateUnifiedGate(samples, sampleRate, opts = {}) {
   const cfg = { ...UNIFIED_GATE_DEFAULTS, ...opts };
 
-  const mimi = evaluateMimi01(samples, sampleRate);
-  const sobriety = measureVowelSobriety(samples, sampleRate);
-  const link = measureCrossBandLink1D(samples, sampleRate);
-  const caress = measureAirCaress1D(samples, sampleRate);
-  const mirror = evaluateMirror16(samples, sampleRate);
-  const yata = evaluateYataEarFalsifiers(samples, sampleRate, { mirrorResult: mirror });
-  const flight = measureFlightVowelSvd(samples, sampleRate);
-  const cinderella = inspectSingle({ samples, sr: sampleRate });
+  const onAirRep = cfg.onAir24k ? auditOnAir24kSurvival(samples, sampleRate) : null;
+  const airStream = cfg.onAir24k ? decimate48kTo24kAir(samples, sampleRate) : null;
+  const evalSamples = airStream ? airStream.samples24k : samples;
+  const evalSr = airStream ? airStream.sr24k : sampleRate;
+  const yodelChimeraRep = cfg.onAir24k
+    ? auditOctaveYodelAndBoxChimera(evalSamples, evalSr)
+    : null;
+
+  const mimi = evaluateMimi01(evalSamples, evalSr);
+  const sobriety = measureVowelSobriety(evalSamples, evalSr);
+  const link = measureCrossBandLink1D(evalSamples, evalSr);
+  const caress = measureAirCaress1D(evalSamples, evalSr);
+  const mirror = evaluateMirror16(evalSamples, evalSr);
+  const yata = evaluateYataEarFalsifiers(evalSamples, evalSr, { mirrorResult: mirror });
+  const flight = measureFlightVowelSvd(evalSamples, evalSr);
+  const cinderella = inspectSingle({ samples: evalSamples, sr: evalSr });
   const cTier = deriveCinderellaTier(cinderella);
   const mod = cinderella.models.modulationModel;
 
@@ -164,7 +178,7 @@ export function evaluateUnifiedGate(samples, sampleRate, opts = {}) {
     cfg.includeBlindAsrCheck ||
     (typeof cfg.expectedText === "string" && cfg.expectedText.trim().length > 0);
   const blindAsr = runBlindAsr
-    ? evaluateBlindPhoneticAsr(samples, sampleRate, cfg.expectedText || "")
+    ? evaluateBlindPhoneticAsr(evalSamples, evalSr, cfg.expectedText || "")
     : null;
   if (blindAsr) {
     checks.push({
@@ -172,6 +186,23 @@ export function evaluateUnifiedGate(samples, sampleRate, opts = {}) {
       pass: blindAsr.pass,
       value: `${blindAsr.pass ? "PASS" : "REJECT"} (acc=${blindAsr.accuracyPct}%, CER=${blindAsr.cerPct}%, Q=${blindAsr.decodedSokuonCount}/${blindAsr.expectedSokuonCount}, span=${blindAsr.cochlearVowelSpanDb}dB)`,
       threshold: "Blind 1D-Waveform Cochlear-CMN Phoneme ASR pass & sokuon match",
+    });
+  }
+
+  if (onAirRep) {
+    checks.push({
+      id: "ONAIR_24K_SURVIVAL",
+      pass: onAirRep.pass,
+      value: `${onAirRep.pass ? "PASS" : "REJECT"} (sib=${onAirRep.sibilantFrames48k}, collapsed=${onAirRep.collapsedAlveolarFrames}, maxLoss=${onAirRep.maxSibilantAirLossDb}dB, mimi24=${onAirRep.mimi24kStatus})`,
+      threshold: "24 kHz halfband air sibilant survival & 0 decimation clicks",
+    });
+  }
+  if (yodelChimeraRep) {
+    checks.push({
+      id: "MANIFOLD_YODEL_CHIM",
+      pass: yodelChimeraRep.pass,
+      value: `${yodelChimeraRep.pass ? "PASS" : "REJECT"} (yodel=${yodelChimeraRep.octaveYodelCount}, maxJump=${yodelChimeraRep.maxContiguousVoicedJumpSt}st, chimeraRun=${yodelChimeraRep.maxChimeraRun})`,
+      threshold: "0 contiguous-voiced octave-fold yodels & 0 two-tongue chimera vowels",
     });
   }
 
@@ -187,8 +218,9 @@ export function evaluateUnifiedGate(samples, sampleRate, opts = {}) {
     checks,
     observations: {
       flightTractSvd90: flight.tractSvd90,
-      durationSec: Number((samples.length / sampleRate).toFixed(2)),
-      sampleRate,
+      durationSec: Number((evalSamples.length / evalSr).toFixed(2)),
+      sampleRate: evalSr,
+      ...(cfg.onAir24k ? { masterSampleRate: sampleRate, onAir24k: onAirRep, yodelChimera: yodelChimeraRep } : {}),
       cinderella: {
         tier: cTier.tier,
         medianD: cinderella.models.dModel.medianD,
@@ -215,7 +247,19 @@ export function evaluateUnifiedGate(samples, sampleRate, opts = {}) {
           }
         : {}),
     },
-    raw: { mimi, sobriety, link, caress, mirror, yata, flight, cinderella, ...(blindAsr ? { blindAsr } : {}) },
+    raw: {
+      mimi,
+      sobriety,
+      link,
+      caress,
+      mirror,
+      yata,
+      flight,
+      cinderella,
+      ...(blindAsr ? { blindAsr } : {}),
+      ...(onAirRep ? { onAir24k: onAirRep } : {}),
+      ...(yodelChimeraRep ? { yodelChimera: yodelChimeraRep } : {}),
+    },
   };
 }
 
@@ -233,6 +277,14 @@ export function evaluateFullEarGate(samples, sampleRate, expectedText, opts = {}
     expectedText: expectedText ?? opts.expectedText ?? "",
     includeBlindAsrCheck: true,
   });
+}
+
+export function evaluateBroadcastAirGate(samples, sampleRate, expectedText = null, opts = {}) {
+  const hasText = typeof expectedText === "string" && expectedText.trim().length > 0;
+  if (hasText) {
+    return evaluateFullEarGate(samples, sampleRate, expectedText, { ...opts, onAir24k: true });
+  }
+  return evaluateUnifiedGate(samples, sampleRate, { ...opts, onAir24k: true });
 }
 
 export function formatUnifiedGateReport(res, label = "audio") {

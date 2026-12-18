@@ -62,6 +62,7 @@ import {
   resolveGrokEngine,
   evaluateUnifiedGate,
   evaluateFullEarGate,
+  evaluateBroadcastAirGate,
   formatUnifiedGateReport,
   evaluateBlindPhoneticAsr,
   falsifiedBlindAsrVariants,
@@ -212,6 +213,7 @@ let runBench = false;
 let runAudit = false;
 let runGate = false;
 let gateWav = null;
+let air24k = false;
 let runCinderella = false;
 let cinderellaIn = null;
 let runBlindAsr = false;
@@ -234,6 +236,8 @@ for (let i = 0; i < argv.length; i++) {
     if (argv[i + 1] && !argv[i + 1].startsWith("-") && /\.wav$/i.test(argv[i + 1])) {
       gateWav = argv[++i];
     }
+  } else if (a === "--air-24k") {
+    air24k = true;
   } else if (a === "--cinderella") {
     runCinderella = true;
     if (argv[i + 1] && !argv[i + 1].startsWith("-") && /\.(wav|koe)$/i.test(argv[i + 1])) {
@@ -284,8 +288,8 @@ for (let i = 0; i < argv.length; i++) {
       "  node cli.mjs [options] \"<日本語テキスト>\"",
       "  node cli.mjs --cinderella [audio.wav|score.koe] [--ref <ref.wav|ref.koe>] [--json]",
       "  node cli.mjs --cinderella -e <engine> [--rate <scale>] [\"<テキスト>\"] [--json]",
-      "  node cli.mjs --gate <audio.wav> [--json]",
-      "  node cli.mjs --gate -e <engine> [\"<テキスト>\"] [--json]",
+      "  node cli.mjs --gate [--air-24k] <audio.wav> [--expect \"<テキスト>\"] [--json]",
+      "  node cli.mjs --gate [--air-24k] -e <engine> [\"<テキスト>\"] [--json]",
       "  node cli.mjs --flight <audio.wav> [--json]",
       "  node cli.mjs --flight-corpus [-e haruko] [--vowel-richness 1.0] [--json]",
       "  node cli.mjs --caress <audio.wav> [--json]",
@@ -396,11 +400,14 @@ if (runCinderella) {
 
 if (runGate) {
   let samples, sr, label, targetText = null;
+  if (!gateWav && texts.length >= 1 && /\.wav$/i.test(texts[0]) && fs.existsSync(texts[0])) {
+    gateWav = texts.shift();
+  }
   if (gateWav) {
     const dec = decodeWav(fs.readFileSync(gateWav));
     samples = dec.samples;
     sr = dec.sampleRate;
-    label = path.basename(gateWav);
+    label = `${path.basename(gateWav)}${air24k ? " [24kHz-AIR]" : ""}`;
     targetText = expectText || (texts.length ? texts.join(" ") : null);
   } else {
     const phrase = expectText || (texts.length ? texts.join(" ") : "ちょっときいて、あさひがしずかにうみをてらす。");
@@ -408,9 +415,13 @@ if (runGate) {
     samples = r.samples;
     sr = r.sr;
     targetText = phrase;
-    label = `${engine}${rate ? `@${rate}x` : ""} ("${phrase.slice(0, 18)}")`;
+    label = `${engine}${rate ? `@${rate}x` : ""}${air24k ? " [24kHz-AIR]" : ""} ("${phrase.slice(0, 18)}")`;
   }
-  const rep = targetText ? evaluateFullEarGate(samples, sr, targetText) : evaluateUnifiedGate(samples, sr);
+  const rep = air24k
+    ? evaluateBroadcastAirGate(samples, sr, targetText)
+    : targetText
+      ? evaluateFullEarGate(samples, sr, targetText)
+      : evaluateUnifiedGate(samples, sr);
   if (jsonOut) {
     const { raw, ...summary } = rep;
     console.log(JSON.stringify({ label, ...summary }, null, 2));

@@ -93,6 +93,20 @@
       "koeFrameBytes": 52
     },
     {
+      "id": "CORE-MOD-BROADCAST-EAR-V17",
+      "modulePath": "src/core_blindspots.mjs",
+      "exports": [
+        "decimate48kTo24kAir",
+        "auditOnAir24kSurvival",
+        "auditOctaveYodelAndBoxChimera",
+        "measureActiveSpeechKWeightedLoudness",
+        "auditDialogueLoudnessDynamics"
+      ],
+      "gateExport": "evaluateBroadcastAirGate",
+      "cliGateCommand": "node cli.mjs --gate --air-24k <audio.wav> [--expect \"<text>\"]",
+      "koeFrameBytes": 52
+    },
+    {
       "id": "AUTO-H16-v1",
       "title": "52B KOE1 Coarticulatory Micro-Vacuum Bridge, All-Speed Circular Phase & Fast-Speech Syllabic Contrast Shader",
       "modulePath": "src/autonomy/core_autopilot.mjs",

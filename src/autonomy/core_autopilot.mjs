@@ -1034,6 +1034,20 @@ export function runAutopilotCycle({
         ],
         koeFrameBytes: 52,
       },
+      {
+        id: "CORE-MOD-BROADCAST-EAR-V17",
+        modulePath: "src/core_blindspots.mjs",
+        exports: [
+          "decimate48kTo24kAir",
+          "auditOnAir24kSurvival",
+          "auditOctaveYodelAndBoxChimera",
+          "measureActiveSpeechKWeightedLoudness",
+          "auditDialogueLoudnessDynamics",
+        ],
+        gateExport: "evaluateBroadcastAirGate",
+        cliGateCommand: "node cli.mjs --gate --air-24k <audio.wav> [--expect \"<text>\"]",
+        koeFrameBytes: 52,
+      },
       ...promoted.map((p) => ({
         id: p.id,
         title: p.title,

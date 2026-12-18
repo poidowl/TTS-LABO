@@ -4,8 +4,8 @@
  *
  * Replaces human (P) manual review on autonomous commits and CI runs by enforcing 4 hard invariants:
  *   1. Rule 1 (Never Delete Failed Hypotheses):
- *      - `concepts/cinderella/HYPOTHESES.md` must retain >= 50 preserved falsified/self-falsified rows
- *        including every canonical baseline ID (`H1-v0` .. `H26-v0b`).
+ *      - `concepts/cinderella/HYPOTHESES.md` must retain >= 53 preserved falsified/self-falsified rows
+ *        including every canonical baseline ID (`H1-v0` .. `H29-v0`).
  *      - `concepts/cinderella/autopilot_ledger.json` (when present) must preserve all recorded
  *        `AUTO_FALSIFIED` entries monotonically with valid SHA-256 chain links.
  *   2. Rule 2 (Zero Audio/Video/Score Binaries & Zero Private/Third-Party Proper Nouns):
@@ -109,6 +109,9 @@ const REQUIRED_BASELINE_FALSIFIED_IDS = [
   "H25-v0c",
   "H26-v0a",
   "H26-v0b",
+  "H27-v0",
+  "H28-v0",
+  "H29-v0",
 ];
 
 // Encoded via UTF-16 codepoints so this guard file itself contains zero literal forbidden tokens.
@@ -139,6 +142,7 @@ const STRICT_TEXT_SCAN_PREFIXES = [
   "test/blind_phoneme_asr.test.mjs",
   "test/de_clown_core.test.mjs",
   "test/genesis_prosody_learner.test.mjs",
+  "test/ear_broadcast_blindspots.test.mjs",
   "tools/constitutional_guard.mjs",
   "tools/core_autopilot.mjs",
   "tools/install_core_autopilot_launchd.sh",
@@ -235,8 +239,8 @@ export function runConstitutionalGuard({ repoRoot = REPO_ROOT, extraPaths = [] }
     const hypTxt = fs.readFileSync(hypPath, "utf8");
     const rows = hypTxt.split(/\r?\n/).filter((l) => l.startsWith("| **`H"));
     preservedMarkdownCount = rows.length;
-    if (preservedMarkdownCount < 50) {
-      violations.push(`falsified_hypotheses_deleted:${preservedMarkdownCount}<50`);
+    if (preservedMarkdownCount < 53) {
+      violations.push(`falsified_hypotheses_deleted:${preservedMarkdownCount}<53`);
     }
     for (const id of REQUIRED_BASELINE_FALSIFIED_IDS) {
       if (!hypTxt.includes(`\`${id}\``)) {

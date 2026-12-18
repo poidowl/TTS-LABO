@@ -1,11 +1,11 @@
 {
  "host": "m6",
  "label": "M6 Mac mini",
- "updated": "2026-12-18 10:33:04 JST",
+ "updated": "2026-12-18 10:36:25 JST",
  "reachable_from_m1": true,
  "off_switch": "~/nukumi_autofix/live_runner.off",
  "off": false,
- "checked": "2026-12-18 10:32:30 JST",
+ "checked": "2026-12-18 10:36:21 JST",
  "capabilities": {
   "akina_worktree": {
    "dir": "/Users/p/TTS-LABO-AKINA",
@@ -19,7 +19,7 @@
   "tmpfs_free_gib": null,
   "host": "m6",
   "machine": "M6.local",
-  "checked": "2026-12-18 10:32:30 JST",
+  "checked": "2026-12-18 10:36:21 JST",
   "runner_off": false,
   "voicevox": {
    "url": "http://127.0.0.1:50021",
@@ -31,7 +31,7 @@
    "present": true
   },
   "refs": {
-   "LIVE": "e5c510b0865d83fc25c094ae6f4f8678d29ba670",
+   "LIVE": "08882c6258bcded990657bea6bbaa0a18b4dea50",
    "AKINA": "bb4e14a842fb5cb5aecc59148f02abaf0378fb6f",
    "Astra": "124bfba0d4a87103171f93afccc9225bd24a4114"
   },
@@ -59,7 +59,7 @@
   ],
   "work_dir": {
    "path": "/Users/p/nukumi_live_runner",
-   "free_gib": 92.85,
+   "free_gib": 92.87,
    "fstype": "apfs"
   },
   "node": "v22.21.1",
@@ -83,8 +83,15 @@
     ],
     "timeout_min": 8
    },
-   "state": "running",
-   "started": "2026-12-18 10:32:32 JST"
+   "state": "done",
+   "ok": true,
+   "sec": 41.3,
+   "started": "2026-12-18 10:32:32 JST",
+   "at": "2026-12-18 10:33:14 JST",
+   "result": "rc=0\n{\"side\": 0, \"n\": 20, \"params\": [[5, 10], [1, 10], [0, 10], [2, 10]], \"changed\": [2, 20, 0], \"delta\": [[-0.000209, -7.6e-05, -0.002553], [0.001499, 0.002894, 0.007172], [0.0, 0.0, 0.0]], \"wins\": [[1, 1, 1], [8, 7, 10], [0, 0, 0]], \"losses\": [[1, 1, 1], [12, 13, 10], [0, 0, 0]]}",
+   "work_dir": "/Users/p/nukumi_live_runner",
+   "work_fstype": "apfs",
+   "result_file": "results/jobs/m6/path1-panel-m6-01.jsonl"
   },
   {
    "id": "kai-kai-relay-test-job-1015",

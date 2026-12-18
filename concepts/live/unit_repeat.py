@@ -1,0 +1,107 @@
+"""Offline control for copying consonant frames in the ordinary unit bank.
+Report counts before join refinement separately from final FS01 differences.
+"""
+import sys
+import json
+import hashlib
+import maxi2 as mx
+import joins
+from maxi2 import np
+
+def features(x,rate):
+    step=rate//100
+    frames=x[:len(x)//step*step].reshape(-1,step)
+    power=abs(np.fft.rfft(frames*np.hanning(step)))[:,:110]**2
+    bands=np.sqrt(power.reshape(len(power),22,5).sum(2))
+    return bands/max(np.linalg.norm(bands),1e-12)*np.sqrt(len(bands))
+
+def measure(audio,ref,starts):
+    f=features(audio,48000)
+    n=min(len(f),len(ref))
+    if abs(len(f)-len(ref))>2 or n<5: raise ValueError('length')
+    delta=f[:n]-ref[:n]
+    outline=np.linalg.norm(delta,axis=1)
+    motion=np.linalg.norm(np.diff(delta,axis=0),axis=1)
+    attack=[motion[i] for s in starts for i in range(s-1,s+3) if 0<=i<n-1]
+    return np.array([outline.mean(),motion.mean(),np.mean(attack) if attack else motion.mean()])
+
+LINES = [
+    '拍手をもう一度お願いします。','結果はこのあとすぐです。','聞き取りやすくなりましたか。',
+    '今週の話題を紹介します。','今年最後のお知らせです。','試合開始まで少々お待ちください。',
+    '次の出番はどちらでしょう。','今日の勝者にひとことどうぞ。','集計が終わったようですね。',
+    '最初の質問に戻りましょう。','実況席から失礼します。','こっちの席に来てください。',
+    'しっかり聞いてくださいね。','決勝戦が近づいてきました。','特別な企画を用意しました。',
+    '残り時間はあと少しです。','司会から一つだけ質問です。','客席の皆さんもご一緒に。',
+    '公式のお知らせを確認しましょう。','最後は二人で締めてください。'
+]
+
+
+def copies(unit, n):
+    # If stretched, each extra frame duplicates one source index.
+    return max(0, n - (unit[3] - unit[2]))
+
+
+def run(side, panel):
+    if side not in (0, 1) or panel != 16:
+        raise ValueError('args')
+    cases = (mx.pilot/'cases.txt').read_text().splitlines()
+    if len(set(cases)) != 1000 or set(cases).intersection(LINES) or len(set(LINES)) != 20:
+        raise ValueError('overlap')
+    bank = {}
+    for i, text in enumerate(cases):
+        if (i//100 + i//10%10 + i%10)%2 != side:
+            continue
+        row = json.loads((mx.root/f'maxi-v1-{side}'/f'{i:04d}.json').read_bytes())
+        if row['hash'] != hashlib.sha256(text.encode()).hexdigest():
+            raise ValueError('shard')
+        for key, ctx, a, b, raw in row['units']:
+            frames = np.frombuffer(bytes.fromhex(raw),'u1').reshape(-1,132)
+            bank.setdefault(tuple(key),[]).append((ctx,i,a,b,frames))
+    consonants = {id(u) for key in bank if key[0] for u in bank[key]}
+    engine = mx.ak.Engine()
+    original = mx.rank
+    counts = [0, 0]
+    deltas = []
+    changes = []
+    for text in LINES:
+        q = engine.create_audio_query(text,69)
+        line = mx.ak.rows(q.accent_phrases)
+        starts = {a for key,a,b,ctx in mx.grid(line) if key[0]}
+        scores = []
+        for arm, weight in enumerate((0., 1.6)):
+            def rank(u, ctx, n):
+                cost = original(u,ctx,n)
+                if id(u) in consonants:
+                    cost += .48*abs(u[3]-u[2]-n) + weight*copies(u,n)
+                return cost
+            trace = []
+            mx.rank = rank
+            try:
+                data, _, _ = mx.compile_line(bank,line,trace,continuity=5,pitch_weight=10)
+                scores.append(joins.optimize(data,bank,line,trace,.065,0)[0])
+            finally:
+                mx.rank = original
+            for item in trace:
+                a,b = item['output']
+                if a in starts:
+                    left,right = item['frames']
+                    counts[arm] += max(0,b-a-(right-left))
+        changes.append(scores[0] != scores[1])
+        if changes[-1]:
+            ref = features(mx.ak.audio(engine.synthesis(q,69)),24000)
+            old,new = [measure(mx.play(s),ref,sorted(starts)) for s in scores]
+            deltas.append(new-old)
+        else:
+            deltas.append(np.zeros(3))
+    d = np.stack(deltas)
+    if not np.isfinite(d).all():
+        raise ValueError('invalid')
+    print(json.dumps(dict(panel=panel,side=side,n=len(d),mode='unit_copy',
+        params=[[.065,.8,0],[.065,.8,1.6]],copies_before_join=counts,
+        changed=[sum(changes)],delta=[d.mean(0).round(7).tolist()],
+        worst_tenth=np.sort(d,axis=0)[-2:].mean(0).round(7).tolist(),
+        wins=[(d < -1e-7).sum(0).tolist()],losses=[(d > 1e-7).sum(0).tolist()])))
+
+
+if __name__ == '__main__':
+    run(*map(int,sys.argv[1:]))

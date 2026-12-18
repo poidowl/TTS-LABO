@@ -33,6 +33,7 @@ const HARD_DEFECT_KINDS = new Set([
   "frame_hop_100hz_modulation_spark",
   "syllabic_modulation_slur_collapse",
   "temporal_envelope_reversal_or_scramble",
+  "harmonic_phase_dispersion_buzz",
   "retroactive_splice_discontinuity",
   "intermittent_residual_contact",
 ]);
@@ -40,6 +41,8 @@ const HARD_DEFECT_KINDS = new Set([
 const HUMAN_ABX_CONTEXT_KINDS = new Set([
   "kawaii_silk_husky_candidate",
   "lexical_pitch_accent_context_required",
+  "vocal_tract_identity_context_required",
+  "pitch_only_same_tract_clone",
   "shared_prefix_retroactive_context",
   "monotone_prosody_flatline",
   "aesthetic_preference_uncalibrated",

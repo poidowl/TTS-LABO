@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 /**
- * cli.mjs — TTS研究所 (tts-lab v0.5.0-core) Zero-Dependency Node.js CLI
+ * cli.mjs — TTS研究所 (tts-lab v0.7.0-core) Zero-Dependency Node.js CLI
  *
  * Supports:
  *   - Multi-engine synthesis (-e haruko|koharu|sayo|tsuya_*|tsuya_synergy|carbon_synergy|astra_silk|solo02|chimera|astra|hikkoshi|kusanagi|bioref)
- *   - Cinderella Glassbox Perceptual Ear (--cinderella [in.wav|in.koe] [--ref <ref.wav|ref.koe>])
+ *   - 52-Byte KOE1 Non-Linear Phonetic Elasticity (--rate <0.55..2.0>, e.g. -e tsuya_synergy --rate 1.35 or 1.55)
+ *   - Cinderella Glassbox Perceptual Ear v0.7 (--cinderella [in.wav|in.koe] [--ref <ref.wav|ref.koe>])
  *   - Multi-axis living vowel control (--vowel-richness <0..1.4>, default 1.0; 0.0 = v1.2 4-axis baseline)
  *   - Pure-JS Flight 28-Band Voiced Spectral SVD & weight(h) 2-Dir Audit (--flight <audio.wav> | --flight-corpus)
  *   - Pure-JS Link 01 3 kHz Cross-Band Envelope Coherence (--link <audio.wav>)
@@ -26,7 +27,7 @@ import {
   synthBioReference,
   applyTsuyaVoiceKoeShader,
   encodeKaruiToKoe,
-  renderKoeSynergy48k,
+  renderKoeElasticSynergy48k,
   coupleParsevalGlottalSilk48k,
   inspectSingle,
   inspectPair,
@@ -61,15 +62,21 @@ export function runEngine(engine, text, opts = {}) {
   const seed = opts.seed ?? 2026;
   // Haruko family and Astra Solo 02 share synthGrok. `astra` / `astra_silk` stay KUDA presets below.
   if (resolveGrokEngine(engine)) {
-    return synthGrok(text, { ...opts, engine });
+    return synthGrok(text, { ...opts, ...(opts.rate !== undefined ? { rate: opts.rate } : {}), engine });
   }
   if (engine === "tsuya_synergy") {
     const koe = applyTsuyaVoiceKoeShader(encodeKaruiToKoe(text).koeBytes);
-    const syn = renderKoeSynergy48k(koe, { seed, targetVoicedAirRatio: 0.0125 });
-    return { samples: syn.pcm, sr: syn.sr, wav: encodeWav(syn.pcm, syn.sr), koeBytes: koe };
+    const speedScale = opts.rate ?? opts.tempo ?? 1.0;
+    const syn = renderKoeElasticSynergy48k(koe, { seed, speedScale, targetVoicedAirRatio: 0.0125 });
+    return { samples: syn.pcm, sr: syn.sr, wav: encodeWav(syn.pcm, syn.sr), koeBytes: syn.koeBytes };
   }
   if (engine === "carbon_synergy") {
     const base = synthCarbonKoe(text, { frontend: "kusanagi", seed });
+    const speedScale = opts.rate ?? opts.tempo ?? 1.0;
+    if (Math.abs(speedScale - 1.0) > 1e-4 && base.koeBytes) {
+      const syn = renderKoeElasticSynergy48k(base.koeBytes, { seed, speedScale, targetVoicedAirRatio: 0.0125 });
+      return { samples: syn.pcm, sr: syn.sr, wav: encodeWav(syn.pcm, syn.sr), koeBytes: syn.koeBytes };
+    }
     const coupled = Float32Array.from(
       coupleParsevalGlottalSilk48k(base.samples, { sr: base.sr, targetVoicedAirRatio: 0.0125 })
     );
@@ -155,7 +162,7 @@ let cinderellaIn = null;
 let mdOut = false;
 let jsonOut = false;
 let seed = 2026;
-let eps, co, inertia, lung, f0, silkHz, tilt, tempo, asyncAmt, openA, consClarity, vowelRichness;
+let eps, co, inertia, lung, f0, silkHz, tilt, tempo, rate, asyncAmt, openA, consClarity, vowelRichness;
 const idealDirs = [];
 const candDirs = [];
 const texts = [];
@@ -196,6 +203,7 @@ for (let i = 0; i < argv.length; i++) {
   else if (a === "--silk-hz") silkHz = Number(argv[++i]);
   else if (a === "--tilt") tilt = Number(argv[++i]);
   else if (a === "--tempo") tempo = Number(argv[++i]);
+  else if (a === "--rate") rate = Number(argv[++i]);
   else if (a === "--async") asyncAmt = Number(argv[++i]);
   else if (a === "--open-a") openA = Number(argv[++i]);
   else if (a === "--cons-clarity") consClarity = Number(argv[++i]);
@@ -209,7 +217,7 @@ for (let i = 0; i < argv.length; i++) {
       "Usage:",
       "  node cli.mjs [options] \"<日本語テキスト>\"",
       "  node cli.mjs --cinderella [audio.wav|score.koe] [--ref <ref.wav|ref.koe>] [--json]",
-      "  node cli.mjs --cinderella -e <engine> [\"<テキスト>\"] [--json]",
+      "  node cli.mjs --cinderella -e <engine> [--rate <scale>] [\"<テキスト>\"] [--json]",
       "  node cli.mjs --gate <audio.wav> [--json]",
       "  node cli.mjs --gate -e <engine> [\"<テキスト>\"] [--json]",
       "  node cli.mjs --flight <audio.wav> [--json]",
@@ -225,13 +233,14 @@ for (let i = 0; i < argv.length; i++) {
       "Options:",
       "  -e, --engine <haruko|koharu|sayo|tsuya_neon|tsuya_deep|tsuya_fresh|tsuya_synergy|carbon_synergy|astra_silk|solo02|karui|chimera|astra|hikkoshi|kusanagi|bioref>",
       "  -o, --out <file>                                                     Output WAV or PNG file path",
-      "  --cinderella [in.wav|in.koe] [--ref <ref>]                           Run Cinderella Glassbox Perceptual Ear (4-bucket inspector)",
+      "  --cinderella [in.wav|in.koe] [--ref <ref>]                           Run Cinderella Glassbox Perceptual Ear v0.7 (4-bucket inspector)",
+      "  --rate <0.55..2.0>                                                   Non-linear phonetic elasticity speaking speed (KOE1 H13-v1 / Solo02)",
       "  --gate [in.wav]                                                      Run strict Unified Quality Gate (all 8 checks, exit 1 on REJECT)",
       "  --flight <in.wav>                                                    Measure Flight 28-band voiced SVD & vowel sobriety",
       "  --sobriety <in.wav>                                                  Run Anti-Drunk / Anti-Shin-chan vowel sobriety falsifier",
       "  --flight-corpus                                                      Evaluate engine across Astra's 8-sentence Flight corpus",
       "  --caress <in.wav>                                                    Measure Zero-FFT 1D Air-Caress kinematics",
-      "  --mimi <in.wav> [--ref <ref.wav>]                                    Run Pure-JS MIMI 0.1 >3 kHz 5ms glitch detector",
+      "  --mimi <audio.wav> [--ref <ref.wav>]                                 Run Pure-JS MIMI 0.1 >3 kHz 5ms glitch detector",
       "  --link <in.wav>                                                      Measure Link 01 <3kHz vs >3kHz envelope velocity coherence",
       "  --f0 <Hz>                                                            Haruko/Koharu base F0 in Hz",
       "  --silk-hz <Hz>                                                       LR8 Crystal-to-Silk crossover frequency",
@@ -262,16 +271,16 @@ if (runCinderella) {
     label = path.basename(cinderellaIn);
   } else {
     const phrase = texts.length ? texts.join(" ") : "あさひがしずかにうみをてらす。";
-    const r = runEngine(engine, phrase, { seed, eps, co, inertia, lung, f0, silkHz, tilt, tempo, async: asyncAmt, openA, consClarity, vowelRichness });
+    const r = runEngine(engine, phrase, { seed, eps, co, inertia, lung, f0, silkHz, tilt, tempo, rate, async: asyncAmt, openA, consClarity, vowelRichness });
     target = { samples: r.samples, sr: r.sr };
-    label = `${engine} ("${phrase.slice(0, 18)}")`;
+    label = `${engine}${rate ? `@${rate}x` : ""} ("${phrase.slice(0, 18)}")`;
   }
   const rep = refWav ? inspectPair(refWav, target, { seed }) : inspectSingle(target, { seed });
   if (jsonOut) {
     console.log(JSON.stringify({ label, ...rep }, null, 2));
   } else if (rep.mode === "pair") {
     console.log(
-      `[Cinderella Glassbox Pair] ${label} vs ${path.basename(refWav)} -> ltMAE=${rep.summary.longTermSpectrumMaeDb}dB | maskedMAE=${rep.summary.maskedGlobalMaeDb}dB | candD=${rep.summary.candMedianD} | H1Cycle=${rep.summary.candF0CycleCorr}`
+      `[Cinderella Glassbox Pair] ${label} vs ${path.basename(refWav)} -> ltMAE=${rep.summary.longTermSpectrumMaeDb}dB | maskedMAE=${rep.summary.maskedGlobalMaeDb}dB | dFormant=${rep.summary.deltaFormantErb}ERB | crestRatio=${rep.summary.formantCrestRatio}x`
     );
     console.log(`  likely_noticed (${rep.likely_noticed.length})          : ${rep.likely_noticed.map((x) => x.kind).join(", ") || "none"}`);
     console.log(`  likely_unnoticed (${rep.likely_unnoticed.length})        : ${rep.likely_unnoticed.slice(0, 5).map((x) => x.kind).join(", ") || "none"}`);
@@ -280,7 +289,7 @@ if (runCinderella) {
   } else {
     const m = rep.models;
     console.log(
-      `[Cinderella Glassbox Single] ${label} -> D_aud=${m.dModel.medianD} | H1HalfLock=${m.modulationModel.f0HalfCorr} | airGap=${m.fateModel.airCoreGapDb}dB | warble=${m.surpriseModel.meanWarble} | mucAcc=${m.modulationModel.mucosalSub3kAccRatio}`
+      `[Cinderella Glassbox Single] ${label} -> D_aud=${m.dModel.medianD} | H1HalfLock=${m.modulationModel.f0HalfCorr} | airGap=${m.fateModel.airCoreGapDb}dB | warble=${m.surpriseModel.meanWarble} | sylMod=${m.prosodyModel.syllabicModDepth}`
     );
     console.log(`  likely_noticed (${rep.likely_noticed.length})          : ${rep.likely_noticed.map((x) => x.kind).join(", ") || "none"}`);
     console.log(`  stream_segregation_risk (${rep.stream_segregation_risk.length}) : ${rep.stream_segregation_risk.map((x) => x.kind).join(", ") || "none"}`);
@@ -298,7 +307,7 @@ if (runGate) {
     label = path.basename(gateWav);
   } else {
     const phrase = texts.length ? texts.join(" ") : "あした、すきなけしきをみにいこう。";
-    const r = runEngine(engine, phrase, { seed, eps, co, inertia, lung, f0, silkHz, tilt, tempo, async: asyncAmt, openA, consClarity, vowelRichness });
+    const r = runEngine(engine, phrase, { seed, eps, co, inertia, lung, f0, silkHz, tilt, tempo, rate, async: asyncAmt, openA, consClarity, vowelRichness });
     samples = r.samples;
     sr = r.sr;
     label = `${engine} ("${phrase.slice(0, 18)}")`;
@@ -341,7 +350,7 @@ if (flightWav) {
 
 if (runFlightCorpus) {
   const rep = evaluateFlight8Corpus((line) =>
-    runEngine(engine, line, { seed, eps, co, inertia, lung, f0, silkHz, tilt, tempo, async: asyncAmt, openA, consClarity, vowelRichness })
+    runEngine(engine, line, { seed, eps, co, inertia, lung, f0, silkHz, tilt, tempo, rate, async: asyncAmt, openA, consClarity, vowelRichness })
   );
   if (jsonOut) {
     console.log(JSON.stringify({ engine, vowelRichness: vowelRichness ?? 1.0, ...rep }, null, 2));
@@ -459,7 +468,7 @@ if (runBench) {
   const engines = ["haruko", "koharu", "chimera", "astra", "astra_silk", "tsuya_synergy", "hikkoshi", "kusanagi"];
   const results = {};
   for (const eng of engines) {
-    const r = runEngine(eng, phrase, { seed, vowelRichness });
+    const r = runEngine(eng, phrase, { seed, rate, vowelRichness });
     const rep = evaluate10Axes(r.samples, r.sr);
     const caress = measureAirCaress1D(r.samples, r.sr);
     const mimi = evaluateMimi01(r.samples, r.sr);
@@ -478,7 +487,7 @@ if (runBench) {
 }
 
 const phrase = texts.join(" ").trim() || BENCH_PHRASE;
-const res = runEngine(engine, phrase, { seed, eps, co, inertia, lung, f0, silkHz, tilt, tempo, async: asyncAmt, openA, consClarity, vowelRichness });
+const res = runEngine(engine, phrase, { seed, eps, co, inertia, lung, f0, silkHz, tilt, tempo, rate, async: asyncAmt, openA, consClarity, vowelRichness });
 const rep = evaluate10Axes(res.samples, res.sr);
 const caress = measureAirCaress1D(res.samples, res.sr);
 const mimi = evaluateMimi01(res.samples, res.sr);

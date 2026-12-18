@@ -1,25 +1,23 @@
 #!/usr/bin/env node
 /**
- * concepts/cinderella/ear/glassbox_ear.mjs — Project Cinderella Stage 4 Glassbox Auditory Inspector (v0.6 on `core`)
+ * concepts/cinderella/ear/glassbox_ear.mjs — Project Cinderella Stage 4 Glassbox Auditory Inspector (v0.7 on `core`)
  *
  * Zero-dependency Pure-JS inspector for 48 kHz / 24 kHz WAV files, raw mono Float arrays, or KOE1 `.koe` scores.
  * Decomposes single voices or `(reference, candidate)` voice pairs into four glass-box diagnostic buckets:
  *   1. `likely_noticed`          (耳に気づかれそうな差)
  *   2. `likely_unnoticed`        (気づかれなさそうな差 — ガラスの靴の不変領域 / Auditory Nullspace)
  *   3. `stream_segregation_risk` (声が別の音響客体へ分離しそうな箇所 — Bregman 分離 / 紙筒崩壊 / 定規床 / 非同期ヒス / 2*F0倍波偽ロック)
- *   4. `insufficient_evidence`   (判定する根拠が足りない箇所 — 短窓・ピッチ語彙曖昧・境界閾値・棒読み単調・愛嬌シルク嗜好極性)
+ *   4. `insufficient_evidence`   (判定する根拠が足りない箇所 — 短窓・ピッチ語彙曖昧・声道対ピッチ分離・境界閾値・棒読み単調・愛嬌シルク嗜好極性)
  *
- * v0.6 Additions (Round 6 on `core`):
- *   - Boersma Window-Normalized Cross-Correlation (`NCCF`, `85..640 Hz`) pitch tracker:
- *     eliminates `>450 Hz` cute-soprano octave-halving, `150 Hz` strong-`H2` finite-window octave-doubling,
- *     and recovers `H1 === 0` missing-fundamental virtual pitch.
- *   - Adaptive `F0(t)` + Licklider Mid-Harmonic Virtual-Pitch Residue + `1*F0 vs 2*F0` Subharmonic Modulation Law (`H8-v2`):
- *     catches `150 Hz` strong-`H2` `2*F0` double-pulsed flutter decoys (`double_pulse_2f0_flutter_veil`) while locking
- *     `490 Hz` cute soprano and `H1 === 0` telephone/laptop voices cleanly.
- *   - STI-like `2.5-10.5 Hz` Syllabic Modulation Intelligibility & Prosodic Pitch-Span Vitality (`H12-v1`):
- *     catches `1.55x` fast-speech consonant-vowel slurring (`syllabic_modulation_slur_collapse`) and flags
- *     frozen `0 st` monotone robots (`monotone_prosody_flatline`).
- *   - Pairwise `0.00 dB MAE` Temporal-Order / Reversal & Scramble Detector (`H11-v1`, `temporal_envelope_reversal_or_scramble`).
+ * v0.7 Additions (Round 7 "Universe" on `core`):
+ *   - Ohm's-Law Phase Blindspot Solver — Unresolved-Harmonic Formant Crest Dispersion (`H15-v1` vs falsified `H15-v0a/b`):
+ *     catches `0.000 dB` spectrogram-MAE Schroeder / group-delay harmonic phase dispersion buzz (`harmonic_phase_dispersion_buzz`)
+ *     while keeping genuine `FS01` stochastic breath phase reseed inside `aperiodic_fine_phase_invariance` (`SKIP_KAWANNE`).
+ *   - Speaker Identity Quotient — Tilt-Detrended Core Formant `ERB` Shift vs Pitch-Only Clone (`H14-v1` vs falsified `H14-v0`):
+ *     invariant to `+6..+8 dB` mic/breathiness tilt, separating true vocal-tract speaker changes (`vocal_tract_identity_shift`)
+ *     from pitch-only same-tract clones (`pitch_only_same_tract_clone`).
+ *   - Plus v0.6 Boersma `NCCF` (`85..640 Hz`), Licklider `H1 === 0` Virtual-Pitch Lock (`H8-v2`),
+ *     `2.5-10.5 Hz` Syllabic Modulation (`H12-v1`), and `0.00 dB MAE` Time-Reversal Catcher (`H11-v1`).
  */
 
 import fs from "node:fs";
@@ -69,6 +67,10 @@ function pearsonCorr(a, b) {
     db += xb * xb;
   }
   return da > 1e-18 && db > 1e-18 ? num / Math.sqrt(da * db) : 0.0;
+}
+
+function hzToErbRate(fHz) {
+  return 21.4 * Math.log10(1.0 + 0.00437 * Math.max(0.0, fHz));
 }
 
 export function loadTo48kMono(input, { seed = 108 } = {}) {
@@ -254,10 +256,6 @@ export function analyzeAuditoryFrontend(samples48k, sr = WORK_SR) {
 
 /**
  * Model 6 (Round 6 / H8-v2): F0-Adaptive + Licklider Virtual-Pitch Residue 2 kHz Basal Envelope Filterbank.
- *   - Adapts fundamental extraction to `0.55*F0 .. 1.32*F0` (`85..640 Hz`) and blends Licklider mid-harmonic
- *     residue envelope (`|1.65*F0 .. 4.5*F0|` demodulated at `F0`) when acoustic `H1` is attenuated/missing (`H1 === 0`).
- *   - Evaluates exact quadrature modulation share `subharmonic1F0Share = amp(1*F0) / (amp(1*F0) + amp(2*F0))`
- *     to defeat `150 Hz` strong-`H2` `2*F0` double-pulsed flutter decoys (`doublePulse2F0Flutter`).
  */
 export function computeBasalModulationModel(samples48k, f0TrackHz = [], sr = WORK_SR) {
   const n = samples48k.length;
@@ -281,8 +279,6 @@ export function computeBasalModulationModel(samples48k, f0TrackHz = [], sr = WOR
   const medF0 = voicedF0.length ? median(voicedF0) : 220.0;
   const f0Near100 = medF0 >= 92.0 && medF0 <= 108.0;
 
-  // F0-adaptive fundamental filter (4th-order LR4 lowpass at 1.25*F0 rejects 2*F0 H2 by >32 dB power!)
-  // + Licklider mid-harmonic residue filter (`1.65*F0 .. 4.8*F0` beating demodulated through LR4_LP(1.25*F0))
   const hpF0 = clamp(0.55 * medF0, 65.0, 260.0);
   const lpF0 = clamp(1.25 * medF0, 100.0, 680.0);
   const midLoHz = clamp(1.65 * medF0, 200.0, 1150.0);
@@ -314,7 +310,7 @@ export function computeBasalModulationModel(samples48k, f0TrackHz = [], sr = WOR
   const a3600 = 1.0 - Math.exp((-2.0 * Math.PI * 3600.0) / sr);
   const a680 = 1.0 - Math.exp((-2.0 * Math.PI * 680.0) / sr);
 
-  const DEC = Math.max(1, Math.round(sr / 2000)); // 2000 Hz envelope clock
+  const DEC = Math.max(1, Math.round(sr / 2000));
   const envSr = sr / DEC;
   const m = Math.floor(n / DEC);
   const h1Half = new Float64Array(m);
@@ -333,12 +329,10 @@ export function computeBasalModulationModel(samples48k, f0TrackHz = [], sr = WOR
   for (let i = 0; i < n; i++) {
     const x = samples48k[i];
 
-    // Direct F0-adaptive H1 wave (4th-order LR4 LP rejects H2=2*F0 leakage!)
     dcF0 += aHpF0 * (x - dcF0);
     const lpF0_2 = lpDirectF0(x - dcF0);
     h1Energy += lpF0_2 * lpF0_2;
 
-    // Licklider mid-harmonic beating residue (recovers pure 1*F0 glottal phase when H1 is missing!)
     mLo += aMidLo * (x - mLo);
     mHi += aMidHi * ((x - mLo) - mHi);
     const rectMid = Math.abs(mHi);
@@ -376,11 +370,10 @@ export function computeBasalModulationModel(samples48k, f0TrackHz = [], sr = WOR
     }
   }
 
-  // Use Licklider virtual-pitch residue reference when direct H1 is attenuated (< 65% of residue power)
   const useVirtualResidue = resEnergy > 1e-12 && h1Energy < 0.65 * resEnergy;
   const refHalf = useVirtualResidue ? resHalf : h1Half;
 
-  const W = 160; // 80 ms @ 2000 Hz (df = 12.5 Hz)
+  const W = 160;
   let maxFull = 0.0;
   for (let i = 0; i < m; i++) if (fullEnv[i] > maxFull) maxFull = fullEnv[i];
 
@@ -416,7 +409,6 @@ export function computeBasalModulationModel(samples48k, f0TrackHz = [], sr = WOR
       if (da > 1e-16 && db2 > 1e-16) bestFull = Math.max(bestFull, n2 / Math.sqrt(da * db2));
     }
 
-    // Exact 1*F0 vs 2*F0 basal quadrature modulation share (defeats strong-H2 2*F0 double-pulse flutter!)
     let re1 = 0.0, im1 = 0.0, re2 = 0.0, im2 = 0.0;
     const nyqMod = 0.46 * envSr;
     for (let i = 0; i < W; i++) {
@@ -547,6 +539,223 @@ export function computeProsodyAndSyllabicModel(samples48k, f0TrackHz = [], sr = 
     voicedF0SpanSt,
     medianF0Hz,
     activeEnvelopeMs: M * 10,
+  };
+}
+
+/**
+ * Model 8 (Round 7 / H15-v1 vs Self-Falsified H15-v0a/b):
+ * Ohm's-Law Phase Blindspot Solver — Voiced Unresolved-Harmonic Formant Crest Dispersion (`550..2800 Hz`).
+ *
+ *   - Why `H15-v0a` (STFT magnitude-only phase-invariance rule) failed:
+ *     A `0.000 dB` frame-by-frame spectrogram-MAE Schroeder quadratic-phase voice (`phi_m = pi*m*(m-1)/M`)
+ *     destroys intra-period glottal impulse peaking inside `550..2800 Hz` cochlear filters (`crest 4.83 -> 2.54`,
+ *     audible hollow buzz!), yet `waveCorr ~ 0` + `maskedDelta = 0.00 dB` previously fell into `SKIP_KAWANNE`!
+ *   - Why `H15-v0b` (single-voice pitch-blind threshold `voicedFormantCrest < 2.60`) was self-falsified:
+ *     At `220..290 Hz` female/kawaii pitches, `ERB(1500 Hz) / F0 = 186 / F0 < 0.85` (resolved harmonics: ~1 harmonic
+ *     per cochlear filter, crest naturally `2.09..2.46`), whereas at `135 Hz` (`186 / 135 = 1.38 > 1`), unresolved
+ *     harmonics beat inside a single auditory filter (`crest 4.83` vs Schroeder `2.54`).
+ */
+export function computeHarmonicPhaseDispersionModel(samples48k, f0TrackHz = [], sr = WORK_SR) {
+  const n = samples48k.length;
+  const win = Math.round(0.020 * sr);
+  const hop = Math.round(0.005 * sr);
+  if (n < win) {
+    return {
+      voicedFormantCrest: 0.0,
+      voicedFormantCrestP75: 0.0,
+      erbPerF0At1500Hz: 0.0,
+      voicedWindowCount: 0,
+      falsified_H15_v0b_pitchBlindLowCrestFlag: false,
+    };
+  }
+
+  const aHp = 1.0 - Math.exp((-2.0 * Math.PI * 550.0) / sr);
+  const aLp = 1.0 - Math.exp((-2.0 * Math.PI * 2800.0) / sr);
+  const bp = new Float64Array(n);
+  let hp1 = 0.0, hp2 = 0.0, lp1 = 0.0, lp2 = 0.0;
+  for (let i = 0; i < n; i++) {
+    const x = samples48k[i];
+    hp1 += aHp * (x - hp1);
+    const u1 = x - hp1;
+    hp2 += aHp * (u1 - hp2);
+    const u2 = u1 - hp2;
+    lp1 += aLp * (u2 - lp1);
+    lp2 += aLp * (lp1 - lp2);
+    bp[i] = lp2;
+  }
+
+  const nFrames = Math.min(f0TrackHz.length, Math.floor((n - win) / hop) + 1);
+  const winStats = [];
+  let maxVoicedRms = 0.0;
+  const vf0 = [];
+  for (let f = 0; f < nFrames; f += 2) {
+    if (f0TrackHz[f] <= 80.0) continue;
+    vf0.push(f0TrackHz[f]);
+    const off = f * hop;
+    let pk = 0.0, sq = 0.0;
+    for (let i = 0; i < win; i++) {
+      const av = Math.abs(bp[off + i]);
+      if (av > pk) pk = av;
+      sq += av * av;
+    }
+    const rms = Math.sqrt(sq / win);
+    if (rms > maxVoicedRms) maxVoicedRms = rms;
+    winStats.push({ pk, rms });
+  }
+
+  const crests = [];
+  for (const w of winStats) {
+    if (w.rms >= maxVoicedRms * 0.18 && w.rms > 1e-8) {
+      crests.push(w.pk / w.rms);
+    }
+  }
+  const medCrest = crests.length ? Number(median(crests).toFixed(4)) : 0.0;
+  const p75Crest = crests.length ? Number(quantile(crests, 0.75).toFixed(4)) : 0.0;
+  const medF0 = vf0.length ? median(vf0) : 0.0;
+  const erb1500 = 24.7 * (4.37 * 1.5 + 1.0); // 186.6 Hz Glasberg-Moore ERB at 1.5 kHz
+  const erbPerF0 = medF0 > 50.0 ? Number((erb1500 / medF0).toFixed(3)) : 0.0;
+
+  return {
+    voicedFormantCrest: medCrest,
+    voicedFormantCrestP75: p75Crest,
+    erbPerF0At1500Hz: erbPerF0,
+    voicedWindowCount: crests.length,
+    falsified_H15_v0b_pitchBlindLowCrestFlag: crests.length >= 4 && medCrest < 2.60,
+  };
+}
+
+/**
+ * Model 9 (Round 7 / H14-v1 vs Falsified H14-v0):
+ * Speaker Identity Quotient — Linear-Tilt-Detrended Core Formant `ERB` Shift vs Pitch-Only Same-Tract Clone.
+ *
+ *   - Falsifies `H14-v0` (raw spectral centroid shift in ERB), which jumps `> 1.0 ERB` under `+6..+8 dB`
+ *     microphone / breathiness high-shelf EQ on the exact same vocal tract!
+ *   - `H14-v1` detrends OLS linear spectral tilt across voiced core formant bands `b = 2..19` (`~175..5400 Hz`,
+ *     covering `F1..F4`) and finds the continuous ERB-rate translation `deltaFormantErb` maximizing normalized
+ *     structural correlation (`estVtlRatio = 2^(-deltaFormantErb / 7.8)`).
+ */
+export function computeSpeakerIdentityQuotient(feA, feB, p75F0ShiftSt = 0.0) {
+  const N_BANDS = 24;
+  const bandCenterErb = Float64Array.from({ length: N_BANDS }, (_, b) =>
+    0.5 * (hzToErbRate(feA.edges[b]) + hzToErbRate(feA.edges[b + 1]))
+  );
+  const erbPerBand = (bandCenterErb[19] - bandCenterErb[2]) / 17.0;
+
+  const meanVoicedProfile = (fe) => {
+    const acc = new Float64Array(N_BANDS);
+    let cnt = 0;
+    for (let f = 0; f < fe.nFrames; f++) {
+      if (fe.f0TrackHz[f] > 80.0 && fe.frameEnergy[f] >= fe.maxEnergy * 0.01) {
+        for (let b = 0; b < N_BANDS; b++) acc[b] += fe.rawDb[f][b];
+        cnt++;
+      }
+    }
+    if (cnt < 4) {
+      for (let f = 0; f < fe.nFrames; f++) {
+        if (fe.frameEnergy[f] >= fe.maxEnergy * 0.01) {
+          for (let b = 0; b < N_BANDS; b++) acc[b] += fe.rawDb[f][b];
+          cnt++;
+        }
+      }
+    }
+    if (cnt > 0) for (let b = 0; b < N_BANDS; b++) acc[b] /= cnt;
+    return { prof: acc, count: cnt };
+  };
+
+  const vA = meanVoicedProfile(feA);
+  const vB = meanVoicedProfile(feB);
+  if (vA.count < 4 || vB.count < 4) {
+    return {
+      deltaFormantErb: 0.0,
+      estVtlRatio: 1.0,
+      detrendedFormantCorr: 1.0,
+      spectralTiltDeltaDbPerBand: 0.0,
+      identityVerdict: "insufficient_voiced_frames",
+      falsified_H14_v0_rawCentroidShiftErb: 0.0,
+    };
+  }
+
+  // Falsified H14-v0: Raw power-weighted ERB centroid shift (fooled by mic EQ / breathiness tilt!)
+  const rawCentroidErb = (prof) => {
+    let mx = -1e9;
+    for (let b = 2; b <= 21; b++) if (prof[b] > mx) mx = prof[b];
+    let num = 0.0, den = 1e-12;
+    for (let b = 2; b <= 21; b++) {
+      const w = Math.pow(10.0, (prof[b] - mx) / 10.0);
+      num += bandCenterErb[b] * w;
+      den += w;
+    }
+    return num / den;
+  };
+  const rawCentroidShiftErb = rawCentroidErb(vB.prof) - rawCentroidErb(vA.prof);
+
+  // H14-v1: OLS linear-tilt-detrended voiced core formant residual across b = 2..19 (~175..5400 Hz, F1..F4)
+  const B_LO = 2, B_HI = 19;
+  const K = B_HI - B_LO + 1;
+  const detrend = (prof) => {
+    let sx = 0.0, sy = 0.0, sxx = 0.0, sxy = 0.0;
+    for (let i = 0; i < K; i++) {
+      const y = prof[B_LO + i];
+      sx += i; sy += y; sxx += i * i; sxy += i * y;
+    }
+    const denom = K * sxx - sx * sx;
+    const slope = denom > 1e-12 ? (K * sxy - sx * sy) / denom : 0.0;
+    const intercept = (sy - slope * sx) / K;
+    const res = new Float64Array(K);
+    for (let i = 0; i < K; i++) res[i] = prof[B_LO + i] - (intercept + slope * i);
+    return { res, slope };
+  };
+
+  const dA = detrend(vA.prof);
+  const dB = detrend(vB.prof);
+
+  const sampleAt = (arr, pos) => {
+    const c = clamp(pos, 0.0, arr.length - 1.0);
+    const i0 = Math.min(arr.length - 1, Math.floor(c));
+    const i1 = Math.min(arr.length - 1, i0 + 1);
+    const fr = c - i0;
+    return arr[i0] * (1.0 - fr) + arr[i1] * fr;
+  };
+
+  let bestShiftBands = 0.0, bestScore = -2.0, bestRawCorr = -2.0;
+  for (let st = -32; st <= 32; st++) {
+    const shift = st * 0.10; // 0.10 band (~0.14 ERB_N) precision across [-3.2, +3.2] bands
+    const xs = [], ys = [];
+    for (let u = 1.5; u <= K - 2.5; u += 0.25) {
+      const uB = u + shift;
+      if (uB < 0.25 || uB > K - 1.25) continue;
+      xs.push(sampleAt(dA.res, u));
+      ys.push(sampleAt(dB.res, uB));
+    }
+    if (xs.length < 16) continue;
+    const r = pearsonCorr(xs, ys);
+    // Tiny prior (0.004 * shift^2) breaks flat ties in favor of zero shift without biasing real formant shifts
+    const score = r - 0.004 * shift * shift;
+    if (score > bestScore) {
+      bestScore = score;
+      bestRawCorr = r;
+      bestShiftBands = shift;
+    }
+  }
+
+  const deltaFormantErb = Number((bestShiftBands * erbPerBand).toFixed(3));
+  const estVtlRatio = Number(Math.pow(2.0, -deltaFormantErb / 7.8).toFixed(4));
+  const tiltDelta = Number((dB.slope - dA.slope).toFixed(4));
+
+  let identityVerdict = "same_vocal_tract";
+  if (Math.abs(deltaFormantErb) >= 0.60) {
+    identityVerdict = "distinct_vocal_tract_speaker";
+  } else if (p75F0ShiftSt >= 3.2 && Math.abs(deltaFormantErb) < 0.30) {
+    identityVerdict = "pitch_only_same_tract_clone";
+  }
+
+  return {
+    deltaFormantErb,
+    estVtlRatio,
+    detrendedFormantCorr: Number(bestRawCorr.toFixed(4)),
+    spectralTiltDeltaDbPerBand: tiltDelta,
+    identityVerdict,
+    falsified_H14_v0_rawCentroidShiftErb: Number(rawCentroidShiftErb.toFixed(3)),
   };
 }
 
@@ -854,6 +1063,7 @@ export function inspectSingle(input, opts = {}) {
   const m = computeFiveModels(fe);
   const modModel = computeBasalModulationModel(s48, fe.f0TrackHz, WORK_SR);
   const prosodyModel = computeProsodyAndSyllabicModel(s48, fe.f0TrackHz, WORK_SR);
+  const phaseModel = computeHarmonicPhaseDispersionModel(s48, fe.f0TrackHz, WORK_SR);
 
   const likelyNoticed = [];
   const streamSegregationRisk = [];
@@ -951,8 +1161,12 @@ export function inspectSingle(input, opts = {}) {
       gridModel: m.gridModel,
       modulationModel: modModel,
       prosodyModel,
+      phaseModel,
     },
-    diagnostics: m.diagnostics,
+    diagnostics: {
+      ...m.diagnostics,
+      falsified_H15_v0b_pitchBlindLowCrestFlag: phaseModel.falsified_H15_v0b_pitchBlindLowCrestFlag,
+    },
     likely_noticed: likelyNoticed,
     likely_unnoticed: [],
     stream_segregation_risk: streamSegregationRisk,
@@ -980,6 +1194,8 @@ export function inspectPair(refInput, candInput, opts = {}) {
   const modB = computeBasalModulationModel(b, feB.f0TrackHz, WORK_SR);
   const prosA = computeProsodyAndSyllabicModel(a, feA.f0TrackHz, WORK_SR);
   const prosB = computeProsodyAndSyllabicModel(b, feB.f0TrackHz, WORK_SR);
+  const phaseA = computeHarmonicPhaseDispersionModel(a, feA.f0TrackHz, WORK_SR);
+  const phaseB = computeHarmonicPhaseDispersionModel(b, feB.f0TrackHz, WORK_SR);
 
   const likelyNoticed = [];
   const likelyUnnoticed = [];
@@ -1080,6 +1296,54 @@ export function inspectPair(refInput, candInput, opts = {}) {
     });
   }
 
+  const f0DiffSemitones = [];
+  for (let f = 0; f < nf; f++) {
+    if (feA.f0TrackHz[f] > 80 && feB.f0TrackHz[f] > 80) {
+      f0DiffSemitones.push(Math.abs(12.0 * Math.log2(feB.f0TrackHz[f] / feA.f0TrackHz[f])));
+    }
+  }
+  const p75F0ShiftSt = f0DiffSemitones.length
+    ? Float64Array.from(f0DiffSemitones).sort()[Math.floor(f0DiffSemitones.length * 0.75)]
+    : 0.0;
+  const lagDeltaMs = Math.abs(mB.fateModel.bestLagMs - mA.fateModel.bestLagMs);
+
+  // H15-v1: Ohm's-Law Phase Blindspot Solver — Unresolved-Harmonic Formant Crest Dispersion
+  // Gated on matched F0 (p75F0ShiftSt < 0.80 st) and matched magnitude spectrum (longTermSpectrumMaeDb < 0.85 dB),
+  // because raising F0 (+4 st) legitimately reduces intra-filter harmonic density (BW / F0) without phase dispersion!
+  const formantCrestDelta = Number((phaseB.voicedFormantCrest - phaseA.voicedFormantCrest).toFixed(4));
+  const formantCrestRatio =
+    phaseA.voicedFormantCrest > 0.2 && phaseB.voicedFormantCrest > 0.2
+      ? Number(
+          Math.max(
+            phaseA.voicedFormantCrest / phaseB.voicedFormantCrest,
+            phaseB.voicedFormantCrest / phaseA.voicedFormantCrest
+          ).toFixed(4)
+        )
+      : 1.0;
+  const hasPhaseDispersionBuzz =
+    phaseA.voicedWindowCount >= 4 &&
+    phaseB.voicedWindowCount >= 4 &&
+    p75F0ShiftSt < 0.80 &&
+    longTermSpectrumMaeDb < 0.85 &&
+    maskedGlobalMaeDb < 1.20 &&
+    Math.abs(formantCrestDelta) >= 0.65 &&
+    formantCrestRatio >= 1.32;
+
+  if (hasPhaseDispersionBuzz) {
+    likelyNoticed.push({
+      startMs: 0,
+      endMs: nf * 5,
+      kind: "harmonic_phase_dispersion_buzz",
+      detail: `0dB-MAE Ohm's-law blindspot caught: voiced formant crest shifted ${phaseA.voicedFormantCrest} -> ${phaseB.voicedFormantCrest} (ratio=${formantCrestRatio}x, maskedMAE=${maskedGlobalMaeDb.toFixed(3)} dB)`,
+    });
+    streamSegregationRisk.push({
+      startMs: 0,
+      endMs: nf * 5,
+      kind: "schroeder_group_delay_dispersion",
+      detail: `Intra-period unresolved-harmonic glottal impulse dispersed into hollow buzz (crest ratio=${formantCrestRatio}x)`,
+    });
+  }
+
   let sharedPrefixSamples = 0;
   while (sharedPrefixSamples < n && Math.abs(a[sharedPrefixSamples] - b[sharedPrefixSamples]) < 1e-5) {
     sharedPrefixSamples++;
@@ -1111,16 +1375,29 @@ export function inspectPair(refInput, candInput, opts = {}) {
     }
   }
 
-  const f0DiffSemitones = [];
-  for (let f = 0; f < nf; f++) {
-    if (feA.f0TrackHz[f] > 80 && feB.f0TrackHz[f] > 80) {
-      f0DiffSemitones.push(Math.abs(12.0 * Math.log2(feB.f0TrackHz[f] / feA.f0TrackHz[f])));
-    }
+  // H14-v1: Speaker Identity Quotient (Tilt-Invariant Core Formant ERB Shift vs Pitch-Only Clone)
+  const identityQuotient = computeSpeakerIdentityQuotient(feA, feB, p75F0ShiftSt);
+  if (Math.abs(identityQuotient.deltaFormantErb) >= 0.60) {
+    likelyNoticed.push({
+      startMs: 0,
+      endMs: nf * 5,
+      kind: "vocal_tract_identity_shift",
+      detail: `Tilt-detrended F1-F4 formant profile shifted by ${identityQuotient.deltaFormantErb} ERB (est VTL ratio=${identityQuotient.estVtlRatio}x)`,
+    });
+    insufficientEvidence.push({
+      startMs: 0,
+      endMs: nf * 5,
+      kind: "vocal_tract_identity_context_required",
+      detail: "Vocal-tract length shifted into a distinct speaker identity; check whether multi-speaker cast change was intended",
+    });
+  } else if (identityQuotient.identityVerdict === "pitch_only_same_tract_clone") {
+    insufficientEvidence.push({
+      startMs: 0,
+      endMs: nf * 5,
+      kind: "pitch_only_same_tract_clone",
+      detail: `Pitch shifted ${p75F0ShiftSt.toFixed(2)} st while vocal-tract formants stayed locked (deltaFormantErb=${identityQuotient.deltaFormantErb} ERB); reads as same speaker changing pitch rather than distinct cast member`,
+    });
   }
-  const p75F0ShiftSt = f0DiffSemitones.length
-    ? Float64Array.from(f0DiffSemitones).sort()[Math.floor(f0DiffSemitones.length * 0.75)]
-    : 0.0;
-  const lagDeltaMs = Math.abs(mB.fateModel.bestLagMs - mA.fateModel.bestLagMs);
 
   const globalPeakE = Math.max(feA.maxEnergy, feB.maxEnergy);
   for (let f0 = 0; f0 + BLOCK <= nf; f0 += BLOCK) {
@@ -1163,7 +1440,7 @@ export function inspectPair(refInput, candInput, opts = {}) {
         startMs, endMs, kind: "near_threshold_masked_shift",
         detail: `Borderline masked delta=${meanMaskedDiff.toFixed(2)} dB (bandPeak=${maxBandMaskedDiff.toFixed(2)} dB)`,
       });
-    } else if ((maxRawDiff >= 3.0 || blockWaveCorr < 0.90) && lagDeltaMs <= 10) {
+    } else if ((maxRawDiff >= 3.0 || blockWaveCorr < 0.90) && lagDeltaMs <= 10 && !hasPhaseDispersionBuzz) {
       likelyUnnoticed.push({
         startMs, endMs,
         kind: maxRawDiff >= 3.0 ? "masked_nullspace_edit" : "aperiodic_fine_phase_invariance",
@@ -1202,6 +1479,7 @@ export function inspectPair(refInput, candInput, opts = {}) {
     "frame_hop_100hz_modulation_spark",
     "syllabic_modulation_slur_collapse",
     "temporal_envelope_reversal_or_scramble",
+    "harmonic_phase_dispersion_buzz",
     "retroactive_splice_discontinuity",
     "intermittent_residual_contact",
   ]);
@@ -1235,6 +1513,15 @@ export function inspectPair(refInput, candInput, opts = {}) {
       sharedPrefixMs,
       refMedianD: mA.dModel.medianD,
       candMedianD: mB.dModel.medianD,
+      refVoicedFormantCrest: phaseA.voicedFormantCrest,
+      candVoicedFormantCrest: phaseB.voicedFormantCrest,
+      formantCrestDelta,
+      formantCrestRatio,
+      deltaFormantErb: identityQuotient.deltaFormantErb,
+      estVtlRatio: identityQuotient.estVtlRatio,
+      detrendedFormantCorr: identityQuotient.detrendedFormantCorr,
+      identityVerdict: identityQuotient.identityVerdict,
+      falsified_H14_v0_rawCentroidShiftErb: identityQuotient.falsified_H14_v0_rawCentroidShiftErb,
       candF0CycleCorr: modB.f0CycleCorr,
       candSubharmonic1F0Share: modB.subharmonic1F0Share,
       candFastlRoughness: modB.fastlRoughness,

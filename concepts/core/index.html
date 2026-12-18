@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>TTS-LABO Core × Cinderella v0.6 — 同一MAE実聴＆10大盲点反証スタジオ</title>
+  <title>TTS-LABO Core × Cinderella v0.7 — 同一MAE実聴＆12大盲点反証スタジオ</title>
   <style>
     :root {
       color-scheme: dark;
@@ -86,9 +86,9 @@
 </head>
 <body>
   <div class="wrap">
-    <h1>TTS-LABO Core × Cinderella v0.6 — 「ガラスの靴」10大盲点・同一ラウドネス実聴反証スタジオ</h1>
+    <h1>TTS-LABO Core × Cinderella v0.7 — 「ガラスの靴」12大盲点・同一ラウドネス実聴反証スタジオ</h1>
     <div class="sub">
-      時間平均スペクトル誤差（MAE）・全体RMS（-19.00 dBFS厳密一致）が同一なのに、人間の耳には「生きた単一話者の愛嬌」と「壊れた合成音・別客体・倍波フラッター・ろれつ崩壊」に真っ二つに分かれる10組（20モード）をその場で純JS合成・実聴・基底膜復調監査できます。
+      時間平均スペクトル誤差（MAE）・全体RMS（-19.00 dBFS厳密一致）が同一なのに、人間の耳には「生きた単一話者の愛嬌・別話者の掛け合い」と「壊れた合成音・位相分散バズ・同一人物ピッチ変更クローン」に真っ二つに分かれる12組（24モード）をその場で純JS合成・実聴・基底膜復調監査できます。
     </div>
 
     <div class="grid">
@@ -181,11 +181,29 @@
           <button class="bad" onclick="playCase('sub_bad')">▶ LLM罠: 2F0倍波フラッター＋音節溶解</button>
         </div>
       </div>
+
+      <div class="card">
+        <h2>⑪ 0.00 dB MAE 位相盲点 — 声門インパルス整列 (H15-v1) vs Schroeder二乗位相バズ (H15-v0a罠)</h2>
+        <p>各フレームのSTFT振幅スペクトルは0.000 dB完全一致（135Hz・26倍音）！左は声門閉鎖インパルスが揃う肉声（Crest≈5.1）、右はSchroeder位相分散で平板な空洞バズ音に崩壊（Crest≈2.9）。</p>
+        <div class="btns">
+          <button class="good" onclick="playCase('phase_good')">▶ 理想: 声門インパルス位相整列</button>
+          <button class="bad" onclick="playCase('phase_bad')">▶ LLM罠: 0.00dB MAE Schroeder位相バズ</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>⑫ 2人掛け合い話者分離 — 声道長VTL変換＋F0 (H14-v1) vs 同一声道ピッチ変更＋EQ (H14-v0罠)</h2>
+        <p>前半が話者A、後半が話者Bの返答。左は声道長を18%短縮（+1.3 ERB）して別人として分離、右は+5半音＋高域シェルフEQで重心だけ動かした同一人物の裏声クローン（ΔFormant=0.0 ERB）。</p>
+        <div class="btns">
+          <button class="good" onclick="playCase('id_good')">▶ 理想: 声道長1.18x短縮＋F0（真の別人）</button>
+          <button class="bad" onclick="playCase('id_bad')">▶ LLM罠: F0のみ＋高域EQ（同一人物クローン）</button>
+        </div>
+      </div>
     </div>
 
     <div class="scope-panel">
       <div class="metrics" id="hud">
-        <span>選択: 待機中（上のボタンを押して実聴・基底膜ロック＆音節変調監査）</span>
+        <span>選択: 待機中（上のボタンを押して実聴・基底膜ロック＆位相クレスト監査）</span>
       </div>
       <canvas id="cv" width="980" height="220"></canvas>
     </div>
@@ -236,13 +254,17 @@
       const lr4 = makeLR4(2400, sr);
       let lp1 = 0, lp2 = 0, bp = 0, hi1 = 0, hi2 = 0;
       let leakLp1 = 0, leakLp2 = 0, leakLp3 = 0, leakLp4 = 0, gSq = 1.0;
+      let idPhase = 0.0;
       const a3600 = 1 - Math.exp((-2 * Math.PI * 3600) / sr);
       const a3400 = 1 - Math.exp((-2 * Math.PI * 3400) / sr);
       const aNorm = 1 - Math.exp(-1 / (0.024 * sr));
 
       for (let i = 0; i < n; i++) {
         const t = i / sr;
-        const baseF0 = mode.startsWith("mora_") ? 162.0 : mode.startsWith("sub_") ? 150.0 : 225.0;
+        const baseF0 = mode.startsWith("mora_") ? 162.0
+          : mode.startsWith("sub_") ? 150.0
+          : mode.startsWith("phase_") ? 135.0
+          : 225.0;
         const f0 = baseF0 * (1.0 + 0.03 * Math.sin(2 * Math.PI * 2.4 * t));
         const ph = 2 * Math.PI * f0 * t;
         const glottalLock = 0.78 + 0.22 * Math.cos(ph);
@@ -369,7 +391,6 @@
             sample += 0.032 * vEnv * h1OpenPulse * silkHi;
           }
         } else if (mode === "sub_good" || mode === "sub_bad") {
-          // Missing-fundamental H1 = 0 (starts at k = 2 -> 300 Hz, 450 Hz, 600 Hz...)!
           const syl = mode === "sub_good"
             ? (0.28 + 0.72 * Math.pow(Math.sin(Math.PI * ((t * 5.6) % 1.0)), 0.85))
             : (0.76 + 0.06 * Math.sin(2 * Math.PI * 5.6 * t));
@@ -380,6 +401,47 @@
           }
           const pulse2F0 = 0.14 + 1.85 * Math.pow(Math.max(0, Math.sin(2 * ph)), 1.35);
           sample += 0.075 * syl * (mode === "sub_good" ? h1OpenPulse : pulse2F0) * silkHi;
+        } else if (mode === "phase_good" || mode === "phase_bad") {
+          // 0.000 dB STFT-MAE pair: identical 26 harmonic amplitudes, aligned cosine impulse vs Schroeder quadratic phase!
+          const M = 26;
+          const syl = 0.42 + 0.58 * Math.pow(Math.sin(Math.PI * ((t * 3.8) % 1.0)), 0.8);
+          for (let m = 1; m <= M; m++) {
+            const f = m * 135.0;
+            const g1 = Math.exp(-0.5 * Math.pow((f - 750) / 140, 2));
+            const g2 = 0.75 * Math.exp(-0.5 * Math.pow((f - 1450) / 190, 2));
+            const g3 = 0.50 * Math.exp(-0.5 * Math.pow((f - 2450) / 240, 2));
+            const amp = 0.12 / Math.pow(m, 0.55) + 0.24 * (g1 + g2 + g3);
+            const phi = mode === "phase_good" ? 0.0 : (Math.PI * m * (m - 1)) / M;
+            sample += syl * amp * Math.cos(2 * Math.PI * f * t + phi);
+          }
+        } else if (mode === "id_good" || mode === "id_bad") {
+          // 2-speaker turn: 0..0.63s Speaker A (175 Hz, 1.0x VTL), 0.71..1.35s Speaker B
+          const inGap = t >= 0.63 && t < 0.71;
+          if (!inGap) {
+            const isB = t >= 0.71;
+            const localT = isB ? (t - 0.71) : t;
+            const f0Turn = (isB ? 175.0 * Math.pow(2, 5 / 12) : 175.0) * (1 + 0.05 * Math.sin(2 * Math.PI * 2.8 * localT));
+            idPhase += (2 * Math.PI * f0Turn) / sr;
+            const vtlScale = isB && mode === "id_good" ? 1.20 : 1.00;
+            const shelfDb = isB && mode === "id_bad" ? 8.5 : 0.0;
+            const syl = 0.35 + 0.65 * Math.pow(Math.sin(Math.PI * ((localT * 4.6) % 1.0)), 0.75);
+            const turnEdge = Math.min(1, localT / 0.02, ((isB ? 0.64 : 0.63) - localT) / 0.025);
+            const f1 = (660 + 130 * Math.sin(2 * Math.PI * 2.1 * localT)) * vtlScale;
+            const f2 = (1480 + 280 * Math.cos(2 * Math.PI * 1.7 * localT)) * vtlScale;
+            const f3 = 2560 * vtlScale;
+            for (let m = 1; m <= 26; m++) {
+              const f = m * f0Turn;
+              if (f > 10500) break;
+              const env = 0.06 / Math.pow(m, 0.7)
+                + 0.32 * Math.exp(-0.5 * Math.pow((f - f1) / 120, 2))
+                + 0.20 * Math.exp(-0.5 * Math.pow((f - f2) / 175, 2))
+                + 0.13 * Math.exp(-0.5 * Math.pow((f - f3) / 240, 2));
+              const shelf = Math.pow(10, (shelfDb * Math.min(1, Math.max(0, Math.log2(Math.max(200, f) / 200) / 5.2))) / 20);
+              sample += Math.max(0, turnEdge) * syl * env * shelf * Math.cos(m * idPhase);
+            }
+            const pOpen = 0.14 + 1.85 * Math.pow(Math.max(0, Math.sin(idPhase)), 1.35);
+            sample += 0.026 * Math.max(0, turnEdge) * syl * pOpen * silkHi;
+          }
         }
 
         const fade = Math.min(1, i / (0.02 * sr)) * Math.min(1, (n - 1 - i) / (0.03 * sr));
@@ -399,8 +461,14 @@
       let muc1 = 0, muc2 = 0, pM = 0, p2M = 0, mD1 = 0, mD2 = 0;
       let l1 = 0, l2 = 0, l3 = 0, l4 = 0, envLp = 0;
       let mLo = 0, mHi = 0, rDc = 0, rLp1 = 0, rLp2 = 0;
-      const f0Ref = mode.startsWith("mora_") ? 162.0 : mode.startsWith("sub_") ? 150.0 : 225.0;
+      let fHp1 = 0, fHp2 = 0, fLp1 = 0, fLp2 = 0;
+      const f0Ref = mode.startsWith("mora_") ? 162.0
+        : mode.startsWith("sub_") ? 150.0
+        : mode.startsWith("phase_") ? 135.0
+        : 225.0;
       const a3200 = 1 - Math.exp((-2 * Math.PI * 3200) / sr);
+      const a550 = 1 - Math.exp((-2 * Math.PI * 550) / sr);
+      const a2800 = 1 - Math.exp((-2 * Math.PI * 2800) / sr);
       const aHpF0 = 1 - Math.exp((-2 * Math.PI * (0.55 * f0Ref)) / sr);
       const aLpF0 = 1 - Math.exp((-2 * Math.PI * (1.28 * f0Ref)) / sr);
       const aMidLo = 1 - Math.exp((-2 * Math.PI * (1.65 * f0Ref)) / sr);
@@ -410,6 +478,7 @@
       const dec = Math.max(1, Math.round(sr / 2000));
       const envSr = sr / dec;
       const h1Arr = [], resArr = [], hiArr = [];
+      const bpFormant = new Float32Array(samples.length);
       let h1E = 0, resE = 0, hDc = 0, hLp1 = 0, hLp2 = 0;
 
       for (let i = 0; i < samples.length; i++) {
@@ -420,6 +489,13 @@
           if (acc > maxAcc) maxAcc = acc;
           if (acc > 0.22) clicks++;
         }
+        fHp1 += a550 * (x - fHp1);
+        const u1 = x - fHp1;
+        fHp2 += a550 * (u1 - fHp2);
+        fLp1 += a2800 * ((u1 - fHp2) - fLp1);
+        fLp2 += a2800 * (fLp1 - fLp2);
+        bpFormant[i] = fLp2;
+
         muc1 += a3200 * (x - muc1); muc2 += a3200 * (muc1 - muc2);
         if (i >= 2) {
           const d1 = muc2 - pM, d2 = muc2 - 2 * pM + p2M;
@@ -476,6 +552,22 @@
         share1F0 = a1m / (a1m + a2m + 1e-12);
       }
 
+      // Voiced 550-2800 Hz formant crest factor (H15-v1)
+      const win20 = Math.round(0.020 * sr);
+      const crests = [];
+      for (let off = win20; off + win20 <= bpFormant.length; off += win20) {
+        let pk = 0, sq = 0;
+        for (let k = 0; k < win20; k++) {
+          const av = Math.abs(bpFormant[off + k]);
+          if (av > pk) pk = av;
+          sq += av * av;
+        }
+        const rms = Math.sqrt(sq / win20);
+        if (rms > 0.008) crests.push(pk / rms);
+      }
+      crests.sort((a, b) => a - b);
+      const formantCrest = crests.length ? crests[crests.length >> 1] : 0;
+
       // 2.5-10.5 Hz STI-like syllabic modulation depth
       const hop10 = Math.round(0.010 * sr);
       const nf = Math.floor(samples.length / hop10);
@@ -506,6 +598,7 @@
         mucAcc: Math.sqrt(mD2 / Math.max(1e-16, mD1)).toFixed(3),
         h1HalfLock: (share1F0 < 0.30 ? bestCorr * (share1F0 / 0.30) : bestCorr).toFixed(3),
         share1F0: share1F0.toFixed(3),
+        formantCrest: formantCrest.toFixed(2),
         sylMod: sylMod.toFixed(3),
         clicks,
         isGood: mode.endsWith("_good"),
@@ -542,11 +635,11 @@
       hud.innerHTML =
         `<span>モード: <b>${mode}</b></span>` +
         `<span>RMS: <b>${info.rmsDb} dBFS</b></span>` +
-        `<span>粘膜曲率(&lt;3.2k): <b>${info.mucAcc}</b></span>` +
+        `<span>位相Crest(550-2.8k): <b>${info.formantCrest}</b></span>` +
         `<span>1F0開放ロック: <b>${info.h1HalfLock}</b> (1F0比=${info.share1F0})</span>` +
         `<span>音節変調深度: <b>${info.sylMod}</b></span>` +
         `<span>maxAcc: <b>${info.maxAcc}</b> (click=${info.clicks})</span>` +
-        `<span class="${info.isGood ? 'badge-pass' : 'badge-fail'}">${info.isGood ? 'Core×Cinderella v0.6: PASS (生きた単一話者構造)' : 'Core×Cinderella v0.6: REJECT (平均指標デコイ／破綻)'}</span>`;
+        `<span class="${info.isGood ? 'badge-pass' : 'badge-fail'}">${info.isGood ? 'Core×Cinderella v0.7: PASS (生きた単一/別話者構造)' : 'Core×Cinderella v0.7: REJECT (平均指標デコイ／破綻)'}</span>`;
     }
 
     let currentSrc = null;

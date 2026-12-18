@@ -73,6 +73,8 @@ export {
   auditCommonFateStreamLock,
   auditGlottalModulationLock,
   auditSubharmonicAndSyllabicLock,
+  auditHarmonicPhaseDispersion,
+  auditSpeakerIdentityAndElasticity,
   createSameMaeDecoyPair,
   evaluateCoreBlindspots,
 } from "./core_blindspots.mjs";
@@ -80,6 +82,8 @@ export {
   analyzeAuditoryFrontend,
   computeBasalModulationModel,
   computeProsodyAndSyllabicModel,
+  computeHarmonicPhaseDispersionModel,
+  computeSpeakerIdentityQuotient,
   computeFiveModels,
   inspectSingle,
   inspectPair,
@@ -95,6 +99,12 @@ export {
   coupleParsevalGlottalSilk48k,
   renderKoeSynergy48k,
 } from "../concepts/cinderella/ear/silk_coupler.mjs";
+export {
+  analyzeKoePhoneticRuns,
+  warpKoePhoneticElastic,
+  renderKoeElasticSynergy48k,
+  falsifiedElasticVariants,
+} from "../concepts/cinderella/ear/elastic_koe.mjs";
 export { synthChimera01 };
 export { synthSolo02, SOLO02_SR } from "./engines/solo02.mjs";
 export { synthGrok, GROK_ENGINES, resolveGrokEngine, formatGrokEngines } from "./grok.mjs";

@@ -1,5 +1,5 @@
 /**
- * src/core_blindspots.mjs — Executable Falsifiers for the 10 Structural LLM Blindspots in TTS (`core` × `cinderella`)
+ * src/core_blindspots.mjs — Executable Falsifiers for the 12 Structural LLM Blindspots in TTS (`core` × `cinderella` v0.7)
  *
  * Why LLMs are structurally ill-suited to building TTS on scalar metrics alone:
  *   1. Rib-vs-Fog Blindness (Time-averaged MAE hides harmonic ribs buried in Lorentzian/pink noise)
@@ -14,9 +14,17 @@
  *      (20 ms STFTs blur 40-350 Hz cochlear envelope modulation so 62 Hz throat-phlegm gargle and unmodulated hiss veils pass 25 ms macro-lag checks, while raw 1D d3/d1 jerk penalizes 48 kHz kawaii silk air by 4096x and rewards dead paper tubes!)
  *  10. Strong-H2 2*F0 Double-Pulsed Flutter, 1.55x Syllabic Slurring & 0.00 dB MAE Time-Arrow Reversal
  *      (Fixed 380 Hz fundamental LPFs mistake strong H2 = 2*F0 for H1 on 140-175 Hz voices and pass 2*F0 double-pulsed flutter decoys; long-term spectrum MAE = 0.00 dB is completely blind to 2.5-10.5 Hz consonant-vowel syllabic slurring and 100% time-reversed speech!)
+ *  11. Ohm's-Law Phase Blindspot — 0.00 dB STFT-MAE Schroeder Harmonic Phase Dispersion Buzz
+ *      (Frame-by-frame STFT magnitude MAE = 0.000 dB is completely blind to quadratic/allpass harmonic phase dispersion across unresolved harmonics 550-2800 Hz, collapsing intra-period glottal impulse crest 4.8 -> 2.5 into a flat hollow buzz!)
+ *  12. Speaker Identity Tilt Illusion & 1.35x Mid-Speed Fast-Speech Dead-Zone Cliff
+ *      (Raw spectral centroid mistakes +8 dB mic/breathiness tilt for a 1.4 ERB speaker change while pitch-only F0 shifts leave vocal-tract formants stuck in a same-person clone; high-speed step clamps `if (S >= 1.50)` leave `1.35x` fast dialogue in an unguarded consonant/warble valley worse than `1.55x`!)
  *
  * Zero external dependencies. Pure Node.js / browser-compatible ESM.
  */
+
+function clamp(x, lo, hi) {
+  return x < lo ? lo : x > hi ? hi : x;
+}
 
 function mean(arr) {
   if (!arr.length) return 0;
@@ -359,10 +367,6 @@ export function auditCommonFateStreamLock(core5msDb, air5msDb, { hopMs = 5 } = {
 
 /**
  * Blindspot 9 (Cinderella Round 3): 2 kHz Cochlear Basal Envelope Modulation Filterbank.
- * Separates genuine asymmetric 1-per-cycle open-glottis silk huskiness ("壊れてるのにかわいい") from:
- *   - 37-75 Hz Zwicker-Fastl throat-gargle roughness (`fastl_roughness_gargle_distortion`)
- *   - Unmodulated / unlocked static hiss veils (`aperiodic_glottal_unlock_veil`)
- *   - 100 Hz vocoder frame-hop envelope lines (`frame_hop_100hz_modulation_spark`)
  */
 export function auditGlottalModulationLock(h1HalfEnv2k, hiAirEnv2k, { envSr = 2000, airRatio = 0.03 } = {}) {
   const n = Math.min(h1HalfEnv2k.length, hiAirEnv2k.length);
@@ -375,7 +379,7 @@ export function auditGlottalModulationLock(h1HalfEnv2k, hiAirEnv2k, { envSr = 20
       reasons: ["short_2khz_envelope"],
     };
   }
-  const W = 160; // 80 ms @ 2000 Hz (12.5 Hz bin resolution)
+  const W = 160;
   const mh = mean(hiAirEnv2k.slice(0, W));
   const m1 = mean(h1HalfEnv2k.slice(0, W));
   let bestHalf = -1;
@@ -434,9 +438,6 @@ export function auditGlottalModulationLock(h1HalfEnv2k, hiAirEnv2k, { envSr = 20
 /**
  * Blindspot 10 (Cinderella Round 6): 1*F0 vs 2*F0 Subharmonic Quadrature Share,
  * STI-like 2.5-10.5 Hz Syllabic Modulation Intelligibility & 0.00 dB MAE Time-Arrow Lock.
- *   - Defeats strong-H2 2*F0 double-pulsed flutter decoys (`double_pulse_2f0_flutter_veil`)
- *   - Catches 1.55x consonant-vowel slurring (`syllabic_modulation_slur_collapse`)
- *   - Catches 0.00 dB MAE time-reversed / temporally scrambled decoys (`temporal_envelope_reversal_or_scramble`)
  */
 export function auditSubharmonicAndSyllabicLock(
   hiAirEnv2k,
@@ -510,6 +511,177 @@ export function auditSubharmonicAndSyllabicLock(
     subharmonic1F0Share,
     syllabicModDepth,
     macroEnvTimeCorr,
+    reasons,
+  };
+}
+
+/**
+ * Blindspot 11 (Cinderella Round 7 / H15-v1): Ohm's-Law Phase Blindspot Solver.
+ * Catches 0.00 dB STFT-MAE Schroeder / group-delay unresolved-harmonic formant crest dispersion
+ * (`harmonic_phase_dispersion_buzz`) while keeping matched-crest stochastic breath phase draws clean.
+ */
+export function auditHarmonicPhaseDispersion(
+  refFormantSamples,
+  candFormantSamples,
+  { f0ShiftSt = 0.0, spectrumMaeDb = 0.0 } = {}
+) {
+  if (!refFormantSamples || !candFormantSamples || refFormantSamples.length < 128 || candFormantSamples.length < 128) {
+    return {
+      pass: false,
+      refCrest: 0,
+      candCrest: 0,
+      crestDelta: 0,
+      crestRatio: 1,
+      reasons: ["insufficient_formant_phase_samples"],
+    };
+  }
+  const crestOf = (arr) => {
+    let pk = 0;
+    let sq = 0;
+    for (let i = 0; i < arr.length; i++) {
+      const a = Math.abs(arr[i]);
+      if (a > pk) pk = a;
+      sq += a * a;
+    }
+    const rms = Math.sqrt(sq / arr.length);
+    return rms > 1e-12 ? pk / rms : 0;
+  };
+  const refCrest = Number(crestOf(refFormantSamples).toFixed(4));
+  const candCrest = Number(crestOf(candFormantSamples).toFixed(4));
+  const crestDelta = Number((candCrest - refCrest).toFixed(4));
+  const crestRatio =
+    refCrest > 0.2 && candCrest > 0.2
+      ? Number(Math.max(refCrest / candCrest, candCrest / refCrest).toFixed(4))
+      : 1.0;
+
+  const reasons = [];
+  if (f0ShiftSt < 0.80 && spectrumMaeDb < 0.85 && Math.abs(crestDelta) >= 0.65 && crestRatio >= 1.32) {
+    reasons.push("harmonic_phase_dispersion_buzz");
+  }
+
+  return {
+    pass: reasons.length === 0,
+    refCrest,
+    candCrest,
+    crestDelta,
+    crestRatio,
+    reasons,
+  };
+}
+
+/**
+ * Blindspot 12 (Cinderella Round 7 / H14-v1 & H13-v1):
+ * Speaker Identity Quotient (Linear-Tilt-Detrended Core Formant ERB Shift vs Pitch-Only Clone)
+ * & Non-Linear Phonetic Elasticity (`1.35x` Mid-Speed Dead-Zone Cliff Guard).
+ */
+export function auditSpeakerIdentityAndElasticity(
+  refErb24Db,
+  candErb24Db,
+  { f0ShiftSt = 0.0, expectDistinctSpeaker = false, speedCurveSibilantMs = null } = {}
+) {
+  if (!refErb24Db || !candErb24Db || refErb24Db.length < 24 || candErb24Db.length < 24) {
+    return {
+      pass: false,
+      deltaFormantErb: 0,
+      rawCentroidShiftErb: 0,
+      estVtlRatio: 1,
+      reasons: ["insufficient_erb24_profile"],
+    };
+  }
+  const ERB_PER_BAND = 1.424;
+
+  // Falsified H14-v0 raw centroid shift
+  const rawCentroid = (prof) => {
+    let mx = -1e9;
+    for (let b = 2; b <= 21; b++) if (prof[b] > mx) mx = prof[b];
+    let num = 0;
+    let den = 1e-12;
+    for (let b = 2; b <= 21; b++) {
+      const w = Math.pow(10, (prof[b] - mx) / 10);
+      num += b * ERB_PER_BAND * w;
+      den += w;
+    }
+    return num / den;
+  };
+  const rawCentroidShiftErb = Number((rawCentroid(candErb24Db) - rawCentroid(refErb24Db)).toFixed(3));
+
+  // H14-v1 OLS linear-tilt-detrended core formant cross-correlation across b = 2..19
+  const B_LO = 2;
+  const K = 18;
+  const detrend = (prof) => {
+    let sx = 0;
+    let sy = 0;
+    let sxx = 0;
+    let sxy = 0;
+    for (let i = 0; i < K; i++) {
+      const y = prof[B_LO + i];
+      sx += i;
+      sy += y;
+      sxx += i * i;
+      sxy += i * y;
+    }
+    const slope = (K * sxy - sx * sy) / (K * sxx - sx * sx);
+    const intercept = (sy - slope * sx) / K;
+    return Array.from({ length: K }, (_, i) => prof[B_LO + i] - (intercept + slope * i));
+  };
+  const rA = detrend(refErb24Db);
+  const rB = detrend(candErb24Db);
+  const sampleAt = (arr, pos) => {
+    const c = clamp(pos, 0, arr.length - 1);
+    const i0 = Math.min(arr.length - 1, Math.floor(c));
+    const i1 = Math.min(arr.length - 1, i0 + 1);
+    const fr = c - i0;
+    return arr[i0] * (1 - fr) + arr[i1] * fr;
+  };
+
+  let bestShift = 0;
+  let bestScore = -2;
+  for (let st = -32; st <= 32; st++) {
+    const sh = st * 0.10;
+    const xs = [];
+    const ys = [];
+    for (let u = 1.5; u <= K - 2.5; u += 0.25) {
+      const uB = u + sh;
+      if (uB < 0.25 || uB > K - 1.25) continue;
+      xs.push(sampleAt(rA, u));
+      ys.push(sampleAt(rB, uB));
+    }
+    if (xs.length < 16) continue;
+    const score = pearsonCorr(xs, ys) - 0.004 * sh * sh;
+    if (score > bestScore) {
+      bestScore = score;
+      bestShift = sh;
+    }
+  }
+  const deltaFormantErb = Number((bestShift * ERB_PER_BAND).toFixed(3));
+  const estVtlRatio = Number(Math.pow(2, -deltaFormantErb / 7.8).toFixed(4));
+
+  const reasons = [];
+  if (expectDistinctSpeaker) {
+    if (f0ShiftSt >= 3.2 && Math.abs(deltaFormantErb) < 0.30) {
+      reasons.push("pitch_only_same_tract_clone");
+    } else if (Math.abs(deltaFormantErb) < 0.50) {
+      reasons.push("insufficient_vocal_tract_speaker_separation");
+    }
+  } else if (Math.abs(deltaFormantErb) >= 0.60) {
+    reasons.push("unintended_vocal_tract_identity_drift");
+  }
+
+  if (speedCurveSibilantMs) {
+    const { s115 = 45, s135 = 45, s155 = 45 } = speedCurveSibilantMs;
+    if (s135 < 40 || s135 < s155 - 4) {
+      reasons.push("mid_speed_135x_consonant_dead_zone");
+    }
+    if (s115 < 40 || s155 < 40) {
+      reasons.push("fast_speech_sibilant_sub40ms_crush");
+    }
+  }
+
+  return {
+    pass: reasons.length === 0,
+    deltaFormantErb,
+    rawCentroidShiftErb,
+    estVtlRatio,
     reasons,
   };
 }
@@ -594,7 +766,7 @@ export function createSameMaeDecoyPair({ sr = 24000, durationSec = 0.6 } = {}) {
       let e = 0;
       for (let dof = 0; dof < 4; dof++) {
         s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
-        const u = (s / 2147483648.0) - 1.0;
+        const u = s / 2147483648.0 - 1.0;
         e += u * u;
       }
       const macroDb = -34.0 + 6.2 * Math.sin((2 * Math.PI * t) / 34);
@@ -616,15 +788,12 @@ export function createSameMaeDecoyPair({ sr = 24000, durationSec = 0.6 } = {}) {
   const slip12 = 12;
   const decoyAir5msDb = Array.from({ length: n5 }, (_, t) => humanAir5msDb[(t - slip12 + n5) % n5]);
 
-  // Blindspot 9 (2 kHz Basal Modulation Envelope, 200 samples = 100 ms @ 2000 Hz)
   const envSr = 2000;
   const nEnv = 200;
   const h1HalfEnv2k = Array.from({ length: nEnv }, (_, i) =>
     Math.max(0, Math.sin((2 * Math.PI * f0 * i) / envSr))
   );
-  // Human kawaii silk: puffs once per open-glottis H1 half-wave!
   const humanHiAirEnv2k = h1HalfEnv2k.map((h, i) => 0.35 + 0.55 * h + 0.04 * Math.sin(i * 1.9));
-  // Decoy dirty noise: exact same mean envelope level, but 62.5 Hz throat-gargle roughness + 100 Hz hop pulse, zero F0 lock!
   const decoyHiAirEnv2k = Array.from(
     { length: nEnv },
     (_, i) =>
@@ -632,7 +801,6 @@ export function createSameMaeDecoyPair({ sr = 24000, durationSec = 0.6 } = {}) {
       (1 + 0.65 * Math.sin((2 * Math.PI * 62.5 * i) / envSr) + 0.45 * Math.cos((2 * Math.PI * 100 * i) / envSr))
   );
 
-  // Blindspot 10 (2*F0 double-pulsed flutter + 1.55x smeared syllabic modulation + time-reversed envelope)
   const decoySubharmonicHiAirEnv2k = Array.from(
     { length: nEnv },
     (_, i) => 0.35 + 0.55 * Math.max(0, Math.sin((2 * Math.PI * 2 * f0 * i) / envSr))
@@ -648,6 +816,47 @@ export function createSameMaeDecoyPair({ sr = 24000, durationSec = 0.6 } = {}) {
     const slurredSyl = 0.55 + 0.025 * Math.sin((2 * Math.PI * 5.5 * t) / 100);
     return revPhrase * slurredSyl;
   });
+
+  // Blindspot 11 (0.00 dB STFT-MAE 135 Hz unresolved formant band: aligned glottal impulse vs Schroeder phase dispersion)
+  const nForm = 960;
+  const refFormantSamples = new Float64Array(nForm);
+  const humanFormantSamples = new Float64Array(nForm);
+  const decoySchroederFormantSamples = new Float64Array(nForm);
+  const Mh = 18;
+  for (let i = 0; i < nForm; i++) {
+    const t = i / 48000;
+    let sRef = 0;
+    let sHum = 0;
+    let sDec = 0;
+    for (let m = 5; m <= 5 + Mh - 1; m++) {
+      const f = m * 135.0;
+      const amp = Math.exp(-0.5 * ((f - 1450) / 480) ** 2);
+      const k = m - 4;
+      const phiSch = (Math.PI * k * (k - 1)) / Mh;
+      sRef += amp * Math.cos(2 * Math.PI * f * t);
+      sHum += amp * Math.cos(2 * Math.PI * f * t + 0.04 * Math.sin(k));
+      sDec += amp * Math.cos(2 * Math.PI * f * t + phiSch);
+    }
+    refFormantSamples[i] = sRef;
+    humanFormantSamples[i] = sHum;
+    decoySchroederFormantSamples[i] = sDec;
+  }
+
+  // Blindspot 12 (2-speaker cast separation + 4-speed phonetic elasticity curve)
+  const makeErb24 = (shiftBands, tiltDbPerBand) =>
+    Array.from({ length: 24 }, (_, b) => {
+      const u = b - shiftBands;
+      const f1 = 9.0 * Math.exp(-0.5 * ((u - 6.2) / 1.1) ** 2);
+      const f2 = 7.5 * Math.exp(-0.5 * ((u - 11.4) / 1.2) ** 2);
+      const f3 = 5.5 * Math.exp(-0.5 * ((u - 15.2) / 1.3) ** 2);
+      return -22.0 + tiltDbPerBand * b + f1 + f2 + f3;
+    });
+  const refErb24Db = makeErb24(0.0, -0.85);
+  // Human distinct speaker: shifted vocal-tract formants (+0.95 band = +1.35 ERB) + natural pitch shift
+  const humanDistinctErb24Db = makeErb24(0.95, -0.75);
+  // Decoy fake 2nd speaker: +5 st pitch shift + +0.40 dB/band high-shelf tilt (fools raw centroid!) on SAME 0.0-shift vocal tract,
+  // paired with a high-speed-only `if (S >= 1.50)` step clamp that leaves 1.35x in a 31 ms sibilant dead zone!
+  const decoyPitchCloneErb24Db = makeErb24(0.0, -0.45);
 
   return {
     sr,
@@ -667,6 +876,13 @@ export function createSameMaeDecoyPair({ sr = 24000, durationSec = 0.6 } = {}) {
       subharmonicHiAirEnv2k: humanHiAirEnv2k,
       refSoneEnv100Hz,
       candSoneEnv100Hz: humanSoneEnv100Hz,
+      refFormantSamples,
+      candFormantSamples: humanFormantSamples,
+      refErb24Db,
+      candErb24Db: humanDistinctErb24Db,
+      identityF0ShiftSt: 4.5,
+      expectDistinctSpeaker: true,
+      speedCurveSibilantMs: { s100: 50, s115: 45, s135: 42, s155: 40 },
     },
     decoy: {
       frames: decoyFrames,
@@ -682,6 +898,13 @@ export function createSameMaeDecoyPair({ sr = 24000, durationSec = 0.6 } = {}) {
       subharmonicHiAirEnv2k: decoySubharmonicHiAirEnv2k,
       refSoneEnv100Hz,
       candSoneEnv100Hz: decoySoneEnv100Hz,
+      refFormantSamples,
+      candFormantSamples: decoySchroederFormantSamples,
+      refErb24Db,
+      candErb24Db: decoyPitchCloneErb24Db,
+      identityF0ShiftSt: 5.0,
+      expectDistinctSpeaker: true,
+      speedCurveSibilantMs: { s100: 50, s115: 43, s135: 31, s155: 44 },
     },
   };
 }
@@ -702,6 +925,13 @@ export function evaluateCoreBlindspots({
   subharmonicHiAirEnv2k = null,
   refSoneEnv100Hz = null,
   candSoneEnv100Hz = null,
+  refFormantSamples = null,
+  candFormantSamples = null,
+  refErb24Db = null,
+  candErb24Db = null,
+  identityF0ShiftSt = 0.0,
+  expectDistinctSpeaker = false,
+  speedCurveSibilantMs = null,
 }) {
   const ribAndPop = auditRibFogAndBreathPop(frames);
   const barcode = auditBarcodeVacuum(frames);
@@ -726,6 +956,18 @@ export function evaluateCoreBlindspots({
           refSoneEnv100Hz,
         })
       : { pass: true, reasons: [] };
+  const phaseDispersion =
+    refFormantSamples && candFormantSamples
+      ? auditHarmonicPhaseDispersion(refFormantSamples, candFormantSamples)
+      : { pass: true, reasons: [] };
+  const identityAndElasticity =
+    refErb24Db && candErb24Db
+      ? auditSpeakerIdentityAndElasticity(refErb24Db, candErb24Db, {
+          f0ShiftSt: identityF0ShiftSt,
+          expectDistinctSpeaker,
+          speedCurveSibilantMs,
+        })
+      : { pass: true, reasons: [] };
 
   const reasons = [
     ...ribAndPop.reasons,
@@ -736,6 +978,8 @@ export function evaluateCoreBlindspots({
     ...commonFate.reasons,
     ...modulation.reasons,
     ...subharmonicSyllabic.reasons,
+    ...phaseDispersion.reasons,
+    ...identityAndElasticity.reasons,
   ];
 
   return {
@@ -748,6 +992,8 @@ export function evaluateCoreBlindspots({
     commonFate,
     modulation,
     subharmonicSyllabic,
+    phaseDispersion,
+    identityAndElasticity,
     reasons,
   };
 }

@@ -1,11 +1,11 @@
 {
  "host": "galleria",
  "label": "GALLERIA（PC）",
- "updated": "2026-12-19 08:22:34 JST",
+ "updated": "2026-12-19 08:33:37 JST",
  "reachable_from_m1": true,
  "off_switch": "~/nukumi_autofix/live_runner.off",
  "off": false,
- "checked": "2026-12-19 08:22:33 JST",
+ "checked": "2026-12-19 08:32:58 JST",
  "capabilities": {
   "akina_worktree": {
    "dir": "/home/p/TTS-LABO-AKINA",
@@ -19,7 +19,7 @@
   "tmpfs_free_gib": 13.48,
   "host": "galleria",
   "machine": "galleria-llm",
-  "checked": "2026-12-19 08:22:33 JST",
+  "checked": "2026-12-19 08:32:58 JST",
   "runner_off": false,
   "voicevox": {
    "url": "http://127.0.0.1:50021",
@@ -69,6 +69,23 @@
  "capabilities_error": null,
  "attention": [],
  "jobs": [
+  {
+   "id": "kai-astra-j49-galleria-00",
+   "key": "galleria-kai-astra-j49-galleria-00-d28269f",
+   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
+   "ref": "19fddaaf083948ba3477cb723eb231b900ca3d16",
+   "action": "run_live_script",
+   "args": {
+    "script": "clock_audio.py",
+    "argv": [
+     "1",
+     "49"
+    ],
+    "timeout_min": 14
+   },
+   "state": "running",
+   "started": "2026-12-19 08:33:34 JST"
+  },
   {
    "id": "kai-astra-j48-galleria-00",
    "key": "galleria-kai-astra-j48-galleria-00-d28269f",
@@ -764,30 +781,6 @@
    "work_dir": "/dev/shm/nukumi_live_runner",
    "work_fstype": "tmpfs",
    "result_file": "results/jobs/galleria/kai-astra-j32-galleria-00.jsonl"
-  },
-  {
-   "id": "kai-astra-j31-galleria-00",
-   "key": "galleria-kai-astra-j31-galleria-00-d28269f",
-   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
-   "ref": "0ca04fd4b8f589dde2f03d2770192d8518fc43c3",
-   "action": "run_live_script",
-   "args": {
-    "script": "unit_repeat.py",
-    "argv": [
-     "1",
-     "17"
-    ],
-    "timeout_min": 14
-   },
-   "state": "done",
-   "ok": true,
-   "sec": 23.9,
-   "started": "2026-12-18 23:56:27 JST",
-   "at": "2026-12-18 23:56:50 JST",
-   "result": "rc=0\n{\"panel\": 17, \"side\": 1, \"n\": 20, \"mode\": \"phase_only\", \"params\": [[0.065, 0.8, 0], [0.065, 0.8, 3000]], \"repeats_after_join\": 36, \"phase_changed_frames\": 32, \"changed\": [16], \"delta\": [[5.84e-05, 0.0001256, 8.58e-05]], \"worst_tenth\": [0.0007261, 0.0011688, 0.0006942], \"wins\": [[8, 8, 8]], \"losses\": [[8, 8, 7]]}",
-   "work_dir": "/dev/shm/nukumi_live_runner",
-   "work_fstype": "tmpfs",
-   "result_file": "results/jobs/galleria/kai-astra-j31-galleria-00.jsonl"
   }
  ]
 }

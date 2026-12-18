@@ -1,0 +1,103 @@
+"""Offline paired search. No bank changes, no audio export, no station writes."""
+import sys, json, hashlib
+import maxi2 as mx
+import joins
+from maxi2 import np
+
+def features(x,rate):
+    step=rate//100
+    frames=x[:len(x)//step*step].reshape(-1,step)
+    power=abs(np.fft.rfft(frames*np.hanning(step)))[:,:110]**2
+    bands=np.sqrt(power.reshape(len(power),22,5).sum(2))
+    return bands/max(np.linalg.norm(bands),1e-12)*np.sqrt(len(bands))
+
+def measure(audio,ref,starts):
+    f=features(audio,48000)
+    n=min(len(f),len(ref))
+    if abs(len(f)-len(ref))>2 or n<5: raise ValueError('length')
+    delta=f[:n]-ref[:n]
+    outline=np.linalg.norm(delta,axis=1)
+    motion=np.linalg.norm(np.diff(delta,axis=0),axis=1)
+    attack=[motion[i] for s in starts for i in range(s-1,s+3) if 0<=i<n-1]
+    return np.array([outline.mean(),motion.mean(),np.mean(attack) if attack else motion.mean()])
+
+def run(side,panel):
+    if side not in (0,1): raise ValueError('args')
+    cases=(mx.pilot/'cases.txt').read_text().splitlines()
+    if len(set(cases))!=1000: raise ValueError('duplicates')
+    bank={}
+    group=lambda i:(i//100+i//10%10+i%10)%2
+    ids=[i for i in range(1000) if group(i)==side]
+    for i in ids:
+        row=json.loads((mx.root/f'maxi-v1-{side}'/f'{i:04d}.json').read_bytes())
+        if row['hash']!=hashlib.sha256(cases[i].encode()).hexdigest(): raise ValueError('shard')
+        for key,ctx,a,b,raw in row['units']:
+            bank.setdefault(tuple(key),[]).append((ctx,i,a,b,np.frombuffer(bytes.fromhex(raw),'u1').reshape(-1,132)))
+    if panel != 0: raise ValueError('panel')
+    engine=mx.ak.Engine()
+    lines=[
+'はいどうも、こちらからお届けします。','ここで、今日の流れを振り返ります。',
+'お題は、こちらです。','ボケはマック、準備はできましたか。',
+'ボケはピーシー、早速いきましょう。','ただいま、確認しています。',
+'今の答えは、どうでしょう。','次のお題は、何でしょうか。',
+'視聴者さんから、質問が来ています。','それでは、まいりましょう。',
+'続いて、次のお題にいきましょう。','今回は、ツッコミはピーシーです。',
+'後半は、ツッコミはマックです。','さて、視聴者さんからのお題です。',
+'皆さん、ありがとうございました。','今日は、どうでしたか。',
+'このあと、結果を発表します。','次は、二人の答えを聞いてみましょう。',
+'いよいよ、次のお題に進みます。','お待たせしました、集計しています。',
+'こちらは、どうですか。','続きまして、お便りが届きました。',
+'このあとは、漫才を始めましょう。','最後に、拍手でお迎えください。',
+'お二人とも、よろしくお願いします。','皆さん、もう一度お願いします。',
+'それでは、少しお待ちください。','今日は、最後までお付き合いください。',
+'ここまでの得点を確認してから、発表します。','今夜も最後までお付き合いいただき、感謝します。',
+'もう一回だけ、お聞きください。','ここで次のお題にいきましょう。']
+    # Only the left clause is in the extra set.
+    prompts=['はいどうも、今日はいい天気ですね。','ここで、ひとつ質問があります。','お題は、真冬の花火です。','ボケはマック、今日は絶好調ですね。','ボケはピーシー、調子はどうかな。',
+             'ただいま、審査に入ります。','今の答えは、意外でしたね。','次のお題は、海の向こうです。','視聴者さんから、新しい提案です。','それでは、判定に移ります。']
+    if set(prompts)&set(cases+lines):raise ValueError('overlap')
+    extra={}
+    for i,text in enumerate(lines):
+        q=engine.create_audio_query(text,69)
+        mx.learn(extra,mx.ak.rows(q.accent_phrases),mx.ak.audio(engine.synthesis(q,69)),i)
+    rank=mx.rank
+    cons={id(u) for key in bank if key[0] for u in bank[key]}
+    mx.rank=lambda u,t,n: rank(u,t,n)+(.48*abs(u[3]-u[2]-n) if id(u) in cons else 0)
+    def run_one(text):
+        q=engine.create_audio_query(text,69)
+        line=mx.ak.rows(q.accent_phrases)
+        grid=list(mx.grid(line))
+        start=next(i for i,row in enumerate(grid) if i and row[3][0]=='pau')
+        cut=grid[start][1]
+        trace=[]
+        data,hits,total=mx.compile_line(bank,line,trace,continuity=5,pitch_weight=10)
+        base,_=joins.optimize(data,bank,line,trace,.065,0)
+        frames=mx.unpack(base).copy()
+        options=[]
+        for u in extra.get(grid[0][0],[]):
+            pos=u[2]
+            seq=[]
+            cost=0
+            for key,a,b,ctx in grid[:start]:
+                v=next((x for x in extra.get(key,[]) if x[1]==u[1] and x[2]==pos),None)
+                if v is None or tuple(v[0][:2])!=ctx[:2]:break
+                if tuple(v[0][3:])!=ctx[3:] or abs(v[0][2]-ctx[2])>.18 or abs(v[3]-v[2]-b+a)>3:break
+                cost+=rank(v,ctx,b-a)+(.48*abs(v[3]-v[2]-b+a) if key[0] else 0)
+                pos=v[3]
+                seq.append((a,b,v[-1]))
+            if len(seq)==start and start>=3:options.append((cost,seq))
+        if options:
+            for a,b,raw in min(options,key=lambda item:item[0])[1]:
+                frames[a:b]=raw[((2*np.arange(b-a)+1)*len(raw))//(2*(b-a))]
+        new=base[:16]+frames.tobytes()
+        assert new[16+132*cut:]==base[16+132*cut:]
+        ref=features(mx.ak.audio(engine.synthesis(q,69)),24000)
+        starts=[a for key,a,b,c in grid if key[0]]
+        return measure(mx.play(new),ref,starts)-measure(mx.play(base),ref,starts),new!=base
+    values,changed=zip(*(run_one(t) for t in prompts))
+    d=np.stack(values)
+    if not np.isfinite(d).all():raise ValueError('invalid')
+    print(json.dumps(dict(panel=panel,side=side,n=len(d),params=[[.065,.8,0],[.065,.8,32]],
+        changed=[sum(changed)],delta=[d.mean(0).round(7).tolist()],wins=[(d<-1e-7).sum(0).tolist()],
+        losses=[(d>1e-7).sum(0).tolist()],tail=[d.max(0).round(7).tolist()]),separators=(',',':')),flush=True)
+if __name__=='__main__':run(*map(int,sys.argv[1:]))

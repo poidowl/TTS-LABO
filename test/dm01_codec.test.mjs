@@ -19,8 +19,9 @@ import {
 import { synthesizeDemonDm01 } from "../neon/dm01/demon_dm01_resolver.mjs";
 import { measureAirCaress1D } from "../src/air_caress.mjs";
 
-test("DM01 v3 binary format is 96 B/10ms (76.8 kbps) and strictly clamps any F0 into demon manifold", () => {
-  assert.equal(DM01_VERSION, 3);
+test("DM01 v4 stripped physiological sieve format is 16 B/10ms (12.8 kbps) and strictly clamps any F0 into demon manifold", () => {
+  assert.equal(DM01_VERSION, 4);
+  assert.equal(DM01_ROW_BYTES, 16);
   assert.ok(clampDemonF0(90) >= DM01_F0_MIN && clampDemonF0(90) <= DM01_F0_MAX);
   assert.ok(clampDemonF0(1200) >= DM01_F0_MIN && clampDemonF0(1200) <= DM01_F0_MAX);
 

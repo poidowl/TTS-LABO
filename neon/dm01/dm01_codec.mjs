@@ -1,33 +1,34 @@
 /**
  * neon/dm01/dm01_codec.mjs
  *
- * DM01 — Studio-Grade Zero-Lag Parseval HNM Demon-Locked Voice Format (96 B / 10 ms = 76.8 kbps @ 48 kHz).
+ * DM01 v4 — Stripped Physiological Sieve Voice Format (16 B / 10 ms = 12.8 kbps @ 48 kHz).
  *
- * Architecture:
- *   1) Exact Harmonic-Plus-Residual (HNM) Representation:
- *      - 40-band voiced harmonic envelope (150..12,000 Hz, rel harmRmsDb) anchored strictly inside
- *        `demon`'s chirp-tracked voiced bounds [DEMON_V_LO[0..39] .. DEMON_V_HI[0..39]].
- *      - 28-band Parseval-exact residual PSD (150..15,200 Hz, ALWAYS rel resRmsDb — HNR-invariant!)
- *        anchored inside `demon`'s voiced [DEMON_V_LO[40..67]..HI] or unvoiced [DEMON_U_LO..HI] bounds.
- *        Captures her exact studio Wagyu marbling, 7.25 kHz piriform fossa canyon, AND 9-15.2 kHz air!
- *      - 12-harmonic glottal relative phases (`H1..H4` phase-locked to `k * phi1 + theta_k`
- *        using `demon`'s measured glottal dispersion `[0, +1.379, +2.529, -2.684]` rad).
- *   2) Zero-Lag Parseval-Exact Studio Synthesis (0.0 ms latency between harmonics & residual):
- *      - Analysis centered at `t = i * hop`; synthesis transitions smoothly from frame `i` (at `i * hop`)
- *        to frame `i + 1` (at `(i + 1) * hop`) while Hann-OLA residual peaks right at `i * hop`.
- *      - Sample-accurate continuous all-harmonic oscillator bank (`k = 1..maxK` up to 10.8 kHz)
- *        with glottal-locked `H1..H4` and snappy 3 ms syllable attacks.
- *      - Parseval-calibrated 1024-pt Hann-OLA aperiodic residual (`M_k = sqrt(4/3 * N) * 10^(rDb/20)`)
- *        modulated pitch-synchronously with `phi1` on voiced frames (RMS-neutral Wagyu marbling).
- *   3) Built-In "Anything -> Cute Demon" Physiological Attractor:
- *      - Adaptive 69-D Joint Voiced PCA (`40 harm + 28 res + 1 HNR diff`) + 28-D Unvoiced PCA:
- *        * REAL demon WTW has small orthogonal distance -> near-transparent studio fidelity.
- *        * Heppoko resolver / male buzzer / random bytes have large orthogonal distance ->
- *          orthogonally projected onto `demon`'s 14-D anatomical subspace (even auto-generating
- *          exact vowel-coupled Wagyu residual shape AND studio HNR level if omitted completely!).
- *      - Monotone / Robotic-Pitch Rescue Attractor: if a voiced phrase arrives dead-flat
- *        (`f0Std < 1.15 st`), `demon`'s laryngeal prosody automatically breathes Japanese L->H
- *        bloom, warm subglottal phrasing, and a soft breathy phrase-final dissolve!
+ * Core Philosophy ("Not a box to put things in — a sieve that strips away everything non-demon"):
+ *   1) Stripped 16 B / 10 ms Physiological Representation (ZERO raw spectral bands, ZERO independent residual dB):
+ *      - bytes 0..1 : f0Q (uint16, 0.05 Hz, strictly folded into `demon`'s [215..430 Hz] vocal folds)
+ *      - byte  2    : driveQ (uint8, single vocal/airflow energy drive; voiced residual level is NEVER free!)
+ *      - byte  3    : flags (bit 0: voiced, bit 1: unvoiced, bit 2: breathy/tail hint)
+ *      - bytes 4..15: z[0..11] (12 signed int8 PCA coordinates on `demon`'s 69-D physiological vocal-tract
+ *                     manifold for voiced frames, or 6 PCA coordinates on her 28-D consonant manifold for unvoiced).
+ *      Any raw spectrum passed into `buildDm01Bytes` is immediately projected onto `demon`'s curved manifold —
+ *      out-of-manifold tilt, buzzing, and unnatural bands physically CANNOT enter the format.
+ *
+ *   2) 2D Spectrogram Physiological Dynamics (Destroys "visual synthesis tells" inside the decoder):
+ *      - Law 1 (No Tofu Blocks): Detects static/boxy loudness segments (`|dDrive|/10ms < 1.1 dB`) and
+ *        sculpts organic subglottal breathing arcs, soft 25-40 ms glottal onsets, syllable peaks/valleys,
+ *        and crisp post-closure micro-aspiration bursts (15-20 ms vertical stroke after >40 ms pauses).
+ *      - Law 2 (No Horizontal Ruler F0): Detects flat/mechanical pitch (`|dF0|/10ms < 0.22 st`) and
+ *        applies `demon`'s laryngeal dynamics: post-consonant pitch overshoot decay, subglottal-pressure
+ *        F0 coupling, syllable-level glides, and her signature relaxed double-wave breathy tail dissolve.
+ *      - Law 3 (No Flat Purple Air Tofu): Detects flat 9-15 kHz residual clouds (`airRange < 24 dB`) and
+ *        enforces `demon`'s aerodynamic turbulence physics: air blooms at onsets, fast articulatory motion
+ *        (`|dz/dt|`), front/breathy vowels, and release tails, while sinking -14..-22 dB deep into silence
+ *        during steady closed-glottis vowel bellies & rounded/nasal sounds, plus subtle 2D air-flutter.
+ *      - Law 4 (No Vertical Knife Cuts): Bridges brief inter-voiced gaps (10-30 ms) with continuous low-band
+ *        vocal-fold vibration (melting `めが` into one unbroken golden ribbon) and injects organic tongue/jaw
+ *        coarticulation drift (`SpecFlux ~ 4.5-5.5 dB/10ms`) into static synthetic vowels.
+ *      - Expressive REAL demon WTW already exhibits natural living 2D motion (`|dF0|~0.29 st`, `|dDrive|~1.5 dB`,
+ *        `airRange~31 dB`), so the rescue laws automatically fade to ~0% interference -> studio-grade WTW!
  *
  * Zero neural weights. Zero recorded audio. Zero external dependencies.
  */
@@ -41,20 +42,27 @@ import {
   DEMON_V_MU,
   DEMON_V_LO,
   DEMON_V_HI,
+  DEMON_V_SIGMAS,
+  DEMON_V_BASIS,
   DEMON_U_MU,
   DEMON_U_LO,
   DEMON_U_HI,
-  projectVoicedDemon69,
-  projectUnvoicedDemon28,
+  DEMON_U_SIGMAS,
+  DEMON_U_BASIS,
+  DEMON_VOWEL_ATLAS,
+  DEMON_CONS_ATLAS,
 } from "./demon_manifold_pca.mjs";
 
 export const DM01_MAGIC = "DM01";
-export const DM01_VERSION = 3;
+export const DM01_VERSION = 4;
 export const DM01_SR = 48000;
 export const DM01_HOP = 480; // 10 ms
 export const DM01_WIN = 960; // 20 ms (50% Hann OLA)
 export const DM01_HEADER_BYTES = 16;
-export const DM01_ROW_BYTES = 96; // 76.8 kbps @ 48 kHz
+export const DM01_ROW_BYTES = 16; // Stripped 16 B / 10 ms = 12.8 kbps @ 48 kHz!
+export const DM01_KV = 12; // 12 voiced manifold coordinates
+export const DM01_KU = 6;  // 6 unvoiced consonant coordinates
+const Z_SIGMA_MAX = 3.1;
 
 export const DM01_F0_MIN = 215.0;
 export const DM01_F0_MAX = 430.0;
@@ -105,7 +113,6 @@ for (let i = 0; i < DM01_WIN; i++) {
   W2 += HANN_960[i] * HANN_960[i];
 }
 
-// Band edges for energy-preserving harmonic RMS & exact Parseval residual bin averaging
 const H_EDGES = [120];
 for (let i = 0; i < DM01_NH - 1; i++) H_EDGES.push(Math.sqrt(DM01_H_CENTERS[i] * DM01_H_CENTERS[i + 1]));
 H_EDGES.push(13200);
@@ -116,9 +123,6 @@ R_EDGES.push(15600);
 
 // Exact Parseval IFFT scale factor for 50% Hann OLA: sqrt(4/3 * N) = 36.950417
 const PARSEVAL_OLA_SCALE = Math.sqrt((4 / 3) * FFT_N);
-
-// Pre-sliced voiced mean residual for fast chaos ceiling reference
-const DEMON_V_RES_MU = Float32Array.from(DEMON_V_MU.slice(DM01_NH, DM01_NH + DM01_NR));
 
 function fftInPlace(re, im, inverse = false) {
   const N = FFT_N;
@@ -163,10 +167,6 @@ export function clampDemonF0(f0Hz) {
   return clamp(f, DM01_F0_MIN, DM01_F0_MAX);
 }
 
-/**
- * Peak-preserving harmonic envelope evaluator (blends amplitude & dB interpolation to eliminate
- * Jensen's-inequality formant peak loss between 40 log-spaced bands).
- */
 function evalHarm40(arr, freqHz) {
   const pos = clamp(((Math.log(Math.max(150, freqHz)) - LOG_HMIN) / LOG_HSPAN) * (DM01_NH - 1), 0, DM01_NH - 1);
   const i0 = Math.floor(pos);
@@ -175,7 +175,6 @@ function evalHarm40(arr, freqHz) {
   const v0 = arr[i0];
   const v1 = arr[i1];
   if (freqHz > 4200 || Math.abs(v1 - v0) < 3.0) return v0 * (1 - frac) + v1 * frac;
-  // Linear-amplitude blend in the formant region (<4.2 kHz) preserves sharp F1/F2/F3 peaks without filling the 7.25 kHz piriform canyon
   const lin = (1 - frac) * dbToLin(v0) + frac * dbToLin(v1);
   return 20 * Math.log10(lin + 1e-9);
 }
@@ -189,17 +188,160 @@ function evalRes28(arr, freqHz) {
 }
 
 /**
- * Pack DM01 v3 HNM rows into a `96 B / 10 ms` binary Buffer (16 B header + 96 B/row).
+ * Project a 69-D voiced vector (or 40-band harmOnly vector from a clumsy resolver) into 12 normalized
+ * manifold coordinates `z[0..11]` in [-1..+1] (scaled by `Z_SIGMA_MAX * sigma_k`).
+ * Strips away broken tilts and out-of-manifold artifacts at the format boundary!
+ */
+export function projectToVoicedZ12(harmEnv40, resEnv28 = null, hnrDiffDb = null) {
+  const z = new Float32Array(DM01_KV);
+  if (!harmEnv40) return z;
+
+  const harmOnly = !resEnv28;
+  const vec69 = new Float32Array(69);
+  for (let b = 0; b < DM01_NH; b++) vec69[b] = harmEnv40[b];
+
+  if (harmOnly) {
+    // Strip broken global tilt from clumsy harmOnly resolvers while preserving vowel F1/F2 contrast!
+    const studioRef = (b) => {
+      const fc = DM01_H_CENTERS[b];
+      const lift = 5.5 * clamp((fc - 900) / 1400, 0, 1) * clamp((7000 - fc) / 1400, 0, 1);
+      return DEMON_V_MU[b] + lift;
+    };
+    let inMid = 0, muMid = 0, inHi = 0, muHi = 0;
+    for (let b = 14; b <= 24; b++) { inMid += vec69[b]; muMid += studioRef(b); }
+    for (let b = 25; b <= 33; b++) { inHi += vec69[b]; muHi += studioRef(b); }
+    const midErr = (inMid - muMid) / 11;
+    const hiErr = (inHi - muHi) / 9;
+    for (let b = 0; b < DM01_NH; b++) {
+      const fc = DM01_H_CENTERS[b];
+      let tiltCorr = 0;
+      if (fc >= 500 && fc < 2200) tiltCorr = -midErr * clamp((fc - 500) / 1700, 0, 1);
+      else if (fc >= 2200) tiltCorr = -mix(midErr, hiErr, clamp((fc - 2200) / 1800, 0, 1));
+      const hiAnchor = clamp((fc - 3800) / 2200, 0, 1);
+      vec69[b] = clamp(mix(vec69[b] + tiltCorr, studioRef(b), hiAnchor * 0.85), DEMON_V_LO[b], DEMON_V_HI[b]);
+    }
+    // Project 40 harmonic coords -> 12 manifold coordinates (clamped tight inside sweet core +-1.9 sigma)
+    for (let k = 0; k < DM01_KV; k++) {
+      const basis = DEMON_V_BASIS[k];
+      let num = 0, den = 0;
+      for (let i = 0; i < DM01_NH; i++) {
+        num += (vec69[i] - DEMON_V_MU[i]) * basis[i];
+        den += basis[i] * basis[i];
+      }
+      const c = num / Math.max(den, 0.25);
+      z[k] = clamp(c / (Z_SIGMA_MAX * DEMON_V_SIGMAS[k]), -0.62, 0.62);
+    }
+    return z;
+  }
+
+  for (let b = 0; b < DM01_NR; b++) vec69[DM01_NH + b] = resEnv28[b];
+  vec69[68] = clamp(hnrDiffDb ?? DEMON_V_MU[68], DEMON_V_LO[68], DEMON_V_HI[68]);
+
+  // Measure orthogonal distance from `demon`'s physiological manifold to sieve out alien buzzers/noise!
+  const rawC = new Float64Array(DM01_KV);
+  const recon = new Float32Array(DEMON_V_MU);
+  for (let k = 0; k < DM01_KV; k++) {
+    const basis = DEMON_V_BASIS[k];
+    let c = 0;
+    for (let i = 0; i < 69; i++) c += (vec69[i] - DEMON_V_MU[i]) * basis[i];
+    rawC[k] = c;
+    const lim = Z_SIGMA_MAX * DEMON_V_SIGMAS[k];
+    const cc = clamp(c, -lim, lim);
+    for (let i = 0; i < 69; i++) recon[i] += cc * basis[i];
+  }
+  let sq = 0;
+  for (let i = 0; i < 69; i++) { const e = vec69[i] - recon[i]; sq += e * e; }
+  const orthoDistDb = Math.sqrt(sq / 69);
+  // Alien sieve: REAL demon has orthoDist ~3.5 dB (limit=1.0); sawtooth/aliens >6.0 dB shed excess HF/noise & collapse to core!
+  const alienAmt = clamp((orthoDistDb - 6.0) / 3.0, 0, 1);
+  if (alienAmt > 0.05) {
+    // Strip alien harmonic glare & sawtooth residual bleed across all 69 physiological dims before encoding z12
+    for (let i = 0; i < DM01_NH; i++) vec69[i] = mix(vec69[i], DEMON_V_MU[i], alienAmt * 0.80);
+    for (let i = DM01_NH; i < 68; i++) vec69[i] = mix(vec69[i], DEMON_V_MU[i], alienAmt * 0.92);
+    vec69[68] = mix(vec69[68], -19.5, alienAmt * 0.94);
+    for (let k = 0; k < DM01_KV; k++) {
+      const basis = DEMON_V_BASIS[k];
+      let c = 0;
+      for (let i = 0; i < 69; i++) c += (vec69[i] - DEMON_V_MU[i]) * basis[i];
+      rawC[k] = c;
+    }
+  }
+  const maxNorm = mix(1.0, 0.40, alienAmt);
+  for (let k = 0; k < DM01_KV; k++) {
+    z[k] = clamp(rawC[k] / (Z_SIGMA_MAX * DEMON_V_SIGMAS[k]), -maxNorm, maxNorm);
+  }
+  return z;
+}
+
+/**
+ * Project a 28-D unvoiced consonant PSD into 6 normalized coordinates `u[0..5]` in [-1..+1].
+ */
+export function projectToUnvoicedU6(resEnv28) {
+  const u = new Float32Array(DM01_KU);
+  if (!resEnv28) return u;
+  for (let k = 0; k < DM01_KU; k++) {
+    const basis = DEMON_U_BASIS[k];
+    let c = 0;
+    for (let i = 0; i < DM01_NR; i++) c += (resEnv28[i] - DEMON_U_MU[i]) * basis[i];
+    u[k] = clamp(c / (Z_SIGMA_MAX * DEMON_U_SIGMAS[k]), -1, 1);
+  }
+  return u;
+}
+
+// Precompute canonical vowel & consonant manifold coordinates for ultra-clean gesture writing!
+export const DEMON_VOWEL_Z12 = Object.freeze(
+  Object.fromEntries(
+    Object.entries(DEMON_VOWEL_ATLAS).map(([k, v]) => [
+      k,
+      Object.freeze(Array.from(projectToVoicedZ12(v.slice(0, DM01_NH), v.slice(DM01_NH, DM01_NH + DM01_NR), v[68]))),
+    ])
+  )
+);
+
+export const DEMON_CONS_U6 = Object.freeze(
+  Object.fromEntries(
+    Object.entries(DEMON_CONS_ATLAS).map(([k, v]) => [
+      k,
+      Object.freeze(Array.from(projectToUnvoicedU6(v))),
+    ])
+  )
+);
+
+// Reconstruct 69-D studio HNM (harmEnv40, resEnv28, hnrDiffDb) strictly from 12 voiced manifold coords!
+function reconstructVoiced69(z12) {
+  const vec = new Float32Array(DEMON_V_MU);
+  for (let k = 0; k < DM01_KV; k++) {
+    const c = clamp(z12[k], -1, 1) * Z_SIGMA_MAX * DEMON_V_SIGMAS[k];
+    const basis = DEMON_V_BASIS[k];
+    for (let i = 0; i < 69; i++) vec[i] += c * basis[i];
+  }
+  const harmEnv40 = new Float32Array(DM01_NH);
+  const resEnv28 = new Float32Array(DM01_NR);
+  for (let i = 0; i < DM01_NH; i++) harmEnv40[i] = clamp(vec[i], DEMON_V_LO[i], DEMON_V_HI[i]);
+  for (let i = 0; i < DM01_NR; i++) resEnv28[i] = clamp(vec[DM01_NH + i], DEMON_V_LO[DM01_NH + i], DEMON_V_HI[DM01_NH + i]);
+  const hnrDiffDb = clamp(vec[68], DEMON_V_LO[68], DEMON_V_HI[68]);
+  return { harmEnv40, resEnv28, hnrDiffDb };
+}
+
+// Reconstruct 28-D unvoiced consonant PSD strictly from 6 consonant manifold coords!
+function reconstructUnvoiced28(u6) {
+  const resEnv28 = new Float32Array(DEMON_U_MU);
+  for (let k = 0; k < DM01_KU; k++) {
+    const c = clamp(u6[k], -1, 1) * Z_SIGMA_MAX * DEMON_U_SIGMAS[k];
+    const basis = DEMON_U_BASIS[k];
+    for (let i = 0; i < DM01_NR; i++) resEnv28[i] += c * basis[i];
+  }
+  for (let i = 0; i < DM01_NR; i++) resEnv28[i] = clamp(resEnv28[i], DEMON_U_LO[i], DEMON_U_HI[i]);
+  return resEnv28;
+}
+
+/**
+ * Pack DM01 v4 stripped physiological rows into a `16 B / 10 ms` binary Buffer (12.8 kbps!).
  *
- * Each row accepts:
- *   - f0 (Hz, 0 for unvoiced/silent)
- *   - harmRmsDb (dB, -96 for unvoiced/silent; fallback: rmsDb)
- *   - resRmsDb (dB, -96 if silent/omitted; if omitted on voiced row, decoder auto-generates Wagyu residual!)
- *   - harmEnv40 (40 dB values relative to harmRmsDb)
- *   - resEnv28 (28 dB values relative to resRmsDb — HNR-invariant for both voiced & unvoiced!)
- *   - relPhase12 (optional 12 relative glottal phases in rad)
- *   - hnr (optional 0..1)
- *   - flags (bit 0: voiced, bit 1: unvoiced, bit 2: explicit relPhase12, bit 3: explicit resEnv28)
+ * Accepts ANY of:
+ *   - Native coordinates: `{ f0, driveDb, z12 }` (voiced) or `{ f0: 0, driveDb, u6 }` (unvoiced)
+ *   - Symbolic shorthand: `{ f0, driveDb, vowel: "a"|"i"|"u"|"e"|"o"|"N" }` or `{ cons: "k_front"|"k_round"|"s"|"sh"|"t"|"h", driveDb }`
+ *   - Legacy/clumsy spectra: `{ f0, harmRmsDb/rmsDb, harmEnv40, resEnv28?, resRmsDb? }` -> immediately sieved onto `z12`!
  */
 export function buildDm01Bytes(rows, sr = DM01_SR, hop = DM01_HOP) {
   const n = rows.length;
@@ -213,59 +355,61 @@ export function buildDm01Bytes(rows, sr = DM01_SR, hop = DM01_HOP) {
   for (let i = 0; i < n; i++) {
     const r = rows[i] || {};
     const off = DM01_HEADER_BYTES + i * DM01_ROW_BYTES;
-    const isVoiced = (r.f0 ?? 0) > 0 && (r.harmRmsDb ?? r.rmsDb ?? -96) > -76;
+
+    const rawDrive = r.driveDb ?? (r.f0 > 0 ? (r.harmRmsDb ?? r.rmsDb ?? -96) : (r.resRmsDb ?? r.rmsDb ?? -96));
+    const isVoiced = (r.f0 ?? 0) > 0 && rawDrive > -78;
+    const isUnvoiced = !isVoiced && rawDrive > -84;
+
     const f0Q = isVoiced ? clamp(Math.round(clampDemonF0(r.f0) * 20), 1, 65535) : 0;
-    const hRms = r.harmRmsDb ?? (isVoiced ? (r.rmsDb ?? -96) : -96);
-    const rRms = r.resRmsDb ?? (!isVoiced ? (r.rmsDb ?? -96) : -96);
-    const hRmsQ = hRms <= -76 ? 0 : clamp(Math.round(((hRms + 76) / 76) * 254) + 1, 1, 255);
-    const rRmsQ = rRms <= -84 ? 0 : clamp(Math.round(((rRms + 84) / 84) * 254) + 1, 1, 255);
+    const driveQ = rawDrive <= -84 ? 0 : clamp(Math.round(((rawDrive + 84) / 84) * 254) + 1, 1, 255);
 
     buf.writeUInt16LE(f0Q, off);
-    buf[off + 2] = hRmsQ;
-    buf[off + 3] = rRmsQ;
+    buf[off + 2] = driveQ;
 
-    // 40-band harmonic envelope strictly normalized to `demon`'s voiced bounds
-    const hEnv = r.harmEnv40;
-    for (let b = 0; b < DM01_NH; b++) {
-      const val = hEnv ? hEnv[b] : DEMON_V_MU[b];
-      const lo = DEMON_V_LO[b];
-      const hi = DEMON_V_HI[b];
-      const u = clamp((val - lo) / Math.max(1e-3, hi - lo), 0, 1);
-      buf[off + 4 + b] = Math.round(u * 255);
+    let flags = (isVoiced ? 1 : 0) | (isUnvoiced ? 2 : 0);
+    if (r.breathy) flags |= 4;
+    if (r.flags !== undefined) flags = (flags & 3) | (r.flags & ~3);
+    buf[off + 3] = flags & 0xff;
+
+    if (isVoiced) {
+      let z12;
+      if (r.z12) {
+        z12 = r.z12;
+      } else if (r.vowel && DEMON_VOWEL_Z12[r.vowel]) {
+        z12 = DEMON_VOWEL_Z12[r.vowel];
+      } else if (r.harmEnv40) {
+        const hnrDiff = (r.resEnv28 && r.resRmsDb !== undefined && r.resRmsDb > -82)
+          ? (r.resRmsDb - rawDrive)
+          : null;
+        z12 = projectToVoicedZ12(r.harmEnv40, r.resEnv28 || null, hnrDiff);
+      } else {
+        z12 = new Float32Array(DM01_KV);
+      }
+      for (let k = 0; k < DM01_KV; k++) {
+        buf.writeInt8(clamp(Math.round((z12[k] || 0) * 127), -127, 127), off + 4 + k);
+      }
+    } else if (isUnvoiced) {
+      let u6;
+      if (r.u6) {
+        u6 = r.u6;
+      } else if (r.cons && DEMON_CONS_U6[r.cons]) {
+        u6 = DEMON_CONS_U6[r.cons];
+      } else if (r.resEnv28) {
+        u6 = projectToUnvoicedU6(r.resEnv28);
+      } else {
+        u6 = new Float32Array(DM01_KU);
+      }
+      for (let k = 0; k < DM01_KU; k++) {
+        buf.writeInt8(clamp(Math.round((u6[k] || 0) * 127), -127, 127), off + 4 + k);
+      }
+      for (let k = DM01_KU; k < DM01_KV; k++) buf.writeInt8(0, off + 4 + k);
     }
-
-    // 28-band residual PSD strictly normalized to `demon`'s voiced or unvoiced bounds (rel resRmsDb)
-    const rEnv = r.resEnv28;
-    const hasRes = Boolean(rEnv) && rRmsQ > 0;
-    for (let b = 0; b < DM01_NR; b++) {
-      const lo = isVoiced ? DEMON_V_LO[DM01_NH + b] : DEMON_U_LO[b];
-      const hi = isVoiced ? DEMON_V_HI[DM01_NH + b] : DEMON_U_HI[b];
-      const val = hasRes ? rEnv[b] : (isVoiced ? DEMON_V_MU[DM01_NH + b] : DEMON_U_MU[b]);
-      const u = clamp((val - lo) / Math.max(1e-3, hi - lo), 0, 1);
-      buf[off + 44 + b] = Math.round(u * 255);
-    }
-
-    // 12 glottal relative phases (-pi..+pi -> 0..255)
-    const ph = r.relPhase12;
-    const hasPh = Boolean(ph);
-    for (let k = 0; k < 12; k++) {
-      const ang = hasPh ? wrapPi(ph[k]) : DEMON_GLOTTAL_PHASE[k];
-      buf[off + 72 + k] = clamp(Math.round(((ang + Math.PI) / TWO_PI) * 255), 0, 255);
-    }
-
-    buf[off + 84] = clamp(Math.round(clamp(r.hnr ?? (isVoiced ? 0.94 : 0), 0, 1) * 255), 0, 255);
-    const baseFlags =
-      (isVoiced ? 1 : 0) |
-      (!isVoiced && rRmsQ > 0 ? 2 : 0) |
-      (hasPh ? 4 : 0) |
-      (hasRes ? 8 : 0);
-    buf[off + 85] = (r.flags !== undefined ? r.flags : baseFlags) & 0xff;
   }
   return buf;
 }
 
 /**
- * Parse a DM01 v3 binary Buffer into decoded HNM rows (enforcing `demon`'s manifold).
+ * Parse a DM01 v4 `16 B / 10 ms` binary Buffer into decoded physiological manifold rows.
  */
 export function parseDm01Bytes(buf) {
   const b = Buffer.isBuffer(buf) ? buf : Buffer.from(buf);
@@ -284,56 +428,60 @@ export function parseDm01Bytes(buf) {
   for (let i = 0; i < count; i++) {
     const off = DM01_HEADER_BYTES + i * DM01_ROW_BYTES;
     const rawF0 = b.readUInt16LE(off) * 0.05;
-    const hRmsQ = b[off + 2];
-    const rRmsQ = b[off + 3];
-    const harmRmsDb = hRmsQ === 0 ? -96 : -76 + ((hRmsQ - 1) / 254) * 76;
-    const resRmsDb = rRmsQ === 0 ? -96 : -84 + ((rRmsQ - 1) / 254) * 84;
-    const voiced = rawF0 > 0 && hRmsQ > 0;
+    const driveQ = b[off + 2];
+    const flags = b[off + 3];
+    const driveDb = driveQ === 0 ? -96 : -84 + ((driveQ - 1) / 254) * 84;
+    const voiced = rawF0 > 0 && driveQ > 0 && driveDb > -78;
+    const unvoiced = !voiced && driveQ > 0;
 
-    const harmEnv40 = new Float32Array(DM01_NH);
-    for (let k = 0; k < DM01_NH; k++) {
-      const u = b[off + 4 + k] / 255;
-      harmEnv40[k] = DEMON_V_LO[k] + u * (DEMON_V_HI[k] - DEMON_V_LO[k]);
+    const z12 = new Float32Array(DM01_KV);
+    for (let k = 0; k < DM01_KV; k++) z12[k] = b.readInt8(off + 4 + k) / 127;
+
+    let harmEnv40 = null;
+    let resEnv28 = null;
+    let hnrDiffDb = DEMON_V_MU[68];
+    if (voiced) {
+      const rec = reconstructVoiced69(z12);
+      harmEnv40 = rec.harmEnv40;
+      resEnv28 = rec.resEnv28;
+      hnrDiffDb = rec.hnrDiffDb;
+    } else if (unvoiced) {
+      resEnv28 = reconstructUnvoiced28(z12);
     }
 
-    const resEnv28 = new Float32Array(DM01_NR);
-    for (let k = 0; k < DM01_NR; k++) {
-      const u = b[off + 44 + k] / 255;
-      const lo = voiced ? DEMON_V_LO[DM01_NH + k] : DEMON_U_LO[k];
-      const hi = voiced ? DEMON_V_HI[DM01_NH + k] : DEMON_U_HI[k];
-      resEnv28[k] = lo + u * (hi - lo);
-    }
-
-    const relPhase12 = new Float32Array(12);
-    for (let k = 0; k < 12; k++) {
-      relPhase12[k] = (b[off + 72 + k] / 255) * TWO_PI - Math.PI;
-    }
-
-    const hnr = b[off + 84] / 255;
-    const flags = b[off + 85];
     rows[i] = {
       f0: voiced ? clampDemonF0(rawF0) : 0,
-      harmRmsDb,
-      resRmsDb,
+      driveDb,
+      harmRmsDb: voiced ? driveDb : -96,
+      resRmsDb: voiced ? clamp(driveDb + hnrDiffDb, -84, -22) : (unvoiced ? driveDb : -96),
+      hnrDiffDb,
+      z12,
       harmEnv40,
       resEnv28,
-      relPhase12,
-      hnr,
       flags,
     };
   }
   return { version, sr, hop, rows };
 }
 
+function medianArr(arr) {
+  if (!arr.length) return 0;
+  const s = [...arr].sort((a, b) => a - b);
+  return s[s.length >> 1];
+}
+
+function pctArr(arr, q) {
+  if (!arr.length) return 0;
+  const s = [...arr].sort((a, b) => a - b);
+  return s[Math.min(s.length - 1, Math.floor(s.length * q))];
+}
+
 /**
- * Decode a `96 B / 10 ms` DM01 v3 binary into studio-grade 48 kHz Float32 PCM (0.0 ms lag!).
+ * Decode a `16 B / 10 ms` DM01 v4 binary into 48 kHz Float32 PCM through `demon`'s
+ * 2D Spectrogram Physiological Dynamics Engine!
  *
- * Guarantees:
- *   - Zero-lag Parseval-exact WTW across 150 Hz .. 15,200 Hz (ZERO sleepiness, ZERO magic loss!)
- *   - Glottal-closure locked `H1..H4` using `demon`'s measured phase dispersion
- *   - Pitch-synchronous Wagyu marbling residual through exact 28-band FFT-OLA
- *   - Built-in "Anything -> Cute Demon" physiological attractor (69-D voiced PCA, 28-D unvoiced PCA,
- *     auto-residual & HNR completion when omitted, monotone prosody rescue, and soft breathy tail dissolve!)
+ * Automatically sieves out synthetic visual tells (tofu blocks, flat purple air bands,
+ * ruler-straight F0 lines, vertical knife cuts) while remaining transparent on living WTW input!
  */
 export function decodeDm01(buf, options = {}) {
   const { sr, hop, rows } = parseDm01Bytes(buf);
@@ -342,307 +490,402 @@ export function decodeDm01(buf, options = {}) {
   const out = new Float32Array(totalSamples);
   const rng = makeRng(options.seed ?? 20260419);
 
-  // -------------------------------------------------------------------------
-  // Pass 1: Phrase-Level Physiological Prosody & Release Rescue Attractor
-  //   - Expressive phrases (REAL demon WTW or expressive TTS, f0Std >= 1.15 st)
-  //     pass through transparently!
-  //   - Monotone / robotic phrases (heppoko resolver stuck at 285 Hz or flat buzzer)
-  //     automatically receive `demon`'s natural Japanese L->H phrase bloom, warm breath arch,
-  //     and soft breathy phrase-final dissolve!
-  // -------------------------------------------------------------------------
-  const effF0 = new Float64Array(nRows);
-  const effHarmRms = new Float64Array(nRows);
-  const effResRms = new Float64Array(nRows);
-  const effTailBreath = new Float64Array(nRows);
-  for (let i = 0; i < nRows; i++) {
-    effF0[i] = rows[i].f0;
-    effHarmRms[i] = rows[i].harmRmsDb;
-    effResRms[i] = rows[i].resRmsDb;
-  }
-
-  let pStart = -1;
-  let lastActive = -1;
-  const phrases = [];
-  for (let i = 0; i <= nRows; i++) {
-    const active = i < nRows && (rows[i].f0 > 0 || rows[i].resRmsDb > -74);
-    if (active) {
-      if (pStart < 0) pStart = i;
-      lastActive = i;
-    } else if (pStart >= 0 && (i === nRows || i - lastActive > 12)) {
-      phrases.push([pStart, lastActive + 1]);
-      pStart = -1;
-    }
-  }
-
-  const driftPh1 = rng() * TWO_PI;
-  const driftPh2 = rng() * TWO_PI;
-
-  for (const [a, b] of phrases) {
-    const stVals = [];
-    let lastVoicedIdx = -1;
-    let maxHarmDb = -96;
-    for (let i = a; i < b; i++) {
-      if (rows[i].f0 > 0) {
-        stVals.push(12 * Math.log2(rows[i].f0 / 280));
-        lastVoicedIdx = i;
-        if (rows[i].harmRmsDb > maxHarmDb) maxHarmDb = rows[i].harmRmsDb;
-      }
-    }
-    if (stVals.length < 6) continue;
-
-    let meanSt = 0;
-    for (const v of stVals) meanSt += v;
-    meanSt /= stVals.length;
-    let varSt = 0;
-    for (const v of stVals) varSt += (v - meanSt) * (v - meanSt);
-    const stdSt = Math.sqrt(varSt / stVals.length);
-
-    const monotoneRescue = clamp((1.15 - stdSt) / 0.90, 0, 1);
-    const endDropDb = lastVoicedIdx >= a ? (maxHarmDb - rows[lastVoicedIdx].harmRmsDb) : 12;
-    const abruptEnd = clamp((8.0 - endDropDb) / 6.0, 0, 1);
-
-    const lenF = Math.max(1, b - a);
-    for (let i = a; i < b; i++) {
-      if (rows[i].f0 <= 0) continue;
-      const pos = (i - a) / Math.max(1, lenF - 1);
-      const tSec = (i * hop) / sr;
-      const remF = Math.max(0, lastVoicedIdx - i);
-
-      // Tiny organic micro-vitality on expressive WTW; full cute melody on monotone inputs
-      const microAmp = 0.02 + 0.14 * monotoneRescue;
-      let deltaSt = microAmp * (Math.sin(TWO_PI * 1.75 * tSec + driftPh1) + 0.6 * Math.sin(TWO_PI * 3.15 * tSec + driftPh2));
-
-      if (monotoneRescue > 0.01) {
-        const lhBloom = -1.4 * Math.exp(-pos / 0.09) + 2.3 * Math.exp(-0.5 * ((pos - 0.16) / 0.14) ** 2);
-        const decl = -1.8 * pos;
-        const tailCurl = pos > 0.78 ? 2.2 * Math.sin(Math.PI * 0.78 * clamp((pos - 0.78) / 0.22, 0, 1)) : 0;
-        const wave = 0.45 * Math.sin(TWO_PI * 2.6 * ((i - a) / 100));
-        deltaSt += monotoneRescue * (lhBloom + decl + tailCurl + wave);
-      }
-
-      effF0[i] = clampDemonF0(rows[i].f0 * Math.pow(2, deltaSt / 12));
-
-      // Soften abrupt square-wave phrase edges into `demon`'s warm breathy dissolve
-      const edgeNeed = Math.max(monotoneRescue * 0.85, abruptEnd * 0.75);
-      if (edgeNeed > 0.05) {
-        const onsetSoft = (i - a) < 3 ? -3.0 * (1 - (i - a) / 3) * edgeNeed : 0;
-        const tailWin = 11;
-        const tailFrac = remF < tailWin ? clamp(1 - remF / tailWin, 0, 1) : 0;
-        const tailFadeDb = -14.0 * tailFrac * tailFrac * edgeNeed;
-        effHarmRms[i] = clamp(rows[i].harmRmsDb + onsetSoft + tailFadeDb, -76, -12);
-        effTailBreath[i] = tailFrac * edgeNeed;
-      }
-    }
-  }
-
-  // -------------------------------------------------------------------------
-  // Pass 2: Manifold Projection & Per-Frame Target Preparation (Zero-Lag!)
-  // -------------------------------------------------------------------------
-  const MAX_H = 50; // Up to ~10.8 kHz @ 215 Hz
-  const frameVoiced = new Uint8Array(nRows);
-  const frameUnvoiced = new Uint8Array(nRows);
-  const frameF0 = new Float64Array(nRows);
-  const frameHarmAmp = new Array(nRows);
-  const frameMaxK = new Int32Array(nRows);
-  const frameRelPh = new Array(nRows);
-  const frameResRms = new Float64Array(nRows);
-  const frameRes28 = new Array(nRows);
-  const framePcaPull = new Float32Array(nRows);
-
-  const smoothH40 = new Float32Array(DEMON_V_MU.slice(0, DM01_NH));
-  const smoothR28 = new Float32Array(DEMON_V_MU.slice(DM01_NH, DM01_NH + DM01_NR));
-  const vec69 = new Float32Array(69);
-  let prevVoiced = false;
-  let prevF0Track = 285.0;
-  let smoothHRms = -32.0;
-  let smoothRRms = -50.0;
+  // Working per-frame physiological state (mutable copy for 2D physiological sieving!)
+  const fVoiced = new Uint8Array(nRows);
+  const fUnvoiced = new Uint8Array(nRows);
+  const fF0 = new Float64Array(nRows);
+  const fDrive = new Float64Array(nRows);
+  const fZ = Array.from({ length: nRows }, (_, i) => Float32Array.from(rows[i].z12));
+  const fExtraAirDb = new Float64Array(nRows); // Dynamic 9-15 kHz aerodynamic cloud modulation!
+  const fSoftBridge = new Uint8Array(nRows);   // Flag for bridged inter-voiced low-band continuity
 
   for (let i = 0; i < nRows; i++) {
     const r = rows[i];
-    const isVoiced = effF0[i] > 0 && effHarmRms[i] > -74;
-    const isUnvoiced = !isVoiced && effResRms[i] > -82;
-    frameVoiced[i] = isVoiced ? 1 : 0;
-    frameUnvoiced[i] = isUnvoiced ? 1 : 0;
-
-    let f0 = isVoiced ? (prevVoiced ? clamp(effF0[i], prevF0Track * 0.84, prevF0Track * 1.19) : effF0[i]) : prevF0Track;
-
-    let targetH40 = r.harmEnv40;
-    let targetR28 = r.resEnv28;
-    let pcaPull = 0;
-    let alienAmt = 0;
-    let hRms = effHarmRms[i];
-    let rRms = effResRms[i];
-
-    if (isVoiced) {
-      const hasExplicitRes = (r.flags & 8) !== 0 && rRms > -82;
-      const rawHnrDiff = hasExplicitRes ? clamp(rRms - hRms, DEMON_V_LO[68], DEMON_V_HI[68]) : DEMON_V_MU[68];
-      for (let b = 0; b < DM01_NH; b++) vec69[b] = r.harmEnv40[b];
-      for (let b = 0; b < DM01_NR; b++) vec69[DM01_NH + b] = r.resEnv28[b];
-      vec69[68] = rawHnrDiff;
-
-      const probe = projectVoicedDemon69(vec69, !hasExplicitRes, 2.8);
-      const orthoDistDb = probe.orthoDistDb;
-      // REAL demon WTW (~3.6 dB med) has alienAmt=0 -> razor-sharp studio transparency!
-      // Buzzer (~8.9 dB) & Chaos (~13.2 dB) have alienAmt->1 -> collapse smoothly into `demon`'s silky studio core!
-      alienAmt = clamp((orthoDistDb - 6.2) / 3.2, 0, 1);
-
-      // Heppoko Formant-Preserving Spectral-Tilt Anchor:
-      // If a clumsy resolver omitted residual (!hasExplicitRes) OR has severe spectral tilt error,
-      // preserve its F1/F2 vowel contrast (300..3600 Hz) while replacing its broken dark/harsh global tilt
-      // with `demon`'s wide-awake studio balance before projecting onto the 69-D physiological manifold!
-      const rescueTiltAmt = !hasExplicitRes ? 1.0 : alienAmt;
-      let projected = probe.projected;
-      if (rescueTiltAmt > 0.05) {
-        // Compute input's mean harmonic tilt error in mid-high vowel bands (bi = 14..33 -> 723..6115 Hz)
-        // Add +5.5 dB Jensen power-LTAS brightness lift across 1.8-6.0 kHz so heppoko vowels emerge wide-awake!
-        const studioRef = (b) => {
-          const fc = DM01_H_CENTERS[b];
-          const brightLift = !hasExplicitRes
-            ? 6.0 * clamp((fc - 900) / 1400, 0, 1) * clamp((7000 - fc) / 1400, 0, 1)
-            : 0;
-          return DEMON_V_MU[b] + brightLift;
-        };
-        let inMid = 0, muMid = 0, inHi = 0, muHi = 0;
-        for (let b = 14; b <= 24; b++) { inMid += vec69[b]; muMid += studioRef(b); }
-        for (let b = 25; b <= 33; b++) { inHi += vec69[b]; muHi += studioRef(b); }
-        const midErr = (inMid - muMid) / 11;
-        const hiErr = (inHi - muHi) / 9;
-        const anchored = Float32Array.from(vec69);
-        for (let b = 0; b < DM01_NH; b++) {
-          const fc = DM01_H_CENTERS[b];
-          let tiltCorr = 0;
-          if (fc >= 500 && fc < 2200) {
-            const u = clamp((fc - 500) / 1700, 0, 1);
-            tiltCorr = -midErr * u;
-          } else if (fc >= 2200) {
-            const u = clamp((fc - 2200) / 1800, 0, 1);
-            tiltCorr = -mix(midErr, hiErr, u);
-          }
-          const hiAnchor = clamp((fc - 3800) / 2200, 0, 1);
-          const corrVal = clamp(vec69[b] + tiltCorr * rescueTiltAmt, DEMON_V_LO[b], DEMON_V_HI[b]);
-          anchored[b] = mix(corrVal, studioRef(b), hiAnchor * rescueTiltAmt * 0.85);
-        }
-        const effSigma = !hasExplicitRes ? 2.1 : mix(2.8, 1.05, alienAmt);
-        projected = projectVoicedDemon69(anchored, true, effSigma).projected;
-        if (!hasExplicitRes) {
-          for (let b = 0; b < DM01_NH; b++) {
-            const fc = DM01_H_CENTERS[b];
-            const formWeight = (fc >= 350 && fc <= 5800) ? 0.62 : 0.15;
-            projected[b] = clamp(mix(projected[b], anchored[b], formWeight), DEMON_V_LO[b], DEMON_V_HI[b]);
-          }
-        }
-      }
-
-      pcaPull = hasExplicitRes
-        ? clamp(0.04 + 0.95 * clamp((orthoDistDb - 5.0) / 2.4, 0, 1), 0.04, 0.99)
-        : 0.96;
-
-      // Gently pull alien loudness (e.g. blaring 110 Hz sawtooth or chaotic bytes) into `demon`'s studio headroom
-      if (alienAmt > 0.05) {
-        const targetStudioH = clamp(hRms, -36.0, -31.5);
-        hRms = mix(hRms, targetStudioH, alienAmt * 0.94);
-        if (prevVoiced) {
-          const fAlpha = mix(1.0, 0.24, alienAmt);
-          f0 = prevF0Track + (f0 - prevF0Track) * fAlpha;
-          hRms = smoothHRms + (hRms - smoothHRms) * mix(1.0, 0.30, alienAmt);
-        }
-      }
-
-      targetH40 = new Float32Array(DM01_NH);
-      targetR28 = new Float32Array(DM01_NR);
-      for (let b = 0; b < DM01_NH; b++) {
-        targetH40[b] = clamp(mix(r.harmEnv40[b], projected[b], pcaPull), DEMON_V_LO[b], DEMON_V_HI[b]);
-      }
-      const resPull = hasExplicitRes ? pcaPull : 1.0;
-      for (let b = 0; b < DM01_NR; b++) {
-        let rv = mix(r.resEnv28[b], projected[DM01_NH + b], resPull);
-        if (effTailBreath[i] > 0.01 && DM01_R_CENTERS[b] >= 1200) {
-          rv += 5.5 * effTailBreath[i];
-        }
-        targetR28[b] = clamp(rv, DEMON_V_LO[DM01_NH + b], DEMON_V_HI[DM01_NH + b]);
-      }
-
-      // Compute final voiced residual RMS (auto-generated from projected HNR if omitted; studio-locked on alien chaos!)
-      const projHnrDiff = clamp(projected[68], !hasExplicitRes ? -18.5 : DEMON_V_LO[68], !hasExplicitRes ? -12.5 : DEMON_V_HI[68]);
-      let finalHnrDiff = hasExplicitRes ? mix(rawHnrDiff, projHnrDiff, pcaPull) : projHnrDiff;
-      if (alienAmt > 0.05) {
-        finalHnrDiff = mix(finalHnrDiff, clamp(projHnrDiff, -18.0, -14.5), alienAmt * 0.90);
-      }
-      rRms = clamp(hRms + finalHnrDiff + 7.5 * effTailBreath[i], -84, -22);
-      if (alienAmt > 0.05 && prevVoiced) {
-        rRms = smoothRRms + (rRms - smoothRRms) * mix(1.0, 0.28, alienAmt);
-      }
-      smoothHRms = hRms;
-      smoothRRms = rRms;
-    } else if (isUnvoiced) {
-      const probe = projectUnvoicedDemon28(r.resEnv28, 2.8);
-      const orthoDistDb = probe.orthoDistDb;
-      alienAmt = clamp((orthoDistDb - 6.0) / 3.2, 0, 1);
-      const { projected } = alienAmt > 0.05 ? projectUnvoicedDemon28(r.resEnv28, mix(2.8, 1.0, alienAmt)) : probe;
-      pcaPull = clamp(0.05 + 0.94 * clamp((orthoDistDb - 5.0) / 3.0, 0, 1), 0.05, 0.99);
-      targetR28 = new Float32Array(DM01_NR);
-      for (let b = 0; b < DM01_NR; b++) {
-        targetR28[b] = clamp(mix(r.resEnv28[b], projected[b], pcaPull), DEMON_U_LO[b], DEMON_U_HI[b]);
-      }
-      rRms = clamp(rRms, -82, alienAmt > 0.3 ? -38 : -26);
-      if (alienAmt > 0.05 && i > 0) rRms = smoothRRms + (rRms - smoothRRms) * mix(1.0, 0.25, alienAmt);
-      smoothRRms = rRms;
-    }
-
-    frameF0[i] = f0;
-    framePcaPull[i] = Math.max(pcaPull, alienAmt);
-    frameResRms[i] = rRms;
-
-    // Razor-sharp articulatory tracking on WTW/TTS; velvety liquid flow on chaotic/buzzer inputs
-    const smAlphaH = mix(0.96, 0.22, alienAmt);
-    const smAlphaR = mix(0.94, 0.22, alienAmt);
-    if (isVoiced) {
-      for (let b = 0; b < DM01_NH; b++) {
-        smoothH40[b] = prevVoiced ? (1 - smAlphaH) * smoothH40[b] + smAlphaH * targetH40[b] : targetH40[b];
-      }
-    }
-    if (isVoiced || isUnvoiced) {
-      for (let b = 0; b < DM01_NR; b++) {
-        smoothR28[b] = i === 0 ? targetR28[b] : (1 - smAlphaR) * smoothR28[b] + smAlphaR * targetR28[b];
-      }
-      frameRes28[i] = Float32Array.from(smoothR28);
-    }
-
-    // Harmonic target amplitudes for frame i (k = 1..maxK)
-    const maxK = isVoiced ? Math.min(MAX_H, Math.floor(10500 / Math.max(DM01_F0_MIN, f0))) : 0;
-    frameMaxK[i] = maxK;
-    const amps = new Float64Array(MAX_H + 1);
-    if (isVoiced) {
-      for (let k = 1; k <= maxK; k++) {
-        const h = f0 * k;
-        let hRel = evalHarm40(smoothH40, h);
-        // Protect out-of-manifold buzzers/chaos from harsh upper-harmonic glare
-        if (alienAmt > 0.25 && h > 3000) {
-          hRel = mix(hRel, Math.min(hRel, evalHarm40(DEMON_V_MU, h) + 1.5), alienAmt);
-        }
-        amps[k] = dbToLin(hRms + hRel);
-      }
-    }
-    frameHarmAmp[i] = amps;
-
-    // Glottal relative phases for H1..H4
-    const hasExplicitPh = (r.flags & 4) !== 0;
-    const relPh = new Float64Array(4);
-    for (let k = 0; k < 4; k++) {
-      relPh[k] = hasExplicitPh
-        ? wrapPi(DEMON_GLOTTAL_PHASE[k] + (1 - pcaPull) * wrapPi(r.relPhase12[k] - DEMON_GLOTTAL_PHASE[k]))
-        : DEMON_GLOTTAL_PHASE[k];
-    }
-    frameRelPh[i] = relPh;
-
-    if (isVoiced) prevF0Track = f0;
-    prevVoiced = isVoiced;
+    fVoiced[i] = r.f0 > 0 ? 1 : 0;
+    fUnvoiced[i] = r.f0 === 0 && r.driveDb > -82 ? 1 : 0;
+    fF0[i] = r.f0;
+    fDrive[i] = r.driveDb;
   }
 
   // -------------------------------------------------------------------------
-  // Pass 3: Zero-Lag Sample-Accurate HNM + Parseval Residual OLA Synthesis
-  //   - Hop `i` spans `[i * hop, (i + 1) * hop)` ramping from frame `i` -> frame `i + 1`
-  //   - Frame `i`'s 960-sample Hann-OLA residual peaks RIGHT at `i * hop` (`startOut = i * hop - 480`)
+  // Pass 1: Measure Global 2D "Liveness" vs "Synthetic Tofu / Chaos" Signature
+  //   - REAL demon WTW: |dF0| med ~0.29 st, |dDrive| med ~1.50 dB, airRange ~31 dB, |dz| med ~0.18
+  //   - Synthetic / Heppoko: |dF0| ~0.08 st, |dDrive| ~0.30 dB, airRange ~4 dB (tofu!)
+  //   - Chaos random bytes: |dz| med > 0.75 (wild frame-to-frame static jumping!)
+  // -------------------------------------------------------------------------
+  const df0List = [];
+  const dDriveList = [];
+  const dzList = [];
+  const airList = [];
+  const f0StList = [];
+  let maxDriveDb = -96;
+
+  for (let i = 0; i < nRows; i++) {
+    if (fVoiced[i]) {
+      if (fDrive[i] > maxDriveDb) maxDriveDb = fDrive[i];
+      f0StList.push(12 * Math.log2(fF0[i] / 280));
+      const r = rows[i];
+      const a9 = r.resRmsDb + (r.resEnv28[23] + r.resEnv28[24] + r.resEnv28[25] + r.resEnv28[26]) / 4;
+      airList.push(a9);
+      if (i > 0 && fVoiced[i - 1]) {
+        df0List.push(Math.abs(12 * Math.log2(fF0[i] / fF0[i - 1])));
+        dDriveList.push(Math.abs(fDrive[i] - fDrive[i - 1]));
+        let dz = 0;
+        for (let k = 0; k < 6; k++) dz += Math.abs(fZ[i][k] - fZ[i - 1][k]);
+        dzList.push(dz / 6);
+      }
+    }
+  }
+
+  const medDf0 = medianArr(df0List);
+  const medDDrive = medianArr(dDriveList);
+  const medDz = medianArr(dzList);
+  const airRange = pctArr(airList, 0.9) - pctArr(airList, 0.1);
+  const f0MeanSt = f0StList.length ? f0StList.reduce((a, b) => a + b, 0) / f0StList.length : 0;
+  const f0StdSt = f0StList.length
+    ? Math.sqrt(f0StList.reduce((a, v) => a + (v - f0MeanSt) ** 2, 0) / f0StList.length)
+    : 0;
+
+  // Chaos detector: random garbage bytes jump wildly every 10 ms (`medDz > 0.42`)
+  const chaosAmt = clamp((medDz - 0.36) / 0.25, 0, 1);
+  // Synthetic tofu / ruler detectors (0 on REAL demon WTW, -> 1 on boxy heppoko / overly-neat TTS!)
+  const tofuAmt = chaosAmt > 0.4 ? 0 : clamp((1.15 - medDDrive) / 0.70, 0, 1);
+  const rulerAmt = chaosAmt > 0.4 ? 0 : Math.max(
+    clamp((0.22 - medDf0) / 0.14, 0, 1),
+    clamp((1.25 - f0StdSt) / 0.95, 0, 1)
+  );
+  const flatAirAmt = chaosAmt > 0.4 ? 0 : clamp((24.0 - airRange) / 14.0, 0, 1);
+  const staticTractAmt = chaosAmt > 0.4 ? 0 : clamp((0.12 - medDz) / 0.08, 0, 1);
+
+  // Pull chaos / blaring buzzer into silky studio demon core (smooth trajectories + studio headroom!)
+  if (chaosAmt > 0.05) {
+    const aSmooth = mix(0.92, 0.16, chaosAmt);
+    for (let i = 1; i < nRows; i++) {
+      if (fVoiced[i] && fVoiced[i - 1]) {
+        fF0[i] = clampDemonF0(fF0[i - 1] + (fF0[i] - fF0[i - 1]) * aSmooth);
+        fDrive[i] = fDrive[i - 1] + (fDrive[i] - fDrive[i - 1]) * aSmooth;
+        for (let k = 0; k < DM01_KV; k++) {
+          fZ[i][k] = fZ[i - 1][k] + (fZ[i][k] - fZ[i - 1][k]) * aSmooth;
+        }
+      }
+    }
+    for (let i = 0; i < nRows; i++) {
+      if (fVoiced[i]) {
+        fDrive[i] = mix(fDrive[i], clamp(fDrive[i], -38, -29.5), chaosAmt * 0.92);
+        for (let k = 0; k < DM01_KV; k++) fZ[i][k] *= mix(1.0, 0.42, chaosAmt);
+      } else if (fUnvoiced[i]) {
+        fDrive[i] = mix(fDrive[i], clamp(fDrive[i], -52, -43), chaosAmt * 0.92);
+      }
+    }
+  }
+
+  // Pull excessively loud blaring buzzer (> -22 dB peak with flat drive) gently into studio headroom
+  if (maxDriveDb > -21.5 && tofuAmt > 0.35) {
+    const shiftDb = (-26.5 - maxDriveDb) * clamp(tofuAmt, 0, 1);
+    for (let i = 0; i < nRows; i++) {
+      if (fVoiced[i]) fDrive[i] = clamp(fDrive[i] + shiftDb, -78, -22);
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Pass 2: 2D Physiological Dynamics Laws (Runs on phrases & voiced runs!)
+  //   Law 4 (Bridge vertical knife cuts): brief 1-2 frame silence between vowels melts into soft continuity
+  //   Law 1 (Spindle breathing & crisp post-closure micro-aspiration): destroys rectangular tofu blocks
+  //   Law 2 (Laryngeal F0 glides & double-wave relaxed tail): destroys horizontal ruler lines
+  //   Law 3 (Aerodynamic 9-15 kHz cloud physics): destroys flat purple air tofu!
+  // -------------------------------------------------------------------------
+  if (tofuAmt > 0.08 || rulerAmt > 0.08 || flatAirAmt > 0.08 || staticTractAmt > 0.08) {
+    // Law 4A: Melt tiny 1-2 frame vertical knife cuts between adjacent voiced frames (e.g. め|が closure)
+    for (let i = 1; i < nRows - 1; i++) {
+      if (!fVoiced[i] && !fUnvoiced[i]) {
+        // Count gap length
+        let gEnd = i;
+        while (gEnd < nRows && !fVoiced[gEnd] && !fUnvoiced[gEnd]) gEnd++;
+        const gLen = gEnd - i;
+        if (gLen <= 2 && i > 0 && gEnd < nRows && fVoiced[i - 1] && fVoiced[gEnd]) {
+          for (let g = i; g < gEnd; g++) {
+            const u = (g - i + 1) / (gLen + 1);
+            fVoiced[g] = 1;
+            fSoftBridge[g] = 1;
+            fF0[g] = mix(fF0[i - 1], fF0[gEnd], u);
+            fDrive[g] = mix(fDrive[i - 1], fDrive[gEnd], u) - 5.5;
+            for (let k = 0; k < DM01_KV; k++) fZ[g][k] = mix(fZ[i - 1][k], fZ[gEnd][k], u) * 0.65;
+          }
+        }
+        i = gEnd - 1;
+      }
+    }
+
+    // Group active speech into phrases (separated by > 160 ms silence)
+    const phrases = [];
+    let pA = -1, pLast = -1;
+    for (let i = 0; i <= nRows; i++) {
+      const act = i < nRows && (fVoiced[i] || fUnvoiced[i]);
+      if (act) {
+        if (pA < 0) pA = i;
+        pLast = i;
+      } else if (pA >= 0 && (i === nRows || i - pLast > 16)) {
+        phrases.push([pA, pLast + 1]);
+        pA = -1;
+      }
+    }
+
+    const drift1 = rng() * TWO_PI;
+    const drift2 = rng() * TWO_PI;
+    const hU6 = DEMON_CONS_U6.h;
+    const kFrontU6 = DEMON_CONS_U6.k_front;
+    const kRoundU6 = DEMON_CONS_U6.k_round;
+
+    for (const [pa, pb] of phrases) {
+      // Find voiced runs inside this phrase
+      const runs = [];
+      let rA = -1;
+      for (let i = pa; i <= pb; i++) {
+        if (i < pb && fVoiced[i]) {
+          if (rA < 0) rA = i;
+        } else if (rA >= 0) {
+          runs.push([rA, i]);
+          rA = -1;
+        }
+      }
+      if (!runs.length) continue;
+
+      const lastVoiced = runs[runs.length - 1][1] - 1;
+      const phraseLen = Math.max(1, pb - pa);
+
+      // Process each voiced run (syllable/word island)
+      for (let ri = 0; ri < runs.length; ri++) {
+        const [ra, rb] = runs[ri];
+        const rLen = rb - ra;
+        const isFirstRun = ri === 0;
+        const isLastRun = ri === runs.length - 1;
+
+        // Check gap before this run: if >= 30 ms of pure silence with NO consonant burst (classic heppoko!),
+        // automatically paint a delicate 15-20 ms aspirated onset stroke right before `ra` (breaks rectangular wall!)
+        let silBefore = 0;
+        for (let j = ra - 1; j >= Math.max(0, ra - 10); j--) {
+          if (!fVoiced[j] && !fUnvoiced[j]) silBefore++;
+          else break;
+        }
+        const hadConsBefore = ra > 0 && fUnvoiced[ra - 1];
+        if (!isFirstRun && !hadConsBefore && silBefore >= 3 && tofuAmt > 0.35 && ra >= 2) {
+          // Soft studio velar/breath blend (delicate vertical pencil stroke like REAL demon, zero click jerk!)
+          const burstBase = (ri === runs.length - 1) ? kRoundU6 : kFrontU6;
+          for (let bj = 0; bj < 2; bj++) {
+            const idx = ra - 2 + bj;
+            if (idx >= 0 && !fVoiced[idx] && !fUnvoiced[idx]) {
+              fUnvoiced[idx] = 1;
+              fDrive[idx] = (bj === 0 ? -51.0 : -54.5) - (1 - tofuAmt) * 6;
+              for (let k = 0; k < DM01_KU; k++) fZ[idx][k] = mix(hU6[k], burstBase[k], 0.45);
+              for (let k = DM01_KU; k < DM01_KV; k++) fZ[idx][k] = 0;
+            }
+          }
+        }
+
+        // Detect internal vowel transitions inside long runs (e.g. heppoko `e -> a` glued into one 280 ms block!)
+        const subPeaks = [ra];
+        for (let i = ra + 4; i < rb - 4; i++) {
+          let jump = 0;
+          for (let k = 0; k < 5; k++) jump += Math.abs(fZ[i][k] - fZ[i - 2][k]);
+          if (jump > 0.30 && i - subPeaks[subPeaks.length - 1] >= 8) subPeaks.push(i);
+        }
+
+        // Smooth sharp internal `z` step jumps with organic coarticulation inertia (destroys blocky steps!)
+        if (staticTractAmt > 0.1 || tofuAmt > 0.25) {
+          const blendN = Math.round(mix(0, 2, Math.max(staticTractAmt, tofuAmt)));
+          if (blendN >= 1) {
+            const zCopy = Array.from({ length: rLen }, (_, k) => Float32Array.from(fZ[ra + k]));
+            for (let j = 0; j < rLen; j++) {
+              const i = ra + j;
+              const tSec = i * 0.01;
+              for (let k = 0; k < DM01_KV; k++) {
+                let s = 0, ws = 0;
+                for (let d = -blendN; d <= blendN; d++) {
+                  const jj = clamp(j + d, 0, rLen - 1);
+                  const w = d === 0 ? 0.5 : 0.25;
+                  s += zCopy[jj][k] * w;
+                  ws += w;
+                }
+                const drift = (k < 6 ? 0.095 : 0.045) * Math.max(staticTractAmt, tofuAmt * 0.85)
+                  * Math.sin(TWO_PI * (3.1 + k * 0.79) * tSec + drift1 + k * 1.4);
+                fZ[i][k] = clamp(s / ws + drift, -0.95, 0.95);
+              }
+            }
+          }
+        }
+
+        // Compute organic spindle envelope, living laryngeal pitch contour, and 30 dB aerodynamic air-cloud dynamics!
+        for (let i = ra; i < rb; i++) {
+          const j = i - ra;
+          const uRun = rLen > 1 ? j / (rLen - 1) : 0.5;
+          const posPhrase = (i - pa) / Math.max(1, phraseLen - 1);
+          const remPhrase = Math.max(0, lastVoiced - i);
+          const remRun = rb - 1 - i;
+          const tSec = (i * hop) / sr;
+
+          let dSub = j;
+          for (const sp of subPeaks) {
+            if (i >= sp && (i - sp) < dSub) dSub = i - sp;
+          }
+
+          // --- Law 1: Organic Spindle / Breath Envelope (kills rectangular tofu blocks!) ---
+          let driveDelta = 0;
+          if (tofuAmt > 0.05) {
+            const onsetRamp = j < 3 ? -7.5 * Math.pow(1 - j / 3, 1.4) : 0;
+            const offsetRamp = (!isLastRun && remRun < 5) ? -10.5 * Math.pow(1 - remRun / 5, 1.45) : 0;
+            const phraseContour = 3.0 * Math.exp(-posPhrase / 0.28) - 5.2 * Math.pow(posPhrase, 1.15);
+            const syllSwell = 3.2 * Math.sin(Math.PI * clamp(dSub / 9, 0, 1)) - 1.5
+              + 1.6 * Math.sin(TWO_PI * 5.6 * tSec + drift2);
+            let valley = 0;
+            for (let sIdx = 1; sIdx < subPeaks.length; sIdx++) {
+              const dist = Math.abs(i - subPeaks[sIdx]);
+              if (dist < 3.0) valley -= 5.8 * (1 - dist / 3.0);
+            }
+            driveDelta += tofuAmt * (onsetRamp + offsetRamp + phraseContour + syllSwell + valley);
+          }
+
+          const tailWin = 17;
+          const tailFrac = remPhrase < tailWin ? clamp(1 - remPhrase / tailWin, 0, 1) : 0;
+          if (tailFrac > 0 && (tofuAmt > 0.1 || rulerAmt > 0.1)) {
+            const tailStrength = Math.max(tofuAmt, rulerAmt * 0.85);
+            const dblWave = 3.2 * Math.sin(TWO_PI * 1.45 * tailFrac) * (1 - 0.45 * tailFrac);
+            driveDelta += tailStrength * (-19.5 * Math.pow(tailFrac, 1.32) + dblWave);
+          }
+
+          fDrive[i] = clamp(fDrive[i] + driveDelta, -78, -21);
+
+          // --- Law 2: Living Laryngeal F0 Contour (kills horizontal ruler lines!) ---
+          if (rulerAmt > 0.05) {
+            const lhBloom = -1.3 * Math.exp(-posPhrase / 0.07) + 2.6 * Math.exp(-0.5 * ((posPhrase - 0.13) / 0.13) ** 2);
+            const decl = -2.8 * posPhrase;
+            const tailCurl = posPhrase > 0.78 ? 2.6 * Math.sin(Math.PI * 0.75 * clamp((posPhrase - 0.78) / 0.22, 0, 1)) : 0;
+            const onsetGlide = (isFirstRun ? 1.5 : 2.5) * Math.exp(-dSub / 3.5) - 0.9 * clamp(dSub / 9, 0, 1);
+            const subglottal = 0.16 * clamp(driveDelta, -8, 6);
+            const micro = 0.42 * Math.sin(TWO_PI * 4.4 * tSec + drift1) + 0.22 * Math.sin(TWO_PI * 7.8 * tSec + drift2);
+            const tailDrift = tailFrac > 0.32 ? -1.6 * Math.sin(Math.PI * ((tailFrac - 0.32) / 0.68)) : 0;
+
+            const dSt = rulerAmt * (lhBloom + decl + tailCurl + onsetGlide + subglottal + micro + tailDrift);
+            fF0[i] = clampDemonF0(fF0[i] * Math.pow(2, dSt / 12));
+          }
+
+          // --- Law 3: Aerodynamic 9-15 kHz Air-Cloud Physics (blooms gently at 20 ms post-onset, sinks deeply in vowel bellies!) ---
+          if (flatAirAmt > 0.05 || tofuAmt > 0.15) {
+            const airLawAmt = Math.max(flatAirAmt, tofuAmt * 0.65);
+            let dzLoc = 0;
+            if (i > ra) {
+              for (let k = 0; k < 5; k++) dzLoc += Math.abs(fZ[i][k] - fZ[i - 1][k]);
+            }
+            const onsetPuff = 4.5 * Math.exp(-0.5 * ((dSub - 2.2) / 1.8) ** 2) - (j === 0 ? 5.0 : 0);
+            const motionPuff = 3.2 * clamp((dzLoc - 0.06) / 0.28, 0, 1);
+            const bellyQuiet = -10.5 * Math.sin(Math.PI * clamp((uRun - 0.14) / 0.76, 0, 1)) * (1 - 0.45 * clamp(dzLoc * 2.5, 0, 1));
+            const tailAirShape = tailFrac > 0
+              ? (tailFrac < 0.42 ? 4.2 * (tailFrac / 0.42) : 4.2 * (1 - (tailFrac - 0.42) / 0.58) - 10.5 * ((tailFrac - 0.42) / 0.58))
+              : 0;
+            const cloudWisp = 2.8 * Math.sin(TWO_PI * 6.8 * tSec + drift1 * 1.7)
+              + 2.0 * Math.sin(TWO_PI * 11.4 * tSec + drift2);
+            const syllContrast = -3.6 * Math.sin(TWO_PI * 0.85 * posPhrase + ri * 1.4);
+
+            fExtraAirDb[i] = clamp(
+              airLawAmt * (onsetPuff + motionPuff + bellyQuiet + tailAirShape + cloudWisp + syllContrast),
+              -14.0,
+              4.0
+            );
+          }
+        }
+      }
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Pass 3: Reconstruct Per-Frame 69-D Studio HNM Strictly on `demon`'s Manifold
+  // -------------------------------------------------------------------------
+  const MAX_H = 50; // Up to ~10.8 kHz @ 215 Hz
+  const frameHarmAmp = new Array(nRows);
+  const frameMaxK = new Int32Array(nRows);
+  const frameResRms = new Float64Array(nRows);
+  const frameRes28 = new Array(nRows);
+
+  const smoothH40 = new Float32Array(DEMON_V_MU.slice(0, DM01_NH));
+  const smoothR28 = new Float32Array(DEMON_V_MU.slice(DM01_NH, DM01_NH + DM01_NR));
+  let prevVoiced = false;
+  let prevF0Track = 285.0;
+
+  for (let i = 0; i < nRows; i++) {
+    const isV = fVoiced[i] === 1;
+    const isU = !isV && fUnvoiced[i] === 1;
+    const f0 = isV ? (prevVoiced ? clamp(fF0[i], prevF0Track * 0.82, prevF0Track * 1.22) : fF0[i]) : prevF0Track;
+    fF0[i] = f0;
+
+    let hRms = fDrive[i];
+    let rRms = -96;
+
+    if (isV) {
+      const { harmEnv40, resEnv28, hnrDiffDb } = reconstructVoiced69(fZ[i]);
+      const smH = chaosAmt > 0.3 ? 0.35 : 0.94;
+      const smR = chaosAmt > 0.3 ? 0.35 : 0.92;
+      for (let b = 0; b < DM01_NH; b++) {
+        let hv = harmEnv40[b];
+        if (fSoftBridge[i] && DM01_H_CENTERS[b] > 1400) hv -= 4.5 * clamp((DM01_H_CENTERS[b] - 1400) / 1400, 0, 1);
+        smoothH40[b] = prevVoiced ? (1 - smH) * smoothH40[b] + smH * hv : hv;
+      }
+      const airMod = fExtraAirDb[i];
+      const tSec = (i * hop) / sr;
+      for (let b = 0; b < DM01_NR; b++) {
+        const fc = DM01_R_CENTERS[b];
+        let rv = resEnv28[b];
+        if (Math.abs(airMod) > 0.05 && fc >= 1800) {
+          const hiW = clamp((fc - 1800) / 3600, 0, 1);
+          const wisp = (fc > 7500 && (flatAirAmt > 0.1 || tofuAmt > 0.2))
+            ? 2.6 * Math.max(flatAirAmt, tofuAmt) * Math.sin(TWO_PI * (4.3 + b * 0.91) * tSec + b * 1.7)
+            : 0;
+          rv = clamp(rv + airMod * hiW + wisp, DEMON_V_LO[DM01_NH + b] - 8, DEMON_V_HI[DM01_NH + b]);
+        }
+        // Soften ultrasonic >10.5 kHz residual subtly on heavy tofu/buzzer rescue so Air-Caress jerk stays silky (< 3.0)
+        if (tofuAmt > 0.55 && fc > 10500) {
+          rv -= 4.5 * clamp((tofuAmt - 0.55) / 0.45, 0, 1) * clamp((fc - 10500) / 4000, 0, 1);
+        }
+        smoothR28[b] = i === 0 ? rv : (1 - smR) * smoothR28[b] + smR * rv;
+      }
+      frameRes28[i] = Float32Array.from(smoothR28);
+
+      let effHnrDiff = hnrDiffDb;
+      if (chaosAmt > 0.2) effHnrDiff = mix(effHnrDiff, clamp(effHnrDiff, -20.0, -16.0), chaosAmt);
+      if (tofuAmt > 0.65) effHnrDiff = Math.min(effHnrDiff, -16.0);
+      if (fSoftBridge[i]) effHnrDiff -= 3.5;
+      rRms = clamp(hRms + effHnrDiff + 0.30 * clamp(airMod, -12, 4.0), -84, -31);
+
+      const maxK = Math.min(MAX_H, Math.floor(10500 / Math.max(DM01_F0_MIN, f0)));
+      frameMaxK[i] = maxK;
+      const amps = new Float64Array(MAX_H + 1);
+      for (let k = 1; k <= maxK; k++) {
+        const h = f0 * k;
+        let hRel = evalHarm40(smoothH40, h);
+        if (chaosAmt > 0.25 && h > 3000) hRel = mix(hRel, Math.min(hRel, evalHarm40(DEMON_V_MU, h) + 1.0), chaosAmt);
+        amps[k] = dbToLin(hRms + hRel);
+      }
+      frameHarmAmp[i] = amps;
+    } else if (isU) {
+      const resEnv28 = reconstructUnvoiced28(fZ[i]);
+      const smR = chaosAmt > 0.3 ? 0.35 : 0.94;
+      for (let b = 0; b < DM01_NR; b++) {
+        smoothR28[b] = i === 0 ? resEnv28[b] : (1 - smR) * smoothR28[b] + smR * resEnv28[b];
+      }
+      frameRes28[i] = Float32Array.from(smoothR28);
+      rRms = clamp(fDrive[i], -84, -28);
+      frameMaxK[i] = 0;
+      frameHarmAmp[i] = new Float64Array(MAX_H + 1);
+    } else {
+      frameMaxK[i] = 0;
+      frameHarmAmp[i] = new Float64Array(MAX_H + 1);
+    }
+
+    frameResRms[i] = rRms;
+    if (isV) prevF0Track = f0;
+    prevVoiced = isV;
+  }
+
+  // -------------------------------------------------------------------------
+  // Pass 4: Zero-Lag Sample-Accurate HNM + Parseval Residual OLA Synthesis
   // -------------------------------------------------------------------------
   const freePhases = new Float64Array(MAX_H + 1);
   const fftRe = new Float64Array(FFT_N);
@@ -656,28 +899,26 @@ export function decodeDm01(buf, options = {}) {
 
   const zeroAmps = new Float64Array(MAX_H + 1);
   const invHop = 1 / hop;
+  const gPh0 = DEMON_GLOTTAL_PHASE[0];
+  const gPh1 = DEMON_GLOTTAL_PHASE[1];
+  const gPh2 = DEMON_GLOTTAL_PHASE[2];
+  const gPh3 = DEMON_GLOTTAL_PHASE[3];
 
   for (let i = 0; i < nRows; i++) {
     const baseIdx = i * hop;
-    const v0 = frameVoiced[i] === 1;
-    const v1 = i + 1 < nRows && frameVoiced[i + 1] === 1;
-    const f0Start = v0 ? frameF0[i] : (v1 ? frameF0[i + 1] : frameF0[i]);
-    const f0End = v1 ? frameF0[i + 1] : f0Start;
+    const v0 = fVoiced[i] === 1;
+    const v1 = i + 1 < nRows && fVoiced[i + 1] === 1;
+    const f0Start = v0 ? fF0[i] : (v1 ? fF0[i + 1] : fF0[i]);
+    const f0End = v1 ? fF0[i + 1] : f0Start;
     const aStart = frameHarmAmp[i];
     const aEnd = i + 1 < nRows ? frameHarmAmp[i + 1] : zeroAmps;
-    const phStart = frameRelPh[i];
-    const phEnd = i + 1 < nRows ? frameRelPh[i + 1] : phStart;
     const maxActiveK = Math.max(frameMaxK[i], i + 1 < nRows ? frameMaxK[i + 1] : 0);
 
     const phi1Start = phi1;
-
-    // 1) Synthesize H1..H4 glottal-locked around `phi1` (0.0 ms lag!)
     const dPhi1_0 = (TWO_PI * f0Start) / sr;
     const dPhi1_1 = (TWO_PI * f0End) / sr;
     const ddPhi1 = (dPhi1_1 - dPhi1_0) * invHop;
 
-    // Crisp 3 ms onset when transitioning unvoiced -> voiced (ramps up in last 144 samples toward (i+1)*hop)
-    // Smooth 4 ms release when transitioning voiced -> unvoiced (fades out in first 192 samples from i*hop)
     const isOnset = !v0 && v1;
     const isRelease = v0 && !v1;
     const onsetStartS = isOnset ? hop - 144 : 0;
@@ -685,12 +926,6 @@ export function decodeDm01(buf, options = {}) {
 
     let ph1 = phi1Start;
     let dPh1 = dPhi1_0;
-    let t0 = phStart[0], t1 = phStart[1], t2 = phStart[2], t3 = phStart[3];
-    const dr0 = wrapPi(phEnd[0] - t0) * invHop;
-    const dr1 = wrapPi(phEnd[1] - t1) * invHop;
-    const dr2 = wrapPi(phEnd[2] - t2) * invHop;
-    const dr3 = wrapPi(phEnd[3] - t3) * invHop;
-
     const anyLow = (v0 || v1) && (
       aStart[1] + aEnd[1] + aStart[2] + aEnd[2] + aStart[3] + aEnd[3] + aStart[4] + aEnd[4]
     ) > 1e-6;
@@ -702,23 +937,17 @@ export function decodeDm01(buf, options = {}) {
         else if (isRelease) u = s < releaseEndS ? s / releaseEndS : 1;
         else u = s * invHop;
         const w0 = 1 - u;
-        const am1 = aStart[1] * w0 + aEnd[1] * u;
-        const am2 = aStart[2] * w0 + aEnd[2] * u;
-        const am3 = aStart[3] * w0 + aEnd[3] * u;
-        const am4 = aStart[4] * w0 + aEnd[4] * u;
         out[baseIdx + s] +=
-          am1 * Math.sin(ph1 + t0) +
-          am2 * Math.sin(2 * ph1 + t1) +
-          am3 * Math.sin(3 * ph1 + t2) +
-          am4 * Math.sin(4 * ph1 + t3);
+          (aStart[1] * w0 + aEnd[1] * u) * Math.sin(ph1 + gPh0) +
+          (aStart[2] * w0 + aEnd[2] * u) * Math.sin(2 * ph1 + gPh1) +
+          (aStart[3] * w0 + aEnd[3] * u) * Math.sin(3 * ph1 + gPh2) +
+          (aStart[4] * w0 + aEnd[4] * u) * Math.sin(4 * ph1 + gPh3);
       }
       ph1 += dPh1;
       dPh1 += ddPhi1;
-      t0 += dr0; t1 += dr1; t2 += dr2; t3 += dr3;
     }
     phi1 = ((ph1 % TWO_PI) + TWO_PI) % TWO_PI;
 
-    // 2) Synthesize H5..maxActiveK continuously (0.0 ms lag!)
     for (let k = 5; k <= maxActiveK; k++) {
       const a0 = aStart[k];
       const a1 = aEnd[k];
@@ -731,7 +960,6 @@ export function decodeDm01(buf, options = {}) {
       const dPh1 = (TWO_PI * f0End * k) / sr;
       const ddPh = (dPh1 - dPh0) * invHop;
       let dPh = dPh0;
-
       for (let s = 0; s < hop; s++) {
         let u;
         if (isOnset) u = s < onsetStartS ? 0 : (s - onsetStartS) / 144;
@@ -745,24 +973,19 @@ export function decodeDm01(buf, options = {}) {
       freePhases[k] = ((ph % TWO_PI) + TWO_PI) % TWO_PI;
     }
 
-    // 3) Parseval-Exact 28-Band FFT-OLA Residual Layer (centered RIGHT at `i * hop` -> 0.0 ms lag!)
-    if (v0 || frameUnvoiced[i] === 1) {
+    // Parseval-Exact 28-Band FFT-OLA Residual Layer (0.0 ms lag!)
+    if ((v0 || fUnvoiced[i] === 1) && frameRes28[i]) {
       const rRms = frameResRms[i];
       const r28 = frameRes28[i];
-      const pcaPull = framePcaPull[i];
       fftRe.fill(0);
       fftIm.fill(0);
       const halfN = FFT_N >> 1;
       for (let bin = 3; bin < halfN; bin++) {
         const freq = (bin * sr) / FFT_N;
-        if (freq > 15500) break;
-        // Smooth raised-cosine studio roll-off 14.5..15.5 kHz matching `REAL demon`'s exact bandwidth & Air-Caress smoothness
-        const roll = freq > 14500 ? 0.5 + 0.5 * Math.cos(Math.PI * clamp((freq - 14500) / 1000, 0, 1)) : 1.0;
-        let rRel = evalRes28(r28, freq);
-        if (pcaPull > 0.65 && freq > 5500) {
-          const refMu = v0 ? evalRes28(DEMON_V_RES_MU, freq) : evalRes28(DEMON_U_MU, freq);
-          rRel = Math.min(rRel, refMu + 1.5);
-        }
+        if (freq > 15000) break;
+        // Smooth raised-cosine studio roll-off 13.7..15.0 kHz (preserves full 12-15 kHz air with clean Air-Caress jerk!)
+        const roll = freq > 13700 ? 0.5 + 0.5 * Math.cos(Math.PI * clamp((freq - 13700) / 1300, 0, 1)) : 1.0;
+        const rRel = evalRes28(r28, freq);
         const mag = PARSEVAL_OLA_SCALE * dbToLin(rRms + rRel) * roll;
         const theta = rng() * TWO_PI;
         const vr = mag * Math.cos(theta);
@@ -774,7 +997,6 @@ export function decodeDm01(buf, options = {}) {
       }
       fftInPlace(fftRe, fftIm, true);
 
-      // Center 960-sample Hann window at sample `i * hop` -> exact 0.0 ms alignment with `encodeDm01`!
       const startOut = baseIdx - (DM01_WIN >> 1);
       const dPhMod = (TWO_PI * f0Start) / sr;
       let phMod = phi1Start - dPhMod * (DM01_WIN >> 1);
@@ -782,7 +1004,6 @@ export function decodeDm01(buf, options = {}) {
         const dst = startOut + s;
         if (dst >= 0 && dst < totalSamples) {
           const w = HANN_960[s];
-          // Pitch-synchronous Wagyu marbling (RMS-neutralized by * 1.194)
           const pSync = v0 ? (0.82 + 0.24 * Math.sin(phMod + 1.2)) * 1.194 : 1.0;
           out[dst] += fftRe[s] * w * pSync;
         }
@@ -791,7 +1012,6 @@ export function decodeDm01(buf, options = {}) {
     }
   }
 
-  // Transparent studio headroom guard (linear under 0.85, soft ceiling above)
   for (let i = 0; i < totalSamples; i++) {
     const v = out[i];
     if (Math.abs(v) > 0.85) out[i] = Math.tanh(v * 0.95) * 0.92;
@@ -804,9 +1024,6 @@ function median3(a, b, c) {
   return a > b ? (b > c ? b : a > c ? c : a) : (a > c ? a : b > c ? c : b);
 }
 
-/**
- * Fast multi-harmonic log-comb F0 refiner using Chebyshev recurrence (0.1 Hz exact harmonic lock!).
- */
 function refineF0Comb(frame, coarseF0) {
   const evalComb = (fCand) => {
     if (fCand < 75 || fCand > 520) return -1e9;
@@ -848,12 +1065,8 @@ function refineF0Comb(frame, coarseF0) {
 }
 
 /**
- * Encode ANY 48 kHz mono PCM into `96 B / 10 ms` DM01 v3 — Studio-Exact Zero-Lag Parseval HNM WTW!
- * Performs 2-pass analysis:
- *   Pass 1: Parabolic autocorrelation (92..445 Hz) + 8-harmonic log-comb F0 refinement (0.1 Hz lock) + chirp slope
- *   Pass 2: Chirp-tracked time-domain harmonic projection (`k = 1..maxK` up to 10.8 kHz, zero FM glide loss)
- *           + energy-preserving 40-band harmonic RMS + exact glottal phase extraction
- *           + chirp-subtracted Parseval 28-band residual PSD (150..15,200 Hz, rel resRmsDb).
+ * Encode ANY 48 kHz mono PCM into `16 B / 10 ms` DM01 v4 — Stripped Physiological Sieve WTW!
+ * Projects incoming audio directly onto `demon`'s 12-D voiced / 6-D unvoiced physiological coordinates.
  */
 export function encodeDm01(pcm, sr = DM01_SR) {
   const hop = DM01_HOP;
@@ -862,8 +1075,8 @@ export function encodeDm01(pcm, sr = DM01_SR) {
 
   const decLen = winLen >> 2;
   const decBuf = new Float64Array(decLen);
-  const minLag = 27;  // ~444 Hz
-  const maxLag = 132; // ~91 Hz (captures low male voices / 110 Hz buzzers cleanly!)
+  const minLag = 27;
+  const maxLag = 132;
   const corrs = new Float64Array(maxLag + 2);
   const frame = new Float64Array(winLen);
   const resFrame = new Float64Array(winLen);
@@ -872,10 +1085,7 @@ export function encodeDm01(pcm, sr = DM01_SR) {
   const rPow = new Float64Array(FFT_N / 2 + 1);
   const invHalfW1 = 2.0 / W1;
 
-  // Pass 1: Pitch, voicing, and chirp-slope estimation across all frames
   const rawF0Arr = new Float64Array(nRows);
-  const rmsDbArr = new Float64Array(nRows);
-  const corrArr = new Float64Array(nRows);
   const voicedArr = new Uint8Array(nRows);
   const silentArr = new Uint8Array(nRows);
 
@@ -892,7 +1102,6 @@ export function encodeDm01(pcm, sr = DM01_SR) {
     }
     const rmsDb = 10 * Math.log10(energy / winLen + 1e-16);
     const zcRate = zcr / winLen;
-    rmsDbArr[i] = rmsDb;
 
     for (let d = 0; d < decLen; d++) {
       decBuf[d] = 0.25 * (frame[d * 4] + frame[d * 4 + 1] + frame[d * 4 + 2] + frame[d * 4 + 3]);
@@ -912,7 +1121,6 @@ export function encodeDm01(pcm, sr = DM01_SR) {
         corrs[lag] = c;
         if (c > bestCorr) { bestCorr = c; bestLag = lag; }
       }
-      // Prefer fundamental over subharmonic only if lag/2 is nearly as strong (avoids octave-down error)
       const halfLag = Math.round(bestLag * 0.5);
       if (halfLag >= minLag && corrs[halfLag] > bestCorr * 0.94) {
         bestLag = halfLag;
@@ -930,14 +1138,9 @@ export function encodeDm01(pcm, sr = DM01_SR) {
     const isVoiced = !isSilent && rmsDb > -66 && bestCorr > 0.38 && zcRate < 0.22;
     silentArr[i] = isSilent ? 1 : 0;
     voicedArr[i] = isVoiced ? 1 : 0;
-    corrArr[i] = bestCorr;
-
-    if (isVoiced) {
-      rawF0Arr[i] = refineF0Comb(frame, 12000 / refinedLag);
-    }
+    if (isVoiced) rawF0Arr[i] = refineF0Comb(frame, 12000 / refinedLag);
   }
 
-  // Gentle outlier despiking (only replace if isolated single-frame jump > 12%)
   const smF0 = Float64Array.from(rawF0Arr);
   for (let i = 1; i < nRows - 1; i++) {
     if (voicedArr[i - 1] && voicedArr[i] && voicedArr[i + 1]) {
@@ -946,7 +1149,6 @@ export function encodeDm01(pcm, sr = DM01_SR) {
     }
   }
 
-  // Instantaneous pitch chirp slope df0/dt (Hz/s) so gliding harmonics subtract with ZERO smear!
   const f0Slope = new Float64Array(nRows);
   for (let i = 0; i < nRows; i++) {
     if (!voicedArr[i]) continue;
@@ -959,7 +1161,6 @@ export function encodeDm01(pcm, sr = DM01_SR) {
     f0Slope[i] = clamp(slope, -480, 480);
   }
 
-  // Pass 2: Chirp-tracked harmonic extraction + exact Parseval residual PSD
   const rows = new Array(nRows);
   for (let i = 0; i < nRows; i++) {
     const start = i * hop - (winLen >> 1);
@@ -975,14 +1176,12 @@ export function encodeDm01(pcm, sr = DM01_SR) {
     const f0 = isVoiced ? clampDemonF0(rawF0) : 0;
 
     const harmEnv40 = new Float32Array(DM01_NH);
-    const relPhase12 = new Float32Array(12);
     let harmPowSum = 0;
     resFrame.set(frame);
 
     if (isVoiced) {
       const maxK = Math.min(80, Math.floor(10800 / Math.max(80, rawF0)));
       const amps = new Float64Array(maxK + 1);
-      const phs = new Float64Array(maxK + 1);
       for (let k = 1; k <= maxK; k++) {
         const om = TWO_PI * rawF0 * k;
         const ch = Math.PI * slope * k;
@@ -997,7 +1196,6 @@ export function encodeDm01(pcm, sr = DM01_SR) {
         const a = cSum * invHalfW1;
         const b = sSum * invHalfW1;
         amps[k] = Math.hypot(a, b);
-        phs[k] = Math.atan2(a, b);
         harmPowSum += 0.5 * amps[k] * amps[k];
         for (let s = 0; s < winLen; s++) {
           const t = T_CENTER[s];
@@ -1005,13 +1203,7 @@ export function encodeDm01(pcm, sr = DM01_SR) {
           resFrame[s] -= a * Math.cos(ang) + b * Math.sin(ang);
         }
       }
-      const phi1 = phs[1];
-      for (let k = 1; k <= Math.min(12, maxK); k++) {
-        relPhase12[k - 1] = wrapPi(phs[k] - k * phi1);
-      }
       const harmRmsDbLocal = 10 * Math.log10(harmPowSum + 1e-16);
-
-      // Energy-preserving band RMS for harmEnv40 (ZERO formant peak loss!)
       for (let bi = 0; bi < DM01_NH; bi++) {
         const fLo = H_EDGES[bi], fHi = H_EDGES[bi + 1];
         let pSum = 0, cnt = 0;
@@ -1024,14 +1216,12 @@ export function encodeDm01(pcm, sr = DM01_SR) {
           val = 10 * Math.log10(pSum / cnt + 1e-18) - harmRmsDbLocal;
         } else {
           const kf = DM01_H_CENTERS[bi] / rawF0;
-          if (kf < 0.72 || kf > maxK + 0.5) {
-            val = DEMON_V_LO[bi];
-          } else {
+          if (kf < 0.72 || kf > maxK + 0.5) val = DEMON_V_LO[bi];
+          else {
             const k0 = clamp(Math.floor(kf), 1, maxK);
             const k1 = clamp(k0 + 1, 1, maxK);
             const fr = clamp(kf - k0, 0, 1);
-            const pInt = (1 - fr) * amps[k0] * amps[k0] + fr * amps[k1] * amps[k1];
-            val = 10 * Math.log10(pInt + 1e-18) - harmRmsDbLocal;
+            val = 10 * Math.log10((1 - fr) * amps[k0] * amps[k0] + fr * amps[k1] * amps[k1] + 1e-18) - harmRmsDbLocal;
           }
         }
         harmEnv40[bi] = clamp(val, DEMON_V_LO[bi], DEMON_V_HI[bi]);
@@ -1040,8 +1230,7 @@ export function encodeDm01(pcm, sr = DM01_SR) {
 
     const harmRmsDb = isVoiced ? 10 * Math.log10(harmPowSum + 1e-16) : -96;
 
-    re.fill(0);
-    im.fill(0);
+    re.fill(0); im.fill(0);
     let resSq = 0;
     for (let s = 0; s < winLen; s++) {
       resSq += resFrame[s] * resFrame[s];
@@ -1049,11 +1238,8 @@ export function encodeDm01(pcm, sr = DM01_SR) {
     }
     const resRmsDb = isSilent ? -96 : 10 * Math.log10(resSq / winLen + 1e-16);
     fftInPlace(re, im, false);
-    for (let k = 0; k <= FFT_N / 2; k++) {
-      rPow[k] = (re[k] * re[k] + im[k] * im[k]) / W2;
-    }
+    for (let k = 0; k <= FFT_N / 2; k++) rPow[k] = (re[k] * re[k] + im[k] * im[k]) / W2;
 
-    // Residual PSD ALWAYS referenced to resRmsDb (center-weighted triangular bins preserve the 7.25 kHz piriform canyon!)
     const resEnv28 = new Float32Array(DM01_NR);
     for (let bi = 0; bi < DM01_NR; bi++) {
       const k0 = Math.max(1, Math.floor((R_EDGES[bi] * FFT_N) / sr));
@@ -1066,8 +1252,7 @@ export function encodeDm01(pcm, sr = DM01_SR) {
         const f = (k * sr) / FFT_N;
         const dist = Math.abs(f - fc) / (f < fc ? wLo : wHi);
         const w = Math.max(0.25, 1.0 - 0.75 * dist);
-        avg += w * rPow[k];
-        wSum += w;
+        avg += w * rPow[k]; wSum += w;
       }
       avg /= Math.max(1e-9, wSum);
       const rel = 10 * Math.log10(avg + 1e-18) - resRmsDb;
@@ -1076,23 +1261,22 @@ export function encodeDm01(pcm, sr = DM01_SR) {
       resEnv28[bi] = clamp(rel, lo, hi);
     }
 
-    rows[i] = {
-      f0,
-      harmRmsDb,
-      resRmsDb,
-      harmEnv40,
-      resEnv28,
-      relPhase12: isVoiced ? relPhase12 : undefined,
-      hnr: isVoiced ? corrArr[i] : 0,
-      flags: (isVoiced ? (1 | 4 | 8) : (!isSilent ? (2 | 8) : 0)),
-    };
+    if (isVoiced) {
+      const z12 = projectToVoicedZ12(harmEnv40, resEnv28, resRmsDb - harmRmsDb);
+      rows[i] = { f0, driveDb: harmRmsDb, z12, flags: 1 };
+    } else if (!isSilent) {
+      const u6 = projectToUnvoicedU6(resEnv28);
+      rows[i] = { f0: 0, driveDb: resRmsDb, u6, flags: 2 };
+    } else {
+      rows[i] = { f0: 0, driveDb: -96, flags: 0 };
+    }
   }
 
   return buildDm01Bytes(rows, sr, hop);
 }
 
 /**
- * Generate completely random / chaotic DM01 bytes to prove the manifold invariant:
+ * Generate completely random / chaotic DM01 v4 bytes to prove the stripped sieve invariant:
  * "No matter what garbage bytes you write, ONLY `demon`'s studio voice can ever come out!"
  */
 export function makeRandomDm01(rowCount = 120, seed = 99991) {
@@ -1105,11 +1289,9 @@ export function makeRandomDm01(rowCount = 120, seed = 99991) {
   buf.writeUInt32LE(rowCount, 12);
   for (let i = 0; i < rowCount; i++) {
     const off = DM01_HEADER_BYTES + i * DM01_ROW_BYTES;
-    for (let k = 0; k < 86; k++) buf[off + k] = Math.floor(rng() * 256);
+    for (let k = 0; k < DM01_ROW_BYTES; k++) buf[off + k] = Math.floor(rng() * 256);
     const isEdge = i < 5 || i >= rowCount - 8;
-    // Audible studio loudness in middle, silent edges
-    buf[off + 2] = isEdge ? 0 : 120 + Math.floor(rng() * 50);
-    buf[off + 3] = isEdge ? 0 : 95 + Math.floor(rng() * 45);
+    buf[off + 2] = isEdge ? 0 : 140 + Math.floor(rng() * 45); // Audible drive in middle, silent edges
   }
   return buf;
 }

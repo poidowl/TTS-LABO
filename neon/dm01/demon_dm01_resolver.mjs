@@ -250,12 +250,14 @@ export function resolveDemonDm01(text, options = {}) {
   }
 
   const FAST_PARTICLES = new Set(["の", "に", "を", "て", "で", "と", "は", "が", "も"]);
+  const VOICED_STOP_KANA = new Set(["が","ぎ","ぐ","げ","ご","だ","で","ど","ば","び","ぶ","べ","ぼ"]);
   const plan = [];
   let endMs = 0;
 
   for (let ki = 0; ki < keyframes.length; ki++) {
     const k = keyframes[ki];
     const prevK = ki > 0 ? keyframes[ki - 1] : null;
+    const prev2K = ki > 1 ? keyframes[ki - 2] : null;
     const startMs = endMs;
     const mIdx = kfMoraIdx[ki];
     const mTot = kfMoraTotal[ki];
@@ -269,6 +271,11 @@ export function resolveDemonDm01(text, options = {}) {
     const glide = lbl.includes("glide");
 
     const isIntervocalicVbar = vbar && prevK && prevK.kind === "vowel";
+    // Intervocalic Japanese voiced stops (めが, etc.) lenite into continuous voiced glides (zero vertical knife cut!)
+    const isIntervocalicVoicedBurst =
+      k.kind === "burst" && VOICED_STOP_KANA.has(ch0) &&
+      ((prevK && (prevK.kind === "vowel" || (prevK.sourceLabel || "").includes(":vbar"))) ||
+       (prev2K && prev2K.kind === "vowel"));
     const isHighAfterVoiceless =
       k.kind === "vowel" && (k.vowelStart === "u" || k.vowelStart === "i") &&
       prevK && (prevK.kind === "burst" || prevK.kind === "fric") && (prevK.voicing ?? 0) < 0.25 && k.dtMs >= 50;
@@ -291,8 +298,9 @@ export function resolveDemonDm01(text, options = {}) {
 
     const baseDt =
       k.kind === "closure" ? Math.max(68, Math.round(k.dtMs * 1.95))
+      : isIntervocalicVoicedBurst ? Math.min(12, k.dtMs)
       : k.kind === "burst" && (k.voicing ?? 0) < 0.25 ? Math.max(22, Math.round(k.dtMs * 1.5))
-      : isIntervocalicVbar ? Math.min(16, k.dtMs)
+      : isIntervocalicVbar ? Math.min(14, k.dtMs)
       : isHighAfterVoiceless ? Math.max(36, Math.round(k.dtMs * 0.54))
       : isAfterTap ? Math.max(46, Math.round(k.dtMs * 0.72))
       : k.dtMs;
@@ -317,10 +325,13 @@ export function resolveDemonDm01(text, options = {}) {
         shape[1] = mix(locus[1], fEnd[1], tEase);
         shape[2] = mix(locus[2], fEnd[2], tEase);
       }
+      const forceVoiced = isIntervocalicVoicedBurst && rawF0 > 50;
       return {
         k, u, tEase, mIdx, mTot, cKind, pIdx,
-        shape, atlasStart, atlasEnd, locus, nasal, vbar, isTap, isHighAfterVoiceless,
-        f0: k.voicing > 0.1 && rawF0 > 50 ? rawF0 : 0,
+        shape, atlasStart, atlasEnd, locus, nasal,
+        vbar: vbar || isIntervocalicVoicedBurst,
+        isTap, isHighAfterVoiceless,
+        f0: (forceVoiced || k.voicing > 0.1) && rawF0 > 50 ? rawF0 : 0,
       };
     };
 

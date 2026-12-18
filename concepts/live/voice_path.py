@@ -21,7 +21,7 @@ def measure(audio,ref,starts):
     attack=[motion[i] for s in starts for i in range(s-1,s+3) if 0<=i<n-1]
     return np.array([outline.mean(),motion.mean(),np.mean(attack) if attack else motion.mean()])
 
-def run(side,first=2,stop=12):
+def run(side,first=2,stop=12,*,live=False):
     if side not in (0,1) or not 2<=first<stop<=12: raise ValueError('args')
     cases=(mx.pilot/'cases.txt').read_text().splitlines()
     if len(set(cases))!=1000: raise ValueError('duplicates')
@@ -41,6 +41,13 @@ def run(side,first=2,stop=12):
     # Re-run the entire path search before adjacent spans become locked.
     # The first pair is the station control. All paths use the same guide.
     params=[(5,10),(1,10),(5,28),(1,28),(10,6),(0,40)]
+    if live:
+        params=[(5,10),(1,10),(0,10),(2,10)]
+        intros=['さて、','ここで、','さっそく、','では、','お待たせしました。']
+        endings=['お二人の答えを聞いてみましょう。','次のラウンドに進みます。','どちらが面白かったですか。','本日の結果をお伝えします。','最後にもう一度、拍手をお願いします。','ここまでの流れを振り返ってみましょう。','皆さん、準備はいいですか。','画面の右下にご注目ください。']
+        lines=[a+b for a in intros for b in endings]
+        assert not set(lines).intersection(cases)
+        cases=[v for i,v in enumerate(lines) if (i//8+i%8)%2==side]
     def compare(i):
         query=engine.create_audio_query(cases[i],69)
         line=mx.ak.rows(query.accent_phrases)
@@ -59,6 +66,14 @@ def run(side,first=2,stop=12):
         scores={p:measure(mx.play(p),ref,starts) for p in set(packets)}
         return np.stack([scores[p] for p in packets]),np.array([p!=packets[0] for p in packets])
 
+    if live:
+        values,distinct=zip(*(compare(i) for i in range(len(cases))))
+        t=np.stack(values)
+        if not np.isfinite(t).all():raise ValueError('invalid')
+        d=t[:,1:]-t[:,:1]
+        print(json.dumps(dict(side=side,n=len(t),params=params,changed=np.sum(distinct,0)[1:].tolist(),
+            delta=d.mean(0).round(6).tolist(),wins=(d<0).sum(0).tolist(),losses=(d>0).sum(0).tolist())))
+        return
     # Search accumulates across panels. Holdout never participates in selection.
     train=[]
     tests=[]
@@ -87,4 +102,5 @@ def run(side,first=2,stop=12):
         print(json.dumps(summary,separators=(',',':')),flush=True)
 
 if __name__=='__main__':
-    run(*map(int,sys.argv[1:]))
+    if len(sys.argv)==3 and sys.argv[2]=='live':run(int(sys.argv[1]),live=True)
+    else:run(*map(int,sys.argv[1:]))

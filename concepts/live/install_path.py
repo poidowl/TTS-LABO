@@ -7,11 +7,24 @@ root=Path.home()/'.local/share/nukumi-genesis/current'
 active=root/'station2.py'
 if not (root/'join.ready').exists() or any((root.parent/f).exists() for f in ('join.off','off','path.off')):
     sys.exit('station disabled')
-for f in ('joins.py','maxi2.py'):
-    if (src/f).read_bytes()!=(root/f).read_bytes():sys.exit('dependency changed '+f)
+known={'maxi2.py':'f75375c7d76913b04cf7a19217a63684ce143342cf465b8250396150658b7ec7',
+       'joins.py':'33c448bd22cf66b7befe838b66bf7a0f50dcd3ae311e24a04704b45f5517c179'}
+for f,digest in known.items():
+    data=(root/f).read_bytes()
+    if data!=(src/f).read_bytes() and hashlib.sha256(data).hexdigest()!=digest:
+        sys.exit('dependency changed '+f)
 old=active.read_bytes()
 new=(src/active.name).read_bytes()
 if old!=new and hashlib.sha256(old).hexdigest()!='7cf0615b81fd7dd16b9fa6a3b277dd3a9b0c161b7c45800000bff5866e10d494':sys.exit('station changed')
+# The first station used a hardcoded 5. With the new optional keyword,
+# old callers still use 5. Both versions of joins have the same defaults.
+dep=root/'maxi2.py'
+if dep.read_bytes()!=(src/dep.name).read_bytes():
+    blob=(src/dep.name).read_bytes()
+    compile(blob,dep.name,'exec')
+    pending=root/'maxi2.py.path1'
+    with pending.open('xb') as out:out.write(blob)
+    os.replace(pending,dep)
 stage=root/'station2_path1_probe.py'
 def probe(script,line):
     start=time.monotonic()

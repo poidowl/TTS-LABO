@@ -61,6 +61,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 
 ## 声色・かわいさ・息 / Voice quality
 
+- **[Detection of high-frequency energy level changes in speech and singing](https://pmc.ncbi.nlm.nih.gov/articles/PMC3985959/)** — Brian B. Monson・Andrew J. Lotto・Brad H. Story（2014、DOI 10.1121/1.4829525）
+  - **何がわかった：** 23人が録音の話し声と歌声を聞き、5.6〜11.3 kHzだけを弱めた音を聞き分けるのに必要な変化は、条件ごとの平均で約5 dBだった。艶や好みを測った実験ではなく、Demonでの聞き分けの閾値でもない。
+  - **ラボで何を一つ試す：** Demonの同じ台詞で、いちばん高い息の帯域だけを変え、全体の音量を揃えて条件を隠す。まず「違うか」、次に「艶か、サーッという音か」を別に聞く。
+
 - **[Perception of vocal effort and distance from the speaker on the basis of vowel utterances](https://pubmed.ncbi.nlm.nih.gov/11916296/)**（Eriksson・Traunmüller、2002）
   - **何がわかった：** 録音時の声の張り方と再生時の音量を別々に変えると、スウェーデン語の単独母音では、有声なら聞き手が両者をある程度区別した。ささやきでは同じようには区別できなかった。日本語の合成歌声は未検証。
   - **ラボで何を一つ試す：** 同じ「あー」で発声の力みの設定だけを変え、完成波形に一定倍率をかけてRMSを揃える。「どちらが声を張っているか」と「どちらが大きく聞こえるか」は別々に聞く。

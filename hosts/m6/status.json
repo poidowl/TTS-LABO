@@ -1,11 +1,11 @@
 {
  "host": "m6",
  "label": "M6 Mac mini",
- "updated": "2026-12-18 14:20:45 JST",
+ "updated": "2026-12-18 14:23:19 JST",
  "reachable_from_m1": true,
  "off_switch": "~/nukumi_autofix/live_runner.off",
  "off": false,
- "checked": "2026-12-18 14:20:42 JST",
+ "checked": "2026-12-18 14:22:52 JST",
  "capabilities": {
   "akina_worktree": {
    "dir": "/Users/p/TTS-LABO-AKINA",
@@ -19,7 +19,7 @@
   "tmpfs_free_gib": null,
   "host": "m6",
   "machine": "M6.local",
-  "checked": "2026-12-18 14:20:42 JST",
+  "checked": "2026-12-18 14:22:52 JST",
   "runner_off": false,
   "voicevox": {
    "url": "http://127.0.0.1:50021",
@@ -69,6 +69,23 @@
  "capabilities_error": null,
  "attention": [],
  "jobs": [
+  {
+   "id": "kai-astra-j13-m6-00",
+   "key": "m6-kai-astra-j13-m6-00-d28269f",
+   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
+   "ref": "9f11ff203bce4bdb2b619753f9643415594505dc",
+   "action": "run_live_script",
+   "args": {
+    "script": "duration.py",
+    "argv": [
+     "0",
+     "0"
+    ],
+    "timeout_min": 14
+   },
+   "state": "running",
+   "started": "2026-12-18 14:23:18 JST"
+  },
   {
    "id": "kai-astra-j12-m6-00",
    "key": "m6-kai-astra-j12-m6-00-d28269f",
@@ -764,30 +781,6 @@
    "work_dir": "/Users/p/nukumi_live_runner",
    "work_fstype": "apfs",
    "result_file": "results/jobs/m6/path6-panel-m6-01.jsonl"
-  },
-  {
-   "id": "path5-panel-m6-01",
-   "key": "m6-path5-panel-m6-01-fe844b3",
-   "sha": "fe844b3dd49ffb429eba0da8600480d4db05db1d",
-   "ref": "LIVE",
-   "action": "run_live_script",
-   "args": {
-    "script": "voice_path.py",
-    "argv": [
-     "0",
-     "check"
-    ],
-    "timeout_min": 8
-   },
-   "state": "done",
-   "ok": true,
-   "sec": 187.3,
-   "started": "2026-12-18 11:05:58 JST",
-   "at": "2026-12-18 11:09:05 JST",
-   "result": "rc=0\n{\"side\":0,\"n\":48,\"params\":[[0.15,0],[0.035,0],[0.08,0],[0.15,0.25]],\"changed\":[48,36,15],\"delta\":[[-0.0023154,-0.0018865,-0.0044308],[-0.0006856,-0.0009249,-0.0022988],[-0.0001222,0.0001106,-0.0002821]],\"wins\":[[40,33,36],[23,26,27],[5,7,6]],\"losses\":[[8,15,12],[13,10,9],[10,8,9]],\"worst\":[[11,41,13],[10,42,42],[0,44,44]],\"peak\":[[0.00496,0.00287,0.00382],[0.00263,0.00247,0.0034],[0.00181,0.01045,0.0077]]}\n{\"metal\": 100000, \"negative\": [[1.0, 1.0, 1.0], [0.998, 1.0, 1.0], [0.779, 0.364, 0.586]], \"all_negative\": [1.0, 0.998, 0.304]}",
-   "work_dir": "/Users/p/nukumi_live_runner",
-   "work_fstype": "apfs",
-   "result_file": "results/jobs/m6/path5-panel-m6-01.jsonl"
   }
  ]
 }

@@ -1,7 +1,7 @@
 {
   "name": "tts-lab",
-  "version": "1.0.0-core",
-  "description": "Zero-dependency Pure JS Autonomous TTS & Perceptual Science Hub (Core Branch v1.0.0-core): Grand Unified 52-Byte Arena uniting KOE1 (Core Carbon+LR4 Silk, Solo 02, Hanabi GT2 Sky-Diffusion & Husky V8 Perfect Fusion) and FS01 v7.0 (Neon Demon 10-Atom + 12-Residual), Autopilot v2 & SHA-256 Constitutional Guard, Gibusu Colloquial Assimilation (H20-v1), Stevens Landmark Ear v0.8 (H19-v1) & 46 Preserved Falsified Hypotheses",
+  "version": "1.1.0-core",
+  "description": "Zero-dependency Pure JS Autonomous TTS & Perceptual Science Hub (Core Branch v1.1.0-core): 100% Blind 1D-Waveform Cochlear Phoneme ASR (H23-v1 vs Falsified Carbon LPC H23-v0a..c), Grand Unified 52-Byte Arena (KOE1 Core/Solo02/Hanabi GT2/Husky V8 & Neon FS01 v7.0), Genesis 02 132B Maxi-FS01 Spec, Autopilot v2 & SHA-256 Constitutional Guard, Gibusu Colloquial Assimilation (H20-v1) & 50 Preserved Falsified Hypotheses",
   "type": "module",
   "main": "./src/index.mjs",
   "bin": {
@@ -21,9 +21,10 @@
     "universe": "node concepts/cinderella/experiments/run_stage7_universe.mjs",
     "colloquial": "node concepts/cinderella/experiments/run_stage8_colloquial.mjs",
     "arena": "node concepts/cinderella/experiments/run_stage9_arena.mjs",
+    "blind-asr": "node concepts/cinderella/experiments/run_stage10_blind_asr.mjs",
     "xray": "node concepts/cinderella/experiments/audit_all_engines.mjs",
     "triage": "node concepts/cinderella/ear/batch_triage.mjs --demo",
-    "core:all": "node tools/constitutional_guard.mjs > /dev/null && node tools/core_autopilot.mjs --verify > /dev/null && node --test test/*.test.mjs && node concepts/cinderella/experiments/run_stage1_to_3.mjs > /dev/null && node concepts/cinderella/experiments/audit_all_engines.mjs > /dev/null && node concepts/cinderella/experiments/run_stage5_synergy.mjs > /dev/null && node concepts/cinderella/experiments/run_stage6_frontiers.mjs > /dev/null && node concepts/cinderella/experiments/run_stage7_universe.mjs > /dev/null && node concepts/cinderella/experiments/run_stage8_colloquial.mjs > /dev/null",
+    "core:all": "node tools/constitutional_guard.mjs > /dev/null && node tools/core_autopilot.mjs --verify > /dev/null && node --test test/*.test.mjs && node concepts/cinderella/experiments/run_stage1_to_3.mjs > /dev/null && node concepts/cinderella/experiments/audit_all_engines.mjs > /dev/null && node concepts/cinderella/experiments/run_stage5_synergy.mjs > /dev/null && node concepts/cinderella/experiments/run_stage6_frontiers.mjs > /dev/null && node concepts/cinderella/experiments/run_stage7_universe.mjs > /dev/null && node concepts/cinderella/experiments/run_stage8_colloquial.mjs > /dev/null && node concepts/cinderella/experiments/run_stage10_blind_asr.mjs > /dev/null",
     "bench": "node cli.mjs --bench",
     "flight": "node cli.mjs --flight-corpus",
     "audit": "node cli.mjs --audit --markdown",
@@ -33,6 +34,7 @@
   "keywords": [
     "tts",
     "speech-synthesis",
+    "blind-phoneme-asr",
     "autonomous-research",
     "constitutional-guard",
     "colloquial-phonology",

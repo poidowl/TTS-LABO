@@ -22,6 +22,8 @@
  * Zero external dependencies. Pure Node.js / browser-compatible ESM.
  */
 
+import { evaluateBlindPhoneticAsr } from "./blind_phoneme_asr.mjs";
+
 function clamp(x, lo, hi) {
   return x < lo ? lo : x > hi ? hi : x;
 }
@@ -724,6 +726,23 @@ export function auditColloquialLandmarksAndPuddingTrap({
   };
 }
 
+/**
+ * Blindspot 14 (Cinderella Round 10 / H23-v1):
+ * 100% Blind 1D-Waveform Acoustic-Phonetic Intelligibility & Geminate Sokuon Auditor.
+ */
+export function auditBlindPhoneticIntelligibility({
+  pcm,
+  sr = 48000,
+  expectedText = "",
+  minAccuracyPct = 52.0,
+  minCochlearVowelSpanDb = 11.0,
+} = {}) {
+  if (!pcm || !pcm.length || !expectedText) {
+    return { pass: false, accuracyPct: 0, cerPct: 100, reasons: ["missing_blind_asr_waveform_or_text"] };
+  }
+  return evaluateBlindPhoneticAsr(pcm, sr, expectedText, { minAccuracyPct, minCochlearVowelSpanDb });
+}
+
 export function createSameMaeDecoyPair({ sr = 24000, durationSec = 0.6 } = {}) {
   const nFrames = Math.round(durationSec / 0.01);
   const humanFrames = [];
@@ -973,6 +992,7 @@ export function evaluateCoreBlindspots({
   expectDistinctSpeaker = false,
   speedCurveSibilantMs = null,
   colloquialLandmarkMetrics = null,
+  blindAsrInput = null,
 }) {
   const ribAndPop = auditRibFogAndBreathPop(frames);
   const barcode = auditBarcodeVacuum(frames);
@@ -1014,6 +1034,10 @@ export function evaluateCoreBlindspots({
     ? auditColloquialLandmarksAndPuddingTrap(colloquialLandmarkMetrics)
     : { pass: true, reasons: [] };
 
+  const blindPhoneticAsr = blindAsrInput
+    ? auditBlindPhoneticIntelligibility(blindAsrInput)
+    : { pass: true, reasons: [] };
+
   const reasons = [
     ...ribAndPop.reasons,
     ...barcode.reasons,
@@ -1026,6 +1050,7 @@ export function evaluateCoreBlindspots({
     ...phaseDispersion.reasons,
     ...identityAndElasticity.reasons,
     ...colloquialLandmarks.reasons,
+    ...blindPhoneticAsr.reasons,
   ];
 
   return {
@@ -1041,6 +1066,7 @@ export function evaluateCoreBlindspots({
     phaseDispersion,
     identityAndElasticity,
     colloquialLandmarks,
+    blindPhoneticAsr,
     reasons,
   };
 }

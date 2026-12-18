@@ -76,9 +76,18 @@ export {
   auditHarmonicPhaseDispersion,
   auditSpeakerIdentityAndElasticity,
   auditColloquialLandmarksAndPuddingTrap,
+  auditBlindPhoneticIntelligibility,
   createSameMaeDecoyPair,
   evaluateCoreBlindspots,
 } from "./core_blindspots.mjs";
+export {
+  textToExpectedPhoneticTokens,
+  extractBlindCochlearFrames,
+  decodeBlindPhoneticTokens,
+  falsifiedBlindAsrVariants,
+  computeLevenshteinPhoneticScore,
+  evaluateBlindPhoneticAsr,
+} from "./blind_phoneme_asr.mjs";
 export {
   analyzeAuditoryFrontend,
   computeBasalModulationModel,

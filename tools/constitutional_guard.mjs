@@ -4,8 +4,8 @@
  *
  * Replaces human (P) manual review on autonomous commits and CI runs by enforcing 4 hard invariants:
  *   1. Rule 1 (Never Delete Failed Hypotheses):
- *      - `concepts/cinderella/HYPOTHESES.md` must retain >= 39 preserved falsified/self-falsified rows
- *        including every canonical baseline ID (`H1-v0` .. `H22-v0`).
+ *      - `concepts/cinderella/HYPOTHESES.md` must retain >= 43 preserved falsified/self-falsified rows
+ *        including every canonical baseline ID (`H1-v0` .. `H24-v0`).
  *      - `concepts/cinderella/autopilot_ledger.json` (when present) must preserve all recorded
  *        `AUTO_FALSIFIED` entries monotonically with valid SHA-256 chain links.
  *   2. Rule 2 (Zero Audio/Video/Score Binaries & Zero Private/Third-Party Proper Nouns):
@@ -98,6 +98,10 @@ const REQUIRED_BASELINE_FALSIFIED_IDS = [
   "H20-v0c",
   "H21-v0",
   "H22-v0",
+  "H23-v0a",
+  "H23-v0b",
+  "H23-v0c",
+  "H24-v0",
 ];
 
 // Encoded via UTF-16 codepoints so this guard file itself contains zero literal forbidden tokens.
@@ -120,10 +124,12 @@ const STRICT_TEXT_SCAN_PREFIXES = [
   "neon/fs01/",
   "neon/demon/",
   "src/autonomy/",
+  "src/blind_phoneme_asr.mjs",
   "src/core_blindspots.mjs",
   "test/core_blindspots.test.mjs",
   "test/autonomy.test.mjs",
   "test/arena_hanabi_fs01.test.mjs",
+  "test/blind_phoneme_asr.test.mjs",
   "tools/constitutional_guard.mjs",
   "tools/core_autopilot.mjs",
   "tools/install_core_autopilot_launchd.sh",
@@ -211,7 +217,7 @@ export function runConstitutionalGuard({ repoRoot = REPO_ROOT, extraPaths = [] }
     }
   }
 
-  // 2. Rule 1: Verify >= 39 preserved falsified hypotheses in HYPOTHESES.md
+  // 2. Rule 1: Verify >= 43 preserved falsified hypotheses in HYPOTHESES.md
   const hypPath = path.resolve(repoRoot, "concepts/cinderella/HYPOTHESES.md");
   let preservedMarkdownCount = 0;
   if (!fs.existsSync(hypPath)) {
@@ -220,8 +226,8 @@ export function runConstitutionalGuard({ repoRoot = REPO_ROOT, extraPaths = [] }
     const hypTxt = fs.readFileSync(hypPath, "utf8");
     const rows = hypTxt.split(/\r?\n/).filter((l) => l.startsWith("| **`H"));
     preservedMarkdownCount = rows.length;
-    if (preservedMarkdownCount < 39) {
-      violations.push(`falsified_hypotheses_deleted:${preservedMarkdownCount}<39`);
+    if (preservedMarkdownCount < 43) {
+      violations.push(`falsified_hypotheses_deleted:${preservedMarkdownCount}<43`);
     }
     for (const id of REQUIRED_BASELINE_FALSIFIED_IDS) {
       if (!hypTxt.includes(`\`${id}\``)) {

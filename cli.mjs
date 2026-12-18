@@ -59,6 +59,9 @@ import {
   resolveGrokEngine,
   evaluateUnifiedGate,
   formatUnifiedGateReport,
+  evaluateBlindPhoneticAsr,
+  falsifiedBlindAsrVariants,
+  computeLevenshteinPhoneticScore,
 } from "./src/index.mjs";
 import { renderLagPng } from "./src/render_lag_png.mjs";
 
@@ -203,6 +206,9 @@ let runGate = false;
 let gateWav = null;
 let runCinderella = false;
 let cinderellaIn = null;
+let runBlindAsr = false;
+let blindAsrWav = null;
+let expectText = null;
 let mdOut = false;
 let jsonOut = false;
 let seed = 2026;
@@ -225,6 +231,13 @@ for (let i = 0; i < argv.length; i++) {
     if (argv[i + 1] && !argv[i + 1].startsWith("-") && /\.(wav|koe)$/i.test(argv[i + 1])) {
       cinderellaIn = argv[++i];
     }
+  } else if (a === "--blind-asr") {
+    runBlindAsr = true;
+    if (argv[i + 1] && !argv[i + 1].startsWith("-") && /\.wav$/i.test(argv[i + 1])) {
+      blindAsrWav = argv[++i];
+    }
+  } else if (a === "--expect") {
+    expectText = argv[++i];
   } else if (a === "--flight-corpus") runFlightCorpus = true;
   else if (a === "--markdown" || a === "--md") mdOut = true;
   else if (a === "--json" || (a === "--format" && argv[i + 1] === "json")) {
@@ -307,6 +320,36 @@ for (let i = 0; i < argv.length; i++) {
     console.error(`Unknown option: ${a}`);
     process.exit(1);
   }
+}
+
+if (runBlindAsr) {
+  let samples, sr, label, targetText;
+  if (blindAsrWav) {
+    const dec = decodeWav(fs.readFileSync(blindAsrWav));
+    samples = dec.samples;
+    sr = dec.sampleRate;
+    label = path.basename(blindAsrWav);
+    targetText = expectText || texts.join(" ") || "ちょっときいて、あさひがしずかにうみをてらす。";
+  } else {
+    targetText = expectText || (texts.length ? texts.join(" ") : "ちょっときいて、あさひがしずかにうみをてらす。");
+    const r = runEngine(engine, targetText, { seed, eps, co, inertia, lung, f0, silkHz, tilt, tempo, rate, colloquial, async: asyncAmt, openA, consClarity, vowelRichness });
+    samples = r.samples;
+    sr = r.sr;
+    label = `${engine}${rate ? `@${rate}x` : ""}`;
+  }
+  const rep = evaluateBlindPhoneticAsr(samples, sr, targetText);
+  const rawV0 = falsifiedBlindAsrVariants.H23_v0a_rawCarbonLpc(samples, sr);
+  const v0Score = computeLevenshteinPhoneticScore(rep.expectedTokens, rawV0.tokens);
+  if (jsonOut) {
+    console.log(JSON.stringify({ label, text: targetText, ...rep, falsifiedCarbonV0AccuracyPct: v0Score.accuracyPct, falsifiedCarbonV0Tokens: rawV0.tokens }, null, 2));
+  } else {
+    console.log(
+      `[Blind Phoneme ASR H23-v1] ${label} -> ${rep.pass ? "PASS" : "REJECT"} | acc=${rep.accuracyPct}% (CER=${rep.cerPct}%, rawCarbonV0=${v0Score.accuracyPct}%) | Q=${rep.decodedSokuonCount}/${rep.expectedSokuonCount} | span=${rep.cochlearVowelSpanDb}dB | F0=${rep.medianF0Hz}Hz`
+    );
+    console.log(`  expected : ${rep.expectedTokens.join("")}`);
+    console.log(`  decoded  : ${rep.decodedTokens.join("")}${rep.reasons.length ? `  [reasons: ${rep.reasons.join(", ")}]` : ""}`);
+  }
+  process.exit(rep.pass ? 0 : 1);
 }
 
 if (runCinderella) {

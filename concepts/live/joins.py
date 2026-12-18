@@ -12,7 +12,7 @@ def shape(frame):
     e=np.bincount(bins,weights=np.where(q>0,10**((q-210)/20),0),minlength=16)
     return np.sqrt(e/max(e.sum(),1e-15))
 
-def optimize(data,bank,line,trace,penalty=.035,context=0.):
+def optimize(data,bank,line,trace,penalty=.035,context=0.,*,edge_cost=None):
     frames=mx.unpack(data).copy()
     chosen={r['output'][0]:r for r in trace}
     groups=[]
@@ -50,6 +50,8 @@ def optimize(data,bank,line,trace,penalty=.035,context=0.):
             else:
                 jump=np.linalg.norm(prev[:,None]-first[None,:],axis=2)/np.sqrt(2)
                 old+=jump[0,0]
+                if edge_cost is not None:
+                    jump=jump+edge_cost(history[-1][2],spans)
                 candidates=cost[:,None]+jump
                 back=candidates.argmin(axis=0)
                 cost=candidates.min(axis=0)
@@ -67,5 +69,5 @@ def optimize(data,bank,line,trace,penalty=.035,context=0.):
             if back is not None:k=int(back[k])
         for a,b,*_ in group[1:]:
             after+=np.linalg.norm(shape(frames[a-1])-shape(frames[a]))/np.sqrt(2)
-    if after>before+1e-7:raise ValueError('join regression')
+    if edge_cost is None and after>before+1e-7:raise ValueError('join regression')
     return data[:16]+frames.tobytes(),[round(1000*x/max(1,count)) for x in (before,after)]+[count,changes]

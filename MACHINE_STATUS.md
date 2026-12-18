@@ -69,7 +69,7 @@ LIVE の concepts/live/machine_requests.json で host に m6 か galleria を付
 
 ### M6 Mac mini（m6）— 到達: OK / 停止スイッチ: OFF
 
-- できること（2026-12-19 00:51:22 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE d28269f, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 92.12 GiB（apfs） / node v22.21.1
+- できること（2026-12-19 01:01:46 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE d28269f, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 92.11 GiB（apfs） / node v22.21.1
 
 - `kai-astra-j32-m6-00` run_live_script @d28269f OK: 2026-12-19 00:49:40 JST — rc=0 / {"panel": 18, "side": 0, "n": 20, "mode": "phase_vs_phase_level", "params": [[0.065, 0.8, 3000, 0], [0.065, 0.8, 3000, 6]], "repeats_after_join": 30, "level_changed_frames": 28, "changed": [15], "delta": [[-7.31e-05, -3.15e-05, 0.0001804]], "worst_tenth": [0.0004601, 0.0006031, 0.0013149], "wins": [[7, 5, 2]], "losses": [[8, 10, 12]]} — 全文: results/jobs/m6/kai-astra-j32-m6-00.jsonl
 - `kai-astra-j31-m6-00` run_live_script @d28269f OK: 2026-12-18 23:57:17 JST — rc=0 / {"panel": 17, "side": 0, "n": 20, "mode": "phase_only", "params": [[0.065, 0.8, 0], [0.065, 0.8, 3000]], "repeats_after_join": 35, "phase_changed_frames": 33, "changed": [16], "delta": [[3.06e-05, 8.87e-05, -3.88e-05]], "worst_tenth": [0.0002398, 0.0008851, 0.0005334], "wins": [[7, 5, 9]], "losses": [[8, 11, 6]]} — 全文: results/jobs/m6/kai-astra-j31-m6-00.jsonl
@@ -85,7 +85,7 @@ LIVE の concepts/live/machine_requests.json で host に m6 か galleria を付
 
 ### GALLERIA（PC）（galleria）— 到達: OK / 停止スイッチ: OFF
 
-- できること（2026-12-19 00:51:23 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE d28269f, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 13.48 GiB（tmpfs） / node v22.21.1
+- できること（2026-12-19 01:01:48 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE d28269f, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 13.48 GiB（tmpfs） / node v22.21.1
 
 - `kai-astra-j32-galleria-00` run_live_script @d28269f OK: 2026-12-19 00:49:14 JST — rc=0 / {"panel": 18, "side": 1, "n": 20, "mode": "phase_vs_phase_level", "params": [[0.065, 0.8, 3000, 0], [0.065, 0.8, 3000, 6]], "repeats_after_join": 29, "level_changed_frames": 26, "changed": [15], "delta": [[-7.02e-05, -0.0001186, 0.0001089]], "worst_tenth": [0.0004183, 0.0004734, 0.0007285], "wins": [[7, 7, 2]], "losses": [[8, 8, 13]]} — 全文: results/jobs/galleria/kai-astra-j32-galleria-00.jsonl
 - `kai-astra-j31-galleria-00` run_live_script @d28269f OK: 2026-12-18 23:56:50 JST — rc=0 / {"panel": 17, "side": 1, "n": 20, "mode": "phase_only", "params": [[0.065, 0.8, 0], [0.065, 0.8, 3000]], "repeats_after_join": 36, "phase_changed_frames": 32, "changed": [16], "delta": [[5.84e-05, 0.0001256, 8.58e-05]], "worst_tenth": [0.0007261, 0.0011688, 0.0006942], "wins": [[8, 8, 8]], "losses": [[8, 8, 7]]} — 全文: results/jobs/galleria/kai-astra-j31-galleria-00.jsonl

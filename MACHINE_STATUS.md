@@ -69,23 +69,23 @@ LIVE の concepts/live/machine_requests.json で host に m6 か galleria を付
 
 ### M6 Mac mini（m6）— 到達: OK / 停止スイッチ: OFF
 
-- できること（2026-12-18 13:45:51 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE d28269f, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 92.79 GiB（apfs） / node v22.21.1
+- できること（2026-12-18 13:48:04 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE d28269f, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 92.78 GiB（apfs） / node v22.21.1
 
-- `kai-astra-j9-m6-03` run_live_script @d28269f OK: 2026-12-18 13:45:39 JST — rc=0 / {"edits":[265,75,146,135],"links":1118,"panel":3,"side":0,"n":40,"params":[[0.065,0],[0.15,0],[0.065,0.15],[0.095,0.05]],"changed":[40,40,40],"delta":[[-0.0004327,0.0011291,0.0016046],[0.0007694,0.0012405,0.0029484],[0.0005319,0.00121,0.0024402]],"wins":[[18,8,10],[4,7,7],[8,7,8]],"losses":[[22,32,30],[36,33,33],[32,33,32]],"tail":[[0.002378,0.003426,0.005812],[0.001959,0.003014,0.006281],[0.001959,0.003092,0.006241]],"worst":[[0,31,38],[15,18,21],[15,18,21]],"peak":[[0.00296,0.00406,0.00611],[0.00235,0.00313,0.00688],[0.00235,0.00313,0.00688]]} — 全文: results/jobs/m6/kai-astra-j9-m6-03.jsonl
-- `kai-astra-j9-m6-00` run_live_script @d28269f 実行中: 2026-12-18 13:32:18 JST — 
-- `kai-astra-j9-m6-01` run_live_script @d28269f 実行中: 2026-12-18 13:32:19 JST — 
-- `kai-astra-j9-m6-02` run_live_script @d28269f 実行中: 2026-12-18 13:32:20 JST — 
-- `kai-astra-j9-m6-04` run_live_script @d28269f 実行中: 2026-12-18 13:32:21 JST — 
-- `kai-astra-j9-m6-05` run_live_script @d28269f 実行中: 2026-12-18 13:32:22 JST — 
-- `kai-astra-j9-m6-06` run_live_script @d28269f 実行中: 2026-12-18 13:32:22 JST — 
-- `kai-astra-j9-m6-07` run_live_script @d28269f 実行中: 2026-12-18 13:32:23 JST — 
-- `kai-astra-j9-m6-08` run_live_script @d28269f 実行中: 2026-12-18 13:32:24 JST — 
-- `kai-astra-j9-m6-09` run_live_script @d28269f 実行中: 2026-12-18 13:32:24 JST — 
+- `kai-astra-j9-m6-11` run_live_script @d28269f NG: 2026-12-18 13:46:28 JST — rc=124 / [timeout 840s] — 全文: results/jobs/m6/kai-astra-j9-m6-11.txt
+- `kai-astra-j9-m6-09` run_live_script @d28269f NG: 2026-12-18 13:46:27 JST — rc=124 / [timeout 840s] — 全文: results/jobs/m6/kai-astra-j9-m6-09.txt
+- `kai-astra-j9-m6-10` run_live_script @d28269f NG: 2026-12-18 13:46:27 JST — rc=124 / [timeout 840s] — 全文: results/jobs/m6/kai-astra-j9-m6-10.txt
+- `kai-astra-j9-m6-08` run_live_script @d28269f NG: 2026-12-18 13:46:26 JST — rc=124 / [timeout 840s] — 全文: results/jobs/m6/kai-astra-j9-m6-08.txt
+- `kai-astra-j9-m6-07` run_live_script @d28269f NG: 2026-12-18 13:46:25 JST — rc=124 / [timeout 840s] — 全文: results/jobs/m6/kai-astra-j9-m6-07.txt
+- `kai-astra-j9-m6-05` run_live_script @d28269f NG: 2026-12-18 13:46:24 JST — rc=124 / [timeout 840s] — 全文: results/jobs/m6/kai-astra-j9-m6-05.txt
+- `kai-astra-j9-m6-06` run_live_script @d28269f NG: 2026-12-18 13:46:24 JST — rc=124 / [timeout 840s] — 全文: results/jobs/m6/kai-astra-j9-m6-06.txt
+- `kai-astra-j9-m6-04` run_live_script @d28269f NG: 2026-12-18 13:46:23 JST — rc=124 / [timeout 840s] — 全文: results/jobs/m6/kai-astra-j9-m6-04.txt
+- `kai-astra-j9-m6-00` run_live_script @d28269f NG: 2026-12-18 13:46:21 JST — rc=124 / [timeout 840s] — 全文: results/jobs/m6/kai-astra-j9-m6-00.txt
+- `kai-astra-j9-m6-01` run_live_script @d28269f NG: 2026-12-18 13:46:21 JST — rc=124 / [timeout 840s] — 全文: results/jobs/m6/kai-astra-j9-m6-01.txt
 - 詳細: hosts/m6/status.json
 
 ### GALLERIA（PC）（galleria）— 到達: OK / 停止スイッチ: OFF
 
-- できること（2026-12-18 13:45:52 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE d28269f, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 13.48 GiB（tmpfs） / node v22.21.1
+- できること（2026-12-18 13:48:06 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE d28269f, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 13.48 GiB（tmpfs） / node v22.21.1
 
 - `kai-astra-j9-galleria-11` run_live_script @d28269f OK: 2026-12-18 13:34:26 JST — rc=0 / {"edits":[206,70,139,121],"links":1198,"panel":11,"side":1,"n":40,"params":[[0.065,0],[0.15,0],[0.065,0.15],[0.095,0.05]],"changed":[40,40,37],"delta":[[-0.0008479,-0.000324,0.0012536],[-0.0012914,-0.0005263,0.0007417],[-0.0008842,-0.0003013,0.0017049]],"wins":[[27,26,23],[34,33,29],[33,27,15]],"losses":[[13,14,17],[6,7,11],[4,10,22]],"tail":[[0.003932,0.001836,0.012145],[0.001287,0.000908,0.011442],[0.000757,0.001497,0.011996]],"worst":[[0,1,32],[32,31,32],[32,16,32]],"peak":[[0.00519,0.00224,0.01714],[0.0026,0.00162,0.01656],[0.00168,0.00233,0.01737]]} — 全文: results/jobs/galleria/kai-astra-j9-galleria-11.jsonl
 - `kai-astra-j9-galleria-10` run_live_script @d28269f OK: 2026-12-18 13:34:24 JST — rc=0 / {"edits":[293,202,272,241],"links":1398,"panel":10,"side":1,"n":40,"params":[[0.065,0],[0.15,0],[0.065,0.15],[0.095,0.05]],"changed":[37,19,28],"delta":[[0.0002035,8.82e-05,0.000204],[-2.22e-05,-3.76e-05,0.0007354],[0.0003754,0.0003503,0.0017962]],"wins":[[12,16,17],[6,9,8],[6,7,2]],"losses":[[25,21,20],[13,10,11],[22,21,26]],"tail":[[0.004024,0.001197,0.00653],[0.001799,0.001028,0.006963],[0.002406,0.001553,0.007406]],"worst":[[0,26,37],[31,31,2],[37,37,37]],"peak":[[0.00435,0.00137,0.00778],[0.00261,0.00139,0.0089],[0.00427,0.00199,0.00952]]} — 全文: results/jobs/galleria/kai-astra-j9-galleria-10.jsonl

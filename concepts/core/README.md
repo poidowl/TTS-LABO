@@ -1,10 +1,14 @@
-# Core × Cinderella (`v0.7.0-core`): なぜ LLM は TTS づくりに不向きなのか — 構造的12大盲点・反証墓標32件・全13パイプライン統合拠点
+# Core × Cinderella (`v0.8.0-core`): なぜ LLM は TTS づくりに不向きなのか — 人間デカップリング自律研究・憲法ガード・構造的12大盲点・反証保存36件統合拠点
 
 **ブランチ目的 (`core`)**:  
-「LLM や単純なスペクトル平均損失に音声合成（TTS）を最適化させると、数値スコアだけ満点を出して人間の耳には壊れた音・別客体に分裂した音・生気のない紙筒音・位相分散バズ・倍速フラッター・1.35x中速死角・同一人物ピッチクローンを量産する」——この根本課題に対し、**蝸牛・基底膜の物理数理モデル（12大盲点スイート＋15複合仮説）、敗北・自己反証した仮説の完全保存（32件）、全13合成パイプラインのブラインド横断解剖、52バイト `.koe` 無改変の非線形音素弾性タイムスケーラ（`1.00x–1.55x`）＆ 48 kHz シナジー結合器（`H1=0` 仮想ピッチ対応）、および 12カード24モード実聴スタジオ**を 100% 外部依存ゼロ・録音バイナリゼロで統合したフラグシップ研究ブランチです。
+「LLM や単純なスペクトル平均損失に音声合成（TTS）を最適化させると、数値スコアだけ満点を出して人間の耳には壊れた音・別客体に分裂した音・生気のない紙筒音・位相分散バズ・倍速フラッター・1.35x中速死角・同一人物ピッチクローンを量産する」——この根本課題に対し、**蝸牛・基底膜の物理数理モデル（12大盲点スイート＋18複合仮説）、人間（P）をブロッキング・ループから切り離す自律研究＆SHA-256ハッシュ連鎖反証台帳（32件＋自律台帳4件＝計36件保存）・憲法ガード・ブランチ横断テレメトリバス、52バイト `.koe` 無改変の非線形音素弾性＆早口調音結合シェーダ（`1.00x–1.55x` 全12/12発話クリーン）、および 12カード24モード実聴スタジオ**を 100% 外部依存ゼロ・録音バイナリゼロで統合したフラグシップ自律研究ブランチです。
 
 ## 0. コア資産マップ
 
+- **人間デカップリング自律運営憲法 & 無人デーモン仕様 (`v0.8.0-core`)**: [`./AUTONOMY.md`](./AUTONOMY.md)
+- **自律仮説探索・12発話反証・4値Pareto審判エンジン (`npm run autopilot`)**: [`../../src/autonomy/core_autopilot.mjs`](../../src/autonomy/core_autopilot.mjs), [`../../tools/core_autopilot.mjs`](../../tools/core_autopilot.mjs)
+- **SHA-256 反証連鎖＆クリーンルーム憲法ガード (`npm run guard`)**: [`../../tools/constitutional_guard.mjs`](../../tools/constitutional_guard.mjs)
+- **ゼロ・リレー Git ブランチ横断テレメトリ＆非同期ハンドオフキュー**: [`../../src/autonomy/repo_bus.mjs`](../../src/autonomy/repo_bus.mjs), [`../cinderella/handoff_queue.json`](../cinderella/handoff_queue.json)
 - **12軸反Goodhart盲点スイート**: [`../../src/core_blindspots.mjs`](../../src/core_blindspots.mjs)
 - **Cinderella Glassbox 4区分聴覚評価器 (`v0.7` / 位相分散＆話者恒等性商搭載)**: [`../cinderella/ear/glassbox_ear.mjs`](../cinderella/ear/glassbox_ear.mjs)
 - **52-Byte `.koe` 非線形音素弾性タイムスケーラ (`H13-v1` / `1.00x–1.55x` 無ワーブル)**: [`../cinderella/ear/elastic_koe.mjs`](../cinderella/ear/elastic_koe.mjs)
@@ -12,7 +16,7 @@
 - **M6＋GALLERIA・Astra 自動ループ用 4区分バッチ選別器**: [`../cinderella/ear/batch_triage.mjs`](../cinderella/ear/batch_triage.mjs)
 - **全13合成パイプライン横断ブラインド解剖マップ**: [`../cinderella/experiments/audit_all_engines.mjs`](../cinderella/experiments/audit_all_engines.mjs)
 - **Round 6 & Round 7 極限自己攻撃＆反証スイート**: [`../cinderella/experiments/run_stage6_frontiers.mjs`](../cinderella/experiments/run_stage6_frontiers.mjs), [`../cinderella/experiments/run_stage7_universe.mjs`](../cinderella/experiments/run_stage7_universe.mjs)
-- **棄却・自己反証された仮説の墓標（全32件・削除禁止）**: [`../cinderella/HYPOTHESES.md`](../cinderella/HYPOTHESES.md)
+- **棄却・自己反証された仮説の墓標（Markdown 32件 ＋ ハッシュ連鎖台帳・削除禁止）**: [`../cinderella/HYPOTHESES.md`](../cinderella/HYPOTHESES.md), [`../cinderella/autopilot_ledger.json`](../cinderella/autopilot_ledger.json)
 - **二層粘膜＋開声門シルク救済対応・9関門統一品質ゲート**: [`../../src/unified_gate.mjs`](../../src/unified_gate.mjs)
 - **ブラウザ実聴＆基底膜ロック監査スタジオ（12カード・24モード `-19.0 dBFS` 厳密一致）**: [`./index.html`](./index.html)
 

@@ -1,0 +1,194 @@
+{
+  "schema": "cinderella-autopilot-ledger/1.0",
+  "humanInBlockingLoop": false,
+  "totalEntries": 7,
+  "counts": {
+    "AUTO_PROMOTED_PARETO_WIN": 1,
+    "AUTO_FALSIFIED": 4,
+    "AUTO_PRUNED_KAWANNE": 1,
+    "ASYNC_LIVE_ABX_QUEUE": 1
+  },
+  "headChainHash": "09549e5e28c044ea",
+  "entries": [
+    {
+      "index": 0,
+      "id": "AUTO-H16-v0a",
+      "title": "Unbounded Zero-Energy High-Vowel Mute Devoicing at 1.35x-1.55x",
+      "status": "AUTO_FALSIFIED",
+      "reason": "gate_fail:MIMI_01, gate_fail:AIR_CARESS_1D, gate_fail:CINDERELLA_GLASSBOX, barcode_vacuum_cut, periodic_warble_distortion",
+      "hypothesis": "Muting short voiced nuclei to digital zero energy during fast speech improves syllabic contrast without perceptual defects.",
+      "retractionCondition": "Retract if zeroing voiced nuclei triggers barcode_vacuum_cut on the 4-speed corpus.",
+      "exportSymbol": null,
+      "params": null,
+      "metrics": {
+        "baselineCleanRuns": "7/12",
+        "candCleanRuns": "6/12",
+        "baselineFastSyllabicModDepth": 0.1919,
+        "candFastSyllabicModDepth": 0.1989,
+        "deltaFastSyllabicModDepth": 0.007,
+        "baselineFastWarble": 0.6905,
+        "candFastWarble": 0.6903,
+        "deltaFastWarble": -0.0002,
+        "maxPairMaskedMaeDb": 1.8322,
+        "maxAbsDeltaFormantErb": 0
+      },
+      "chainHash": "258e5b0f7c122571"
+    },
+    {
+      "index": 1,
+      "id": "AUTO-H16-v0b",
+      "title": "Unlocked +17 dB Broadband Aspiration Flood on Voiced Frames",
+      "status": "AUTO_FALSIFIED",
+      "reason": "gate_fail:CINDERELLA_GLASSBOX, periodic_warble_distortion, gate_fail:MIMI_01, gate_fail:AIR_CARESS_1D, fastl_roughness_gargle_distortion",
+      "hypothesis": "Injecting +17 dB unmodulated high-band air[12] without glottal phase coupling makes fast speech sound airy and lively.",
+      "retractionCondition": "Retract if unmodulated high-band boost triggers aperiodic_glottal_unlock_veil, Fastl roughness, or Air-Caress rejection.",
+      "exportSymbol": null,
+      "params": null,
+      "metrics": {
+        "baselineCleanRuns": "7/12",
+        "candCleanRuns": "3/12",
+        "baselineFastSyllabicModDepth": 0.1919,
+        "candFastSyllabicModDepth": 0.1504,
+        "deltaFastSyllabicModDepth": -0.0415,
+        "baselineFastWarble": 0.6905,
+        "candFastWarble": 0.9637,
+        "deltaFastWarble": 0.2732,
+        "maxPairMaskedMaeDb": 5.8957,
+        "maxAbsDeltaFormantErb": 3.293
+      },
+      "chainHash": "d53ec00152bb2115"
+    },
+    {
+      "index": 2,
+      "id": "AUTO-H17-v0",
+      "title": "Simultaneous-Masked Sub-Formant Micro-Trim (-1.0 dB Band 0 under F1 Peak)",
+      "status": "AUTO_PRUNED_KAWANNE",
+      "reason": "auditory_nullspace_invariant(maxMaskedMAE=0.000dB)",
+      "hypothesis": "Trimming lowest ERB band 0 by 1.0 dB strictly under loud F1 vowel peaks alters perceived voice timbre.",
+      "retractionCondition": "Prune automatically as SKIP_KAWANNE if 60ms masked delta remains inside simultaneous masking nullspace.",
+      "exportSymbol": null,
+      "params": null,
+      "metrics": {
+        "baselineCleanRuns": "7/12",
+        "candCleanRuns": "7/12",
+        "baselineFastSyllabicModDepth": 0.1919,
+        "candFastSyllabicModDepth": 0.1919,
+        "deltaFastSyllabicModDepth": 0,
+        "baselineFastWarble": 0.6905,
+        "candFastWarble": 0.6905,
+        "deltaFastWarble": 0,
+        "maxPairMaskedMaeDb": 0,
+        "maxAbsDeltaFormantErb": 0
+      },
+      "chainHash": "2b36654c4b7ebb8d"
+    },
+    {
+      "index": 3,
+      "id": "AUTO-H16-v1",
+      "title": "52B KOE1 Coarticulatory Micro-Vacuum Bridge, All-Speed Circular Phase & Fast-Speech Syllabic Contrast Shader",
+      "status": "AUTO_PROMOTED_PARETO_WIN",
+      "reason": "healed_7_to_12_of_12_clean(dSyllabicMod=-0.008, dWarble=-0.0445, dFormantErb=0.000)",
+      "hypothesis": "Bridging 1-3 frame interior digital-zero stop gaps with attenuated coarticulatory release continuity while applying voiced-interior circular lowPhase[8] C2 relaxation and fast-speech syllabic contrast heals sibilant-dense phrases across all 12/12 sentence x speed runs.",
+      "retractionCondition": "Retract if any of the 12 sentence x speed runs fails MIMI_01, AIR_CARESS_1D, or CINDERELLA_GLASSBOX, or alters speaker vocal-tract identity.",
+      "exportSymbol": "applyFastSpeechCoarticulationKoe",
+      "params": null,
+      "metrics": {
+        "baselineCleanRuns": "7/12",
+        "candCleanRuns": "12/12",
+        "baselineFastSyllabicModDepth": 0.1919,
+        "candFastSyllabicModDepth": 0.1839,
+        "deltaFastSyllabicModDepth": -0.008,
+        "baselineFastWarble": 0.6905,
+        "candFastWarble": 0.646,
+        "deltaFastWarble": -0.0445,
+        "maxPairMaskedMaeDb": 3.5359,
+        "maxAbsDeltaFormantErb": 0
+      },
+      "chainHash": "be5249e736ce002b"
+    },
+    {
+      "index": 4,
+      "id": "AUTO-H18-ABX",
+      "title": "Intimate Husky Open-Glottis Silk Lift (targetVoicedAirRatio = 0.038 + Coarticulatory Heal)",
+      "status": "ASYNC_LIVE_ABX_QUEUE",
+      "reason": "clean_12_of_12_aesthetic_shift_for_live_abx(maskedMAE=3.405dB, airShift=0.0255, dFormantErb=0.000)",
+      "hypothesis": "Raising glottal-locked silk breath ratio from 0.0125 to 0.038 on the healed 12/12 coarticulatory score shifts voice texture toward husky bedside intimacy while preserving single-object fusion.",
+      "retractionCondition": "Queue non-blockingly for LIVE on-air ABX if 12/12 acoustically fused (0 defects) with intentional open-glottis breath shift.",
+      "exportSymbol": null,
+      "params": null,
+      "metrics": {
+        "baselineCleanRuns": "7/12",
+        "candCleanRuns": "12/12",
+        "baselineFastSyllabicModDepth": 0.1919,
+        "candFastSyllabicModDepth": 0.1836,
+        "deltaFastSyllabicModDepth": -0.0083,
+        "baselineFastWarble": 0.6905,
+        "candFastWarble": 0.6469,
+        "deltaFastWarble": -0.0436,
+        "maxPairMaskedMaeDb": 3.4046,
+        "maxAbsDeltaFormantErb": 0
+      },
+      "chainHash": "0819c5e1c1310e16"
+    },
+    {
+      "index": 5,
+      "id": "AUTO-EXPLORE-001",
+      "title": "Parametric Coarticulation & LR4 Silk Probe (liftQ=3, dipQ=0, relax=1, split=2292Hz, air=0.0154)",
+      "status": "AUTO_FALSIFIED",
+      "reason": "gate_fail:MIMI_01, gate_fail:AIR_CARESS_1D, gate_fail:CINDERELLA_GLASSBOX, barcode_vacuum_cut, periodic_warble_distortion",
+      "hypothesis": "Parametric KOE1 coarticulation (liftQ=3, dipQ=0, relax=1) + LR4 split=2292Hz (air=0.0154) achieves 12/12 clean fast-speech fusion.",
+      "retractionCondition": "Retract automatically into falsified ledger on any MIMI_01 / AIR_CARESS_1D / CINDERELLA_GLASSBOX defect; prune on SKIP_KAWANNE.",
+      "exportSymbol": null,
+      "params": {
+        "liftQ": 3,
+        "dipQ": 0,
+        "relaxPasses": 1,
+        "airTarget": 0.0154,
+        "splitHz": 2292
+      },
+      "metrics": {
+        "baselineCleanRuns": "7/12",
+        "candCleanRuns": "9/12",
+        "baselineFastSyllabicModDepth": 0.1919,
+        "candFastSyllabicModDepth": 0.1921,
+        "deltaFastSyllabicModDepth": 0.0002,
+        "baselineFastWarble": 0.6905,
+        "candFastWarble": 0.6731,
+        "deltaFastWarble": -0.0174,
+        "maxPairMaskedMaeDb": 2.9828,
+        "maxAbsDeltaFormantErb": 0
+      },
+      "chainHash": "27d42a4b8ad63005"
+    },
+    {
+      "index": 6,
+      "id": "AUTO-EXPLORE-002",
+      "title": "Parametric Coarticulation & LR4 Silk Probe (liftQ=1, dipQ=0, relax=2, split=2218Hz, air=0.0138)",
+      "status": "AUTO_FALSIFIED",
+      "reason": "gate_fail:AIR_CARESS_1D, gate_fail:CINDERELLA_GLASSBOX, periodic_warble_distortion",
+      "hypothesis": "Parametric KOE1 coarticulation (liftQ=1, dipQ=0, relax=2) + LR4 split=2218Hz (air=0.0138) achieves 12/12 clean fast-speech fusion.",
+      "retractionCondition": "Retract automatically into falsified ledger on any MIMI_01 / AIR_CARESS_1D / CINDERELLA_GLASSBOX defect; prune on SKIP_KAWANNE.",
+      "exportSymbol": null,
+      "params": {
+        "liftQ": 1,
+        "dipQ": 0,
+        "relaxPasses": 2,
+        "airTarget": 0.0138,
+        "splitHz": 2218
+      },
+      "metrics": {
+        "baselineCleanRuns": "7/12",
+        "candCleanRuns": "11/12",
+        "baselineFastSyllabicModDepth": 0.1919,
+        "candFastSyllabicModDepth": 0.1867,
+        "deltaFastSyllabicModDepth": -0.0052,
+        "baselineFastWarble": 0.6905,
+        "candFastWarble": 0.6601,
+        "deltaFastWarble": -0.0304,
+        "maxPairMaskedMaeDb": 3.2277,
+        "maxAbsDeltaFormantErb": 0
+      },
+      "chainHash": "09549e5e28c044ea"
+    }
+  ]
+}

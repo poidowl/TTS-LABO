@@ -2,12 +2,13 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, core, Carbon, Astra]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   js-tests:
-    name: Pure-JS Tests (Zero-Dependency)
+    name: Pure-JS Tests & Constitutional Autonomy Guard (Zero-Dependency)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -15,8 +16,14 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Run root tts-lab tests
-        run: npm test
+      - name: Run Constitutional Guard (clean-room, zero-binary, 52B KOE1 & falsification chain)
+        run: node tools/constitutional_guard.mjs
+
+      - name: Verify Autonomous Research Ledger & Non-Blocking Handoff Queue
+        run: node tools/core_autopilot.mjs --verify
+
+      - name: Run full Core & Cinderella test and stage 1-7 falsification suite
+        run: npm run core:all
 
       - name: Run koe-rgb-lag tests
         run: npm --prefix koe-rgb-lag test

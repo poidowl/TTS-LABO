@@ -1,0 +1,78 @@
+{
+  "schema": "core-autonomous-handoff/1.0",
+  "sourceBranch": "core",
+  "humanRelayRequired": false,
+  "consumeCommandForAgents": "git show origin/core:concepts/cinderella/handoff_queue.json",
+  "observedRepoBus": {
+    "latestLivePromotedSha": "fe844b3",
+    "astraHeadSha": "124bfba",
+    "liveHeadSha": "fe844b3"
+  },
+  "astraReadyModules": [
+    {
+      "id": "CORE-MOD-ELASTIC-KOE-V1",
+      "modulePath": "concepts/cinderella/ear/elastic_koe.mjs",
+      "exports": [
+        "warpKoePhoneticElastic",
+        "renderKoeElasticSynergy48k"
+      ],
+      "koeFrameBytes": 52,
+      "verifiedSpeeds": [
+        "1.00x",
+        "1.15x",
+        "1.35x",
+        "1.55x"
+      ]
+    },
+    {
+      "id": "CORE-MOD-GLASSBOX-EAR-V07",
+      "modulePath": "concepts/cinderella/ear/glassbox_ear.mjs",
+      "exports": [
+        "inspectSingle",
+        "inspectPair",
+        "computeHarmonicPhaseDispersionModel",
+        "computeSpeakerIdentityQuotient"
+      ],
+      "koeFrameBytes": 52
+    },
+    {
+      "id": "AUTO-H16-v1",
+      "title": "52B KOE1 Coarticulatory Micro-Vacuum Bridge, All-Speed Circular Phase & Fast-Speech Syllabic Contrast Shader",
+      "modulePath": "src/autonomy/core_autopilot.mjs",
+      "exports": [
+        "applyFastSpeechCoarticulationKoe"
+      ],
+      "params": null,
+      "verifiedGain": "healed_7_to_12_of_12_clean(dSyllabicMod=-0.008, dWarble=-0.0445, dFormantErb=0.000)",
+      "metrics": {
+        "baselineCleanRuns": "7/12",
+        "candCleanRuns": "12/12",
+        "baselineFastSyllabicModDepth": 0.1919,
+        "candFastSyllabicModDepth": 0.1839,
+        "deltaFastSyllabicModDepth": -0.008,
+        "baselineFastWarble": 0.6905,
+        "candFastWarble": 0.646,
+        "deltaFastWarble": -0.0445,
+        "maxPairMaskedMaeDb": 3.5359,
+        "maxAbsDeltaFormantErb": 0
+      }
+    }
+  ],
+  "liveTrialTickets": [
+    {
+      "schema": "live/0.1",
+      "run": "CORE_ABX_001",
+      "proposalId": "AUTO-H18-ABX",
+      "question": "Intimate Husky Open-Glottis Silk Lift (targetVoicedAirRatio = 0.038 + Coarticulatory Heal)",
+      "factor": "glottal_silk_air_ratio",
+      "conditions": [
+        "baseline_0.0125",
+        "AUTO-H18-ABX"
+      ],
+      "prediction": "Raising glottal-locked silk breath ratio from 0.0125 to 0.038 on the healed 12/12 coarticulatory score shifts voice texture toward husky bedside intimacy while preserving single-object fusion.",
+      "counterexample": "Queue non-blockingly for LIVE on-air ABX if 12/12 acoustically fused (0 defects) with intentional open-glottis breath shift.",
+      "seed": 2026,
+      "mode": "on_air_optional_non_blocking"
+    }
+  ]
+}

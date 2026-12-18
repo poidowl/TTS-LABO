@@ -105,6 +105,21 @@ export {
   renderKoeElasticSynergy48k,
   falsifiedElasticVariants,
 } from "../concepts/cinderella/ear/elastic_koe.mjs";
+export {
+  parseMachineStatusMarkdown,
+  pollRepositoryBus,
+} from "./autonomy/repo_bus.mjs";
+export {
+  applyFastSpeechCoarticulationKoe,
+  BUILTIN_AUTOPILOT_PROPOSALS,
+  generateParametricProposals,
+  evaluateAutopilotProposals,
+  runAutopilotCycle,
+} from "./autonomy/core_autopilot.mjs";
+export {
+  computeLedgerEntryHash,
+  runConstitutionalGuard,
+} from "../tools/constitutional_guard.mjs";
 export { synthChimera01 };
 export { synthSolo02, SOLO02_SR } from "./engines/solo02.mjs";
 export { synthGrok, GROK_ENGINES, resolveGrokEngine, formatGrokEngines } from "./grok.mjs";

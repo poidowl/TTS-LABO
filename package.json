@@ -1,7 +1,7 @@
 {
   "name": "tts-lab",
-  "version": "0.7.0-core",
-  "description": "Zero-dependency Pure JS TTS & Perceptual Science Hub (Core Branch v0.7.0-core): Project Cinderella Glassbox Ear v0.7 (Ohm's-Law Phase Dispersion H15-v1, Tilt-Invariant Speaker Identity Quotient H14-v1, Boersma NCCF & Licklider Virtual-Pitch H8-v2), 52-Byte KOE1 Non-Linear Phonetic Elasticity Time-Scaler (H13-v1, 1.00x-1.55x zero-warble silk), 48 kHz LR4 Parseval Silk Coupler (H9-v2), 12-Axis Anti-Goodhart Core Suite & 31 Preserved Falsified Hypotheses",
+  "version": "0.8.0-core",
+  "description": "Zero-dependency Pure JS Autonomous TTS & Perceptual Science Hub (Core Branch v0.8.0-core): Zero-Human Autopilot & Constitutional Guard, Cross-Branch Git Telemetry Bus, Cinderella Glassbox Ear v0.7, 52-Byte KOE1 Non-Linear Phonetic Elasticity & Fast-Speech Coarticulation (1.00x-1.55x 12/12 clean), 12-Axis Anti-Goodhart Core Suite & 36 Preserved Falsified Hypotheses",
   "type": "module",
   "main": "./src/index.mjs",
   "bin": {
@@ -10,13 +10,16 @@
   },
   "scripts": {
     "test": "node --test test/*.test.mjs",
+    "guard": "node tools/constitutional_guard.mjs",
+    "autopilot": "node tools/core_autopilot.mjs",
+    "autopilot:verify": "node tools/core_autopilot.mjs --verify",
     "cinderella": "node concepts/cinderella/experiments/run_stage1_to_3.mjs",
     "synergy": "node concepts/cinderella/experiments/run_stage5_synergy.mjs",
     "frontiers": "node concepts/cinderella/experiments/run_stage6_frontiers.mjs",
     "universe": "node concepts/cinderella/experiments/run_stage7_universe.mjs",
     "xray": "node concepts/cinderella/experiments/audit_all_engines.mjs",
     "triage": "node concepts/cinderella/ear/batch_triage.mjs --demo",
-    "core:all": "node --test test/*.test.mjs && node concepts/cinderella/experiments/run_stage1_to_3.mjs > /dev/null && node concepts/cinderella/experiments/audit_all_engines.mjs > /dev/null && node concepts/cinderella/experiments/run_stage5_synergy.mjs > /dev/null && node concepts/cinderella/experiments/run_stage6_frontiers.mjs > /dev/null && node concepts/cinderella/experiments/run_stage7_universe.mjs > /dev/null",
+    "core:all": "node tools/constitutional_guard.mjs > /dev/null && node tools/core_autopilot.mjs --verify > /dev/null && node --test test/*.test.mjs && node concepts/cinderella/experiments/run_stage1_to_3.mjs > /dev/null && node concepts/cinderella/experiments/audit_all_engines.mjs > /dev/null && node concepts/cinderella/experiments/run_stage5_synergy.mjs > /dev/null && node concepts/cinderella/experiments/run_stage6_frontiers.mjs > /dev/null && node concepts/cinderella/experiments/run_stage7_universe.mjs > /dev/null",
     "bench": "node cli.mjs --bench",
     "flight": "node cli.mjs --flight-corpus",
     "audit": "node cli.mjs --audit --markdown",
@@ -26,6 +29,8 @@
   "keywords": [
     "tts",
     "speech-synthesis",
+    "autonomous-research",
+    "constitutional-guard",
     "psychoacoustics",
     "cinderella-glassbox-ear",
     "koe1",

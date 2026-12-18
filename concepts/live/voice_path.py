@@ -83,10 +83,15 @@ def run(side,first=2,stop=12,*,live=False):
             print(json.dumps(dict(side=side,n=len(t),params=params,changed=np.sum(distinct,0)[1:].tolist(),
                 delta=d.mean(0).round(7).tolist(),wins=(d<0).sum(0).tolist(),losses=(d>0).sum(0).tolist(),
                 worst=d.argmax(0).tolist(),peak=d.max(0).round(5).tolist()),separators=(',',':')),flush=True)
-            if side==1:
-                from join_bootstrap import run_gpu
-                try:run_gpu(d)
-                except Exception as err:print('GPU unavailable',type(err).__name__,str(err)[:80])
+            from join_bootstrap import run_gpu,run_metal
+            try:(run_gpu if side else run_metal)(d)
+            except Exception as err:
+                print('GPU unavailable',type(err).__name__,str(err)[:80])
+                n=len(d)
+                w=np.random.default_rng(10293).multinomial(n,np.full(n,1/n),size=100000)
+                means=(w@d.reshape(n,-1)/n).reshape(-1,*d.shape[1:])
+                print(json.dumps(dict(cpu=len(means),negative=(means<0).mean(0).round(3).tolist(),
+                    all_negative=(means<0).all(2).mean(0).round(3).tolist())))
             return
         print(json.dumps(dict(side=side,n=len(t),params=params,changed=np.sum(distinct,0)[1:].tolist(),
             delta=d.mean(0).round(6).tolist(),wins=(d<0).sum(0).tolist(),losses=(d>0).sum(0).tolist())))

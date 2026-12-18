@@ -75,6 +75,7 @@ export {
   auditSubharmonicAndSyllabicLock,
   auditHarmonicPhaseDispersion,
   auditSpeakerIdentityAndElasticity,
+  auditColloquialLandmarksAndPuddingTrap,
   createSameMaeDecoyPair,
   evaluateCoreBlindspots,
 } from "./core_blindspots.mjs";
@@ -84,6 +85,7 @@ export {
   computeProsodyAndSyllabicModel,
   computeHarmonicPhaseDispersionModel,
   computeSpeakerIdentityQuotient,
+  computeAcousticLandmarkModel,
   computeFiveModels,
   inspectSingle,
   inspectPair,
@@ -105,6 +107,11 @@ export {
   renderKoeElasticSynergy48k,
   falsifiedElasticVariants,
 } from "../concepts/cinderella/ear/elastic_koe.mjs";
+export {
+  inspectColloquialKoeLandmarks,
+  applyColloquialPhonologyKoe,
+  falsifiedColloquialVariants,
+} from "../concepts/cinderella/ear/colloquial_koe.mjs";
 export {
   parseMachineStatusMarkdown,
   pollRepositoryBus,

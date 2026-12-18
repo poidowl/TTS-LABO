@@ -1,14 +1,14 @@
 {
-  "schema": "cinderella-autopilot-ledger/1.0",
+  "schema": "cinderella-autopilot-ledger/1.1",
   "humanInBlockingLoop": false,
-  "totalEntries": 7,
+  "totalEntries": 11,
   "counts": {
-    "AUTO_PROMOTED_PARETO_WIN": 1,
-    "AUTO_FALSIFIED": 4,
+    "AUTO_PROMOTED_PARETO_WIN": 2,
+    "AUTO_FALSIFIED": 7,
     "AUTO_PRUNED_KAWANNE": 1,
     "ASYNC_LIVE_ABX_QUEUE": 1
   },
-  "headChainHash": "09549e5e28c044ea",
+  "headChainHash": "6f08ebfa56964b78",
   "entries": [
     {
       "index": 0,
@@ -189,6 +189,118 @@
         "maxAbsDeltaFormantErb": 0
       },
       "chainHash": "09549e5e28c044ea"
+    },
+    {
+      "index": 7,
+      "id": "AUTO-H19-v0b",
+      "title": "24-Pass Cross-Boundary Over-Smoothed 'Smooth-Pudding' Goodhart Decoy",
+      "status": "AUTO_FALSIFIED",
+      "reason": "geminate_sokuon_voicing_slur, consonant_landmark_pudding_collapse",
+      "hypothesis": "Applying 24 passes of cross-boundary temporal smoothing across all frames minimizes voiced warble (<0.20) with zero clicks and improves fast speech.",
+      "retractionCondition": "Retract if cross-boundary smoothing collapses Stevens 15ms CV spectral-tilt landmarks (<66% retention -> consonant_landmark_pudding_collapse).",
+      "modulePath": "src/autonomy/core_autopilot.mjs",
+      "exportSymbol": null,
+      "params": null,
+      "metrics": {
+        "baselineCleanRuns": "7/12",
+        "candCleanRuns": "8/12",
+        "baselineFastSyllabicModDepth": 0.1919,
+        "candFastSyllabicModDepth": 0.2241,
+        "deltaFastSyllabicModDepth": 0.0322,
+        "baselineFastWarble": 0.6905,
+        "candFastWarble": 0.2834,
+        "deltaFastWarble": -0.4071,
+        "candFastCvSpectralFluxDb": 5.4813,
+        "minLandmarkRetentionRatio": 0.6246,
+        "minGeminateClosureDropDb": 0,
+        "maxPairMaskedMaeDb": 11.2203,
+        "maxAbsDeltaFormantErb": 3.436
+      },
+      "chainHash": "fd05e256efb34671"
+    },
+    {
+      "index": 8,
+      "id": "AUTO-H20-v0a",
+      "title": "Unbounded Intervocalic Voicing Assimilation across >= 30ms Phonemic Geminates ('ちょっと' -> 'ちょど')",
+      "status": "AUTO_FALSIFIED",
+      "reason": "geminate_sokuon_voicing_slur, gate_fail:AIR_CARESS_1D, gate_fail:CINDERELLA_GLASSBOX, unresolved_dirac_glitch, periodic_warble_distortion, syllabic_modulation_slur_collapse, gate_fail:MIMI_01, barcode_vacuum_cut, consonant_landmark_pudding_collapse, retroactive_splice_discontinuity",
+      "hypothesis": "Voicing every medial closure regardless of duration reproduces Japanese colloquial voicing assimilation (Gibusu rule) smoothly.",
+      "retractionCondition": "Retract if voicing >= 3-frame closures destroys Japanese phonemic geminate sokuon closure contrast (<25 dB drop).",
+      "modulePath": "src/autonomy/core_autopilot.mjs",
+      "exportSymbol": null,
+      "params": null,
+      "metrics": {
+        "baselineCleanRuns": "7/12",
+        "candCleanRuns": "1/12",
+        "baselineFastSyllabicModDepth": 0.1919,
+        "candFastSyllabicModDepth": 0.0876,
+        "deltaFastSyllabicModDepth": -0.1043,
+        "baselineFastWarble": 0.6905,
+        "candFastWarble": 0.7821,
+        "deltaFastWarble": 0.0916,
+        "candFastCvSpectralFluxDb": 5.487,
+        "minLandmarkRetentionRatio": 0.6598,
+        "minGeminateClosureDropDb": 0,
+        "maxPairMaskedMaeDb": 8.5671,
+        "maxAbsDeltaFormantErb": 4.009
+      },
+      "chainHash": "aec7a5bfd7b40298"
+    },
+    {
+      "index": 9,
+      "id": "AUTO-H20-v0b",
+      "title": "Flat Uncolored White-Hiss High-Vowel Devoicing",
+      "status": "AUTO_FALSIFIED",
+      "reason": "gate_fail:MIMI_01, gate_fail:AIR_CARESS_1D, gate_fail:CINDERELLA_GLASSBOX, periodic_warble_distortion, fastl_roughness_gargle_distortion, unresolved_dirac_glitch",
+      "hypothesis": "Replacing devoiced vowels with flat uncolored broadband air[12] bursts reproduces fast Japanese high-vowel devoicing.",
+      "retractionCondition": "Retract if erasing F2/F3 vocal-tract cavity coloring triggers MIMI_01 / Glassbox stream-segregation or formant prominence collapse.",
+      "modulePath": "src/autonomy/core_autopilot.mjs",
+      "exportSymbol": null,
+      "params": null,
+      "metrics": {
+        "baselineCleanRuns": "7/12",
+        "candCleanRuns": "0/12",
+        "baselineFastSyllabicModDepth": 0.1919,
+        "candFastSyllabicModDepth": 0.171,
+        "deltaFastSyllabicModDepth": -0.0209,
+        "baselineFastWarble": 0.6905,
+        "candFastWarble": 1.7467,
+        "deltaFastWarble": 1.0562,
+        "candFastCvSpectralFluxDb": 7.0451,
+        "minLandmarkRetentionRatio": 0.8925,
+        "minGeminateClosureDropDb": 42.46,
+        "maxPairMaskedMaeDb": 20.3439,
+        "maxAbsDeltaFormantErb": 0
+      },
+      "chainHash": "cebffd2bfdb8dd12"
+    },
+    {
+      "index": 10,
+      "id": "AUTO-H20-v1",
+      "title": "52B KOE1 Bounded Colloquial Voicing Assimilation ('Gibusu Rule'), Formant-Whisper Devoicing & Stevens CV Landmark Shader",
+      "status": "AUTO_PROMOTED_PARETO_WIN",
+      "reason": "healed_7_to_12_of_12_clean(dWarble=-0.1746, cvFlux=6.8957dB, geminateDrop=71.35dB, dFormantErb=0.000)",
+      "hypothesis": "Bounding intervocalic voicing assimilation strictly to 1-2 frame medial stops while preserving >=70 dB geminate sokuon seals, converting 494 Hz sibilant-squeezed vowels to >30 dB formant-colored whisper, and sharpening unvoiced consonant release edges achieves 12/12 clean fusion with lower warble and 0.000 ERB identity lock.",
+      "retractionCondition": "Retract if any of the 12 runs fails MIMI_01 / AIR_CARESS_1D / CINDERELLA_GLASSBOX v0.8, collapses geminate closure <25 dB, or shifts deltaFormantErb >=0.25 ERB.",
+      "modulePath": "concepts/cinderella/ear/colloquial_koe.mjs",
+      "exportSymbol": "applyColloquialPhonologyKoe",
+      "params": null,
+      "metrics": {
+        "baselineCleanRuns": "7/12",
+        "candCleanRuns": "12/12",
+        "baselineFastSyllabicModDepth": 0.1919,
+        "candFastSyllabicModDepth": 0.1686,
+        "deltaFastSyllabicModDepth": -0.0233,
+        "baselineFastWarble": 0.6905,
+        "candFastWarble": 0.5159,
+        "deltaFastWarble": -0.1746,
+        "candFastCvSpectralFluxDb": 6.8957,
+        "minLandmarkRetentionRatio": 0.8694,
+        "minGeminateClosureDropDb": 71.35,
+        "maxPairMaskedMaeDb": 3.0935,
+        "maxAbsDeltaFormantErb": 0
+      },
+      "chainHash": "6f08ebfa56964b78"
     }
   ]
 }

@@ -1,10 +1,10 @@
-# TTS研究所 (`tts-lab` `v0.8.0-core` / Core × Cinderella Zero-Human Autonomous Flagship Branch)
+# TTS研究所 (`tts-lab` `v0.9.0-core` / Core × Cinderella Zero-Human Autonomous Flagship Branch)
 
-> **Core Branch Hub — 人間デカップリング自律研究エンジン・SHA-256反証連鎖＆憲法ガード・構造的12大盲点スイート・反証保存36件・52B `.koe` `1.00x–1.55x` 12/12クリーン調音弾性**
-> - **人間ゼロ介入オートパイロット & 憲法ガード (`v0.8.0-core`)**: [`concepts/core/AUTONOMY.md`](concepts/core/AUTONOMY.md) ／ 機械購読キュー: `git show origin/core:concepts/cinderella/handoff_queue.json`
-> - **Cinderella Glassbox 聴覚検査器 v0.7 & 52B `.koe` 音素弾性＋早口調音シェーダ (`H13-v1` / `AUTO-H16-v1`)**: [`concepts/cinderella/README.md`](concepts/cinderella/README.md) / [`HANDOFF_ASTRA.md`](concepts/cinderella/HANDOFF_ASTRA.md)
+> **Core Branch Hub — 人間デカップリング自律研究エンジン・SHA-256反証連鎖＆憲法ガード・構造的13大盲点スイート・反証保存44件・口語有声同化「ギブス則」・52B `.koe` `1.00x–1.55x` 12/12クリーン調音弾性**
+> - **人間ゼロ介入オートパイロット & 憲法ガード (`v0.9.0-core`)**: [`concepts/core/AUTONOMY.md`](concepts/core/AUTONOMY.md) ／ 機械購読キュー: `git show origin/core:concepts/cinderella/handoff_queue.json`
+> - **Cinderella Glassbox 聴覚検査器 v0.7 & 52B `.koe` 音素弾性＋早口調音シェーダ (`H13-v1` / `AUTO-H20-v1`)**: [`concepts/cinderella/README.md`](concepts/cinderella/README.md) / [`HANDOFF_ASTRA.md`](concepts/cinderella/HANDOFF_ASTRA.md)
 > - **LLM-TTS 構造的12大盲点 & 12カード24モード `-19.0 dBFS` 実聴反証スタジオ**: [`concepts/core/README.md`](concepts/core/README.md) / [`concepts/core/index.html`](concepts/core/index.html)
-> - **ワンコマンド全検証（憲法ガード + 自律台帳検証 + 全単体テスト + Stage 1–7）**: `npm run core:all` ／ **無人探索サイクル実行**: `npm run autopilot -- --explore 2 --commit`
+> - **ワンコマンド全検証（憲法ガード + 自律台帳検証 + 全単体テスト + Stage 1–8）**: `npm run core:all` ／ **無人探索サイクル実行**: `npm run autopilot -- --explore 2 --commit`
 
 > **Bring your ears. Bring your curiosity.**<br>
 > **Being human is optional.**

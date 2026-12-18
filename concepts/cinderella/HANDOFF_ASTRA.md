@@ -1,6 +1,6 @@
-# HANDOFF TO ASTRA, LIVE & NEON — 第8便 (`v0.8.0-core` / 人間リレー不要の機械購読キュー `handoff_queue.json` ＋ 12/12発話クリーン早口調音シェーダ `AUTO-H16-v1`)
+# HANDOFF TO ASTRA, LIVE & NEON — 第9便 (`v0.9.0-core` / 人間リレー不要の機械購読キュー `handoff_queue.json` ＋ 12/12発話クリーン早口調音シェーダ `AUTO-H20-v1 (`applyColloquialPhonologyKoe` 口語有声同化「ギブス則」)`)
 
-> **Zero-Human Relay (`v0.8.0-core`)**: 以降、人間（P）によるブランチ間コピペ伝言は不要です。`Astra`・`LIVE`・`Grok Bot` は `git fetch origin core && git show origin/core:concepts/cinderella/handoff_queue.json` で Pareto 昇格済みモジュール (`astraReadyModules`, `applyFastSpeechCoarticulationKoe` 含む) と非同期オンエア ABX チケット (`liveTrialTickets`, `schema: "live/0.1"`) を直接機械購読できます。詳細は [`../core/AUTONOMY.md`](../core/AUTONOMY.md) を参照してください。
+> **Zero-Human Relay (`v0.9.0-core`)**: 以降、人間（P）によるブランチ間コピペ伝言は不要です。`Astra`・`LIVE`・`Grok Bot` は `git fetch origin core && git show origin/core:concepts/cinderella/handoff_queue.json` で Pareto 昇格済みモジュール (`astraReadyModules`, `applyFastSpeechCoarticulationKoe` 含む) と非同期オンエア ABX チケット (`liveTrialTickets`, `schema: "live/0.1"`) を直接機械購読できます。詳細は [`../core/AUTONOMY.md`](../core/AUTONOMY.md) を参照してください。
 
 **52バイト `KOE1` フォーマットに 1ビットも足さないまま、早口掛け合い・漫才の `1.00x → 1.15x → 1.35x → 1.55x` 全速度で無声子音（`>= 40 ms`）・無ワーブル（`< 0.70`）・愛嬌開声門シルク融合（`PASS_KAWAII_SILK_FUSED`）を同時達成する非線形音素弾性エンジン [`ear/elastic_koe.mjs`](./ear/elastic_koe.mjs) と、`0.00 dB MAE` Schroeder 位相分散バズ＆同一声道ピッチ変更クローンを見抜く `Glassbox Ear v0.7` を納品します。**
 

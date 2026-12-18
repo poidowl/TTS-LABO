@@ -686,6 +686,44 @@ export function auditSpeakerIdentityAndElasticity(
   };
 }
 
+
+/**
+ * Blindspot 13 (Cinderella Round 8 / H19-v1 & H20-v1):
+ * Stevens Acoustic Landmark Anti-"Smooth-Pudding" Guard & Bounded Colloquial Assimilation ("口語訛り / ギブス則").
+ * Catches:
+ *   1. `consonant_landmark_pudding_collapse`: Over-smoothed low-warble TTS whose 15ms CV spectral-tilt flux collapses < 66% of reference.
+ *   2. `geminate_sokuon_voicing_slur`: Unbounded intervocalic voicing (`H20-v0a`) flooding >= 30ms phonemic geminate `っ` closures (< 25 dB drop -> `ちょっと` becomes `ちょど`).
+ *   3. `devoiced_vowel_formant_color_loss`: Flat white-hiss high-vowel devoicing (`H20-v0b`) erasing F2/F3 vocal-tract peak prominence (< 6 dB).
+ */
+export function auditColloquialLandmarksAndPuddingTrap({
+  refCvSpectralFluxDb = 7.7,
+  candCvSpectralFluxDb = 6.8,
+  geminateClosureDropDb = 70.0,
+  devoicedFormantProminenceDb = 30.0,
+} = {}) {
+  const retentionRatio =
+    refCvSpectralFluxDb > 0.1 ? Number((candCvSpectralFluxDb / refCvSpectralFluxDb).toFixed(4)) : 1.0;
+  const reasons = [];
+  if (refCvSpectralFluxDb >= 4.2 && retentionRatio < 0.66 && candCvSpectralFluxDb < 5.4) {
+    reasons.push("consonant_landmark_pudding_collapse");
+  }
+  if (geminateClosureDropDb < 25.0) {
+    reasons.push("geminate_sokuon_voicing_slur");
+  }
+  if (devoicedFormantProminenceDb < 6.0) {
+    reasons.push("devoiced_vowel_formant_color_loss");
+  }
+  return {
+    pass: reasons.length === 0,
+    refCvSpectralFluxDb,
+    candCvSpectralFluxDb,
+    retentionRatio,
+    geminateClosureDropDb,
+    devoicedFormantProminenceDb,
+    reasons,
+  };
+}
+
 export function createSameMaeDecoyPair({ sr = 24000, durationSec = 0.6 } = {}) {
   const nFrames = Math.round(durationSec / 0.01);
   const humanFrames = [];
@@ -883,6 +921,7 @@ export function createSameMaeDecoyPair({ sr = 24000, durationSec = 0.6 } = {}) {
       identityF0ShiftSt: 4.5,
       expectDistinctSpeaker: true,
       speedCurveSibilantMs: { s100: 50, s115: 45, s135: 42, s155: 40 },
+      colloquialLandmarkMetrics: { refCvSpectralFluxDb: 7.73, candCvSpectralFluxDb: 6.95, geminateClosureDropDb: 71.35, devoicedFormantProminenceDb: 34.41 },
     },
     decoy: {
       frames: decoyFrames,
@@ -905,6 +944,7 @@ export function createSameMaeDecoyPair({ sr = 24000, durationSec = 0.6 } = {}) {
       identityF0ShiftSt: 5.0,
       expectDistinctSpeaker: true,
       speedCurveSibilantMs: { s100: 50, s115: 43, s135: 31, s155: 44 },
+      colloquialLandmarkMetrics: { refCvSpectralFluxDb: 7.73, candCvSpectralFluxDb: 4.82, geminateClosureDropDb: 0.0, devoicedFormantProminenceDb: 0.0 },
     },
   };
 }
@@ -932,6 +972,7 @@ export function evaluateCoreBlindspots({
   identityF0ShiftSt = 0.0,
   expectDistinctSpeaker = false,
   speedCurveSibilantMs = null,
+  colloquialLandmarkMetrics = null,
 }) {
   const ribAndPop = auditRibFogAndBreathPop(frames);
   const barcode = auditBarcodeVacuum(frames);
@@ -969,6 +1010,10 @@ export function evaluateCoreBlindspots({
         })
       : { pass: true, reasons: [] };
 
+  const colloquialLandmarks = colloquialLandmarkMetrics
+    ? auditColloquialLandmarksAndPuddingTrap(colloquialLandmarkMetrics)
+    : { pass: true, reasons: [] };
+
   const reasons = [
     ...ribAndPop.reasons,
     ...barcode.reasons,
@@ -980,6 +1025,7 @@ export function evaluateCoreBlindspots({
     ...subharmonicSyllabic.reasons,
     ...phaseDispersion.reasons,
     ...identityAndElasticity.reasons,
+    ...colloquialLandmarks.reasons,
   ];
 
   return {
@@ -994,6 +1040,7 @@ export function evaluateCoreBlindspots({
     subharmonicSyllabic,
     phaseDispersion,
     identityAndElasticity,
+    colloquialLandmarks,
     reasons,
   };
 }

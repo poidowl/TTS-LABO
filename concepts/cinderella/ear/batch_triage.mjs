@@ -32,6 +32,7 @@ const HARD_DEFECT_KINDS = new Set([
   "fastl_roughness_gargle_distortion",
   "frame_hop_100hz_modulation_spark",
   "syllabic_modulation_slur_collapse",
+  "consonant_landmark_pudding_collapse",
   "temporal_envelope_reversal_or_scramble",
   "harmonic_phase_dispersion_buzz",
   "retroactive_splice_discontinuity",

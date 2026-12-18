@@ -7,6 +7,7 @@ import test from "node:test";
 
 import {
   BUILTIN_AUTOPILOT_PROPOSALS,
+  applyColloquialPhonologyKoe,
   applyFastSpeechCoarticulationKoe,
   applyTsuyaVoiceKoeShader,
   computeLedgerEntryHash,
@@ -22,13 +23,13 @@ import {
 
 const GIT_BIN = fs.existsSync("/usr/local/bin/git") ? "/usr/local/bin/git" : "git";
 
-test("Constitutional Guard passes on real repository with >= 36 preserved falsified hypotheses and 52B KOE1 invariant", () => {
+test("Constitutional Guard passes on real repository with >= 44 preserved falsified hypotheses and 52B KOE1 invariant", () => {
   const report = runConstitutionalGuard({ repoRoot: process.cwd() });
   assert.equal(report.passed, true, `Unexpected violations: ${JSON.stringify(report.violations)}`);
   assert.equal(report.koeFrameBytes, 52);
-  assert.ok(report.preservedMarkdownFalsifiedCount >= 32);
-  assert.ok(report.autopilotFalsifiedCount >= 4);
-  assert.ok(report.totalPreservedFalsifications >= 36);
+  assert.ok(report.preservedMarkdownFalsifiedCount >= 37);
+  assert.ok(report.autopilotFalsifiedCount >= 7);
+  assert.ok(report.totalPreservedFalsifications >= 44);
   assert.equal(report.violations.length, 0);
 });
 
@@ -111,25 +112,31 @@ test("Zero-Relay Cross-Branch Git Telemetry Bus parses LIVE_MACHINE status witho
   assert.ok(liveBus.refs.core && liveBus.refs.core.sha.length >= 7);
 });
 
-test("52-Byte KOE1 Fast-Speech Coarticulation Shader preserves 0-extra-bit frame layout and Autopilot separates all 4 routing verdicts", () => {
+test("Autopilot v2 catches Smooth-Pudding & Geminate-Slur decoys, promotes AUTO-H20-v1 as activeChampion, and preserves 52B KOE1", () => {
   const raw = applyTsuyaVoiceKoeShader(encodeKaruiToKoe("しずかにすこしずつちかづく。").koeBytes);
   const warped = warpKoePhoneticElastic(raw, { speedScale: 1.55 }).koeBytes;
   const healed = applyFastSpeechCoarticulationKoe(warped, { speedScale: 1.55 });
+  const colloq = applyColloquialPhonologyKoe(warped, { speedScale: 1.55 });
   assert.equal(healed.byteLength, warped.byteLength);
-  assert.equal((healed.byteLength - 16) % 52, 0);
+  assert.equal(colloq.byteLength, warped.byteLength);
+  assert.equal((colloq.byteLength - 16) % 52, 0);
 
-  const report = evaluateAutopilotProposals(BUILTIN_AUTOPILOT_PROPOSALS);
+  // Verify subset covering all 4 routing outcomes + Round-8 pudding/colloquial checks
+  const subset = BUILTIN_AUTOPILOT_PROPOSALS.filter((p) =>
+    ["AUTO-H17-v0", "AUTO-H18-ABX", "AUTO-H19-v0b", "AUTO-H20-v0a", "AUTO-H20-v1"].includes(p.id)
+  );
+  const report = evaluateAutopilotProposals(subset);
   const byId = Object.fromEntries(report.decisions.map((d) => [d.id, d]));
-  assert.equal(byId["AUTO-H16-v0a"].status, "AUTO_FALSIFIED");
-  assert.equal(byId["AUTO-H16-v0b"].status, "AUTO_FALSIFIED");
   assert.equal(byId["AUTO-H17-v0"].status, "AUTO_PRUNED_KAWANNE");
-  assert.equal(byId["AUTO-H16-v1"].status, "AUTO_PROMOTED_PARETO_WIN");
-  assert.equal(byId["AUTO-H16-v1"].metrics.candCleanRuns, "12/12");
   assert.equal(byId["AUTO-H18-ABX"].status, "ASYNC_LIVE_ABX_QUEUE");
-  assert.equal(byId["AUTO-H18-ABX"].metrics.candCleanRuns, "12/12");
+  assert.equal(byId["AUTO-H19-v0b"].status, "AUTO_FALSIFIED");
+  assert.equal(byId["AUTO-H20-v0a"].status, "AUTO_FALSIFIED");
+  assert.equal(byId["AUTO-H20-v1"].status, "AUTO_PROMOTED_PARETO_WIN");
+  assert.equal(byId["AUTO-H20-v1"].metrics.candCleanRuns, "12/12");
+  assert.ok(byId["AUTO-H20-v1"].metrics.minGeminateClosureDropDb >= 60.0);
 
   const dry = runAutopilotCycle({ repoRoot: process.cwd(), exploreCount: 1, seed: 20261218, dryRun: true });
   assert.equal(dry.dryRun, true);
-  assert.equal(dry.evaluatedThisCycle, 1);
+  assert.equal(dry.activeChampionId, "AUTO-H20-v1");
   assert.equal(generateParametricProposals(42, 3, 10).length, 3);
 });

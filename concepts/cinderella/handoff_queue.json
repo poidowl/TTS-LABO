@@ -1,12 +1,34 @@
 {
-  "schema": "core-autonomous-handoff/1.0",
+  "schema": "core-autonomous-handoff/1.1",
   "sourceBranch": "core",
   "humanRelayRequired": false,
   "consumeCommandForAgents": "git show origin/core:concepts/cinderella/handoff_queue.json",
   "observedRepoBus": {
-    "latestLivePromotedSha": "fe844b3",
+    "latestLivePromotedSha": "d28269f",
     "astraHeadSha": "124bfba",
-    "liveHeadSha": "fe844b3"
+    "liveHeadSha": "d28269f"
+  },
+  "activeChampion": {
+    "id": "AUTO-H20-v1",
+    "title": "52B KOE1 Bounded Colloquial Voicing Assimilation ('Gibusu Rule'), Formant-Whisper Devoicing & Stevens CV Landmark Shader",
+    "modulePath": "concepts/cinderella/ear/colloquial_koe.mjs",
+    "exportSymbol": "applyColloquialPhonologyKoe",
+    "wiredCliEngine": "tsuya_synergy",
+    "metrics": {
+      "baselineCleanRuns": "7/12",
+      "candCleanRuns": "12/12",
+      "baselineFastSyllabicModDepth": 0.1919,
+      "candFastSyllabicModDepth": 0.1686,
+      "deltaFastSyllabicModDepth": -0.0233,
+      "baselineFastWarble": 0.6905,
+      "candFastWarble": 0.5159,
+      "deltaFastWarble": -0.1746,
+      "candFastCvSpectralFluxDb": 6.8957,
+      "minLandmarkRetentionRatio": 0.8694,
+      "minGeminateClosureDropDb": 71.35,
+      "maxPairMaskedMaeDb": 3.0935,
+      "maxAbsDeltaFormantErb": 0
+    }
   },
   "astraReadyModules": [
     {
@@ -25,13 +47,14 @@
       ]
     },
     {
-      "id": "CORE-MOD-GLASSBOX-EAR-V07",
+      "id": "CORE-MOD-GLASSBOX-EAR-V08",
       "modulePath": "concepts/cinderella/ear/glassbox_ear.mjs",
       "exports": [
         "inspectSingle",
         "inspectPair",
         "computeHarmonicPhaseDispersionModel",
-        "computeSpeakerIdentityQuotient"
+        "computeSpeakerIdentityQuotient",
+        "computeAcousticLandmarkModel"
       ],
       "koeFrameBytes": 52
     },
@@ -54,6 +77,31 @@
         "candFastWarble": 0.646,
         "deltaFastWarble": -0.0445,
         "maxPairMaskedMaeDb": 3.5359,
+        "maxAbsDeltaFormantErb": 0
+      }
+    },
+    {
+      "id": "AUTO-H20-v1",
+      "title": "52B KOE1 Bounded Colloquial Voicing Assimilation ('Gibusu Rule'), Formant-Whisper Devoicing & Stevens CV Landmark Shader",
+      "modulePath": "concepts/cinderella/ear/colloquial_koe.mjs",
+      "exports": [
+        "applyColloquialPhonologyKoe"
+      ],
+      "params": null,
+      "verifiedGain": "healed_7_to_12_of_12_clean(dWarble=-0.1746, cvFlux=6.8957dB, geminateDrop=71.35dB, dFormantErb=0.000)",
+      "metrics": {
+        "baselineCleanRuns": "7/12",
+        "candCleanRuns": "12/12",
+        "baselineFastSyllabicModDepth": 0.1919,
+        "candFastSyllabicModDepth": 0.1686,
+        "deltaFastSyllabicModDepth": -0.0233,
+        "baselineFastWarble": 0.6905,
+        "candFastWarble": 0.5159,
+        "deltaFastWarble": -0.1746,
+        "candFastCvSpectralFluxDb": 6.8957,
+        "minLandmarkRetentionRatio": 0.8694,
+        "minGeminateClosureDropDb": 71.35,
+        "maxPairMaskedMaeDb": 3.0935,
         "maxAbsDeltaFormantErb": 0
       }
     }

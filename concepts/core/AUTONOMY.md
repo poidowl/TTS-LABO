@@ -1,15 +1,15 @@
-# Core Autonomy Blueprint (`v0.8.0-core`) — 人間（P）をブロッキング・ループから切り離す自律運営憲法
+# Core Autonomy Blueprint (`v0.9.0-core`) — 人間（P）をブロッキング・ループから切り離す自律運営憲法
 
 **設計目標**:  
 これまで人間（P）が担っていた **① 仮説立案・実装 → ② 破綻検知・試聴選別 → ③ クリーンルーム＆反証保存レビュー → ④ ブランチ間（`core` ⇄ `Astra` ⇄ `LIVE`）伝言リレー → ⑤ `git push` 運用** の5役すべてを機械化し、P が寝ていても別プロジェクトに集中していても `TTS-LABO` が憲法違反ゼロで自己進化し続ける完全自律ループを定義します。
 
 ## 1. 人間デカップリング 5 層アーキテクチャ
 
-| 旧・人間依存タスク | 自律代替モジュール (`v0.8.0-core`) | 動作保証と安全弁 |
+| 旧・人間依存タスク | 自律代替モジュール (`v0.9.0-core`) | 動作保証と安全弁 |
 | :--- | :--- | :--- |
 | **① 仮説探索と早口ストレス攻撃** | `src/autonomy/core_autopilot.mjs` (`npm run autopilot`) | 3文 × 4話速 (`1.00x, 1.15x, 1.35x, 1.55x`) 計12発話をメモリ内 (`0` WAV/KOE 書き出し) で自動合成・相互攻撃 |
 | **② 耳による破綻検品と選別** | 3関門憲法審判 (`MIMI_01` + 二層 `AIR_CARESS_1D` + `CINDERELLA_GLASSBOX v0.7`) | `AUTO_FALSIFIED` / `AUTO_PRUNED_KAWANNE` / `AUTO_PROMOTED_PARETO_WIN` / `ASYNC_LIVE_ABX_QUEUE` の4値へ自動分岐 |
-| **③ 憲法レビュー（反証削除・音源混入防止）** | `tools/constitutional_guard.mjs` (`npm run guard`) | `HYPOTHESES.md` (`>= 32` 件) + SHA-256 ハッシュ連鎖 `autopilot_ledger.json` 改ざん検知、`.wav/.mp4/.koe` バイナリ＆固有名詞・ローカル絶対パス混入の即時遮断、52B `KOE1` 不変検証 |
+| **③ 憲法レビュー（反証削除・音源混入防止）** | `tools/constitutional_guard.mjs` (`npm run guard`) | `HYPOTHESES.md` (`>= 37` 件) + SHA-256 ハッシュ連鎖 `autopilot_ledger.json` 改ざん検知、`.wav/.mp4/.koe` バイナリ＆固有名詞・ローカル絶対パス混入の即時遮断、52B `KOE1` 不変検証 |
 | **④ ブランチ間コピペ伝言役** | `src/autonomy/repo_bus.mjs` + `concepts/cinderella/handoff_queue.json` | `origin/Astra`・`origin/LIVE`・`origin/LIVE_MACHINE:MACHINE_STATUS.md` を read-only 観測し、`Astra` 向け即戦力モジュールと `LIVE` 向け `live/0.1` 非同期試聴チケットを JSON 公開 |
 | **⑤ 手動 push と CI 監視** | `ttslabo-carbon-autopush` + `.github/workflows/ci.yml` | ローカル commit 後 ~120秒で自動 push → GitHub Actions が `[main, core, Carbon, Astra]` 全 push で憲法ガード＋全85テスト＋Stage 1–7 を自動執行 |
 
@@ -48,4 +48,7 @@ node tools/core_autopilot.mjs --explore 2 --commit
 
 # 3. 30分間隔の常駐無人研究デーモンとして起動（Ctrl-C で停止、または launchd / cron 登録）
 node tools/core_autopilot.mjs --daemon --explore 2 --commit --interval-sec 1800
+# 4. macOS launchd への30分周期常駐ジョブ登録 / 状態確認 / 解除（ハードコードパスゼロ）
+bash tools/install_core_autopilot_launchd.sh --install
+bash tools/install_core_autopilot_launchd.sh --status
 ```

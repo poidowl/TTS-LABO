@@ -12,6 +12,7 @@ import {
   auditSubharmonicAndSyllabicLock,
   auditHarmonicPhaseDispersion,
   auditSpeakerIdentityAndElasticity,
+  auditColloquialLandmarksAndPuddingTrap,
   createSameMaeDecoyPair,
   evaluateCoreBlindspots,
 } from "../src/core_blindspots.mjs";
@@ -22,6 +23,7 @@ import { buildSyntheticDemoBatch, triageBatch } from "../concepts/cinderella/ear
 import { coupleParsevalGlottalSilk48k, makeLinkwitzRiley4, renderKoeSynergy48k } from "../concepts/cinderella/ear/silk_coupler.mjs";
 import { runStage6Frontiers } from "../concepts/cinderella/experiments/run_stage6_frontiers.mjs";
 import { runStage7Universe } from "../concepts/cinderella/experiments/run_stage7_universe.mjs";
+import { runStage8Colloquial } from "../concepts/cinderella/experiments/run_stage8_colloquial.mjs";
 
 test("Anti-Goodhart Proof: time-averaged 24-band MAE (<0.2 dB) passes broken LLM decoy while 12-axis Core+Cinderella suite catches every blindspot", () => {
   const pair = createSameMaeDecoyPair();
@@ -75,6 +77,9 @@ test("Anti-Goodhart Proof: time-averaged 24-band MAE (<0.2 dB) passes broken LLM
     "harmonic_phase_dispersion_buzz",
     "pitch_only_same_tract_clone",
     "mid_speed_135x_consonant_dead_zone",
+    "consonant_landmark_pudding_collapse",
+    "geminate_sokuon_voicing_slur",
+    "devoiced_vowel_formant_color_loss",
   ];
   for (const reason of expectedFailures) {
     assert.ok(
@@ -242,4 +247,33 @@ test("Round 7 Universe (H13-v1, H14-v1, H15-v1): 4-speed 52B KOE1 elasticity, 0 
   assert.ok(idQ.distinctShorterVocalTractSameF0.H14_v1_deltaFormantErb >= 1.0);
   assert.equal(idQ.distinctShorterVocalTractSameF0.identityVerdict, "distinct_vocal_tract_speaker");
   assert.equal(idQ.pitchOnlySameTractClonePlus5st.identityVerdict, "pitch_only_same_tract_clone");
+});
+
+test("Round 8 Colloquial Phonology & Anti-Pudding Landmarks (H19-v1, H20-v1): catches Smooth-Pudding over-smoothing & unbounded geminate slur while preserving 12/12 clean colloquial landmarks", () => {
+  const res = runStage8Colloquial();
+  assert.equal(res.koeFrameBytesUnchanged, 52);
+  const exp8A = res.exp8A_antiPuddingStevensLandmarkModel;
+  assert.ok(
+    exp8A.falsified_H19_v0a_stationaryHissIllusion.hissedVowelRawZcrHz >
+      exp8A.falsified_H19_v0a_stationaryHissIllusion.pureVowelRawZcrHz * 3.0
+  );
+  assert.ok(exp8A.falsified_H19_v0b_smoothPuddingDecoy.puddingWarble < exp8A.falsified_H19_v0b_smoothPuddingDecoy.refWarble);
+  assert.ok(exp8A.falsified_H19_v0b_smoothPuddingDecoy.noticedKinds.includes("consonant_landmark_pudding_collapse"));
+  assert.equal(exp8A.falsified_H19_v0b_smoothPuddingDecoy.triageVerdict, "REJECT_ARTIFACT");
+
+  const exp8B = res.exp8B_colloquialGibusuAssimilationAndLandmarks;
+  assert.ok(exp8B.h20v1_geminateClosureDropDb >= 60.0);
+  assert.equal(exp8B.falsified_H20_v0a_unboundedGeminateClosureDropDb, 0);
+  assert.ok(exp8B.h20v1_devoicedFormantPeakProminenceDb >= 25.0);
+  assert.equal(exp8B.falsified_H20_v0b_flatHissPeakProminenceDb, 0);
+
+  for (const sp of ["1.00x", "1.15x", "1.35x", "1.55x"]) {
+    const row = exp8B.h20v1_fourSpeedCurve[sp];
+    assert.equal(row.koeFrameBytes, 52);
+    assert.equal(row.noticedCount, 0);
+    assert.equal(row.riskCount, 0);
+    assert.equal(row.kawaiiSilkFused, true);
+    assert.equal(row.deltaFormantErb, 0);
+  }
+  assert.equal(auditColloquialLandmarksAndPuddingTrap().pass, true);
 });

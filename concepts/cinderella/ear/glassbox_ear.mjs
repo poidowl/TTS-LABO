@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * concepts/cinderella/ear/glassbox_ear.mjs — Project Cinderella Stage 4 Glassbox Auditory Inspector (v0.7 on `core`)
+ * concepts/cinderella/ear/glassbox_ear.mjs — Project Cinderella Stage 4 Glassbox Auditory Inspector (v0.8 on `core`)
  *
  * Zero-dependency Pure-JS inspector for 48 kHz / 24 kHz WAV files, raw mono Float arrays, or KOE1 `.koe` scores.
  * Decomposes single voices or `(reference, candidate)` voice pairs into four glass-box diagnostic buckets:
@@ -9,14 +9,13 @@
  *   3. `stream_segregation_risk` (声が別の音響客体へ分離しそうな箇所 — Bregman 分離 / 紙筒崩壊 / 定規床 / 非同期ヒス / 2*F0倍波偽ロック)
  *   4. `insufficient_evidence`   (判定する根拠が足りない箇所 — 短窓・ピッチ語彙曖昧・声道対ピッチ分離・境界閾値・棒読み単調・愛嬌シルク嗜好極性)
  *
- * v0.7 Additions (Round 7 "Universe" on `core`):
- *   - Ohm's-Law Phase Blindspot Solver — Unresolved-Harmonic Formant Crest Dispersion (`H15-v1` vs falsified `H15-v0a/b`):
- *     catches `0.000 dB` spectrogram-MAE Schroeder / group-delay harmonic phase dispersion buzz (`harmonic_phase_dispersion_buzz`)
- *     while keeping genuine `FS01` stochastic breath phase reseed inside `aperiodic_fine_phase_invariance` (`SKIP_KAWANNE`).
- *   - Speaker Identity Quotient — Tilt-Detrended Core Formant `ERB` Shift vs Pitch-Only Clone (`H14-v1` vs falsified `H14-v0`):
- *     invariant to `+6..+8 dB` mic/breathiness tilt, separating true vocal-tract speaker changes (`vocal_tract_identity_shift`)
- *     from pitch-only same-tract clones (`pitch_only_same_tract_clone`).
- *   - Plus v0.6 Boersma `NCCF` (`85..640 Hz`), Licklider `H1 === 0` Virtual-Pitch Lock (`H8-v2`),
+ * v0.8 Additions (Round 8 "Colloquial Phonology & Anti-Pudding Autonomy" on `core`):
+ *   - Stevens Acoustic Landmark & Anti-"Smooth-Pudding" Intelligibility Model (`H19-v1` vs falsified `H19-v0a/b`):
+ *     catches over-smoothed low-warble TTS candidates whose consonant-vowel spectral-tilt landmarks melt into
+ *     unintelligible pudding (`consonant_landmark_pudding_collapse`), while remaining invariant to stationary hiss
+ *     (which fools naive ZCR `H19-v0a`).
+ *   - Plus v0.7 Ohm's-Law Phase Blindspot Solver (`H15-v1`) & Tilt-Invariant Speaker Identity Quotient (`H14-v1`),
+ *     and v0.6 Boersma `NCCF` (`85..640 Hz`), Licklider `H1 === 0` Virtual-Pitch Lock (`H8-v2`),
  *     `2.5-10.5 Hz` Syllabic Modulation (`H12-v1`), and `0.00 dB MAE` Time-Reversal Catcher (`H11-v1`).
  */
 
@@ -132,7 +131,6 @@ export function analyzeAuditoryFrontend(samples48k, sr = WORK_SR) {
   const f0TrackHz = new Float64Array(nFrames);
   const rawAutocorrV1F0Hz = new Float64Array(nFrames);
 
-  // Even-index prefix sum of squares for O(1) Boersma window-normalized NCCF energy at any lag
   const psEven = new Float64Array(samples48k.length + 2);
   for (let i = 0; i < samples48k.length; i += 2) {
     const sq = samples48k[i] * samples48k[i];
@@ -163,7 +161,6 @@ export function analyzeAuditoryFrontend(samples48k, sr = WORK_SR) {
         let r = 0.0;
         for (let i = 0; i < span; i += 2) r += samples48k[off + i] * samples48k[off + i + lag];
 
-        // Preserve falsified v1 unnormalized autocorrelation diagnostic (450 Hz cap + finite-window overlap bias)
         if (lag >= minLagV1 && lag <= maxLagV1) {
           const normV1 = r / e0;
           if (normV1 > bestRV1) { bestRV1 = normV1; bestLagV1 = lag; }
@@ -214,7 +211,6 @@ export function analyzeAuditoryFrontend(samples48k, sr = WORK_SR) {
     rawDb[f] = rDb;
   }
 
-  // Simultaneous spectral masking + causal temporal forward masking (5..75 ms cochlear adaptation decay)
   for (let f = 0; f < nFrames; f++) {
     const rDb = rawDb[f];
     const mDb = new Float64Array(N_BANDS);
@@ -545,15 +541,6 @@ export function computeProsodyAndSyllabicModel(samples48k, f0TrackHz = [], sr = 
 /**
  * Model 8 (Round 7 / H15-v1 vs Self-Falsified H15-v0a/b):
  * Ohm's-Law Phase Blindspot Solver — Voiced Unresolved-Harmonic Formant Crest Dispersion (`550..2800 Hz`).
- *
- *   - Why `H15-v0a` (STFT magnitude-only phase-invariance rule) failed:
- *     A `0.000 dB` frame-by-frame spectrogram-MAE Schroeder quadratic-phase voice (`phi_m = pi*m*(m-1)/M`)
- *     destroys intra-period glottal impulse peaking inside `550..2800 Hz` cochlear filters (`crest 4.83 -> 2.54`,
- *     audible hollow buzz!), yet `waveCorr ~ 0` + `maskedDelta = 0.00 dB` previously fell into `SKIP_KAWANNE`!
- *   - Why `H15-v0b` (single-voice pitch-blind threshold `voicedFormantCrest < 2.60`) was self-falsified:
- *     At `220..290 Hz` female/kawaii pitches, `ERB(1500 Hz) / F0 = 186 / F0 < 0.85` (resolved harmonics: ~1 harmonic
- *     per cochlear filter, crest naturally `2.09..2.46`), whereas at `135 Hz` (`186 / 135 = 1.38 > 1`), unresolved
- *     harmonics beat inside a single auditory filter (`crest 4.83` vs Schroeder `2.54`).
  */
 export function computeHarmonicPhaseDispersionModel(samples48k, f0TrackHz = [], sr = WORK_SR) {
   const n = samples48k.length;
@@ -612,7 +599,7 @@ export function computeHarmonicPhaseDispersionModel(samples48k, f0TrackHz = [], 
   const medCrest = crests.length ? Number(median(crests).toFixed(4)) : 0.0;
   const p75Crest = crests.length ? Number(quantile(crests, 0.75).toFixed(4)) : 0.0;
   const medF0 = vf0.length ? median(vf0) : 0.0;
-  const erb1500 = 24.7 * (4.37 * 1.5 + 1.0); // 186.6 Hz Glasberg-Moore ERB at 1.5 kHz
+  const erb1500 = 24.7 * (4.37 * 1.5 + 1.0);
   const erbPerF0 = medF0 > 50.0 ? Number((erb1500 / medF0).toFixed(3)) : 0.0;
 
   return {
@@ -627,12 +614,6 @@ export function computeHarmonicPhaseDispersionModel(samples48k, f0TrackHz = [], 
 /**
  * Model 9 (Round 7 / H14-v1 vs Falsified H14-v0):
  * Speaker Identity Quotient — Linear-Tilt-Detrended Core Formant `ERB` Shift vs Pitch-Only Same-Tract Clone.
- *
- *   - Falsifies `H14-v0` (raw spectral centroid shift in ERB), which jumps `> 1.0 ERB` under `+6..+8 dB`
- *     microphone / breathiness high-shelf EQ on the exact same vocal tract!
- *   - `H14-v1` detrends OLS linear spectral tilt across voiced core formant bands `b = 2..19` (`~175..5400 Hz`,
- *     covering `F1..F4`) and finds the continuous ERB-rate translation `deltaFormantErb` maximizing normalized
- *     structural correlation (`estVtlRatio = 2^(-deltaFormantErb / 7.8)`).
  */
 export function computeSpeakerIdentityQuotient(feA, feB, p75F0ShiftSt = 0.0) {
   const N_BANDS = 24;
@@ -675,7 +656,6 @@ export function computeSpeakerIdentityQuotient(feA, feB, p75F0ShiftSt = 0.0) {
     };
   }
 
-  // Falsified H14-v0: Raw power-weighted ERB centroid shift (fooled by mic EQ / breathiness tilt!)
   const rawCentroidErb = (prof) => {
     let mx = -1e9;
     for (let b = 2; b <= 21; b++) if (prof[b] > mx) mx = prof[b];
@@ -689,7 +669,6 @@ export function computeSpeakerIdentityQuotient(feA, feB, p75F0ShiftSt = 0.0) {
   };
   const rawCentroidShiftErb = rawCentroidErb(vB.prof) - rawCentroidErb(vA.prof);
 
-  // H14-v1: OLS linear-tilt-detrended voiced core formant residual across b = 2..19 (~175..5400 Hz, F1..F4)
   const B_LO = 2, B_HI = 19;
   const K = B_HI - B_LO + 1;
   const detrend = (prof) => {
@@ -719,7 +698,7 @@ export function computeSpeakerIdentityQuotient(feA, feB, p75F0ShiftSt = 0.0) {
 
   let bestShiftBands = 0.0, bestScore = -2.0, bestRawCorr = -2.0;
   for (let st = -32; st <= 32; st++) {
-    const shift = st * 0.10; // 0.10 band (~0.14 ERB_N) precision across [-3.2, +3.2] bands
+    const shift = st * 0.10;
     const xs = [], ys = [];
     for (let u = 1.5; u <= K - 2.5; u += 0.25) {
       const uB = u + shift;
@@ -729,7 +708,6 @@ export function computeSpeakerIdentityQuotient(feA, feB, p75F0ShiftSt = 0.0) {
     }
     if (xs.length < 16) continue;
     const r = pearsonCorr(xs, ys);
-    // Tiny prior (0.004 * shift^2) breaks flat ties in favor of zero shift without biasing real formant shifts
     const score = r - 0.004 * shift * shift;
     if (score > bestScore) {
       bestScore = score;
@@ -756,6 +734,92 @@ export function computeSpeakerIdentityQuotient(feA, feB, p75F0ShiftSt = 0.0) {
     spectralTiltDeltaDbPerBand: tiltDelta,
     identityVerdict,
     falsified_H14_v0_rawCentroidShiftErb: Number(rawCentroidShiftErb.toFixed(3)),
+  };
+}
+
+/**
+ * Model 10 (Round 8 / H19-v1 vs Falsified H19-v0a/b):
+ * Stevens (2002) Acoustic Landmark & Anti-"Smooth-Pudding" Consonant-Vowel Intelligibility Model.
+ *
+ *   - Falsifies `H19-v0a` (raw zero-crossing rate / broadband RMS derivative), which jumps +200% on
+ *     stationary high-frequency hiss while completely missing blurred consonant-vowel transitions!
+ *   - Falsifies `H19-v0b` (optimizing solely for minimum voiced warble + zero MIMI clicks via heavy temporal
+ *     smoothing), which lowers `meanWarble` below `0.48` while melting `15 ms` consonant-vowel spectral-tilt
+ *     transitions (`cvSpectralFluxDb`) into unintelligible vowel pudding!
+ */
+export function computeAcousticLandmarkModel(fe, samples48k = null, sr = WORK_SR) {
+  const { nFrames, maskedDb, frameEnergy, maxEnergy } = fe;
+  if (nFrames < 10) {
+    return {
+      cvSpectralFluxDb: 0.0,
+      landmarkEventCount: 0,
+      landmarkEventRateHz: 0.0,
+      falsified_H19_v0a_rawZcrHz: 0.0,
+    };
+  }
+
+  const activeFloor = maxEnergy * 1e-3;
+  const tilt = new Float64Array(nFrames);
+  const activeMask = new Uint8Array(nFrames);
+  let activeFrames = 0;
+
+  for (let f = 0; f < nFrames; f++) {
+    if (frameEnergy[f] >= activeFloor) {
+      activeMask[f] = 1;
+      activeFrames++;
+    }
+    let lowDb = 0.0;
+    let hiDb = 0.0;
+    for (let b = 2; b < 12; b++) lowDb += maskedDb[f][b] / 10.0;
+    for (let b = 14; b < 24; b++) hiDb += maskedDb[f][b] / 10.0;
+    tilt[f] = hiDb - lowDb;
+  }
+
+  const flux = new Float64Array(nFrames);
+  const activeFlux = [];
+  for (let f = 2; f < nFrames - 2; f++) {
+    // 15 ms (3-hop) cross-band spectral-tilt pivot velocity: invariant to uniform gain swells & stationary hiss!
+    const df = Math.abs(tilt[f + 2] - tilt[f - 1]);
+    flux[f] = df;
+    if (activeMask[f] || activeMask[f - 1] || activeMask[f + 1]) {
+      activeFlux.push(df);
+    }
+  }
+
+  const cvSpectralFluxDb = activeFlux.length ? Number(quantile(activeFlux, 0.90).toFixed(4)) : 0.0;
+
+  let landmarkEventCount = 0;
+  let lastPeakF = -99;
+  for (let f = 3; f < nFrames - 3; f++) {
+    if (!(activeMask[f] || activeMask[f + 1])) continue;
+    if (
+      flux[f] >= 3.2 &&
+      flux[f] >= flux[f - 1] &&
+      flux[f] > flux[f + 1] &&
+      f - lastPeakF >= 7
+    ) {
+      landmarkEventCount++;
+      lastPeakF = f;
+    }
+  }
+  const activeSec = Math.max(0.05, (activeFrames * 5.0) / 1000.0);
+  const landmarkEventRateHz = Number((landmarkEventCount / activeSec).toFixed(3));
+
+  let zc = 0;
+  if (samples48k && samples48k.length > 2) {
+    for (let i = 1; i < samples48k.length; i++) {
+      if ((samples48k[i - 1] >= 0 && samples48k[i] < 0) || (samples48k[i - 1] < 0 && samples48k[i] >= 0)) {
+        zc++;
+      }
+    }
+  }
+  const rawZcrHz = samples48k && samples48k.length > 2 ? Number(((zc * sr) / (2.0 * samples48k.length)).toFixed(1)) : 0.0;
+
+  return {
+    cvSpectralFluxDb,
+    landmarkEventCount,
+    landmarkEventRateHz,
+    falsified_H19_v0a_rawZcrHz: rawZcrHz,
   };
 }
 
@@ -1064,6 +1128,7 @@ export function inspectSingle(input, opts = {}) {
   const modModel = computeBasalModulationModel(s48, fe.f0TrackHz, WORK_SR);
   const prosodyModel = computeProsodyAndSyllabicModel(s48, fe.f0TrackHz, WORK_SR);
   const phaseModel = computeHarmonicPhaseDispersionModel(s48, fe.f0TrackHz, WORK_SR);
+  const landmarkModel = computeAcousticLandmarkModel(fe, s48, WORK_SR);
 
   const likelyNoticed = [];
   const streamSegregationRisk = [];
@@ -1162,10 +1227,12 @@ export function inspectSingle(input, opts = {}) {
       modulationModel: modModel,
       prosodyModel,
       phaseModel,
+      landmarkModel,
     },
     diagnostics: {
       ...m.diagnostics,
       falsified_H15_v0b_pitchBlindLowCrestFlag: phaseModel.falsified_H15_v0b_pitchBlindLowCrestFlag,
+      falsified_H19_v0a_rawZcrHz: landmarkModel.falsified_H19_v0a_rawZcrHz,
     },
     likely_noticed: likelyNoticed,
     likely_unnoticed: [],
@@ -1196,6 +1263,8 @@ export function inspectPair(refInput, candInput, opts = {}) {
   const prosB = computeProsodyAndSyllabicModel(b, feB.f0TrackHz, WORK_SR);
   const phaseA = computeHarmonicPhaseDispersionModel(a, feA.f0TrackHz, WORK_SR);
   const phaseB = computeHarmonicPhaseDispersionModel(b, feB.f0TrackHz, WORK_SR);
+  const landA = computeAcousticLandmarkModel(feA, a, WORK_SR);
+  const landB = computeAcousticLandmarkModel(feB, b, WORK_SR);
 
   const likelyNoticed = [];
   const likelyUnnoticed = [];
@@ -1236,6 +1305,26 @@ export function inspectPair(refInput, candInput, opts = {}) {
       detail: `Candidate smeared syllabic consonant-vowel modulation (${prosA.syllabicModDepth} -> ${prosB.syllabicModDepth})`,
     });
   }
+
+  // H19-v1 Anti-"Smooth-Pudding" Veto: catches over-smoothed low-warble TTS candidates that melt CV spectral-tilt landmarks!
+  const landmarkRetentionRatio =
+    landA.cvSpectralFluxDb > 0.1
+      ? Number((landB.cvSpectralFluxDb / landA.cvSpectralFluxDb).toFixed(4))
+      : 1.0;
+  if (
+    mA.activeDurationMs >= 400 &&
+    landA.cvSpectralFluxDb >= 4.2 &&
+    landmarkRetentionRatio < 0.66 &&
+    landB.cvSpectralFluxDb < 5.4
+  ) {
+    likelyNoticed.push({
+      startMs: 0,
+      endMs: feB.nFrames * 5,
+      kind: "consonant_landmark_pudding_collapse",
+      detail: `Over-smoothing melted Stevens CV spectral-tilt landmarks (${landA.cvSpectralFluxDb} -> ${landB.cvSpectralFluxDb} dB/15ms, retention=${landmarkRetentionRatio})`,
+    });
+  }
+
   if (mB.dModel.paperTubeStarved && !mA.dModel.paperTubeStarved) {
     streamSegregationRisk.push({
       startMs: 0, endMs: feB.nFrames * 5, kind: "paper_tube_aperiodic_starvation",
@@ -1284,7 +1373,6 @@ export function inspectPair(refInput, candInput, opts = {}) {
   }
   const macroEnvTimeCorr = nf >= 12 ? pearsonCorr(soneEnvA, soneEnvB) : 1.0;
 
-  // H11-v1: Pairwise Temporal Reversal / Scramble Catcher (catches 0.00 dB MAE time-reversed decoys!)
   if (nf >= 32 && longTermSpectrumMaeDb < 0.65 && macroEnvTimeCorr < 0.20) {
     likelyNoticed.push({
       startMs: 0, endMs: nf * 5, kind: "temporal_envelope_reversal_or_scramble",
@@ -1307,9 +1395,6 @@ export function inspectPair(refInput, candInput, opts = {}) {
     : 0.0;
   const lagDeltaMs = Math.abs(mB.fateModel.bestLagMs - mA.fateModel.bestLagMs);
 
-  // H15-v1: Ohm's-Law Phase Blindspot Solver — Unresolved-Harmonic Formant Crest Dispersion
-  // Gated on matched F0 (p75F0ShiftSt < 0.80 st) and matched magnitude spectrum (longTermSpectrumMaeDb < 0.85 dB),
-  // because raising F0 (+4 st) legitimately reduces intra-filter harmonic density (BW / F0) without phase dispersion!
   const formantCrestDelta = Number((phaseB.voicedFormantCrest - phaseA.voicedFormantCrest).toFixed(4));
   const formantCrestRatio =
     phaseA.voicedFormantCrest > 0.2 && phaseB.voicedFormantCrest > 0.2
@@ -1375,7 +1460,6 @@ export function inspectPair(refInput, candInput, opts = {}) {
     }
   }
 
-  // H14-v1: Speaker Identity Quotient (Tilt-Invariant Core Formant ERB Shift vs Pitch-Only Clone)
   const identityQuotient = computeSpeakerIdentityQuotient(feA, feB, p75F0ShiftSt);
   if (Math.abs(identityQuotient.deltaFormantErb) >= 0.60) {
     likelyNoticed.push({
@@ -1478,6 +1562,7 @@ export function inspectPair(refInput, candInput, opts = {}) {
     "fastl_roughness_gargle_distortion",
     "frame_hop_100hz_modulation_spark",
     "syllabic_modulation_slur_collapse",
+    "consonant_landmark_pudding_collapse",
     "temporal_envelope_reversal_or_scramble",
     "harmonic_phase_dispersion_buzz",
     "retroactive_splice_discontinuity",
@@ -1522,6 +1607,9 @@ export function inspectPair(refInput, candInput, opts = {}) {
       detrendedFormantCorr: identityQuotient.detrendedFormantCorr,
       identityVerdict: identityQuotient.identityVerdict,
       falsified_H14_v0_rawCentroidShiftErb: identityQuotient.falsified_H14_v0_rawCentroidShiftErb,
+      refCvSpectralFluxDb: landA.cvSpectralFluxDb,
+      candCvSpectralFluxDb: landB.cvSpectralFluxDb,
+      landmarkRetentionRatio,
       candF0CycleCorr: modB.f0CycleCorr,
       candSubharmonic1F0Share: modB.subharmonic1F0Share,
       candFastlRoughness: modB.fastlRoughness,

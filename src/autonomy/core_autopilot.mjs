@@ -1,30 +1,32 @@
 /**
- * src/autonomy/core_autopilot.mjs — Human-Decoupled Autonomous TTS Research & Falsification Engine
+ * src/autonomy/core_autopilot.mjs — Human-Decoupled Autonomous TTS Research & Falsification Engine (v2 / v0.9.0-core)
  *
  * Removes the human (P) from the routine TTS-LABO research, falsification, triage, and handoff loop:
  *   1. Observe: Polls cross-branch telemetry (`repo_bus.mjs`) with zero human copy-paste relay.
  *   2. Hypothesize: Draws from unexecuted structured hypotheses + seeded deterministic parametric mutations
- *      on 52-byte `KOE1` fast-speech phonology / coarticulation / silk coupling (`0` format bits added).
- *   3. Falsify & Judge (3-Gate Constitutional Judge across `1.00x / 1.15x / 1.35x / 1.55x` x 3-sentence stress corpus):
- *      - `AUTO_FALSIFIED`          : Triggered new Glassbox defects, stream split, MIMI_01 click, or Air-Caress failure,
- *                                    or failed to clear stress defects where claimed. Permanently preserved in
- *                                    SHA-256 hash-chained `autopilot_ledger.json`.
- *      - `AUTO_PRUNED_KAWANNE`     : Fell 100% inside auditory nullspace (`SKIP_KAWANNE`) -> pruned automatically.
- *      - `AUTO_PROMOTED_PARETO_WIN`: 12/12 (100%) clean across all speeds & gates (`MIMI_01` + `AIR_CARESS_1D` +
- *                                    `CINDERELLA_GLASSBOX`), preserves vocal-tract identity & breath character, AND
- *                                    strictly dominates baseline on clean pass count, syllabic contrast, or warble stability.
- *      - `ASYNC_LIVE_ABX_QUEUE`    : 12/12 clean fused voice with intentional aesthetic timbre/breath shift -> emitted as a
- *                                    non-blocking `live/0.1` trial ticket for `LIVE` (`Mac`/`PC`/`ぬくみ`).
- *   4. Handoff: Publishes `concepts/cinderella/handoff_queue.json` so `Astra` and `LIVE` consume results
- *      directly via `git show origin/core:concepts/cinderella/handoff_queue.json`.
- *
- * Zero external dependencies. Zero WAV/KOE binary files written to disk.
+ *      on 52-byte `KOE1` fast-speech phonology / colloquial assimilation / Stevens landmarks (`0` format bits added).
+ *   3. Falsify & Judge (4-Objective Anti-Pudding Constitutional Judge across `1.00x / 1.15x / 1.35x / 1.55x` x 3 sentences):
+ *      - Enforces `MIMI_01` + Two-Layer `AIR_CARESS_1D` Silk Lock + `CINDERELLA_GLASSBOX v0.8` (including Stevens
+ *        Anti-Pudding `consonant_landmark_pudding_collapse` veto) + Phonemic Geminate `促音「っ」` Closure Guard (`>= 25 dB`).
+ *      - Routes every candidate deterministically without human blocking:
+ *        * `AUTO_FALSIFIED`          : Permanently chained into SHA-256 `autopilot_ledger.json`.
+ *        * `AUTO_PRUNED_KAWANNE`     : Inaudible (`SKIP_KAWANNE`) edits pruned automatically.
+ *        * `AUTO_PROMOTED_PARETO_WIN`: 12/12 clean, preserves vocal-tract identity & geminate closures, and dominates
+ *                                      on clean count, Stevens CV landmarks, syllabic modulation, or warble stability.
+ *        * `ASYNC_LIVE_ABX_QUEUE`    : 12/12 clean fused voice with intentional aesthetic shift -> non-blocking `live/0.1` ticket.
+ *   4. Self-Wire & Handoff: Publishes `activeChampion`, `astraReadyModules`, and `liveTrialTickets` in
+ *      `concepts/cinderella/handoff_queue.json`.
  */
 
 import fs from "node:fs";
 import path from "node:path";
 
 import { classifyPairReport } from "../../concepts/cinderella/ear/batch_triage.mjs";
+import {
+  applyColloquialPhonologyKoe,
+  falsifiedColloquialVariants,
+  inspectColloquialKoeLandmarks,
+} from "../../concepts/cinderella/ear/colloquial_koe.mjs";
 import {
   analyzeKoePhoneticRuns,
   renderKoeElasticSynergy48k,
@@ -78,14 +80,6 @@ function radToQ(ang) {
 
 /**
  * Validated 52-Byte `KOE1` Fast-Speech Coarticulation, Micro-Vacuum Bridge & Circular-Phase Shader (`AUTO-H16-v1`).
- *
- * Discovered via Autopilot 12-utterance stress audit:
- *   1. Bridges 1-3 frame interior digital-zero gaps inside active speech via attenuated linear interpolation
- *      so sibilant/stop boundaries (`あした、すきな...`, `しずかにすこしずつ...`) never plunge into artificial
- *      `-120 dB` digital vacuum notches (`barcode_vacuum_cut` eliminated across `1.00x..1.55x`, `MIMI_01 SOLO = 0` at `1.00x/1.15x`).
- *   2. Applies voiced-interior circular `atan2(sin, cos)` `lowPhase[8]` + linear-power C2 relaxation across all speeds,
- *      healing sibilant-dense phrases (`warble 0.818 -> 0.59`, `0.787 -> 0.66`).
- *   3. Deepens `2.5-10.5 Hz` STI syllabic modulation contrast at `1.10x..1.65x` (`0` extra format bits).
  */
 export function applyFastSpeechCoarticulationKoe(
   koeBytes,
@@ -102,7 +96,6 @@ export function applyFastSpeechCoarticulationKoe(
   const nFrames = (out.byteLength - HEADER_BYTES) / FRAME_BYTES;
   if (nFrames < 6) return out;
 
-  // 1. Find active speech span and bridge 1-3 frame interior digital-zero notches via attenuated linear interpolation
   if (bridgeMicroVacuum) {
     const active = new Uint8Array(nFrames);
     for (let k = 0; k < nFrames; k++) {
@@ -146,7 +139,6 @@ export function applyFastSpeechCoarticulationKoe(
     }
   }
 
-  // 2. Voiced-interior circular `lowPhase[8]` + Lindblom C2 relaxation (heals both 1.00x raw phase jumps & 1.55x sibilant-dense phrases)
   const passes = clamp(relaxPasses + (speedScale > 1.35 ? 3 : 0), 0, 8);
   for (let pass = 0; pass < passes; pass++) {
     const snap = new Uint8Array(out);
@@ -181,7 +173,6 @@ export function applyFastSpeechCoarticulationKoe(
     }
   }
 
-  // 3. Fast-speech syllabic nucleus-to-sibilant contrast enhancement (`1.10x..1.65x`)
   if (speedScale > 1.05 && (nucleusLiftQ > 0 || consonantValleyDipQ > 0)) {
     const speedGain = clamp((speedScale - 1.05) / 0.45, 0.0, 1.25);
     const { runs } = analyzeKoePhoneticRuns(out);
@@ -211,11 +202,7 @@ export function applyFastSpeechCoarticulationKoe(
 }
 
 /**
- * Built-in Hypothesis Bank covering all 4 autonomous routing outcomes:
- *   - `AUTO_FALSIFIED` (`AUTO-H16-v0a`, `AUTO-H16-v0b`),
- *   - `AUTO_PRUNED_KAWANNE` (`AUTO-H17-v0`),
- *   - `AUTO_PROMOTED_PARETO_WIN` (`AUTO-H16-v1`),
- *   - `ASYNC_LIVE_ABX_QUEUE` (`AUTO-H18-ABX`).
+ * Built-in Hypothesis Bank (Cycle 1 `AUTO-H16..H18` + Cycle 2 Round-8 Colloquial & Anti-Pudding `AUTO-H19..H20`).
  */
 export const BUILTIN_AUTOPILOT_PROPOSALS = Object.freeze([
   {
@@ -288,6 +275,7 @@ export const BUILTIN_AUTOPILOT_PROPOSALS = Object.freeze([
       "Bridging 1-3 frame interior digital-zero stop gaps with attenuated coarticulatory release continuity while applying voiced-interior circular lowPhase[8] C2 relaxation and fast-speech syllabic contrast heals sibilant-dense phrases across all 12/12 sentence x speed runs.",
     retractionCondition:
       "Retract if any of the 12 sentence x speed runs fails MIMI_01, AIR_CARESS_1D, or CINDERELLA_GLASSBOX, or alters speaker vocal-tract identity.",
+    modulePath: "src/autonomy/core_autopilot.mjs",
     exportSymbol: "applyFastSpeechCoarticulationKoe",
     transformKoe(warpedKoe, { speedScale }) {
       return applyFastSpeechCoarticulationKoe(warpedKoe, {
@@ -318,6 +306,56 @@ export const BUILTIN_AUTOPILOT_PROPOSALS = Object.freeze([
     },
     renderOpts: { targetVoicedAirRatio: 0.038 },
   },
+  {
+    id: "AUTO-H19-v0b",
+    title: "24-Pass Cross-Boundary Over-Smoothed 'Smooth-Pudding' Goodhart Decoy",
+    hypothesis:
+      "Applying 24 passes of cross-boundary temporal smoothing across all frames minimizes voiced warble (<0.20) with zero clicks and improves fast speech.",
+    retractionCondition:
+      "Retract if cross-boundary smoothing collapses Stevens 15ms CV spectral-tilt landmarks (<66% retention -> consonant_landmark_pudding_collapse).",
+    transformKoe(warpedKoe) {
+      return falsifiedColloquialVariants.H19_v0b_overSmoothedPudding(warpedKoe);
+    },
+    renderOpts: { targetVoicedAirRatio: 0.0125 },
+  },
+  {
+    id: "AUTO-H20-v0a",
+    title: "Unbounded Intervocalic Voicing Assimilation across >= 30ms Phonemic Geminates ('ちょっと' -> 'ちょど')",
+    hypothesis:
+      "Voicing every medial closure regardless of duration reproduces Japanese colloquial voicing assimilation (Gibusu rule) smoothly.",
+    retractionCondition:
+      "Retract if voicing >= 3-frame closures destroys Japanese phonemic geminate sokuon closure contrast (<25 dB drop).",
+    transformKoe(warpedKoe) {
+      return falsifiedColloquialVariants.H20_v0a_unboundedGeminateVoicing(warpedKoe);
+    },
+    renderOpts: { targetVoicedAirRatio: 0.0125 },
+  },
+  {
+    id: "AUTO-H20-v0b",
+    title: "Flat Uncolored White-Hiss High-Vowel Devoicing",
+    hypothesis:
+      "Replacing devoiced vowels with flat uncolored broadband air[12] bursts reproduces fast Japanese high-vowel devoicing.",
+    retractionCondition:
+      "Retract if erasing F2/F3 vocal-tract cavity coloring triggers MIMI_01 / Glassbox stream-segregation or formant prominence collapse.",
+    transformKoe(warpedKoe) {
+      return falsifiedColloquialVariants.H20_v0b_flatWhiteHissDevoicing(warpedKoe);
+    },
+    renderOpts: { targetVoicedAirRatio: 0.0125 },
+  },
+  {
+    id: "AUTO-H20-v1",
+    title: "52B KOE1 Bounded Colloquial Voicing Assimilation ('Gibusu Rule'), Formant-Whisper Devoicing & Stevens CV Landmark Shader",
+    hypothesis:
+      "Bounding intervocalic voicing assimilation strictly to 1-2 frame medial stops while preserving >=70 dB geminate sokuon seals, converting 494 Hz sibilant-squeezed vowels to >30 dB formant-colored whisper, and sharpening unvoiced consonant release edges achieves 12/12 clean fusion with lower warble and 0.000 ERB identity lock.",
+    retractionCondition:
+      "Retract if any of the 12 runs fails MIMI_01 / AIR_CARESS_1D / CINDERELLA_GLASSBOX v0.8, collapses geminate closure <25 dB, or shifts deltaFormantErb >=0.25 ERB.",
+    modulePath: "concepts/cinderella/ear/colloquial_koe.mjs",
+    exportSymbol: "applyColloquialPhonologyKoe",
+    transformKoe(warpedKoe, { speedScale }) {
+      return applyColloquialPhonologyKoe(warpedKoe, { speedScale, colloquialAmount: 1.0 });
+    },
+    renderOpts: { targetVoicedAirRatio: 0.0125 },
+  },
 ]);
 
 /**
@@ -334,23 +372,24 @@ export function generateParametricProposals(seed = 20261218, count = 2, startSeq
     const seq = startSeq + i;
     const liftQ = Math.floor(nextU() * 6);
     const dipQ = Math.floor(nextU() * 5);
+    const crispQ = 2 + Math.floor(nextU() * 5);
     const relaxPasses = 1 + Math.floor(nextU() * 4);
     const airTarget = Number((0.011 + nextU() * 0.012).toFixed(4));
     const splitHz = Math.round(2150 + nextU() * 750);
     proposals.push({
       id: `AUTO-EXPLORE-${String(seq).padStart(3, "0")}`,
-      title: `Parametric Coarticulation & LR4 Silk Probe (liftQ=${liftQ}, dipQ=${dipQ}, relax=${relaxPasses}, split=${splitHz}Hz, air=${airTarget})`,
-      hypothesis: `Parametric KOE1 coarticulation (liftQ=${liftQ}, dipQ=${dipQ}, relax=${relaxPasses}) + LR4 split=${splitHz}Hz (air=${airTarget}) achieves 12/12 clean fast-speech fusion.`,
+      title: `Parametric Colloquial Landmark & LR4 Silk Probe (crispQ=${crispQ}, liftQ=${liftQ}, dipQ=${dipQ}, relax=${relaxPasses}, split=${splitHz}Hz, air=${airTarget})`,
+      hypothesis: `Parametric KOE1 colloquial landmark shader (crispQ=${crispQ}, liftQ=${liftQ}, dipQ=${dipQ}, relax=${relaxPasses}) + LR4 split=${splitHz}Hz (air=${airTarget}) achieves 12/12 clean anti-pudding fast-speech fusion.`,
       retractionCondition:
-        "Retract automatically into falsified ledger on any MIMI_01 / AIR_CARESS_1D / CINDERELLA_GLASSBOX defect; prune on SKIP_KAWANNE.",
-      params: { liftQ, dipQ, relaxPasses, airTarget, splitHz },
+        "Retract automatically into falsified ledger on any MIMI_01 / AIR_CARESS_1D / CINDERELLA_GLASSBOX v0.8 / geminate defect; prune on SKIP_KAWANNE.",
+      params: { crispQ, liftQ, dipQ, relaxPasses, airTarget, splitHz },
       transformKoe(warpedKoe, { speedScale }) {
-        return applyFastSpeechCoarticulationKoe(warpedKoe, {
+        return applyColloquialPhonologyKoe(warpedKoe, {
           speedScale,
+          landmarkCrispQ: crispQ,
           nucleusLiftQ: liftQ,
           consonantValleyDipQ: dipQ,
           relaxPasses,
-          bridgeMicroVacuum: true,
         });
       },
       renderOpts: { targetVoicedAirRatio: airTarget, splitHz },
@@ -359,12 +398,6 @@ export function generateParametricProposals(seed = 20261218, count = 2, startSeq
   return proposals;
 }
 
-/**
- * 3-Gate Physical Constitutional Judge (`MIMI_01` + Two-Layer `AIR_CARESS_1D` Silk Lock + `CINDERELLA_GLASSBOX`).
- * Mirrors `src/unified_gate.mjs` (`SOLO`-based MIMI_01 + `silkRescuePass` + paper-tube starvation veto),
- * applying a symmetric `SOLO === "PASS"` (`0` events) gate at `<= 1.20x` and `SOLO <= 9.5 dB` at `> 1.20x`
- * (where `40 ms` compressed `/ch/` and `/sh/` affricates are narrower than `SOLO`'s `40 ms` flanking windows).
- */
 function evaluatePhysicalThreeGates(pcm, sr, { speedScale = 1.0 } = {}) {
   const mimi = evaluateMimi01(pcm, sr);
   const solo = mimi.rules.SOLO;
@@ -405,17 +438,35 @@ function evaluateCorpusOnTransform(transformFn = null, renderOpts = {}) {
   let riskCount = 0;
   let fastSyllabicSum = 0.0;
   let fastWarbleSum = 0.0;
+  let fastLandmarkFluxSum = 0.0;
   let fastCount = 0;
+  let minGeminateClosureDropDb = Infinity;
   const defectKinds = new Set();
   const riskKinds = new Set();
   const samplesCache = [];
 
-  for (const text of AUTOPILOT_CORPUS) {
+  for (let tIdx = 0; tIdx < AUTOPILOT_CORPUS.length; tIdx++) {
+    const text = AUTOPILOT_CORPUS[tIdx];
     const rawKoe = applyTsuyaVoiceKoeShader(encodeKaruiToKoe(text).koeBytes);
     for (const sp of AUTOPILOT_SPEEDS) {
       totalRuns++;
       const warped = warpKoePhoneticElastic(rawKoe, { speedScale: sp });
       const candKoe = transformFn ? transformFn(warped.koeBytes, { speedScale: sp, text }) : warped.koeBytes;
+
+      // On sentence 0 ("ちょっときいて..."), enforce phonemic geminate `促音「っ」` silent seal >= 25 dB!
+      let geminatePass = true;
+      if (tIdx === 0) {
+        const klm = inspectColloquialKoeLandmarks(candKoe);
+        if (klm.maxGeminateClosureDropDb < minGeminateClosureDropDb) {
+          minGeminateClosureDropDb = klm.maxGeminateClosureDropDb;
+        }
+        if (klm.maxGeminateClosureDropDb < 25.0) {
+          geminatePass = false;
+          defectCount++;
+          defectKinds.add("geminate_sokuon_voicing_slur");
+        }
+      }
+
       const rendered = renderKoeElasticSynergy48k(candKoe, {
         speedScale: 1.0,
         seed: 2026,
@@ -424,7 +475,7 @@ function evaluateCorpusOnTransform(transformFn = null, renderOpts = {}) {
       });
       const gate3 = evaluatePhysicalThreeGates(rendered.pcm, rendered.sr, { speedScale: sp });
       const single = gate3.single;
-      if (gate3.passed) {
+      if (gate3.passed && geminatePass) {
         cleanRunCount++;
       } else {
         for (const f of gate3.failed) defectKinds.add(`gate_fail:${f}`);
@@ -438,6 +489,7 @@ function evaluateCorpusOnTransform(transformFn = null, renderOpts = {}) {
       if (sp >= 1.30) {
         fastSyllabicSum += single.models.prosodyModel.syllabicModDepth;
         fastWarbleSum += single.models.surpriseModel.meanWarble;
+        fastLandmarkFluxSum += single.models.landmarkModel.cvSpectralFluxDb;
         fastCount++;
       }
       samplesCache.push({
@@ -457,6 +509,8 @@ function evaluateCorpusOnTransform(transformFn = null, renderOpts = {}) {
     riskKinds: [...riskKinds],
     meanFastSyllabicModDepth: Number((fastSyllabicSum / Math.max(1, fastCount)).toFixed(4)),
     meanFastWarble: Number((fastWarbleSum / Math.max(1, fastCount)).toFixed(4)),
+    meanFastCvSpectralFluxDb: Number((fastLandmarkFluxSum / Math.max(1, fastCount)).toFixed(4)),
+    minGeminateClosureDropDb: Number((Number.isFinite(minGeminateClosureDropDb) ? minGeminateClosureDropDb : 0).toFixed(2)),
     samplesCache,
   };
 }
@@ -471,11 +525,11 @@ export function evaluateAutopilotProposals(proposals) {
   for (const prop of proposals) {
     const cand = evaluateCorpusOnTransform(prop.transformKoe, prop.renderOpts || {});
 
-    // Pairwise Glassbox triage on sentence 1 (1.00x and 1.35x)
     const pairIndices = [0, 2];
     const pairVerdicts = [];
     let maxMaskedMaeDb = 0.0;
     let maxAbsDeltaFormantErb = 0.0;
+    let minLandmarkRetentionRatio = 1.0;
     for (const idx of pairIndices) {
       const refS = baseline.samplesCache[idx];
       const candS = cand.samplesCache[idx];
@@ -486,6 +540,9 @@ export function evaluateAutopilotProposals(proposals) {
       const dErb = Math.abs(pRep.summary.deltaFormantErb || 0.0);
       if (dErb > maxAbsDeltaFormantErb) {
         maxAbsDeltaFormantErb = dErb;
+      }
+      if ((pRep.summary.landmarkRetentionRatio ?? 1.0) < minLandmarkRetentionRatio) {
+        minLandmarkRetentionRatio = pRep.summary.landmarkRetentionRatio;
       }
       pairVerdicts.push(classifyPairReport(pRep));
     }
@@ -505,6 +562,7 @@ export function evaluateAutopilotProposals(proposals) {
       cand.cleanRunCount === cand.totalRuns &&
       cand.defectCount === 0 &&
       cand.riskCount === 0 &&
+      minLandmarkRetentionRatio >= 0.66 &&
       !pairRejected;
 
     const dClean = cand.cleanRunCount - baseline.cleanRunCount;
@@ -536,7 +594,7 @@ export function evaluateAutopilotProposals(proposals) {
         `incomplete_clean_runs:${cand.cleanRunCount}/${cand.totalRuns}`;
     } else if (paretoDominates) {
       status = "AUTO_PROMOTED_PARETO_WIN";
-      reason = `healed_${baseline.cleanRunCount}_to_${cand.cleanRunCount}_of_${cand.totalRuns}_clean(dSyllabicMod=${dSyl >= 0 ? "+" : ""}${dSyl}, dWarble=${dWarble >= 0 ? "+" : ""}${dWarble}, dFormantErb=${maxAbsDeltaFormantErb.toFixed(3)})`;
+      reason = `healed_${baseline.cleanRunCount}_to_${cand.cleanRunCount}_of_${cand.totalRuns}_clean(dWarble=${dWarble >= 0 ? "+" : ""}${dWarble}, cvFlux=${cand.meanFastCvSpectralFluxDb}dB, geminateDrop=${cand.minGeminateClosureDropDb}dB, dFormantErb=${maxAbsDeltaFormantErb.toFixed(3)})`;
     }
 
     decisions.push({
@@ -544,6 +602,7 @@ export function evaluateAutopilotProposals(proposals) {
       title: prop.title,
       hypothesis: prop.hypothesis,
       retractionCondition: prop.retractionCondition,
+      modulePath: prop.modulePath || "src/autonomy/core_autopilot.mjs",
       exportSymbol: prop.exportSymbol || null,
       params: prop.params || null,
       status,
@@ -557,6 +616,9 @@ export function evaluateAutopilotProposals(proposals) {
         baselineFastWarble: baseline.meanFastWarble,
         candFastWarble: cand.meanFastWarble,
         deltaFastWarble: dWarble,
+        candFastCvSpectralFluxDb: cand.meanFastCvSpectralFluxDb,
+        minLandmarkRetentionRatio: Number(minLandmarkRetentionRatio.toFixed(4)),
+        minGeminateClosureDropDb: cand.minGeminateClosureDropDb,
         maxPairMaskedMaeDb: Number(maxMaskedMaeDb.toFixed(4)),
         maxAbsDeltaFormantErb: Number(maxAbsDeltaFormantErb.toFixed(4)),
       },
@@ -569,13 +631,14 @@ export function evaluateAutopilotProposals(proposals) {
       cleanRunCount: baseline.cleanRunCount,
       meanFastSyllabicModDepth: baseline.meanFastSyllabicModDepth,
       meanFastWarble: baseline.meanFastWarble,
+      meanFastCvSpectralFluxDb: baseline.meanFastCvSpectralFluxDb,
     },
     decisions,
   };
 }
 
 /**
- * Execute a complete unattended Autopilot Cycle.
+ * Execute a complete unattended Autopilot Cycle (strictly append-only on `autopilot_ledger.json`).
  */
 export function runAutopilotCycle({
   repoRoot = process.cwd(),
@@ -628,6 +691,7 @@ export function runAutopilotCycle({
       reason: d.reason,
       hypothesis: d.hypothesis,
       retractionCondition: d.retractionCondition,
+      modulePath: d.modulePath,
       exportSymbol: d.exportSymbol,
       params: d.params,
       metrics: d.metrics,
@@ -646,7 +710,7 @@ export function runAutopilotCycle({
   }
 
   const ledgerDoc = {
-    schema: "cinderella-autopilot-ledger/1.0",
+    schema: "cinderella-autopilot-ledger/1.1",
     humanInBlockingLoop: false,
     totalEntries: allEntries.length,
     counts,
@@ -657,8 +721,16 @@ export function runAutopilotCycle({
   const promoted = allEntries.filter((e) => e.status === "AUTO_PROMOTED_PARETO_WIN");
   const abxQueue = allEntries.filter((e) => e.status === "ASYNC_LIVE_ABX_QUEUE");
 
+  // Elect lowest-warble 12/12 clean Pareto winner with exported symbol as the active self-wired CLI champion
+  const exportedWinners = promoted.filter((p) => p.exportSymbol);
+  const championEntry = exportedWinners.length
+    ? exportedWinners.reduce((best, cur) =>
+        (cur.metrics?.candFastWarble ?? 9) <= (best.metrics?.candFastWarble ?? 9) ? cur : best
+      )
+    : null;
+
   const queueDoc = {
-    schema: "core-autonomous-handoff/1.0",
+    schema: "core-autonomous-handoff/1.1",
     sourceBranch: "core",
     humanRelayRequired: false,
     consumeCommandForAgents: "git show origin/core:concepts/cinderella/handoff_queue.json",
@@ -667,6 +739,16 @@ export function runAutopilotCycle({
       astraHeadSha: bus.refs.originAstra ? bus.refs.originAstra.sha : null,
       liveHeadSha: bus.refs.originLive ? bus.refs.originLive.sha : null,
     },
+    activeChampion: championEntry
+      ? {
+          id: championEntry.id,
+          title: championEntry.title,
+          modulePath: championEntry.modulePath || "concepts/cinderella/ear/colloquial_koe.mjs",
+          exportSymbol: championEntry.exportSymbol,
+          wiredCliEngine: "tsuya_synergy",
+          metrics: championEntry.metrics,
+        }
+      : null,
     astraReadyModules: [
       {
         id: "CORE-MOD-ELASTIC-KOE-V1",
@@ -676,20 +758,21 @@ export function runAutopilotCycle({
         verifiedSpeeds: ["1.00x", "1.15x", "1.35x", "1.55x"],
       },
       {
-        id: "CORE-MOD-GLASSBOX-EAR-V07",
+        id: "CORE-MOD-GLASSBOX-EAR-V08",
         modulePath: "concepts/cinderella/ear/glassbox_ear.mjs",
         exports: [
           "inspectSingle",
           "inspectPair",
           "computeHarmonicPhaseDispersionModel",
           "computeSpeakerIdentityQuotient",
+          "computeAcousticLandmarkModel",
         ],
         koeFrameBytes: 52,
       },
       ...promoted.map((p) => ({
         id: p.id,
         title: p.title,
-        modulePath: "src/autonomy/core_autopilot.mjs",
+        modulePath: p.modulePath || "src/autonomy/core_autopilot.mjs",
         exports: p.exportSymbol ? [p.exportSymbol] : [],
         params: p.params,
         verifiedGain: p.reason,
@@ -719,6 +802,7 @@ export function runAutopilotCycle({
     dryRun,
     evaluatedThisCycle: evalReport.decisions.length,
     decisionsThisCycle: evalReport.decisions,
+    activeChampionId: championEntry ? championEntry.id : null,
     ledgerSummary: {
       totalEntries: ledgerDoc.totalEntries,
       counts: ledgerDoc.counts,

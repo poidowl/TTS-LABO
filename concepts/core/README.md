@@ -1,26 +1,26 @@
-# Core × Cinderella (`v0.8.0-core`): なぜ LLM は TTS づくりに不向きなのか — 人間デカップリング自律研究・憲法ガード・構造的12大盲点・反証保存36件統合拠点
+# Core × Cinderella (`v0.9.0-core`): なぜ LLM は TTS づくりに不向きなのか — 人間デカップリング自律研究・憲法ガード・構造的13大盲点・反証保存44件・口語調音同化「ギブス則」統合拠点
 
 **ブランチ目的 (`core`)**:  
-「LLM や単純なスペクトル平均損失に音声合成（TTS）を最適化させると、数値スコアだけ満点を出して人間の耳には壊れた音・別客体に分裂した音・生気のない紙筒音・位相分散バズ・倍速フラッター・1.35x中速死角・同一人物ピッチクローンを量産する」——この根本課題に対し、**蝸牛・基底膜の物理数理モデル（12大盲点スイート＋18複合仮説）、人間（P）をブロッキング・ループから切り離す自律研究＆SHA-256ハッシュ連鎖反証台帳（32件＋自律台帳4件＝計36件保存）・憲法ガード・ブランチ横断テレメトリバス、52バイト `.koe` 無改変の非線形音素弾性＆早口調音結合シェーダ（`1.00x–1.55x` 全12/12発話クリーン）、および 12カード24モード実聴スタジオ**を 100% 外部依存ゼロ・録音バイナリゼロで統合したフラグシップ自律研究ブランチです。
+「LLM や単純なスペクトル平均損失に音声合成（TTS）を最適化させると、数値スコアだけ満点を出して人間の耳には壊れた音・別客体に分裂した音・生気のない紙筒音・位相分散バズ・倍速フラッター・1.35x中速死角・同一人物ピッチクローンを量産する」——この根本課題に対し、**蝸牛・基底膜の物理数理モデル（12大盲点スイート＋18複合仮説）、人間（P）をブロッキング・ループから切り離す自律研究＆SHA-256ハッシュ連鎖反証台帳（Markdown 37件＋自律台帳7件＝計44件保存）・憲法ガード・ブランチ横断テレメトリバス、52バイト `.koe` 無改変の非線形音素弾性＆早口調音結合シェーダ（`1.00x–1.55x` 全12/12発話クリーン）、および 12カード24モード実聴スタジオ**を 100% 外部依存ゼロ・録音バイナリゼロで統合したフラグシップ自律研究ブランチです。
 
 ## 0. コア資産マップ
 
-- **人間デカップリング自律運営憲法 & 無人デーモン仕様 (`v0.8.0-core`)**: [`./AUTONOMY.md`](./AUTONOMY.md)
+- **人間デカップリング自律運営憲法 & 無人デーモン仕様 (`v0.9.0-core`)**: [`./AUTONOMY.md`](./AUTONOMY.md)
 - **自律仮説探索・12発話反証・4値Pareto審判エンジン (`npm run autopilot`)**: [`../../src/autonomy/core_autopilot.mjs`](../../src/autonomy/core_autopilot.mjs), [`../../tools/core_autopilot.mjs`](../../tools/core_autopilot.mjs)
 - **SHA-256 反証連鎖＆クリーンルーム憲法ガード (`npm run guard`)**: [`../../tools/constitutional_guard.mjs`](../../tools/constitutional_guard.mjs)
 - **ゼロ・リレー Git ブランチ横断テレメトリ＆非同期ハンドオフキュー**: [`../../src/autonomy/repo_bus.mjs`](../../src/autonomy/repo_bus.mjs), [`../cinderella/handoff_queue.json`](../cinderella/handoff_queue.json)
-- **12軸反Goodhart盲点スイート**: [`../../src/core_blindspots.mjs`](../../src/core_blindspots.mjs)
+- **13軸反Goodhart盲点スイート**: [`../../src/core_blindspots.mjs`](../../src/core_blindspots.mjs)
 - **Cinderella Glassbox 4区分聴覚評価器 (`v0.7` / 位相分散＆話者恒等性商搭載)**: [`../cinderella/ear/glassbox_ear.mjs`](../cinderella/ear/glassbox_ear.mjs)
 - **52-Byte `.koe` 非線形音素弾性タイムスケーラ (`H13-v1` / `1.00x–1.55x` 無ワーブル)**: [`../cinderella/ear/elastic_koe.mjs`](../cinderella/ear/elastic_koe.mjs)
 - **52-Byte `.koe` 48 kHz LR4 Parseval 開声門シルク結合器 (`H9-v2` / `H1=0` 仮想ピッチ対応)**: [`../cinderella/ear/silk_coupler.mjs`](../cinderella/ear/silk_coupler.mjs)
 - **M6＋GALLERIA・Astra 自動ループ用 4区分バッチ選別器**: [`../cinderella/ear/batch_triage.mjs`](../cinderella/ear/batch_triage.mjs)
 - **全13合成パイプライン横断ブラインド解剖マップ**: [`../cinderella/experiments/audit_all_engines.mjs`](../cinderella/experiments/audit_all_engines.mjs)
-- **Round 6 & Round 7 極限自己攻撃＆反証スイート**: [`../cinderella/experiments/run_stage6_frontiers.mjs`](../cinderella/experiments/run_stage6_frontiers.mjs), [`../cinderella/experiments/run_stage7_universe.mjs`](../cinderella/experiments/run_stage7_universe.mjs)
+- **Round 6〜8 極限自己攻撃＆口語調音反証スイート**: [`../cinderella/experiments/run_stage6_frontiers.mjs`](../cinderella/experiments/run_stage6_frontiers.mjs), [`../cinderella/experiments/run_stage7_universe.mjs`](../cinderella/experiments/run_stage7_universe.mjs), [`../cinderella/experiments/run_stage8_colloquial.mjs`](../cinderella/experiments/run_stage8_colloquial.mjs)
 - **棄却・自己反証された仮説の墓標（Markdown 32件 ＋ ハッシュ連鎖台帳・削除禁止）**: [`../cinderella/HYPOTHESES.md`](../cinderella/HYPOTHESES.md), [`../cinderella/autopilot_ledger.json`](../cinderella/autopilot_ledger.json)
 - **二層粘膜＋開声門シルク救済対応・9関門統一品質ゲート**: [`../../src/unified_gate.mjs`](../../src/unified_gate.mjs)
 - **ブラウザ実聴＆基底膜ロック監査スタジオ（12カード・24モード `-19.0 dBFS` 厳密一致）**: [`./index.html`](./index.html)
 
-## 1. 実証された「LLM-TTS の構造的12大盲点とガラスの靴の数理法則」
+## 1. 実証された「LLM-TTS の構造的13大盲点とガラスの靴の数理法則」
 
 1. **時間平均スペクトル MAE の罠**: 中域 (`1.2–3.5 kHz`) 倍音リブ余裕 `>= +3.5 dB` と高域ブレス呼吸分散 `std >= 4.5 dB` を見ないと、帯域平均 MAE `< 0.2 dB` のまま雑音霧と定規ノイズ床に化ける。
 2. **トークナイザ脳のデジタル真空バーコード vs 物理破裂音 VOT 識別 (`H2-v2`)**: 音節間の無音切断はパクパク開閉音を生む一方、本物の無声破裂音 `/p, t, k/` 閉鎖は直後 `+10〜30 ms` に高域 VOT バースト（`hiDb - lowDb >= -7.5 dB`）を伴う。
@@ -34,6 +34,8 @@
 10. **広音域 Boersma `NCCF`・Licklider 基音欠落（`H1=0`）仮想ピッチ・`2*F0` 倍波フラッター・`1.55x` 音節溶解・`0 dB MAE` 時間反転の罠 (`H8-v2`, `H11-v1`, `H12-v1`)**: `2*F0` フラッター・`1.55x` 音節溶解・時間反転デコイを完全遮断する。
 11. **オームの位相盲点 — `0.00 dB` STFT-MAE Schroeder 二乗位相分散バズの罠 (`H15-v1`)**: 各フレームの STFT 振幅が `0.000 dB` 完全一致でも、未分解倍音帯域（`550–2800 Hz`）の倍音位相が分散すると声門閉鎖インパルスクレストが `5.11 → 2.91`（`1.75x`）へ崩壊し平板な空洞バズ音になる。
 12. **話者恒等性の傾き錯覚 ＆ `1.35x` 中速早口死角の罠 (`H14-v1` & `H13-v1`)**: 生のスペクトル重心は `+8.5 dB` マイク傾きだけで `+1.40 ERB` 騙され、逆にピッチのみ `+5 st` 変えた同一声道クローン（`0.00 ERB`）は掛け合いで別人に分離しない。また `if (S >= 1.50)` の階段早口補正は `1.35x` を無保護の死角に落とすため、連続べき則＋有声内部円環 `lowPhase[8]` C2 緩和が不可欠である。
+
+13. **24時間無人最適化の「なめらかプリン罠」と口語有声同化「ギブス則」の境界 (`H19-v1` & `H20-v1`)**: クリックゼロ・低ワーブルのみを無人最適化すると子音境界が溶けた聞き取れないプリン音声（`consonant_landmark_pudding_collapse`）へ退化する。`15 ms` CV スペクトル傾斜ピボット速度を守りつつ、口語訛り（`Gips → ギブス`）の有声同化を `10–20 ms` 短閉鎖のみに限定し `>= 30 ms` の促音「っ」（`71.4 dB` 閉鎖）と圧迫高母音の気息フォルマント（`34.4 dB` 共鳴突出）を同時保護せねばならない。
 
 ## 2. ワンコマンド全検証
 

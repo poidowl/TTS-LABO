@@ -91,6 +91,11 @@ const REQUIRED_BASELINE_FALSIFIED_IDS = [
   "H14-v0",
   "H15-v0a",
   "H15-v0b",
+  "H19-v0a",
+  "H19-v0b",
+  "H20-v0a",
+  "H20-v0b",
+  "H20-v0c",
 ];
 
 // Encoded via UTF-16 codepoints so this guard file itself contains zero literal forbidden tokens.
@@ -112,6 +117,7 @@ const STRICT_TEXT_SCAN_PREFIXES = [
   "test/autonomy.test.mjs",
   "tools/constitutional_guard.mjs",
   "tools/core_autopilot.mjs",
+  "tools/install_core_autopilot_launchd.sh",
 ];
 
 function resolveGitBin() {
@@ -205,8 +211,8 @@ export function runConstitutionalGuard({ repoRoot = REPO_ROOT, extraPaths = [] }
     const hypTxt = fs.readFileSync(hypPath, "utf8");
     const rows = hypTxt.split(/\r?\n/).filter((l) => l.startsWith("| **`H"));
     preservedMarkdownCount = rows.length;
-    if (preservedMarkdownCount < 32) {
-      violations.push(`falsified_hypotheses_deleted:${preservedMarkdownCount}<32`);
+    if (preservedMarkdownCount < 37) {
+      violations.push(`falsified_hypotheses_deleted:${preservedMarkdownCount}<37`);
     }
     for (const id of REQUIRED_BASELINE_FALSIFIED_IDS) {
       if (!hypTxt.includes(`\`${id}\``)) {

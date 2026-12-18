@@ -69,7 +69,7 @@ LIVE の concepts/live/machine_requests.json で host に m6 か galleria を付
 
 ### M6 Mac mini（m6）— 到達: OK / 停止スイッチ: OFF
 
-- できること（2026-12-18 16:33:49 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE d28269f, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 92.63 GiB（apfs） / node v22.21.1
+- できること（2026-12-18 16:35:56 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE d28269f, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 92.64 GiB（apfs） / node v22.21.1
 
 - `kai-astra-j19-m6-00` run_live_script @d28269f OK: 2026-12-18 16:24:14 JST — rc=0 / {"replay_delta":[-0.0027294,-0.0123523,-0.0063811],"replay_changed":true,"changed_mean":[-0.0071721,-0.0103383,-0.039447],"mode":"extra_context","panel":5,"side":0,"n":10,"params":[[0.065,0.8,32],[0.065,0.8,42]],"worst_index":[8,9,9],"changed":[8],"delta":[[-0.0057377,-0.0082706,-0.0315576]],"wins":[[5,6,6]],"losses":[[3,2,2]],"tail":[[0.0103935,0.0150087,0.0330915]]} — 全文: results/jobs/m6/kai-astra-j19-m6-00.jsonl
 - `kai-astra-j18-m6-00` run_live_script @d28269f OK: 2026-12-18 16:14:34 JST — rc=0 / {"replay_delta":[0.0021291,0.00217,0.0543635],"replay_changed":true,"changed_mean":[0.0002063,0.0001666,0.0065538],"mode":"split_cv","panel":4,"side":0,"n":10,"params":[[0.065,0.8,32,0],[0.065,0.8,32,1]],"worst_index":[3,3,0],"changed":[10],"delta":[[0.0002063,0.0001666,0.0065538]],"wins":[[4,4,6]],"losses":[[6,6,4]],"tail":[[0.0067616,0.0101077,0.0610958]]} — 全文: results/jobs/m6/kai-astra-j18-m6-00.jsonl
@@ -85,7 +85,7 @@ LIVE の concepts/live/machine_requests.json で host に m6 か galleria を付
 
 ### GALLERIA（PC）（galleria）— 到達: OK / 停止スイッチ: OFF
 
-- できること（2026-12-18 16:33:50 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE d28269f, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 13.48 GiB（tmpfs） / node v22.21.1
+- できること（2026-12-18 16:35:57 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE d28269f, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 13.48 GiB（tmpfs） / node v22.21.1
 
 - `kai-astra-j19-galleria-00` run_live_script @d28269f OK: 2026-12-18 16:23:09 JST — rc=0 / {"replay_delta":[-0.0027997,-0.0123778,-0.0060519],"replay_changed":true,"changed_mean":[-0.007214,-0.0103094,-0.0391871],"mode":"extra_context","panel":5,"side":1,"n":10,"params":[[0.065,0.8,32],[0.065,0.8,42]],"worst_index":[8,9,9],"changed":[8],"delta":[[-0.0057712,-0.0082475,-0.0313497]],"wins":[[5,6,6]],"losses":[[3,2,2]],"tail":[[0.0111166,0.015371,0.0330203]]} — 全文: results/jobs/galleria/kai-astra-j19-galleria-00.jsonl
 - `kai-astra-j18-galleria-00` run_live_script @d28269f OK: 2026-12-18 16:13:42 JST — rc=0 / {"replay_delta":[0.0021514,0.0021879,0.0547476],"replay_changed":true,"changed_mean":[0.0001116,0.0001521,0.0066845],"mode":"split_cv","panel":4,"side":1,"n":10,"params":[[0.065,0.8,32,0],[0.065,0.8,32,1]],"worst_index":[3,3,0],"changed":[10],"delta":[[0.0001116,0.0001521,0.0066845]],"wins":[[4,4,6]],"losses":[[6,6,4]],"tail":[[0.0065875,0.0100403,0.0610353]]} — 全文: results/jobs/galleria/kai-astra-j18-galleria-00.jsonl

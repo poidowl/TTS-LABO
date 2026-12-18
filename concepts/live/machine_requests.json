@@ -1,7 +1,7 @@
 {
   "requests": [
     {
-      "id": "path5-panel-m6-01",
+      "id": "path6-panel-m6-01",
       "host": "m6",
       "action": "run_live_script",
       "needs": [
@@ -14,11 +14,11 @@
           "0",
           "check"
         ],
-        "timeout_min": 8
+        "timeout_min": 14
       }
     },
     {
-      "id": "path5-panel-galleria-01",
+      "id": "path6-panel-galleria-01",
       "host": "galleria",
       "action": "run_live_script",
       "needs": [
@@ -31,7 +31,7 @@
           "1",
           "check"
         ],
-        "timeout_min": 8
+        "timeout_min": 14
       }
     }
   ]

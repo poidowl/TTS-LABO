@@ -315,36 +315,36 @@ function evalTractDb(h, f0, formants, gains, lipR, nasal, vbar, isTap, voicing, 
   const r = h / Math.max(80, f0);
   const oct = Math.log2(Math.max(1.0, r));
 
-  // Pillowy demon glottal slope matched to real FS01 atoms (H1 -24.5, H2 -29, H3 -41.5, F3 -52, silk -56.5 dB)
-  const tilt = (isBoy ? -10.5 : -12.6) + 2.2 * (adduction - 0.55);
+  // Pillowy demon glottal slope matched to real FS01 per-band atom energy (B0 -31.4, B2 -39.1, B5 -57.6, B7 -56.2, B8 -67.0, B9 -67.1 dB)
+  const tilt = (isBoy ? -9.5 : -10.2) + 2.0 * (adduction - 0.55);
   const soft = clamp((0.72 - adduction) / 0.54, 0, 1);
-  const h1Boost = (isBoy ? 1.5 : 4.2 + 1.4 * soft) * bell(r, 1.0, 0.36);
-  const h2Body  = (isBoy ? 4.8 : 2.6 - 0.8 * soft) * bell(h, 580, 180);
-  const oralBody = !isBoy ? 1.8 * bell(h, 960, 260) : 0;
-  const maskRing = !isBoy ? 4.6 * (1 - 0.60 * lipR) * bell(h, 2780, 420) : 2.4 * bell(h, 1760, 340);
-  const silkBell = !isBoy ? 7.2 * (1 - 0.90 * lipR) * bell(h, 5300, 480) : 0;
+  const h1Boost = (isBoy ? 1.5 : 3.2 + 1.2 * soft) * bell(r, 1.0, 0.36);
+  const h2Body  = (isBoy ? 4.8 : 2.2 - 0.8 * soft) * bell(h, 580, 180);
+  const oralBody = !isBoy ? 1.6 * bell(h, 960, 260) : 0;
+  const maskRing = !isBoy ? 9.5 * (1 - 0.65 * lipR) * bell(h, 2950, 520) : 2.8 * bell(h, 1760, 340);
+  const silkBell = !isBoy ? 9.2 * (1 - 0.90 * lipR) * bell(h, 5350, 540) : 0;
 
   // Sharp, genuine continuous-frequency formant poles (no 300-600 Hz ERB smearing!)
   const bw1 = 65 + 0.04 * F1;
-  const bw2 = 90 + 0.042 * F2;
-  const bw3 = 135 + 0.04 * F3;
-  const bw4 = 200;
-  const effG1 = isBoy ? G1 : 5.6 + 0.38 * (G1 - 6.5);
+  const bw2 = 95 + 0.042 * F2;
+  const bw3 = 140 + 0.04 * F3;
+  const bw4 = 220;
+  const effG1 = isBoy ? G1 : 5.2 + 0.35 * (G1 - 6.5);
   const p1 = effG1 * bell(h, F1, bw1);
-  const p2 = G2 * (isBoy ? 0.72 : 0.62) * bell(h, F2, bw2);
-  const p3 = G3 * (isBoy ? 0.45 : 0.40) * bell(h, F3, bw3);
-  const p4 = (isBoy ? 1.2 : 2.5) * bell(h, F4, bw4);
+  const p2 = G2 * (isBoy ? 0.72 : 0.70) * bell(h, F2, bw2);
+  const p3 = G3 * (isBoy ? 0.45 : 0.65) * bell(h, F3, bw3);
+  const p4 = (isBoy ? 1.2 : 4.2) * bell(h, F4, bw4);
 
   // Rounded vowel (/o/ in の・こ) dark carve > 2.0 kHz
   const roundCut = !isBoy ? -28.0 * Math.pow(lipR, 0.72) * clamp((h - 1850) / 1050, 0, 1) : 0;
   // Piriform fossa zero @ 7.25 kHz + ceiling
-  const piriform = !isBoy ? -18.0 * bell(h, 7250, 620) : 0;
-  const hiRoll = -24.0 * clamp((h - 6000) / 1800, 0, 1);
+  const piriform = !isBoy ? -20.0 * bell(h, 7250, 620) : 0;
+  const hiRoll = -24.0 * clamp((h - 6200) / 1800, 0, 1);
 
   const vClamped = clamp(voicing ?? 0.96, 0.08, 1.0);
   const vBase = vClamped < 0.9 ? 20 * Math.log10(vClamped / 0.96) : 0;
   const nTerm = nasal ? -11.0 * bell(h, 1280, 320) - 16.0 * clamp((h - 1500) / 1400, 0, 1) : 0;
-  const vbTerm = vbar ? (isBoy ? -16.0 * clamp((h - 480) / 700, 0, 1) : -5.5 * clamp((h - 1400) / 1400, 0, 1)) : 0;
+  const vbTerm = vbar ? (isBoy ? -16.0 * clamp((h - 480) / 700, 0, 1) : -3.5 * clamp((h - 1800) / 1600, 0, 1)) : 0;
   const tTerm = isTap ? -16.0 * clamp((h - 450) / 800, 0, 1) : 0;
 
   return -9.5 + tilt * oct + h1Boost + h2Body + oralBody + maskRing + silkBell +
@@ -426,12 +426,13 @@ export function resolveDemonFs01(text, options = {}) {
     const riseDb = isVoiced(i - 1) ? 0 : -5.5;
     const fallDb = isVoiced(i + 1) ? 0 : -6.2;
 
-    const levelDb = -20.5 + clamp(fr.k.gainDb, -14, 3) + sonorityDb + fr.releaseDb + fr.phraseWaveDb + gentleDeclineDb + riseDb + fallDb;
-    const loudNorm = clamp((levelDb + 36) / 16, 0, 1);
+    // Calibrated to real demon RMS (-34.7 dBFS) & B0 atom (-31.4 dB)
+    const levelDb = -23.5 + clamp(fr.k.gainDb, -14, 3) + sonorityDb + fr.releaseDb + fr.phraseWaveDb + gentleDeclineDb + riseDb + fallDb;
+    const loudNorm = clamp((levelDb + 39) / 16, 0, 1);
     const targetAdd = fr.f0 > 0 ? clamp(0.24 + 0.56 * loudNorm + 0.08 * jawOpen - (fr.nasal ? 0.15 : 0), 0.18, 0.82) : 0.18;
     adduction += 0.80 * (targetAdd - adduction);
 
-    // 1) Independent 10-Atom Mille-Feuille Selection (NO rigid F0 buzzer!)
+    // 1) Independent 10-Atom Mille-Feuille Selection across full 0.25-6.4 kHz spectrum!
     const atoms = [];
     const resPow = new Float64Array(FS01_RES_BANDS);
 
@@ -442,14 +443,21 @@ export function resolveDemonFs01(text, options = {}) {
         // Subtle organic micro-detuning on higher partials (mille-feuille shimmer, not rigid buzzer comb!)
         const detune = k <= 2 ? 1.0 : 1.0 + (0.0018 * Math.min(k - 2, 10)) * (wB * 0.5 + (rng() * 2 - 1) * 0.5);
         const h = f0 * k * detune;
-        if (h > 6800) break;
+        if (h > 6500) break;
         phases[k] = (phases[k] + TWO_PI * h * dt) % TWO_PI;
         const db = levelDb + evalTractDb(h, f0, formants, fr.gains, lipR, fr.nasal, fr.vbar, fr.isTap, fr.k.voicing, adduction, isBoy);
         // Organic 2D mille-feuille flicker on partials >= 4
         const flicker = k >= 4 ? (3.2 * Math.sin(TWO_PI * (1.7 * tSec + 0.7 * k) + wp[2]) + 2.4 * turb * (rng() - 0.5)) : 0;
         const mag = dbToLin(db + flicker);
-        // Perceptual ranking weight (keeps H1, H2, H3 + F2/F3/5.3k silk threads!)
-        const pWeight = k <= 3 ? 1.6 : (h >= 1400 && h <= 6200 ? 2.4 : 1.0);
+        // Real-FS01 perceptual weighting: preserves H1..H3 AND allocates upper slots to F2/F3 (2-3.7k) & silk (4-6.2k)
+        // instead of letting H4..H10 crowd out all harmonics above 3 kHz!
+        let pWeight = 1.0;
+        if (k === 1) pWeight = 3.0;
+        else if (k === 2) pWeight = 2.2;
+        else if (k === 3) pWeight = 1.4;
+        else if (h >= 1400 && h < 2400) pWeight = 3.5;
+        else if (h >= 2400 && h < 3800) pWeight = 7.5;
+        else if (h >= 3800 && h <= 6300) pWeight = 14.0;
         candidates.push({ freqHz: h, mag, phase: phases[k], score: mag * pWeight });
       }
       candidates.sort((a, b) => b.score - a.score);
@@ -457,31 +465,37 @@ export function resolveDemonFs01(text, options = {}) {
       for (const a of chosen) {
         atoms.push({ freqHz: a.freqHz, mag: a.mag, phase: a.phase });
       }
-      // Unchosen higher partials spill delicately into the 12 residual bands
+      // Unchosen partials spill subtly into residual bands (tracks exact formant/zero contour!)
       for (let c = FS01_ATOMS; c < candidates.length; c++) {
         const a = candidates[c];
         for (let b = 0; b < FS01_RES_BANDS; b++) {
           if (a.freqHz >= FS01_RES_EDGES[b] && a.freqHz < FS01_RES_EDGES[b + 1]) {
-            resPow[b] += 0.05 * a.mag * a.mag;
+            resPow[b] += 0.04 * a.mag * a.mag;
             break;
           }
         }
       }
 
-      // 2) Mille-Feuille Breath & High-Altitude Residual (matched to real demon FS01 res12: -63..-58.5 dB peak, -77 dB canyon, -69 dB clouds)
-      const breathBase = levelDb - 40.5 + 6.5 * (adduction - 0.50);
+      // 2) Vocal-Tract-Sculpted Voiced Breath & High-Altitude Clouds (NO flat rectangular noise wall!)
+      // Matches real demon FS01 res12: B3-B8 ~ -67..-69 dB, B9 silk ~ -65.5 dB, B10 canyon ~ -76 dB, B11 clouds ~ -70 dB
+      const breathBase = levelDb - 42.5 + 5.5 * (adduction - 0.50);
       for (let b = 0; b < FS01_RES_BANDS; b++) {
         const fc = Math.sqrt(FS01_RES_EDGES[b] * FS01_RES_EDGES[b + 1]);
         let rDb = breathBase;
-        // Real demon res12 profile: warm low breath (-63 dB), dip 1.2-3.5k (-67 dB),
-        // silk peak @ 4.9-6.6k (-58.5 dB, band 9), deep piriform canyon @ 6.6-8.8k (-77 dB, band 10),
-        // floating 8.8-11.8k clouds (-69 dB, band 11)!
-        if (fc < 1000) rDb -= 2.0;
-        else if (fc < 2700) rDb -= 6.0 - 2.5 * (1 - lipR);
-        else if (fc < 4900) rDb -= 5.0 - 3.5 * (1 - lipR);
-        else if (fc < 6600) rDb += 2.5 * (1 - lipR);        // 5.25 kHz silk band
+        // Sculpt residual by the active vowel's formants (F1/F2/F3/F4) so dark valleys stay dark!
+        const tractShape =
+          3.5 * bell(fc, formants[1], 420) +
+          4.5 * bell(fc, formants[2], 520) +
+          2.5 * bell(fc, formants[3], 620) -
+          4.5 * bell(fc, 1300, 380) -
+          5.0 * bell(fc, 4150, 520);
+
+        if (fc < 1000) rDb -= 1.0;
+        else if (fc < 2700) rDb -= 7.5 - 2.0 * (1 - lipR) + tractShape * 0.7;
+        else if (fc < 4900) rDb -= 8.0 - 2.5 * (1 - lipR) + tractShape * 0.8;
+        else if (fc < 6600) rDb += 1.5 * (1 - lipR) - 2.0;  // 5.25 kHz silk band
         else if (fc < 8800) rDb -= 16.5;                    // 7.25 kHz piriform fossa canyon!
-        else rDb += 0.5 * (1 - lipR) - 7.5;                 // 8.8-11.8 kHz floating clouds!
+        else rDb += 1.0 * (1 - lipR) - 8.5;                 // 8.8-11.8 kHz wispy floating clouds!
 
         // Rounded vowels (/o/ in の・こ): carve bands >= 2 kHz pitch-black (-85..-98 dB)!
         if (!isBoy && fc >= 1950) {
@@ -489,38 +503,38 @@ export function resolveDemonFs01(text, options = {}) {
         }
         if (fr.nasal && fc >= 1500) rDb -= 22.0;
         if (fr.isTap && fc >= 1000) rDb -= 16.0;
-        // Organic 2D marbling breath modulation
-        rDb += 3.5 * wA * Math.sin(0.8 * b + wp[1]) + 2.8 * turb;
+        // Organic 2D marbling breath modulation (breaks up flat horizontal bands)
+        rDb += 4.2 * wA * Math.sin(0.95 * b + wp[1]) + 3.2 * turb;
         const amp = dbToLin(rDb);
         resPow[b] += amp * amp;
       }
     }
 
-    // 3) Unvoiced / Breathy Consonants (matched to real demon FS01 res12: -52..-59 dB peak, organic 30-50 ms columns)
+    // 3) Unvoiced / Breathy Consonants (crisp real-demon /k/ columns up to 12 kHz, zero clicks)
     const isNoise = fr.k.kind === "fric" || fr.k.kind === "burst" || fr.k.kind === "aspir" || fr.k.kind === "breath_in";
     if (isNoise) {
       const airKey = (fr.k.airKey || "").toLowerCase();
       const isBurst = fr.k.kind === "burst";
       const nextF2 = nextVowelF2[i];
       const env = isBurst
-        ? 20 * Math.log10(0.42 + 0.58 * Math.sin(Math.PI * clamp(fr.u, 0.10, 0.90))) - 3.5 * fr.u
+        ? 20 * Math.log10(0.45 + 0.55 * Math.sin(Math.PI * clamp(fr.u, 0.10, 0.90))) - 3.0 * fr.u
         : 20 * Math.log10(0.30 + 0.70 * Math.sin(Math.PI * clamp(fr.u, 0.08, 0.92)));
       let centerHz = 3600;
       let widthHz = 1800;
-      let cLvl = -55.0;
-      if (airKey === "s" || airKey === "ts") { centerHz = 7200; widthHz = 2200; cLvl = -53.5; }
-      else if (airKey === "sh" || airKey === "ch") { centerHz = 4400; widthHz = 1900; cLvl = -54.0; }
-      else if (airKey.startsWith("k")) { centerHz = clamp(nextF2 * 1.15, 1900, 3400); widthHz = 2800; cLvl = isBurst ? -53.5 : -56.5; }
-      else if (airKey === "t") { centerHz = 5200; widthHz = 2400; cLvl = isBurst ? -54.5 : -57.0; }
-      else if (airKey === "p" || airKey === "f") { centerHz = 1800; widthHz = 1600; cLvl = -57.5; }
-      else if (airKey === "h" || airKey === "hy") { centerHz = clamp(nextF2 * 1.1, 1800, 3800); widthHz = 2000; cLvl = -57.0; }
+      let cLvl = -52.5;
+      if (airKey === "s" || airKey === "ts") { centerHz = 7200; widthHz = 2200; cLvl = -51.0; }
+      else if (airKey === "sh" || airKey === "ch") { centerHz = 4400; widthHz = 1900; cLvl = -51.5; }
+      else if (airKey.startsWith("k")) { centerHz = clamp(nextF2 * 1.15, 1900, 3400); widthHz = 3200; cLvl = isBurst ? -50.5 : -54.0; }
+      else if (airKey === "t") { centerHz = 5200; widthHz = 2400; cLvl = isBurst ? -52.0 : -55.0; }
+      else if (airKey === "p" || airKey === "f") { centerHz = 1800; widthHz = 1600; cLvl = -55.5; }
+      else if (airKey === "h" || airKey === "hy") { centerHz = clamp(nextF2 * 1.1, 1800, 3800); widthHz = 2000; cLvl = -55.0; }
 
       for (let b = 0; b < FS01_RES_BANDS; b++) {
         const fc = Math.sqrt(FS01_RES_EDGES[b] * FS01_RES_EDGES[b + 1]);
-        const shape = -6.5 * Math.pow((fc - centerHz) / (widthHz + 1400), 2);
-        // Subtle 7.25 kHz piriform dip even on consonants
-        const pDip = fc >= 6600 && fc < 8800 && airKey !== "s" ? -7.0 : 0;
-        const cDb = cLvl + shape + env + pDip + fr.phraseWaveDb * 0.6 + gentleDeclineDb * 0.7 + 2.5 * (rng() * 2 - 1);
+        const shape = -5.5 * Math.pow((fc - centerHz) / (widthHz + 1800), 2);
+        // Subtle 7.25 kHz piriform dip on consonants (but preserve 8.8-12k plume on /k/!)
+        const pDip = fc >= 6600 && fc < 8800 && airKey !== "s" ? -6.5 : 0;
+        const cDb = cLvl + shape + env + pDip + fr.phraseWaveDb * 0.6 + gentleDeclineDb * 0.7 + 2.8 * (rng() * 2 - 1);
         const amp = dbToLin(cDb);
         resPow[b] += amp * amp;
       }
@@ -528,7 +542,7 @@ export function resolveDemonFs01(text, options = {}) {
       if (isBurst) {
         const popAmp = dbToLin(cLvl + env - 2.0);
         atoms.push({ freqHz: centerHz, mag: popAmp, phase: rng() * TWO_PI });
-        atoms.push({ freqHz: clamp(centerHz * 0.42, 650, 1400), mag: popAmp * 0.75, phase: rng() * TWO_PI });
+        atoms.push({ freqHz: clamp(centerHz * 0.42, 650, 1400), mag: popAmp * 0.80, phase: rng() * TWO_PI });
       }
     }
 

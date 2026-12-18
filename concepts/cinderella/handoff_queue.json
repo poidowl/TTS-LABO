@@ -202,6 +202,18 @@
         "concepts/genesis/check.py"
       ],
       "summary": "132-Byte Maxi-FS01 backward-compatible split-CV phonetic elasticity, frequency-sorted 24-atom formant-preserving pitch warp, C0 phase re-integration across non-contiguous mora splices, unvoiced-closure splice-preference Viterbi cost, and Glassbox Ear v0.8 + MIMI 0.1 acceptance gates."
+    },
+    {
+      "id": "GENESIS-03-KAWAII-PROSODY-LEARNER",
+      "specPath": "concepts/cinderella/HANDOFF_GENESIS.md",
+      "referenceModulePath": "concepts/cinderella/ear/genesis_prosody_learner.mjs",
+      "consumeCommand": "git show origin/core:concepts/cinderella/ear/genesis_prosody_learner.mjs",
+      "targetBranch": "Genesis",
+      "targetFiles": [
+        "concepts/genesis/prosody.py",
+        "concepts/genesis/say.py"
+      ],
+      "summary": "Zero-rerecording Kawaii Prosody Learner (H26-v1): sorts existing maxi-v1-[01] JSON shard units by frame offset `a` to reconstruct chronological utterances, breath pauses, 132B CV splits, latent accent waterfalls, and RISE_INVITE/SETTLE_DROP boundary tones, learning an Empirical-Bayes additive prosody predictor to retire runtime create_audio_query(text, 69)."
     }
   ]
 }

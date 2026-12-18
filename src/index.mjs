@@ -129,6 +129,15 @@ export {
   falsifiedCoreRendererVariants,
 } from "../concepts/cinderella/ear/full_ear_koe.mjs";
 export {
+  inferCvSplitFromMaxiRows,
+  inferPhraseAccentAndBoundary,
+  reconstructUtterancesFromMaxiShards,
+  trainGenesisProsodyModel,
+  parseTextToAccentSkeleton,
+  predictGenesisProsodyLine,
+  falsifiedGenesisProsodyLearners,
+} from "../concepts/cinderella/ear/genesis_prosody_learner.mjs";
+export {
   parseMachineStatusMarkdown,
   pollRepositoryBus,
 } from "./autonomy/repo_bus.mjs";

@@ -87,8 +87,35 @@ $$C_{\text{trans}}(v \to u) = \begin{cases} 0 & (v.\text{src} = u.\text{src} \la
 3. **話者恒等性商 `|deltaFormantErb| < 0.30 ERB`**（ピッチワープ時に声道フォルマントが別人へズレていないこと）。
 4. **促音「っ」閉鎖減衰 `>= 35 dB` ＆ 無声歯擦音持続 `>= 40 ms`**（早口台本でも「ちょっと」が「ちょど」に溶けないこと）。
 
-## 4. `Genesis 03`（脱・外部クエリ補助輪ロードマップ）
+## 4. `Genesis 03`（`kawaii` プロソディ自力習得仕様 — 既存 `maxi-v1` シャードからのゼロ再収録・脱 `audio_query` 蒸留）
 
-`Genesis 02` でスプライス品質が固まったら、`say.py` 実行時の `ak.Engine().create_audio_query(text, 69)` 依存を以下の順で外せる：
-1. **漢字かな交じり G2P ＋ アクセント句推定**: `core` のクリーンルーム日本語正規化・モーラ分解（`src/engines/haruko.mjs` / `concepts/koe-script/src/koe_script.mjs`）から `(consonant, vowel, c_dur_s, v_dur_s, log_f0, mora_idx, phrase_len)` の `line` タプル列を直接生成する。
-2. **口語リズム＆ギブス則の注入**: 生放送の自然な語り口にするため、`core` の非線形音素弾性（`H13-v1`）と口語有声同化・無声化母音規則（`H20-v1`）で `c_dur_s, v_dur_s, log_f0` をシェーディングしてから `compile_line(bank, line)` へ渡す。これにより外部エンジンプロセス起動ゼロで、100% 自前の文心局オンエア合成パイプラインが完結する。
+> **旧案の撤回と方針転換**: 旧第4節では「汎用ルールエンジン（固定アクセント山型・定数モーラ尺）で `line` を代替する」と記していたが、**プロソディ（`72〜88 ms` のおっとりした破裂閉鎖の溜め、句頭バウンス、アクセント滝の落差、語尾2モーラの着地と `INVITE` 浮き上がり、ポーズ後のピッチリセット）こそが `kawaii` 本人性の中核成分** であるため、手書き定規への退行を撤回し、**`Genesis` 自身が手元の `maxi-v1-[01]`（1,000文・23,200モーラ）からプロソディ生成モデルを直接習得する仕様（`H26-v1`、参照実装 [`ear/genesis_prosody_learner.mjs`](./ear/genesis_prosody_learner.mjs)）** に刷新する。
+
+### 4.1 既存 `maxi-v1-[01]/%04d.json` からの時系列プロソディ完全復元（再収録ゼロ・`Engine()` 起動ゼロ）
+
+`maxi.py` の `experiment()` は `units` を `key` ごとに束ねて JSON 保存しているが、各要素 `[key, ctx, a, b, hexdata]` には **発話先頭からの絶対 `10 ms` フレーム区間 `[a, b)`** と **`ctx = [prev, nxt, h_log_f0, is_start, is_end]`** が欠落なく残っている。したがって `sorted(record["units"], key=lambda u: u[2])` と `a` 昇順ソートするだけで、1,000文すべての時系列プロソディが 100% 復元できる：
+
+1. **息継ぎポーズ尺**: 隣接ユニット間に $a_i > b_{i-1}$ があれば $(a_i - b_{i-1}) \times 10\text{ ms}$ が本人の正確な読点・句間ポーズ尺。
+2. **アクセント句境界とモーラ座標**: `ctx[3]`（`m[6] == 0`）から `ctx[4]`（`m[6] == m[7] - 1`）までを1アクセント句として括ることで、句長 $M$ と句内位置 $k \in [0, M-1]$ が厳密に復元される。
+3. **子音尺 `c_dur` と母音尺 `v_dur` の分離**: §3.1 の `infer_cv_split(rows)` を `hexdata`（`132 B` × $(b-a)$ 行）に適用することで、各モーラの子音閉鎖フレーム数 $c$ と有声母音フレーム数 $v = (b-a) - c$ が全 23,200 モーラで分離復元される。
+4. **潜在アクセント滝位置 $a^*$ と句末境界音調 `BPM` の教師なし抽出**:
+   - 句末ステップ $\Delta_{\text{tail}} = h_{M-1} - h_{M-2}$ から句末表情を `RISE_INVITE`（$\ge +0.042$）、`SETTLE_DROP`（$\le -0.062$）、`FLOAT_HOLD`（それ以外）に分類する。
+   - 句内の最大急落点 $\min_k (h_{k+1} - h_k) \le -0.068$（約 $-1.2\text{ st}$）から語彙アクセント核 $a^* \in \{0\text{ (平板)}, 1\text{ (頭高)}, 2..M-1\text{ (中高)}\}$ を自動同定する。
+
+### 4.2 反証された2つの素朴学習法（`H26-v0a`, `H26-v0b`）と構造加法学習モデル（`H26-v1`）
+
+- **禁止手法① `H26-v0a`（アクセント核・語尾表情を無視した位置平均ドーム $h(k/M)$）**: 平板・頭高・中高と疑問上昇が平均化されてアクセント滝が消滅し、語尾の愛嬌バウンスも潰れる（未見文 RMSE `> 1.9 st`）。
+- **禁止手法② `H26-v0b`（単語・音素3連グラム `(prev, c:v, next, k/M)` の丸暗記辞書引き）**: 学習1,000文と同じ定型句しか当たらず、初見の生放送台本では 8割以上が未登録セルに落ちて平坦なフォールバック値へ崩壊する。
+- **採用モデル `H26-v1`（Empirical-Bayes 縮小推定付き構造加法プロソディモデル）**:
+  外部の純アカデミック辞書（OpenJTalk / UniDic 等のキャラ性ゼロ形態素解析、または記号付きカナ `ちょ＼っと`）からは **離散骨格 `(カナ列, アクセント句境界, 標準核位置 a, 疑問/終助詞種別)` のみ** を受け取り、連続的な「尺」と「対数ピッチ $h$」はすべて `Genesis` が `23,200` モーラから自力学習した以下の加法モデル（JSON 約 `12 KB`）で生成する：
+  $$\hat{h}(p, k) = \mu_0 + \delta_{\text{decl}}(\min(p, 3)) + \mathbb{I}_{\text{post\_pau}}\delta_{\text{reset}} + A_{\text{class}(a)}\!\left(\text{bin}(k, M, a)\right) + \mathbb{I}_{k=M-1}\tau_{\text{BPM}} + \mathbb{I}_{k<M-1}\gamma_{\text{cons}}(C_k)$$
+  $$\hat{d}_c(C_k) = \bar{d}_c(C_k), \qquad \hat{d}_v(V_k, k, M, a) = \bar{d}_v(V_k)\cdot \rho_{\text{pos}}(\text{devoiced} \mid \text{final} \mid \text{peak} \mid \text{initial})$$
+
+### 4.3 `origin/Genesis` への導入手順（`concepts/genesis/prosody.py` ＋ `say.py` 脱 `Engine()`）
+
+1. **学習ステップ（ホスト上で1回実行、秘密バンクから `prosody_model.json` を蒸留）**:
+   - `maxi-v1-0` と `maxi-v1-1` の全 `1,000` JSON を走査し、`a` 昇順ソート → `infer_cv_split` → `inferPhraseAccentAndBoundary` → `trainGenesisProsodyModel`（[`ear/genesis_prosody_learner.mjs`](./ear/genesis_prosody_learner.mjs) と同一アルゴリズム）で係数 JSON（音声断片ゼロ、統計代表値のみ）を書き出す。
+2. **推論ステップ（`say.py` から `engine.create_audio_query(text, 69)` を完全撤去）**:
+   - 入力テキストを軽量オープン形態素解析（またはアクセント記号付きカナパーサ `parseTextToAccentSkeleton`）で離散モーラ骨格へ変換し、`predict_line(prosody_model, skeleton)` で `[idx, c, v, c_dur_s, v_dur_s, h_pred, k, M]` の `line` タプル列を直接生成して `mx.compile_line(bank, line)` に渡す。
+3. **出荷検証基準（`Genesis 03` 合格ゲート）**:
+   - ホールドアウト未見文において、`H26-v1` 予測ピッチと実測ピッチの RMSE が **`<= 0.65 st`**（`H26-v0a/v0b` 比で誤差半分以下）、無声破裂閉鎖尺 MAE が **`<= 8 ms`**、かつ合成波形が `core` の **無改竄 10関門（`cli.mjs --gate <voice.wav> --expect "<台詞>"`）** を通過すること。

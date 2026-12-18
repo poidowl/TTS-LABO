@@ -168,6 +168,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 
 ## 摩擦音の途中と母音へのつなぎ / Fricatives in motion
 
+- **[A Simple Hybrid Approach to the Time-Scale Modification of Speech](https://aes.org/publications/elibrary-page/?id=13429)** — Don Knox・Nicholas Bailey・Iain Stewart（2005、大学公開の要旨を確認）
+  - **何がわかった：** 波形の断片を重ねながら話し声を引き伸ばす方式では、短い音の立ち上がりまで繰り返され、つかえたように聞こえることがあった。著者らの別方式は聴取試験で音質が改善。Genesisの素材フレームの複製とは別方式で、同じ原因とはまだ言えない。
+  - **ラボで何を一つ試す：** 同じ「その話」の「し」で、元の素材・尺・音程を固定し、追加の長さを摩擦音の立ち上がりで稼ぐ版と、定常部で稼ぐ版を比較する。波形の立ち上がりの回数と「し」が何回聞こえるかは別に記録する。
+
 - **[An evaluation study of consonants in synthetic speech: fricatives stand out](https://arxiv.org/html/2611.36516v1#S5)**（Bhyravajjula・Pandey・Tang、2026、プレプリント）
   - **何がわかった：** 英語2コーパス・11種のTTSで、録音と合成を音響特徴から判別すると、摩擦音は音量を特徴から外しても判別しやすかった（平均AUC 0.94）。ただし、別コーパスでは摩擦音の判別器が偶然以下。この結果は聴感や実効次元の因果を示さない。
   - **ラボで何を一つ試す：** ぬくみの同じ「シ」で、長さ・音量・平均帯域分布を揃え、摩擦中の帯域の足並みだけを変えた2版を、条件名を伏せて聴き比べる。

@@ -1,0 +1,607 @@
+/**
+ * neon/demon/demon_fs01_resolver.mjs
+ *
+ * Direct Japanese Kana/Text -> Standard 52 B/10ms FS01 -> 48 kHz PCM ("demon" voice).
+ *
+ * Zero neural weights. Zero recorded audio. Zero external dependencies.
+ * Zero KOE1 F0-buzzer bottleneck: compiles directly to Astra-compatible FS01
+ * (10 independent sinusoidal atoms + 12 geometric residual bands @ 48 kHz)
+ * decoded by untouched `neon/fs01/fs01_codec.mjs`.
+ */
+
+import { compileKoeScript } from "../../concepts/koe-script/src/koe_script.mjs";
+import {
+  FS01_SR,
+  FS01_HOP,
+  FS01_ATOMS,
+  FS01_RES_BANDS,
+  FS01_RES_EDGES,
+  buildFs01Bytes,
+  decodeFs01,
+} from "../fs01/fs01_codec.mjs";
+
+const TWO_PI = 2 * Math.PI;
+
+export const DEMON_FS01_DEFAULTS = Object.freeze({
+  voice: "girl",      // "girl" (default demon) | "boy"
+  pitch: 286.0,       // Median speaking F0 (Hz) matched to real demon
+  mora: 146,          // Speaking pace (ms/mora) matched to real demon
+  contrast: 1.05,     // Pitch contour expressiveness
+  declination: 1.4,   // Gentle phrase declination (st/s)
+  residualScale: 1.0, // Standard FS01 residual scale
+  seed: 20260418,
+});
+
+// REAL demon measured 5-vowel LPC formant voiceprint [F1, F2, F3, F4, F5] (Hz)
+const VOWEL_FORMANTS = Object.freeze({
+  a:        [1020, 1755, 2860, 4050, 5250],
+  i:        [ 330, 3120, 3720, 4550, 5400],
+  u:        [ 380, 2450, 2960, 4180, 5250],
+  e:        [ 570, 2760, 3380, 4350, 5300],
+  o:        [ 520, 1320, 2790, 4050, 5150],
+  N:        [ 310, 1480, 2850, 4080, 5050],
+  w:        [ 350, 1020, 2800, 4050, 5020],
+  y:        [ 330, 3050, 3680, 4500, 5350],
+  voicebar: [ 240, 1280, 2780, 4000, 4950],
+});
+
+const VOWEL_GAINS = Object.freeze({
+  a:        [12.5, 13.0,  8.0],
+  i:        [ 7.5, 14.5,  9.5],
+  u:        [ 7.8, 12.2,  7.5],
+  e:        [11.8, 14.2,  9.2],
+  o:        [12.2, 11.8,  6.8],
+  N:        [ 9.0,  4.0,  4.5],
+  w:        [ 8.5, 11.2,  5.0],
+  y:        [ 8.5, 15.0, 10.0],
+  voicebar: [ 8.0, -4.0, -6.0],
+});
+
+const CONS_LOCI = Object.freeze({
+  p:  [280, 1050, 2950],
+  b:  [280, 1050, 2950],
+  m:  [290, 1150, 2980],
+  t:  [300, 2320, 3350],
+  d:  [300, 2320, 3350],
+  n:  [300, 2280, 3320],
+  r:  [320, 2180, 3220],
+  s:  [310, 2380, 3380],
+  z:  [310, 2380, 3380],
+  sh: [310, 2860, 3580],
+  j:  [310, 2860, 3580],
+  ch: [310, 2860, 3580],
+  k:  [310, 2150, 3120],
+  g:  [310, 2150, 3120],
+  h:  [460, 1980, 3320],
+  f:  [300, 1180, 3000],
+});
+
+const KANA_CONS_MAP = Object.freeze({
+  か:"k",き:"k",く:"k",け:"k",こ:"k",が:"g",ぎ:"g",ぐ:"g",げ:"g",ご:"g",
+  さ:"s",し:"sh",す:"s",せ:"s",そ:"s",ざ:"z",じ:"j",ず:"z",ぜ:"z",ぞ:"z",
+  た:"t",ち:"ch",つ:"t",て:"t",と:"t",だ:"d",ぢ:"j",づ:"z",で:"d",ど:"d",
+  な:"n",に:"n",ぬ:"n",ね:"n",の:"n",は:"h",ひ:"h",ふ:"f",へ:"h",ほ:"h",
+  ば:"b",び:"b",ぶ:"b",べ:"b",ぼ:"b",ぱ:"p",ぴ:"p",ぷ:"p",ぺ:"p",ぽ:"p",
+  ま:"m",み:"m",む:"m",め:"m",も:"m",ら:"r",り:"r",る:"r",れ:"r",ろ:"r",
+});
+
+const clamp = (x, lo, hi) => (x < lo ? lo : x > hi ? hi : x);
+const mix = (a, b, u) => a + (b - a) * u;
+const bell = (x, c, w) => Math.exp(-0.5 * ((x - c) / w) ** 2);
+const dbToLin = (db) => Math.pow(10, db / 20);
+
+function makeRng(seed) {
+  let s = (seed >>> 0) || 1;
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function getFormants(v) {
+  return VOWEL_FORMANTS[v] || VOWEL_FORMANTS.a;
+}
+function getGains(v) {
+  return VOWEL_GAINS[v] || VOWEL_GAINS.a;
+}
+
+function inferLocus(airKey, label) {
+  const lbl = label || "";
+  if (lbl.length > 0 && KANA_CONS_MAP[lbl[0]]) return CONS_LOCI[KANA_CONS_MAP[lbl[0]]];
+  const key = (airKey || "").toLowerCase();
+  if (key && CONS_LOCI[key]) return CONS_LOCI[key];
+  if (key.startsWith("k")) return CONS_LOCI.k;
+  if (key.startsWith("t")) return CONS_LOCI.t;
+  if (key.startsWith("ch") || key.startsWith("sh")) return CONS_LOCI.sh;
+  if (key.startsWith("p")) return CONS_LOCI.p;
+  return null;
+}
+
+function normalizeOptions(options = {}) {
+  const voice = options.voice ?? DEMON_FS01_DEFAULTS.voice;
+  if (voice !== "girl" && voice !== "boy") {
+    throw new RangeError(`demon_fs01_resolver: invalid voice '${voice}'`);
+  }
+  const base = voice === "boy"
+    ? { ...DEMON_FS01_DEFAULTS, voice: "boy", pitch: 242.0 }
+    : DEMON_FS01_DEFAULTS;
+  const p = { ...base, ...options, voice };
+  p.seed = (Number(p.seed) >>> 0) || DEMON_FS01_DEFAULTS.seed;
+  return p;
+}
+
+/**
+ * Compile Japanese kana/text into a 10 ms frame plan with real-demon pacing,
+ * 62-85 ms unhurried stop closures, continuous intervocalic /g/, and downward-smiling F0.
+ */
+function buildFramePlan(text, p) {
+  if (typeof text !== "string" || !text.trim()) {
+    throw new Error("demon_fs01_resolver: text must be a non-empty string");
+  }
+  const trimmed = text.trim();
+  const script = trimmed.startsWith("@") ? trimmed : `@demon: ${trimmed}`;
+  const css = `@voice demon { pitch: ${p.pitch.toFixed(1)}Hz; mora: ${Math.round(p.mora)}ms; swing: 5.4st; tail: natural; }`;
+  const { keyframes } = compileKoeScript(script, css, "demon");
+
+  const kfMoraIdx = new Int32Array(keyframes.length).fill(-1);
+  const kfMoraTotal = new Int32Array(keyframes.length).fill(1);
+  const kfIsQuestion = new Uint8Array(keyframes.length);
+  const hasQuestion = /[？?]/.test(trimmed);
+
+  for (let pa = 0, pb; pa < keyframes.length; pa = pb) {
+    if (keyframes[pa].kind === "silence") {
+      pb = pa + 1;
+      continue;
+    }
+    pb = pa + 1;
+    while (pb < keyframes.length && keyframes[pb].kind !== "silence") pb++;
+    let mCount = 0;
+    for (let ki = pa; ki < pb; ki++) {
+      const kk = keyframes[ki];
+      const lbl = kk.sourceLabel || "";
+      if (kk.kind === "vowel" || kk.vowelStart === "N" || lbl.includes(":nasal")) mCount++;
+    }
+    const tot = Math.max(1, mCount);
+    let curM = 0;
+    for (let ki = pa; ki < pb; ki++) {
+      const kk = keyframes[ki];
+      const lbl = kk.sourceLabel || "";
+      const isCore = kk.kind === "vowel" || kk.vowelStart === "N" || lbl.includes(":nasal");
+      kfMoraIdx[ki] = Math.min(curM, tot - 1);
+      kfMoraTotal[ki] = tot;
+      if (hasQuestion && pb >= keyframes.length - 1) kfIsQuestion[ki] = 1;
+      if (isCore) curM++;
+    }
+  }
+
+  const frames = [];
+  let endMs = 0;
+  for (let ki = 0; ki < keyframes.length; ki++) {
+    const k = keyframes[ki];
+    const prevK = ki > 0 ? keyframes[ki - 1] : null;
+    const startMs = endMs;
+    const mIdx = kfMoraIdx[ki];
+    const mTot = kfMoraTotal[ki];
+    const lbl = k.sourceLabel || "";
+    const nasal = k.vowelStart === "N" || lbl.includes(":nasal");
+    const vbar = k.vowelStart === "voicebar" || lbl.includes(":vbar");
+    const isTap = k.kind === "tap" || lbl.includes(":tap");
+    const glide = lbl.includes("glide");
+
+    const isIntervocalicVbar = p.voice !== "boy" && vbar && prevK && prevK.kind === "vowel";
+    const isHighAfterVoiceless =
+      k.kind === "vowel" &&
+      (k.vowelStart === "u" || k.vowelStart === "i") &&
+      prevK &&
+      (prevK.kind === "burst" || prevK.kind === "fric") &&
+      (prevK.voicing ?? 0) < 0.25 &&
+      k.dtMs >= 55;
+    const isAfterTap =
+      k.kind === "vowel" &&
+      (k.vowelStart === "u" || k.vowelStart === "i") &&
+      prevK &&
+      (prevK.kind === "tap" || (prevK.sourceLabel || "").includes(":tap")) &&
+      k.dtMs >= 55;
+
+    let posRate = 1.0;
+    if (k.kind === "vowel" && mTot >= 4 && mIdx >= 0) {
+      if (mIdx <= 1) posRate = 1.06;
+      else if (mIdx === mTot - 2) posRate = 1.10;
+      else posRate = 0.96;
+    }
+
+    // Real-demon organic timing: unhurried 62-85 ms stop closures, 30-45 ms breathy plosive release
+    const baseDt =
+      k.kind === "closure"
+        ? Math.max(62, Math.round(k.dtMs * 1.85))
+        : k.kind === "burst" && (k.voicing ?? 0) < 0.25
+          ? Math.max(26, Math.round(k.dtMs * 2.2))
+          : isIntervocalicVbar
+            ? Math.min(18, k.dtMs)
+            : isHighAfterVoiceless
+              ? Math.max(36, Math.round(k.dtMs * 0.58))
+              : isAfterTap
+                ? Math.max(44, Math.round(k.dtMs * 0.72))
+                : k.dtMs;
+    const effDtMs = k.kind === "vowel" ? Math.max(34, Math.round(baseDt * posRate)) : baseDt;
+    endMs += effDtMs;
+
+    const fStart = getFormants(k.vowelStart);
+    const fEnd = getFormants(k.vowelEnd);
+    const gStart = getGains(k.vowelStart);
+    const gEnd = getGains(k.vowelEnd);
+    const locus = inferLocus(k.airKey, lbl);
+
+    const makeFrame = (u) => {
+      const rawF0 = k.evalF0 ? k.evalF0(u) : mix(k.f0StartHz, k.f0EndHz, u);
+      const tEase = nasal ? clamp((u - 0.72) * 3.5, 0, 1) : glide ? u : u * u * (3 - 2 * u);
+      const shape = fStart.map((x, j) => mix(x, fEnd[j], tEase));
+      const gains = gStart.map((x, j) => mix(x, gEnd[j], tEase));
+      if (nasal && locus) {
+        shape[1] = mix(locus[1], fEnd[1], tEase);
+        shape[2] = mix(locus[2], fEnd[2], tEase);
+      }
+      return {
+        k, u, mIdx, mTot,
+        isQuestion: kfIsQuestion[ki] === 1,
+        shape, gains, locus, nasal, vbar, isTap,
+        f0: k.voicing > 0.1 && rawF0 > 50 ? rawF0 : 0,
+        phrasePos: 0,
+        releaseDb: 0,
+        phraseWaveDb: 0,
+      };
+    };
+
+    const before = frames.length;
+    while (frames.length * 10 + 5 < endMs) {
+      const tMs = frames.length * 10 + 5;
+      frames.push(makeFrame(clamp((tMs - startMs) / Math.max(1e-3, effDtMs), 0, 1)));
+    }
+    if (frames.length === before && (k.kind === "burst" || isTap || vbar || k.kind === "fric" || k.kind === "aspir")) {
+      frames.push(makeFrame(0.5));
+    }
+  }
+
+  const voicedF0s = frames.filter((x) => x.f0 > 0).map((x) => x.f0).sort((a, b) => a - b);
+  if (!voicedF0s.length) throw new Error("demon_fs01_resolver: no voiced frames produced");
+  const medianF0 = voicedF0s[voicedF0s.length >> 1];
+  const f0Exp = p.voice !== "boy" ? 0.30 * p.contrast : p.contrast;
+  for (const fr of frames) {
+    if (fr.f0 > 0) fr.f0 = clamp(p.pitch * Math.pow(fr.f0 / medianF0, f0Exp), 155, 540);
+  }
+
+  const rng = makeRng(p.seed);
+  const dp = [rng() * TWO_PI, rng() * TWO_PI];
+  for (let a = 0, b; a < frames.length; a = b) {
+    if (frames[a].k.kind === "silence") { b = a + 1; continue; }
+    b = a + 1;
+    while (b < frames.length && frames[b].k.kind !== "silence") b++;
+    const lenF = b - a;
+    const lenS = lenF / 100;
+    for (let j = a; j < b; j++) {
+      const fr = frames[j];
+      const tSec = (j - a) / 100;
+      const remF = b - 1 - j;
+      const pos = lenF > 1 ? (j - a) / (lenF - 1) : 0;
+      fr.phrasePos = pos;
+      fr.releaseDb = -10.5 * Math.exp(-(j - a) / 2.4) - 22.0 * Math.exp(-remF / 2.2);
+      fr.phraseWaveDb = 1.4 * Math.sin(Math.PI * Math.pow(pos, 0.55)) - 2.6 * Math.pow(pos, 1.15);
+      if (fr.f0 > 0) {
+        const declSt = -p.declination * clamp(tSec - 0.2 * lenS, -0.4, 1.1);
+        const mPos = fr.mIdx >= 0 ? fr.mIdx + fr.u : 0;
+        const prog = clamp(mPos / Math.max(1.5, fr.mTot - 0.5), 0, 1);
+        const remM = Math.max(0, fr.mTot - mPos);
+        let apSt = fr.mTot >= 3
+          ? 2.8 * Math.exp(-mPos / 1.3) - 2.3 * prog
+          : 1.2 * (1 - pos) - 0.5 * pos;
+        if (remM < 1.1 && fr.isQuestion) apSt += 2.4 * Math.pow(1 - remM / 1.1, 1.4);
+        const driftSt = 0.28 * Math.sin(TWO_PI * 1.35 * tSec + dp[0]) + 0.18 * Math.sin(TWO_PI * 2.45 * tSec + dp[1]);
+        fr.f0 = clamp(fr.f0 * Math.pow(2, (declSt + 0.90 * apSt + driftSt) / 12), 155, 540);
+      }
+    }
+  }
+  return frames;
+}
+
+/**
+ * Evaluate demon's vocal-tract transfer gain (dB) at any continuous frequency `h` Hz
+ * (zero ERB quantization — evaluated at exact atom frequency!).
+ */
+function evalTractDb(h, f0, formants, gains, lipR, nasal, vbar, isTap, voicing, adduction, isBoy) {
+  const [F1, F2, F3, F4] = formants;
+  const [G1, G2, G3] = gains;
+  const r = h / Math.max(80, f0);
+  const oct = Math.log2(Math.max(1.0, r));
+
+  // Pillowy demon glottal slope matched to real FS01 atoms (H1 -24.5, H2 -29, H3 -41.5, F3 -52, silk -56.5 dB)
+  const tilt = (isBoy ? -10.5 : -12.6) + 2.2 * (adduction - 0.55);
+  const soft = clamp((0.72 - adduction) / 0.54, 0, 1);
+  const h1Boost = (isBoy ? 1.5 : 4.2 + 1.4 * soft) * bell(r, 1.0, 0.36);
+  const h2Body  = (isBoy ? 4.8 : 2.6 - 0.8 * soft) * bell(h, 580, 180);
+  const oralBody = !isBoy ? 1.8 * bell(h, 960, 260) : 0;
+  const maskRing = !isBoy ? 4.6 * (1 - 0.60 * lipR) * bell(h, 2780, 420) : 2.4 * bell(h, 1760, 340);
+  const silkBell = !isBoy ? 7.2 * (1 - 0.90 * lipR) * bell(h, 5300, 480) : 0;
+
+  // Sharp, genuine continuous-frequency formant poles (no 300-600 Hz ERB smearing!)
+  const bw1 = 65 + 0.04 * F1;
+  const bw2 = 90 + 0.042 * F2;
+  const bw3 = 135 + 0.04 * F3;
+  const bw4 = 200;
+  const effG1 = isBoy ? G1 : 5.6 + 0.38 * (G1 - 6.5);
+  const p1 = effG1 * bell(h, F1, bw1);
+  const p2 = G2 * (isBoy ? 0.72 : 0.62) * bell(h, F2, bw2);
+  const p3 = G3 * (isBoy ? 0.45 : 0.40) * bell(h, F3, bw3);
+  const p4 = (isBoy ? 1.2 : 2.5) * bell(h, F4, bw4);
+
+  // Rounded vowel (/o/ in の・こ) dark carve > 2.0 kHz
+  const roundCut = !isBoy ? -28.0 * Math.pow(lipR, 0.72) * clamp((h - 1850) / 1050, 0, 1) : 0;
+  // Piriform fossa zero @ 7.25 kHz + ceiling
+  const piriform = !isBoy ? -18.0 * bell(h, 7250, 620) : 0;
+  const hiRoll = -24.0 * clamp((h - 6000) / 1800, 0, 1);
+
+  const vClamped = clamp(voicing ?? 0.96, 0.08, 1.0);
+  const vBase = vClamped < 0.9 ? 20 * Math.log10(vClamped / 0.96) : 0;
+  const nTerm = nasal ? -11.0 * bell(h, 1280, 320) - 16.0 * clamp((h - 1500) / 1400, 0, 1) : 0;
+  const vbTerm = vbar ? (isBoy ? -16.0 * clamp((h - 480) / 700, 0, 1) : -5.5 * clamp((h - 1400) / 1400, 0, 1)) : 0;
+  const tTerm = isTap ? -16.0 * clamp((h - 450) / 800, 0, 1) : 0;
+
+  return -9.5 + tilt * oct + h1Boost + h2Body + oralBody + maskRing + silkBell +
+    p1 + p2 + p3 + p4 + roundCut + piriform + hiRoll + vBase + nTerm + vbTerm + tTerm;
+}
+
+/**
+ * Compile Japanese text directly into a standard 52 B/10ms FS01 binary for `demon`.
+ */
+export function resolveDemonFs01(text, options = {}) {
+  const p = normalizeOptions(options);
+  const track = buildFramePlan(text, p);
+  const n = track.length;
+  const isBoy = p.voice === "boy";
+  const rng = makeRng(p.seed ^ 0x9e3779b9);
+
+  // Continuous phase accumulators per harmonic index k = 1..28 (eliminates buzzer phase-reset clicks!)
+  const MAX_H = 28;
+  const phases = new Float64Array(MAX_H + 1);
+  for (let k = 1; k <= MAX_H; k++) phases[k] = rng() * TWO_PI;
+
+  const wp = Array.from({ length: 6 }, () => rng() * TWO_PI);
+  let turb = 0;
+  let adduction = 0.55;
+
+  const isVoiced = (idx) => idx >= 0 && idx < n && track[idx].f0 > 0;
+  const nextVowelF2 = new Float64Array(n).fill(2100);
+  let lastF2 = 2100;
+  for (let i = n - 1; i >= 0; i--) {
+    nextVowelF2[i] = lastF2;
+    if (track[i].f0 > 0) lastF2 = track[i].shape[1];
+  }
+
+  const rows = new Array(n);
+  const dt = FS01_HOP / FS01_SR; // 0.01 s
+
+  for (let i = 0; i < n; i++) {
+    const fr = track[i];
+    const tSec = i * dt;
+    turb = 0.80 * turb + 0.60 * (rng() * 2 - 1);
+    const wA = Math.sin(TWO_PI * 1.45 * tSec + wp[0]) * 0.6 + Math.sin(TWO_PI * 3.1 * tSec + wp[1]) * 0.4;
+    const wB = Math.sin(TWO_PI * 1.95 * tSec + wp[2]) * 0.6 + Math.sin(TWO_PI * 4.2 * tSec + wp[3]) * 0.4;
+    const wC = Math.sin(TWO_PI * 2.35 * tSec + wp[4]) * 0.6 + Math.sin(TWO_PI * 5.1 * tSec + wp[5]) * 0.4;
+
+    if (fr.k.kind === "silence" || fr.k.kind === "closure") {
+      rows[i] = { atoms: [], resLevels: new Float64Array(FS01_RES_BANDS) };
+      continue;
+    }
+
+    const vScale = isBoy ? 0.80 : 1.0;
+    const formants = [
+      fr.shape[0] * (isBoy ? 0.84 : 1.0) + 8 * wA,
+      fr.shape[1] * vScale + 28 * wB,
+      fr.shape[2] * (isBoy ? 0.86 : 1.0) + 42 * wC,
+      fr.shape[3] * (isBoy ? 0.88 : 1.0),
+    ];
+    if (fr.f0 > 0 && !fr.nasal && !fr.vbar && !fr.isTap) {
+      const prevC = i > 0 && (track[i - 1].f0 === 0 || track[i - 1].nasal || track[i - 1].isTap) ? track[i - 1] : null;
+      if (prevC && prevC.locus) {
+        const w = 0.48 * Math.exp(-fr.u * 5.0);
+        formants[0] = mix(formants[0], prevC.locus[0], w);
+        formants[1] = mix(formants[1], prevC.locus[1], w);
+        formants[2] = mix(formants[2], prevC.locus[2], w * 0.7);
+      }
+    }
+
+    const jawOpen = clamp((formants[0] - 320) / 680, 0, 1);
+    const tongueFront = clamp((formants[1] - 1100) / 2050, 0, 1);
+    const lipR = (1 - jawOpen) * (1 - tongueFront);
+
+    const isVowel = fr.k.kind === "vowel";
+    const isHighV = isVowel && (fr.k.vowelStart === "u" || fr.k.vowelStart === "i");
+    const afterUnv = i > 0 && track[i - 1].f0 === 0 && track[i - 1].k.kind !== "silence";
+    const dropletDb = isHighV ? -2.4 * Math.pow(Math.abs(fr.u - 0.38) / 0.62, 1.55) : 0;
+    const sonorityDb = isVowel
+      ? 1.0 * (jawOpen - 0.42) - (isHighV ? (afterUnv ? 4.4 : 2.4) : 0) - (fr.isTap ? 2.6 : 0) + dropletDb
+      : 0;
+    const gentleDeclineDb = !isBoy ? -4.8 * Math.pow(clamp((fr.phrasePos - 0.16) / 0.84, 0, 1), 1.1) : 0;
+    const riseDb = isVoiced(i - 1) ? 0 : -5.5;
+    const fallDb = isVoiced(i + 1) ? 0 : -6.2;
+
+    const levelDb = -20.5 + clamp(fr.k.gainDb, -14, 3) + sonorityDb + fr.releaseDb + fr.phraseWaveDb + gentleDeclineDb + riseDb + fallDb;
+    const loudNorm = clamp((levelDb + 36) / 16, 0, 1);
+    const targetAdd = fr.f0 > 0 ? clamp(0.24 + 0.56 * loudNorm + 0.08 * jawOpen - (fr.nasal ? 0.15 : 0), 0.18, 0.82) : 0.18;
+    adduction += 0.80 * (targetAdd - adduction);
+
+    // 1) Independent 10-Atom Mille-Feuille Selection (NO rigid F0 buzzer!)
+    const atoms = [];
+    const resPow = new Float64Array(FS01_RES_BANDS);
+
+    if (fr.f0 > 0) {
+      const f0 = fr.f0 * Math.pow(2, (0.06 * wA + 0.04 * (rng() * 2 - 1)) / 12);
+      const candidates = [];
+      for (let k = 1; k <= MAX_H; k++) {
+        // Subtle organic micro-detuning on higher partials (mille-feuille shimmer, not rigid buzzer comb!)
+        const detune = k <= 2 ? 1.0 : 1.0 + (0.0018 * Math.min(k - 2, 10)) * (wB * 0.5 + (rng() * 2 - 1) * 0.5);
+        const h = f0 * k * detune;
+        if (h > 6800) break;
+        phases[k] = (phases[k] + TWO_PI * h * dt) % TWO_PI;
+        const db = levelDb + evalTractDb(h, f0, formants, fr.gains, lipR, fr.nasal, fr.vbar, fr.isTap, fr.k.voicing, adduction, isBoy);
+        // Organic 2D mille-feuille flicker on partials >= 4
+        const flicker = k >= 4 ? (3.2 * Math.sin(TWO_PI * (1.7 * tSec + 0.7 * k) + wp[2]) + 2.4 * turb * (rng() - 0.5)) : 0;
+        const mag = dbToLin(db + flicker);
+        // Perceptual ranking weight (keeps H1, H2, H3 + F2/F3/5.3k silk threads!)
+        const pWeight = k <= 3 ? 1.6 : (h >= 1400 && h <= 6200 ? 2.4 : 1.0);
+        candidates.push({ freqHz: h, mag, phase: phases[k], score: mag * pWeight });
+      }
+      candidates.sort((a, b) => b.score - a.score);
+      const chosen = candidates.slice(0, FS01_ATOMS);
+      for (const a of chosen) {
+        atoms.push({ freqHz: a.freqHz, mag: a.mag, phase: a.phase });
+      }
+      // Unchosen higher partials spill delicately into the 12 residual bands
+      for (let c = FS01_ATOMS; c < candidates.length; c++) {
+        const a = candidates[c];
+        for (let b = 0; b < FS01_RES_BANDS; b++) {
+          if (a.freqHz >= FS01_RES_EDGES[b] && a.freqHz < FS01_RES_EDGES[b + 1]) {
+            resPow[b] += 0.05 * a.mag * a.mag;
+            break;
+          }
+        }
+      }
+
+      // 2) Mille-Feuille Breath & High-Altitude Residual (matched to real demon FS01 res12: -63..-58.5 dB peak, -77 dB canyon, -69 dB clouds)
+      const breathBase = levelDb - 40.5 + 6.5 * (adduction - 0.50);
+      for (let b = 0; b < FS01_RES_BANDS; b++) {
+        const fc = Math.sqrt(FS01_RES_EDGES[b] * FS01_RES_EDGES[b + 1]);
+        let rDb = breathBase;
+        // Real demon res12 profile: warm low breath (-63 dB), dip 1.2-3.5k (-67 dB),
+        // silk peak @ 4.9-6.6k (-58.5 dB, band 9), deep piriform canyon @ 6.6-8.8k (-77 dB, band 10),
+        // floating 8.8-11.8k clouds (-69 dB, band 11)!
+        if (fc < 1000) rDb -= 2.0;
+        else if (fc < 2700) rDb -= 6.0 - 2.5 * (1 - lipR);
+        else if (fc < 4900) rDb -= 5.0 - 3.5 * (1 - lipR);
+        else if (fc < 6600) rDb += 2.5 * (1 - lipR);        // 5.25 kHz silk band
+        else if (fc < 8800) rDb -= 16.5;                    // 7.25 kHz piriform fossa canyon!
+        else rDb += 0.5 * (1 - lipR) - 7.5;                 // 8.8-11.8 kHz floating clouds!
+
+        // Rounded vowels (/o/ in の・こ): carve bands >= 2 kHz pitch-black (-85..-98 dB)!
+        if (!isBoy && fc >= 1950) {
+          rDb -= 28.0 * Math.pow(lipR, 0.72);
+        }
+        if (fr.nasal && fc >= 1500) rDb -= 22.0;
+        if (fr.isTap && fc >= 1000) rDb -= 16.0;
+        // Organic 2D marbling breath modulation
+        rDb += 3.5 * wA * Math.sin(0.8 * b + wp[1]) + 2.8 * turb;
+        const amp = dbToLin(rDb);
+        resPow[b] += amp * amp;
+      }
+    }
+
+    // 3) Unvoiced / Breathy Consonants (matched to real demon FS01 res12: -52..-59 dB peak, organic 30-50 ms columns)
+    const isNoise = fr.k.kind === "fric" || fr.k.kind === "burst" || fr.k.kind === "aspir" || fr.k.kind === "breath_in";
+    if (isNoise) {
+      const airKey = (fr.k.airKey || "").toLowerCase();
+      const isBurst = fr.k.kind === "burst";
+      const nextF2 = nextVowelF2[i];
+      const env = isBurst
+        ? 20 * Math.log10(0.42 + 0.58 * Math.sin(Math.PI * clamp(fr.u, 0.10, 0.90))) - 3.5 * fr.u
+        : 20 * Math.log10(0.30 + 0.70 * Math.sin(Math.PI * clamp(fr.u, 0.08, 0.92)));
+      let centerHz = 3600;
+      let widthHz = 1800;
+      let cLvl = -55.0;
+      if (airKey === "s" || airKey === "ts") { centerHz = 7200; widthHz = 2200; cLvl = -53.5; }
+      else if (airKey === "sh" || airKey === "ch") { centerHz = 4400; widthHz = 1900; cLvl = -54.0; }
+      else if (airKey.startsWith("k")) { centerHz = clamp(nextF2 * 1.15, 1900, 3400); widthHz = 2800; cLvl = isBurst ? -53.5 : -56.5; }
+      else if (airKey === "t") { centerHz = 5200; widthHz = 2400; cLvl = isBurst ? -54.5 : -57.0; }
+      else if (airKey === "p" || airKey === "f") { centerHz = 1800; widthHz = 1600; cLvl = -57.5; }
+      else if (airKey === "h" || airKey === "hy") { centerHz = clamp(nextF2 * 1.1, 1800, 3800); widthHz = 2000; cLvl = -57.0; }
+
+      for (let b = 0; b < FS01_RES_BANDS; b++) {
+        const fc = Math.sqrt(FS01_RES_EDGES[b] * FS01_RES_EDGES[b + 1]);
+        const shape = -6.5 * Math.pow((fc - centerHz) / (widthHz + 1400), 2);
+        // Subtle 7.25 kHz piriform dip even on consonants
+        const pDip = fc >= 6600 && fc < 8800 && airKey !== "s" ? -7.0 : 0;
+        const cDb = cLvl + shape + env + pDip + fr.phraseWaveDb * 0.6 + gentleDeclineDb * 0.7 + 2.5 * (rng() * 2 - 1);
+        const amp = dbToLin(cDb);
+        resPow[b] += amp * amp;
+      }
+      // For plosive bursts, add 2 delicate transient formant atoms (velar/dental release pop)
+      if (isBurst) {
+        const popAmp = dbToLin(cLvl + env - 2.0);
+        atoms.push({ freqHz: centerHz, mag: popAmp, phase: rng() * TWO_PI });
+        atoms.push({ freqHz: clamp(centerHz * 0.42, 650, 1400), mag: popAmp * 0.75, phase: rng() * TWO_PI });
+      }
+    }
+
+    const resLevels = new Float64Array(FS01_RES_BANDS);
+    for (let b = 0; b < FS01_RES_BANDS; b++) resLevels[b] = Math.sqrt(resPow[b]);
+    rows[i] = { atoms, resLevels };
+  }
+
+  // Add 8 silent tail rows (80 ms) for clean OLA release
+  for (let t = 0; t < 8; t++) {
+    rows.push({ atoms: [], resLevels: new Float64Array(FS01_RES_BANDS) });
+  }
+
+  const fs01 = buildFs01Bytes(rows, rows.length * FS01_HOP);
+  return {
+    fs01,
+    rows: rows.length,
+    durationSec: (rows.length * FS01_HOP) / FS01_SR,
+    sampleRate: FS01_SR,
+    params: p,
+  };
+}
+
+function encodeWavInt16(samples, sr) {
+  const n = samples.length;
+  const buf = Buffer.alloc(44 + n * 2);
+  buf.write("RIFF", 0);
+  buf.writeUInt32LE(36 + n * 2, 4);
+  buf.write("WAVE", 8);
+  buf.write("fmt ", 12);
+  buf.writeUInt32LE(16, 16);
+  buf.writeUInt16LE(1, 20);
+  buf.writeUInt16LE(1, 22);
+  buf.writeUInt32LE(sr, 24);
+  buf.writeUInt32LE(sr * 2, 28);
+  buf.writeUInt16LE(2, 32);
+  buf.writeUInt16LE(16, 34);
+  buf.write("data", 36);
+  buf.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i++) {
+    const v = clamp(samples[i], -1, 1);
+    buf.writeInt16LE(Math.round(v * 32767), 44 + i * 2);
+  }
+  return buf;
+}
+
+/**
+ * Decode standard 52 B/10ms FS01 bytes directly with untouched `decodeFs01` (48 kHz).
+ */
+export function renderDemonFs01(fs01Bytes, options = {}) {
+  const dec = decodeFs01(fs01Bytes, {
+    residualScale: options.residualScale ?? DEMON_FS01_DEFAULTS.residualScale,
+    seed: options.seed ?? DEMON_FS01_DEFAULTS.seed,
+  });
+  const pcm = dec.samples || dec.pcm || dec;
+  // Normalize gently to comfortable speech peak (-6 dBFS max, never clips)
+  let peak = 0;
+  for (let i = 0; i < pcm.length; i++) {
+    const a = Math.abs(pcm[i]);
+    if (a > peak) peak = a;
+  }
+  if (peak > 0.55) {
+    const g = 0.55 / peak;
+    for (let i = 0; i < pcm.length; i++) pcm[i] *= g;
+  }
+  return { pcm, sr: FS01_SR, wav: encodeWavInt16(pcm, FS01_SR) };
+}
+
+/**
+ * End-to-end Japanese text -> standard 52 B/10ms FS01 -> 48 kHz PCM + WAV.
+ */
+export function synthesizeDemonFs01(text, options = {}) {
+  const res = resolveDemonFs01(text, options);
+  const ren = renderDemonFs01(res.fs01, res.params);
+  return { ...res, ...ren };
+}

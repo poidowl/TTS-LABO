@@ -1,0 +1,53 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  DEMON_FS01_DEFAULTS,
+  resolveDemonFs01,
+  renderDemonFs01,
+  synthesizeDemonFs01,
+} from "../neon/demon/demon_fs01_resolver.mjs";
+import {
+  FS01_SR,
+  FS01_HEADER_BYTES,
+  FS01_ROW_BYTES,
+  parseFs01Bytes,
+  decodeFs01,
+} from "../neon/fs01/fs01_codec.mjs";
+import { measureAirCaress1D } from "../src/air_caress.mjs";
+
+test("resolveDemonFs01 produces deterministic, valid standard 52 B/10ms FS01 binary decodable by canonical decodeFs01", () => {
+  const a = resolveDemonFs01("めがくりくりのこ");
+  const b = resolveDemonFs01("めがくりくりのこ");
+  assert.deepEqual(a.fs01, b.fs01, "FS01 output must be deterministic");
+  assert.equal(a.sampleRate, FS01_SR);
+  assert.equal(a.fs01.length, FS01_HEADER_BYTES + a.rows * FS01_ROW_BYTES);
+
+  const parsed = parseFs01Bytes(a.fs01);
+  assert.equal(parsed.sr, FS01_SR);
+  assert.equal(parsed.rows.length, a.rows);
+
+  const dec = decodeFs01(a.fs01);
+  const samples = dec.samples || dec.pcm || dec;
+  assert.ok(samples.length > FS01_SR * 0.8);
+});
+
+test("synthesizeDemonFs01 produces finite 48 kHz PCM with valid dynamics and zero digital electric clicks", () => {
+  const line = "おはよう、きょうもいいてんきだね。ねえ、わたしのこえ、ちゃんととどいてる？";
+  const { pcm, sr, wav } = synthesizeDemonFs01(line, { ...DEMON_FS01_DEFAULTS });
+  assert.equal(sr, 48000);
+  assert.ok(wav instanceof Buffer && wav.length > 44);
+  let peak = 0;
+  let sumSq = 0;
+  for (let i = 0; i < pcm.length; i++) {
+    const v = pcm[i];
+    assert.ok(Number.isFinite(v), "non-finite sample");
+    if (Math.abs(v) > peak) peak = Math.abs(v);
+    sumSq += v * v;
+  }
+  const rmsDb = 20 * Math.log10(Math.sqrt(sumSq / pcm.length) + 1e-12);
+  assert.ok(peak > 0.05 && peak <= 0.99, `unexpected peak: ${peak}`);
+  assert.ok(rmsDb > -45 && rmsDb < -10, `unexpected RMS dBFS: ${rmsDb.toFixed(1)}`);
+
+  const caress = measureAirCaress1D(pcm, sr);
+  assert.ok(!caress.electricClickFlag, "Air-Caress detected electric click");
+});

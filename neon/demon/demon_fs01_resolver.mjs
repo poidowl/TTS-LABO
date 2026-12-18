@@ -337,28 +337,35 @@ function buildFramePlan(text, p) {
         const mPos = fr.mIdx >= 0 ? fr.mIdx + fr.u : 0;
         const prog = clamp(mPos / Math.max(1.5, fr.mTot - 0.5), 0, 1);
         const remM = Math.max(0, fr.mTot - mPos);
-        let apSt = fr.mTot >= 3
-          ? entryBoostSt * Math.exp(-mPos / 1.05) - (isBurikko ? 1.4 : 1.9) * prog
-          : 2.2 * (1 - pos) - 0.4 * pos;
+        let apSt;
         if (isBurikko) {
-          // Subtle human onset touch (-0.9 st over 45ms — gentle & cute, never a slow Taisho bow!)
-          apSt -= 0.9 * Math.exp(-tSec / 0.045);
-          // Signature 1980 Seiko-chan coy breathy phrase-final curl ("〜だねぇ" / "〜でよぉ" / "〜てるぅ？")
-          if (remM < 1.20) {
-            const uTail = clamp(1 - remM / 1.20, 0, 1);
-            const dip = -0.55 * Math.sin(Math.PI * clamp(uTail * 2.2, 0, 1));
-            if (cKind === 3) apSt += dip + 3.4 * Math.pow(uTail, 1.3);
-            else if (cKind === 1) apSt += dip + 2.3 * Math.sin(Math.PI * 0.65 * uTail);
-            else apSt += dip + 1.8 * Math.sin(Math.PI * 0.72 * uTail);
+          // True Japanese L->H burikko phrase arc: mora 0 starts low & shy (-2.4 st),
+          // blooms sweetly UP on mora 1-2 (+3.2 st: "お↘は↗よぉ〜" / "わ↘た↗しの〜" / "な↘ん↗だか〜")!
+          const lhRise = fr.mTot >= 2
+            ? -2.4 * Math.exp(-mPos / 0.55) + 3.2 * bell(mPos, 1.35, 0.95) - 0.8 * prog
+            : 1.5 * Math.sin(Math.PI * pos);
+          apSt = lhRise;
+          // Coy breathy phrase-final bloom ("〜だねぇ〜" / "〜でよぉ〜" / "〜てるぅ？")
+          if (remM < 1.25) {
+            const uTail = clamp(1 - remM / 1.25, 0, 1);
+            const coyDip = -0.7 * Math.sin(Math.PI * clamp(uTail * 2.0, 0, 1));
+            if (cKind === 3) apSt += coyDip + 4.2 * Math.pow(uTail, 1.25);
+            else if (cKind === 1) apSt += coyDip + 2.8 * Math.sin(Math.PI * 0.62 * uTail);
+            else apSt += coyDip + 2.4 * Math.sin(Math.PI * 0.66 * uTail);
           }
-        } else if (p.voice !== "boy" && remM < 1.15) {
-          const uTail = Math.pow(1 - remM / 1.15, 1.35);
-          if (cKind === 3) apSt += 4.6 * uTail;
-          else if (cKind === 1) apSt += 2.2 * uTail;
-          else if (cKind === 2) apSt -= 1.2 * uTail;
-          else apSt += 1.6 * uTail;
-        } else if (remM < 1.1 && fr.isQuestion) {
-          apSt += 2.4 * Math.pow(1 - remM / 1.1, 1.4);
+        } else {
+          apSt = fr.mTot >= 3
+            ? entryBoostSt * Math.exp(-mPos / 1.05) - 1.9 * prog
+            : 2.2 * (1 - pos) - 0.4 * pos;
+          if (p.voice !== "boy" && remM < 1.15) {
+            const uTail = Math.pow(1 - remM / 1.15, 1.35);
+            if (cKind === 3) apSt += 4.6 * uTail;
+            else if (cKind === 1) apSt += 2.2 * uTail;
+            else if (cKind === 2) apSt -= 1.2 * uTail;
+            else apSt += 1.6 * uTail;
+          } else if (remM < 1.1 && fr.isQuestion) {
+            apSt += 2.4 * Math.pow(1 - remM / 1.1, 1.4);
+          }
         }
         const driftSt = 0.05 * Math.sin(TWO_PI * 1.45 * tSec + dp[0]) + 0.03 * Math.sin(TWO_PI * 2.55 * tSec + dp[1]);
         fr.f0 = clamp(fr.f0 * Math.pow(2, (declSt + 0.96 * apSt + driftSt) / 12), f0Floor, f0Ceil);
@@ -385,20 +392,21 @@ function evalTractDb(h, f0, formants, gains, lipR, nasal, vbar, isTap, voicing, 
   // In `burikko` mode: KEEP the real human silky demon voiceprint — only add gentle breathy sweetness!
   const tilt = (isBoy ? -9.8 : isBurikko ? -10.1 : -10.4) + 1.8 * (adduction - 0.55);
   const soft = clamp((0.72 - adduction) / 0.54, 0, 1);
-  const h1Boost = (isBoy ? 1.5 : (isBurikko ? 4.2 : 3.4) + 0.6 * soft) * bell(r, 1.0, 0.34);
+  const h1Boost = (isBoy ? 1.5 : (isBurikko ? 4.5 : 3.4) + 0.6 * soft) * bell(r, 1.0, 0.34);
   const chestCut = !isBoy ? -4.0 * bell(h, 415, 85) : 0;
-  const h2Sweet  = (isBoy ? 4.8 : (isBurikko ? 7.9 : 7.6) - 0.3 * soft) * bell(h, 635, 145);
-  const honkZero = !isBoy ? -5.8 * bell(h, 1110, 220) : 0;
+  const h2Sweet  = (isBoy ? 4.8 : (isBurikko ? 8.2 : 7.6) - 0.3 * soft) * bell(h, 635, 145);
+  const honkZero = !isBoy ? (isBurikko ? -7.8 : -5.8) * bell(h, isBurikko ? 1180 : 1110, 220) : 0;
+  const nasalSweetPole = isBurikko ? 2.6 * bell(h, 2250, 260) : 0;
   const maskRing = !isBoy ? 11.2 * (1 - 0.65 * lipR) * bell(h, 2740, 400) : 2.8 * bell(h, 1760, 340);
   const harshTrim = !isBoy ? -2.8 * bell(h, 3400, 340) : 0;
   const silkBell = !isBoy ? 11.8 * (1 - 0.88 * lipR) * bell(h, 5400, 560) : 0;
 
-  // Clear, petite vocal-tract poles
+  // Clear, petite vocal-tract poles (slightly softer F1 in burikko = velopharyngeal nasalized sweetness!)
   const bw1 = 68 + 0.042 * F1;
   const bw2 = 96 + 0.042 * F2;
   const bw3 = 140 + 0.042 * F3;
   const bw4 = 215;
-  const effG1 = isBoy ? G1 : 4.2 + 0.30 * (G1 - 6.5);
+  const effG1 = isBoy ? G1 : (isBurikko ? 3.5 : 4.2) + 0.30 * (G1 - 6.5);
   const p1 = effG1 * bell(h, F1, bw1);
   const p2 = G2 * (isBoy ? 0.68 : 0.62) * bell(h, F2, bw2);
   const p3 = G3 * (isBoy ? 0.44 : 0.54) * bell(h, F3, bw3);
@@ -416,7 +424,7 @@ function evalTractDb(h, f0, formants, gains, lipR, nasal, vbar, isTap, voicing, 
   const vbTerm = vbar ? (isBoy ? -16.0 * clamp((h - 480) / 700, 0, 1) : -4.5 * clamp((h - 1600) / 1400, 0, 1)) : 0;
   const tTerm = isTap ? -18.0 * clamp((h - 450) / 750, 0, 1) : 0;
 
-  return -8.5 + tilt * oct + h1Boost + chestCut + h2Sweet + honkZero + maskRing + harshTrim + silkBell +
+  return -8.5 + tilt * oct + h1Boost + chestCut + h2Sweet + honkZero + nasalSweetPole + maskRing + harshTrim + silkBell +
     p1 + p2 + p3 + p4 + roundCut + piriform + hiRoll + vBase + nTerm + vbTerm + tTerm;
 }
 
@@ -508,11 +516,11 @@ export function resolveDemonFs01(text, options = {}) {
     }
 
     const isBurikko = p.style === "burikko" && !isBoy;
-    const vScale = isBoy ? 0.80 : isBurikko ? 1.055 : 1.04;
+    const vScale = isBoy ? 0.80 : isBurikko ? 1.06 : 1.04;
     const formants = [
-      fr.shape[0] * (isBoy ? 0.84 : isBurikko ? 1.035 : 1.02) + 3 * wA,
+      fr.shape[0] * (isBoy ? 0.84 : isBurikko ? 0.95 : 1.02) + 3 * wA,
       fr.shape[1] * vScale + 7 * wB,
-      fr.shape[2] * (isBoy ? 0.86 : isBurikko ? 1.045 : 1.035) + 11 * wC,
+      fr.shape[2] * (isBoy ? 0.86 : isBurikko ? 1.05 : 1.035) + 11 * wC,
       fr.shape[3] * (isBoy ? 0.88 : isBurikko ? 1.03 : 1.02),
     ];
     if (fr.f0 > 0 && !fr.nasal && !fr.vbar && !fr.isTap) {

@@ -1,11 +1,11 @@
 {
  "host": "m6",
  "label": "M6 Mac mini",
- "updated": "2026-12-18 13:15:42 JST",
+ "updated": "2026-12-18 13:32:26 JST",
  "reachable_from_m1": true,
  "off_switch": "~/nukumi_autofix/live_runner.off",
  "off": false,
- "checked": "2026-12-18 13:15:39 JST",
+ "checked": "2026-12-18 13:19:56 JST",
  "capabilities": {
   "akina_worktree": {
    "dir": "/Users/p/TTS-LABO-AKINA",
@@ -19,7 +19,7 @@
   "tmpfs_free_gib": null,
   "host": "m6",
   "machine": "M6.local",
-  "checked": "2026-12-18 13:15:41 JST",
+  "checked": "2026-12-18 13:19:58 JST",
   "runner_off": false,
   "voicevox": {
    "url": "http://127.0.0.1:50021",
@@ -69,6 +69,210 @@
  "capabilities_error": null,
  "attention": [],
  "jobs": [
+  {
+   "id": "kai-astra-j9-m6-00",
+   "key": "m6-kai-astra-j9-m6-00-d28269f",
+   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
+   "ref": "f0f0572817f92f5035a9815efbb402c018d83cdf",
+   "action": "run_live_script",
+   "args": {
+    "script": "stage.py",
+    "argv": [
+     "0",
+     "0"
+    ],
+    "timeout_min": 14
+   },
+   "state": "running",
+   "started": "2026-12-18 13:32:18 JST"
+  },
+  {
+   "id": "kai-astra-j9-m6-01",
+   "key": "m6-kai-astra-j9-m6-01-d28269f",
+   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
+   "ref": "f0f0572817f92f5035a9815efbb402c018d83cdf",
+   "action": "run_live_script",
+   "args": {
+    "script": "stage.py",
+    "argv": [
+     "0",
+     "1"
+    ],
+    "timeout_min": 14
+   },
+   "state": "running",
+   "started": "2026-12-18 13:32:19 JST"
+  },
+  {
+   "id": "kai-astra-j9-m6-02",
+   "key": "m6-kai-astra-j9-m6-02-d28269f",
+   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
+   "ref": "f0f0572817f92f5035a9815efbb402c018d83cdf",
+   "action": "run_live_script",
+   "args": {
+    "script": "stage.py",
+    "argv": [
+     "0",
+     "2"
+    ],
+    "timeout_min": 14
+   },
+   "state": "running",
+   "started": "2026-12-18 13:32:20 JST"
+  },
+  {
+   "id": "kai-astra-j9-m6-03",
+   "key": "m6-kai-astra-j9-m6-03-d28269f",
+   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
+   "ref": "f0f0572817f92f5035a9815efbb402c018d83cdf",
+   "action": "run_live_script",
+   "args": {
+    "script": "stage.py",
+    "argv": [
+     "0",
+     "3"
+    ],
+    "timeout_min": 14
+   },
+   "state": "running",
+   "started": "2026-12-18 13:32:20 JST"
+  },
+  {
+   "id": "kai-astra-j9-m6-04",
+   "key": "m6-kai-astra-j9-m6-04-d28269f",
+   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
+   "ref": "f0f0572817f92f5035a9815efbb402c018d83cdf",
+   "action": "run_live_script",
+   "args": {
+    "script": "stage.py",
+    "argv": [
+     "0",
+     "4"
+    ],
+    "timeout_min": 14
+   },
+   "state": "running",
+   "started": "2026-12-18 13:32:21 JST"
+  },
+  {
+   "id": "kai-astra-j9-m6-05",
+   "key": "m6-kai-astra-j9-m6-05-d28269f",
+   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
+   "ref": "f0f0572817f92f5035a9815efbb402c018d83cdf",
+   "action": "run_live_script",
+   "args": {
+    "script": "stage.py",
+    "argv": [
+     "0",
+     "5"
+    ],
+    "timeout_min": 14
+   },
+   "state": "running",
+   "started": "2026-12-18 13:32:22 JST"
+  },
+  {
+   "id": "kai-astra-j9-m6-06",
+   "key": "m6-kai-astra-j9-m6-06-d28269f",
+   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
+   "ref": "f0f0572817f92f5035a9815efbb402c018d83cdf",
+   "action": "run_live_script",
+   "args": {
+    "script": "stage.py",
+    "argv": [
+     "0",
+     "6"
+    ],
+    "timeout_min": 14
+   },
+   "state": "running",
+   "started": "2026-12-18 13:32:22 JST"
+  },
+  {
+   "id": "kai-astra-j9-m6-07",
+   "key": "m6-kai-astra-j9-m6-07-d28269f",
+   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
+   "ref": "f0f0572817f92f5035a9815efbb402c018d83cdf",
+   "action": "run_live_script",
+   "args": {
+    "script": "stage.py",
+    "argv": [
+     "0",
+     "7"
+    ],
+    "timeout_min": 14
+   },
+   "state": "running",
+   "started": "2026-12-18 13:32:23 JST"
+  },
+  {
+   "id": "kai-astra-j9-m6-08",
+   "key": "m6-kai-astra-j9-m6-08-d28269f",
+   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
+   "ref": "f0f0572817f92f5035a9815efbb402c018d83cdf",
+   "action": "run_live_script",
+   "args": {
+    "script": "stage.py",
+    "argv": [
+     "0",
+     "8"
+    ],
+    "timeout_min": 14
+   },
+   "state": "running",
+   "started": "2026-12-18 13:32:24 JST"
+  },
+  {
+   "id": "kai-astra-j9-m6-09",
+   "key": "m6-kai-astra-j9-m6-09-d28269f",
+   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
+   "ref": "f0f0572817f92f5035a9815efbb402c018d83cdf",
+   "action": "run_live_script",
+   "args": {
+    "script": "stage.py",
+    "argv": [
+     "0",
+     "9"
+    ],
+    "timeout_min": 14
+   },
+   "state": "running",
+   "started": "2026-12-18 13:32:24 JST"
+  },
+  {
+   "id": "kai-astra-j9-m6-10",
+   "key": "m6-kai-astra-j9-m6-10-d28269f",
+   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
+   "ref": "f0f0572817f92f5035a9815efbb402c018d83cdf",
+   "action": "run_live_script",
+   "args": {
+    "script": "stage.py",
+    "argv": [
+     "0",
+     "10"
+    ],
+    "timeout_min": 14
+   },
+   "state": "running",
+   "started": "2026-12-18 13:32:25 JST"
+  },
+  {
+   "id": "kai-astra-j9-m6-11",
+   "key": "m6-kai-astra-j9-m6-11-d28269f",
+   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
+   "ref": "f0f0572817f92f5035a9815efbb402c018d83cdf",
+   "action": "run_live_script",
+   "args": {
+    "script": "stage.py",
+    "argv": [
+     "0",
+     "11"
+    ],
+    "timeout_min": 14
+   },
+   "state": "running",
+   "started": "2026-12-18 13:32:26 JST"
+  },
   {
    "id": "kai-astra-j8-m6-11",
    "key": "m6-kai-astra-j8-m6-11-d28269f",
@@ -500,260 +704,6 @@
    "work_dir": "/Users/p/nukumi_live_runner",
    "work_fstype": "apfs",
    "result_file": "results/jobs/m6/path1-panel-m6-01.jsonl"
-  },
-  {
-   "id": "kai-kai-relay-test-job-1015",
-   "key": "m6-kai-kai-relay-test-job-1015-ceaeff4",
-   "sha": "ceaeff4ceafb193a0e820f1c81a1edea3288d8c3",
-   "ref": "LIVE",
-   "action": "run_live_script",
-   "args": {
-    "script": "test_live_loop.mjs",
-    "timeout_min": 5
-   },
-   "state": "done",
-   "ok": true,
-   "sec": 40.5,
-   "started": "2026-12-18 10:16:43 JST",
-   "at": "2026-12-18 10:17:24 JST",
-   "result": "rc=0\n{\n  \"ok\": true,\n  \"branch\": \"LIVE\",\n  \"criteria_passed\": 5,\n  \"lux_bridge_confirmed\": 2,\n  \"l001_raw_roundtrip\": {\n    \"alignedLagMs\": 0,\n    \"independentValidCount\": 29,\n    \"missingOrig\": 75,\n    \"missingRt\": 75,\n    \"boundaryMeanAbsDeltaD\": 0.078289,\n    \"centerMeanAbsDeltaD\": 0.111459,\n    \"counterexampleTriggered\": true,\n    \"boundaryCriterion\": \"spectral_flux_tertiles_24band\"\n  },\n  \"replay_03am_sha256\": \"55c3224ef57b10c5\",\n  \"koe_rerender_bit_exact\": true,\n  \"rejected_searchable\": \"badcafe\"\n}",
-   "work_dir": "/Users/p/nukumi_live_runner",
-   "work_fstype": "apfs",
-   "result_file": "results/jobs/m6/kai-kai-relay-test-job-1015.txt"
-  },
-  {
-   "id": "mcp-e2e-m6-0852",
-   "key": "m6-mcp-e2e-m6-0852-ffad588",
-   "sha": "ffad588877ebd906158b2cfa09a919e80f3430b9",
-   "ref": "LIVE",
-   "action": "run_live_script",
-   "args": {
-    "script": "test_live_loop.mjs",
-    "timeout_min": 5
-   },
-   "state": "done",
-   "ok": true,
-   "sec": 40.4,
-   "started": "2026-12-18 08:56:47 JST",
-   "at": "2026-12-18 08:57:27 JST",
-   "result": "rc=0\n{\n  \"ok\": true,\n  \"branch\": \"LIVE\",\n  \"criteria_passed\": 5,\n  \"lux_bridge_confirmed\": 2,\n  \"l001_raw_roundtrip\": {\n    \"alignedLagMs\": 0,\n    \"independentValidCount\": 29,\n    \"missingOrig\": 75,\n    \"missingRt\": 75,\n    \"boundaryMeanAbsDeltaD\": 0.078289,\n    \"centerMeanAbsDeltaD\": 0.111459,\n    \"counterexampleTriggered\": true,\n    \"boundaryCriterion\": \"spectral_flux_tertiles_24band\"\n  },\n  \"replay_03am_sha256\": \"55c3224ef57b10c5\",\n  \"koe_rerender_bit_exact\": true,\n  \"rejected_searchable\": \"badcafe\"\n}",
-   "work_dir": "/Users/p/nukumi_live_runner",
-   "work_fstype": "apfs",
-   "result_file": "results/jobs/m6/mcp-e2e-m6-0852.txt"
-  },
-  {
-   "id": "test-fullout-m6-0838",
-   "key": "m6-test-fullout-m6-0838-ffad588",
-   "sha": "ffad588877ebd906158b2cfa09a919e80f3430b9",
-   "ref": "LIVE",
-   "action": "run_live_script",
-   "args": {
-    "script": "test_live_loop.mjs",
-    "timeout_min": 10
-   },
-   "state": "done",
-   "ok": true,
-   "sec": 33.2,
-   "started": "2026-12-18 08:38:24 JST",
-   "at": "2026-12-18 08:38:57 JST",
-   "result": "rc=0\n{\n  \"ok\": true,\n  \"branch\": \"LIVE\",\n  \"criteria_passed\": 5,\n  \"lux_bridge_confirmed\": 2,\n  \"l001_raw_roundtrip\": {\n    \"alignedLagMs\": 0,\n    \"independentValidCount\": 29,\n    \"missingOrig\": 75,\n    \"missingRt\": 75,\n    \"boundaryMeanAbsDeltaD\": 0.078289,\n    \"centerMeanAbsDeltaD\": 0.111459,\n    \"counterexampleTriggered\": true,\n    \"boundaryCriterion\": \"spectral_flux_tertiles_24band\"\n  },\n  \"replay_03am_sha256\": \"55c3224ef57b10c5\",\n  \"koe_rerender_bit_exact\": true,\n  \"rejected_searchable\": \"badcafe\"\n}",
-   "work_dir": "/Users/p/nukumi_live_runner",
-   "work_fstype": "apfs",
-   "result_file": "results/jobs/m6/test-fullout-m6-0838.txt"
-  },
-  {
-   "id": "voice-path-m6-02-11",
-   "key": "m6-voice-path-m6-02-11-ffad588",
-   "sha": "ffad588877ebd906158b2cfa09a919e80f3430b9",
-   "ref": "LIVE",
-   "action": "run_live_script",
-   "args": {
-    "script": "voice_path.py",
-    "argv": [
-     "0",
-     "2",
-     "12"
-    ],
-    "timeout_min": 100
-   },
-   "state": "done",
-   "ok": true,
-   "sec": 965.0,
-   "started": "2026-12-18 07:46:11 JST",
-   "at": "2026-12-18 08:02:16 JST",
-   "result": "5707,0.017605,0.037902],[0.032027,0.050093,0.058547],[0.027128,0.03787,0.058547],[0.029222,0.016335,0.010245],[0.053529,0.059963,0.070523],[0.0,0.00186,0.0]]}\n{\"side\":0,\"first\":2,\"through\":4,\"train\":72,\"hold\":48,\"params\":[[5,10],[1,10],[5,28],[1,28],[10,6],[0,40]],\"path\":[0,1,1],\"distinct\":[13,27,29,9,48,8],\"base\":[0.100519,0.106882,0.082143],\"delta\":[[-0.0047012,-0.0051145,-0.0037369],[0.0049367,0.0076298,0.0084333],[-0.0007985,0.0002483,0.0015691],[-0.0004008,-0.0013328,-0.0022173],[0.014009,0.0202475,0.0256214],[-0.0033032,-0.003866,-0.0030889]],\"wins\":[[12,10,10],[5,4,6],[13,11,14],[6,6,5],[11,8,8],[8,7,7]],\"losses\":[[1,3,3],[22,23,21],[16,18,15],[3,3,4],[37,40,40],[0,1,1]],\"worst\":[[0.005707,0.017605,0.037902],[0.041649,0.050093,0.058547],[0.041649,0.03787,0.058547],[0.029222,0.016335,0.010245],[0.053529,0.072165,0.096647],[0.0,0.00186,0.004692]]}\n{\"side\":0,\"first\":2,\"through\":5,\"train\":96,\"hold\":64,\"params\":[[5,10],[1,10],[5,28],[1,28],[10,6],[0,40]],\"path\":[0,1,1,1],\"distinct\":[15,36,37,12,64,10],\"base\":[0.098748,0.10508,0.080613],\"delta\":[[-0.0041022,-0.0040987,-0.0031658],[0.004351,0.0074397,0.0078673],[-0.0015618,-0.0002416,0.0008216],[-0.0003338,-0.001102,-0.0018991],[0.0145894,0.0206873,0.0257688],[-0.0030537,-0.0031623,-0.0026798]],\"wins\":[[13,11,11],[8,6,8],[18,15,18],[8,8,7],[15,11,10],[9,8,8]],\"losses\":[[2,4,4],[28,30,28],[19,22,19],[4,4,5],[49,53,54],[1,2,2]],\"worst\":[[0.005707,0.017605,0.037902],[0.041649,0.050093,0.058547],[0.041649,0.03787,0.058547],[0.029222,0.017711,0.010245],[0.071641,0.077564,0.096647],[0.000644,0.003057,0.004692]]}\n{\"side\":0,\"first\":2,\"through\":6,\"train\":120,\"hold\":80,\"params\":[[5,10],[1,10],[5,28],[1,28],[10,6],[0,40]],\"path\":[0,1,1,1,1],\"distinct\":[17,46,47,13,80,12],\"base\":[0.0971,0.103723,0.079947],\"delta\":[[-0.0035291,-0.0035185,-0.0028946],[0.0046312,0.0080265,0.0091562],[-0.000374,0.0013429,0.0031189],[-0.0005269,-0.0012114,-0.0018378],[0.0153356,0.020784,0.0251469],[-0.0026903,-0.0027695,-0.0025058]],\"wins\":[[15,13,13],[9,6,9],[20,18,20],[9,9,8],[17,14,12],[11,10,10]],\"losses\":[[2,4,4],[37,40,37],[27,29,27],[4,4,5],[63,66,68],[1,2,2]],\"worst\":[[0.005707,0.017605,0.037902],[0.041649,0.050093,0.068425],[0.041649,0.038054,0.068425],[0.029222,0.017711,0.010245],[0.071641,0.077564,0.096647],[0.000644,0.003057,0.004692]]}\n{\"side\":0,\"first\":2,\"through\":7,\"train\":144,\"hold\":96,\"params\":[[5,10],[1,10],[5,28],[1,28],[10,6],[0,40]],\"path\":[0,1,1,1,1,1],\"distinct\":[19,52,56,16,96,14],\"base\":[0.096501,0.103211,0.080464],\"delta\":[[-0.0034478,-0.0034435,-0.0027708],[0.0036378,0.0068267,0.0081713],[-0.0008442,0.0006604,0.0027288],[0.0002829,-0.0001264,-0.0003078],[0.0155564,0.0213311,0.0262003],[-0.0027488,-0.0028193,-0.0024468]],\"wins\":[[17,15,15],[13,8,10],[26,22,23],[9,9,8],[22,16,14],[13,12,12]],\"losses\":[[2,4,4],[39,44,42],[30,34,33],[7,7,8],[74,80,82],[1,2,2]],\"worst\":[[0.005707,0.017605,0.037902],[0.041649,0.050093,0.068425],[0.041649,0.038054,0.068425],[0.039227,0.046692,0.065126],[0.071641,0.077564,0.096647],[0.000644,0.003057,0.004692]]}\n{\"side\":0,\"first\":2,\"through\":8,\"train\":168,\"hold\":112,\"params\":[[5,10],[1,10],[5,28],[1,28],[10,6],[0,40]],\"path\":[0,1,1,1,1,1,1],\"distinct\":[26,59,67,21,112,21],\"base\":[0.09608,0.102464,0.079896],\"delta\":[[-0.0032916,-0.003182,-0.0018946],[0.003045,0.0060346,0.0079459],[-0.0010759,0.000415,0.0031296],[0.0007041,0.0003475,0.0001798],[0.0156146,0.0211818,0.0262798],[-0.0026925,-0.0026469,-0.0016169]],\"wins\":[[23,21,19],[16,11,12],[33,30,29],[10,10,10],[24,17,15],[19,18,16]],\"losses\":[[3,5,7],[43,48,47],[34,37,38],[11,11,11],[88,95,97],[2,3,5]],\"worst\":[[0.007358,0.017605,0.037902],[0.041649,0.050093,0.068425],[0.041649,0.038054,0.068425],[0.039374,0.046692,0.065126],[0.071641,0.077564,0.096647],[0.007358,0.010797,0.032812]]}\n{\"side\":0,\"first\":2,\"through\":9,\"train\":192,\"hold\":128,\"params\":[[5,10],[1,10],[5,28],[1,28],[10,6],[0,40]],\"path\":[0,1,1,1,1,1,1,1],\"distinct\":[28,63,71,22,128,23],\"base\":[0.095196,0.101661,0.078802],\"delta\":[[-0.0031761,-0.0030443,-0.0018146],[0.0026398,0.0053526,0.0067446],[-0.00129,7.2e-06,0.002459],[0.0005737,0.0002432,-1.14e-05],[0.0158889,0.0210828,0.0252217],[-0.0026518,-0.0025761,-0.0015716]],\"wins\":[[25,23,21],[18,12,16],[36,32,33],[11,11,11],[27,20,18],[21,20,18]],\"losses\":[[3,5,7],[45,51,47],[35,39,38],[11,11,11],[101,108,110],[2,3,5]],\"worst\":[[0.007358,0.017605,0.037902],[0.041649,0.050093,0.068425],[0.041649,0.038054,0.068425],[0.039374,0.046692,0.065126],[0.071641,0.077564,0.096647],[0.007358,0.010797,0.032812]]}\n{\"side\":0,\"first\":2,\"through\":10,\"train\":216,\"hold\":144,\"params\":[[5,10],[1,10],[5,28],[1,28],[10,6],[0,40]],\"path\":[0,1,1,1,1,1,1,1,1],\"distinct\":[32,70,80,28,144,27],\"base\":[0.096127,0.10252,0.080176],\"delta\":[[-0.0032163,-0.0030077,-0.0023108],[0.002426,0.0053317,0.0066435],[-0.0011656,0.0003566,0.0025375],[0.0008188,0.0004903,0.0007347],[0.0155187,0.0207897,0.0241199],[-0.0027503,-0.0025915,-0.0020948]],\"wins\":[[29,27,24],[21,13,16],[41,36,34],[15,15,12],[30,22,22],[25,24,21]],\"losses\":[[3,5,8],[49,57,54],[39,44,46],[13,13,16],[114,122,122],[2,3,6]],\"worst\":[[0.007358,0.017605,0.037902],[0.041649,0.050093,0.068425],[0.041649,0.038054,0.068425],[0.039374,0.046692,0.069265],[0.071641,0.077564,0.096647],[0.007358,0.010797,0.032812]]}\n{\"side\":0,\"first\":2,\"through\":11,\"train\":240,\"hold\":160,\"params\":[[5,10],[1,10],[5,28],[1,28],[10,6],[0,40]],\"path\":[0,1,1,1,1,1,1,1,1,1],\"distinct\":[36,78,89,32,160,31],\"base\":[0.096404,0.103127,0.081093],\"delta\":[[-0.0033721,-0.0033366,-0.0026504],[0.0024407,0.0053063,0.0067797],[-0.0014004,-7.27e-05,0.0021159],[0.00072,0.0002354,0.0002991],[0.0152217,0.0200853,0.0237871],[-0.0029527,-0.0029621,-0.002456]],\"wins\":[[33,31,28],[24,15,20],[46,41,39],[16,17,14],[32,25,26],[29,28,25]],\"losses\":[[3,5,8],[54,63,58],[43,48,50],[16,15,18],[128,135,134],[2,3,6]],\"worst\":[[0.007358,0.017605,0.037902],[0.057032,0.090864,0.105645],[0.041649,0.038054,0.068425],[0.039374,0.046692,0.069265],[0.071641,0.077564,0.096647],[0.007358,0.010797,0.032812]]}",
-   "work_dir": "/Users/p/nukumi_live_runner",
-   "work_fstype": "apfs"
-  },
-  {
-   "id": "voice-panel-m6-1-r1",
-   "key": "m6-voice-panel-m6-1-r1-1590431",
-   "sha": "1590431c452098d1383b24048a539588e02a749e",
-   "ref": "LIVE",
-   "action": "run_live_script",
-   "args": {
-    "script": "voice_panel.py",
-    "argv": [
-     "0",
-     "1"
-    ],
-    "timeout_min": 20
-   },
-   "state": "done",
-   "ok": true,
-   "sec": 67.8,
-   "started": "2026-12-18 07:27:25 JST",
-   "at": "2026-12-18 07:28:33 JST",
-   "result": "rc=0\n{\"epoch\": 1, \"side\": 0, \"search\": 24, \"hold\": 16, \"path\": [[0.35, 0.5], [0.35, 0.5], [0.035, 0.0]], \"distinct\": [2, 0], \"mean\": [[0.094395, 0.09934, 0.080349], [0.094395, 0.09934, 0.080349]], \"wins\": [0, 0, 0], \"losses\": [0, 0, 0], \"worst\": [0.0, 0.0, 0.0]}",
-   "work_dir": "/Users/p/nukumi_live_runner",
-   "work_fstype": "apfs"
-  },
-  {
-   "id": "voice-panel-m6-0-r1",
-   "key": "m6-voice-panel-m6-0-r1-173066b",
-   "sha": "173066bf218d4ed85d692afb2d92a845ebbe220c",
-   "ref": "LIVE",
-   "action": "run_live_script",
-   "args": {
-    "script": "voice_panel.py",
-    "argv": [
-     "0",
-     "0"
-    ],
-    "timeout_min": 20
-   },
-   "state": "done",
-   "ok": true,
-   "sec": 65.4,
-   "started": "2026-12-18 07:20:53 JST",
-   "at": "2026-12-18 07:21:59 JST",
-   "result": "rc=0\n{\"epoch\": 0, \"side\": 0, \"search\": 24, \"hold\": 16, \"path\": [[0.035, 0.0], [0.035, 0.0], [0.035, 0.0]], \"mean\": [[0.093677, 0.102474, 0.089925], [0.093677, 0.102474, 0.089925]], \"wins\": [0, 0, 0], \"losses\": [0, 0, 0], \"worst\": [0.0, 0.0, 0.0]}",
-   "work_dir": "/Users/p/nukumi_live_runner",
-   "work_fstype": "apfs"
-  },
-  {
-   "id": "maxi-m6-01",
-   "key": "m6-maxi-m6-01-cec867a",
-   "sha": "cec867a79a8d100fe7759cabf343beaa5c66f04b",
-   "ref": "LIVE",
-   "action": "run_live_script",
-   "args": {
-    "script": "maxi.py",
-    "argv": [
-     "0"
-    ],
-    "timeout_min": 120
-   },
-   "state": "done",
-   "ok": true,
-   "sec": 619.6,
-   "started": "2026-12-18 06:19:44 JST",
-   "at": "2026-12-18 06:30:04 JST",
-   "result": "rc=0\n{\"train\": 500, \"units\": 11600, \"types\": 59, \"tested\": 20, \"hits\": 358, \"moras\": 358, \"median_distance\": 0.26613, \"worst_id\": 201}",
-   "work_dir": "/Users/p/nukumi_live_runner",
-   "work_fstype": "apfs"
-  },
-  {
-   "id": "nukumi-m6-0-500",
-   "key": "m6-nukumi-m6-0-500-dba0475",
-   "sha": "dba0475506ccdee8d71328dd39f9bf8e473067ed",
-   "ref": "LIVE",
-   "action": "run_private_script",
-   "args": {
-    "script": "pilot/local.py",
-    "argv": [
-     "0",
-     "500"
-    ],
-    "timeout_min": 120,
-    "stdout": "results/nukumi-1000/m6.jsonl"
-   },
-   "state": "done",
-   "ok": false,
-   "sec": 0.0,
-   "started": "2026-12-18 06:08:21 JST",
-   "at": "2026-12-18 06:08:21 JST",
-   "result": "already running on this host: pilot/local.py (pid 51159); not started twice",
-   "work_dir": "/Users/p/nukumi_live_runner",
-   "work_fstype": "apfs"
-  },
-  {
-   "id": "nuku1000-m6-01",
-   "key": "m6-nuku1000-m6-01-0b0e4ac",
-   "sha": "0b0e4ac8e3d177f439eb2cc66b7f608fb5442b49",
-   "ref": "LIVE",
-   "action": "run_live_script",
-   "args": {
-    "script": "bench1000.py",
-    "argv": [
-     "m6"
-    ],
-    "timeout_min": 59
-   },
-   "state": "done",
-   "ok": false,
-   "sec": 0.4,
-   "started": "2026-12-18 06:05:11 JST",
-   "at": "2026-12-18 06:05:11 JST",
-   "result": "rc=1\nexternal_run_detected",
-   "work_dir": "/Users/p/nukumi_live_runner",
-   "work_fstype": "apfs"
-  },
-  {
-   "id": "prep-pair-m6-01",
-   "key": "m6-prep-pair-m6-01-dc74492",
-   "sha": "dc74492bd7a2e540939808ffbd4cfe38da76d619",
-   "action": "run_live_script",
-   "args": {
-    "script": "prep_pair.mjs",
-    "argv": [
-     "M6"
-    ],
-    "timeout_min": 4
-   },
-   "state": "superseded",
-   "started": "2026-12-18 03:37:55 JST",
-   "note": "superseded by LIVE 0b0e4ac",
-   "last_error": "job died without result (retry 1): ib/python3.9/subprocess.py\", line 951, in __init__\n    self._execute_child(args, executable, preexec_fn, close_fds,\n  File \"/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py\", line 1821, in _execute_child\n    raise child_exception_type(errno_num, err_msg, err_filename)\nFileNotFoundError: [Errno 2] No such file or directory: 'findmnt'\n"
-  },
-  {
-   "id": "nuku-m6-20-5",
-   "key": "m6-nuku-m6-20-5-1d39367",
-   "sha": "1d39367c5ec9049e3535b0b4a089527b1d76179a",
-   "action": "run_live_script",
-   "args": {
-    "script": "nuku.mjs",
-    "argv": [
-     "A",
-     "20",
-     "5"
-    ],
-    "timeout_min": 3
-   },
-   "state": "done",
-   "ok": true,
-   "sec": 15.6,
-   "started": "2026-12-17 21:52:46 JST",
-   "at": "2026-12-17 21:53:01 JST",
-   "result": "rc=0\n{\"part\":\"A\",\"pin\":\"e30e5d73756c10029b0cc248a7565d34ffd3a90b\",\"times\":[20,15,25],\"result\":[[[0.12414,0.22669,3.06594,1.0532],[0.12413,0.22389,3.10571,1.0528],[0.12416,0.22885,3.03066,1.05254]],[[0.08762,0.18481,2.65626,0.89173],[0.08763,0.18399,2.676,0.89337],[0.08797,0.18527,2.63475,0.88907]],[[0.07894,0.17348,2.79231,0.87578],[0.08253,0.17404,2.81925,0.87778],[0.07706,0.1734,2.76516,0.87408]],[[0.18629,0.16924,2.74303,0.77972],[0.18911,0.17047,2.77092,0.78221],[0.18148,0.17041,2.70881,0.77719]],[[0.16747,0.25012,2.9811,1.06752],[0.16747,0.24776,3.01473,1.07089],[0.16746,0.25204,2.94484,1.06431]]]}"
-  },
-  {
-   "id": "test-m6-luxhelp",
-   "key": "m6-test-m6-luxhelp-02d1f68",
-   "sha": "02d1f689d0581578200b9f02dc42da21d31fc1ab",
-   "action": "run_live_script",
-   "args": {
-    "script": "lux_live.py",
-    "argv": [
-     "--help"
-    ]
-   },
-   "state": "done",
-   "ok": false,
-   "sec": 2.0,
-   "started": "2026-12-17 21:48:51 JST",
-   "at": "2026-12-17 21:48:53 JST",
-   "result": "rc=1\nTraceback (most recent call last):\n  File \"/Users/p/nukumi_live_runner/releases/02d1f689d0581578200b9f02dc42da21d31fc1ab/concepts/live/lux_live.py\", line 16, in <module>\n    from fetch import fetch, rows, src\nModuleNotFoundError: No module named 'fetch'"
   }
  ]
 }

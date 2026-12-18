@@ -42,7 +42,8 @@ def run(side,first=2,stop=12,*,live=False):
     # The first pair is the station control. All paths use the same guide.
     params=[(5,10),(1,10),(5,28),(1,28),(10,6),(0,40)]
     if live:
-        params=[(5,10),(1,10),(0,10),(2,10)]
+        # Hold selection fixed, vary join penalty and context cost.
+        params=[(.035,0),(.035,.25),(.035,1),(.15,0),(0,0)]
         intros=['さて、','ここで、','さっそく、','では、','お待たせしました。']
         endings=['お二人の答えを聞いてみましょう。','次のラウンドに進みます。','どちらが面白かったですか。','本日の結果をお伝えします。','最後にもう一度、拍手をお願いします。','ここまでの流れを振り返ってみましょう。','皆さん、準備はいいですか。','画面の右下にご注目ください。']
         lines=[a+b for a in intros for b in endings]
@@ -56,12 +57,13 @@ def run(side,first=2,stop=12,*,live=False):
         template=None
         for cost,pitch in params:
             trace=[]
-            data,hits,total=mx.compile_line(bank,line,trace,continuity=cost,
-                                            pitch_weight=pitch,template=template)
+            data,hits,total=mx.compile_line(bank,line,trace,continuity=5 if live else cost,
+                                            pitch_weight=10 if live else pitch,template=template)
             if not hits: raise ValueError('empty')
             # Coverage is path-independent. Keep pilot gaps and header identical.
             if template is None: template=data
-            packets.append(joins.optimize(data,bank,line,trace)[0])
+            settings=(cost,pitch) if live else () # replacement penalty, context cost
+            packets.append(joins.optimize(data,bank,line,trace,*settings)[0])
         ref=features(mx.ak.audio(engine.synthesis(query,69)),24000)
         scores={p:measure(mx.play(p),ref,starts) for p in set(packets)}
         return np.stack([scores[p] for p in packets]),np.array([p!=packets[0] for p in packets])

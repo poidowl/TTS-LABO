@@ -43,15 +43,13 @@ def prepare():
         data,hits,n=render(text)
         print('probe',hits,n,len(data),flush=True)
 
-def render(text,weight=None):
+def render(text):
     line=mx.ak.rows(mx.ak.Engine().create_audio_query(text,69).accent_phrases)
     bank={}
     for k,ctx,i,a,b,raw in json.loads((root/'units.json').read_bytes()):
         bank.setdefault(tuple(k),[]).append((ctx,i,a,b,mx.np.frombuffer(bytes.fromhex(raw),'u1').reshape(-1,132)))
     trace=[]
-    home=root.parent
-    if weight is None:weight=5 if (home/'path.off').exists() else 1
-    data,hits,n=mx.compile_line(bank,line,trace,continuity=weight)
+    data,hits,n=mx.compile_line(bank,line,trace)
     from joins import optimize
     data,stats=optimize(data,bank,line,trace)
     print('JOIN',*stats,file=sys.stderr,flush=True)
@@ -61,10 +59,5 @@ def render(text,weight=None):
     return struct.pack('<I'+'I'*len(marks),len(marks),*marks)+mx.np.rint(pcm*32767).astype('<i2').tobytes(),hits,n
 
 if __name__=='__main__':
-    weight=5 if (root.parent/'path.off').exists() else 1
-    data,h,n=render(sys.stdin.read().strip(),weight)
+    data,h,n=render(sys.stdin.read().strip())
     sys.stdout.buffer.write(data)
-    sys.stdout.buffer.flush()
-    if not os.environ.get('GENESIS_PROBE') and weight==1:
-        try:(root.parent/'path1.stamp').write_text(str(time.time()))
-        except OSError:pass

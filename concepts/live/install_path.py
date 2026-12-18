@@ -15,7 +15,7 @@ for f,digest in known.items():
         sys.exit('dependency changed '+f)
 old=active.read_bytes()
 new=(src/active.name).read_bytes()
-if old!=new and hashlib.sha256(old).hexdigest()!='7cf0615b81fd7dd16b9fa6a3b277dd3a9b0c161b7c45800000bff5866e10d494':sys.exit('station changed')
+if old!=new and hashlib.sha256(old).hexdigest()!='e70fb4ec9664efabaf7f9856b5eb361c8fc227d481955ebe10cf096615a1f369':sys.exit('station changed')
 # The first station used a hardcoded 5. With the new optional keyword,
 # old callers still use 5. Both versions of joins have the same defaults.
 dep=root/'maxi2.py'
@@ -25,7 +25,7 @@ if dep.read_bytes()!=(src/dep.name).read_bytes():
     pending=root/'maxi2.py.path1'
     with pending.open('xb') as out:out.write(blob)
     os.replace(pending,dep)
-stage=root/'station2_path1_probe.py'
+stage=root/'station2_probe.py'
 def probe(script,line):
     start=time.monotonic()
     r=subprocess.run([sys.executable,'-B',str(script)],input=line.encode(),capture_output=True,
@@ -48,6 +48,6 @@ try:
         print('seconds',a[-1],b[-1],int(a[2]!=b[2]),flush=True)
     if active.read_bytes()!=old:sys.exit('conflict')
     os.replace(stage,active)
-    print('PATH1 active',int(time.time()),'changed',changed,flush=True)
+    print('STATION active',int(time.time()),'changed',changed,flush=True)
 finally:
     if stage.exists():stage.unlink()

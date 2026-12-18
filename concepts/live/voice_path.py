@@ -51,11 +51,10 @@ def run(side,first=2,stop=12,*,live=False):
         cases=[v for i,v in enumerate(lines) if (i//8+i%8)%2==side]
         if live=='check':
             params=[(.15,0),(.08,0),(.065,0),(.10,0)]
-            intros=['それでは、','続きまして、','いよいよ、','その前に、','もう一度、','今度は、']
-            endings=['お二人に同じ質問をします。','最初のお題に戻ります。','今日の見どころをご紹介します。','皆さんのご意見を聞かせてください。','制限時間を確認しましょう。','結果を発表してもらいましょう。','今の答えを一緒に確かめてみます。','次の対決に向けて意気込みを伺います。']
-            intros=['まずは、','それでは皆さん、','いったん、','さてここからは、','いよいよ最後です。','お待たせしました、','あと少しです。','時間になりました。']
-            endings=['二人の答えを比べてみましょう。','新しいテーマでお話しします。','準備は整いましたか。','結果を画面に出してください。','どちらの意見に賛成ですか。','このまま次の話に進みます。','もう一度だけ聞かせてもらえますか。','ここで短い休憩をはさみます。','最後の問題を読み上げます。','面白かったところを振り返ります。','答えがそろうまで少しお待ちください。','皆さんも一緒に考えてみてください。']
+            intros=['前半の結果を振り返りながら、次の対決に進みましょう。','皆さん、お待たせしました。二人の答えがそろいました。','ここでいったん手を止めて、画面の右側にご注目ください。','残り時間が少なくなってきましたが、まだ勝負は決まっていません。','ここまでのお話を整理して、もう一度だけ質問を読み上げます。','それでは最後に、今日いちばん盛り上がった場面を振り返ります。']
+            endings=['最初の答えと比べて、どこが変わったか分かりましたか。','準備ができた方から、順番にお話ししてください。','二人のうち、どちらの説明が分かりやすかったでしょうか。','このあとは短い休憩をはさんで、後半をお送りします。','今のところ同点です。次の一問で決着がつくかもしれません。','それでは、会場の皆さんも一緒に考えてみてください。']
             cases=[a+b for a in intros for b in endings]
+            if len(set(cases)) != 36: raise ValueError('duplicates')
             if set(cases).intersection((mx.pilot/'cases.txt').read_text().splitlines()):raise ValueError('overlap')
     def compare(i):
         query=engine.create_audio_query(cases[i],69)
@@ -84,7 +83,7 @@ def run(side,first=2,stop=12,*,live=False):
         if live=='check':
             print(json.dumps(dict(side=side,n=len(t),params=params,changed=np.sum(distinct,0)[1:].tolist(),
                 delta=d.mean(0).round(7).tolist(),wins=(d<0).sum(0).tolist(),losses=(d>0).sum(0).tolist(),
-                worst=d.argmax(0).tolist(),peak=d.max(0).round(5).tolist()),separators=(',',':')),flush=True)
+                tail=np.sort(d,axis=0)[-4:].mean(0).round(6).tolist(),worst=d.argmax(0).tolist(),peak=d.max(0).round(5).tolist()),separators=(',',':')),flush=True)
             from join_bootstrap import run_gpu,run_metal
             try:(run_gpu if side else run_metal)(d)
             except Exception as err:

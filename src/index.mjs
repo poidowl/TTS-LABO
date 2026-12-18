@@ -127,6 +127,41 @@ export {
   computeLedgerEntryHash,
   runConstitutionalGuard,
 } from "../tools/constitutional_guard.mjs";
+export {
+  HANABI_SR,
+  HANABI_PRESETS,
+  renderHanabi,
+} from "../concepts/hanabi/hanabi_renderer.mjs";
+export {
+  HUSKY_V3_SR,
+  HUSKY_V3_PRESETS,
+  renderHuskyV3,
+  renderHuskyV4,
+} from "../concepts/hanabi/husky_v3.mjs";
+export { parseKoeForHanabi } from "../concepts/hanabi/koe_v1_v2_bridge.mjs";
+export {
+  measurePredictabilityProfile,
+  sculptVoiceWithAnc,
+} from "../concepts/noise/anti_artifact.mjs";
+export {
+  FS01_SR,
+  FS01_HOP,
+  FS01_WIN,
+  FS01_ATOMS,
+  FS01_RES_BANDS,
+  FS01_HEADER_BYTES,
+  FS01_ROW_BYTES,
+  buildFs01Bytes,
+  parseFs01Bytes,
+  encodeFs01,
+  decodeFs01,
+} from "../neon/fs01/fs01_codec.mjs";
+export {
+  DEMON_FS01_DEFAULTS,
+  resolveDemonFs01,
+  renderDemonFs01,
+  synthesizeDemonFs01,
+} from "../neon/demon/demon_fs01_resolver.mjs";
 export { synthChimera01 };
 export { synthSolo02, SOLO02_SR } from "./engines/solo02.mjs";
 export { synthGrok, GROK_ENGINES, resolveGrokEngine, formatGrokEngines } from "./grok.mjs";

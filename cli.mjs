@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * cli.mjs — TTS研究所 (tts-lab v0.9.0-core) Zero-Dependency Node.js CLI
+ * cli.mjs — TTS研究所 (tts-lab v1.0.0-core) Zero-Dependency Node.js CLI
  *
  * Supports:
- *   - Multi-engine synthesis (-e haruko|koharu|sayo|tsuya_*|tsuya_synergy|tsuya_colloquial|carbon_synergy|astra_silk|solo02|chimera|astra|hikkoshi|kusanagi|bioref)
+ *   - Multi-engine synthesis (-e haruko|koharu|sayo|tsuya_*|tsuya_synergy|tsuya_colloquial|hanabi|hanabi_shakudama|husky|demon_fs01|demon_fs01_boy|carbon_synergy|astra_silk|solo02|chimera|astra|hikkoshi|kusanagi|bioref)
  *   - 52-Byte KOE1 Non-Linear Phonetic Elasticity (--rate <0.55..2.0>, e.g. -e tsuya_synergy --rate 1.35 or 1.55)
  *   - Cinderella Glassbox Perceptual Ear v0.8 (--cinderella [in.wav|in.koe] [--ref <ref.wav|ref.koe>])
  *   - Multi-axis living vowel control (--vowel-richness <0..1.4>, default 1.0; 0.0 = v1.2 4-axis baseline)
@@ -17,6 +17,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   synthKarui,
   synthChimera01,
@@ -31,6 +32,9 @@ import {
   renderKoeElasticSynergy48k,
   applyColloquialPhonologyKoe,
   coupleParsevalGlottalSilk48k,
+  renderHanabi,
+  renderHuskyV3,
+  synthesizeDemonFs01,
   inspectSingle,
   inspectPair,
   measureAirCaress1D,
@@ -78,6 +82,37 @@ export function runEngine(engine, text, opts = {}) {
     const syn = renderKoeElasticSynergy48k(ChampKoe, { seed, speedScale: 1.0, targetVoicedAirRatio: 0.0125 });
     return { samples: syn.pcm, sr: syn.sr, wav: encodeWav(syn.pcm, syn.sr), koeBytes: ChampKoe };
   }
+  if (engine === "hanabi" || engine === "hanabi_hitotsubu" || engine === "hanabi_shakudama") {
+    const koe = applyTsuyaVoiceKoeShader(encodeKaruiToKoe(text).koeBytes);
+    const speedScale = opts.rate ?? opts.tempo ?? 1.0;
+    const colloquialAmount = opts.colloquial ?? 1.0;
+    const warped = warpKoePhoneticElastic(koe, { speedScale }).koeBytes;
+    const scoreKoe = colloquialAmount > 0 ? applyColloquialPhonologyKoe(warped, { speedScale, colloquialAmount }) : warped;
+    const preset = engine === "hanabi_shakudama" ? "shakudama" : "hitotsubu";
+    const ren = renderHanabi(scoreKoe, preset);
+    return { samples: ren.samples, sr: ren.sr, wav: encodeWav(ren.samples, ren.sr), koeBytes: scoreKoe };
+  }
+  if (engine === "husky" || engine === "husky_v8") {
+    const koe = applyTsuyaVoiceKoeShader(encodeKaruiToKoe(text).koeBytes);
+    const speedScale = opts.rate ?? opts.tempo ?? 1.0;
+    const colloquialAmount = opts.colloquial ?? 1.0;
+    const warped = warpKoePhoneticElastic(koe, { speedScale }).koeBytes;
+    const scoreKoe = colloquialAmount > 0 ? applyColloquialPhonologyKoe(warped, { speedScale, colloquialAmount }) : warped;
+    const ren = renderHuskyV3(scoreKoe, "v8_fusion");
+    return { samples: ren.samples, sr: ren.sr, wav: encodeWav(ren.samples, ren.sr), koeBytes: scoreKoe };
+  }
+  if (engine === "demon_fs01" || engine === "demon_fs01_boy") {
+    const isBoy = engine === "demon_fs01_boy";
+    const speedScale = opts.rate ?? opts.tempo ?? 1.0;
+    const mora = Math.max(72, Math.round(138 / Math.max(0.55, speedScale)));
+    const ren = synthesizeDemonFs01(text, {
+      voice: isBoy ? "boy" : "girl",
+      ...(opts.f0 !== undefined ? { pitch: opts.f0 } : isBoy ? { pitch: 162.0 } : {}),
+      mora,
+      seed,
+    });
+    return { samples: ren.pcm, sr: ren.sr, wav: ren.wav, fs01Bytes: ren.fs01 };
+  }
   if (engine === "carbon_synergy") {
     const base = synthCarbonKoe(text, { frontend: "kusanagi", seed });
     const speedScale = opts.rate ?? opts.tempo ?? 1.0;
@@ -121,7 +156,7 @@ export function runEngine(engine, text, opts = {}) {
     return { samples: r.samples, sr: r.sr, wav: encodeWav(r.samples, r.sr) };
   }
   throw new Error(
-    `Unknown engine: ${engine} (expected haruko|koharu|sayo|tsuya_neon|tsuya_deep|tsuya_fresh|tsuya_synergy|tsuya_colloquial|carbon_synergy|astra_silk|solo02|karui|sotto|kibi|tsuya|chimera|astra|hikkoshi|kusanagi|bioref)`
+    `Unknown engine: ${engine} (expected haruko|koharu|sayo|tsuya_neon|tsuya_deep|tsuya_fresh|tsuya_synergy|tsuya_colloquial|hanabi|hanabi_shakudama|husky|demon_fs01|demon_fs01_boy|carbon_synergy|astra_silk|solo02|karui|sotto|kibi|tsuya|chimera|astra|hikkoshi|kusanagi|bioref)`
   );
 }
 
@@ -149,6 +184,7 @@ function loadWavDir(dirPath, group) {
   });
 }
 
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
 const argv = process.argv.slice(2);
 let engine = "haruko";
 let outPath = null;
@@ -511,4 +547,5 @@ if (jsonOut) {
   console.log(formatLabReport(engine, rep));
   console.log(`  Caress : score=${caress.caressScorePct}% jerk=${caress.jerkToVelRatio} | MIMI=${mimi.rules.SOLO.status}(${mimi.rules.SOLO.count}) | FlightSVD=${flight.tractSvd90} (top2=${flight.tractTop2SharePct}%, w2=${flight.weight2DirSharePct}%)`);
   if (outPath) console.log(`Saved WAV -> ${outPath}`);
+}
 }

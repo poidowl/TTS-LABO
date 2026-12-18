@@ -1,7 +1,7 @@
 {
   "name": "tts-lab",
-  "version": "0.9.0-core",
-  "description": "Zero-dependency Pure JS Autonomous TTS & Perceptual Science Hub (Core Branch v0.9.0-core): Zero-Human Autopilot v2 & SHA-256 Constitutional Guard, Stevens Anti-Pudding Landmark Ear v0.8 (H19-v1), 52-Byte KOE1 Colloquial Voicing Assimilation ('Gibusu Rule' H20-v1) & Non-Linear Phonetic Elasticity (1.00x-1.55x 12/12 clean), 13-Axis Anti-Goodhart Core Suite & 44 Preserved Falsified Hypotheses",
+  "version": "1.0.0-core",
+  "description": "Zero-dependency Pure JS Autonomous TTS & Perceptual Science Hub (Core Branch v1.0.0-core): Grand Unified 52-Byte Arena uniting KOE1 (Core Carbon+LR4 Silk, Solo 02, Hanabi GT2 Sky-Diffusion & Husky V8 Perfect Fusion) and FS01 v7.0 (Neon Demon 10-Atom + 12-Residual), Autopilot v2 & SHA-256 Constitutional Guard, Gibusu Colloquial Assimilation (H20-v1), Stevens Landmark Ear v0.8 (H19-v1) & 46 Preserved Falsified Hypotheses",
   "type": "module",
   "main": "./src/index.mjs",
   "bin": {
@@ -20,6 +20,7 @@
     "frontiers": "node concepts/cinderella/experiments/run_stage6_frontiers.mjs",
     "universe": "node concepts/cinderella/experiments/run_stage7_universe.mjs",
     "colloquial": "node concepts/cinderella/experiments/run_stage8_colloquial.mjs",
+    "arena": "node concepts/cinderella/experiments/run_stage9_arena.mjs",
     "xray": "node concepts/cinderella/experiments/audit_all_engines.mjs",
     "triage": "node concepts/cinderella/ear/batch_triage.mjs --demo",
     "core:all": "node tools/constitutional_guard.mjs > /dev/null && node tools/core_autopilot.mjs --verify > /dev/null && node --test test/*.test.mjs && node concepts/cinderella/experiments/run_stage1_to_3.mjs > /dev/null && node concepts/cinderella/experiments/audit_all_engines.mjs > /dev/null && node concepts/cinderella/experiments/run_stage5_synergy.mjs > /dev/null && node concepts/cinderella/experiments/run_stage6_frontiers.mjs > /dev/null && node concepts/cinderella/experiments/run_stage7_universe.mjs > /dev/null && node concepts/cinderella/experiments/run_stage8_colloquial.mjs > /dev/null",
@@ -39,6 +40,9 @@
     "psychoacoustics",
     "cinderella-glassbox-ear",
     "koe1",
+    "fs01",
+    "hanabi",
+    "husky-v8",
     "phonetic-elasticity",
     "speaker-identity",
     "haruko",

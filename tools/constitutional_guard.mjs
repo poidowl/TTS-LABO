@@ -4,8 +4,8 @@
  *
  * Replaces human (P) manual review on autonomous commits and CI runs by enforcing 4 hard invariants:
  *   1. Rule 1 (Never Delete Failed Hypotheses):
- *      - `concepts/cinderella/HYPOTHESES.md` must retain >= 32 preserved falsified/self-falsified rows
- *        including every canonical baseline ID (`H1-v0` .. `H15-v0b`).
+ *      - `concepts/cinderella/HYPOTHESES.md` must retain >= 39 preserved falsified/self-falsified rows
+ *        including every canonical baseline ID (`H1-v0` .. `H22-v0`).
  *      - `concepts/cinderella/autopilot_ledger.json` (when present) must preserve all recorded
  *        `AUTO_FALSIFIED` entries monotonically with valid SHA-256 chain links.
  *   2. Rule 2 (Zero Audio/Video/Score Binaries & Zero Private/Third-Party Proper Nouns):
@@ -96,6 +96,8 @@ const REQUIRED_BASELINE_FALSIFIED_IDS = [
   "H20-v0a",
   "H20-v0b",
   "H20-v0c",
+  "H21-v0",
+  "H22-v0",
 ];
 
 // Encoded via UTF-16 codepoints so this guard file itself contains zero literal forbidden tokens.
@@ -104,17 +106,24 @@ const FORBIDDEN_CODEPOINT_SEQS = [
   [0x6e80, 0x5225], // non-public voicebank token 1
   [0x4e2d, 0x68ee], // non-public proper noun 2
   [0x660e, 0x83dc], // non-public proper noun 3
+  [0x0041, 0x006b, 0x0069, 0x006e, 0x0061], // non-public proper noun 4 (Romaji Title)
+  [0x0061, 0x006b, 0x0069, 0x006e, 0x0061], // non-public proper noun 5 (Romaji lower)
   [0x004e, 0x0069, 0x0063, 0x0065, 0x005f, 0x0062, 0x006f, 0x0061, 0x0074, 0x005f, 0x0070, 0x0065, 0x0072, 0x0069, 0x006f, 0x0064],
 ];
 
-// Files initialized on `core` / Cinderella / Autonomy where strict clean-room text scanning applies
+// Files initialized on `core` / Cinderella / Autonomy / Hanabi / Neon FS01 where strict clean-room text scanning applies
 const STRICT_TEXT_SCAN_PREFIXES = [
   "concepts/cinderella/",
   "concepts/core/",
+  "concepts/hanabi/",
+  "concepts/noise/",
+  "neon/fs01/",
+  "neon/demon/",
   "src/autonomy/",
   "src/core_blindspots.mjs",
   "test/core_blindspots.test.mjs",
   "test/autonomy.test.mjs",
+  "test/arena_hanabi_fs01.test.mjs",
   "tools/constitutional_guard.mjs",
   "tools/core_autopilot.mjs",
   "tools/install_core_autopilot_launchd.sh",
@@ -202,7 +211,7 @@ export function runConstitutionalGuard({ repoRoot = REPO_ROOT, extraPaths = [] }
     }
   }
 
-  // 2. Rule 1: Verify >= 32 preserved falsified hypotheses in HYPOTHESES.md
+  // 2. Rule 1: Verify >= 39 preserved falsified hypotheses in HYPOTHESES.md
   const hypPath = path.resolve(repoRoot, "concepts/cinderella/HYPOTHESES.md");
   let preservedMarkdownCount = 0;
   if (!fs.existsSync(hypPath)) {
@@ -211,8 +220,8 @@ export function runConstitutionalGuard({ repoRoot = REPO_ROOT, extraPaths = [] }
     const hypTxt = fs.readFileSync(hypPath, "utf8");
     const rows = hypTxt.split(/\r?\n/).filter((l) => l.startsWith("| **`H"));
     preservedMarkdownCount = rows.length;
-    if (preservedMarkdownCount < 37) {
-      violations.push(`falsified_hypotheses_deleted:${preservedMarkdownCount}<37`);
+    if (preservedMarkdownCount < 39) {
+      violations.push(`falsified_hypotheses_deleted:${preservedMarkdownCount}<39`);
     }
     for (const id of REQUIRED_BASELINE_FALSIFIED_IDS) {
       if (!hypTxt.includes(`\`${id}\``)) {

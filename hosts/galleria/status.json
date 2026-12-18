@@ -1,11 +1,11 @@
 {
  "host": "galleria",
  "label": "GALLERIA（PC）",
- "updated": "2026-12-18 13:55:10 JST",
+ "updated": "2026-12-18 13:57:56 JST",
  "reachable_from_m1": true,
  "off_switch": "~/nukumi_autofix/live_runner.off",
  "off": false,
- "checked": "2026-12-18 13:55:08 JST",
+ "checked": "2026-12-18 13:57:17 JST",
  "capabilities": {
   "akina_worktree": {
    "dir": "/home/p/TTS-LABO-AKINA",
@@ -19,7 +19,7 @@
   "tmpfs_free_gib": 13.48,
   "host": "galleria",
   "machine": "galleria-llm",
-  "checked": "2026-12-18 13:55:10 JST",
+  "checked": "2026-12-18 13:57:19 JST",
   "runner_off": false,
   "voicevox": {
    "url": "http://127.0.0.1:50021",
@@ -69,6 +69,23 @@
  "capabilities_error": null,
  "attention": [],
  "jobs": [
+  {
+   "id": "kai-astra-j11-galleria-00",
+   "key": "galleria-kai-astra-j11-galleria-00-d28269f",
+   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
+   "ref": "517a655a4be566ab2ee128052746c0ececc4d6e8",
+   "action": "run_live_script",
+   "args": {
+    "script": "openings.py",
+    "argv": [
+     "1",
+     "0"
+    ],
+    "timeout_min": 14
+   },
+   "state": "running",
+   "started": "2026-12-18 13:57:54 JST"
+  },
   {
    "id": "kai-astra-j10-galleria-00",
    "key": "galleria-kai-astra-j10-galleria-00-d28269f",
@@ -786,30 +803,6 @@
    "work_dir": "/dev/shm/nukumi_live_runner",
    "work_fstype": "tmpfs",
    "result_file": "results/jobs/galleria/path4-panel-galleria-01.txt"
-  },
-  {
-   "id": "path2-panel-galleria-01",
-   "key": "galleria-path2-panel-galleria-01-928bfb2",
-   "sha": "928bfb27c3c3e78a0315d043234339298049c5c7",
-   "ref": "LIVE",
-   "action": "run_live_script",
-   "args": {
-    "script": "voice_path.py",
-    "argv": [
-     "1",
-     "live"
-    ],
-    "timeout_min": 8
-   },
-   "state": "done",
-   "ok": true,
-   "sec": 33.7,
-   "started": "2026-12-18 10:40:13 JST",
-   "at": "2026-12-18 10:40:46 JST",
-   "result": "rc=0\n{\"side\": 1, \"n\": 20, \"params\": [[0.035, 0], [0.035, 0.25], [0.035, 1], [0.15, 0], [0, 0]], \"changed\": [12, 17, 16, 14], \"delta\": [[-0.000716, 1.8e-05, 0.000287], [-0.001095, -6.9e-05, 3.3e-05], [-0.001564, -0.000706, -0.002369], [0.001117, -0.000439, 0.000478]], \"wins\": [[9, 8, 8], [11, 7, 7], [9, 6, 10], [3, 8, 6]], \"losses\": [[3, 4, 4], [6, 10, 10], [7, 10, 6], [11, 6, 8]]}",
-   "work_dir": "/dev/shm/nukumi_live_runner",
-   "work_fstype": "tmpfs",
-   "result_file": "results/jobs/galleria/path2-panel-galleria-01.jsonl"
   }
  ]
 }

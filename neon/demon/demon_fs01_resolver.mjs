@@ -24,10 +24,10 @@ const TWO_PI = 2 * Math.PI;
 
 export const DEMON_FS01_DEFAULTS = Object.freeze({
   voice: "girl",      // "girl" (default demon) | "boy"
-  pitch: 306.0,       // Youthful, healthy bright speaking F0 (Hz)
-  mora: 136,          // Crisp, nimble speaking pace (ms/mora)
-  contrast: 1.08,     // Pitch contour expressiveness
-  declination: 0.75,  // Light, buoyant phrase declination
+  pitch: 288.0,       // Median speaking F0 (Hz) — allows real demon's 233-367 Hz (+6.2 st) cute swing
+  mora: 136,          // Nimble base pace (ms/mora) with elastic phrase-level rhythm
+  contrast: 1.15,     // Expressive pitch contour swing
+  declination: 0.90,  // Natural phrase declination
   residualScale: 1.0, // Standard FS01 residual scale
   seed: 20260418,
 });
@@ -145,11 +145,15 @@ function buildFramePlan(text, p) {
   const css = `@voice demon { pitch: ${p.pitch.toFixed(1)}Hz; mora: ${Math.round(p.mora)}ms; swing: 5.4st; tail: natural; }`;
   const { keyframes } = compileKoeScript(script, css, "demon");
 
+  // Extract clause-ending punctuation sequence so comma (、), period (。), and question (？)
+  // each get their own authentic demon melody instead of repeating one monotonous tune!
+  const clauseDelims = trimmed.match(/[、,。．.？?！!]/g) || [];
   const kfMoraIdx = new Int32Array(keyframes.length).fill(-1);
   const kfMoraTotal = new Int32Array(keyframes.length).fill(1);
-  const kfIsQuestion = new Uint8Array(keyframes.length);
-  const hasQuestion = /[？?]/.test(trimmed);
+  const kfClauseKind = new Uint8Array(keyframes.length); // 0=short/neutral, 1=comma, 2=period, 3=question
+  const kfPhraseIdx = new Int32Array(keyframes.length).fill(0);
 
+  let phraseCounter = 0;
   for (let pa = 0, pb; pa < keyframes.length; pa = pb) {
     if (keyframes[pa].kind === "silence") {
       pb = pa + 1;
@@ -157,6 +161,12 @@ function buildFramePlan(text, p) {
     }
     pb = pa + 1;
     while (pb < keyframes.length && keyframes[pb].kind !== "silence") pb++;
+    const delim = clauseDelims[phraseCounter] || "";
+    let cKind = 0;
+    if (delim === "？" || delim === "?") cKind = 3;
+    else if (delim === "、" || delim === ",") cKind = 1;
+    else if (delim === "。" || delim === "．" || delim === "." || delim === "！" || delim === "!") cKind = 2;
+
     let mCount = 0;
     for (let ki = pa; ki < pb; ki++) {
       const kk = keyframes[ki];
@@ -171,11 +181,14 @@ function buildFramePlan(text, p) {
       const isCore = kk.kind === "vowel" || kk.vowelStart === "N" || lbl.includes(":nasal");
       kfMoraIdx[ki] = Math.min(curM, tot - 1);
       kfMoraTotal[ki] = tot;
-      if (hasQuestion && pb >= keyframes.length - 1) kfIsQuestion[ki] = 1;
+      kfClauseKind[ki] = cKind;
+      kfPhraseIdx[ki] = phraseCounter;
       if (isCore) curM++;
     }
+    phraseCounter++;
   }
 
+  const FAST_PARTICLES = new Set(["の", "に", "を", "て", "で", "と", "は", "が", "も"]);
   const frames = [];
   let endMs = 0;
   for (let ki = 0; ki < keyframes.length; ki++) {
@@ -184,7 +197,10 @@ function buildFramePlan(text, p) {
     const startMs = endMs;
     const mIdx = kfMoraIdx[ki];
     const mTot = kfMoraTotal[ki];
+    const cKind = kfClauseKind[ki];
+    const pIdx = kfPhraseIdx[ki];
     const lbl = k.sourceLabel || "";
+    const ch0 = lbl.length > 0 ? lbl[0] : "";
     const nasal = k.vowelStart === "N" || lbl.includes(":nasal");
     const vbar = k.vowelStart === "voicebar" || lbl.includes(":vbar");
     const isTap = k.kind === "tap" || lbl.includes(":tap");
@@ -205,11 +221,16 @@ function buildFramePlan(text, p) {
       (prevK.kind === "tap" || (prevK.sourceLabel || "").includes(":tap")) &&
       k.dtMs >= 55;
 
+    // Elastic conversational Japanese rhythm (breaks Nagai-san metronome!)
     let posRate = 1.0;
-    if (k.kind === "vowel" && mTot >= 4 && mIdx >= 0) {
-      if (mIdx <= 1) posRate = 1.06;
-      else if (mIdx === mTot - 2) posRate = 1.10;
-      else posRate = 0.96;
+    if (k.kind === "vowel" && mTot >= 3 && mIdx >= 0) {
+      const isFinalMora = mIdx === mTot - 1;
+      if (mIdx === 0) posRate = 1.08;
+      else if (isFinalMora && cKind === 2) posRate = 1.30;      // Period: lingering sweet demon dissolve
+      else if (isFinalMora && cKind === 3) posRate = 1.24;      // Question: cute curled tail
+      else if (isFinalMora && cKind === 1) posRate = 1.18;      // Comma: light floating pause
+      else if (mIdx > 0 && mIdx < mTot - 1 && FAST_PARTICLES.has(ch0)) posRate = 0.84; // Nimble inner particles!
+      else posRate = 0.94;
     }
 
     // Real-demon organic timing: unhurried 72-88 ms stop closures, crisp 18-24 ms plosive release
@@ -244,13 +265,14 @@ function buildFramePlan(text, p) {
         shape[2] = mix(locus[2], fEnd[2], tEase);
       }
       return {
-        k, u, mIdx, mTot,
-        isQuestion: kfIsQuestion[ki] === 1,
+        k, u, mIdx, mTot, cKind, pIdx,
+        isQuestion: cKind === 3,
         shape, gains, locus, nasal, vbar, isTap,
         f0: k.voicing > 0.1 && rawF0 > 50 ? rawF0 : 0,
         phrasePos: 0,
         releaseDb: 0,
         phraseWaveDb: 0,
+        tailSoft: 0,
       };
     };
 
@@ -267,8 +289,9 @@ function buildFramePlan(text, p) {
   const voicedF0s = frames.filter((x) => x.f0 > 0).map((x) => x.f0).sort((a, b) => a - b);
   if (!voicedF0s.length) throw new Error("demon_fs01_resolver: no voiced frames produced");
   const medianF0 = voicedF0s[voicedF0s.length >> 1];
-  const f0Exp = p.voice !== "boy" ? 0.72 * p.contrast : p.contrast;
-  const f0Floor = p.voice !== "boy" ? 252 : 155;
+  const f0Exp = p.voice !== "boy" ? 0.82 * p.contrast : p.contrast;
+  // Real demon 60s measured range: Q25=233 Hz .. Q90=367 Hz (+6.2..+7.9 st cute swing!)
+  const f0Floor = p.voice !== "boy" ? 232 : 155;
   for (const fr of frames) {
     if (fr.f0 > 0) fr.f0 = clamp(p.pitch * Math.pow(fr.f0 / medianF0, f0Exp), f0Floor, 560);
   }
@@ -281,33 +304,42 @@ function buildFramePlan(text, p) {
     while (b < frames.length && frames[b].k.kind !== "silence") b++;
     const lenF = b - a;
     const lenS = lenF / 100;
+    const cKind = frames[a].cKind;
+    const pIdx = frames[a].pIdx;
+    // Alternate phrase entry height naturally (sentence-openers sparkle higher, inner clauses slightly cozier)
+    const entryBoostSt = pIdx === 0 || (pIdx > 0 && a > 1 && frames[a - 1].cKind >= 2) ? 3.9 : 2.7;
+    // Real demon 130 ms breathy phrase-final dissolve on statement endings
+    const tailDecayFrames = cKind === 2 ? 4.8 : cKind === 1 ? 2.6 : 3.2;
+
     for (let j = a; j < b; j++) {
       const fr = frames[j];
       const tSec = (j - a) / 100;
       const remF = b - 1 - j;
       const pos = lenF > 1 ? (j - a) / (lenF - 1) : 0;
       fr.phrasePos = pos;
-      // Crisp, firm youthful onset (no sluggish anemic swell!)
-      fr.releaseDb = -2.5 * Math.exp(-(j - a) / 0.8) - 18.0 * Math.exp(-remF / 2.2);
-      fr.phraseWaveDb = 2.2 * Math.exp(-pos / 0.45) - 2.0 * Math.pow(pos, 1.15);
+      fr.tailSoft = remF < 11 ? clamp(1 - remF / 11, 0, 1) * (cKind === 2 ? 1.0 : 0.45) : 0;
+      fr.releaseDb = -2.5 * Math.exp(-(j - a) / 0.8) - 19.0 * Math.exp(-remF / tailDecayFrames);
+      fr.phraseWaveDb = 2.4 * Math.exp(-pos / 0.42) - 2.4 * Math.pow(pos, 1.15);
       if (fr.f0 > 0) {
-        const declSt = -p.declination * clamp(tSec - 0.16 * lenS, -0.4, 1.0);
+        const declSt = -p.declination * clamp(tSec - 0.14 * lenS, -0.4, 1.2);
         const mPos = fr.mIdx >= 0 ? fr.mIdx + fr.u : 0;
         const prog = clamp(mPos / Math.max(1.5, fr.mTot - 0.5), 0, 1);
         const remM = Math.max(0, fr.mTot - mPos);
-        // Clean, firm, rock-steady youthful contour (ZERO seasick sin(PI*mPos) wobble!)
+        // Real demon 60s measured contour: bright +3.9 st entry -> cozy -1.8 st middle -> clause-authentic tail!
         let apSt = fr.mTot >= 3
-          ? 3.2 * Math.exp(-mPos / 0.95) - 1.3 * prog
-          : 1.6 * (1 - pos) - 0.3 * pos;
-        if (p.voice !== "boy" && remM < 1.0) {
-          const tailLift = fr.isQuestion ? 3.4 : 1.6;
-          apSt += tailLift * Math.pow(1 - remM / 1.0, 1.4);
+          ? entryBoostSt * Math.exp(-mPos / 1.05) - 1.9 * prog
+          : 2.2 * (1 - pos) - 0.4 * pos;
+        if (p.voice !== "boy" && remM < 1.15) {
+          const uTail = Math.pow(1 - remM / 1.15, 1.35);
+          if (cKind === 3) apSt += 4.6 * uTail;       // Question (？): sparkling cute upward curl!
+          else if (cKind === 1) apSt += 2.2 * uTail;  // Comma (、): gentle floating continuation lift!
+          else if (cKind === 2) apSt -= 1.2 * uTail;  // Period (。): warm, sweet settling cradle!
+          else apSt += 1.6 * uTail;                   // Short unpunctuated phrase (e.g. めがくりくりのこ): coy lift
         } else if (remM < 1.1 && fr.isQuestion) {
           apSt += 2.4 * Math.pow(1 - remM / 1.1, 1.4);
         }
-        // Micro-naturalism only (< 0.08 st) — eliminates Kishida-Kyoko dizzy wobble!
         const driftSt = 0.05 * Math.sin(TWO_PI * 1.45 * tSec + dp[0]) + 0.03 * Math.sin(TWO_PI * 2.55 * tSec + dp[1]);
-        fr.f0 = clamp(fr.f0 * Math.pow(2, (declSt + 0.95 * apSt + driftSt) / 12), f0Floor, 560);
+        fr.f0 = clamp(fr.f0 * Math.pow(2, (declSt + 0.96 * apSt + driftSt) / 12), f0Floor, 560);
       }
     }
   }
@@ -505,7 +537,9 @@ export function resolveDemonFs01(text, options = {}) {
     // Calibrated to real demon RMS (-34.7 dBFS) & B0 atom (-31.4 dB)
     const levelDb = -21.8 + clamp(fr.k.gainDb, -14, 3) + sonorityDb + fr.releaseDb + fr.phraseWaveDb + gentleDeclineDb + riseDb + preClosureFadeDb;
     const loudNorm = clamp((levelDb + 38) / 16, 0, 1);
-    const targetAdd = fr.f0 > 0 ? clamp(0.32 + 0.54 * loudNorm + 0.08 * jawOpen - (fr.nasal ? 0.12 : 0), 0.26, 0.88) : 0.24;
+    const targetAdd = fr.f0 > 0
+      ? clamp(0.32 + 0.54 * loudNorm + 0.08 * jawOpen - (fr.nasal ? 0.12 : 0) - 0.22 * (fr.tailSoft || 0), 0.18, 0.88)
+      : 0.24;
     adduction += 0.85 * (targetAdd - adduction);
 
     // 1) Crystal-Clear, Rock-Steady 10-Atom Harmonic Bank (healthy youthful tension, ZERO Kishida-Kyoko wobble!)

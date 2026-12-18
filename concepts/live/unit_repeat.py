@@ -58,6 +58,39 @@ LEVEL_LINES = [
 ]
 
 
+PEAK_LINES = [
+    '拍手の大きさで決めましょう。','今回のゲストはこちらです。','こちらの席にどうぞ。',
+    '楽しいお話を聞かせてください。','最初の企画に移ります。','次の曲は何でしょうか。',
+    '今日の結果を発表します。','三つの答えが出ました。','ここでクイズの時間です。',
+    'きっちり十秒でお願いします。','ちょっと待ってくださいね。','次の質問を読みます。',
+    'この写真に注目です。','先ほどの続きから始めます。','勝負の行方が気になります。',
+    '特別賞は誰でしょう。','会場の皆さんに聞いてみます。','素敵なお話でしたね。',
+    'ここから一気にいきます。','次回の企画もお楽しみに。'
+]
+
+
+def peaks(x, rate, spans):
+    # 3-10 kHz, 10 ms window every 2.5 ms. Detect in full context
+    # so cutting out a consonant cannot create a peak at the boundary.
+    h = rate//400
+    w = 4*h
+    frames = np.lib.stride_tricks.sliding_window_view(np.pad(x,w//2),w)[::h]
+    env = np.linalg.norm(np.fft.rfft(frames*np.hanning(w))[:,30:100],axis=1)
+    floor = max(1e-10,.025*env.max())
+    candidates = np.flatnonzero((env[1:-1]>env[:-2]) & (env[1:-1]>=env[2:]))+1
+    counts = []
+    for a,b in spans:
+        local = candidates[(candidates>=4*a)&(candidates<4*b)]
+        selected = []
+        for j in sorted(local,key=lambda k:-env[k]):
+            if env[j]<max(floor,.25*env[local].max()):
+                break
+            if all(abs(j-k)>=4 and env[min(j,k):max(j,k)].min()<.5*env[j] for k in selected):
+                selected.append(j)
+        counts.append(len(selected))
+    return np.array(counts,dtype=int)
+
+
 def advance(score, spans, attenuation=0):
     # Freeze selection and timing. Detect exact repeats in the unmodified
     # post-join packet, only inside the query's consonant interval.
@@ -89,9 +122,9 @@ def copies(unit, n):
 
 
 def run(side, panel):
-    if side not in (0, 1) or panel not in (16,17,18):
+    if side not in (0, 1) or panel not in (16,17,18,19):
         raise ValueError('args')
-    lines = {16: LINES, 17: PHASE_LINES, 18: LEVEL_LINES}[panel]
+    lines = {16: LINES, 17: PHASE_LINES, 18: LEVEL_LINES, 19: PEAK_LINES}[panel]
     cases = (mx.pilot/'cases.txt').read_text().splitlines()
     if len(set(cases)) != 1000 or set(cases).intersection(lines) or len(set(lines)) != 20:
         raise ValueError('overlap')
@@ -111,6 +144,7 @@ def run(side, panel):
     counts = [0, 0]
     deltas = []
     changes = []
+    events = np.zeros(5,dtype=int)
     for text in lines:
         q = engine.create_audio_query(text,69)
         line = mx.ak.rows(q.accent_phrases)
@@ -139,7 +173,7 @@ def run(side, panel):
                         spans.append((a,round(t*256/240)))
                     t += round(m[4]*93.75)
                 trial,seen,moved = advance(scores[0],spans)
-                if panel == 18:
+                if panel >= 18:
                     # Both arms advance phase identically. Change only repeated
                     # high partial amplitudes inside the consonant interval.
                     original_score = scores[0]
@@ -157,8 +191,17 @@ def run(side, panel):
                     counts[arm] += max(0,b-a-(right-left))
         changes.append(scores[0] != scores[1])
         if changes[-1]:
-            ref = features(mx.ak.audio(engine.synthesis(q,69)),24000)
-            old,new = [measure(mx.play(s),ref,sorted(starts)) for s in scores]
+            wav = mx.ak.audio(engine.synthesis(q,69))
+            ref = features(wav,24000)
+            audio = [mx.play(s) for s in scores]
+            old,new = [measure(x,ref,sorted(starts)) for x in audio]
+            if panel == 19:
+                diff = np.any(mx.unpack(scores[0]) != mx.unpack(scores[1]),axis=1)
+                touched = [(a,b) for a,b in spans if diff[a:b].any()]
+                single = peaks(wav,24000,touched)==1
+                first,second = [peaks(x,48000,touched)[single] for x in audio]
+                events += [len(first),(first>1).sum(),(second>1).sum(),
+                           (first==0).sum(),(second==0).sum()]
             deltas.append(new-old)
         else:
             deltas.append(np.zeros(3))
@@ -169,9 +212,12 @@ def run(side, panel):
                  repeats_after_join=counts[0],phase_changed_frames=counts[1])
             if panel == 17 else dict(mode='unit_copy',params=[[.065,.8,0],[.065,.8,1.6]],
                                      copies_before_join=counts))
-    if panel == 18:
+    if panel >= 18:
         meta = dict(mode='phase_vs_phase_level',params=[[.065,.8,3000,0],[.065,.8,3000,6]],
                     repeats_after_join=counts[0],level_changed_frames=counts[1])
+    if panel == 19:
+        meta.update(mode='single_peak',single_ref=int(events[0]),
+                    multiple=events[1:3].tolist(),missing=events[3:].tolist())
     print(json.dumps(dict(panel=panel,side=side,n=len(d),**meta,
         changed=[sum(changes)],delta=[d.mean(0).round(7).tolist()],
         worst_tenth=np.sort(d,axis=0)[-2:].mean(0).round(7).tolist(),

@@ -216,6 +216,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 
 ## 帯域の足並みと音のまとまり / Temporal coherence
 
+- **[Auditory cortical coding of spectrotemporal modulations is sufficient to support perceptual categorization of speech and music](https://doi.org/10.1126/sciadv.aed8025)**（Ginzburg ほか、2026）
+  - **何がわかった：** 同じ映画音声で19人が「話し声」と「音楽」の有無を同時に回答。別の11人の脳内電極記録から帯域ごとの時間変化と周波数方向の模様を推定すると、別グループの判定を偶然以上に予測できた。子音の聞き分けや、耳が実効次元を直接読んでいるかは測っていない。
+  - **ラボで何を一つ試す：** ラインダンスの同じ一節で、尺・伴奏・発音のタイミングを揃え、声の音程の動きだけを変える。「台詞として聞こえる」「歌として聞こえる」を二択にせず別々に回答してもらう。
+
 - **[The effect of amplitude comodulation on auditory object formation in sentence perception](https://link.springer.com/content/pdf/10.3758/BF03206703.pdf#page=1)**（Carrell & Opie, 1992）
   - **何がわかった:** 3本の動く正弦波で作った英語文は、振幅をそれぞれ別々に揺らすより、同じタイミングで揺らした方が聞き取りやすかった。文の聞き取りを測った実験で、子音の有無や実効次元は測っていない。
   - **ラボで何を一つ試す:** 同じ試作音で、各帯域の長期平均と揺れの速さを揃え、揺れの相対タイミングだけを動かす。一つの声に聞こえるかと台詞が分かるかを別々に記録する。

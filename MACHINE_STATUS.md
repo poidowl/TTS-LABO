@@ -69,8 +69,9 @@ LIVE の concepts/live/machine_requests.json で host に m6 か galleria を付
 
 ### M6 Mac mini（m6）— 到達: OK / 停止スイッチ: OFF
 
-- できること（2026-12-18 10:50:34 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE 1eb512d, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 92.84 GiB（apfs） / node v22.21.1
+- できること（2026-12-18 10:55:57 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE 99acedd, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 92.83 GiB（apfs） / node v22.21.1
 
+- `path4-panel-m6-01` run_live_script @99acedd 実行中: 2026-12-18 10:56:01 JST — 
 - `path2-panel-m6-01` run_live_script @928bfb2 OK: 2026-12-18 10:41:04 JST — rc=0 / {"side": 0, "n": 20, "params": [[0.035, 0], [0.035, 0.25], [0.035, 1], [0.15, 0], [0, 0]], "changed": [14, 16, 17, 15], "delta": [[-3.4e-05, -0.000464, -0.000889], [-0.000305, -0.00072, -0.002416], [-4.4e-05, -0.000515, -0.001543], [-0.000205, 1.2e-05, 0.000443]], "wins": [[8, 8, 8], [8, 9, 9], [7, 8, 9], [12, 9, 6]], "losses": [[6, 6, 6], [8, 7, 7], [10, 9, 8], [3, 6, 9]]} — 全文: results/jobs/m6/path2-panel-m6-01.jsonl
 - `path1-panel-m6-01` run_live_script @e5c510b OK: 2026-12-18 10:33:14 JST — rc=0 / {"side": 0, "n": 20, "params": [[5, 10], [1, 10], [0, 10], [2, 10]], "changed": [2, 20, 0], "delta": [[-0.000209, -7.6e-05, -0.002553], [0.001499, 0.002894, 0.007172], [0.0, 0.0, 0.0]], "wins": [[1, 1, 1], [8, 7, 10], [0, 0, 0]], "losses": [[1, 1, 1], [12, 13, 10], [0, 0, 0]]} — 全文: results/jobs/m6/path1-panel-m6-01.jsonl
 - `kai-kai-relay-test-job-1015` run_live_script @ceaeff4 OK: 2026-12-18 10:17:24 JST — rc=0 / { /   "ok": true, /   "branch": "LIVE", /   "criteria_passed": 5, /   "lux_bridge_confirmed": 2, /   "l001_raw_roundtrip": { /     "alignedLagMs": 0, /     "independentValidCount": 29, /     "missingOrig": 75, /     "missingRt": 75, /     "boundaryMeanAbsDeltaD": 0.078289, /     "centerMeanAbsDeltaD": 0.111459, /     "counterexampleTriggered": true, /     "boundaryCriterion": "spectral_flux_tertiles_24band" /   }, /   "replay_03am_sha256": "55c3224ef57b10c5", /   "koe_rerender_bit_exact": true, /   "rejected_searchable": "badcafe" / } — 全文: results/jobs/m6/kai-kai-relay-test-job-1015.txt
@@ -80,13 +81,13 @@ LIVE の concepts/live/machine_requests.json で host に m6 か galleria を付
 - `voice-panel-m6-1-r1` run_live_script @1590431 OK: 2026-12-18 07:28:33 JST — rc=0 / {"epoch": 1, "side": 0, "search": 24, "hold": 16, "path": [[0.35, 0.5], [0.35, 0.5], [0.035, 0.0]], "distinct": [2, 0], "mean": [[0.094395, 0.09934, 0.080349], [0.094395, 0.09934, 0.080349]], "wins": [0, 0, 0], "losses": [0, 0, 0], "worst": [0.0, 0.0, 0.0]}
 - `voice-panel-m6-0-r1` run_live_script @173066b OK: 2026-12-18 07:21:59 JST — rc=0 / {"epoch": 0, "side": 0, "search": 24, "hold": 16, "path": [[0.035, 0.0], [0.035, 0.0], [0.035, 0.0]], "mean": [[0.093677, 0.102474, 0.089925], [0.093677, 0.102474, 0.089925]], "wins": [0, 0, 0], "losses": [0, 0, 0], "worst": [0.0, 0.0, 0.0]}
 - `maxi-m6-01` run_live_script @cec867a OK: 2026-12-18 06:30:04 JST — rc=0 / {"train": 500, "units": 11600, "types": 59, "tested": 20, "hits": 358, "moras": 358, "median_distance": 0.26613, "worst_id": 201}
-- `nukumi-m6-0-500` run_private_script @dba0475 NG: 2026-12-18 06:08:21 JST — already running on this host: pilot/local.py (pid 51159); not started twice
 - 詳細: hosts/m6/status.json
 
 ### GALLERIA（PC）（galleria）— 到達: OK / 停止スイッチ: OFF
 
-- できること（2026-12-18 10:50:36 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE 1eb512d, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 13.48 GiB（tmpfs） / node v22.21.1
+- できること（2026-12-18 10:56:00 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE 99acedd, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 13.48 GiB（tmpfs） / node v22.21.1
 
+- `path4-panel-galleria-01` run_live_script @99acedd 待ち:  — [ssh timeout 60s]
 - `path2-panel-galleria-01` run_live_script @928bfb2 OK: 2026-12-18 10:40:46 JST — rc=0 / {"side": 1, "n": 20, "params": [[0.035, 0], [0.035, 0.25], [0.035, 1], [0.15, 0], [0, 0]], "changed": [12, 17, 16, 14], "delta": [[-0.000716, 1.8e-05, 0.000287], [-0.001095, -6.9e-05, 3.3e-05], [-0.001564, -0.000706, -0.002369], [0.001117, -0.000439, 0.000478]], "wins": [[9, 8, 8], [11, 7, 7], [9, 6, 10], [3, 8, 6]], "losses": [[3, 4, 4], [6, 10, 10], [7, 10, 6], [11, 6, 8]]} — 全文: results/jobs/galleria/path2-panel-galleria-01.jsonl
 - `path1-panel-galleria-01` run_live_script @e5c510b OK: 2026-12-18 10:33:03 JST — rc=0 / {"side": 1, "n": 20, "params": [[5, 10], [1, 10], [0, 10], [2, 10]], "changed": [2, 20, 0], "delta": [[0.000659, 0.000642, 0.000491], [0.004673, 0.006894, 0.010905], [0.0, 0.0, 0.0]], "wins": [[0, 0, 0], [7, 7, 7], [0, 0, 0]], "losses": [[2, 2, 2], [13, 13, 13], [0, 0, 0]]} — 全文: results/jobs/galleria/path1-panel-galleria-01.jsonl
 - `test-fullout-galleria-0838` run_live_script @ffad588 OK: 2026-12-18 08:38:41 JST — rc=0 / { /   "ok": true, /   "branch": "LIVE", /   "criteria_passed": 5, /   "lux_bridge_confirmed": 2, /   "l001_raw_roundtrip": { /     "alignedLagMs": 0, /     "independentValidCount": 29, /     "missingOrig": 75, /     "missingRt": 75, /     "boundaryMeanAbsDeltaD": 0.078289, /     "centerMeanAbsDeltaD": 0.111459, /     "counterexampleTriggered": true, /     "boundaryCriterion": "spectral_flux_tertiles_24band" /   }, /   "replay_03am_sha256": "55c3224ef57b10c5", /   "koe_rerender_bit_exact": true, /   "rejected_searchable": "badcafe" / } — 全文: results/jobs/galleria/test-fullout-galleria-0838.txt
@@ -96,7 +97,6 @@ LIVE の concepts/live/machine_requests.json で host に m6 か galleria を付
 - `maxi-galleria-01` run_live_script @cec867a OK: 2026-12-18 06:30:37 JST — rc=0 / {"train": 500, "units": 11600, "types": 59, "tested": 20, "hits": 358, "moras": 358, "median_distance": 0.29224, "worst_id": 200}
 - `nukumi-pc-500-1000` run_private_script @dba0475 NG: 2026-12-18 06:08:22 JST — already running on this host: pilot/local.py (pid 538146); not started twice
 - `nuku1000-galleria-01` run_live_script @0b0e4ac NG: 2026-12-18 06:05:14 JST — rc=1 / external_run_detected
-- `prep-pair-galleria-01` run_live_script @dc74492 OK: 2026-12-18 03:38:09 JST — rc=0 / {"pin":"e9690fb9e2c75db8ee3269b3e65316976d31d16b","role":"PC","rows":[["205",[19,1.8619,450,2.1738,-0.5671,-0.3351],[21,1.6602,950,2.3683,0.1745,0.5032]],["011",[15,1.6979,1950,2.1056,0.0457,0.1588],[20,1.3833,1950,2.4436,0.2912,0.6775]],["026",[22,1.455,2650,4.0308,-0.5994,-0.1257],[29,1.503,1050,4.1595,-1.5215,-0.6812]],["035",[23,1.719,3050,2.7786,0.2924,0.8839],[29,1.5178,3050,4.6085,-1.0605,-0.2602]],["225",[14,1.6939,1350,1.6226,0.0886,0.1609],[20,1.3998,1150,1.4013,0.1935,0.3267]]]}
 - 詳細: hosts/galleria/status.json
 
 - `test-badhost-001`: rejected: host 'mars' not in ['m1', 'm6', 'galleria']

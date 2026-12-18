@@ -160,6 +160,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 
 ## 摩擦音の途中と母音へのつなぎ / Fricatives in motion
 
+- **[An evaluation study of consonants in synthetic speech: fricatives stand out](https://arxiv.org/html/2611.36516v1#S5)**（Bhyravajjula・Pandey・Tang、2026、プレプリント）
+  - **何がわかった：** 英語2コーパス・11種のTTSで、録音と合成を音響特徴から判別すると、摩擦音は音量を特徴から外しても判別しやすかった（平均AUC 0.94）。ただし、別コーパスでは摩擦音の判別器が偶然以下。この結果は聴感や実効次元の因果を示さない。
+  - **ラボで何を一つ試す：** ぬくみの同じ「シ」で、長さ・音量・平均帯域分布を揃え、摩擦中の帯域の足並みだけを変えた2版を、条件名を伏せて聴き比べる。
+
 - **[Spectral dynamics of sibilant fricatives are contrastive and language specific](https://pubmed.ncbi.nlm.nih.gov/27794290/)**（Reidy, 2016）
   - **何がわかった:** 成人の日英摩擦音を子音内の17点で測定。日本語の /s/ と /ɕ/、日英の /s/ で、音が最も強い周波数の動き方に違いがあった。実効次元や聴感の因果は測っていない。
   - **ラボで何を一つ試す:** /s/ と /ɕ/ を混ぜず、同じ子音・後続母音・話速で、ピーク周波数の軌跡を実効次元と並べる。音素の構成差だけで結果を説明できるか先に見る。

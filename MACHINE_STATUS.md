@@ -1,15 +1,15 @@
 # MACHINE_STATUS（M1 の live-autodeploy が自動で書いています。手で編集しない）
 
-- 更新: 2026-12-18 10:35:10 JST
-- テストした LIVE の版: `08882c6258bcded990657bea6bbaa0a18b4dea50` — Verify the original station dependencies and retain the previous selection default for existing callers (2026-12-18 10:33:33 +0900)
-- 結果: **promoted**
-- 本番の版（current）: `08882c6`　直前の安定版（previous）: `e5c510b`
+- 更新: 2026-12-18 10:38:32 JST
+- テストした LIVE の版: `928bfb27c3c3e78a0315d043234339298049c5c7` — Restore continuity 5 after 3 losses in 4 changed lines and isolate context cost at joins (2026-12-18 10:38:03 +0900)
+- 結果: **promoted**（理由: request repo:path2-air-01 (run_live_script) failed）
+- 本番の版（current）: `928bfb2`　直前の安定版（previous）: `08882c6`
 - 漫才への一言: ライブブランチの新版がテストを通って本番入りしたで
 - 配信への接続（current の声が本当に鳴るか）: 同じブランチの ONAIR_HOOKUP.md を見る
 
 ## テスト（M1 実機、taskpolicy -b / nice 19、失敗時は1回だけ再実行）
 
-### `concepts/live/test_live_loop.mjs` rc=0 (46.5s)
+### `concepts/live/test_live_loop.mjs` rc=0 (64.3s)
 
 ~~~
 {
@@ -35,7 +35,9 @@
 
 ## machine_requests
 
-- `repo:path1-air-02` OK: rc=0 / seconds 2.22 3.31 0 / seconds 1.85 1.83 0 / seconds 1.86 1.7 0 / seconds 2.04 2.21 0 / PATH1 active 1797557727 changed 0
+- `repo:path2-air-01` NG: rc=1 / seconds 3.17 3.08 0 / seconds 2.82 2.38 0 / seconds 1.87 2.23 0 / Traceback (most recent call last): /   File "/Users/yy/ttslabo_live_deploy/releases/928bfb27c3c3e78a0315d043234339298049c5c7/concepts/live/install_path.py", line 45, in <module> /     b=probe(stage,line) /   File "/Users/yy/ttslabo_live_deploy/releases/928bfb27c3c3e78a0315d043234339298049c5c7/concepts/live/install_path.py", line 31, in probe /     r=subprocess.run([sys.executable,'-B',str(script)],input=line.encode(),capture_output=True, /   File "/usr/local/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py", line 507, in run /     stdout, stderr = process.communicate(input, timeout=timeout) /   File "/usr/local/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py", line 1134, in communicate /     stdout, stderr = self._communicate(input, endtime, timeout) /   File "/usr/local/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py", line 1980, in _communicate /     self._check_timeout(endtime, orig_timeout, stdout, stderr) /   File "/usr/local/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py", line 1178, in _check_timeout /     raise TimeoutExpired( / subprocess.TimeoutExpired: Command '['/Users/yy/ttslabo_live_deploy/venv/bin/python', '-B', '/Users/yy/.local/share/nukumi-genesis/current/station2_probe.py']' timed out after 5 seconds
+- `repo:path2-panel-m6-01` OK: host=m6: M1 が ssh で実行させる（結果は下の「他ホストの実行結果」と hosts/m6/status.json）
+- `repo:path2-panel-galleria-01` OK: host=galleria: M1 が ssh で実行させる（結果は下の「他ホストの実行結果」と hosts/galleria/status.json）
 
 使える action（LIVE に `concepts/live/machine_requests.json` をコミット。形式: `{"requests":[{"id":"r1","action":"pip_install","args":{"packages":["scipy"]}}]}`。任意コマンドは不可）:
 
@@ -48,6 +50,7 @@
 
 ## 直近の履歴
 
+- 2026-12-18 10:38:32 JST `928bfb2` promoted request repo:path2-air-01 (run_live_script) failed
 - 2026-12-18 10:35:10 JST `08882c6` promoted 
 - 2026-12-18 10:31:36 JST `e5c510b` promoted request repo:path1-air-01 (run_live_script) failed
 - 2026-12-18 09:24:43 JST `ceaeff4` promoted 
@@ -57,7 +60,6 @@
 - 2026-12-18 07:05:29 JST `8e74183` promoted 
 - 2026-12-18 07:02:22 JST `b34570f` promoted 
 - 2026-12-18 06:59:21 JST `500f185` promoted 
-- 2026-12-18 06:55:44 JST `8a9f351` promoted 
 
 詰まり（2 回続けてテスト失敗・許可外の依頼・取得できない依存・昇格失敗・見張り番自体のエラー）は GitHub の commit status `live-autodeploy` = failure になり、Grok Bot が拾います。
 

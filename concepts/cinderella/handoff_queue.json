@@ -122,5 +122,19 @@
       "seed": 2026,
       "mode": "on_air_optional_non_blocking"
     }
+  ],
+  "genesisSpecs": [
+    {
+      "id": "GENESIS-02-SPLICE-PHASE-SPEC",
+      "specPath": "concepts/cinderella/HANDOFF_GENESIS.md",
+      "consumeCommand": "git show origin/core:concepts/cinderella/HANDOFF_GENESIS.md",
+      "targetBranch": "Genesis",
+      "targetFiles": [
+        "concepts/live/maxi.py",
+        "concepts/genesis/say.py",
+        "concepts/genesis/check.py"
+      ],
+      "summary": "132-Byte Maxi-FS01 backward-compatible split-CV phonetic elasticity, frequency-sorted 24-atom formant-preserving pitch warp, C0 phase re-integration across non-contiguous mora splices, unvoiced-closure splice-preference Viterbi cost, and Glassbox Ear v0.8 + MIMI 0.1 acceptance gates."
+    }
   ]
 }

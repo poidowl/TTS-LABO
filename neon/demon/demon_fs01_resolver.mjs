@@ -24,10 +24,10 @@ const TWO_PI = 2 * Math.PI;
 
 export const DEMON_FS01_DEFAULTS = Object.freeze({
   voice: "girl",      // "girl" (default demon) | "boy"
-  pitch: 292.0,       // Median speaking F0 (Hz) matched to real demon's bright cute range
-  mora: 138,          // Speaking pace (ms/mora) matched to real demon
+  pitch: 306.0,       // Youthful, healthy bright speaking F0 (Hz)
+  mora: 136,          // Crisp, nimble speaking pace (ms/mora)
   contrast: 1.08,     // Pitch contour expressiveness
-  declination: 0.85,  // Light phrase declination (avoids sultry/sleepy drop)
+  declination: 0.75,  // Light, buoyant phrase declination
   residualScale: 1.0, // Standard FS01 residual scale
   seed: 20260418,
 });
@@ -267,10 +267,10 @@ function buildFramePlan(text, p) {
   const voicedF0s = frames.filter((x) => x.f0 > 0).map((x) => x.f0).sort((a, b) => a - b);
   if (!voicedF0s.length) throw new Error("demon_fs01_resolver: no voiced frames produced");
   const medianF0 = voicedF0s[voicedF0s.length >> 1];
-  const f0Exp = p.voice !== "boy" ? 0.78 * p.contrast : p.contrast;
-  const f0Floor = p.voice !== "boy" ? 242 : 155;
+  const f0Exp = p.voice !== "boy" ? 0.72 * p.contrast : p.contrast;
+  const f0Floor = p.voice !== "boy" ? 252 : 155;
   for (const fr of frames) {
-    if (fr.f0 > 0) fr.f0 = clamp(p.pitch * Math.pow(fr.f0 / medianF0, f0Exp), f0Floor, 540);
+    if (fr.f0 > 0) fr.f0 = clamp(p.pitch * Math.pow(fr.f0 / medianF0, f0Exp), f0Floor, 560);
   }
 
   const rng = makeRng(p.seed);
@@ -287,25 +287,27 @@ function buildFramePlan(text, p) {
       const remF = b - 1 - j;
       const pos = lenF > 1 ? (j - a) / (lenF - 1) : 0;
       fr.phrasePos = pos;
-      fr.releaseDb = -5.5 * Math.exp(-(j - a) / 1.3) - 18.0 * Math.exp(-remF / 2.4);
-      fr.phraseWaveDb = 2.6 * Math.exp(-pos / 0.42) - 2.6 * Math.pow(pos, 1.15);
+      // Crisp, firm youthful onset (no sluggish anemic swell!)
+      fr.releaseDb = -2.5 * Math.exp(-(j - a) / 0.8) - 18.0 * Math.exp(-remF / 2.2);
+      fr.phraseWaveDb = 2.2 * Math.exp(-pos / 0.45) - 2.0 * Math.pow(pos, 1.15);
       if (fr.f0 > 0) {
         const declSt = -p.declination * clamp(tSec - 0.16 * lenS, -0.4, 1.0);
         const mPos = fr.mIdx >= 0 ? fr.mIdx + fr.u : 0;
         const prog = clamp(mPos / Math.max(1.5, fr.mTot - 0.5), 0, 1);
         const remM = Math.max(0, fr.mTot - mPos);
-        // Lively cute demon contour: bright high entry (+4.0 st), buoyant middle bounce, playful upward tail-flick
+        // Clean, firm, rock-steady youthful contour (ZERO seasick sin(PI*mPos) wobble!)
         let apSt = fr.mTot >= 3
-          ? 4.0 * Math.exp(-mPos / 0.90) - 1.4 * prog + 0.65 * Math.sin(Math.PI * mPos)
-          : 2.0 * (1 - pos) - 0.3 * pos;
-        if (p.voice !== "boy" && remM < 1.05) {
-          const tailLift = fr.isQuestion ? 3.8 : 2.8;
-          apSt += tailLift * Math.pow(1 - remM / 1.05, 1.3);
+          ? 3.2 * Math.exp(-mPos / 0.95) - 1.3 * prog
+          : 1.6 * (1 - pos) - 0.3 * pos;
+        if (p.voice !== "boy" && remM < 1.0) {
+          const tailLift = fr.isQuestion ? 3.4 : 1.6;
+          apSt += tailLift * Math.pow(1 - remM / 1.0, 1.4);
         } else if (remM < 1.1 && fr.isQuestion) {
           apSt += 2.4 * Math.pow(1 - remM / 1.1, 1.4);
         }
-        const driftSt = 0.32 * Math.sin(TWO_PI * 1.45 * tSec + dp[0]) + 0.20 * Math.sin(TWO_PI * 2.55 * tSec + dp[1]);
-        fr.f0 = clamp(fr.f0 * Math.pow(2, (declSt + 0.96 * apSt + driftSt) / 12), f0Floor, 540);
+        // Micro-naturalism only (< 0.08 st) — eliminates Kishida-Kyoko dizzy wobble!
+        const driftSt = 0.05 * Math.sin(TWO_PI * 1.45 * tSec + dp[0]) + 0.03 * Math.sin(TWO_PI * 2.55 * tSec + dp[1]);
+        fr.f0 = clamp(fr.f0 * Math.pow(2, (declSt + 0.95 * apSt + driftSt) / 12), f0Floor, 560);
       }
     }
   }
@@ -328,13 +330,13 @@ function evalTractDb(h, f0, formants, gains, lipR, nasal, vbar, isTap, voicing, 
   //   3) Melting 2500-3000 Hz fairy-bell ring (centered @ 2720 Hz, soft above 3.1 kHz) + 5.3 kHz silk halo
   const tilt = (isBoy ? -9.8 : -10.4) + 1.8 * (adduction - 0.55);
   const soft = clamp((0.72 - adduction) / 0.54, 0, 1);
-  const h1Boost = (isBoy ? 1.5 : 3.2 + 0.8 * soft) * bell(r, 1.0, 0.34);
-  const chestCut = !isBoy ? -4.2 * bell(h, 415, 85) : 0;
-  const h2Sweet  = (isBoy ? 4.8 : 10.2 - 0.4 * soft) * bell(h, 625, 140);
-  const honkZero = !isBoy ? -9.2 * bell(h, 1110, 230) : 0;
-  const maskRing = !isBoy ? 13.0 * (1 - 0.65 * lipR) * bell(h, 2720, 390) : 2.8 * bell(h, 1760, 340);
-  const harshTrim = !isBoy ? -3.2 * bell(h, 3380, 340) : 0;
-  const silkBell = !isBoy ? 12.5 * (1 - 0.88 * lipR) * bell(h, 5400, 560) : 0;
+  const h1Boost = (isBoy ? 1.5 : 3.4 + 0.6 * soft) * bell(r, 1.0, 0.34);
+  const chestCut = !isBoy ? -4.0 * bell(h, 415, 85) : 0;
+  const h2Sweet  = (isBoy ? 4.8 : 7.6 - 0.3 * soft) * bell(h, 635, 145);
+  const honkZero = !isBoy ? -5.8 * bell(h, 1110, 220) : 0;
+  const maskRing = !isBoy ? 11.2 * (1 - 0.65 * lipR) * bell(h, 2740, 400) : 2.8 * bell(h, 1760, 340);
+  const harshTrim = !isBoy ? -2.8 * bell(h, 3400, 340) : 0;
+  const silkBell = !isBoy ? 11.8 * (1 - 0.88 * lipR) * bell(h, 5400, 560) : 0;
 
   // Clear, petite vocal-tract poles
   const bw1 = 68 + 0.042 * F1;
@@ -450,11 +452,11 @@ export function resolveDemonFs01(text, options = {}) {
       continue;
     }
 
-    const vScale = isBoy ? 0.80 : 1.035;
+    const vScale = isBoy ? 0.80 : 1.04;
     const formants = [
-      fr.shape[0] * (isBoy ? 0.84 : 1.01) + 8 * wA,
-      fr.shape[1] * vScale + 28 * wB,
-      fr.shape[2] * (isBoy ? 0.86 : 1.03) + 40 * wC,
+      fr.shape[0] * (isBoy ? 0.84 : 1.02) + 3 * wA,
+      fr.shape[1] * vScale + 7 * wB,
+      fr.shape[2] * (isBoy ? 0.86 : 1.035) + 11 * wC,
       fr.shape[3] * (isBoy ? 0.88 : 1.02),
     ];
     if (fr.f0 > 0 && !fr.nasal && !fr.vbar && !fr.isTap) {
@@ -464,7 +466,7 @@ export function resolveDemonFs01(text, options = {}) {
         const w = 0.52 * Math.exp(-fr.u * 4.2);
         formants[0] = mix(formants[0], prevC.locus[0], w);
         formants[1] = mix(formants[1], prevC.locus[1] * vScale, w);
-        formants[2] = mix(formants[2], prevC.locus[2] * (isBoy ? 0.86 : 1.03), w * 0.72);
+        formants[2] = mix(formants[2], prevC.locus[2] * (isBoy ? 0.86 : 1.035), w * 0.72);
       } else if (fr.u < 0.35) {
         const wPrev = 0.28 * (1 - fr.u / 0.35);
         formants[1] = mix(formants[1], prevVowelF2[i] * vScale, wPrev);
@@ -472,7 +474,7 @@ export function resolveDemonFs01(text, options = {}) {
       // Anticipatory coarticulation toward next vowel (living tongue glide, e.g. り->の F2 sweep!)
       if (fr.u > 0.62) {
         const wNext = 0.30 * Math.pow((fr.u - 0.62) / 0.38, 1.4);
-        formants[0] = mix(formants[0], nextVowelF1[i] * (isBoy ? 0.84 : 1.01), wNext * 0.6);
+        formants[0] = mix(formants[0], nextVowelF1[i] * (isBoy ? 0.84 : 1.02), wNext * 0.6);
         formants[1] = mix(formants[1], nextVowelF2[i] * vScale, wNext);
       }
     }
@@ -488,36 +490,36 @@ export function resolveDemonFs01(text, options = {}) {
     const sonorityDb = isVowel
       ? 1.0 * (jawOpen - 0.42) - (isHighV ? (afterUnv ? 4.2 : 2.2) : 0) - (fr.isTap ? 2.6 : 0) + dropletDb
       : 0;
-    const gentleDeclineDb = !isBoy ? -4.8 * Math.pow(clamp((fr.phrasePos - 0.16) / 0.84, 0, 1), 1.1) : 0;
-    const riseDb = isVoiced(i - 1) ? 0 : -6.0;
-    // Nimble 20 ms pre-closure soften (clean without gloomy trailing off!)
+    const gentleDeclineDb = !isBoy ? -4.2 * Math.pow(clamp((fr.phrasePos - 0.16) / 0.84, 0, 1), 1.1) : 0;
+    // Snappy, healthy youthful onset (eliminates sluggish/anemic entry!)
+    const riseDb = isVoiced(i - 1) ? 0 : -2.2;
     const preClosureFadeDb =
       voicedDistR[i] >= 0 && voicedDistR[i] <= 2
-        ? -6.5 * Math.pow(1 - voicedDistR[i] / 2.5, 1.5)
+        ? -5.5 * Math.pow(1 - voicedDistR[i] / 2.5, 1.5)
         : 0;
 
-    const edgeIn = voicedDistL[i] >= 0 ? clamp((voicedDistL[i] + 0.5) / 2.0, 0, 1) : 0;
-    const edgeOut = voicedDistR[i] >= 0 ? clamp((voicedDistR[i] + 0.5) / 2.4, 0, 1) : 0;
-    const hiArchDb = -6.0 * (1 - edgeIn * edgeOut);
+    const edgeIn = voicedDistL[i] >= 0 ? clamp((voicedDistL[i] + 0.5) / 1.5, 0, 1) : 0;
+    const edgeOut = voicedDistR[i] >= 0 ? clamp((voicedDistR[i] + 0.5) / 2.2, 0, 1) : 0;
+    const hiArchDb = -5.5 * (1 - edgeIn * edgeOut);
 
     // Calibrated to real demon RMS (-34.7 dBFS) & B0 atom (-31.4 dB)
-    const levelDb = -22.2 + clamp(fr.k.gainDb, -14, 3) + sonorityDb + fr.releaseDb + fr.phraseWaveDb + gentleDeclineDb + riseDb + preClosureFadeDb;
+    const levelDb = -21.8 + clamp(fr.k.gainDb, -14, 3) + sonorityDb + fr.releaseDb + fr.phraseWaveDb + gentleDeclineDb + riseDb + preClosureFadeDb;
     const loudNorm = clamp((levelDb + 38) / 16, 0, 1);
-    const targetAdd = fr.f0 > 0 ? clamp(0.26 + 0.56 * loudNorm + 0.08 * jawOpen - (fr.nasal ? 0.14 : 0), 0.20, 0.84) : 0.20;
-    adduction += 0.80 * (targetAdd - adduction);
+    const targetAdd = fr.f0 > 0 ? clamp(0.32 + 0.54 * loudNorm + 0.08 * jawOpen - (fr.nasal ? 0.12 : 0), 0.26, 0.88) : 0.24;
+    adduction += 0.85 * (targetAdd - adduction);
 
-    // 1) Crystal-Clear 10-Atom Harmonic Bank (H1..H4 + F2 pair + F3 pair + F4 + 5.25k silk; ZERO 44 Hz tremolo!)
+    // 1) Crystal-Clear, Rock-Steady 10-Atom Harmonic Bank (healthy youthful tension, ZERO Kishida-Kyoko wobble!)
     const atoms = [];
     const resPow = new Float64Array(FS01_RES_BANDS);
 
     if (fr.f0 > 0) {
-      const f0 = fr.f0 * Math.pow(2, (0.09 * wA + 0.04 * wC) / 12);
+      const f0 = fr.f0 * Math.pow(2, (0.02 * wA + 0.01 * wC) / 12);
       const maxK = Math.min(MAX_H, Math.floor(6350 / Math.max(80, f0)));
       const hFreq = new Float64Array(MAX_H + 1);
       const hMag = new Float64Array(MAX_H + 1);
 
       for (let k = 1; k <= maxK; k++) {
-        const detune = k <= 2 ? 1.0 : 1.0 + (0.0007 * Math.min(k - 2, 10)) * Math.sin(TWO_PI * (1.0 * tSec + 0.37 * k) + wp[3]);
+        const detune = k <= 3 ? 1.0 : 1.0 + (0.0003 * Math.min(k - 3, 10)) * Math.sin(TWO_PI * (1.0 * tSec + 0.37 * k) + wp[3]);
         const h = Math.round(f0 * k * detune * 4) * 0.25;
         const hPrev = prevFreqs[k] > 0 ? prevFreqs[k] : h;
         phases[k] = (phases[k] + TWO_PI * 0.5 * (hPrev + h) * dt) % TWO_PI;
@@ -526,9 +528,10 @@ export function resolveDemonFs01(text, options = {}) {
 
         const hiFeather = h > 2400 ? hiArchDb * clamp((h - 2400) / 2800, 0, 1) : 0;
         const db = levelDb + hiFeather + evalTractDb(h, f0, formants, fr.gains, lipR, fr.nasal, fr.vbar, fr.isTap, fr.k.voicing, adduction, isBoy);
-        const shimmer = k >= 4 ? 0.9 * Math.sin(TWO_PI * (1.4 * tSec + 0.55 * k) + wp[2]) : 0;
+        const shimmer = k >= 5 ? 0.25 * Math.sin(TWO_PI * (1.4 * tSec + 0.55 * k) + wp[2]) : 0;
         const targetM = dbToLin(db + shimmer);
-        smoothMag[k] = smoothMag[k] > 0 ? 0.42 * smoothMag[k] + 0.58 * targetM : targetM;
+        // Snappy, elastic amplitude tracking (no frail sluggish swell!)
+        smoothMag[k] = smoothMag[k] > 0 ? 0.16 * smoothMag[k] + 0.84 * targetM : targetM;
         hMag[k] = smoothMag[k];
       }
       for (let k = maxK + 1; k <= MAX_H; k++) {

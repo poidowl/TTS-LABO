@@ -246,6 +246,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 
 ## 掛け合いの間 / Dialogue timing
 
+- **[Acoustic foundations of the speech-to-song illusion](https://pubmed.ncbi.nlm.nih.gov/29888940/)** — Adam Tierney・Aniruddh D. Patel・Mara Breen（2018、DOI 10.1037/xge0000455、要旨確認）
+  - **何がわかった：** 話し声を繰り返し聞く実験で、一音節の中の音程の傾きを変えると歌らしさの評定が変わった。別実験で音程列を研究用の旋律モデルに近づけても、評定に有意差は出なかった。日本語の二重唱を一度だけ聞く試験ではない。
+  - **ラボで何を一つ試す：** ラインダンスの同じ「ラ」を使い、二人の入り・音の長さ・平均の音程・ハモりの間隔を保ち、一音の中の音程の傾きだけ変える。条件名を伏せ、初聴と繰り返した後の歌らしさは別に記録する。
+
 - **[ユーモアを生み出すための「間」―ボケとツッコミのタイミングに関する考察](https://www.jcss.gr.jp/meetings/jcss2018/proceedings/pdf/JCSS2018_sP2-5.pdf)** — 宿利由希子・Gøran Vaage・林良子・定延利之（2018）
   - **何がわかった：** 同じ録音の5対話で、返しの開始だけを10 ms刻みで動かすと、日本語母語話者19人が面白いと選んだ位置は早めと遅めに分かれる傾向。実際の笑いや関西漫才の最適値は測っていない。
   - **ラボで何を一つ試す：** ボケとツッコミのWAV・各音量を固定し、ツッコミの開始だけを動かして聴く。間の面白さと、ボケの語尾が聞こえたかは別々に記録する。

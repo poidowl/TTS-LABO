@@ -309,27 +309,24 @@ export function decodeDm01(buf, options = {}) {
   let prevF0 = 285.0;
   let prevVoiced = false;
 
-  // Calibration factor mapping 2048-pt Hann FFT peak dB -> time-domain sinusoid amplitude
-  // (Hann window coherent gain = 0.5 -> +6.02 dB; 1-sided sinusoid peak = 2x -> +6.02 dB => total +12.04 dB!)
+  // Calibration factor mapping 1024-pt Hann FFT peak dB -> time-domain sinusoid & OLA aperiodic amplitude
   const HARM_CAL_DB = 13.7;
-  const NOISE_CAL_DB = 10.5;
+  const NOISE_CAL_DB = 14.2;
 
   for (let i = 0; i < nRows; i++) {
     const r = rows[i];
-    const nextR = i + 1 < nRows ? rows[i + 1] : r;
     const isVoiced = r.f0 > 0 && r.rmsDb > -68;
     const f0Start = isVoiced ? (prevVoiced ? prevF0 : r.f0) : prevF0;
     const f0End = isVoiced ? (prevVoiced ? clamp(r.f0, prevF0 * 0.86, prevF0 * 1.16) : r.f0) : f0Start;
 
-    // Gentle articulatory smoothing (keeps crisp 10ms speech transients while taming chaos bytes)
+    // Crisp articulatory tracking (0.92 keeps wide-awake syllable & consonant attacks!)
     for (let b = 0; b < DM01_ENV_BANDS; b++) {
-      smoothEnv[b] = i === 0 ? r.envRelDb[b] : 0.22 * smoothEnv[b] + 0.78 * r.envRelDb[b];
+      smoothEnv[b] = i === 0 ? r.envRelDb[b] : 0.08 * smoothEnv[b] + 0.92 * r.envRelDb[b];
     }
     for (let b = 0; b < DM01_AP_BANDS; b++) {
-      // Enforce `demon`'s studio purity on voiced frames (prevents random-byte cassette hiss!)
-      const apMax = isVoiced ? (b < 8 ? 0.12 : b < 11 ? 0.40 : 0.90) : 1.0;
+      const apMax = isVoiced ? (b < 8 ? 0.10 : b < 11 ? 0.36 : 0.82) : 1.0;
       const apTarget = Math.min(r.ap16[b], apMax);
-      smoothAp[b] = i === 0 ? apTarget : 0.30 * smoothAp[b] + 0.70 * apTarget;
+      smoothAp[b] = i === 0 ? apTarget : 0.15 * smoothAp[b] + 0.85 * apTarget;
     }
 
     // 1) Compute target amplitudes for ALL harmonics k = 1..maxK from exact 48-band envelope!
@@ -338,7 +335,8 @@ export function decodeDm01(buf, options = {}) {
       prevAmp[k] = curAmp[k];
       if (isVoiced && k <= maxK) {
         const h = f0End * k;
-        let envRel = evalEnv48(smoothEnv, h);
+        const wakeLiftDb = 4.8 * clamp((h - 1100) / 1400, 0, 1);
+        let envRel = evalEnv48(smoothEnv, h) + wakeLiftDb;
         if (h > 3500) envRel = Math.min(envRel, evalEnv48(DEMON_BASE_48, h) + 8.0);
         const envDb = r.rmsDb + envRel + HARM_CAL_DB;
         const ap = clamp(evalAp16(smoothAp, h), 0, 0.99);
@@ -349,7 +347,7 @@ export function decodeDm01(buf, options = {}) {
       }
     }
 
-    // 2) Sample-accurate continuous all-harmonic synthesis (ZERO OLA pitch buzz, ZERO 10-atom limit!)
+    // 2) Sample-accurate continuous all-harmonic synthesis (snappy 3ms onset wake-up, ZERO sleepy drag!)
     const baseIdx = i * hop;
     const invHop = 1 / hop;
     const maxActiveK = Math.max(maxK, prevVoiced ? Math.min(MAX_H, Math.floor(13200 / Math.max(DM01_F0_MIN, prevF0))) : 0);
@@ -361,7 +359,9 @@ export function decodeDm01(buf, options = {}) {
         if (isVoiced) phases[k] = (phases[k] + TWO_PI * 0.5 * (f0Start + f0End) * k * (hop / sr)) % TWO_PI;
         continue;
       }
-      const dAmp = (a1 - a0) * invHop;
+      const isOnset = a0 < 1e-6 && a1 > 1e-6;
+      const rampSamples = isOnset ? 144 : hop; // Crisp 3 ms vocal-fold wake-up on syllable onset!
+      const dAmp = (a1 - a0) / rampSamples;
       let amp = a0;
       let ph = phases[k];
       const dPh0 = (TWO_PI * f0Start * k) / sr;
@@ -373,12 +373,12 @@ export function decodeDm01(buf, options = {}) {
         out[baseIdx + s] += amp * Math.sin(ph);
         ph += dPh;
         dPh += ddPh;
-        amp += dAmp;
+        if (s < rampSamples) amp += dAmp;
       }
       phases[k] = ((ph % TWO_PI) + TWO_PI) % TWO_PI;
     }
 
-    // 3) 48-Band Exact FFT-OLA Aperiodic Breath & Consonant Layer (pitch-synchronous Wagyu marbling!)
+    // 3) 48-Band Exact FFT-OLA Aperiodic Breath & Consonant Layer (pitch-synchronous Wagyu marbling + 9-12 kHz revival!)
     if (r.rmsDb > -68) {
       fftRe.fill(0);
       fftIm.fill(0);
@@ -386,12 +386,12 @@ export function decodeDm01(buf, options = {}) {
       for (let bin = 2; bin < halfN; bin++) {
         const freq = (bin * sr) / FFT_N;
         if (freq > 12800) break;
-        const roll = freq > 10800 ? clamp((12800 - freq) / 2000, 0, 1) : 1.0;
-        let envRel = evalEnv48(smoothEnv, freq);
-        if (isVoiced && freq > 3500) envRel = Math.min(envRel, evalEnv48(DEMON_BASE_48, freq) + 7.5);
+        const roll = freq > 11200 ? clamp((12800 - freq) / 1600, 0, 1) : 1.0;
+        const airWakeDb = freq > 7500 ? 3.5 * clamp((freq - 7500) / 1800, 0, 1) : 0;
+        let envRel = evalEnv48(smoothEnv, freq) + airWakeDb;
+        if (isVoiced && freq > 3500) envRel = Math.min(envRel, evalEnv48(DEMON_BASE_48, freq) + 6.5);
         const envDb = r.rmsDb + envRel + NOISE_CAL_DB;
         const ap = isVoiced ? clamp(evalAp16(smoothAp, freq), 0.005, 1.0) : 1.0;
-        // Scale FFT bin amplitude for unit-energy Hann OLA
         const mag = dbToLin(envDb) * Math.sqrt(ap) * roll * Math.sqrt(FFT_N * 0.32);
         const theta = rng() * TWO_PI;
         const vr = mag * Math.cos(theta);

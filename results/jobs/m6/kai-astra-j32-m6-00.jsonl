@@ -1,0 +1,1 @@
+{"panel": 18, "side": 0, "n": 20, "mode": "phase_vs_phase_level", "params": [[0.065, 0.8, 3000, 0], [0.065, 0.8, 3000, 6]], "repeats_after_join": 30, "level_changed_frames": 28, "changed": [15], "delta": [[-7.31e-05, -3.15e-05, 0.0001804]], "worst_tenth": [0.0004601, 0.0006031, 0.0013149], "wins": [[7, 5, 2]], "losses": [[8, 10, 12]]}

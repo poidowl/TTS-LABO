@@ -25,6 +25,16 @@ NEW_LINES = [
     '明日の朝もお楽しみに。','それでは皆さん、また来週です。'
 ]
 
+TEST41 = [
+    'お昼の放送が始まりました。','先週の優勝者にお話を伺います。','最初の曲は何にしましょう。',
+    'もう一度だけ見てみましょうか。','続いて会場の皆さんに質問です。','今夜もたくさんのお便りが届きました。',
+    'ここで一旦席を替えます。','どちらが先に気づくでしょうか。','予定より少し早く終わりました。',
+    '次は特別な賞の発表です。','大きな声でお答えください。','それでは時計を止めてください。',
+    '勝負の決め手は最後の一言でした。','先ほどの映像を振り返ります。','今朝はとても静かですね。',
+    'こちらの写真にご注目ください。','次回のゲストが決まりました。','今日はこれでおしまいです。',
+    '皆さんまた明日お会いしましょう。','ここからは私がお伝えします。'
+]
+
 def load(side):
     cuts={}
     for p in range(13):
@@ -33,7 +43,7 @@ def load(side):
             if not a<k<b or (i,a) in cuts: raise ValueError('cuts')
             cuts[i,a]=(k-a,b-a)
     cases=(mx.pilot/'cases.txt').read_text().splitlines()
-    if set(cases).intersection(LINES + NEW_LINES): raise ValueError('overlap')
+    if set(cases).intersection(LINES + NEW_LINES + TEST41): raise ValueError('overlap')
     samples=[]
     bank={}
     for i,text in enumerate(cases):
@@ -50,7 +60,7 @@ def load(side):
     if not samples or len(samples)!=len(cuts): raise ValueError('coverage')
     return cuts,bank,fit(samples)
 
-def trial(bank,line,cuts,model,local=False):
+def trial(bank,line,cuts,model,local=False, direction=False):
     chosen=[]
     base=render(bank,line,cuts,weight=10,continuity=5,split=False,log=chosen)
     truth=dict(boundaries(line))
@@ -66,21 +76,27 @@ def trial(bank,line,cuts,model,local=False):
         if local:
             share=blend
             blend=max(1,min(n-1,round((j+n*j/m)/2)))
-        for frames,t in zip(arms,(share,blend,k)):
+        for idx,(frames,t) in enumerate(zip(arms,(share,blend,k))):
+            if direction:
+                # Arm 0 retimes only expansions, arm 1 only contractions,
+                # arm 2 both. Untouched spans retain exact joined bytes.
+                if n==m or (idx==0 and n<m) or (idx==1 and n>m):
+                    continue
+                t=blend
             frames[a:a+t]=stretch(rows[:j],t)
             frames[a+t:b]=stretch(rows[j:],n-t)
     return [base]+[base[:16]+x.tobytes() for x in arms],sorted(truth)
 
 def run(side,panel):
-    if side not in (0,1) or panel not in (39,40): raise ValueError('args')
+    if side not in (0,1) or panel not in (39,40,41): raise ValueError('args')
     engine=mx.ak.Engine()
     args=load(side)
     diffs=[]
     changes=[]
-    for text in (NEW_LINES if panel==40 else LINES):
+    for text in (TEST41 if panel==41 else NEW_LINES if panel==40 else LINES):
         q=engine.create_audio_query(text,69)
         line=mx.ak.rows(q.accent_phrases)
-        scores,starts=trial(args[1],line,args[0],args[2],panel==40)
+        scores,starts=trial(args[1],line,args[0],args[2],panel>=40,panel==41)
         ref=features(mx.ak.audio(engine.synthesis(q,69)),24000)
         if not starts or not ref.any(): raise ValueError('reference')
         metrics=np.stack([measure(mx.play(s),ref,starts) for s in scores])
@@ -90,7 +106,7 @@ def run(side,panel):
     d=np.array(diffs)
     if not np.isfinite(d).all(): raise ValueError('metrics')
     print(json.dumps(dict(side=side,panel=panel,n=len(d),params=[.065,5,10],
-        comparisons=['pool-whole','source-whole','query-whole','source-pool'] if panel==40 else ['share-whole','blend-whole','query-whole','blend-share'],
+        comparisons=['expand-whole','shrink-whole','both-whole','shrink-expand'] if panel==41 else ['pool-whole','source-whole','query-whole','source-pool'] if panel==40 else ['share-whole','blend-whole','query-whole','blend-share'],
         changed=np.sum(changes,0).tolist(),delta=d.mean(0).tolist(),
         tail=np.sort(d,axis=0)[-2:].mean(0).tolist(),
         wins=(d < -1e-7).sum(0).tolist(),losses=(d > 1e-7).sum(0).tolist())))

@@ -384,19 +384,33 @@ export function resolveDemonFs01(text, options = {}) {
   let adduction = 0.55;
 
   const isVoiced = (idx) => idx >= 0 && idx < n && track[idx].f0 > 0;
+  const nextVowelF1 = new Float64Array(n).fill(520);
   const nextVowelF2 = new Float64Array(n).fill(2100);
+  const nextVowelF3 = new Float64Array(n).fill(3100);
   const nextVowelLipR = new Float64Array(n).fill(0);
-  let lastF2 = 2100;
-  let lastLipR = 0;
+  let lastF1 = 520, lastF2 = 2100, lastF3 = 3100, lastLipR = 0;
   for (let i = n - 1; i >= 0; i--) {
+    nextVowelF1[i] = lastF1;
     nextVowelF2[i] = lastF2;
+    nextVowelF3[i] = lastF3;
     nextVowelLipR[i] = lastLipR;
     if (track[i].f0 > 0 && !track[i].vbar) {
       const f1 = track[i].shape[0];
       const f2 = track[i].shape[1];
+      const f3 = track[i].shape[2];
+      lastF1 = f1;
       lastF2 = f2;
+      lastF3 = f3;
       lastLipR = (1 - clamp((f1 - 320) / 680, 0, 1)) * (1 - clamp((f2 - 1100) / 2050, 0, 1));
     }
+  }
+
+  // Track previous vowel formants for smooth carryover coarticulation (living tongue motion!)
+  const prevVowelF2 = new Float64Array(n).fill(2100);
+  let pF2 = 2100;
+  for (let i = 0; i < n; i++) {
+    prevVowelF2[i] = pF2;
+    if (track[i].f0 > 0 && !track[i].vbar && !track[i].isTap) pF2 = track[i].shape[1];
   }
 
   const voicedDistL = new Int32Array(n);
@@ -421,6 +435,8 @@ export function resolveDemonFs01(text, options = {}) {
     if (fr.k.kind === "silence" || fr.k.kind === "closure") {
       prevFreqs.fill(0);
       smoothMag.fill(0);
+      prevSideL = 0;
+      prevSideR = 0;
       rows[i] = { atoms: [], resLevels: new Float64Array(FS01_RES_BANDS) };
       continue;
     }
@@ -433,12 +449,22 @@ export function resolveDemonFs01(text, options = {}) {
       fr.shape[3] * (isBoy ? 0.88 : 1.02),
     ];
     if (fr.f0 > 0 && !fr.nasal && !fr.vbar && !fr.isTap) {
+      // Carryover coarticulation from previous consonant locus or vowel
       const prevC = i > 0 && (track[i - 1].f0 === 0 || track[i - 1].nasal || track[i - 1].isTap) ? track[i - 1] : null;
       if (prevC && prevC.locus) {
-        const w = 0.48 * Math.exp(-fr.u * 5.0);
+        const w = 0.52 * Math.exp(-fr.u * 4.2);
         formants[0] = mix(formants[0], prevC.locus[0], w);
-        formants[1] = mix(formants[1], prevC.locus[1], w);
-        formants[2] = mix(formants[2], prevC.locus[2], w * 0.7);
+        formants[1] = mix(formants[1], prevC.locus[1] * vScale, w);
+        formants[2] = mix(formants[2], prevC.locus[2] * (isBoy ? 0.86 : 1.03), w * 0.72);
+      } else if (fr.u < 0.35) {
+        const wPrev = 0.28 * (1 - fr.u / 0.35);
+        formants[1] = mix(formants[1], prevVowelF2[i] * vScale, wPrev);
+      }
+      // Anticipatory coarticulation toward next vowel (living tongue glide, e.g. り->の F2 sweep!)
+      if (fr.u > 0.62) {
+        const wNext = 0.30 * Math.pow((fr.u - 0.62) / 0.38, 1.4);
+        formants[0] = mix(formants[0], nextVowelF1[i] * (isBoy ? 0.84 : 1.01), wNext * 0.6);
+        formants[1] = mix(formants[1], nextVowelF2[i] * vScale, wNext);
       }
     }
 
@@ -455,19 +481,23 @@ export function resolveDemonFs01(text, options = {}) {
       : 0;
     const gentleDeclineDb = !isBoy ? -4.8 * Math.pow(clamp((fr.phrasePos - 0.16) / 0.84, 0, 1), 1.1) : 0;
     const riseDb = isVoiced(i - 1) ? 0 : -6.0;
-    const fallDb = isVoiced(i + 1) ? 0 : -6.8;
+    // Smooth 40-50 ms pre-closure dissolution (kills guillotine vertical cut on の・が・り!)
+    const preClosureFadeDb =
+      voicedDistR[i] >= 0 && voicedDistR[i] <= 4
+        ? -12.5 * Math.pow(1 - voicedDistR[i] / 4.5, 1.65)
+        : 0;
 
     const edgeIn = voicedDistL[i] >= 0 ? clamp((voicedDistL[i] + 0.5) / 2.2, 0, 1) : 0;
-    const edgeOut = voicedDistR[i] >= 0 ? clamp((voicedDistR[i] + 0.5) / 2.5, 0, 1) : 0;
-    const hiArchDb = -6.5 * (1 - edgeIn * edgeOut);
+    const edgeOut = voicedDistR[i] >= 0 ? clamp((voicedDistR[i] + 0.5) / 3.2, 0, 1) : 0;
+    const hiArchDb = -7.5 * (1 - edgeIn * edgeOut);
 
     // Calibrated to real demon RMS (-34.7 dBFS) & B0 atom (-31.4 dB)
-    const levelDb = -22.5 + clamp(fr.k.gainDb, -14, 3) + sonorityDb + fr.releaseDb + fr.phraseWaveDb + gentleDeclineDb + riseDb + fallDb;
+    const levelDb = -22.2 + clamp(fr.k.gainDb, -14, 3) + sonorityDb + fr.releaseDb + fr.phraseWaveDb + gentleDeclineDb + riseDb + preClosureFadeDb;
     const loudNorm = clamp((levelDb + 38) / 16, 0, 1);
     const targetAdd = fr.f0 > 0 ? clamp(0.24 + 0.56 * loudNorm + 0.08 * jawOpen - (fr.nasal ? 0.15 : 0), 0.18, 0.82) : 0.18;
     adduction += 0.80 * (targetAdd - adduction);
 
-    // 1) Continuous Formant-Tracked 10-Atom Bank (NO per-frame sort hopping, ZERO white-noise flicker!)
+    // 1) Continuous Formant-Tracked 10-Atom Bank (H1..H4 + F2 pair + F3 + 5.25k silk + 2 H1 breath-skirts)
     const atoms = [];
     const resPow = new Float64Array(FS01_RES_BANDS);
 
@@ -487,10 +517,8 @@ export function resolveDemonFs01(text, options = {}) {
 
         const hiFeather = h > 2400 ? hiArchDb * clamp((h - 2400) / 2800, 0, 1) : 0;
         const db = levelDb + hiFeather + evalTractDb(h, f0, formants, fr.gains, lipR, fr.nasal, fr.vbar, fr.isTap, fr.k.voicing, adduction, isBoy);
-        // Gentle slow LFO shimmer ONLY (<= 1.2 dB, zero frame-to-frame RNG chatter!)
-        const shimmer = k >= 4 ? 1.1 * Math.sin(TWO_PI * (1.4 * tSec + 0.55 * k) + wp[2]) : 0;
+        const shimmer = k >= 4 ? 1.0 * Math.sin(TWO_PI * (1.4 * tSec + 0.55 * k) + wp[2]) : 0;
         const targetM = dbToLin(db + shimmer);
-        // Smooth per-harmonic amplitude envelope (eliminates abrupt 10ms pops!)
         smoothMag[k] = smoothMag[k] > 0 ? 0.42 * smoothMag[k] + 0.58 * targetM : targetM;
         hMag[k] = smoothMag[k];
       }
@@ -499,8 +527,6 @@ export function resolveDemonFs01(text, options = {}) {
         smoothMag[k] = 0;
       }
 
-      // Deterministic, continuous slot allocation:
-      // 8 harmonic slots (H1..H3 + F2 pair + F3 + F4 + 5.25k silk) + 2 H1 breath-skirt sidebands (real demon glottal warmth!)
       const trackSlot = (targetHz, prevK, lo, hi) => {
         const exact = targetHz / f0;
         if (prevK >= lo && prevK <= hi && Math.abs(exact - prevK) < 0.65) return prevK;
@@ -515,21 +541,20 @@ export function resolveDemonFs01(text, options = {}) {
           slotList.push(k);
         }
       };
-      addK(1); addK(2); addK(3);
-      lastKF2 = trackSlot(formants[1], lastKF2, 4, maxK);
+      // Keep full H1..H4 warm body + F2 pair + F3 + 5.25k silk (= 8 slots) + 2 H1 breath-skirt sidebands (= 10 slots!)
+      addK(1); addK(2); addK(3); addK(4);
+      lastKF2 = trackSlot(formants[1], lastKF2, 5, maxK);
       addK(lastKF2); addK(lastKF2 + 1);
       lastKF3 = trackSlot(formants[2], lastKF3, 7, maxK);
       addK(lastKF3);
-      lastKF4 = trackSlot(formants[3], lastKF4, 10, maxK);
-      addK(lastKF4);
       lastKSilk = trackSlot(5250, lastKSilk, 12, maxK);
       addK(lastKSilk);
-      for (let k = 4; k <= maxK && slotList.length < MAX_HARM_SLOTS; k++) addK(k);
+      for (let k = 5; k <= maxK && slotList.length < MAX_HARM_SLOTS; k++) addK(k);
 
       for (const k of slotList) {
         atoms.push({ freqHz: hFreq[k], mag: hMag[k], phaseRad: phases[k] });
       }
-      // Real demon's signature pillowy glottal bandwidth: f0 +/- 44 Hz breath-skirt sidebands (-19 dB below H1)
+      // Real demon's transparent pillowy glottal bandwidth: f0 +/- 44 Hz breath-skirt sidebands (-19 dB below H1)
       if (!isBoy && hMag[1] > 1e-4) {
         const fL = Math.round(Math.max(120, f0 - 44) * 4) * 0.25;
         const fR = Math.round((f0 + 44) * 4) * 0.25;
@@ -537,7 +562,7 @@ export function resolveDemonFs01(text, options = {}) {
         sidePhR = (sidePhR + TWO_PI * 0.5 * ((prevSideR > 0 ? prevSideR : fR) + fR) * dt) % TWO_PI;
         prevSideL = fL;
         prevSideR = fR;
-        const skirtScale = dbToLin(-19.5 + 2.5 * (0.65 - adduction));
+        const skirtScale = dbToLin(-19.0 + 2.5 * (0.65 - adduction));
         atoms.push({ freqHz: fL, mag: hMag[1] * skirtScale, phaseRad: sidePhL });
         atoms.push({ freqHz: fR, mag: hMag[1] * skirtScale * 0.92, phaseRad: sidePhR });
       }
@@ -554,7 +579,7 @@ export function resolveDemonFs01(text, options = {}) {
         }
       }
 
-      // 2) Smooth Vocal-Tract-Sculpted Voiced Breath & Clouds (ZERO RNG chatter -> low human Flux!)
+      // 2) Smooth Vocal-Tract-Sculpted Voiced Breath & Clouds
       const breathBase = levelDb - 40.8 + 5.0 * (adduction - 0.50);
       const cloudLift = isHighV ? 5.5 : 3.0 * tongueFront;
       for (let b = 0; b < FS01_RES_BANDS; b++) {
@@ -567,7 +592,6 @@ export function resolveDemonFs01(text, options = {}) {
           5.0 * bell(fc, 1300, 360) -
           6.0 * bell(fc, 4150, 480);
 
-        // Smooth slow organic drift ONLY (no per-frame white noise!)
         const wisp = 2.4 * Math.sin(TWO_PI * (1.6 * tSec + 0.42 * b) + wp[1]);
 
         if (fc < 1000) rDb -= 1.5;
@@ -585,16 +609,26 @@ export function resolveDemonFs01(text, options = {}) {
         const amp = dbToLin(rDb);
         resPow[b] += amp * amp;
       }
+
+      // Alveolar tap (/r/) nimble breathy release sparkle (matches real demon row 760ms @ F2/F3!)
+      if (fr.isTap && fr.u > 0.45 && atoms.length <= FS01_ATOMS - 2) {
+        const tapAmp = dbToLin(levelDb - 26.0);
+        const fTap = clamp(nextVowelF2[i] * 0.96, 2200, 3100);
+        atoms.push({ freqHz: fTap, mag: tapAmp, phaseRad: rng() * TWO_PI });
+      }
     } else {
       prevFreqs.fill(0);
       smoothMag.fill(0);
+      prevSideL = 0;
+      prevSideR = 0;
     }
 
-    // 3) Unvoiced / Breathy Consonants with Lip-Rounding Coarticulation
+    // 3) Unvoiced / Breathy Consonants with Formant-Locked Multi-Atom Release Clusters
     const isNoise = fr.k.kind === "fric" || fr.k.kind === "burst" || fr.k.kind === "aspir" || fr.k.kind === "breath_in";
     if (isNoise) {
       const airKey = (fr.k.airKey || "").toLowerCase();
       const isBurst = fr.k.kind === "burst";
+      const nextF1 = nextVowelF1[i];
       const nextF2 = nextVowelF2[i];
       const nextLip = nextVowelLipR[i];
       const env = isBurst
@@ -606,13 +640,14 @@ export function resolveDemonFs01(text, options = {}) {
       if (airKey === "s" || airKey === "ts") { centerHz = 7200; widthHz = 2200; cLvl = -51.0; }
       else if (airKey === "sh" || airKey === "ch") { centerHz = 4400; widthHz = 1900; cLvl = -51.5; }
       else if (airKey.startsWith("k")) {
-        centerHz = mix(clamp(nextF2 * 1.15, 1900, 3400), 820, clamp(nextLip * 1.15, 0, 1));
-        widthHz = mix(3200, 950, clamp(nextLip * 1.1, 0, 1));
+        // Real demon /k/ release tracks F2 of the following vowel (1950 Hz before u, 800 Hz before o!)
+        centerHz = mix(clamp(nextF2 * 0.88, 1750, 2900), 780, clamp(nextLip * 1.15, 0, 1));
+        widthHz = mix(3000, 900, clamp(nextLip * 1.1, 0, 1));
         cLvl = isBurst ? -51.0 : -54.5;
       }
       else if (airKey === "t") { centerHz = 5200; widthHz = 2400; cLvl = isBurst ? -52.0 : -55.0; }
       else if (airKey === "p" || airKey === "f") { centerHz = 1800; widthHz = 1600; cLvl = -55.5; }
-      else if (airKey === "h" || airKey === "hy") { centerHz = clamp(nextF2 * 1.1, 1800, 3800); widthHz = 2000; cLvl = -55.0; }
+      else if (airKey === "h" || airKey === "hy") { centerHz = clamp(nextF2 * 1.05, 1800, 3600); widthHz = 2000; cLvl = -55.0; }
 
       for (let b = 0; b < FS01_RES_BANDS; b++) {
         const fc = Math.sqrt(FS01_RES_EDGES[b] * FS01_RES_EDGES[b + 1]);
@@ -627,10 +662,14 @@ export function resolveDemonFs01(text, options = {}) {
         const amp = dbToLin(cDb);
         resPow[b] += amp * amp;
       }
+      // Real demon plosive release cluster (4 resonant atoms around F2_next & F1_next, matching row 660/940/1380ms!)
       if (isBurst) {
-        const popAmp = dbToLin(cLvl + env - 3.0);
-        atoms.push({ freqHz: centerHz, mag: popAmp, phaseRad: rng() * TWO_PI });
-        atoms.push({ freqHz: clamp(centerHz * 0.62, 520, 1400), mag: popAmp * 0.85, phaseRad: rng() * TWO_PI });
+        const popAmp = dbToLin(cLvl + env + 1.5);
+        const fLow = clamp(nextF1 * 1.15, 460, 780);
+        atoms.push({ freqHz: fLow, mag: popAmp * 0.95, phaseRad: rng() * TWO_PI });
+        atoms.push({ freqHz: fLow + 85, mag: popAmp * 0.80, phaseRad: rng() * TWO_PI });
+        atoms.push({ freqHz: centerHz, mag: popAmp * 0.90, phaseRad: rng() * TWO_PI });
+        atoms.push({ freqHz: centerHz + 75, mag: popAmp * 0.75, phaseRad: rng() * TWO_PI });
       }
     }
 
@@ -639,7 +678,7 @@ export function resolveDemonFs01(text, options = {}) {
     rows[i] = { atoms, resLevels };
   }
 
-  // Smooth 3-frame temporal blending on active residual frames (eliminates harsh steps & lowers Flux!)
+  // Smooth 3-frame temporal blending on active residual frames
   const origRes = rows.map((r) => Float64Array.from(r.resLevels));
   for (let i = 1; i < n - 1; i++) {
     if (track[i].k.kind === "silence" || track[i].k.kind === "closure") continue;

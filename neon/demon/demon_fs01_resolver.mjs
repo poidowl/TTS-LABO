@@ -25,7 +25,7 @@ const TWO_PI = 2 * Math.PI;
 export const DEMON_FS01_DEFAULTS = Object.freeze({
   voice: "girl",      // "girl" (default demon) | "boy"
   pitch: 286.0,       // Median speaking F0 (Hz) matched to real demon
-  mora: 146,          // Speaking pace (ms/mora) matched to real demon
+  mora: 138,          // Speaking pace (ms/mora) matched to real demon
   contrast: 1.05,     // Pitch contour expressiveness
   declination: 1.4,   // Gentle phrase declination (st/s)
   residualScale: 1.0, // Standard FS01 residual scale
@@ -212,20 +212,20 @@ function buildFramePlan(text, p) {
       else posRate = 0.96;
     }
 
-    // Real-demon organic timing: unhurried 62-85 ms stop closures, 30-45 ms breathy plosive release
+    // Real-demon organic timing: unhurried 72-88 ms stop closures, crisp 18-24 ms plosive release
     const baseDt =
       k.kind === "closure"
-        ? Math.max(62, Math.round(k.dtMs * 1.85))
+        ? Math.max(72, Math.round(k.dtMs * 2.05))
         : k.kind === "burst" && (k.voicing ?? 0) < 0.25
-          ? Math.max(26, Math.round(k.dtMs * 2.2))
+          ? Math.max(18, Math.round(k.dtMs * 1.45))
           : isIntervocalicVbar
-            ? Math.min(18, k.dtMs)
+            ? Math.min(16, k.dtMs)
             : isHighAfterVoiceless
-              ? Math.max(36, Math.round(k.dtMs * 0.58))
+              ? Math.max(32, Math.round(k.dtMs * 0.54))
               : isAfterTap
-                ? Math.max(44, Math.round(k.dtMs * 0.72))
+                ? Math.max(40, Math.round(k.dtMs * 0.68))
                 : k.dtMs;
-    const effDtMs = k.kind === "vowel" ? Math.max(34, Math.round(baseDt * posRate)) : baseDt;
+    const effDtMs = k.kind === "vowel" ? Math.max(32, Math.round(baseDt * posRate)) : baseDt;
     endMs += effDtMs;
 
     const fStart = getFormants(k.vowelStart);
@@ -362,14 +362,15 @@ export function resolveDemonFs01(text, options = {}) {
   const isBoy = p.voice === "boy";
   const rng = makeRng(p.seed ^ 0x9e3779b9);
 
-  // Continuous phase accumulators per harmonic index k = 1..28 with exact trapezoidal OLA integration
+  // Continuous phase, amplitude & formant-slot trackers (ZERO 10ms atom-teleporting or flicker!)
   const MAX_H = 28;
   const phases = new Float64Array(MAX_H + 1);
   const prevFreqs = new Float64Array(MAX_H + 1);
+  const smoothMag = new Float64Array(MAX_H + 1);
+  let lastKF2 = 0, lastKF3 = 0, lastKF4 = 0, lastKSilk = 0;
   for (let k = 1; k <= MAX_H; k++) phases[k] = rng() * TWO_PI;
 
   const wp = Array.from({ length: 6 }, () => rng() * TWO_PI);
-  let turb = 0;
   let adduction = 0.55;
 
   const isVoiced = (idx) => idx >= 0 && idx < n && track[idx].f0 > 0;
@@ -388,8 +389,6 @@ export function resolveDemonFs01(text, options = {}) {
     }
   }
 
-  // Compute smooth voiced-run edge distances (0 at unvoiced boundary, rising smoothly inward)
-  // so every voiced island (e.g. めが, く, り, の, こ) has organic tapered edges — NO rectangular walls!
   const voicedDistL = new Int32Array(n);
   const voicedDistR = new Int32Array(n);
   for (let i = 0; i < n; i++) {
@@ -405,21 +404,22 @@ export function resolveDemonFs01(text, options = {}) {
   for (let i = 0; i < n; i++) {
     const fr = track[i];
     const tSec = i * dt;
-    turb = 0.78 * turb + 0.62 * (rng() * 2 - 1);
-    const wA = Math.sin(TWO_PI * 1.45 * tSec + wp[0]) * 0.6 + Math.sin(TWO_PI * 3.1 * tSec + wp[1]) * 0.4;
-    const wB = Math.sin(TWO_PI * 1.95 * tSec + wp[2]) * 0.6 + Math.sin(TWO_PI * 4.2 * tSec + wp[3]) * 0.4;
-    const wC = Math.sin(TWO_PI * 2.35 * tSec + wp[4]) * 0.6 + Math.sin(TWO_PI * 5.1 * tSec + wp[5]) * 0.4;
+    const wA = Math.sin(TWO_PI * 1.45 * tSec + wp[0]) * 0.6 + Math.sin(TWO_PI * 2.8 * tSec + wp[1]) * 0.4;
+    const wB = Math.sin(TWO_PI * 1.95 * tSec + wp[2]) * 0.6 + Math.sin(TWO_PI * 3.7 * tSec + wp[3]) * 0.4;
+    const wC = Math.sin(TWO_PI * 2.35 * tSec + wp[4]) * 0.6 + Math.sin(TWO_PI * 4.4 * tSec + wp[5]) * 0.4;
 
     if (fr.k.kind === "silence" || fr.k.kind === "closure") {
+      prevFreqs.fill(0);
+      smoothMag.fill(0);
       rows[i] = { atoms: [], resLevels: new Float64Array(FS01_RES_BANDS) };
       continue;
     }
 
     const vScale = isBoy ? 0.80 : 1.0;
     const formants = [
-      fr.shape[0] * (isBoy ? 0.84 : 1.0) + 10 * wA,
-      fr.shape[1] * vScale + 36 * wB,
-      fr.shape[2] * (isBoy ? 0.86 : 1.0) + 52 * wC,
+      fr.shape[0] * (isBoy ? 0.84 : 1.0) + 8 * wA,
+      fr.shape[1] * vScale + 28 * wB,
+      fr.shape[2] * (isBoy ? 0.86 : 1.0) + 40 * wC,
       fr.shape[3] * (isBoy ? 0.88 : 1.0),
     ];
     if (fr.f0 > 0 && !fr.nasal && !fr.vbar && !fr.isTap) {
@@ -447,122 +447,144 @@ export function resolveDemonFs01(text, options = {}) {
     const riseDb = isVoiced(i - 1) ? 0 : -6.0;
     const fallDb = isVoiced(i + 1) ? 0 : -6.8;
 
-    // Smooth voiced-run edge arch for upper bands (feathers 3-12 kHz entry/exit organically!)
     const edgeIn = voicedDistL[i] >= 0 ? clamp((voicedDistL[i] + 0.5) / 2.2, 0, 1) : 0;
     const edgeOut = voicedDistR[i] >= 0 ? clamp((voicedDistR[i] + 0.5) / 2.5, 0, 1) : 0;
     const hiArchDb = -6.5 * (1 - edgeIn * edgeOut);
 
     // Calibrated to real demon RMS (-34.7 dBFS) & B0 atom (-31.4 dB)
-    const levelDb = -22.2 + clamp(fr.k.gainDb, -14, 3) + sonorityDb + fr.releaseDb + fr.phraseWaveDb + gentleDeclineDb + riseDb + fallDb;
+    const levelDb = -22.5 + clamp(fr.k.gainDb, -14, 3) + sonorityDb + fr.releaseDb + fr.phraseWaveDb + gentleDeclineDb + riseDb + fallDb;
     const loudNorm = clamp((levelDb + 38) / 16, 0, 1);
     const targetAdd = fr.f0 > 0 ? clamp(0.24 + 0.56 * loudNorm + 0.08 * jawOpen - (fr.nasal ? 0.15 : 0), 0.18, 0.82) : 0.18;
     adduction += 0.80 * (targetAdd - adduction);
 
-    // 1) Independent 10-Atom Mille-Feuille Selection across full 0.25-6.4 kHz spectrum!
+    // 1) Continuous Formant-Tracked 10-Atom Bank (NO per-frame sort hopping, ZERO white-noise flicker!)
     const atoms = [];
     const resPow = new Float64Array(FS01_RES_BANDS);
 
     if (fr.f0 > 0) {
-      // Smooth organic vibrato/micro-drift only (no per-frame white noise on F0 that breaks OLA phase lock!)
       const f0 = fr.f0 * Math.pow(2, (0.09 * wA + 0.04 * wC) / 12);
-      const candidates = [];
-      for (let k = 1; k <= MAX_H; k++) {
-        // Smooth LFO micro-shimmer on higher partials (phase-continuous across OLA!)
-        const detune = k <= 2 ? 1.0 : 1.0 + (0.0012 * Math.min(k - 2, 10)) * Math.sin(TWO_PI * (1.1 * tSec + 0.37 * k) + wp[3]);
-        const hRaw = f0 * k * detune;
-        if (hRaw > 6400) break;
-        // Quantize to exact FS01 0.25 Hz grid BEFORE integrating phase so decoder & accumulator are bit-locked!
-        const h = Math.round(hRaw * 4) * 0.25;
+      const maxK = Math.min(MAX_H, Math.floor(6350 / Math.max(80, f0)));
+      const hFreq = new Float64Array(MAX_H + 1);
+      const hMag = new Float64Array(MAX_H + 1);
+
+      for (let k = 1; k <= maxK; k++) {
+        const detune = k <= 2 ? 1.0 : 1.0 + (0.0008 * Math.min(k - 2, 10)) * Math.sin(TWO_PI * (1.0 * tSec + 0.37 * k) + wp[3]);
+        const h = Math.round(f0 * k * detune * 4) * 0.25;
         const hPrev = prevFreqs[k] > 0 ? prevFreqs[k] : h;
         phases[k] = (phases[k] + TWO_PI * 0.5 * (hPrev + h) * dt) % TWO_PI;
         prevFreqs[k] = h;
+        hFreq[k] = h;
+
         const hiFeather = h > 2400 ? hiArchDb * clamp((h - 2400) / 2800, 0, 1) : 0;
         const db = levelDb + hiFeather + evalTractDb(h, f0, formants, fr.gains, lipR, fr.nasal, fr.vbar, fr.isTap, fr.k.voicing, adduction, isBoy);
-        // Organic 2D mille-feuille amplitude shimmer on partials >= 4
-        const flicker = k >= 4 ? (4.0 * Math.sin(TWO_PI * (1.85 * tSec + 0.73 * k) + wp[2]) + 2.4 * turb * (rng() - 0.5)) : 0;
-        const mag = dbToLin(db + flicker);
-        let pWeight = 1.0;
-        if (k === 1) pWeight = 3.0;
-        else if (k === 2) pWeight = 2.2;
-        else if (k === 3) pWeight = 1.4;
-        else if (h >= 1400 && h < 2400) pWeight = 3.5;
-        else if (h >= 2400 && h < 3800) pWeight = 7.5;
-        else if (h >= 3800 && h <= 6300) pWeight = 14.0;
-        candidates.push({ freqHz: h, mag, phaseRad: phases[k], score: mag * pWeight });
+        // Gentle slow LFO shimmer ONLY (<= 1.2 dB, zero frame-to-frame RNG chatter!)
+        const shimmer = k >= 4 ? 1.1 * Math.sin(TWO_PI * (1.4 * tSec + 0.55 * k) + wp[2]) : 0;
+        const targetM = dbToLin(db + shimmer);
+        // Smooth per-harmonic amplitude envelope (eliminates abrupt 10ms pops!)
+        smoothMag[k] = smoothMag[k] > 0 ? 0.42 * smoothMag[k] + 0.58 * targetM : targetM;
+        hMag[k] = smoothMag[k];
       }
-      candidates.sort((a, b) => b.score - a.score);
-      const chosen = candidates.slice(0, FS01_ATOMS);
-      for (const a of chosen) {
-        atoms.push({ freqHz: a.freqHz, mag: a.mag, phaseRad: a.phaseRad });
+      for (let k = maxK + 1; k <= MAX_H; k++) {
+        prevFreqs[k] = 0;
+        smoothMag[k] = 0;
       }
-      for (let c = FS01_ATOMS; c < candidates.length; c++) {
-        const a = candidates[c];
+
+      // Deterministic, continuous slot allocation with 0.65-harmonic hysteresis (ZERO 10ms chatter!)
+      const trackSlot = (targetHz, prevK, lo, hi) => {
+        const exact = targetHz / f0;
+        if (prevK >= lo && prevK <= hi && Math.abs(exact - prevK) < 0.65) return prevK;
+        return clamp(Math.round(exact), lo, hi);
+      };
+      const picked = new Uint8Array(MAX_H + 1);
+      const slotList = [];
+      const addK = (k) => {
+        if (k >= 1 && k <= maxK && !picked[k] && slotList.length < FS01_ATOMS) {
+          picked[k] = 1;
+          slotList.push(k);
+        }
+      };
+      addK(1); addK(2); addK(3); addK(4);
+      lastKF2 = trackSlot(formants[1], lastKF2, 5, maxK);
+      addK(lastKF2); addK(lastKF2 + 1);
+      lastKF3 = trackSlot(formants[2], lastKF3, 7, maxK);
+      addK(lastKF3); addK(lastKF3 + 1);
+      lastKF4 = trackSlot(formants[3], lastKF4, 10, maxK);
+      addK(lastKF4);
+      lastKSilk = trackSlot(5250, lastKSilk, 12, maxK);
+      addK(lastKSilk);
+      for (let k = 5; k <= maxK && slotList.length < FS01_ATOMS; k++) addK(k);
+
+      for (const k of slotList) {
+        atoms.push({ freqHz: hFreq[k], mag: hMag[k], phaseRad: phases[k] });
+      }
+      // Unselected partials spill softly into their residual band
+      for (let k = 1; k <= maxK; k++) {
+        if (picked[k]) continue;
+        const h = hFreq[k];
+        const m = hMag[k];
         for (let b = 0; b < FS01_RES_BANDS; b++) {
-          if (a.freqHz >= FS01_RES_EDGES[b] && a.freqHz < FS01_RES_EDGES[b + 1]) {
-            resPow[b] += 0.035 * a.mag * a.mag;
+          if (h >= FS01_RES_EDGES[b] && h < FS01_RES_EDGES[b + 1]) {
+            resPow[b] += 0.04 * m * m;
             break;
           }
         }
       }
 
-      // 2) Vocal-Tract-Sculpted Voiced Breath & Organic High-Altitude Clouds (NO ruler-flat 6.5 kHz edge!)
-      const breathBase = levelDb - 40.5 + 5.5 * (adduction - 0.50);
-      // Vowel-dependent upper-cloud modulation: front/high vowels (i/u/e) carry wispy 8-12k clouds too!
-      const cloudLift = isHighV ? 6.0 : 3.5 * tongueFront;
+      // 2) Smooth Vocal-Tract-Sculpted Voiced Breath & Clouds (ZERO RNG chatter -> low human Flux!)
+      const breathBase = levelDb - 40.8 + 5.0 * (adduction - 0.50);
+      const cloudLift = isHighV ? 5.5 : 3.0 * tongueFront;
       for (let b = 0; b < FS01_RES_BANDS; b++) {
         const fc = Math.sqrt(FS01_RES_EDGES[b] * FS01_RES_EDGES[b + 1]);
         let rDb = breathBase + (fc > 2200 ? hiArchDb * 0.75 : 0);
         const tractShape =
-          4.2 * bell(fc, formants[1], 380) +
-          5.2 * bell(fc, formants[2], 480) +
-          3.0 * bell(fc, formants[3], 560) -
-          5.5 * bell(fc, 1300, 360) -
-          6.5 * bell(fc, 4150, 480);
+          4.0 * bell(fc, formants[1], 400) +
+          4.8 * bell(fc, formants[2], 500) +
+          2.8 * bell(fc, formants[3], 580) -
+          5.0 * bell(fc, 1300, 360) -
+          6.0 * bell(fc, 4150, 480);
 
-        // Organic 2D marbling (breaks horizontal band edges into wavy clouds)
-        const wisp = 5.2 * Math.sin(TWO_PI * (2.1 * tSec + 0.42 * b) + wp[1]) + 3.8 * turb * (rng() * 2 - 1);
+        // Smooth slow organic drift ONLY (no per-frame white noise!)
+        const wisp = 2.4 * Math.sin(TWO_PI * (1.6 * tSec + 0.42 * b) + wp[1]);
 
-        if (fc < 1000) rDb -= 1.0;
+        if (fc < 1000) rDb -= 1.5;
         else if (fc < 2700) rDb -= 8.0 - 2.0 * (1 - lipR) + tractShape * 0.75;
         else if (fc < 4900) rDb -= 8.5 - 2.5 * (1 - lipR) + tractShape * 0.85;
-        else if (fc < 6600) rDb += 2.8 * (1 - lipR) - 1.5 + 0.55 * wisp;           // Wavy 5.25 kHz silk ribbon
-        else if (fc < 8800) rDb -= 14.5 - 0.45 * cloudLift - 0.65 * wisp;          // Organic 7.25 kHz canyon (feathered!)
-        else rDb += 2.5 * (1 - lipR) - 4.5 + cloudLift + 0.75 * wisp;              // 8.8-11.8 kHz clouds on BOTH めが & くりくり!
+        else if (fc < 6600) rDb += 2.5 * (1 - lipR) - 1.5 + 0.5 * wisp;
+        else if (fc < 8800) rDb -= 15.0 - 0.45 * cloudLift - 0.5 * wisp;
+        else rDb += 2.2 * (1 - lipR) - 4.8 + cloudLift + 0.6 * wisp;
 
-        // Rounded vowels (/o/ in の・こ): carve bands >= 2 kHz pitch-black (-85..-98 dB)!
         if (!isBoy && fc >= 1950) {
           rDb -= 30.0 * Math.pow(lipR, 0.72);
         }
         if (fr.nasal && fc >= 1500) rDb -= 24.0;
         if (fr.isTap && fc >= 1000) rDb -= 16.0;
-        rDb += 0.35 * wisp;
         const amp = dbToLin(rDb);
         resPow[b] += amp * amp;
       }
     } else {
       prevFreqs.fill(0);
+      smoothMag.fill(0);
     }
 
-    // 3) Unvoiced / Breathy Consonants with Lip-Rounding Coarticulation from following vowel!
+    // 3) Unvoiced / Breathy Consonants with Lip-Rounding Coarticulation
     const isNoise = fr.k.kind === "fric" || fr.k.kind === "burst" || fr.k.kind === "aspir" || fr.k.kind === "breath_in";
     if (isNoise) {
       const airKey = (fr.k.airKey || "").toLowerCase();
       const isBurst = fr.k.kind === "burst";
       const nextF2 = nextVowelF2[i];
-      const nextLip = nextVowelLipR[i]; // High (~0.75) before /o/ (こ), low before /i/, /a/, /e/!
+      const nextLip = nextVowelLipR[i];
       const env = isBurst
-        ? 20 * Math.log10(0.42 + 0.58 * Math.sin(Math.PI * clamp(fr.u, 0.10, 0.90))) - 3.2 * fr.u
-        : 20 * Math.log10(0.30 + 0.70 * Math.sin(Math.PI * clamp(fr.u, 0.08, 0.92)));
+        ? 20 * Math.log10(0.45 + 0.55 * Math.sin(Math.PI * clamp(fr.u, 0.12, 0.88))) - 3.0 * fr.u
+        : 20 * Math.log10(0.32 + 0.68 * Math.sin(Math.PI * clamp(fr.u, 0.10, 0.90)));
       let centerHz = 3600;
       let widthHz = 1800;
       let cLvl = -52.5;
       if (airKey === "s" || airKey === "ts") { centerHz = 7200; widthHz = 2200; cLvl = -51.0; }
       else if (airKey === "sh" || airKey === "ch") { centerHz = 4400; widthHz = 1900; cLvl = -51.5; }
       else if (airKey.startsWith("k")) {
-        // Real demon /k/ before rounded /o/ (こ): dark velar center ~780 Hz + pitch-black > 2.5 kHz except tiny 5.5 kHz dot!
         centerHz = mix(clamp(nextF2 * 1.15, 1900, 3400), 820, clamp(nextLip * 1.15, 0, 1));
         widthHz = mix(3200, 950, clamp(nextLip * 1.1, 0, 1));
-        cLvl = isBurst ? -50.5 : -54.0;
+        cLvl = isBurst ? -51.0 : -54.5;
       }
       else if (airKey === "t") { centerHz = 5200; widthHz = 2400; cLvl = isBurst ? -52.0 : -55.0; }
       else if (airKey === "p" || airKey === "f") { centerHz = 1800; widthHz = 1600; cLvl = -55.5; }
@@ -572,18 +594,17 @@ export function resolveDemonFs01(text, options = {}) {
         const fc = Math.sqrt(FS01_RES_EDGES[b] * FS01_RES_EDGES[b + 1]);
         const shape = -5.5 * Math.pow((fc - centerHz) / (widthHz + 1600), 2);
         const pDip = fc >= 6600 && fc < 8800 && airKey !== "s" ? -6.5 : 0;
-        // Rounded velar/plosive high-band carve (turns こ into 0-2 kHz blob + tiny 5.5 kHz whisper dot!)
         let roundConsCut = 0;
         if (!isBoy && airKey !== "s" && airKey !== "sh" && nextLip > 0.35 && fc > 1800) {
           const isSilkDot = fc >= 4900 && fc < 6600;
           roundConsCut = (isSilkDot ? -14.0 : -28.0) * clamp((nextLip - 0.30) / 0.45, 0, 1);
         }
-        const cDb = cLvl + shape + env + pDip + roundConsCut + fr.phraseWaveDb * 0.6 + gentleDeclineDb * 0.7 + 3.0 * (rng() * 2 - 1);
+        const cDb = cLvl + shape + env + pDip + roundConsCut + fr.phraseWaveDb * 0.6 + gentleDeclineDb * 0.7;
         const amp = dbToLin(cDb);
         resPow[b] += amp * amp;
       }
       if (isBurst) {
-        const popAmp = dbToLin(cLvl + env - 2.0);
+        const popAmp = dbToLin(cLvl + env - 3.0);
         atoms.push({ freqHz: centerHz, mag: popAmp, phaseRad: rng() * TWO_PI });
         atoms.push({ freqHz: clamp(centerHz * 0.62, 520, 1400), mag: popAmp * 0.85, phaseRad: rng() * TWO_PI });
       }
@@ -594,13 +615,12 @@ export function resolveDemonFs01(text, options = {}) {
     rows[i] = { atoms, resLevels };
   }
 
-  // Seamless 3-frame temporal smoothing on voiced-to-voiced residual transitions (eliminates め|が vertical seam!)
+  // Smooth 3-frame temporal blending on active residual frames (eliminates harsh steps & lowers Flux!)
   const origRes = rows.map((r) => Float64Array.from(r.resLevels));
   for (let i = 1; i < n - 1; i++) {
-    if (isVoiced(i) && isVoiced(i - 1) && isVoiced(i + 1)) {
-      for (let b = 0; b < FS01_RES_BANDS; b++) {
-        rows[i].resLevels[b] = 0.24 * origRes[i - 1][b] + 0.52 * origRes[i][b] + 0.24 * origRes[i + 1][b];
-      }
+    if (track[i].k.kind === "silence" || track[i].k.kind === "closure") continue;
+    for (let b = 0; b < FS01_RES_BANDS; b++) {
+      rows[i].resLevels[b] = 0.22 * origRes[i - 1][b] + 0.56 * origRes[i][b] + 0.22 * origRes[i + 1][b];
     }
   }
 

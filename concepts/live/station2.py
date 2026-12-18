@@ -51,7 +51,8 @@ def render(text):
     trace=[]
     data,hits,n=mx.compile_line(bank,line,trace)
     from joins import optimize
-    data,stats=optimize(data,bank,line,trace)
+    penalty=.035 if (root.parent/'path.off').exists() else .15
+    data,stats=optimize(data,bank,line,trace,penalty=penalty)
     print('JOIN',*stats,file=sys.stderr,flush=True)
     marks=[v for _,a,b,_ in mx.grid(line) for v in (a,b)]
     pcm=mx.play(data)
@@ -61,3 +62,7 @@ def render(text):
 if __name__=='__main__':
     data,h,n=render(sys.stdin.read().strip())
     sys.stdout.buffer.write(data)
+    sys.stdout.buffer.flush()
+    if not (root.parent/'path.off').exists():
+        try:(root.parent/'join15.stamp').write_text(str(time.time()))
+        except OSError:pass

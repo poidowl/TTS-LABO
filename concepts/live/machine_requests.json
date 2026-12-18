@@ -1,7 +1,7 @@
 {
   "requests": [
     {
-      "id": "path2-air-02",
+      "id": "path3-air-01",
       "action": "run_live_script",
       "args": {
         "script": "install_path.py",

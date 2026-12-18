@@ -115,6 +115,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 
 ## 方式と評価の対照 / Synthesis and evaluation controls
 
+- **[Reducing over-smoothness in HMM-based speech synthesis using exemplar-based voice conversion](https://doi.org/10.1186/s13636-017-0113-5)** — Gia-Nhu Nguyen・Trung-Nghia Phung（2017）
+  - **何がわかった：** 15文の合成音で、響きの数値誤差などで優位だった方式も、10人が「お手本に近い滑らかさ」を選ぶ対比較では、別の補正方式に53.3%と明確な差が出なかった（表1・2）。声の好みや聞き取りの評価ではない。
+  - **ラボで何を一つ試す：** 同じ台詞で「手本→FS01→再生」と「Genesis→FS01→再生」を分け、響きの誤差を記録する。誤差が縮んでも継ぎ目が滑らかに聞こえない例を残し、採点の癖を調べる。
+
 - **[Ultra-Lightweight Neural Differential DSP Vocoder for High Quality Speech Synthesis](https://arxiv.org/html/2401.10460v1)**（Agrawal et al., 2024）
   - **何がわかった:** 高さ・12帯域ごとの周期音と雑音の比・響きの形をニューラルで予測し、波形は学習重みのないDSPで生成した。英語2話者の聴取評価は高さと発音の長さを参照音声にそろえた比較。TTS全体がゼロニューラルという意味ではない。
   - **ラボで何を一つ試す:** 同じ「シ」で高さ・尺・息の総量・再生レベルを固定し、息を配る帯域だけ変えて、母音へのつながりと「シ」の聞き取りを別々に比べる。

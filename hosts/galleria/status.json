@@ -1,11 +1,11 @@
 {
  "host": "galleria",
  "label": "GALLERIA（PC）",
- "updated": "2026-12-18 22:58:07 JST",
+ "updated": "2026-12-18 23:00:15 JST",
  "reachable_from_m1": true,
  "off_switch": "~/nukumi_autofix/live_runner.off",
  "off": false,
- "checked": "2026-12-18 22:57:43 JST",
+ "checked": "2026-12-18 23:00:13 JST",
  "capabilities": {
   "akina_worktree": {
    "dir": "/home/p/TTS-LABO-AKINA",
@@ -19,7 +19,7 @@
   "tmpfs_free_gib": 13.48,
   "host": "galleria",
   "machine": "galleria-llm",
-  "checked": "2026-12-18 22:57:42 JST",
+  "checked": "2026-12-18 23:00:13 JST",
   "runner_off": false,
   "voicevox": {
    "url": "http://127.0.0.1:50021",
@@ -83,8 +83,15 @@
     ],
     "timeout_min": 14
    },
-   "state": "running",
-   "started": "2026-12-18 22:58:05 JST"
+   "state": "done",
+   "ok": true,
+   "sec": 20.8,
+   "started": "2026-12-18 22:57:44 JST",
+   "at": "2026-12-18 22:58:05 JST",
+   "result": "rc=0\n{\"panel\": 16, \"side\": 1, \"n\": 20, \"mode\": \"unit_copy\", \"params\": [[0.065, 0.8, 0], [0.065, 0.8, 1.6]], \"copies_before_join\": [99, 62], \"changed\": [15], \"delta\": [[0.0028066, 0.0017348, 0.0063366]], \"worst_tenth\": [0.0328374, 0.0239774, 0.0499163], \"wins\": [[7, 6, 5]], \"losses\": [[8, 9, 10]]}",
+   "work_dir": "/dev/shm/nukumi_live_runner",
+   "work_fstype": "tmpfs",
+   "result_file": "results/jobs/galleria/kai-astra-j30-galleria-00.jsonl"
   },
   {
    "id": "kai-astra-j29-galleria-00",

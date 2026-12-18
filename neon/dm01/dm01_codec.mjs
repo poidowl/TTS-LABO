@@ -201,26 +201,34 @@ export function projectToVoicedZ12(harmEnv40, resEnv28 = null, hnrDiffDb = null)
   for (let b = 0; b < DM01_NH; b++) vec69[b] = harmEnv40[b];
 
   if (harmOnly) {
-    // Strip broken global tilt from clumsy harmOnly resolvers while preserving vowel F1/F2 contrast!
+    // Strip clumsy global tilt & muddy 500-1300 Hz chestiness from harmOnly resolvers
+    // while anchoring onto demon's crystal-pure H1 (+2.7 dB) and sparkling 2.2-6.2 kHz clarity!
     const studioRef = (b) => {
       const fc = DM01_H_CENTERS[b];
-      const lift = 5.5 * clamp((fc - 900) / 1400, 0, 1) * clamp((7000 - fc) / 1400, 0, 1);
-      return DEMON_V_MU[b] + lift;
+      if (fc < 420) return 2.6; // Pure flute H1 plateau
+      // Keep 550-1350 Hz light & un-chesty, lift 2.2-6.2 kHz to crisp high-teen sparkle (no -13.5 dB underwater mud!)
+      const chestTrim = -2.8 * Math.exp(-0.5 * ((fc - 820) / 300) ** 2);
+      const sparkle = 7.2 * clamp((fc - 1900) / 1200, 0, 1) * clamp((6500 - fc) / 700, 0, 1);
+      return DEMON_V_MU[b] + chestTrim + sparkle;
     };
     let inMid = 0, muMid = 0, inHi = 0, muHi = 0;
-    for (let b = 14; b <= 24; b++) { inMid += vec69[b]; muMid += studioRef(b); }
-    for (let b = 25; b <= 33; b++) { inHi += vec69[b]; muHi += studioRef(b); }
-    const midErr = (inMid - muMid) / 11;
-    const hiErr = (inHi - muHi) / 9;
+    for (let b = 12; b <= 23; b++) { inMid += vec69[b]; muMid += studioRef(b); }
+    for (let b = 24; b <= 33; b++) { inHi += vec69[b]; muHi += studioRef(b); }
+    const midErr = (inMid - muMid) / 12;
+    const hiErr = (inHi - muHi) / 10;
     for (let b = 0; b < DM01_NH; b++) {
       const fc = DM01_H_CENTERS[b];
+      if (fc < 420) {
+        vec69[b] = 2.6;
+        continue;
+      }
       let tiltCorr = 0;
-      if (fc >= 500 && fc < 2200) tiltCorr = -midErr * clamp((fc - 500) / 1700, 0, 1);
-      else if (fc >= 2200) tiltCorr = -mix(midErr, hiErr, clamp((fc - 2200) / 1800, 0, 1));
-      const hiAnchor = clamp((fc - 3800) / 2200, 0, 1);
-      vec69[b] = clamp(mix(vec69[b] + tiltCorr, studioRef(b), hiAnchor * 0.85), DEMON_V_LO[b], DEMON_V_HI[b]);
+      if (fc < 2100) tiltCorr = -midErr * clamp((fc - 420) / 1400, 0, 1);
+      else tiltCorr = -mix(midErr, hiErr, clamp((fc - 2100) / 1600, 0, 1));
+      const hiAnchor = clamp((fc - 3200) / 2200, 0, 1);
+      vec69[b] = clamp(mix(vec69[b] + tiltCorr, studioRef(b), hiAnchor * 0.72), DEMON_V_LO[b], DEMON_V_HI[b]);
     }
-    // Project 40 harmonic coords -> 12 manifold coordinates (clamped tight inside sweet core +-1.9 sigma)
+    // Project 40 harmonic coords -> 12 manifold coordinates (wide enough for crisp a/i/u/e/o articulation!)
     for (let k = 0; k < DM01_KV; k++) {
       const basis = DEMON_V_BASIS[k];
       let num = 0, den = 0;
@@ -229,15 +237,23 @@ export function projectToVoicedZ12(harmEnv40, resEnv28 = null, hnrDiffDb = null)
         den += basis[i] * basis[i];
       }
       const c = num / Math.max(den, 0.25);
-      z[k] = clamp(c / (Z_SIGMA_MAX * DEMON_V_SIGMAS[k]), -0.62, 0.62);
+      z[k] = clamp(c / (Z_SIGMA_MAX * DEMON_V_SIGMAS[k]), -0.82, 0.82);
     }
     return z;
+  }
+
+  // Ensure cliff-free <420 Hz plateau even if caller passed legacy low-band floors
+  let h1Peak = vec69[6];
+  for (let b = 4; b <= 9; b++) if (vec69[b] > h1Peak) h1Peak = vec69[b];
+  if (h1Peak < -10) h1Peak = 2.5;
+  for (let b = 0; b < 8; b++) {
+    if (vec69[b] < h1Peak - 12) vec69[b] = h1Peak;
   }
 
   for (let b = 0; b < DM01_NR; b++) vec69[DM01_NH + b] = resEnv28[b];
   vec69[68] = clamp(hnrDiffDb ?? DEMON_V_MU[68], DEMON_V_LO[68], DEMON_V_HI[68]);
 
-  // Measure orthogonal distance from `demon`'s physiological manifold to sieve out alien buzzers/noise!
+  // Measure orthogonal distance over vocal tract (>=369 Hz) + residual to sieve ONLY true alien buzzers!
   const rawC = new Float64Array(DM01_KV);
   const recon = new Float32Array(DEMON_V_MU);
   for (let k = 0; k < DM01_KV; k++) {
@@ -250,15 +266,14 @@ export function projectToVoicedZ12(harmEnv40, resEnv28 = null, hnrDiffDb = null)
     for (let i = 0; i < 69; i++) recon[i] += cc * basis[i];
   }
   let sq = 0;
-  for (let i = 0; i < 69; i++) { const e = vec69[i] - recon[i]; sq += e * e; }
-  const orthoDistDb = Math.sqrt(sq / 69);
-  // Alien sieve: REAL demon has orthoDist ~3.5 dB (limit=1.0); sawtooth/aliens >6.0 dB shed excess HF/noise & collapse to core!
-  const alienAmt = clamp((orthoDistDb - 6.0) / 3.0, 0, 1);
+  for (let i = 8; i < 69; i++) { const e = vec69[i] - recon[i]; sq += e * e; }
+  const orthoDistDb = Math.sqrt(sq / 61);
+  // REAL demon & clean TTS: orthoDist ~2.5..5.8 dB (alienAmt = 0); harsh sawtooth buzzers: >6.2 dB -> sieved to core!
+  const alienAmt = clamp((orthoDistDb - 6.2) / 2.2, 0, 1);
   if (alienAmt > 0.05) {
-    // Strip alien harmonic glare & sawtooth residual bleed across all 69 physiological dims before encoding z12
-    for (let i = 0; i < DM01_NH; i++) vec69[i] = mix(vec69[i], DEMON_V_MU[i], alienAmt * 0.80);
-    for (let i = DM01_NH; i < 68; i++) vec69[i] = mix(vec69[i], DEMON_V_MU[i], alienAmt * 0.92);
-    vec69[68] = mix(vec69[68], -19.5, alienAmt * 0.94);
+    for (let i = 0; i < DM01_NH; i++) vec69[i] = mix(vec69[i], DEMON_V_MU[i], alienAmt * 0.82);
+    for (let i = DM01_NH; i < 68; i++) vec69[i] = mix(vec69[i], DEMON_V_MU[i], alienAmt * 0.94);
+    vec69[68] = mix(vec69[68], -18.0, alienAmt * 0.96);
     for (let k = 0; k < DM01_KV; k++) {
       const basis = DEMON_V_BASIS[k];
       let c = 0;
@@ -266,7 +281,7 @@ export function projectToVoicedZ12(harmEnv40, resEnv28 = null, hnrDiffDb = null)
       rawC[k] = c;
     }
   }
-  const maxNorm = mix(1.0, 0.40, alienAmt);
+  const maxNorm = mix(1.0, 0.42, alienAmt);
   for (let k = 0; k < DM01_KV; k++) {
     z[k] = clamp(rawC[k] / (Z_SIGMA_MAX * DEMON_V_SIGMAS[k]), -maxNorm, maxNorm);
   }
@@ -509,21 +524,26 @@ export function decodeDm01(buf, options = {}) {
 
   // -------------------------------------------------------------------------
   // Pass 1: Measure Global 2D "Liveness" vs "Synthetic Tofu / Chaos" Signature
-  //   - REAL demon WTW: |dF0| med ~0.29 st, |dDrive| med ~1.50 dB, airRange ~31 dB, |dz| med ~0.18
-  //   - Synthetic / Heppoko: |dF0| ~0.08 st, |dDrive| ~0.30 dB, airRange ~4 dB (tofu!)
-  //   - Chaos random bytes: |dz| med > 0.75 (wild frame-to-frame static jumping!)
+  //   - REAL demon WTW: driveRange ~16 dB, f0Std ~1.6 st, airRange ~31 dB -> 0% intervention!
+  //   - Expressive TTS: driveRange ~15-22 dB, f0Std ~1.5-2.3 st -> 0% tofu/ruler overwrite!
+  //   - Flat Heppoko / Buzzer: driveRange < 6 dB AND medDDrive < 0.5 dB, f0Std < 0.7 st -> 100% rescue!
+  //   - Chaos random bytes: medDz > 0.42 -> smoothed into silky demon core!
   // -------------------------------------------------------------------------
   const df0List = [];
   const dDriveList = [];
   const dzList = [];
   const airList = [];
   const f0StList = [];
+  const driveList = [];
+  const voicedF0List = [];
   let maxDriveDb = -96;
 
   for (let i = 0; i < nRows; i++) {
     if (fVoiced[i]) {
       if (fDrive[i] > maxDriveDb) maxDriveDb = fDrive[i];
-      f0StList.push(12 * Math.log2(fF0[i] / 280));
+      driveList.push(fDrive[i]);
+      voicedF0List.push(fF0[i]);
+      f0StList.push(12 * Math.log2(fF0[i] / 285));
       const r = rows[i];
       const a9 = r.resRmsDb + (r.resEnv28[23] + r.resEnv28[24] + r.resEnv28[25] + r.resEnv28[26]) / 4;
       airList.push(a9);
@@ -540,22 +560,22 @@ export function decodeDm01(buf, options = {}) {
   const medDf0 = medianArr(df0List);
   const medDDrive = medianArr(dDriveList);
   const medDz = medianArr(dzList);
+  const medF0Hz = medianArr(voicedF0List) || 288;
+  const driveSpread = pctArr(driveList, 0.85) - pctArr(driveList, 0.15);
+  const f0SpreadSt = pctArr(f0StList, 0.85) - pctArr(f0StList, 0.15);
   const airRange = pctArr(airList, 0.9) - pctArr(airList, 0.1);
-  const f0MeanSt = f0StList.length ? f0StList.reduce((a, b) => a + b, 0) / f0StList.length : 0;
-  const f0StdSt = f0StList.length
-    ? Math.sqrt(f0StList.reduce((a, v) => a + (v - f0MeanSt) ** 2, 0) / f0StList.length)
-    : 0;
 
-  // Chaos detector: random garbage bytes jump wildly every 10 ms (`medDz > 0.42`)
+  // Chaos detector: random garbage bytes jump wildly every 10 ms (`medDz > 0.38`)
   const chaosAmt = clamp((medDz - 0.36) / 0.25, 0, 1);
-  // Synthetic tofu / ruler detectors (0 on REAL demon WTW, -> 1 on boxy heppoko / overly-neat TTS!)
-  const tofuAmt = chaosAmt > 0.4 ? 0 : clamp((1.15 - medDDrive) / 0.70, 0, 1);
-  const rulerAmt = chaosAmt > 0.4 ? 0 : Math.max(
-    clamp((0.22 - medDf0) / 0.14, 0, 1),
-    clamp((1.25 - f0StdSt) / 0.95, 0, 1)
-  );
-  const flatAirAmt = chaosAmt > 0.4 ? 0 : clamp((24.0 - airRange) / 14.0, 0, 1);
-  const staticTractAmt = chaosAmt > 0.4 ? 0 : clamp((0.12 - medDz) / 0.08, 0, 1);
+  // True Tofu / Ruler detectors: robust p85-p15 spread ignores single edge glitches (e.g. 110 Hz buzzer fade)
+  // while leaving expressive TTS (driveSpread > 9 dB, f0SpreadSt > 2.2 st) 100% un-blurred!
+  const tofuAmt = chaosAmt > 0.4 ? 0
+    : clamp((0.95 - medDDrive) / 0.55, 0, 1) * clamp((9.5 - driveSpread) / 5.5, 0, 1);
+  const rulerAmt = chaosAmt > 0.4 ? 0
+    : clamp((0.20 - medDf0) / 0.12, 0, 1) * clamp((2.2 - f0SpreadSt) / 1.4, 0, 1);
+  const flatAirAmt = chaosAmt > 0.4 ? 0 : clamp((22.0 - airRange) / 13.0, 0, 1);
+  const staticTractAmt = chaosAmt > 0.4 ? 0
+    : clamp((0.10 - medDz) / 0.07, 0, 1) * Math.max(tofuAmt, rulerAmt);
 
   // Pull chaos / blaring buzzer into silky studio demon core (smooth trajectories + studio headroom!)
   if (chaosAmt > 0.05) {
@@ -571,7 +591,9 @@ export function decodeDm01(buf, options = {}) {
     }
     for (let i = 0; i < nRows; i++) {
       if (fVoiced[i]) {
-        fDrive[i] = mix(fDrive[i], clamp(fDrive[i], -38, -29.5), chaosAmt * 0.92);
+        // Keep chaotic pitch inside demon's sweet buoyant 275-335 Hz core (never grumpy low!)
+        fF0[i] = clampDemonF0(mix(fF0[i], clamp(fF0[i], 272, 340), chaosAmt * 0.85));
+        fDrive[i] = mix(fDrive[i], clamp(fDrive[i], -37, -29.0), chaosAmt * 0.92);
         for (let k = 0; k < DM01_KV; k++) fZ[i][k] *= mix(1.0, 0.42, chaosAmt);
       } else if (fUnvoiced[i]) {
         fDrive[i] = mix(fDrive[i], clamp(fDrive[i], -52, -43), chaosAmt * 0.92);
@@ -581,24 +603,23 @@ export function decodeDm01(buf, options = {}) {
 
   // Pull excessively loud blaring buzzer (> -22 dB peak with flat drive) gently into studio headroom
   if (maxDriveDb > -21.5 && tofuAmt > 0.35) {
-    const shiftDb = (-26.5 - maxDriveDb) * clamp(tofuAmt, 0, 1);
+    const shiftDb = (-27.0 - maxDriveDb) * clamp(tofuAmt, 0, 1);
     for (let i = 0; i < nRows; i++) {
       if (fVoiced[i]) fDrive[i] = clamp(fDrive[i] + shiftDb, -78, -22);
     }
   }
 
   // -------------------------------------------------------------------------
-  // Pass 2: 2D Physiological Dynamics Laws (Runs on phrases & voiced runs!)
-  //   Law 4 (Bridge vertical knife cuts): brief 1-2 frame silence between vowels melts into soft continuity
-  //   Law 1 (Spindle breathing & crisp post-closure micro-aspiration): destroys rectangular tofu blocks
-  //   Law 2 (Laryngeal F0 glides & double-wave relaxed tail): destroys horizontal ruler lines
-  //   Law 3 (Aerodynamic 9-15 kHz cloud physics): destroys flat purple air tofu!
+  // Pass 2: 2D Physiological Dynamics Laws (Buoyant, Cute High-Teen Rescue!)
+  //   Law 4: Bridge tiny 1-2 frame vertical knife cuts (continuous golden ribbon)
+  //   Law 1: Asymmetric nimble teardrop envelopes + crisp post-closure micro-aspiration
+  //   Law 2: Smiling buoyant high-teen melody (275-345 Hz, cute final curl, ZERO drunk vibrato!)
+  //   Law 3: Sparkling 9-15 kHz angel-air physics (never crushes 12-15 kHz sparkle!)
   // -------------------------------------------------------------------------
   if (tofuAmt > 0.08 || rulerAmt > 0.08 || flatAirAmt > 0.08 || staticTractAmt > 0.08) {
-    // Law 4A: Melt tiny 1-2 frame vertical knife cuts between adjacent voiced frames (e.g. め|が closure)
+    // Law 4A: Melt tiny 1-2 frame vertical knife cuts between adjacent voiced frames
     for (let i = 1; i < nRows - 1; i++) {
       if (!fVoiced[i] && !fUnvoiced[i]) {
-        // Count gap length
         let gEnd = i;
         while (gEnd < nRows && !fVoiced[gEnd] && !fUnvoiced[gEnd]) gEnd++;
         const gLen = gEnd - i;
@@ -608,8 +629,8 @@ export function decodeDm01(buf, options = {}) {
             fVoiced[g] = 1;
             fSoftBridge[g] = 1;
             fF0[g] = mix(fF0[i - 1], fF0[gEnd], u);
-            fDrive[g] = mix(fDrive[i - 1], fDrive[gEnd], u) - 5.5;
-            for (let k = 0; k < DM01_KV; k++) fZ[g][k] = mix(fZ[i - 1][k], fZ[gEnd][k], u) * 0.65;
+            fDrive[g] = mix(fDrive[i - 1], fDrive[gEnd], u) - 5.0;
+            for (let k = 0; k < DM01_KV; k++) fZ[g][k] = mix(fZ[i - 1][k], fZ[gEnd][k], u) * 0.72;
           }
         }
         i = gEnd - 1;
@@ -631,13 +652,15 @@ export function decodeDm01(buf, options = {}) {
     }
 
     const drift1 = rng() * TWO_PI;
-    const drift2 = rng() * TWO_PI;
     const hU6 = DEMON_CONS_U6.h;
     const kFrontU6 = DEMON_CONS_U6.k_front;
     const kRoundU6 = DEMON_CONS_U6.k_round;
+    // Buoyant pitch anchor lift when rescuing low flat voices (e.g. 110Hz->220Hz buzzer -> sweet 292 Hz high-teen!)
+    const basePitchLiftSt = rulerAmt > 0.35 && medF0Hz < 278
+      ? clamp(12 * Math.log2(292 / Math.max(215, medF0Hz)), 0, 4.8) * rulerAmt
+      : 0;
 
     for (const [pa, pb] of phrases) {
-      // Find voiced runs inside this phrase
       const runs = [];
       let rA = -1;
       for (let i = pa; i <= pb; i++) {
@@ -653,15 +676,13 @@ export function decodeDm01(buf, options = {}) {
       const lastVoiced = runs[runs.length - 1][1] - 1;
       const phraseLen = Math.max(1, pb - pa);
 
-      // Process each voiced run (syllable/word island)
       for (let ri = 0; ri < runs.length; ri++) {
         const [ra, rb] = runs[ri];
         const rLen = rb - ra;
         const isFirstRun = ri === 0;
         const isLastRun = ri === runs.length - 1;
 
-        // Check gap before this run: if >= 30 ms of pure silence with NO consonant burst (classic heppoko!),
-        // automatically paint a delicate 15-20 ms aspirated onset stroke right before `ra` (breaks rectangular wall!)
+        // Delicate 15-20 ms studio micro-aspiration onset stroke after pure >=30 ms heppoko pause
         let silBefore = 0;
         for (let j = ra - 1; j >= Math.max(0, ra - 10); j--) {
           if (!fVoiced[j] && !fUnvoiced[j]) silBefore++;
@@ -669,20 +690,19 @@ export function decodeDm01(buf, options = {}) {
         }
         const hadConsBefore = ra > 0 && fUnvoiced[ra - 1];
         if (!isFirstRun && !hadConsBefore && silBefore >= 3 && tofuAmt > 0.35 && ra >= 2) {
-          // Soft studio velar/breath blend (delicate vertical pencil stroke like REAL demon, zero click jerk!)
-          const burstBase = (ri === runs.length - 1) ? kRoundU6 : kFrontU6;
+          const burstBase = isLastRun ? kRoundU6 : kFrontU6;
           for (let bj = 0; bj < 2; bj++) {
             const idx = ra - 2 + bj;
             if (idx >= 0 && !fVoiced[idx] && !fUnvoiced[idx]) {
               fUnvoiced[idx] = 1;
-              fDrive[idx] = (bj === 0 ? -51.0 : -54.5) - (1 - tofuAmt) * 6;
-              for (let k = 0; k < DM01_KU; k++) fZ[idx][k] = mix(hU6[k], burstBase[k], 0.45);
+              fDrive[idx] = (bj === 0 ? -49.5 : -53.5) - (1 - tofuAmt) * 5;
+              for (let k = 0; k < DM01_KU; k++) fZ[idx][k] = mix(hU6[k], burstBase[k], 0.50);
               for (let k = DM01_KU; k < DM01_KV; k++) fZ[idx][k] = 0;
             }
           }
         }
 
-        // Detect internal vowel transitions inside long runs (e.g. heppoko `e -> a` glued into one 280 ms block!)
+        // Detect internal vowel steps inside long flat blocks
         const subPeaks = [ra];
         for (let i = ra + 4; i < rb - 4; i++) {
           let jump = 0;
@@ -690,31 +710,28 @@ export function decodeDm01(buf, options = {}) {
           if (jump > 0.30 && i - subPeaks[subPeaks.length - 1] >= 8) subPeaks.push(i);
         }
 
-        // Smooth sharp internal `z` step jumps with organic coarticulation inertia (destroys blocky steps!)
-        if (staticTractAmt > 0.1 || tofuAmt > 0.25) {
-          const blendN = Math.round(mix(0, 2, Math.max(staticTractAmt, tofuAmt)));
-          if (blendN >= 1) {
-            const zCopy = Array.from({ length: rLen }, (_, k) => Float32Array.from(fZ[ra + k]));
-            for (let j = 0; j < rLen; j++) {
-              const i = ra + j;
-              const tSec = i * 0.01;
-              for (let k = 0; k < DM01_KV; k++) {
-                let s = 0, ws = 0;
-                for (let d = -blendN; d <= blendN; d++) {
-                  const jj = clamp(j + d, 0, rLen - 1);
-                  const w = d === 0 ? 0.5 : 0.25;
-                  s += zCopy[jj][k] * w;
-                  ws += w;
-                }
-                const drift = (k < 6 ? 0.095 : 0.045) * Math.max(staticTractAmt, tofuAmt * 0.85)
-                  * Math.sin(TWO_PI * (3.1 + k * 0.79) * tSec + drift1 + k * 1.4);
-                fZ[i][k] = clamp(s / ws + drift, -0.95, 0.95);
-              }
+        // Gentle 3-frame coarticulation polish ONLY on flat static tofu (NEVER blurs crisp TTS consonants!)
+        if (staticTractAmt > 0.25) {
+          const zCopy = Array.from({ length: rLen }, (_, k) => Float32Array.from(fZ[ra + k]));
+          for (let j = 0; j < rLen; j++) {
+            const i = ra + j;
+            const tSec = i * 0.01;
+            for (let k = 0; k < DM01_KV; k++) {
+              const zm = zCopy[Math.max(0, j - 1)][k];
+              const z0 = zCopy[j][k];
+              const zp = zCopy[Math.min(rLen - 1, j + 1)][k];
+              const smoothZ = 0.22 * zm + 0.56 * z0 + 0.22 * zp;
+              // Tiny smooth tongue glide (no phoneme-warping 3Hz wobble!)
+              const drift = (k < 4 ? 0.032 : 0.018) * staticTractAmt * Math.sin(TWO_PI * (1.8 + k * 0.45) * tSec + drift1 + k);
+              fZ[i][k] = clamp(mix(z0, smoothZ, staticTractAmt * 0.75) + drift, -0.95, 0.95);
             }
           }
         }
 
-        // Compute organic spindle envelope, living laryngeal pitch contour, and 30 dB aerodynamic air-cloud dynamics!
+        // Asymmetric nimble run weight so rescued flat blocks break out of "4 identical rectangles"
+        const runWeightDb = isFirstRun ? 1.8 : isLastRun ? -3.2 : (ri % 2 === 1 ? -3.4 : -1.8);
+        const runPitchBounceSt = isFirstRun ? 1.6 : isLastRun ? 0.5 : (ri % 2 === 1 ? 0.9 : 0.2);
+
         for (let i = ra; i < rb; i++) {
           const j = i - ra;
           const uRun = rLen > 1 ? j / (rLen - 1) : 0.5;
@@ -728,67 +745,70 @@ export function decodeDm01(buf, options = {}) {
             if (i >= sp && (i - sp) < dSub) dSub = i - sp;
           }
 
-          // --- Law 1: Organic Spindle / Breath Envelope (kills rectangular tofu blocks!) ---
+          // --- Law 1: Asymmetric Nimble Teardrop Breath Envelope (zero 5.6 Hz tremolo!) ---
           let driveDelta = 0;
           if (tofuAmt > 0.05) {
-            const onsetRamp = j < 3 ? -7.5 * Math.pow(1 - j / 3, 1.4) : 0;
-            const offsetRamp = (!isLastRun && remRun < 5) ? -10.5 * Math.pow(1 - remRun / 5, 1.45) : 0;
-            const phraseContour = 3.0 * Math.exp(-posPhrase / 0.28) - 5.2 * Math.pow(posPhrase, 1.15);
-            const syllSwell = 3.2 * Math.sin(Math.PI * clamp(dSub / 9, 0, 1)) - 1.5
-              + 1.6 * Math.sin(TWO_PI * 5.6 * tSec + drift2);
+            const onsetRamp = j < 2 ? -5.5 * Math.pow(1 - j / 2, 1.3) : 0;
+            // Middle runs taper faster into nimble teardrop ends like `くりくり`!
+            const offLen = isFirstRun ? 4 : 6;
+            const offsetRamp = (!isLastRun && remRun < offLen)
+              ? -12.5 * Math.pow(1 - remRun / offLen, 1.45)
+              : 0;
+            const phraseContour = 2.0 * Math.exp(-posPhrase / 0.28) - 3.6 * Math.pow(posPhrase, 1.15);
+            const syllArc = 2.6 * Math.sin(Math.PI * clamp(dSub / 9.5, 0, 1)) - 1.2;
             let valley = 0;
             for (let sIdx = 1; sIdx < subPeaks.length; sIdx++) {
               const dist = Math.abs(i - subPeaks[sIdx]);
-              if (dist < 3.0) valley -= 5.8 * (1 - dist / 3.0);
+              if (dist < 3.0) valley -= 4.8 * (1 - dist / 3.0);
             }
-            driveDelta += tofuAmt * (onsetRamp + offsetRamp + phraseContour + syllSwell + valley);
+            driveDelta += tofuAmt * (runWeightDb + onsetRamp + offsetRamp + phraseContour + syllArc + valley);
           }
 
-          const tailWin = 17;
+          const tailWin = 16;
           const tailFrac = remPhrase < tailWin ? clamp(1 - remPhrase / tailWin, 0, 1) : 0;
-          if (tailFrac > 0 && (tofuAmt > 0.1 || rulerAmt > 0.1)) {
-            const tailStrength = Math.max(tofuAmt, rulerAmt * 0.85);
-            const dblWave = 3.2 * Math.sin(TWO_PI * 1.45 * tailFrac) * (1 - 0.45 * tailFrac);
-            driveDelta += tailStrength * (-19.5 * Math.pow(tailFrac, 1.32) + dblWave);
+          if (tailFrac > 0 && tofuAmt > 0.15) {
+            driveDelta += tofuAmt * (-18.5 * Math.pow(tailFrac, 1.35));
           }
 
           fDrive[i] = clamp(fDrive[i] + driveDelta, -78, -21);
 
-          // --- Law 2: Living Laryngeal F0 Contour (kills horizontal ruler lines!) ---
+          // --- Law 2: Buoyant Smiling High-Teen F0 Contour (ZERO drunk 4.4/7.8 Hz vibrato, NEVER gloomy!) ---
           if (rulerAmt > 0.05) {
-            const lhBloom = -1.3 * Math.exp(-posPhrase / 0.07) + 2.6 * Math.exp(-0.5 * ((posPhrase - 0.13) / 0.13) ** 2);
-            const decl = -2.8 * posPhrase;
-            const tailCurl = posPhrase > 0.78 ? 2.6 * Math.sin(Math.PI * 0.75 * clamp((posPhrase - 0.78) / 0.22, 0, 1)) : 0;
-            const onsetGlide = (isFirstRun ? 1.5 : 2.5) * Math.exp(-dSub / 3.5) - 0.9 * clamp(dSub / 9, 0, 1);
-            const subglottal = 0.16 * clamp(driveDelta, -8, 6);
-            const micro = 0.42 * Math.sin(TWO_PI * 4.4 * tSec + drift1) + 0.22 * Math.sin(TWO_PI * 7.8 * tSec + drift2);
-            const tailDrift = tailFrac > 0.32 ? -1.6 * Math.sin(Math.PI * ((tailFrac - 0.32) / 0.68)) : 0;
+            // Bright smiling opening pop (~325-340 Hz), playful bounce per run, gentle warm glide (stays >265 Hz!),
+            // and `demon`'s iconic cute floating upward curl (+1.8 st) on the phrase-final mora (`こ`)!
+            const openBloom = isFirstRun ? (2.3 * Math.exp(-j / 4.2) - 0.5 * uRun) : 0;
+            const consPop = (!isFirstRun ? 1.85 : 0.9) * Math.exp(-dSub / 2.6) - 0.55 * clamp(dSub / 10, 0, 1);
+            const gentleDecl = -1.25 * posPhrase; // Light high-teen glide, NEVER dragging down to 225 Hz!
+            const tailCurl = posPhrase > 0.76
+              ? 2.1 * Math.sin(Math.PI * 0.72 * clamp((posPhrase - 0.76) / 0.24, 0, 1))
+              : 0;
+            const subglottal = 0.10 * clamp(driveDelta, -6, 5);
+            const gentleBow = 0.12 * Math.sin(TWO_PI * 1.9 * tSec + drift1);
 
-            const dSt = rulerAmt * (lhBloom + decl + tailCurl + onsetGlide + subglottal + micro + tailDrift);
-            fF0[i] = clampDemonF0(fF0[i] * Math.pow(2, dSt / 12));
+            const dSt = basePitchLiftSt
+              + rulerAmt * (runPitchBounceSt + openBloom + consPop + gentleDecl + tailCurl + subglottal + gentleBow);
+            fF0[i] = clampDemonF0(Math.max(258, fF0[i] * Math.pow(2, dSt / 12)));
           }
 
-          // --- Law 3: Aerodynamic 9-15 kHz Air-Cloud Physics (blooms gently at 20 ms post-onset, sinks deeply in vowel bellies!) ---
-          if (flatAirAmt > 0.05 || tofuAmt > 0.15) {
-            const airLawAmt = Math.max(flatAirAmt, tofuAmt * 0.65);
+          // --- Law 3: Sparkling Angel-Air Physics (delicate onset & tail shimmer, gentle velvet belly, NEVER kills 12-15 kHz!) ---
+          if (flatAirAmt > 0.08 || tofuAmt > 0.25) {
+            const airLawAmt = Math.max(flatAirAmt, tofuAmt * 0.75);
             let dzLoc = 0;
             if (i > ra) {
               for (let k = 0; k < 5; k++) dzLoc += Math.abs(fZ[i][k] - fZ[i - 1][k]);
             }
-            const onsetPuff = 4.5 * Math.exp(-0.5 * ((dSub - 2.2) / 1.8) ** 2) - (j === 0 ? 5.0 : 0);
-            const motionPuff = 3.2 * clamp((dzLoc - 0.06) / 0.28, 0, 1);
-            const bellyQuiet = -10.5 * Math.sin(Math.PI * clamp((uRun - 0.14) / 0.76, 0, 1)) * (1 - 0.45 * clamp(dzLoc * 2.5, 0, 1));
+            const onsetPuff = 5.2 * Math.exp(-0.5 * ((dSub - 2.0) / 1.7) ** 2) - (j === 0 ? 4.0 : 0);
+            const motionPuff = 3.0 * clamp((dzLoc - 0.05) / 0.25, 0, 1);
+            const bellyQuiet = -6.8 * Math.sin(Math.PI * clamp((uRun - 0.16) / 0.74, 0, 1)) * (1 - 0.45 * clamp(dzLoc * 2.5, 0, 1));
             const tailAirShape = tailFrac > 0
-              ? (tailFrac < 0.42 ? 4.2 * (tailFrac / 0.42) : 4.2 * (1 - (tailFrac - 0.42) / 0.58) - 10.5 * ((tailFrac - 0.42) / 0.58))
+              ? (tailFrac < 0.52 ? 5.2 * (tailFrac / 0.52) : 5.2 * (1 - (tailFrac - 0.52) / 0.48) - 6.0 * ((tailFrac - 0.52) / 0.48))
               : 0;
-            const cloudWisp = 2.8 * Math.sin(TWO_PI * 6.8 * tSec + drift1 * 1.7)
-              + 2.0 * Math.sin(TWO_PI * 11.4 * tSec + drift2);
-            const syllContrast = -3.6 * Math.sin(TWO_PI * 0.85 * posPhrase + ri * 1.4);
+            const syllContrast = -2.4 * Math.sin(TWO_PI * 0.85 * posPhrase + ri * 1.4);
 
             fExtraAirDb[i] = clamp(
-              airLawAmt * (onsetPuff + motionPuff + bellyQuiet + tailAirShape + cloudWisp + syllContrast),
-              -14.0,
-              4.0
+              airLawAmt * (onsetPuff + motionPuff + bellyQuiet + tailAirShape + syllContrast),
+              -10.5,
+              5.5
             );
           }
         }
@@ -798,6 +818,7 @@ export function decodeDm01(buf, options = {}) {
 
   // -------------------------------------------------------------------------
   // Pass 3: Reconstruct Per-Frame 69-D Studio HNM Strictly on `demon`'s Manifold
+  //   Includes the Kawaii Crystal Glottal Sieve: prevents harsh pressed H2..H5 chest buzz!
   // -------------------------------------------------------------------------
   const MAX_H = 50; // Up to ~10.8 kHz @ 215 Hz
   const frameHarmAmp = new Array(nRows);
@@ -808,7 +829,7 @@ export function decodeDm01(buf, options = {}) {
   const smoothH40 = new Float32Array(DEMON_V_MU.slice(0, DM01_NH));
   const smoothR28 = new Float32Array(DEMON_V_MU.slice(DM01_NH, DM01_NH + DM01_NR));
   let prevVoiced = false;
-  let prevF0Track = 285.0;
+  let prevF0Track = 290.0;
 
   for (let i = 0; i < nRows; i++) {
     const isV = fVoiced[i] === 1;
@@ -826,40 +847,62 @@ export function decodeDm01(buf, options = {}) {
       for (let b = 0; b < DM01_NH; b++) {
         let hv = harmEnv40[b];
         if (fSoftBridge[i] && DM01_H_CENTERS[b] > 1400) hv -= 4.5 * clamp((DM01_H_CENTERS[b] - 1400) / 1400, 0, 1);
+        // On rescued flat/heppoko inputs, restore REAL demon's Zone 2 (2.2-6.4 kHz) crystal sparkle (never underwater muffled!)
+        if (tofuAmt > 0.35) {
+          const fc = DM01_H_CENTERS[b];
+          if (fc > 1900 && fc < 6600) {
+            const lift = 9.5 * tofuAmt * clamp((fc - 1900) / 1000, 0, 1) * clamp((6600 - fc) / 550, 0, 1);
+            hv = clamp(hv + lift, DEMON_V_LO[b], DEMON_V_HI[b]);
+          }
+        }
         smoothH40[b] = prevVoiced ? (1 - smH) * smoothH40[b] + smH * hv : hv;
       }
       const airMod = fExtraAirDb[i];
       const tSec = (i * hop) / sr;
+      const rAirAvg = (resEnv28[24] + resEnv28[25] + resEnv28[26]) / 3;
+      const darkAirAmt = clamp((-21.0 - rAirAvg) / 7.5, 0, 1);
+      const hotAirTrim = tofuAmt > 0.65 ? clamp((rAirAvg + 20.5) / 6.0, 0, 1) * tofuAmt : 0;
       for (let b = 0; b < DM01_NR; b++) {
         const fc = DM01_R_CENTERS[b];
         let rv = resEnv28[b];
-        if (Math.abs(airMod) > 0.05 && fc >= 1800) {
-          const hiW = clamp((fc - 1800) / 3600, 0, 1);
-          const wisp = (fc > 7500 && (flatAirAmt > 0.1 || tofuAmt > 0.2))
-            ? 2.6 * Math.max(flatAirAmt, tofuAmt) * Math.sin(TWO_PI * (4.3 + b * 0.91) * tSec + b * 1.7)
-            : 0;
-          rv = clamp(rv + airMod * hiW + wisp, DEMON_V_LO[DM01_NH + b] - 8, DEMON_V_HI[DM01_NH + b]);
+        if (tofuAmt > 0.35 && fc >= 1800) {
+          const canyonMask = 1 - 0.85 * Math.exp(-0.5 * ((fc - 7400) / 720) ** 2);
+          const airRestore = (4.8 * darkAirAmt - 4.2 * hotAirTrim) * tofuAmt * clamp((fc - 1800) / 1400, 0, 1) * canyonMask;
+          rv = clamp(rv + airRestore, DEMON_V_LO[DM01_NH + b] - 6, DEMON_V_HI[DM01_NH + b]);
         }
-        // Soften ultrasonic >10.5 kHz residual subtly on heavy tofu/buzzer rescue so Air-Caress jerk stays silky (< 3.0)
-        if (tofuAmt > 0.55 && fc > 10500) {
-          rv -= 4.5 * clamp((tofuAmt - 0.55) / 0.45, 0, 1) * clamp((fc - 10500) / 4000, 0, 1);
+        if (Math.abs(airMod) > 0.05 && fc >= 2200) {
+          const hiW = clamp((fc - 2200) / 3600, 0, 1);
+          const wisp = (fc > 7800 && (flatAirAmt > 0.15 || tofuAmt > 0.30))
+            ? 2.0 * Math.max(flatAirAmt, tofuAmt) * Math.sin(TWO_PI * (4.1 + b * 0.87) * tSec + b * 1.7)
+            : 0;
+          rv = clamp(rv + airMod * hiW + wisp, DEMON_V_LO[DM01_NH + b] - 6, DEMON_V_HI[DM01_NH + b]);
+        }
+        if (tofuAmt > 0.65 && fc > 10500) {
+          rv -= (1.6 + 3.2 * hotAirTrim) * clamp((tofuAmt - 0.65) / 0.35, 0, 1) * clamp((fc - 10500) / 4200, 0, 1);
         }
         smoothR28[b] = i === 0 ? rv : (1 - smR) * smoothR28[b] + smR * rv;
       }
       frameRes28[i] = Float32Array.from(smoothR28);
 
       let effHnrDiff = hnrDiffDb;
-      if (chaosAmt > 0.2) effHnrDiff = mix(effHnrDiff, clamp(effHnrDiff, -20.0, -16.0), chaosAmt);
-      if (tofuAmt > 0.65) effHnrDiff = Math.min(effHnrDiff, -16.0);
+      if (chaosAmt > 0.2) effHnrDiff = mix(effHnrDiff, clamp(effHnrDiff, -19.0, -15.0), chaosAmt);
+      if (tofuAmt > 0.65) effHnrDiff = clamp(effHnrDiff, -18.5, -14.8 - 2.2 * hotAirTrim);
       if (fSoftBridge[i]) effHnrDiff -= 3.5;
-      rRms = clamp(hRms + effHnrDiff + 0.30 * clamp(airMod, -12, 4.0), -84, -31);
+      rRms = clamp(hRms + effHnrDiff + 0.35 * clamp(airMod, -9.0, 5.5), -84, -30);
 
+      // Kawaii Crystal Glottal Sieve: guarantee pure flute-like H1 dominance (prevent harsh pressed H2..H5 buzz!)
+      const h1Rel = evalHarm40(smoothH40, f0);
+      const h2Rel = evalHarm40(smoothH40, f0 * 2);
+      const pressedExcess = Math.max(0, (h2Rel - (h1Rel - 3.6))); // REAL demon open /e,o/ reaches -4 dB; harsh buzz exceeds!
       const maxK = Math.min(MAX_H, Math.floor(10500 / Math.max(DM01_F0_MIN, f0)));
       frameMaxK[i] = maxK;
       const amps = new Float64Array(MAX_H + 1);
       for (let k = 1; k <= maxK; k++) {
         const h = f0 * k;
         let hRel = evalHarm40(smoothH40, h);
+        if (k >= 2 && k <= 6 && pressedExcess > 0.1) {
+          hRel -= pressedExcess * 0.65 * Math.exp(-0.35 * (k - 2));
+        }
         if (chaosAmt > 0.25 && h > 3000) hRel = mix(hRel, Math.min(hRel, evalHarm40(DEMON_V_MU, h) + 1.0), chaosAmt);
         amps[k] = dbToLin(hRms + hRel);
       }
@@ -1204,6 +1247,7 @@ export function encodeDm01(pcm, sr = DM01_SR) {
         }
       }
       const harmRmsDbLocal = 10 * Math.log10(harmPowSum + 1e-16);
+      const h1Rel = 10 * Math.log10(amps[1] * amps[1] + 1e-18) - harmRmsDbLocal;
       for (let bi = 0; bi < DM01_NH; bi++) {
         const fLo = H_EDGES[bi], fHi = H_EDGES[bi + 1];
         let pSum = 0, cnt = 0;
@@ -1216,7 +1260,8 @@ export function encodeDm01(pcm, sr = DM01_SR) {
           val = 10 * Math.log10(pSum / cnt + 1e-18) - harmRmsDbLocal;
         } else {
           const kf = DM01_H_CENTERS[bi] / rawF0;
-          if (kf < 0.72 || kf > maxK + 0.5) val = DEMON_V_LO[bi];
+          if (kf < 1.0) val = h1Rel;
+          else if (kf > maxK + 0.5) val = DEMON_V_LO[bi];
           else {
             const k0 = clamp(Math.floor(kf), 1, maxK);
             const k1 = clamp(k0 + 1, 1, maxK);

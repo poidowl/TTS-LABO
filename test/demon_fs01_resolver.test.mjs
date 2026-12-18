@@ -25,6 +25,17 @@ test("resolveDemonFs01 produces deterministic, valid standard 52 B/10ms FS01 bin
   const parsed = parseFs01Bytes(a.fs01);
   assert.equal(parsed.sr, FS01_SR);
   assert.equal(parsed.rows.length, a.rows);
+  let activeAtoms = 0;
+  let nonZeroPhase = 0;
+  for (const r of parsed.rows) {
+    for (const at of r.atoms) {
+      if (at.magQ > 0) {
+        activeAtoms++;
+        if (at.phaseQ !== 0) nonZeroPhase++;
+      }
+    }
+  }
+  assert.ok(activeAtoms > 200 && nonZeroPhase / activeAtoms > 0.9, "FS01 atom phases must be continuous (phaseRad)");
 
   const dec = decodeFs01(a.fs01);
   const samples = dec.samples || dec.pcm || dec;

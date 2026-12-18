@@ -362,9 +362,10 @@ export function resolveDemonFs01(text, options = {}) {
   const isBoy = p.voice === "boy";
   const rng = makeRng(p.seed ^ 0x9e3779b9);
 
-  // Continuous phase accumulators per harmonic index k = 1..28 (eliminates buzzer phase-reset clicks!)
+  // Continuous phase accumulators per harmonic index k = 1..28 with exact trapezoidal OLA integration
   const MAX_H = 28;
   const phases = new Float64Array(MAX_H + 1);
+  const prevFreqs = new Float64Array(MAX_H + 1);
   for (let k = 1; k <= MAX_H; k++) phases[k] = rng() * TWO_PI;
 
   const wp = Array.from({ length: 6 }, () => rng() * TWO_PI);
@@ -462,18 +463,23 @@ export function resolveDemonFs01(text, options = {}) {
     const resPow = new Float64Array(FS01_RES_BANDS);
 
     if (fr.f0 > 0) {
-      const f0 = fr.f0 * Math.pow(2, (0.09 * wA + 0.05 * (rng() * 2 - 1)) / 12);
+      // Smooth organic vibrato/micro-drift only (no per-frame white noise on F0 that breaks OLA phase lock!)
+      const f0 = fr.f0 * Math.pow(2, (0.09 * wA + 0.04 * wC) / 12);
       const candidates = [];
       for (let k = 1; k <= MAX_H; k++) {
-        // Organic micro-detuning on higher partials (mille-feuille shimmer, not rigid parallel rails!)
-        const detune = k <= 2 ? 1.0 : 1.0 + (0.0024 * Math.min(k - 2, 10)) * (wB * 0.5 + (rng() * 2 - 1) * 0.5);
-        const h = f0 * k * detune;
-        if (h > 6400) break;
-        phases[k] = (phases[k] + TWO_PI * h * dt) % TWO_PI;
+        // Smooth LFO micro-shimmer on higher partials (phase-continuous across OLA!)
+        const detune = k <= 2 ? 1.0 : 1.0 + (0.0012 * Math.min(k - 2, 10)) * Math.sin(TWO_PI * (1.1 * tSec + 0.37 * k) + wp[3]);
+        const hRaw = f0 * k * detune;
+        if (hRaw > 6400) break;
+        // Quantize to exact FS01 0.25 Hz grid BEFORE integrating phase so decoder & accumulator are bit-locked!
+        const h = Math.round(hRaw * 4) * 0.25;
+        const hPrev = prevFreqs[k] > 0 ? prevFreqs[k] : h;
+        phases[k] = (phases[k] + TWO_PI * 0.5 * (hPrev + h) * dt) % TWO_PI;
+        prevFreqs[k] = h;
         const hiFeather = h > 2400 ? hiArchDb * clamp((h - 2400) / 2800, 0, 1) : 0;
         const db = levelDb + hiFeather + evalTractDb(h, f0, formants, fr.gains, lipR, fr.nasal, fr.vbar, fr.isTap, fr.k.voicing, adduction, isBoy);
-        // Organic 2D mille-feuille flicker on partials >= 4 (breaks up straight lines into glowing clouds!)
-        const flicker = k >= 4 ? (4.6 * Math.sin(TWO_PI * (1.85 * tSec + 0.73 * k) + wp[2]) + 3.4 * turb * (rng() - 0.5)) : 0;
+        // Organic 2D mille-feuille amplitude shimmer on partials >= 4
+        const flicker = k >= 4 ? (4.0 * Math.sin(TWO_PI * (1.85 * tSec + 0.73 * k) + wp[2]) + 2.4 * turb * (rng() - 0.5)) : 0;
         const mag = dbToLin(db + flicker);
         let pWeight = 1.0;
         if (k === 1) pWeight = 3.0;
@@ -482,12 +488,12 @@ export function resolveDemonFs01(text, options = {}) {
         else if (h >= 1400 && h < 2400) pWeight = 3.5;
         else if (h >= 2400 && h < 3800) pWeight = 7.5;
         else if (h >= 3800 && h <= 6300) pWeight = 14.0;
-        candidates.push({ freqHz: h, mag, phase: phases[k], score: mag * pWeight });
+        candidates.push({ freqHz: h, mag, phaseRad: phases[k], score: mag * pWeight });
       }
       candidates.sort((a, b) => b.score - a.score);
       const chosen = candidates.slice(0, FS01_ATOMS);
       for (const a of chosen) {
-        atoms.push({ freqHz: a.freqHz, mag: a.mag, phase: a.phase });
+        atoms.push({ freqHz: a.freqHz, mag: a.mag, phaseRad: a.phaseRad });
       }
       for (let c = FS01_ATOMS; c < candidates.length; c++) {
         const a = candidates[c];
@@ -533,6 +539,8 @@ export function resolveDemonFs01(text, options = {}) {
         const amp = dbToLin(rDb);
         resPow[b] += amp * amp;
       }
+    } else {
+      prevFreqs.fill(0);
     }
 
     // 3) Unvoiced / Breathy Consonants with Lip-Rounding Coarticulation from following vowel!
@@ -576,8 +584,8 @@ export function resolveDemonFs01(text, options = {}) {
       }
       if (isBurst) {
         const popAmp = dbToLin(cLvl + env - 2.0);
-        atoms.push({ freqHz: centerHz, mag: popAmp, phase: rng() * TWO_PI });
-        atoms.push({ freqHz: clamp(centerHz * 0.62, 520, 1400), mag: popAmp * 0.85, phase: rng() * TWO_PI });
+        atoms.push({ freqHz: centerHz, mag: popAmp, phaseRad: rng() * TWO_PI });
+        atoms.push({ freqHz: clamp(centerHz * 0.62, 520, 1400), mag: popAmp * 0.85, phaseRad: rng() * TWO_PI });
       }
     }
 

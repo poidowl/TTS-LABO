@@ -1,11 +1,11 @@
 {
  "host": "galleria",
  "label": "GALLERIA（PC）",
- "updated": "2026-12-18 18:16:08 JST",
+ "updated": "2026-12-18 18:22:26 JST",
  "reachable_from_m1": true,
  "off_switch": "~/nukumi_autofix/live_runner.off",
  "off": false,
- "checked": "2026-12-18 18:16:07 JST",
+ "checked": "2026-12-18 18:22:24 JST",
  "capabilities": {
   "akina_worktree": {
    "dir": "/home/p/TTS-LABO-AKINA",
@@ -19,7 +19,7 @@
   "tmpfs_free_gib": 13.48,
   "host": "galleria",
   "machine": "galleria-llm",
-  "checked": "2026-12-18 18:16:07 JST",
+  "checked": "2026-12-18 18:22:24 JST",
   "runner_off": false,
   "voicevox": {
    "url": "http://127.0.0.1:50021",
@@ -83,9 +83,16 @@
     ],
     "timeout_min": 14
    },
-   "state": "running",
-   "started": "2026-12-18 18:16:07 JST",
-   "last_error": "[ssh timeout 60s]"
+   "state": "done",
+   "ok": true,
+   "sec": 469.0,
+   "started": "2026-12-18 18:12:58 JST",
+   "at": "2026-12-18 18:20:47 JST",
+   "result": "rc=0\n{\"replay_delta\":[0.0,0.0,0.0],\"replay_changed\":false,\"changed_mean\":[-0.0073892,-0.0088228,-0.0167569],\"mode\":\"depth_442\",\"half_changed\":[2,7],\"worst_tenth\":[0.0042892,0.0063513,0.0109572],\"panel\":9,\"side\":1,\"n\":20,\"params\":[[0.065,0.8,242],[0.065,0.8,442]],\"worst_index\":[13,13,10],\"changed\":[9],\"delta\":[[-0.0033251,-0.0039703,-0.0075406]],\"wins\":[[5,6,7]],\"losses\":[[4,3,2]],\"tail\":[[0.0044159,0.0107319,0.0126899]]}",
+   "last_error": "[ssh timeout 60s]",
+   "work_dir": "/dev/shm/nukumi_live_runner",
+   "work_fstype": "tmpfs",
+   "result_file": "results/jobs/galleria/kai-astra-j23-galleria-00.jsonl"
   },
   {
    "id": "kai-astra-j22-galleria-00",

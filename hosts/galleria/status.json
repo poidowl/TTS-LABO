@@ -1,11 +1,11 @@
 {
  "host": "galleria",
  "label": "GALLERIA（PC）",
- "updated": "2026-12-18 14:54:09 JST",
+ "updated": "2026-12-18 14:57:44 JST",
  "reachable_from_m1": true,
  "off_switch": "~/nukumi_autofix/live_runner.off",
  "off": false,
- "checked": "2026-12-18 14:53:50 JST",
+ "checked": "2026-12-18 14:56:52 JST",
  "capabilities": {
   "akina_worktree": {
    "dir": "/home/p/TTS-LABO-AKINA",
@@ -19,7 +19,7 @@
   "tmpfs_free_gib": 13.48,
   "host": "galleria",
   "machine": "galleria-llm",
-  "checked": "2026-12-18 14:53:49 JST",
+  "checked": "2026-12-18 14:56:52 JST",
   "runner_off": false,
   "voicevox": {
    "url": "http://127.0.0.1:50021",
@@ -69,6 +69,23 @@
  "capabilities_error": null,
  "attention": [],
  "jobs": [
+  {
+   "id": "kai-astra-j15-galleria-00",
+   "key": "galleria-kai-astra-j15-galleria-00-d28269f",
+   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
+   "ref": "477cc8248fa3d9bf17444f8dc91f83d726b12814",
+   "action": "run_live_script",
+   "args": {
+    "script": "clauses32.py",
+    "argv": [
+     "1",
+     "1"
+    ],
+    "timeout_min": 14
+   },
+   "state": "running",
+   "started": "2026-12-18 14:57:38 JST"
+  },
   {
    "id": "kai-astra-j14-galleria-00",
    "key": "galleria-kai-astra-j14-galleria-00-d28269f",
@@ -782,31 +799,6 @@
    "work_dir": "/dev/shm/nukumi_live_runner",
    "work_fstype": "tmpfs",
    "result_file": "results/jobs/galleria/kai-astra-j8-galleria-00.jsonl"
-  },
-  {
-   "id": "kai-astra-long7-galleria-01",
-   "key": "galleria-kai-astra-long7-galleria-01-d28269f",
-   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
-   "ref": "06229e737a2787290986f9fc7910909e7d513f02",
-   "action": "run_live_script",
-   "args": {
-    "script": "voice_path.py",
-    "argv": [
-     "1",
-     "check"
-    ],
-    "timeout_min": 14
-   },
-   "state": "done",
-   "ok": true,
-   "sec": 123.1,
-   "started": "2026-12-18 12:44:23 JST",
-   "at": "2026-12-18 12:46:26 JST",
-   "result": "rc=0\n{\"side\":1,\"n\":36,\"params\":[[0.15,0],[0.08,0],[0.065,0],[0.1,0]],\"changed\":[33,35,30],\"delta\":[[0.0001527,-0.0005729,-0.0012713],[0.0001714,-0.0009428,-0.0013029],[0.0001676,-0.0002072,-0.0003503]],\"wins\":[[17,21,25],[19,27,26],[17,21,20]],\"losses\":[[16,12,8],[16,8,9],[13,9,10]],\"tail\":[[0.002702,0.000885,0.00117],[0.003961,0.000894,0.001166],[0.002588,0.000943,0.00099]],\"worst\":[[19,19,19],[19,19,19],[19,19,7]],\"peak\":[[0.00376,0.00145,0.00197],[0.00518,0.00181,0.00189],[0.00336,0.00128,0.00167]]}\nGPU unavailable RuntimeError free MiB 454\n{\"cpu\": 100000, \"negative\": [[0.231, 1.0, 1.0], [0.287, 1.0, 1.0], [0.185, 0.978, 0.993]], \"all_negative\": [0.23, 0.287, 0.183]}",
-   "last_error": "[ssh timeout 60s]",
-   "work_dir": "/dev/shm/nukumi_live_runner",
-   "work_fstype": "tmpfs",
-   "result_file": "results/jobs/galleria/kai-astra-long7-galleria-01.txt"
   }
  ]
 }

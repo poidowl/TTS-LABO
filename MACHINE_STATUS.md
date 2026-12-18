@@ -69,9 +69,9 @@ LIVE の concepts/live/machine_requests.json で host に m6 か galleria を付
 
 ### M6 Mac mini（m6）— 到達: OK / 停止スイッチ: OFF
 
-- できること（2026-12-19 02:37:04 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE d28269f, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 92.02 GiB（apfs） / node v22.21.1
+- できること（2026-12-19 02:39:19 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE d28269f, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 92.01 GiB（apfs） / node v22.21.1
 
-- `kai-astra-j38-m6-00` run_live_script @d28269f 実行中: 2026-12-19 02:37:13 JST — 
+- `kai-astra-j38-m6-00` run_live_script @d28269f OK: 2026-12-19 02:37:15 JST — rc=0 / {"side": 0, "panel": 0, "n": 40, "units": 830, "splits": 597} — 全文: results/jobs/m6/kai-astra-j38-m6-00.jsonl
 - `kai-astra-j37-m6-00` run_live_script @d28269f OK: 2026-12-19 02:33:42 JST — rc=0 / {"side": 0, "n": 40, "panel": 23, "rows": [[102, 100, 137, 99, -0.047467, -0.042131, -0.004798], [102, 100, 162, 133, -0.053094, -0.047786, -0.018168], [102, 100, 138, 111, -0.048212, -0.012934, -0.077838], [102, 100, 144, 108, -0.058261, -0.041159, -0.02353], [102, 100, 136, 112, 0.005648, 0.016748, 0.01548]]} — 全文: results/jobs/m6/kai-astra-j37-m6-00.jsonl
 - `kai-astra-j36-m6-00` run_live_script @d28269f OK: 2026-12-19 02:22:19 JST — rc=0 / {"side": 0, "panel": 22, "n": 20, "params": [[0.065, 5, 10, 0], [0.065, 2, 20, 1]], "changed": 20, "coverage": [3711, 3550, 3554, 3492], "delta": [-0.021407169754712206, -0.010869396509495912, -0.016420288061028337, -0.29204761097158244], "worst_tenth": [-0.00016619519056114418, 0.019770873861293947, 0.029295842255511406, 0.09659763033068436], "wins": [19, 16, 13, 17], "losses": [1, 4, 7, 3]} — 全文: results/jobs/m6/kai-astra-j36-m6-00.jsonl
 - `kai-astra-j35-m6-00` run_live_script @d28269f OK: 2026-12-19 02:17:24 JST — rc=0 / {"side": 0, "panel": 21, "n": 20, "params": [[0.065, 5, 10], [0.065, 2, 20]], "changed": 20, "coverage": [3579, 3368, 3380, 3338], "delta": [0.00019949588206327195, 0.002558931779180466, -0.0007414527600727791, -0.28752454110469516], "worst_tenth": [0.021555384043699555, 0.015517700765147316, 0.023641052393385903, 0.018234130608612675], "wins": [8, 8, 13, 19], "losses": [12, 12, 7, 1]} — 全文: results/jobs/m6/kai-astra-j35-m6-00.jsonl
@@ -85,9 +85,9 @@ LIVE の concepts/live/machine_requests.json で host に m6 か galleria を付
 
 ### GALLERIA（PC）（galleria）— 到達: OK / 停止スイッチ: OFF
 
-- できること（2026-12-19 02:37:05 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE d28269f, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 13.48 GiB（tmpfs） / node v22.21.1
+- できること（2026-12-19 02:39:20 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE d28269f, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 13.48 GiB（tmpfs） / node v22.21.1
 
-- `kai-astra-j38-galleria-00` run_live_script @d28269f 実行中: 2026-12-19 02:37:12 JST — 
+- `kai-astra-j38-galleria-00` run_live_script @d28269f OK: 2026-12-19 02:37:12 JST — rc=0 / {"side": 1, "panel": 0, "n": 40, "units": 830, "splits": 597} — 全文: results/jobs/galleria/kai-astra-j38-galleria-00.jsonl
 - `kai-astra-j37-galleria-00` run_live_script @d28269f OK: 2026-12-19 02:32:45 JST — rc=0 / {"side": 1, "n": 40, "panel": 23, "rows": [[91, 88, 128, 72, -0.0582, -0.046996, -0.02433], [91, 88, 149, 102, -0.051355, -0.054331, -0.033145], [91, 88, 134, 99, -0.05797, -0.045753, -0.07534], [91, 88, 135, 86, -0.049494, -0.049382, -0.026702], [91, 88, 131, 98, -0.005593, -0.011271, 0.014938]]} — 全文: results/jobs/galleria/kai-astra-j37-galleria-00.jsonl
 - `kai-astra-j36-galleria-00` run_live_script @d28269f OK: 2026-12-19 02:21:27 JST — rc=0 / {"side": 1, "panel": 22, "n": 20, "params": [[0.065, 5, 10, 0], [0.065, 2, 20, 1]], "changed": 20, "coverage": [3711, 3555, 3554, 3496], "delta": [-0.029991298041215014, -0.010951067788133258, -0.014727232214169708, -0.37852926561742345], "worst_tenth": [-0.0025383116899080627, 0.019319464101138967, 0.030237348716235915, 0.0890603343306462], "wins": [20, 15, 16, 18], "losses": [0, 5, 4, 2]} — 全文: results/jobs/galleria/kai-astra-j36-galleria-00.jsonl
 - `kai-astra-j35-galleria-00` run_live_script @d28269f OK: 2026-12-19 02:16:34 JST — rc=0 / {"side": 1, "panel": 21, "n": 20, "params": [[0.065, 5, 10], [0.065, 2, 20]], "changed": 19, "coverage": [3579, 3368, 3379, 3340], "delta": [0.004942048504564474, 0.005348092477939015, 0.010285639895911232, -0.3347102802596577], "worst_tenth": [0.031894783330259024, 0.018659643615964255, 0.04621018867376696, 0.059974773006594595], "wins": [6, 6, 5, 17], "losses": [13, 13, 14, 2]} — 全文: results/jobs/galleria/kai-astra-j35-galleria-00.jsonl

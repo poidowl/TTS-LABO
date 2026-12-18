@@ -1,12 +1,3 @@
 {
-  "requests": [
-    {
-      "id": "path3-air-01",
-      "action": "run_live_script",
-      "args": {
-        "script": "install_path.py",
-        "timeout_min": 3
-      }
-    }
-  ]
+  "requests": []
 }

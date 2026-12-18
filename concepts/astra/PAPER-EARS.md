@@ -203,6 +203,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 
 ## 重なりと音の強さ / Overlap and level
 
+- **[Perception of synchronization in singing ensembles](https://doi.org/10.1371/journal.pone.0218162)**（D’Amario・Daffern・Bailes、2019）
+  - **何がわかった：** 33人の聴取実験。二重唱は演奏上の平均のずれが57 msと95 msの録音群で揃い方の評定に差が出たが、ずれの差が小さい五重唱の録音群では差が出なかった。子音だけを動かした実験ではなく、38 msは聴覚の閾値ではない。
+  - **ラボで何を一つ試す：** ラインダンスの同じ箇所で一方の声の開始だけをずらし、音量と声色を固定して「二人が揃って聞こえるか」と「何を言ったか」を別々に記録する。
+
 - **[Signal-Matched Power-Complementary Cross-Fading and Dry-Wet Mixing](https://www.dafx.de/paper-archive/2016/dafxpapers/16-DAFx-16_paper_07-PN.pdf#page=2)** — Marco Fink・Martin Holters・Udo Zölzer（DAFx、2016）
   - **何がわかった：** 同じ強さの二つの波形を切り替えるとき、合成後のパワーは各波形に掛ける係数だけでなく、波形がどれだけ同じ向きに動くかにもよる。論文のラウドネス値は計算による推定で、Hanabiの聴感を調べたものではない。
   - **ラボで何を一つ試す：** Hanabiで同じ一人声の響きを切り替え、帯域が同時に動く版と一部が30 ms遅れる版を同じ再生ゲインで比べる。境目の前後を短い窓で測り、強く聞こえるかは別に判定する。

@@ -174,6 +174,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった：** 日本語話者42人が聞いた合成摩擦音7段階と、別の日本語コーパスで訓練した音素分類器を比較。コーパス上で約87〜90%正解した方式でも、合成音に対する人の回答との相関は設定によって0.35〜0.98。人の回答に近い方式でも、コーパスの正答率は低い例があった。Whisperや文章の聞き取りを測った研究ではない。
   - **ラボで何を一つ試す：** ラインダンスDの「みぎ、ひだり。いっしょに、おどろう。」で、「し」の摩擦音の響きだけを動かし、長さと母音・息の量を保つ。人が「いっしょに」を聞き取れたかと、ASRが文をどう書き起こしたかを別欄に残す。
 
+- **[Automatic recognition of second language speech-in-noise](https://doi.org/10.1121/10.0024877)** — Seung-Eun Kimほか（2024）
+  - **何がわかった：** 中国語母語話者14人の英語を、雑音なしを含む8条件で、英語母語の聞き手とASR4種が書き取った。Whisperは人と同等以上の正答率だったが、特に雑音が強い条件で言い間違いの中身は人とずれ、音源にない単語も出した。日本語の合成音声を測った研究ではない。
+  - **ラボで何を一つ試す：** ぬくみの同じ音声を認識器3種に渡し、意図した読みと各出力の「抜け・置き換え・勝手に足した語」を別々に表示する。全員が同じ箇所で違えた台詞だけを、人が字幕を見ずに聞く候補にする。多数決を人の耳の代わりにはしない。
+
 ## 摩擦音の途中と母音へのつなぎ / Fricatives in motion
 
 - **[A Simple Hybrid Approach to the Time-Scale Modification of Speech](https://aes.org/publications/elibrary-page/?id=13429)** — Don Knox・Nicholas Bailey・Iain Stewart（2005、大学公開の要旨を確認）

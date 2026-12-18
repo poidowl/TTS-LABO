@@ -1,40 +1,37 @@
 {
- "sha": "928bfb27c3c3e78a0315d043234339298049c5c7",
- "subject": "Restore continuity 5 after 3 losses in 4 changed lines and isolate context cost at joins (2026-12-18 10:38:03 +0900)",
- "time_jst": "2026-12-18 10:38:32 JST",
+ "sha": "a593502a60021478bec8b3a0e38953c98c3c7df8",
+ "subject": "Restore verified pre-trial station atomically without extra synthesis load on air (2026-12-18 10:41:14 +0900)",
+ "time_jst": "2026-12-18 10:42:54 JST",
  "result": "promoted",
  "tests": [
   {
    "test": "concepts/live/test_live_loop.mjs",
    "rc": 0,
-   "sec": 64.3,
+   "sec": 49.3,
    "tail": "{\n  \"ok\": true,\n  \"branch\": \"LIVE\",\n  \"criteria_passed\": 5,\n  \"lux_bridge_confirmed\": 2,\n  \"l001_raw_roundtrip\": {\n    \"alignedLagMs\": 0,\n    \"independentValidCount\": 29,\n    \"missingOrig\": 75,\n    \"missingRt\": 75,\n    \"boundaryMeanAbsDeltaD\": 0.078289,\n    \"centerMeanAbsDeltaD\": 0.111459,\n    \"counterexampleTriggered\": true,\n    \"boundaryCriterion\": \"spectral_flux_tertiles_24band\"\n  },\n  \"replay_03am_sha256\": \"55c3224ef57b10c5\",\n  \"koe_rerender_bit_exact\": true,\n  \"rejected_searchable\": \"badcafe\"\n}"
   }
  ],
  "requests": [
   {
-   "id": "repo:path2-air-01",
+   "id": "repo:path2-air-02",
    "action": "run_live_script",
-   "ok": false,
-   "sec": 23.9,
-   "result": "rc=1\nseconds 3.17 3.08 0\nseconds 2.82 2.38 0\nseconds 1.87 2.23 0\nTraceback (most recent call last):\n  File \"/Users/yy/ttslabo_live_deploy/releases/928bfb27c3c3e78a0315d043234339298049c5c7/concepts/live/install_path.py\", line 45, in <module>\n    b=probe(stage,line)\n  File \"/Users/yy/ttslabo_live_deploy/releases/928bfb27c3c3e78a0315d043234339298049c5c7/concepts/live/install_path.py\", line 31, in probe\n    r=subprocess.run([sys.executable,'-B',str(script)],input=line.encode(),capture_output=True,\n  File \"/usr/local/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py\", line 507, in run\n    stdout, stderr = process.communicate(input, timeout=timeout)\n  File \"/usr/local/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py\", line 1134, in communicate\n    stdout, stderr = self._communicate(input, endtime, timeout)\n  File \"/usr/local/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py\", line 1980, in _communicate\n    self._check_timeout(endtime, orig_timeout, stdout, stderr)\n  File \"/usr/local/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py\", line 1178, in _check_timeout\n    raise TimeoutExpired(\nsubprocess.TimeoutExpired: Command '['/Users/yy/ttslabo_live_deploy/venv/bin/python', '-B', '/Users/yy/.local/share/nukumi-genesis/current/station2_probe.py']' timed out after 5 seconds",
-   "at": "2026-12-18 10:38:56 JST"
-  },
-  {
-   "id": "repo:path2-panel-m6-01",
    "ok": true,
-   "result": "host=m6: M1 が ssh で実行させる（結果は下の「他ホストの実行結果」と hosts/m6/status.json）"
-  },
-  {
-   "id": "repo:path2-panel-galleria-01",
-   "ok": true,
-   "result": "host=galleria: M1 が ssh で実行させる（結果は下の「他ホストの実行結果」と hosts/galleria/status.json）"
+   "sec": 0.2,
+   "result": "rc=0\nbaseline True 1797558175\npath1 1797558138.5850084\nrender 1797558138.6047592\nfallback 1797556268.4030542",
+   "at": "2026-12-18 10:42:55 JST"
   }
  ],
- "reason": "request repo:path2-air-01 (run_live_script) failed",
+ "reason": null,
  "on_air": "ライブブランチの新版がテストを通って本番入りしたで",
  "attempts": 1,
  "history": [
+  {
+   "sha": "a593502a60021478bec8b3a0e38953c98c3c7df8",
+   "result": "promoted",
+   "time_jst": "2026-12-18 10:42:54 JST",
+   "reason": null,
+   "on_air": "ライブブランチの新版がテストを通って本番入りしたで"
+  },
   {
    "sha": "928bfb27c3c3e78a0315d043234339298049c5c7",
    "result": "promoted",
@@ -167,15 +164,8 @@
    "time_jst": "2026-12-17 21:45:07 JST",
    "reason": null,
    "on_air": "ライブブランチの新版がテストを通って本番入りしたで"
-  },
-  {
-   "sha": "4e5d69e8234603a754ac9b7229bfaa7984422df9",
-   "result": "promoted",
-   "time_jst": "2026-12-17 21:38:09 JST",
-   "reason": null,
-   "on_air": "ライブブランチの新版がテストを通って本番入りしたで"
   }
  ],
- "current": "928bfb27c3c3e78a0315d043234339298049c5c7",
- "previous": "08882c6258bcded990657bea6bbaa0a18b4dea50"
+ "current": "a593502a60021478bec8b3a0e38953c98c3c7df8",
+ "previous": "928bfb27c3c3e78a0315d043234339298049c5c7"
 }

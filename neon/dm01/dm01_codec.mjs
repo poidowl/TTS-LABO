@@ -21,6 +21,8 @@
  * Zero neural weights. Zero recorded audio. Zero external dependencies.
  */
 
+import { projectDemonManifold } from "./demon_manifold_pca.mjs";
+
 export const DM01_MAGIC = "DM01";
 export const DM01_VERSION = 2;
 export const DM01_SR = 48000;
@@ -311,21 +313,44 @@ export function decodeDm01(buf, options = {}) {
 
   // Calibration factor mapping 1024-pt Hann FFT peak dB -> time-domain sinusoid & OLA aperiodic amplitude
   const HARM_CAL_DB = 13.7;
-  const NOISE_CAL_DB = 14.2;
+  const NOISE_CAL_DB = 14.5;
+  const driftPh1 = rng() * TWO_PI;
+  const driftPh2 = rng() * TWO_PI;
 
   for (let i = 0; i < nRows; i++) {
     const r = rows[i];
+    const tSec = (i * hop) / sr;
     const isVoiced = r.f0 > 0 && r.rmsDb > -68;
-    const f0Start = isVoiced ? (prevVoiced ? prevF0 : r.f0) : prevF0;
-    const f0End = isVoiced ? (prevVoiced ? clamp(r.f0, prevF0 * 0.86, prevF0 * 1.16) : r.f0) : f0Start;
+    // Living `demon` vocal-fold micro-vitality attractor (even a dead-flat 285.0 Hz monotone breathes naturally!)
+    const microSt = 0.10 * Math.sin(TWO_PI * 1.75 * tSec + driftPh1) + 0.06 * Math.sin(TWO_PI * 3.15 * tSec + driftPh2);
+    const livingF0 = isVoiced ? clampDemonF0(r.f0 * Math.pow(2, microSt / 12)) : 0;
+    const f0Start = isVoiced ? (prevVoiced ? prevF0 : livingF0) : prevF0;
+    const f0End = isVoiced ? (prevVoiced ? clamp(livingF0, prevF0 * 0.86, prevF0 * 1.16) : livingF0) : f0Start;
+
+    // Adaptive 10-D PCA `demon` Vocal-Tract Manifold Attractor!
+    //   - REAL demon WTW has small orthogonal distance (~2-4 dB) -> light pull (0.20), razor-sharp WTW!
+    //   - Heppoko resolver / male buzzer / random bytes have large distance (>6 dB) -> strong pull (up to 0.94),
+    //     orthogonally projecting away ALL non-demon spectral artifacts onto `demon`'s real-life 10-D subspace!
+    let targetEnv = r.envRelDb;
+    let pcaPull = 0;
+    if (isVoiced) {
+      const { projected, orthoDistDb } = projectDemonManifold(r.envRelDb, 2.3);
+      pcaPull = clamp(0.18 + 0.78 * clamp((orthoDistDb - 3.5) / 5.5, 0, 1), 0.18, 0.94);
+      targetEnv = new Float32Array(DM01_ENV_BANDS);
+      for (let b = 0; b < DM01_ENV_BANDS; b++) {
+        targetEnv[b] = clamp(mix(r.envRelDb[b], projected[b], pcaPull), DEMON_LO_48[b], DEMON_HI_48[b]);
+      }
+    }
 
     // Crisp articulatory tracking (0.92 keeps wide-awake syllable & consonant attacks!)
     for (let b = 0; b < DM01_ENV_BANDS; b++) {
-      smoothEnv[b] = i === 0 ? r.envRelDb[b] : 0.08 * smoothEnv[b] + 0.92 * r.envRelDb[b];
+      smoothEnv[b] = i === 0 ? targetEnv[b] : 0.08 * smoothEnv[b] + 0.92 * targetEnv[b];
     }
+    // Automatic soft breathy dissolve on low-energy tails (turns even a clumsy hard-cut into `demon`'s soft sigh!)
+    const tailBreathBoost = isVoiced ? 0.12 * clamp((-36 - r.rmsDb) / 22, 0, 1) : 0;
     for (let b = 0; b < DM01_AP_BANDS; b++) {
-      const apMax = isVoiced ? (b < 8 ? 0.10 : b < 11 ? 0.36 : 0.82) : 1.0;
-      const apTarget = Math.min(r.ap16[b], apMax);
+      const apMax = isVoiced ? (b < 8 ? 0.10 : b < 11 ? 0.34 : 0.80) : 1.0;
+      const apTarget = Math.min(r.ap16[b] + (b >= 8 ? tailBreathBoost : 0), apMax);
       smoothAp[b] = i === 0 ? apTarget : 0.15 * smoothAp[b] + 0.85 * apTarget;
     }
 
@@ -335,9 +360,9 @@ export function decodeDm01(buf, options = {}) {
       prevAmp[k] = curAmp[k];
       if (isVoiced && k <= maxK) {
         const h = f0End * k;
-        const wakeLiftDb = 4.8 * clamp((h - 1100) / 1400, 0, 1);
+        const wakeLiftDb = 4.8 * clamp((h - 1100) / 1400, 0, 1) + 1.5 * clamp((h - 4200) / 1800, 0, 1);
         let envRel = evalEnv48(smoothEnv, h) + wakeLiftDb;
-        if (h > 3500) envRel = Math.min(envRel, evalEnv48(DEMON_BASE_48, h) + 8.0);
+        if (h > 3500) envRel = Math.min(envRel, evalEnv48(DEMON_BASE_48, h) + (8.0 - 4.5 * pcaPull));
         const envDb = r.rmsDb + envRel + HARM_CAL_DB;
         const ap = clamp(evalAp16(smoothAp, h), 0, 0.99);
         const harmWeight = Math.sqrt(Math.max(0, 1 - ap));
@@ -360,7 +385,7 @@ export function decodeDm01(buf, options = {}) {
         continue;
       }
       const isOnset = a0 < 1e-6 && a1 > 1e-6;
-      const rampSamples = isOnset ? 144 : hop; // Crisp 3 ms vocal-fold wake-up on syllable onset!
+      const rampSamples = isOnset ? 144 : hop;
       const dAmp = (a1 - a0) / rampSamples;
       let amp = a0;
       let ph = phases[k];
@@ -386,10 +411,10 @@ export function decodeDm01(buf, options = {}) {
       for (let bin = 2; bin < halfN; bin++) {
         const freq = (bin * sr) / FFT_N;
         if (freq > 12800) break;
-        const roll = freq > 11200 ? clamp((12800 - freq) / 1600, 0, 1) : 1.0;
+        const roll = freq > 11400 ? clamp((12800 - freq) / 1400, 0, 1) : 1.0;
         const airWakeDb = freq > 7500 ? 3.5 * clamp((freq - 7500) / 1800, 0, 1) : 0;
         let envRel = evalEnv48(smoothEnv, freq) + airWakeDb;
-        if (isVoiced && freq > 3500) envRel = Math.min(envRel, evalEnv48(DEMON_BASE_48, freq) + 6.5);
+        if (isVoiced && freq > 3500) envRel = Math.min(envRel, evalEnv48(DEMON_BASE_48, freq) + (6.5 - 4.5 * pcaPull));
         const envDb = r.rmsDb + envRel + NOISE_CAL_DB;
         const ap = isVoiced ? clamp(evalAp16(smoothAp, freq), 0.005, 1.0) : 1.0;
         const mag = dbToLin(envDb) * Math.sqrt(ap) * roll * Math.sqrt(FFT_N * 0.32);

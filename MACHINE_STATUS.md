@@ -69,7 +69,7 @@ LIVE の concepts/live/machine_requests.json で host に m6 か galleria を付
 
 ### M6 Mac mini（m6）— 到達: OK / 停止スイッチ: OFF
 
-- できること（2026-12-19 02:44:03 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE d28269f, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 92.0 GiB（apfs） / node v22.21.1
+- できること（2026-12-19 02:48:29 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE d28269f, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 92.01 GiB（apfs） / node v22.21.1
 
 - `kai-astra-j38-m6-12` run_live_script @d28269f OK: 2026-12-19 02:41:59 JST — rc=0 / {"side": 0, "panel": 12, "n": 20, "units": 515, "splits": 396} — 全文: results/jobs/m6/kai-astra-j38-m6-12.jsonl
 - `kai-astra-j38-m6-11` run_live_script @d28269f OK: 2026-12-19 02:41:58 JST — rc=0 / {"side": 0, "panel": 11, "n": 40, "units": 945, "splits": 707} — 全文: results/jobs/m6/kai-astra-j38-m6-11.jsonl
@@ -85,7 +85,7 @@ LIVE の concepts/live/machine_requests.json で host に m6 か galleria を付
 
 ### GALLERIA（PC）（galleria）— 到達: OK / 停止スイッチ: OFF
 
-- できること（2026-12-19 02:44:05 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE d28269f, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 13.48 GiB（tmpfs） / node v22.21.1
+- できること（2026-12-19 02:48:30 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE d28269f, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 13.48 GiB（tmpfs） / node v22.21.1
 
 - `kai-astra-j38-galleria-12` run_live_script @d28269f OK: 2026-12-19 02:41:50 JST — rc=0 / {"side": 1, "panel": 12, "n": 20, "units": 515, "splits": 396} — 全文: results/jobs/galleria/kai-astra-j38-galleria-12.jsonl
 - `kai-astra-j38-galleria-11` run_live_script @d28269f OK: 2026-12-19 02:41:48 JST — rc=0 / {"side": 1, "panel": 11, "n": 40, "units": 945, "splits": 707} — 全文: results/jobs/galleria/kai-astra-j38-galleria-11.jsonl

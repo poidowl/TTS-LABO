@@ -494,16 +494,16 @@ function evalDemonEnvelope(h, f0, formants, gains, bwErb, nasal, vbar, isTap, vo
   const tiltSlope = (p.tilt - (isBoy ? 1.8 : 2.2)) + 2.8 * (adduction - 0.55);
   const brightAmt = clamp((adduction - 0.35) / 0.55, 0, 1);
   const lipR = (1 - clamp((F1 - 320) / 520, 0, 1)) * (1 - clamp((F2 - 960) / 1850, 0, 1));
-  // v15.0 Carved Wagyu-marbling harmonics:
-  //   - Open/front girl vowels keep crisp horizontal harmonic stripes up to ~6.5 kHz (no noisy purple fog substitute!)
-  //   - Rounded/back vowels (/o/ in の・こ) carve sharply dark above ~2.2 kHz just like real demon
-  //   - Above 6.6 kHz, carve cleanly to black sky
-  const roundHiCarve = !isBoy ? -4.5 * Math.pow(lipR, 0.9) * clamp((h - 2200) / 1400, 0, 1) : 0;
+  // v16.0 Organic Wagyu-marbling harmonic ceiling:
+  //   - No ruler-straight 6.3 kHz brickwall! Ceiling breathes with wispLift & vowel openness, rolling off smoothly.
+  //   - Rounded/back vowels (/o/ in の・こ) settle dark above ~2.5 kHz while open/front vowels breathe up to 7-8 kHz.
+  const roundHiCarve = !isBoy ? -4.5 * Math.pow(lipR, 0.9) * clamp((h - 2100) / 1400, 0, 1) : 0;
+  const girlCeilHz = 5400 + 1800 * wispLift - 1900 * lipR;
   const harmonicCutoff = isBoy
     ? -(9.2 - 1.6 * brightAmt * wispLift) * clamp((h - 1950) / 1400, 0, 1) -
       18.0 * clamp((h - 3200) / 1400, 0, 1)
-    : -(0.6 - 0.5 * brightAmt * wispLift) * clamp((h - 3100) / 1800, 0, 1) -
-      28.0 * clamp((h - 6300) / 1600, 0, 1) +
+    : -(1.2 - 0.8 * brightAmt * wispLift) * clamp((h - 2800) / 1800, 0, 1) -
+      18.0 * clamp((h - girlCeilHz) / 2600, 0, 1) +
       roundHiCarve;
   const tailLp = -28.0 * tailAmt * clamp((h - 420) / 1450, 0, 1);
 
@@ -530,12 +530,12 @@ function evalDemonEnvelope(h, f0, formants, gains, bwErb, nasal, vbar, isTap, vo
 
   // Compress open-vowel F1 gain spread in girl mode so /o, /a/ never bark +8 dB louder than /u, /i/
   const girlG1 = isBoy ? (effG1 + 0.9) : (6.8 + 0.42 * (effG1 - 6.5));
-  // Clear female F2-F5 harmonic marbling islands (distinct girl tract + crisp 3-6.2 kHz stripes, zero brassy anger!)
+  // Clear female F2-F5 harmonic marbling islands (distinct girl tract + organic 3-6.2 kHz stripes, zero brassy anger!)
   const p1 = girlG1 * Math.exp(-0.5 * Math.pow((erbH - e1) / (bw1 * 1.02), 2));
   const p2 = G2 * (isBoy ? 0.84 : 0.72) * Math.exp(-0.5 * Math.pow((erbH - e2) / (isBoy ? bw2 : bw2 * 0.82), 2)) * clamp(((isBoy ? 4100 : 5100) - h) / 1600, isBoy ? 0.16 : 0.24, 1);
-  const p3 = (G3 * (isBoy ? 0.54 : 0.46) + 0.6 * wispLift) * Math.exp(-0.5 * Math.pow((erbH - e3) / bw3, 2)) * clamp(((isBoy ? 4300 : 5800) - h) / 1600, isBoy ? 0.06 : 0.22, 1);
-  const p4 = (isBoy ? 1.6 : 3.4) * Math.exp(-0.5 * Math.pow((erbH - e4) / 1.4, 2)) * clamp(((isBoy ? 4700 : 6500) - h) / 1600, isBoy ? 0.04 : 0.20, 1);
-  const p5 = !isBoy ? 2.4 * (1 - 0.6 * lipR) * Math.exp(-0.5 * Math.pow((h - 5650) / 460, 2)) : 0;
+  const p3 = (G3 * (isBoy ? 0.54 : 0.44) + 0.8 * wispLift) * Math.exp(-0.5 * Math.pow((erbH - e3) / bw3, 2)) * clamp(((isBoy ? 4300 : 5800) - h) / 1600, isBoy ? 0.06 : 0.22, 1);
+  const p4 = (isBoy ? 1.6 : 3.2) * Math.exp(-0.5 * Math.pow((erbH - e4) / 1.4, 2)) * clamp(((isBoy ? 4700 : 6500) - h) / 1600, isBoy ? 0.04 : 0.20, 1);
+  const p5 = !isBoy ? (2.2 + 1.4 * wispLift) * (1 - 0.65 * lipR) * Math.exp(-0.5 * Math.pow((h - (5550 + 380 * wispLift)) / 520, 2)) : 0;
 
   const mid12 = 0.5 * (e1 + e2);
   const sep12 = Math.max(0.5, e2 - e1);
@@ -544,7 +544,6 @@ function evalDemonEnvelope(h, f0, formants, gains, bwErb, nasal, vbar, isTap, vo
   const mid23 = 0.5 * (e2 + e3);
   const sep23 = Math.max(0.5, e3 - e2);
   const valley23 = -clamp((sep23 - 2.0) * 1.65, 0.0, 6.8) * Math.exp(-0.5 * Math.pow((erbH - mid23) / Math.max(1.05, 0.34 * sep23), 2));
-  const valley35 = !isBoy ? -4.5 * Math.exp(-0.5 * Math.pow((h - 4550) / 420, 2)) : 0;
 
   const nasalTerm = nasal
     ? (isBoy ? 7.5 : 1.2) * erbBell(erbH, 265, 1.45) - 13.5 * erbBell(erbH, 1280, 2.6) - 12.0 * clamp((h - 1500) / 1500, 0, 1)
@@ -556,7 +555,7 @@ function evalDemonEnvelope(h, f0, formants, gains, bwErb, nasal, vbar, isTap, vo
     ? (isBoy ? -9.0 : -18.0) * clamp((h - 420) / 800, 0, 1)
     : 0;
 
-  return glottalDb + p1 + p2 + p3 + p4 + p5 + valley12 + valley23 + valley35 + nasalTerm + vbarTerm + tapTerm + modePerturbDb;
+  return glottalDb + p1 + p2 + p3 + p4 + p5 + valley12 + valley23 + nasalTerm + vbarTerm + tapTerm + modePerturbDb;
 }
 
 /**
@@ -587,14 +586,14 @@ export function resolveDemon(text, options = {}) {
 
   const rng = makeRng(p.seed ^ 0x9e3779b9);
 
-  // Subtle organic vocal-tract texture modes concentrated in 0.5..3.2 kHz
+  // Organic 2D vocal-tract marbling modes spanning 0.5..8.2 kHz
   const modeIndices = [3, 4, 5, 7, 9, 11, 14, 16];
   const spatialModes = modeIndices.map((kIdx) => {
     const curve = new Float64Array(N_VOICED_ERB);
     for (let b = 0; b < N_VOICED_ERB; b++) {
       const hz = VOICED_HZ_GRID[b];
       const loW = clamp((hz - 480) / 550, 0, 1);
-      const hiW = clamp((3400 - hz) / 1200, 0, 1);
+      const hiW = clamp((8600 - hz) / 2000, 0, 1);
       curve[b] = loW * hiW * Math.cos((Math.PI * kIdx * (b + 0.5)) / N_VOICED_ERB);
     }
     return curve;
@@ -831,17 +830,30 @@ export function resolveDemon(text, options = {}) {
 
     dv.setUint16(off, f0Out > 0 ? Math.round(f0Out * 32) : 0, true);
     // Real human laryngeal micro-jitter & shimmer even on sustained vowels (dissolves rigid parallel synth rails!)
-    const baseJit = 10 + 4 * (0.5 + 0.5 * wispWaveB);
-    const baseShim = 14 + 6 * (0.5 + 0.5 * wispWaveA) + 8 * tailAmt;
+    const baseJit = (isBoyVoice ? 10 : 15) + 6 * (0.5 + 0.5 * wispWaveB);
+    const baseShim = (isBoyVoice ? 14 : 20) + 8 * (0.5 + 0.5 * wispWaveA) + 8 * tailAmt;
     koe[off + 2] = f0Out > 0 ? clamp(Math.round(baseJit + 34 * edge * edge), 0, 255) : 0;
     koe[off + 3] = f0Out > 0 ? clamp(Math.round(baseShim + 42 * edge * edge), 0, 255) : 0;
 
-    // 28-ERB Voiced Harmonic Spectral Envelope
+    // 28-ERB Voiced Harmonic Spectral Envelope + 2D Wagyu Marbling Field (wandering zeros & organic pockets)
+    const zero1Hz = 2850 + 680 * wispWaveA + 420 * smokeTurbulence;
+    const zero2Hz = 4950 + 760 * wispWaveC - 360 * (filamentDriftHz / 170);
     for (let b = 0; b < N_VOICED_ERB; b++) {
       if (f0Out > 0) {
         const h = VOICED_HZ_GRID[b];
         let perturb = 0;
         for (let m = 0; m < modeIndices.length; m++) perturb += modeState[m] * spatialModes[m][b];
+        if (!isBoyVoice && h > 1100) {
+          const fLog = Math.log2(h / 1000);
+          const hiMask = clamp((h - 1100) / 1400, 0, 1);
+          const z1 = -7.5 * bell(h, zero1Hz, 340 + 90 * (0.5 + 0.5 * wispWaveB));
+          const z2 = -8.5 * bell(h, zero2Hz, 440 + 110 * (0.5 - 0.5 * wispWaveA));
+          const marble2D =
+            2.8 * Math.sin(TWO_PI * (0.85 * tSec + 2.15 * fLog) + wispPhases[3]) +
+            2.2 * Math.cos(TWO_PI * (1.25 * tSec - 2.65 * fLog) + wispPhases[5]) +
+            1.4 * smokeTurbulence * Math.sin(3.4 * fLog + wispWaveB);
+          perturb = perturb * 1.35 + hiMask * (z1 + z2 + marble2D);
+        }
         const envDb = evalDemonEnvelope(h, f0Out, formants, fr.gains, bwErb, fr.nasal, fr.vbar, fr.isTap, fr.k.voicing, adductionEnv, p, perturb, tailAmt, wispLift);
         rawVoiced[i * N_VOICED_ERB + b] = levelDb + envDb;
       } else {
@@ -951,9 +963,15 @@ export function resolveDemon(text, options = {}) {
 
         const loCut = -36.0 * clamp((2100 - h) / 1200, 0, 1);
         const hiCut = -(13.5 - 6.5 * wispPresence) * clamp((h - plumeCeilingHz) / 3800, 0, 1);
+        // Organic 7.25 kHz piriform dark moat + floating 9-11 kHz wisps ONLY on bright open/front vowels (zero flat ruler cut!)
+        const piriformMoat = !isBoyVoice ? -11.5 * bell(h, 7250 + 260 * wispWaveB, 680) : 0;
+        const highSteam =
+          !isBoyVoice && !fr.nasal && !fr.isTap
+            ? 8.5 * Math.pow(clamp((1 - lipRound) * wispPresence, 0, 1), 1.3) * bell(h, 9600 + 620 * wispWaveA, 1250)
+            : 0;
         const nyquistSoft = isBoyVoice
           ? -13.0 * clamp((h - 9400) / 2600, 0, 1)
-          : -28.0 * clamp((h - 6600) / 1800, 0, 1);
+          : -14.0 * clamp((h - (6600 + 1400 * wispLift - 1600 * lipRound)) / 2400, 0, 1) + piriformMoat + highSteam;
         const nasalCut = fr.nasal ? (isBoyVoice ? -16.0 : -22.0) : 0;
         const vbarCut = fr.vbar ? -22.0 : 0;
         const tapAirCut = !isBoyVoice && fr.isTap ? -16.0 : 0;
@@ -964,10 +982,10 @@ export function resolveDemon(text, options = {}) {
         const silenceOnsetSoft = prevSil1 ? -12.0 : prevSil2 ? -5.0 : 0;
         const effBreath = p.breath > 0 ? 2.1 * Math.tanh(p.breath / 4.0) : p.breath;
 
-        // v15.0 Carved demon: NO >6.6 kHz purple fog curtain! Only delicate breath locked to open/front vowels below 6.6 kHz
+        // v16.0 Organic Wagyu demon: wavy breath + 7.25 kHz dark moat + sparse 9-11 kHz steam wisps (zero flat ruler cut!)
         const voicedAir =
           levelDb -
-          (isBoyVoice ? 44.0 : 43.2) +
+          (isBoyVoice ? 44.0 : 43.0) +
           roundDarkCut +
           silenceOnsetSoft +
           filament1 +

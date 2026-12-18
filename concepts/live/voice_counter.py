@@ -79,10 +79,9 @@ LINES=['受付はまもなく終了します。','次の挑戦者が到着しま
        '結果を聞く前にひとことどうぞ。','次は写真を使ったクイズです。','会場の声を聞いてみましょう。','今日はここで一区切りです。',
        '驚きの展開になりました。','それでは一斉にお答えください。','最後にお知らせが二つあります。','明日も同じ時間にお会いしましょう。']
 
-def run(side,panel):
-    if panel!=20 or side not in (0,1):raise ValueError('args')
+def load_bank(side,lines):
     cases=(mx.pilot/'cases.txt').read_text().splitlines()
-    if set(cases).intersection(LINES) or len(set(cases))!=1000:raise ValueError('holdout')
+    if set(cases).intersection(lines) or len(set(cases))!=1000:raise ValueError('holdout')
     bank={}
     for i,text in enumerate(cases):
         if sum(map(int,str(i)))%2!=side:continue
@@ -90,6 +89,11 @@ def run(side,panel):
         if row['hash']!=hashlib.sha256(text.encode()).hexdigest():raise ValueError('shard')
         for key,ctx,a,b,raw in row['units']:
             bank.setdefault(tuple(key),[]).append((ctx,i,a,b,np.frombuffer(bytes.fromhex(raw),'u1').reshape(-1,132)))
+    return bank
+
+def run(side,panel):
+    if panel!=20 or side not in (0,1):raise ValueError('args')
+    bank=load_bank(side,LINES)
     engine=mx.ak.Engine()
     rows=[]
     counts=np.zeros((3,3),int)

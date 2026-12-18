@@ -496,8 +496,8 @@ function evalDemonEnvelope(h, f0, formants, gains, bwErb, nasal, vbar, isTap, vo
   const harmonicCutoff = isBoy
     ? -(9.2 - 1.6 * brightAmt * wispLift) * clamp((h - 1950) / 1400, 0, 1) -
       18.0 * clamp((h - 3200) / 1400, 0, 1)
-    : -(5.6 - 1.5 * brightAmt * wispLift) * clamp((h - 2650) / 1450, 0, 1) -
-      14.5 * clamp((h - 3900) / 1400, 0, 1);
+    : -(9.5 - 1.2 * brightAmt * wispLift) * clamp((h - 2900) / 1100, 0, 1) -
+      16.0 * clamp((h - 3900) / 1300, 0, 1);
   const tailLp = -28.0 * tailAmt * clamp((h - 420) / 1450, 0, 1);
 
   // Respect partial voicing on h-aspiration (0.50), voiced fricatives z/j (0.73), and voiced bursts g/d/b (0.73)
@@ -506,11 +506,11 @@ function evalDemonEnvelope(h, f0, formants, gains, bwErb, nasal, vbar, isTap, vo
   const voicingHiCut = vClamped < 0.9 ? -24.0 * (0.96 - vClamped) * clamp((h - 450) / 1100, 0, 1) : 0;
 
   // Clean 0-3 kHz core balance matched to real demon:
-  //   girl: sweet pillowy H1-H2 (~+12 dB), warm 450-900 Hz (-13 dB), crisp high female F2 (~2.2 kHz) without angry shout wall
+  //   girl: sweet pillowy H1-H2 (~+12 dB), warm 450-900 Hz (-13 dB), crisp high female F2 (~2.25 kHz) without angry shout wall
   //   boy : firmer chest-voice H2 (+5.6 dB @ 510 Hz), warm demon 1.76 kHz ring
   const softAmt = clamp((0.72 - adduction) / 0.54, 0, 1);
   const girlH1Db = 3.4 + 1.4 * softAmt;
-  const girlH2Db = 5.4 - 1.2 * softAmt;
+  const girlH2Db = 5.8 - 1.2 * softAmt;
   const demonLowWarmth = isBoy
     ? 1.4 * Math.exp(-0.5 * Math.pow((r - 1.0) / 0.45, 2)) +
       5.6 * Math.exp(-0.5 * Math.pow((h - 510.0) / 230.0, 2)) +
@@ -525,9 +525,9 @@ function evalDemonEnvelope(h, f0, formants, gains, bwErb, nasal, vbar, isTap, vo
   const girlG1 = isBoy ? (effG1 + 0.9) : (6.8 + 0.42 * (effG1 - 6.5));
   // Clear female F2/F3 islands riding on a gentle pillowy glottal slope (distinct girl tract, zero brassy anger!)
   const p1 = girlG1 * Math.exp(-0.5 * Math.pow((erbH - e1) / (bw1 * 1.02), 2));
-  const p2 = G2 * (isBoy ? 0.84 : 0.64) * Math.exp(-0.5 * Math.pow((erbH - e2) / (isBoy ? bw2 : bw2 * 0.86), 2)) * clamp(((isBoy ? 4100 : 4900) - h) / 1600, isBoy ? 0.16 : 0.24, 1);
-  const p3 = (G3 * (isBoy ? 0.54 : 0.44) + 0.8 * wispLift) * Math.exp(-0.5 * Math.pow((erbH - e3) / bw3, 2)) * clamp(((isBoy ? 4300 : 5400) - h) / 1600, isBoy ? 0.06 : 0.18, 1);
-  const p4 = (isBoy ? 1.6 : 2.0) * Math.exp(-0.5 * Math.pow((erbH - e4) / 1.8, 2)) * clamp(((isBoy ? 4700 : 5800) - h) / 1600, isBoy ? 0.04 : 0.12, 1);
+  const p2 = G2 * (isBoy ? 0.84 : 0.72) * Math.exp(-0.5 * Math.pow((erbH - e2) / (isBoy ? bw2 : bw2 * 0.82), 2)) * clamp(((isBoy ? 4100 : 5100) - h) / 1600, isBoy ? 0.16 : 0.24, 1);
+  const p3 = (G3 * (isBoy ? 0.54 : 0.24) + 0.5 * wispLift) * Math.exp(-0.5 * Math.pow((erbH - e3) / bw3, 2)) * clamp(((isBoy ? 4300 : 5400) - h) / 1600, isBoy ? 0.06 : 0.18, 1);
+  const p4 = (isBoy ? 1.6 : 1.0) * Math.exp(-0.5 * Math.pow((erbH - e4) / 1.8, 2)) * clamp(((isBoy ? 4700 : 5800) - h) / 1600, isBoy ? 0.04 : 0.12, 1);
 
   const mid12 = 0.5 * (e1 + e2);
   const sep12 = Math.max(0.5, e2 - e1);
@@ -708,12 +708,12 @@ export function resolveDemon(text, options = {}) {
     const jawOpen = clamp((F1 - 320) / 520, 0, 1);
     const tongueFront = clamp((F2 - 960) / 1850, 0, 1);
     const lipRound = (1 - jawOpen) * (1 - tongueFront);
-    const vtlScale = p.voice === "boy" ? 0.86 : 1.18;
+    const vtlScale = p.voice === "boy" ? 0.86 : 1.24;
     const formants = [
-      F1 * (p.voice === "boy" ? 0.86 : 1.03),
+      F1 * (p.voice === "boy" ? 0.86 : 1.02),
       F2 * vtlScale * (1 - 0.015 * lipRound),
-      F3 * (p.voice === "boy" ? 0.86 : 1.13) * (1 - 0.01 * lipRound),
-      F4 * (p.voice === "boy" ? 0.86 : 1.08),
+      F3 * (p.voice === "boy" ? 0.86 : 1.18) * (1 - 0.01 * lipRound),
+      F4 * (p.voice === "boy" ? 0.86 : 1.10),
       F5,
     ];
 
@@ -726,15 +726,17 @@ export function resolveDemon(text, options = {}) {
       };
       const prevCons = isConsFrame(i - 1) ? track[i - 1] : isConsFrame(i - 2) ? track[i - 2] : isConsFrame(i - 3) ? track[i - 3] : null;
       const nextCons = isConsFrame(i + 1) ? track[i + 1] : isConsFrame(i + 2) ? track[i + 2] : null;
+      const locF2Scale = p.voice === "boy" ? 0.88 : 1.14;
+      const locF3Scale = p.voice === "boy" ? 0.90 : 1.08;
       if (prevCons && prevCons.locus) {
         const w = isConsFrame(i - 1) ? 0.56 : isConsFrame(i - 2) ? 0.30 : 0.12;
         formants[0] = mix(formants[0], prevCons.locus[0], w);
-        formants[1] = mix(formants[1], prevCons.locus[1], w);
-        formants[2] = mix(formants[2], prevCons.locus[2], w * 0.72);
+        formants[1] = mix(formants[1], prevCons.locus[1] * locF2Scale, w);
+        formants[2] = mix(formants[2], prevCons.locus[2] * locF3Scale, w * 0.72);
       } else if (nextCons && nextCons.locus) {
         const w = isConsFrame(i + 1) ? 0.28 : 0.12;
-        formants[1] = mix(formants[1], nextCons.locus[1], w);
-        formants[2] = mix(formants[2], nextCons.locus[2], w * 0.55);
+        formants[1] = mix(formants[1], nextCons.locus[1] * locF2Scale, w);
+        formants[2] = mix(formants[2], nextCons.locus[2] * locF3Scale, w * 0.55);
       }
     }
 
@@ -912,16 +914,17 @@ export function resolveDemon(text, options = {}) {
           0.9 * smokeTurbulence * Math.cos(2.2 * freqNorm - wispWaveB);
 
         const filament1 = (11.5 + 1.8 * wispWaveA) * bell(h, wispCenter1, wispWidth1);
-        const filament2 = (12.0 + 2.0 * wispWaveC) * bell(h, wispCenter2, wispWidth2);
+        const filament2 = ((isBoyVoice ? 12.0 : 6.2) + 1.6 * wispWaveC) * bell(h, wispCenter2, wispWidth2);
         const interRibbonValley = -9.0 * bell(h, valleyMidHz, 220);
 
         // Sculpted narrow horizontal smoke ribbons with deep dark valleys (eliminates grainy static rectangle!)
         const wispRibbon3Hz = wispCenter3;
         const wispRibbon4Hz = 5650 + 520 * sylRise + 340 * wispWaveC;
         const wispRibbon5Hz = 7600 + 480 * wispWaveB - 300 * wispWaveA;
+        const midWispTrim = isBoyVoice ? 1.0 : 0.62;
         const risingTendril =
-          (4.8 + 6.8 * Math.pow(wispPresence, 1.4)) * bell(h, wispRibbon3Hz, 380 + 80 * (0.5 + 0.5 * wispWaveC)) +
-          (1.2 + 6.8 * Math.pow(wispPresence, 2.0)) * bell(h, wispRibbon4Hz, 480) +
+          (4.8 + 6.8 * Math.pow(wispPresence, 1.4)) * midWispTrim * bell(h, wispRibbon3Hz, 380 + 80 * (0.5 + 0.5 * wispWaveC)) +
+          (1.2 + 6.8 * Math.pow(wispPresence, 2.0)) * midWispTrim * bell(h, wispRibbon4Hz, 480) +
           (0.2 + 5.2 * Math.pow(wispPresence, 2.6)) * bell(h, wispRibbon5Hz, 580);
         const upperValley =
           -8.0 * bell(h, 0.5 * (wispCenter2 + wispRibbon3Hz), 280) -
@@ -937,7 +940,8 @@ export function resolveDemon(text, options = {}) {
 
         const loCut = -36.0 * clamp((2100 - h) / 1200, 0, 1);
         const hiCut = -(13.5 - 6.5 * wispPresence) * clamp((h - plumeCeilingHz) / 3800, 0, 1);
-        const nyquistSoft = -(isBoyVoice ? 13.0 : 7.5) * clamp((h - 8600) / 2800, 0, 1);
+        const nyquistSoft = -(isBoyVoice ? 13.0 : 4.0) * clamp((h - 9400) / 2600, 0, 1);
+        const girlAirGloss = !isBoyVoice ? 10.5 * clamp((h - 5500) / 1500, 0, 1) * clamp((10800 - h) / 1800, 0.40, 1) : 0;
         const nasalCut = fr.nasal ? -16.0 : 0;
         const vbarCut = fr.vbar ? -18.0 : 0;
         const tailCut = -7.5 * tailAmt * clamp((h - 1350) / 2200, 0, 1);
@@ -950,7 +954,7 @@ export function resolveDemon(text, options = {}) {
         // Layered narrow smoke ribbons + dark sky over nasal/rounded vowels (zero uniform static wall!)
         const voicedAir =
           levelDb -
-          (isBoyVoice ? 44.0 : 42.2) +
+          (isBoyVoice ? 44.0 : 42.4) +
           roundDarkCut +
           silenceOnsetSoft +
           filament1 +
@@ -962,6 +966,7 @@ export function resolveDemon(text, options = {}) {
           loCut +
           hiCut +
           nyquistSoft +
+          girlAirGloss +
           nasalCut +
           vbarCut +
           tailCut +

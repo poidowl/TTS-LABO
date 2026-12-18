@@ -47,7 +47,18 @@ PHASE_LINES = [
 ]
 
 
-def advance(score, spans):
+LEVEL_LINES = [
+    '今日もたくさんの拍手をお願いします。','こちらが新しい得点です。','きっかけを教えてください。',
+    'さっきの答えを聞いてみます。','このあと質問を受け付けます。','次の曲を紹介しましょう。',
+    '続いてこちらの企画です。','記録更新なるでしょうか。','勝ったのはどちらですか。',
+    '時間が少なくなってきました。','視聴者席から拍手が届きました。','ここで少し休憩します。',
+    'お答えは一つだけです。','先ほどの写真はこちらです。','スタジオにお返ししましょう。',
+    '結果が確定しました。','実況を担当します。','聞き逃した方にもう一度。',
+    'きょう一番の拍手でした。','引き続きお付き合いください。'
+]
+
+
+def advance(score, spans, attenuation=0):
     # Freeze selection and timing. Detect exact repeats in the unmodified
     # post-join packet, only inside the query's consonant interval.
     raw = mx.unpack(score)
@@ -66,6 +77,8 @@ def advance(score, spans):
                 if q >= 12000 and peak[2]:
                     shift = ((q%400)*copies*256+200)//400
                     peak[3] = (int(peak[3])+shift)%256
+                    # 2 codes/dB. Never mute a peak or alter residual bands.
+                    peak[2] = max(1, int(peak[2])-attenuation)
             moved += int(not np.array_equal(raw[j],out[j]))
     return score[:16]+out.tobytes(),seen,moved
 
@@ -76,9 +89,9 @@ def copies(unit, n):
 
 
 def run(side, panel):
-    if side not in (0, 1) or panel not in (16,17):
+    if side not in (0, 1) or panel not in (16,17,18):
         raise ValueError('args')
-    lines = PHASE_LINES if panel == 17 else LINES
+    lines = {16: LINES, 17: PHASE_LINES, 18: LEVEL_LINES}[panel]
     cases = (mx.pilot/'cases.txt').read_text().splitlines()
     if len(set(cases)) != 1000 or set(cases).intersection(lines) or len(set(lines)) != 20:
         raise ValueError('overlap')
@@ -103,7 +116,7 @@ def run(side, panel):
         line = mx.ak.rows(q.accent_phrases)
         starts = {a for key,a,b,ctx in mx.grid(line) if key[0]}
         scores = []
-        for arm, weight in enumerate((0.,) if panel == 17 else (0., 1.6)):
+        for arm, weight in enumerate((0.,) if panel >= 17 else (0., 1.6)):
             def rank(u, ctx, n):
                 cost = original(u,ctx,n)
                 if id(u) in consonants:
@@ -116,7 +129,7 @@ def run(side, panel):
                 scores.append(joins.optimize(data,bank,line,trace,.065,0)[0])
             finally:
                 mx.rank = original
-            if panel == 17:
+            if panel >= 17:
                 spans = []
                 t = 9
                 for m in line:
@@ -126,6 +139,13 @@ def run(side, panel):
                         spans.append((a,round(t*256/240)))
                     t += round(m[4]*93.75)
                 trial,seen,moved = advance(scores[0],spans)
+                if panel == 18:
+                    # Both arms advance phase identically. Change only repeated
+                    # high partial amplitudes inside the consonant interval.
+                    original_score = scores[0]
+                    scores[0] = trial
+                    trial,_,_ = advance(original_score,spans,6)
+                    moved = int(np.any(mx.unpack(scores[0]) != mx.unpack(trial),axis=1).sum())
                 scores.append(trial)
                 counts[0] += seen
                 counts[1] += moved
@@ -149,6 +169,9 @@ def run(side, panel):
                  repeats_after_join=counts[0],phase_changed_frames=counts[1])
             if panel == 17 else dict(mode='unit_copy',params=[[.065,.8,0],[.065,.8,1.6]],
                                      copies_before_join=counts))
+    if panel == 18:
+        meta = dict(mode='phase_vs_phase_level',params=[[.065,.8,3000,0],[.065,.8,3000,6]],
+                    repeats_after_join=counts[0],level_changed_frames=counts[1])
     print(json.dumps(dict(panel=panel,side=side,n=len(d),**meta,
         changed=[sum(changes)],delta=[d.mean(0).round(7).tolist()],
         worst_tenth=np.sort(d,axis=0)[-2:].mean(0).round(7).tolist(),

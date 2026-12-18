@@ -132,7 +132,7 @@ function normalizeOptions(options = {}) {
   const base = voice === "boy"
     ? { ...DEMON_FS01_DEFAULTS, voice: "boy", style, pitch: 242.0 }
     : style === "burikko"
-      ? { ...DEMON_FS01_DEFAULTS, voice: "girl", style: "burikko", pitch: 318.0, mora: 144, contrast: 1.28, declination: 0.55 }
+      ? { ...DEMON_FS01_DEFAULTS, voice: "girl", style: "burikko", pitch: 342.0, mora: 116, contrast: 1.38, declination: 0.25 }
       : DEMON_FS01_DEFAULTS;
   const p = { ...base, ...options, voice, style };
   p.seed = (Number(p.seed) >>> 0) || DEMON_FS01_DEFAULTS.seed;
@@ -229,25 +229,25 @@ function buildFramePlan(text, p) {
       k.dtMs >= 55;
 
     const isBurikko = p.style === "burikko" && p.voice !== "boy";
-    // Elastic conversational Japanese rhythm (extra sweet lingering in burikko mode!)
+    // Elastic conversational Japanese rhythm (bubbly, skipping 1980 idol tempo in burikko!)
     let posRate = 1.0;
     if (k.kind === "vowel" && mTot >= 3 && mIdx >= 0) {
       const isFinalMora = mIdx === mTot - 1;
-      if (mIdx === 0) posRate = isBurikko ? 1.16 : 1.08;
-      else if (isFinalMora && cKind === 2) posRate = isBurikko ? 1.50 : 1.30; // Period: sweet lingering dissolve
-      else if (isFinalMora && cKind === 3) posRate = isBurikko ? 1.42 : 1.24; // Question: cute curled tail
-      else if (isFinalMora && cKind === 1) posRate = isBurikko ? 1.34 : 1.18; // Comma: coy floating lift
-      else if (isFinalMora && isBurikko) posRate = 1.44;
-      else if (mIdx > 0 && mIdx < mTot - 1 && FAST_PARTICLES.has(ch0)) posRate = isBurikko ? 0.80 : 0.84;
-      else posRate = isBurikko ? 0.96 : 0.94;
+      if (mIdx === 0) posRate = isBurikko ? 1.02 : 1.08;
+      else if (isFinalMora && cKind === 2) posRate = isBurikko ? 1.36 : 1.30; // Period: playful bright ring
+      else if (isFinalMora && cKind === 3) posRate = isBurikko ? 1.34 : 1.24; // Question: cheeky high curl
+      else if (isFinalMora && cKind === 1) posRate = isBurikko ? 1.24 : 1.18; // Comma: bouncy lift
+      else if (isFinalMora && isBurikko) posRate = 1.32;
+      else if (mIdx > 0 && mIdx < mTot - 1 && FAST_PARTICLES.has(ch0)) posRate = isBurikko ? 0.76 : 0.84;
+      else posRate = isBurikko ? 0.90 : 0.94;
     }
 
-    // Real-demon organic timing: unhurried 72-88 ms stop closures, crisp 18-24 ms plosive release
+    // Real-demon organic timing (burikko uses snappier 46 ms idol closures, zero stately pauses!)
     const baseDt =
       k.kind === "closure"
-        ? Math.max(72, Math.round(k.dtMs * 2.05))
+        ? (isBurikko ? Math.max(46, Math.round(k.dtMs * 1.35)) : Math.max(72, Math.round(k.dtMs * 2.05)))
         : k.kind === "burst" && (k.voicing ?? 0) < 0.25
-          ? Math.max(18, Math.round(k.dtMs * 1.45))
+          ? (isBurikko ? Math.max(14, Math.round(k.dtMs * 1.15)) : Math.max(18, Math.round(k.dtMs * 1.45)))
           : isIntervocalicVbar
             ? Math.min(16, k.dtMs)
             : isHighAfterVoiceless
@@ -299,11 +299,12 @@ function buildFramePlan(text, p) {
   if (!voicedF0s.length) throw new Error("demon_fs01_resolver: no voiced frames produced");
   const medianF0 = voicedF0s[voicedF0s.length >> 1];
   const isBurikko = p.style === "burikko" && p.voice !== "boy";
-  const f0Exp = p.voice !== "boy" ? (isBurikko ? 0.90 : 0.82) * p.contrast : p.contrast;
-  // Real demon 60s measured range: Q25=233 Hz .. Q90=367 Hz (burikko lifts floor to sparkling 268 Hz)
-  const f0Floor = p.voice !== "boy" ? (isBurikko ? 268 : 232) : 155;
+  const f0Exp = p.voice !== "boy" ? (isBurikko ? 0.96 : 0.82) * p.contrast : p.contrast;
+  // Real demon 60s measured range: Q25=233 Hz .. Q90=367 Hz (burikko lifts floor to sparkling 288 Hz!)
+  const f0Floor = p.voice !== "boy" ? (isBurikko ? 288 : 232) : 155;
+  const f0Ceil = isBurikko ? 630 : 590;
   for (const fr of frames) {
-    if (fr.f0 > 0) fr.f0 = clamp(p.pitch * Math.pow(fr.f0 / medianF0, f0Exp), f0Floor, 590);
+    if (fr.f0 > 0) fr.f0 = clamp(p.pitch * Math.pow(fr.f0 / medianF0, f0Exp), f0Floor, f0Ceil);
   }
 
   const rng = makeRng(p.seed);
@@ -317,9 +318,9 @@ function buildFramePlan(text, p) {
     const cKind = frames[a].cKind;
     const pIdx = frames[a].pIdx;
     const entryBoostSt = pIdx === 0 || (pIdx > 0 && a > 1 && frames[a - 1].cKind >= 2)
-      ? (isBurikko ? 4.4 : 3.9)
-      : (isBurikko ? 3.2 : 2.7);
-    const tailDecayFrames = cKind === 2 ? (isBurikko ? 6.5 : 4.8) : cKind === 1 ? (isBurikko ? 3.8 : 2.6) : (isBurikko ? 5.2 : 3.2);
+      ? (isBurikko ? 4.6 : 3.9)
+      : (isBurikko ? 3.5 : 2.7);
+    const tailDecayFrames = cKind === 2 ? (isBurikko ? 4.2 : 4.8) : cKind === 1 ? (isBurikko ? 2.8 : 2.6) : (isBurikko ? 3.6 : 3.2);
 
     for (let j = a; j < b; j++) {
       const fr = frames[j];
@@ -327,27 +328,36 @@ function buildFramePlan(text, p) {
       const remF = b - 1 - j;
       const pos = lenF > 1 ? (j - a) / (lenF - 1) : 0;
       fr.phrasePos = pos;
-      const tailWin = isBurikko ? 15 : 11;
-      fr.tailSoft = remF < tailWin ? clamp(1 - remF / tailWin, 0, 1) * (isBurikko ? 1.15 : cKind === 2 ? 1.0 : 0.45) : 0;
+      const tailWin = isBurikko ? 9 : 11;
+      fr.tailSoft = remF < tailWin ? clamp(1 - remF / tailWin, 0, 1) * (isBurikko ? 0.55 : cKind === 2 ? 1.0 : 0.45) : 0;
       fr.releaseDb = -2.5 * Math.exp(-(j - a) / 0.8) - 19.0 * Math.exp(-remF / tailDecayFrames);
-      fr.phraseWaveDb = 2.4 * Math.exp(-pos / 0.42) - (isBurikko ? 1.4 : 2.4) * Math.pow(pos, 1.15);
+      fr.phraseWaveDb = 2.4 * Math.exp(-pos / 0.42) - (isBurikko ? 0.7 : 2.4) * Math.pow(pos, 1.15);
       if (fr.f0 > 0) {
         const declSt = -p.declination * clamp(tSec - 0.14 * lenS, -0.4, 1.2);
         const mPos = fr.mIdx >= 0 ? fr.mIdx + fr.u : 0;
         const prog = clamp(mPos / Math.max(1.5, fr.mTot - 0.5), 0, 1);
         const remM = Math.max(0, fr.mTot - mPos);
         let apSt = fr.mTot >= 3
-          ? entryBoostSt * Math.exp(-mPos / 1.05) - (isBurikko ? 1.3 : 1.9) * prog
+          ? entryBoostSt * Math.exp(-mPos / 1.05) - (isBurikko ? 0.7 : 1.9) * prog
           : 2.2 * (1 - pos) - 0.4 * pos;
         if (isBurikko) {
-          // 1980 Seiko-chan trademark #1: sweet upward onset scoop (-2.1 st -> 0 over 55ms: "お↗はよ〜う♪")
-          apSt -= 2.1 * Math.exp(-tSec / 0.055);
-          // 1980 Seiko-chan trademark #2: coy upward-then-melting-sigh phrase tail!
-          if (remM < 1.25) {
-            const uTail = clamp(1 - remM / 1.25, 0, 1);
-            if (cKind === 3) apSt += 5.4 * Math.pow(uTail, 1.25);                        // Question: super-cute high curl!
-            else if (cKind === 1) apSt += 3.6 * Math.sin(Math.PI * 0.72 * uTail);        // Comma: sweet lilting lift!
-            else apSt += 3.2 * Math.sin(Math.PI * 0.88 * uTail) - 0.9 * uTail * uTail;   // Period/short: coy lift -> melting sigh!
+          // 1980 Seiko-chan trademark #1: snappy 35 ms cheeky onset scoop ("お↗はよっ♪")
+          apSt -= 1.6 * Math.exp(-tSec / 0.035);
+          // 1980 Seiko-chan trademark #2: bubbly per-mora idol bounce (skipping TV-idol energy!)
+          if (fr.mIdx >= 0 && remM >= 1.15) {
+            apSt += 0.85 * Math.sin(Math.PI * fr.u) * (fr.mIdx % 2 === 1 ? 1.0 : -0.35);
+          }
+          // 1980 Seiko-chan trademark #3: cheeky UPWARD-FLICKED burikko tail (no polite Taisho bow!)
+          if (remM < 1.15) {
+            const uTail = clamp(1 - remM / 1.15, 0, 1);
+            if (cKind === 3) apSt += 6.2 * Math.pow(uTail, 1.15);                       // Question: sparkling high flick!
+            else if (cKind === 1) apSt += 4.2 * Math.pow(uTail, 1.1);                   // Comma: cheeky upward lilt!
+            else apSt += 3.6 * Math.pow(uTail, 1.18);                                   // Period/short: stays bright & playfully UP!
+            // Subtle 6.2 Hz "chirimen" idol sparkle-flutter ONLY on the final 120 ms of the tail
+            if (remF < 12 && uTail > 0.35) {
+              const vibEnv = clamp((uTail - 0.35) / 0.4, 0, 1);
+              apSt += 0.28 * vibEnv * Math.sin(TWO_PI * 6.2 * tSec);
+            }
           }
         } else if (p.voice !== "boy" && remM < 1.15) {
           const uTail = Math.pow(1 - remM / 1.15, 1.35);
@@ -359,7 +369,7 @@ function buildFramePlan(text, p) {
           apSt += 2.4 * Math.pow(1 - remM / 1.1, 1.4);
         }
         const driftSt = 0.05 * Math.sin(TWO_PI * 1.45 * tSec + dp[0]) + 0.03 * Math.sin(TWO_PI * 2.55 * tSec + dp[1]);
-        fr.f0 = clamp(fr.f0 * Math.pow(2, (declSt + 0.96 * apSt + driftSt) / 12), f0Floor, 590);
+        fr.f0 = clamp(fr.f0 * Math.pow(2, (declSt + 0.96 * apSt + driftSt) / 12), f0Floor, f0Ceil);
       }
     }
   }
@@ -370,7 +380,7 @@ function buildFramePlan(text, p) {
  * Evaluate demon's vocal-tract transfer gain (dB) at any continuous frequency `h` Hz
  * (zero ERB quantization — evaluated at exact atom frequency!).
  */
-function evalTractDb(h, f0, formants, gains, lipR, nasal, vbar, isTap, voicing, adduction, isBoy) {
+function evalTractDb(h, f0, formants, gains, lipR, nasal, vbar, isTap, voicing, adduction, isBoy, isBurikko = false) {
   const [F1, F2, F3, F4] = formants;
   const [G1, G2, G3] = gains;
   const r = h / Math.max(80, f0);
@@ -380,15 +390,17 @@ function evalTractDb(h, f0, formants, gains, lipR, nasal, vbar, isTap, voicing, 
   //   1) Creamy, pure 550-750 Hz H2 sweet bell (-18.2 dB)
   //   2) Deep -20 dB nasal-coupled anti-resonance @ 900-1300 Hz (kills boxy/honky/adult midrange!)
   //   3) Melting 2500-3000 Hz fairy-bell ring (centered @ 2720 Hz, soft above 3.1 kHz) + 5.3 kHz silk halo
-  const tilt = (isBoy ? -9.8 : -10.4) + 1.8 * (adduction - 0.55);
+  // In `burikko` mode: shift from wispy Taisho porcelain to gleaming 1980 Seiko-chan candy-voice twang!
+  const tilt = (isBoy ? -9.8 : isBurikko ? -7.4 : -10.4) + 1.8 * (adduction - 0.55);
   const soft = clamp((0.72 - adduction) / 0.54, 0, 1);
-  const h1Boost = (isBoy ? 1.5 : 3.4 + 0.6 * soft) * bell(r, 1.0, 0.34);
-  const chestCut = !isBoy ? -4.0 * bell(h, 415, 85) : 0;
-  const h2Sweet  = (isBoy ? 4.8 : 7.6 - 0.3 * soft) * bell(h, 635, 145);
-  const honkZero = !isBoy ? -5.8 * bell(h, 1110, 220) : 0;
-  const maskRing = !isBoy ? 11.2 * (1 - 0.65 * lipR) * bell(h, 2740, 400) : 2.8 * bell(h, 1760, 340);
-  const harshTrim = !isBoy ? -2.8 * bell(h, 3400, 340) : 0;
-  const silkBell = !isBoy ? 11.8 * (1 - 0.88 * lipR) * bell(h, 5400, 560) : 0;
+  const h1Boost = (isBoy ? 1.5 : isBurikko ? 1.6 : 3.4 + 0.6 * soft) * bell(r, 1.0, 0.34);
+  const chestCut = !isBoy ? (isBurikko ? -5.0 : -4.0) * bell(h, 415, 85) : 0;
+  const h2Sweet  = (isBoy ? 4.8 : isBurikko ? 6.2 : 7.6 - 0.3 * soft) * bell(h, 635, 145);
+  const honkZero = !isBoy ? (isBurikko ? -1.5 : -5.8) * bell(h, 1110, 220) : 0;
+  const candyTwang = isBurikko ? 5.5 * bell(h, 1850, 380) + 4.0 * bell(h, 3250, 460) : 0;
+  const maskRing = !isBoy ? (isBurikko ? 9.5 : 11.2) * (1 - (isBurikko ? 0.35 : 0.65) * lipR) * bell(h, 2740, 400) : 2.8 * bell(h, 1760, 340);
+  const harshTrim = !isBoy ? (isBurikko ? -1.0 : -2.8) * bell(h, 3400, 340) : 0;
+  const silkBell = !isBoy ? 11.8 * (1 - (isBurikko ? 0.55 : 0.88) * lipR) * bell(h, 5400, 560) : 0;
 
   // Clear, petite vocal-tract poles
   const bw1 = 68 + 0.042 * F1;
@@ -397,12 +409,12 @@ function evalTractDb(h, f0, formants, gains, lipR, nasal, vbar, isTap, voicing, 
   const bw4 = 215;
   const effG1 = isBoy ? G1 : 4.2 + 0.30 * (G1 - 6.5);
   const p1 = effG1 * bell(h, F1, bw1);
-  const p2 = G2 * (isBoy ? 0.68 : 0.62) * bell(h, F2, bw2);
-  const p3 = G3 * (isBoy ? 0.44 : 0.54) * bell(h, F3, bw3);
+  const p2 = G2 * (isBoy ? 0.68 : isBurikko ? 0.72 : 0.62) * bell(h, F2, bw2);
+  const p3 = G3 * (isBoy ? 0.44 : isBurikko ? 0.64 : 0.54) * bell(h, F3, bw3);
   const p4 = (isBoy ? 1.2 : 4.0) * bell(h, F4, bw4);
 
-  // Rounded vowel (/o/ in の・こ) deep pillowy carve > 1.7 kHz
-  const roundCut = !isBoy ? -32.0 * Math.pow(lipR, 0.68) * clamp((h - 1650) / 1000, 0, 1) : 0;
+  // Rounded vowel (/o/ in の・こ) deep pillowy carve > 1.7 kHz (lighter in burikko so /o/ stays grinning!)
+  const roundCut = !isBoy ? (isBurikko ? -15.0 : -32.0) * Math.pow(lipR, 0.68) * clamp((h - 1650) / 1000, 0, 1) : 0;
   // Piriform fossa zero @ 7.25 kHz + ceiling
   const piriform = !isBoy ? -20.0 * bell(h, 7250, 620) : 0;
   const hiRoll = -24.0 * clamp((h - 6200) / 1800, 0, 1);
@@ -413,7 +425,7 @@ function evalTractDb(h, f0, formants, gains, lipR, nasal, vbar, isTap, voicing, 
   const vbTerm = vbar ? (isBoy ? -16.0 * clamp((h - 480) / 700, 0, 1) : -4.5 * clamp((h - 1600) / 1400, 0, 1)) : 0;
   const tTerm = isTap ? -18.0 * clamp((h - 450) / 750, 0, 1) : 0;
 
-  return -8.5 + tilt * oct + h1Boost + chestCut + h2Sweet + honkZero + maskRing + harshTrim + silkBell +
+  return -8.5 + tilt * oct + h1Boost + chestCut + h2Sweet + honkZero + candyTwang + maskRing + harshTrim + silkBell +
     p1 + p2 + p3 + p4 + roundCut + piriform + hiRoll + vBase + nTerm + vbTerm + tTerm;
 }
 
@@ -505,12 +517,12 @@ export function resolveDemonFs01(text, options = {}) {
     }
 
     const isBurikko = p.style === "burikko" && !isBoy;
-    const vScale = isBoy ? 0.80 : isBurikko ? 1.075 : 1.04;
+    const vScale = isBoy ? 0.80 : isBurikko ? 1.13 : 1.04;
     const formants = [
-      fr.shape[0] * (isBoy ? 0.84 : isBurikko ? 1.04 : 1.02) + 3 * wA,
+      fr.shape[0] * (isBoy ? 0.84 : isBurikko ? 1.11 : 1.02) + 3 * wA,
       fr.shape[1] * vScale + 7 * wB,
-      fr.shape[2] * (isBoy ? 0.86 : isBurikko ? 1.055 : 1.035) + 11 * wC,
-      fr.shape[3] * (isBoy ? 0.88 : isBurikko ? 1.04 : 1.02),
+      fr.shape[2] * (isBoy ? 0.86 : isBurikko ? 1.11 : 1.035) + 11 * wC,
+      fr.shape[3] * (isBoy ? 0.88 : isBurikko ? 1.07 : 1.02),
     ];
     if (fr.f0 > 0 && !fr.nasal && !fr.vbar && !fr.isTap) {
       // Carryover coarticulation from previous consonant locus or vowel
@@ -543,9 +555,9 @@ export function resolveDemonFs01(text, options = {}) {
     const sonorityDb = isVowel
       ? 1.0 * (jawOpen - 0.42) - (isHighV ? (afterUnv ? 4.2 : 2.2) : 0) - (fr.isTap ? 2.6 : 0) + dropletDb
       : 0;
-    const gentleDeclineDb = !isBoy ? -4.2 * Math.pow(clamp((fr.phrasePos - 0.16) / 0.84, 0, 1), 1.1) : 0;
+    const gentleDeclineDb = !isBoy ? (isBurikko ? -1.8 : -4.2) * Math.pow(clamp((fr.phrasePos - 0.16) / 0.84, 0, 1), 1.1) : 0;
     // Snappy, healthy youthful onset (eliminates sluggish/anemic entry!)
-    const riseDb = isVoiced(i - 1) ? 0 : -2.2;
+    const riseDb = isVoiced(i - 1) ? 0 : (isBurikko ? -1.2 : -2.2);
     const preClosureFadeDb =
       voicedDistR[i] >= 0 && voicedDistR[i] <= 2
         ? -5.5 * Math.pow(1 - voicedDistR[i] / 2.5, 1.5)
@@ -559,7 +571,7 @@ export function resolveDemonFs01(text, options = {}) {
     const levelDb = -21.8 + clamp(fr.k.gainDb, -14, 3) + sonorityDb + fr.releaseDb + fr.phraseWaveDb + gentleDeclineDb + riseDb + preClosureFadeDb;
     const loudNorm = clamp((levelDb + 38) / 16, 0, 1);
     const targetAdd = fr.f0 > 0
-      ? clamp(0.32 + 0.54 * loudNorm + 0.08 * jawOpen - (fr.nasal ? 0.12 : 0) - 0.22 * (fr.tailSoft || 0), 0.18, 0.88)
+      ? clamp((isBurikko ? 0.48 : 0.32) + 0.54 * loudNorm + 0.08 * jawOpen - (fr.nasal ? 0.12 : 0) - 0.22 * (fr.tailSoft || 0), isBurikko ? 0.38 : 0.18, isBurikko ? 0.94 : 0.88)
       : 0.24;
     adduction += 0.85 * (targetAdd - adduction);
 
@@ -582,7 +594,7 @@ export function resolveDemonFs01(text, options = {}) {
         hFreq[k] = h;
 
         const hiFeather = h > 2400 ? hiArchDb * clamp((h - 2400) / 2800, 0, 1) : 0;
-        const db = levelDb + hiFeather + evalTractDb(h, f0, formants, fr.gains, lipR, fr.nasal, fr.vbar, fr.isTap, fr.k.voicing, adduction, isBoy);
+        const db = levelDb + hiFeather + evalTractDb(h, f0, formants, fr.gains, lipR, fr.nasal, fr.vbar, fr.isTap, fr.k.voicing, adduction, isBoy, isBurikko);
         const shimmer = k >= 5 ? 0.25 * Math.sin(TWO_PI * (1.4 * tSec + 0.55 * k) + wp[2]) : 0;
         const targetM = dbToLin(db + shimmer);
         // Snappy, elastic amplitude tracking (no frail sluggish swell!)
@@ -642,7 +654,7 @@ export function resolveDemonFs01(text, options = {}) {
       const cloudLift = isHighV ? 4.5 : 2.5 * tongueFront;
       for (let b = 0; b < FS01_RES_BANDS; b++) {
         const fc = Math.sqrt(FS01_RES_EDGES[b] * FS01_RES_EDGES[b + 1]);
-        const tractDb = evalTractDb(fc, f0, formants, fr.gains, lipR, fr.nasal, fr.vbar, fr.isTap, fr.k.voicing, adduction, isBoy);
+        const tractDb = evalTractDb(fc, f0, formants, fr.gains, lipR, fr.nasal, fr.vbar, fr.isTap, fr.k.voicing, adduction, isBoy, isBurikko);
         let aspWeightDb = 0;
         if (fc < 1450) {
           // Warm enveloping low-band cushion (matches REAL demon B0-B4 = -64..-66 dB!)

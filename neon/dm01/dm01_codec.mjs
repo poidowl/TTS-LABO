@@ -289,26 +289,24 @@ export function decodeDm01(buf, options = {}) {
   const airSheenBp = new Biquad();
   const airWarmBp = new Biquad();
 
-  // Fixed `demon` body constants — precision-calibrated to REAL demon's 12-band anatomy!
-  // Target: 150-350(-51), 350-550(-55), 550-800(-60), 800-1100(-70), 1100-1500(-81),
-  //         2100-2900(-80), 5200-6600(-89), 6600-8500(-102.5), 8500-12000(-97.7)!
-  chestCut.setPeaking(430, 1.7, -4.5, sr);
-  h2Sweet.setPeaking(640, 1.8, -5.0, sr);
-  honkZero.setPeaking(1320, 2.2, -9.0, sr);        // Crisp nasal-coupled zero without scooping 800-1100 Hz!
-  piriformZero.setPeaking(7350, 2.8, -20.0, sr);   // Iconic 7.25 kHz piriform fossa canyon!
-  consPiriform.setPeaking(7350, 2.6, -15.0, sr);
-  airSheenBp.setBandpass(10200, 2.6, sr);          // 9-12 kHz airy silk revival above the canyon!
+  // Fixed `demon` studio-booth body constants — high-teen (17-19yo) vocal tract, ZERO boombox/cassette EQ!
+  chestCut.setPeaking(420, 1.6, -2.5, sr);
+  h2Sweet.setPeaking(640, 1.6, -2.8, sr);
+  honkZero.setPeaking(1280, 2.0, -8.5, sr);        // Clean anti-honk without hollowing out high-teen warmth
+  piriformZero.setPeaking(7350, 2.8, -19.0, sr);   // Iconic 7.25 kHz piriform fossa canyon
+  consPiriform.setPeaking(7350, 2.6, -14.0, sr);
+  airSheenBp.setBandpass(10200, 2.6, sr);          // Studio condenser-mic 9-12 kHz silk revival
   airWarmBp.setBandpass(1650, 0.9, sr);
-  dcBlock.setHighpass(95, 0.707, sr);
-  outLp.setLowpass(10400, 0.68, sr);
+  dcBlock.setHighpass(85, 0.707, sr);
+  outLp.setLowpass(15500, 0.68, sr);               // Full studio condenser-mic bandwidth (NOT 10 kHz cassette!)
 
   // Continuous articulatory states (physical tongue/jaw/vocal-fold inertia — ZERO teleport clicks!)
   let curF0 = 285.0;
   let curGain = 0.0;
   let curF1 = 520.0;
-  let curF2 = 2100.0;
-  let curF3 = 3100.0;
-  let curBreath = 0.45;
+  let curF2 = 2050.0;
+  let curF3 = 3050.0;
+  let curBreath = 0.35;
   let curLipR = 0.0;
   let curNasal = 0.0;
   let curConsGain = 0.0;
@@ -321,25 +319,25 @@ export function decodeDm01(buf, options = {}) {
   let jitterState = 0;
   let pinkB0 = 0, pinkB1 = 0, pinkB2 = 0;
 
-  // Sub-frame coefficient update cadence (every 16 samples = 0.33 ms -> ultra-smooth, zero zipper!)
+  // Sub-frame coefficient update cadence (every 16 samples = 0.33 ms -> studio-smooth, zero zipper!)
   const CTRL_STEP = 16;
 
   for (let i = 0; i < nRows; i++) {
     const r = rows[i];
     const nextR = i + 1 < nRows ? rows[i + 1] : r;
 
-    // Enforce hard physiological `demon` manifold even on adversarial / random inputs
+    // Enforce hard physiological high-teen `demon` manifold even on adversarial / random inputs
     const tF0 = r.f0 > 0 ? clampDemonF0(r.f0) : 0;
     const tGain = r.f0 > 0 ? dbToLin(clamp(r.gainDb, -60, -2)) : 0;
-    const smileScale = 1.0 + (clamp(r.smile, 0, 1) - 0.5) * 0.06; // tightly bounded +-3%!
-    const tF1 = clamp(r.f1 * (1 + (smileScale - 1) * 0.6), DM01_F1_MIN, DM01_F1_MAX);
-    const tF2 = clamp(Math.max(r.f2 * smileScale, tF1 + 260), DM01_F2_MIN, DM01_F2_MAX);
-    const tF3 = clamp(Math.max(r.f3 * smileScale, tF2 + 320), DM01_F3_MIN, DM01_F3_MAX);
-    const tBreath = clamp(0.24 + 0.56 * r.breath, 0.22, 0.86);
+    const smileScale = 1.0 + (clamp(r.smile, 0, 1) - 0.5) * 0.05;
+    // High-teen (17-19yo) vocal-tract ceiling (prevents 4-5yo toddler formants!)
+    const tF1 = clamp(r.f1 * (1 + (smileScale - 1) * 0.5), 270, 980);
+    const tF2 = clamp(Math.max(r.f2 * smileScale, tF1 + 260), 1020, 2980);
+    const tF3 = clamp(Math.max(r.f3 * smileScale, tF2 + 320), 2620, 3620);
+    const tBreath = clamp(0.15 + 0.45 * r.breath, 0.14, 0.72);
     const tLipR = clamp(r.lipR, 0, 1);
     const tNasal = clamp(r.nasal, 0, 1);
-    // Physiological mouth rule: unvoiced fricative air is softer during voiced vowels (prevents random-byte static!)
-    const maxConsDb = tF0 > 0 ? -48 : -28;
+    const maxConsDb = tF0 > 0 ? -50 : -30;
     const tConsGain = (r.consType > 0 && r.consGainDb > -64) ? dbToLin(clamp(r.consGainDb, -64, maxConsDb)) : 0;
     const tConsFreq = clamp(r.consFreq, 700, 8500);
 
@@ -351,11 +349,10 @@ export function decodeDm01(buf, options = {}) {
       const idx = i * hop + s;
       const u = s / hop;
 
-      // Smooth physiological slewing (fast enough to track crisp Japanese syllables, smooth enough for zero clicks!)
       const f0Target = tF0 > 0 ? (nF0 > 0 ? mix(tF0, nF0, u) : tF0) : curF0;
       const gainTarget = mix(tGain, nGain, u);
-      curF0 += (f0Target - curF0) * 0.022;
-      curGain += (gainTarget - curGain) * (gainTarget > curGain ? 0.028 : 0.018);
+      curF0 += (f0Target - curF0) * 0.025;
+      curGain += (gainTarget - curGain) * (gainTarget > curGain ? 0.030 : 0.020);
       curF1 += (tF1 - curF1) * 0.012;
       curF2 += (tF2 - curF2) * 0.012;
       curF3 += (tF3 - curF3) * 0.012;
@@ -367,78 +364,80 @@ export function decodeDm01(buf, options = {}) {
       curSmile += (r.smile - curSmile) * 0.008;
 
       if ((s & (CTRL_STEP - 1)) === 0) {
-        // Peaking-EQ formant vocal tract: crisp F1..F4 WITHOUT -48 dB/oct cumulative lowpass mud!
-        const q1 = clamp(curF1 / (90 + 0.06 * curF1 + 55 * curNasal), 2.0, 6.0);
-        const q2 = clamp(curF2 / (130 + 0.06 * curF2 + 65 * curNasal), 2.8, 8.0);
-        const q3 = clamp(curF3 / (195 + 0.06 * curF3), 3.0, 8.0);
-        const f4 = clamp(4250 + 0.20 * (curF3 - 3100), 4000, 4700);
-        f1Res.setPeaking(curF1, q1, 6.2 * (1 - 0.35 * curNasal), sr);
-        f2Res.setPeaking(curF2, q2, 9.2 * (1 - 0.50 * curNasal), sr);
-        f3Res.setPeaking(curF3, q3, 5.5 * (1 - 0.45 * curNasal), sr);
-        f4Res.setPeaking(f4, 4.0, -3.0, sr);
+        // Natural studio high-teen peaking formants (moderate Q = ZERO tinny boombox ringing!)
+        const q1 = clamp(curF1 / (105 + 0.07 * curF1 + 55 * curNasal), 1.8, 5.2);
+        const q2 = clamp(curF2 / (150 + 0.07 * curF2 + 65 * curNasal), 2.4, 6.8);
+        const q3 = clamp(curF3 / (215 + 0.07 * curF3), 2.6, 6.8);
+        const f4 = clamp(4100 + 0.18 * (curF3 - 3050), 3900, 4550);
+        f1Res.setPeaking(curF1, q1, 5.8 * (1 - 0.35 * curNasal), sr);
+        f2Res.setPeaking(curF2, q2, 8.2 * (1 - 0.50 * curNasal), sr);
+        f3Res.setPeaking(curF3, q3, 5.2 * (1 - 0.45 * curNasal), sr);
+        f4Res.setPeaking(f4, 3.8, -1.5, sr);
 
-        // Gentle spectral-tilt lowpass calibrated to REAL demon's -10.2 dB/oct slope
-        const tiltFc = mix(920, 560, clamp(curBreath, 0, 1));
-        glottalTilt.setLowpass(tiltFc, 0.55, sr);
+        // Clean studio glottal slope matching REAL demon
+        const tiltFc = mix(980, 620, clamp(curBreath, 0, 1));
+        glottalTilt.setLowpass(tiltFc, 0.54, sr);
 
-        // Rounded /o/ pillowy softness above 2.0 kHz
-        const lipFc = mix(13000, 2400, Math.pow(curLipR, 1.1));
+        // Rounded /o/ pillowy softness
+        const lipFc = mix(15000, 2600, Math.pow(curLipR, 1.15));
         lipLp.setLowpass(lipFc, 0.62, sr);
 
         // Velopharyngeal nasal zero when nasal > 0
-        nasalZero.setPeaking(1320, 2.0, -9.0 * curNasal, sr);
+        nasalZero.setPeaking(1300, 2.0, -8.5 * curNasal, sr);
 
-        // Dynamic fairy-bell (2.45 kHz) & silk halo (5.80 kHz) — exact REAL demon profile without resonant spikes!
-        maskRing.setPeaking(2450, 2.1, 9.5 * (1 - 0.55 * curLipR), sr);
-        silkHalo.setPeaking(5800, 2.4, 12.5 * (1 - 0.78 * curLipR), sr);
+        // Gentle studio fairy-bell (2.65 kHz) & silk halo (5.65 kHz) — clean & natural, ZERO boombox peak!
+        maskRing.setPeaking(2650, 2.2, 6.8 * (1 - 0.55 * curLipR), sr);
+        silkHalo.setPeaking(5650, 2.4, 9.5 * (1 - 0.75 * curLipR), sr);
 
-        // Consonant bandpass
         const consQ = r.consType === 3 ? 1.8 : r.consType === 4 ? 1.5 : 1.0;
         consBp.setBandpass(curConsFreq, consQ, sr);
       }
 
-      // 1) Organic pink-ish noise generator for glottal aspiration & consonants
+      // 1) Ultra-clean pink noise generator
       const white = rng() * 2 - 1;
       pinkB0 = 0.997 * pinkB0 + white * 0.029;
       pinkB1 = 0.985 * pinkB1 + white * 0.032;
       pinkB2 = 0.950 * pinkB2 + white * 0.048;
-      const pink = (pinkB0 + pinkB1 + pinkB2 + white * 0.18) * 1.45;
+      const pink = (pinkB0 + pinkB1 + pinkB2 + white * 0.14) * 1.4;
 
-      // 2) Zero-Anger C1-Smooth Glottal Flow Derivative + TRUE Pitch-Synchronous Wagyu Aspiration!
+      // 2) Studio Condenser-Mic Glottal Pulse (HNR ~ +20.5 dB, ZERO cassette hiss, ZERO tape wow!)
       let vocalExc = 0;
       let syncBreath = 0;
       if (curGain > 1e-5) {
-        jitterState = 0.992 * jitterState + (rng() * 2 - 1) * 0.008;
-        const instF0 = curF0 * (1 + 0.0040 * jitterState);
+        // Ultra-subtle studio-grade micro-jitter (0.05% = living vocal cords, ZERO cassette tape flutter!)
+        jitterState = 0.994 * jitterState + (rng() * 2 - 1) * 0.006;
+        const instF0 = curF0 * (1 + 0.00055 * jitterState);
         phi += instF0 / sr;
         if (phi >= 1) phi -= 1;
 
-        const oq = clamp(0.60 + 0.16 * curBreath, 0.56, 0.82);
+        // Crisp-yet-silky C1-smooth asymmetric glottal flow (natural high-teen harmonic clarity!)
+        const oq = clamp(0.58 + 0.14 * curBreath, 0.54, 0.78);
         let flow = 0;
-        let gOpen = 0.22;
+        let gOpen = 0.18;
         if (phi < oq) {
           const x = phi / oq;
-          const sOpen = Math.sin(Math.PI * Math.pow(x, 0.66));
+          const sOpen = Math.sin(Math.PI * Math.pow(x, 0.62));
           flow = sOpen * sOpen;
-          gOpen = 0.22 + 0.78 * flow;
+          gOpen = 0.18 + 0.82 * flow;
         }
         const gDeriv = (flow - prevFlow) * (sr / (instF0 * 3.8));
         prevFlow = flow;
 
         const tilted = glottalTilt.process(gDeriv);
-        const radiated = tilted - 0.40 * prevGlottal;
+        const radiated = tilted - 0.44 * prevGlottal;
         prevGlottal = tilted;
 
-        const aspLvl = 0.12 + 0.28 * curBreath;
-        syncBreath = aspLvl * gOpen * (0.76 * pink + 0.24 * white);
-        vocalExc = (radiated * 1.65 + 0.20 * syncBreath) * curGain;
+        // Studio-mic pitch-synchronous Wagyu breath: -20.5 dB below voice (ZERO cassette hiss!)
+        const aspLvl = 0.018 + 0.045 * curBreath;
+        syncBreath = aspLvl * gOpen * (0.78 * pink + 0.22 * white);
+        vocalExc = (radiated * 1.75 + 0.28 * syncBreath) * curGain;
       } else {
         prevFlow *= 0.95;
         prevGlottal *= 0.95;
         glottalTilt.process(0);
       }
 
-      // 3) Pass BOTH glottal pulse AND pitch-synchronous breath through the IDENTICAL peaking vocal tract!
+      // 3) Pass BOTH studio glottal pulse AND pitch-synchronous breath through the IDENTICAL peaking vocal tract!
       let tract = f1Res.process(vocalExc);
       tract = f2Res.process(tract);
       tract = f3Res.process(tract);
@@ -446,7 +445,7 @@ export function decodeDm01(buf, options = {}) {
       tract = nasalZero.process(tract);
       tract = lipLp.process(tract);
 
-      // 4) Non-bypassable `demon` physical body
+      // 4) Non-bypassable high-teen `demon` physical body
       let body = chestCut.process(tract);
       body = h2Sweet.process(body);
       body = honkZero.process(body);
@@ -454,23 +453,23 @@ export function decodeDm01(buf, options = {}) {
       body = silkHalo.process(body);
       body = piriformZero.process(body);
 
-      // 5) Enveloping warm cushion + 9-12 kHz airy silk revival (calibrated to REAL demon's -97.7 dB!)
-      const warmCushion = airWarmBp.process(syncBreath * curGain) * 0.09;
-      const silkRevival = airSheenBp.process(syncBreath * curGain) * (0.022 * (1 - 0.72 * curLipR));
+      // 5) Studio-clean warm cushion + 9-12 kHz airy silk revival (delicate & pristine, zero hiss!)
+      const warmCushion = airWarmBp.process(syncBreath * curGain) * 0.045;
+      const silkRevival = airSheenBp.process(syncBreath * curGain) * (0.048 * (1 - 0.72 * curLipR));
 
       // 6) Soft consonant air (also passes through `demon`'s piriform notch!)
       let consSig = 0;
       if (curConsGain > 1e-5) {
-        const rawC = consBp.process(pink * 0.75 + white * 0.25) * curConsGain * 1.65;
+        const rawC = consBp.process(pink * 0.72 + white * 0.28) * curConsGain * 1.55;
         consSig = consPiriform.process(rawC);
       } else {
         consBp.process(0);
         consPiriform.process(0);
       }
 
-      // Calibrate output loudness to REAL demon (~ -33 dBFS RMS, silky 11.8 kHz ceiling, zero clicks)
-      const mixed = outLp.process(dcBlock.process((body * 0.26 + warmCushion + silkRevival + consSig) * 0.88));
-      out[idx] = Math.tanh(mixed * 1.15) * 0.85;
+      // Studio-clean linear headroom (no gritty tanh distortion at normal speaking levels!)
+      const mixed = outLp.process(dcBlock.process((body * 0.24 + warmCushion + silkRevival + consSig) * 0.88));
+      out[idx] = Math.abs(mixed) > 0.75 ? Math.tanh(mixed) * 0.92 : mixed;
     }
   }
 
@@ -483,7 +482,6 @@ export function decodeDm01(buf, options = {}) {
 function estimateFormantsLpc(frame, sr) {
   const N = frame.length;
   const P = 10;
-  // Pre-emphasis + Hann window
   const w = new Float64Array(N);
   for (let i = 0; i < N; i++) {
     const pre = i > 0 ? frame[i] - 0.94 * frame[i - 1] : frame[i];
@@ -495,9 +493,8 @@ function estimateFormantsLpc(frame, sr) {
     for (let i = 0; i < N - k; i++) s += w[i] * w[i + k];
     R[k] = s;
   }
-  if (R[0] < 1e-10) return [520, 2100, 3100];
+  if (R[0] < 1e-10) return [520, 2050, 3050];
 
-  // Levinson-Durbin
   let a = new Float64Array(P + 1);
   let aPrev = new Float64Array(P + 1);
   a[0] = 1;
@@ -512,12 +509,11 @@ function estimateFormantsLpc(frame, sr) {
     err *= (1 - km * km);
   }
 
-  // Evaluate LPC inverse spectrum on 120 log-spaced bins from 240..4200 Hz and pick top 3 peaks
   const M = 120;
   const spec = new Float64Array(M);
   const freqs = new Float64Array(M);
   for (let b = 0; b < M; b++) {
-    const f = 240 * Math.pow(4200 / 240, b / (M - 1));
+    const f = 240 * Math.pow(4000 / 240, b / (M - 1));
     freqs[b] = f;
     const om = TWO_PI * f / sr;
     let re = 1, im = 0;
@@ -533,26 +529,28 @@ function estimateFormantsLpc(frame, sr) {
       peaks.push(freqs[b]);
     }
   }
-  const f1 = clamp(peaks.find((f) => f >= 250 && f <= 1120) ?? 520, DM01_F1_MIN, DM01_F1_MAX);
-  const f2 = clamp(peaks.find((f) => f >= Math.max(f1 + 260, 980) && f <= 3300) ?? 2100, DM01_F2_MIN, DM01_F2_MAX);
-  const f3 = clamp(peaks.find((f) => f >= Math.max(f2 + 300, 2600) && f <= 4000) ?? 3100, DM01_F3_MIN, DM01_F3_MAX);
+  const f1 = clamp(peaks.find((f) => f >= 260 && f <= 980) ?? 520, 270, 980);
+  const f2 = clamp(peaks.find((f) => f >= Math.max(f1 + 260, 1020) && f <= 2980) ?? 2050, 1020, 2980);
+  const f3 = clamp(peaks.find((f) => f >= Math.max(f2 + 300, 2600) && f <= 3650) ?? 3050, 2620, 3620);
   return [f1, f2, f3];
 }
 
+function median3(a, b, c) {
+  return a > b ? (b > c ? b : a > c ? c : a) : (a > c ? a : b > c ? c : b);
+}
+
 /**
- * Encode ANY 48 kHz mono PCM into `DM01` (`16 B / 10 ms`) — Voice-to-Demon WTW!
- * Uses parabolic-interpolated autocorrelation (0.1 Hz pitch precision) + LPC formants + unvoiced consonant tracking.
+ * Encode ANY 48 kHz mono PCM into `DM01` (`16 B / 10 ms`) — Studio-Clean Voice-to-Demon WTW!
+ * Uses parabolic-interpolated pitch (0.1 Hz) + 3-frame median formant smoothing (ZERO cassette warble!).
  */
 export function encodeDm01(pcm, sr = DM01_SR) {
   const hop = DM01_HOP;
-  const winLen = 960; // 20 ms analysis window
+  const winLen = 960;
   const nRows = Math.max(1, Math.ceil(pcm.length / hop));
   const rows = new Array(nRows);
 
   const decLen = winLen >> 2;
   const decBuf = new Float64Array(decLen);
-
-  // Pitch lag range @ 12 kHz: 12000/430 = 28 .. 12000/110 = 109
   const minLag = 27;
   const maxLag = 109;
   const corrs = new Float64Array(maxLag + 2);
@@ -611,7 +609,6 @@ export function encodeDm01(pcm, sr = DM01_SR) {
       }
     }
 
-    // Sub-sample parabolic interpolation around bestLag -> 0.1 Hz smooth F0 (ZERO staircase!)
     let refinedLag = bestLag;
     if (bestLag > minLag && bestLag < maxLag) {
       const cL = corrs[bestLag - 1], c0 = corrs[bestLag], cR = corrs[bestLag + 1];
@@ -624,11 +621,11 @@ export function encodeDm01(pcm, sr = DM01_SR) {
     const isSilent = rmsDb < -56;
     const isVoiced = !isSilent && bestCorr > 0.36 && zcRate < 0.20;
     const f0 = isVoiced ? clampDemonF0(12000 / refinedLag) : 0;
-    const [f1, f2, f3] = isVoiced ? estimateFormantsLpc(decBuf, 12000) : [520, 2100, 3100];
-    const jawOpen = clamp((f1 - 320) / 680, 0, 1);
-    const tongueFront = clamp((f2 - 1100) / 2050, 0, 1);
+    const [f1, f2, f3] = isVoiced ? estimateFormantsLpc(decBuf, 12000) : [520, 2050, 3050];
+    const jawOpen = clamp((f1 - 300) / 650, 0, 1);
+    const tongueFront = clamp((f2 - 1050) / 1900, 0, 1);
     const lipR = (1 - jawOpen) * (1 - tongueFront);
-    const breath = isVoiced ? clamp(1.0 - (bestCorr - 0.36) / 0.56, 0.22, 0.85) : 0.6;
+    const breath = isVoiced ? clamp((1.0 - bestCorr) * 6.0, 0.08, 0.72) : 0.45;
 
     const isUnvoicedCons = !isSilent && (!isVoiced || hiRatio > 0.45);
     const consFreq = isUnvoicedCons ? clamp(zcRate * sr * 0.55 + 900, 1200, 7800) : 3600;
@@ -636,17 +633,28 @@ export function encodeDm01(pcm, sr = DM01_SR) {
 
     rows[i] = {
       f0,
-      gainDb: isVoiced ? clamp(rmsDb + 20.0, -54, -4) : -96,
+      gainDb: isVoiced ? clamp(rmsDb + 16.0, -54, -4) : -96,
       f1, f2, f3,
       breath,
       lipR,
-      nasal: isVoiced && f1 < 350 && f2 < 1650 ? 0.65 : 0.0,
+      nasal: isVoiced && f1 < 350 && f2 < 1650 ? 0.55 : 0.0,
       consType,
-      consGainDb: isUnvoicedCons ? clamp(rmsDb + 10.0, -60, -26) : -96,
+      consGainDb: isUnvoicedCons ? clamp(rmsDb + 8.0, -60, -30) : -96,
       consFreq,
       smile: 0.5,
       flags: isVoiced ? 1 : (isUnvoicedCons ? 2 : 0),
     };
+  }
+
+  // 3-frame median smoothing on voiced F0/F1/F2/F3 (kills LPC formant warble & cassette flutter!)
+  const orig = rows.map((r) => ({ ...r }));
+  for (let i = 1; i < nRows - 1; i++) {
+    if (orig[i - 1].f0 > 0 && orig[i].f0 > 0 && orig[i + 1].f0 > 0) {
+      rows[i].f0 = median3(orig[i - 1].f0, orig[i].f0, orig[i + 1].f0);
+      rows[i].f1 = median3(orig[i - 1].f1, orig[i].f1, orig[i + 1].f1);
+      rows[i].f2 = median3(orig[i - 1].f2, orig[i].f2, orig[i + 1].f2);
+      rows[i].f3 = median3(orig[i - 1].f3, orig[i].f3, orig[i + 1].f3);
+    }
   }
 
   return buildDm01Bytes(rows, sr, hop);

@@ -322,26 +322,30 @@ function evalTractDb(h, f0, formants, gains, lipR, nasal, vbar, isTap, voicing, 
   const r = h / Math.max(80, f0);
   const oct = Math.log2(Math.max(1.0, r));
 
-  // Bright, transparent, smiling demon voice: clean H1/H2 clarity (-10.3 dB/oct) with sparkling F2/F3/5.3k smile
-  const tilt = (isBoy ? -9.8 : -10.3) + 1.8 * (adduction - 0.55);
+  // Real demon's "abnormal cuteness" resonance anatomy (measured on 30s demon_ref_48k + real_kurikuri):
+  //   1) Creamy, pure 550-750 Hz H2 sweet bell (-18.2 dB)
+  //   2) Deep -20 dB nasal-coupled anti-resonance @ 900-1300 Hz (kills boxy/honky/adult midrange!)
+  //   3) Melting 2500-3000 Hz fairy-bell ring (centered @ 2720 Hz, soft above 3.1 kHz) + 5.3 kHz silk halo
+  const tilt = (isBoy ? -9.8 : -10.4) + 1.8 * (adduction - 0.55);
   const soft = clamp((0.72 - adduction) / 0.54, 0, 1);
-  const h1Boost = (isBoy ? 1.5 : 3.4 + 0.8 * soft) * bell(r, 1.0, 0.34);
-  const chestCut = !isBoy ? -5.0 * bell(h, 460, 125) : 0;
-  const h2Body  = (isBoy ? 4.8 : 5.2 - 0.4 * soft) * bell(h, 740, 210);
-  const oralBody = !isBoy ? 3.0 * bell(h, 1050, 260) : 0;
-  const maskRing = !isBoy ? 8.0 * (1 - 0.68 * lipR) * bell(h, 2980, 500) : 2.8 * bell(h, 1760, 340);
-  const silkBell = !isBoy ? 10.6 * (1 - 0.88 * lipR) * bell(h, 5350, 540) : 0;
+  const h1Boost = (isBoy ? 1.5 : 3.2 + 0.8 * soft) * bell(r, 1.0, 0.34);
+  const chestCut = !isBoy ? -4.2 * bell(h, 415, 85) : 0;
+  const h2Sweet  = (isBoy ? 4.8 : 10.2 - 0.4 * soft) * bell(h, 625, 140);
+  const honkZero = !isBoy ? -9.2 * bell(h, 1110, 230) : 0;
+  const maskRing = !isBoy ? 13.0 * (1 - 0.65 * lipR) * bell(h, 2720, 390) : 2.8 * bell(h, 1760, 340);
+  const harshTrim = !isBoy ? -3.2 * bell(h, 3380, 340) : 0;
+  const silkBell = !isBoy ? 12.5 * (1 - 0.88 * lipR) * bell(h, 5400, 560) : 0;
 
-  // Clear, bright vocal-tract poles (smiling petite clarity, zero muffled gloom)
+  // Clear, petite vocal-tract poles
   const bw1 = 68 + 0.042 * F1;
   const bw2 = 96 + 0.042 * F2;
   const bw3 = 140 + 0.042 * F3;
   const bw4 = 215;
-  const effG1 = isBoy ? G1 : 5.0 + 0.34 * (G1 - 6.5);
+  const effG1 = isBoy ? G1 : 4.2 + 0.30 * (G1 - 6.5);
   const p1 = effG1 * bell(h, F1, bw1);
-  const p2 = G2 * (isBoy ? 0.68 : 0.66) * bell(h, F2, bw2);
-  const p3 = G3 * (isBoy ? 0.44 : 0.60) * bell(h, F3, bw3);
-  const p4 = (isBoy ? 1.2 : 4.2) * bell(h, F4, bw4);
+  const p2 = G2 * (isBoy ? 0.68 : 0.62) * bell(h, F2, bw2);
+  const p3 = G3 * (isBoy ? 0.44 : 0.54) * bell(h, F3, bw3);
+  const p4 = (isBoy ? 1.2 : 4.0) * bell(h, F4, bw4);
 
   // Rounded vowel (/o/ in の・こ) deep pillowy carve > 1.7 kHz
   const roundCut = !isBoy ? -32.0 * Math.pow(lipR, 0.68) * clamp((h - 1650) / 1000, 0, 1) : 0;
@@ -355,7 +359,7 @@ function evalTractDb(h, f0, formants, gains, lipR, nasal, vbar, isTap, voicing, 
   const vbTerm = vbar ? (isBoy ? -16.0 * clamp((h - 480) / 700, 0, 1) : -4.5 * clamp((h - 1600) / 1400, 0, 1)) : 0;
   const tTerm = isTap ? -18.0 * clamp((h - 450) / 750, 0, 1) : 0;
 
-  return -8.5 + tilt * oct + h1Boost + chestCut + h2Body + oralBody + maskRing + silkBell +
+  return -8.5 + tilt * oct + h1Boost + chestCut + h2Sweet + honkZero + maskRing + harshTrim + silkBell +
     p1 + p2 + p3 + p4 + roundCut + piriform + hiRoll + vBase + nTerm + vbTerm + tTerm;
 }
 
@@ -377,7 +381,13 @@ export function resolveDemonFs01(text, options = {}) {
   let lastKF2 = 0, lastKF3 = 0, lastKF4 = 0, lastKSilk = 0;
   let sidePhL = rng() * TWO_PI, sidePhR = rng() * TWO_PI;
   let prevSideL = 0, prevSideR = 0;
-  for (let k = 1; k <= MAX_H; k++) phases[k] = rng() * TWO_PI;
+  // Glottal-closure coherent phase initialization for low harmonics (human vocal-cord cohesion, not disconnected organ sines!)
+  const phi0 = rng() * TWO_PI;
+  for (let k = 1; k <= MAX_H; k++) {
+    phases[k] = k <= 6
+      ? (k * phi0 - 0.22 * (k - 1) * (k - 1) + 0.15 * (rng() * 2 - 1)) % TWO_PI
+      : rng() * TWO_PI;
+  }
 
   const wp = Array.from({ length: 6 }, () => rng() * TWO_PI);
   let adduction = 0.55;

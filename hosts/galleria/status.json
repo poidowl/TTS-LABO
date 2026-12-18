@@ -1,11 +1,11 @@
 {
  "host": "galleria",
  "label": "GALLERIA（PC）",
- "updated": "2026-12-18 16:03:35 JST",
+ "updated": "2026-12-18 16:13:43 JST",
  "reachable_from_m1": true,
  "off_switch": "~/nukumi_autofix/live_runner.off",
  "off": false,
- "checked": "2026-12-18 16:03:30 JST",
+ "checked": "2026-12-18 16:12:52 JST",
  "capabilities": {
   "akina_worktree": {
    "dir": "/home/p/TTS-LABO-AKINA",
@@ -19,7 +19,7 @@
   "tmpfs_free_gib": 13.48,
   "host": "galleria",
   "machine": "galleria-llm",
-  "checked": "2026-12-18 16:03:30 JST",
+  "checked": "2026-12-18 16:12:52 JST",
   "runner_off": false,
   "voicevox": {
    "url": "http://127.0.0.1:50021",
@@ -69,6 +69,23 @@
  "capabilities_error": null,
  "attention": [],
  "jobs": [
+  {
+   "id": "kai-astra-j18-galleria-00",
+   "key": "galleria-kai-astra-j18-galleria-00-d28269f",
+   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
+   "ref": "fddc0a9ef5c899bfb826cb9b8c6101f85f2755a5",
+   "action": "run_live_script",
+   "args": {
+    "script": "clauses32.py",
+    "argv": [
+     "1",
+     "4"
+    ],
+    "timeout_min": 14
+   },
+   "state": "running",
+   "started": "2026-12-18 16:13:42 JST"
+  },
   {
    "id": "kai-astra-j17-galleria-00",
    "key": "galleria-kai-astra-j17-galleria-00-d28269f",
@@ -780,30 +797,6 @@
    "work_dir": "/dev/shm/nukumi_live_runner",
    "work_fstype": "tmpfs",
    "result_file": "results/jobs/galleria/kai-astra-j8-galleria-03.jsonl"
-  },
-  {
-   "id": "kai-astra-j8-galleria-02",
-   "key": "galleria-kai-astra-j8-galleria-02-d28269f",
-   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
-   "ref": "1ac56b2231c838d28857d67d177bb813ca7c2878",
-   "action": "run_live_script",
-   "args": {
-    "script": "join_panels.py",
-    "argv": [
-     "1",
-     "2"
-    ],
-    "timeout_min": 14
-   },
-   "state": "done",
-   "ok": true,
-   "sec": 59.4,
-   "started": "2026-12-18 12:51:56 JST",
-   "at": "2026-12-18 12:52:55 JST",
-   "result": "rc=0\n{\"panel\":2,\"side\":1,\"n\":40,\"params\":[[0.065,0],[0.15,0],[0.065,0.05],[0.065,0.15],[0.095,0.05],[0.045,0.05]],\"changed\":[1,0,0,1,0],\"delta\":[[6.7e-06,1.08e-05,5.29e-05],[0.0,0.0,0.0],[0.0,0.0,0.0],[6.7e-06,1.08e-05,5.29e-05],[0.0,0.0,0.0]],\"wins\":[[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0]],\"losses\":[[1,1,1],[0,0,0],[0,0,0],[1,1,1],[0,0,0]],\"tail\":[[6.7e-05,0.000108,0.000529],[0.0,0.0,0.0],[0.0,0.0,0.0],[6.7e-05,0.000108,0.000529],[0.0,0.0,0.0]],\"worst\":[[21,21,21],[0,0,0],[0,0,0],[21,21,21],[0,0,0]],\"peak\":[[0.00027,0.00043,0.00212],[0.0,0.0,0.0],[0.0,0.0,0.0],[0.00027,0.00043,0.00212],[0.0,0.0,0.0]]}",
-   "work_dir": "/dev/shm/nukumi_live_runner",
-   "work_fstype": "tmpfs",
-   "result_file": "results/jobs/galleria/kai-astra-j8-galleria-02.jsonl"
   }
  ]
 }

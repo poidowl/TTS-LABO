@@ -170,6 +170,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **耳でわかったこと**：英語の録音断片を選んでつなぐTTSで、つなぎ目を数値化する方式3種と、境界を滑らかにする処理3種を比較した。[聴取試験の結果](https://www.cstr.ed.ac.uk/downloads/publications/2005/vepa_king_ieee2005.pdf#page=7)では、選び方によって好みは変わったが、どの方式同士にも明確な差が出たわけではない。Genesisの指標を検証した研究ではない。
   - **LABOで試すなら**：同じ台詞・候補集合・レンダラ・聴取音量で、元の選択とJOIN LOSSで選び直した版を比較。「段差が聞こえるか」と「台詞としてどちらがいいか」を別に聞き、平均値が下がったのに一箇所だけ悪化した例も残す。
 
+- **[Do GMM Phoneme Classifiers Perceive Synthetic Sibilants as Humans Do?](https://www.isca-archive.org/interspeech_2016/pinter16_interspeech.html)** — Gábor Pintér・Hiroki Watanabe（2016、DOI 10.21437/Interspeech.2016-325）
+  - **何がわかった：** 日本語話者42人が聞いた合成摩擦音7段階と、別の日本語コーパスで訓練した音素分類器を比較。コーパス上で約87〜90%正解した方式でも、合成音に対する人の回答との相関は設定によって0.35〜0.98。人の回答に近い方式でも、コーパスの正答率は低い例があった。Whisperや文章の聞き取りを測った研究ではない。
+  - **ラボで何を一つ試す：** ラインダンスDの「みぎ、ひだり。いっしょに、おどろう。」で、「し」の摩擦音の響きだけを動かし、長さと母音・息の量を保つ。人が「いっしょに」を聞き取れたかと、ASRが文をどう書き起こしたかを別欄に残す。
+
 ## 摩擦音の途中と母音へのつなぎ / Fricatives in motion
 
 - **[A Simple Hybrid Approach to the Time-Scale Modification of Speech](https://aes.org/publications/elibrary-page/?id=13429)** — Don Knox・Nicholas Bailey・Iain Stewart（2005、大学公開の要旨を確認）

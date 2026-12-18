@@ -519,38 +519,39 @@ function evalDemonEnvelope(h, f0, formants, gains, bwErb, nasal, vbar, isTap, vo
   const voicingBaseDb = vClamped < 0.9 ? 22.0 * Math.log10(vClamped / 0.96) : 0;
   const voicingHiCut = vClamped < 0.9 ? -24.0 * (0.96 - vClamped) * clamp((h - 450) / 1100, 0, 1) : 0;
 
-  // Clean 0-6.5 kHz core balance matched to real demon:
-  //   girl: sweet pillowy H1-H2 (~+12 dB), warm 450-900 Hz (-13 dB), crisp high female F2 (~2.25 kHz) without angry shout wall
+  // Clean 0-6.5 kHz speaker-identity resonance matched to REAL demon LTAS:
+  //   girl: warm H1-H2 (+12 dB), full 700-1200 Hz mouth body (no hollow!), 2.75 kHz demon mask ring, 5.25 kHz demon silk bell
   //   boy : firmer chest-voice H2 (+5.6 dB @ 510 Hz), warm demon 1.76 kHz ring
   const softAmt = clamp((0.72 - adduction) / 0.54, 0, 1);
-  const girlH1Db = 3.4 + 1.4 * softAmt;
-  const girlH2Db = 5.8 - 1.2 * softAmt;
+  const girlH1Db = 3.2 + 1.4 * softAmt;
+  const girlH2Db = 4.6 - 1.2 * softAmt;
   const demonLowWarmth = isBoy
     ? 1.4 * Math.exp(-0.5 * Math.pow((r - 1.0) / 0.45, 2)) +
       5.6 * Math.exp(-0.5 * Math.pow((h - 510.0) / 230.0, 2)) +
       3.6 * Math.exp(-0.5 * Math.pow((h - 1760.0) / 340.0, 2))
     : girlH1Db * Math.exp(-0.5 * Math.pow((r - 1.0) / 0.38, 2)) +
-      girlH2Db * Math.exp(-0.5 * Math.pow((h - 580.0) / 190.0, 2)) -
-      3.6 * Math.exp(-0.5 * Math.pow((h - 1350.0) / 300.0, 2));
+      girlH2Db * Math.exp(-0.5 * Math.pow((h - 560.0) / 200.0, 2)) +
+      3.2 * Math.exp(-0.5 * Math.pow((h - 980.0) / 260.0, 2)) +
+      6.5 * (1 - 0.55 * lipR) * Math.exp(-0.5 * Math.pow((h - 2750.0) / 420.0, 2));
 
   const glottalDb = -10.5 + tiltSlope * octFromF0 + harmonicCutoff + tailLp + voicingBaseDb + voicingHiCut + demonLowWarmth;
 
   // Compress open-vowel F1 gain spread in girl mode so /o, /a/ never bark +8 dB louder than /u, /i/
   const girlG1 = isBoy ? (effG1 + 0.9) : (6.8 + 0.42 * (effG1 - 6.5));
-  // Clear female F2-F5 harmonic marbling islands (distinct girl tract + organic 3-6.5 kHz stripes, zero brassy anger!)
+  // Clear female F2-F5 harmonic marbling islands (distinct girl tract + demon 5.25 kHz silk bell!)
   const p1 = girlG1 * Math.exp(-0.5 * Math.pow((erbH - e1) / (bw1 * 1.02), 2));
-  const p2 = G2 * (isBoy ? 0.84 : 0.72) * Math.exp(-0.5 * Math.pow((erbH - e2) / (isBoy ? bw2 : bw2 * 0.82), 2)) * clamp(((isBoy ? 4100 : 5100) - h) / 1600, isBoy ? 0.16 : 0.24, 1);
-  const p3 = (G3 * (isBoy ? 0.54 : 0.44) + 0.8 * wispLift) * Math.exp(-0.5 * Math.pow((erbH - e3) / bw3, 2)) * clamp(((isBoy ? 4300 : 5800) - h) / 1600, isBoy ? 0.06 : 0.22, 1);
-  const p4 = (isBoy ? 1.6 : 3.4) * Math.exp(-0.5 * Math.pow((erbH - e4) / 1.4, 2)) * clamp(((isBoy ? 4700 : 6500) - h) / 1600, isBoy ? 0.04 : 0.20, 1);
-  const p5 = !isBoy ? (3.2 + 1.8 * wispLift) * (1 - 0.85 * lipR) * Math.exp(-0.5 * Math.pow((h - (5750 + 380 * wispLift)) / 520, 2)) : 0;
+  const p2 = G2 * (isBoy ? 0.84 : 0.70) * Math.exp(-0.5 * Math.pow((erbH - e2) / (isBoy ? bw2 : bw2 * 0.84), 2)) * clamp(((isBoy ? 4100 : 5100) - h) / 1600, isBoy ? 0.16 : 0.24, 1);
+  const p3 = (G3 * (isBoy ? 0.54 : 0.48) + 0.8 * wispLift) * Math.exp(-0.5 * Math.pow((erbH - e3) / bw3, 2)) * clamp(((isBoy ? 4300 : 5800) - h) / 1600, isBoy ? 0.06 : 0.22, 1);
+  const p4 = (isBoy ? 1.6 : 3.2) * Math.exp(-0.5 * Math.pow((erbH - e4) / 1.4, 2)) * clamp(((isBoy ? 4700 : 6500) - h) / 1600, isBoy ? 0.04 : 0.20, 1);
+  const p5 = !isBoy ? (11.5 + 1.8 * wispLift) * (1 - 0.88 * lipR) * Math.exp(-0.5 * Math.pow((h - (5250 + 260 * wispLift)) / 560, 2)) : 0;
 
   const mid12 = 0.5 * (e1 + e2);
   const sep12 = Math.max(0.5, e2 - e1);
-  const valley12 = -clamp((sep12 - 2.1) * 1.65, 0.0, 6.8) * Math.exp(-0.5 * Math.pow((erbH - mid12) / Math.max(1.05, 0.34 * sep12), 2));
+  const valley12 = -clamp((sep12 - 2.1) * (isBoy ? 1.65 : 0.85), 0.0, isBoy ? 6.8 : 3.2) * Math.exp(-0.5 * Math.pow((erbH - mid12) / Math.max(1.05, 0.34 * sep12), 2));
 
   const mid23 = 0.5 * (e2 + e3);
   const sep23 = Math.max(0.5, e3 - e2);
-  const valley23 = -clamp((sep23 - 2.0) * 1.65, 0.0, 6.8) * Math.exp(-0.5 * Math.pow((erbH - mid23) / Math.max(1.05, 0.34 * sep23), 2));
+  const valley23 = -clamp((sep23 - 2.0) * (isBoy ? 1.65 : 1.05), 0.0, isBoy ? 6.8 : 4.0) * Math.exp(-0.5 * Math.pow((erbH - mid23) / Math.max(1.05, 0.34 * sep23), 2));
 
   const nasalTerm = nasal
     ? (isBoy ? 7.5 : 1.2) * erbBell(erbH, 265, 1.45) - 13.5 * erbBell(erbH, 1280, 2.6) - 18.0 * clamp((h - 1500) / 1400, 0, 1)
@@ -844,9 +845,9 @@ export function resolveDemon(text, options = {}) {
     koe[off + 2] = f0Out > 0 ? clamp(Math.round(baseJit + 34 * edge * edge), 0, 255) : 0;
     koe[off + 3] = f0Out > 0 ? clamp(Math.round(baseShim + 42 * edge * edge), 0, 255) : 0;
 
-    // 28-ERB Voiced Harmonic Spectral Envelope + 2D Wagyu Marbling Field (wandering zeros & organic pockets)
-    const zero1Hz = 2850 + 680 * wispWaveA + 420 * smokeTurbulence;
-    const zero2Hz = 4950 + 760 * wispWaveC - 360 * (filamentDriftHz / 170);
+    // 28-ERB Voiced Harmonic Spectral Envelope + 2D Wagyu Marbling Field (zeros parked on REAL demon's 4.25 kHz & 7.35 kHz valleys!)
+    const zero1Hz = 4250 + 460 * wispWaveA + 280 * smokeTurbulence;
+    const zero2Hz = 7350 + 480 * wispWaveC - 260 * (filamentDriftHz / 170);
     for (let b = 0; b < N_VOICED_ERB; b++) {
       if (f0Out > 0) {
         const h = VOICED_HZ_GRID[b];
@@ -855,13 +856,13 @@ export function resolveDemon(text, options = {}) {
         if (!isBoyVoice && h > 1100) {
           const fLog = Math.log2(h / 1000);
           const hiMask = clamp((h - 1100) / 1200, 0, 1);
-          const z1 = -15.5 * bell(h, zero1Hz, 320 + 110 * (0.5 + 0.5 * wispWaveB));
-          const z2 = -17.5 * bell(h, zero2Hz, 420 + 130 * (0.5 - 0.5 * wispWaveA));
+          const z1 = -11.5 * bell(h, zero1Hz, 340 + 90 * (0.5 + 0.5 * wispWaveB));
+          const z2 = -16.0 * bell(h, zero2Hz, 460 + 120 * (0.5 - 0.5 * wispWaveA));
           const marble2D =
-            5.2 * Math.sin(TWO_PI * (1.35 * tSec + 2.25 * fLog) + wispPhases[3]) +
-            4.2 * Math.cos(TWO_PI * (2.15 * tSec - 2.75 * fLog) + wispPhases[5]) +
-            2.8 * smokeTurbulence * Math.sin(3.6 * fLog + wispWaveB);
-          perturb = perturb * 1.8 + hiMask * (z1 + z2 + marble2D);
+            4.2 * Math.sin(TWO_PI * (1.35 * tSec + 2.25 * fLog) + wispPhases[3]) +
+            3.4 * Math.cos(TWO_PI * (2.15 * tSec - 2.75 * fLog) + wispPhases[5]) +
+            2.2 * smokeTurbulence * Math.sin(3.6 * fLog + wispWaveB);
+          perturb = perturb * 1.6 + hiMask * (z1 + z2 + marble2D);
         }
         const envDb = evalDemonEnvelope(h, f0Out, formants, fr.gains, bwErb, fr.nasal, fr.vbar, fr.isTap, fr.k.voicing, adductionEnv, p, perturb, tailAmt, wispLift);
         rawVoiced[i * N_VOICED_ERB + b] = levelDb + envDb;
@@ -976,7 +977,7 @@ export function resolveDemon(text, options = {}) {
         const piriformMoat = !isBoyVoice ? -22.0 * bell(h, 7250 + 260 * wispWaveB, 660) : 0;
         const highSteam =
           !isBoyVoice && !fr.nasal && !fr.isTap && lipRound < 0.28
-            ? 27.5 * Math.pow(clamp((1 - lipRound) * (0.45 + 0.55 * wispPresence), 0, 1), 1.0) * bell(h, 10200 + 680 * wispWaveA, 1650)
+            ? 38.0 * Math.pow(clamp((1 - lipRound) * (0.45 + 0.55 * wispPresence), 0, 1), 1.0) * bell(h, 10100 + 680 * wispWaveA, 1750)
             : 0;
         const nyquistSoft = isBoyVoice
           ? -13.0 * clamp((h - 9400) / 2600, 0, 1)

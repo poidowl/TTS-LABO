@@ -1,11 +1,11 @@
 {
  "host": "m6",
  "label": "M6 Mac mini",
- "updated": "2026-12-18 12:47:39 JST",
+ "updated": "2026-12-18 13:02:18 JST",
  "reachable_from_m1": true,
  "off_switch": "~/nukumi_autofix/live_runner.off",
  "off": false,
- "checked": "2026-12-18 12:47:36 JST",
+ "checked": "2026-12-18 12:49:45 JST",
  "capabilities": {
   "akina_worktree": {
    "dir": "/Users/p/TTS-LABO-AKINA",
@@ -19,7 +19,7 @@
   "tmpfs_free_gib": null,
   "host": "m6",
   "machine": "M6.local",
-  "checked": "2026-12-18 12:47:38 JST",
+  "checked": "2026-12-18 12:49:47 JST",
   "runner_off": false,
   "voicevox": {
    "url": "http://127.0.0.1:50021",
@@ -70,6 +70,210 @@
  "attention": [],
  "jobs": [
   {
+   "id": "kai-astra-j8-m6-00",
+   "key": "m6-kai-astra-j8-m6-00-d28269f",
+   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
+   "ref": "1ac56b2231c838d28857d67d177bb813ca7c2878",
+   "action": "run_live_script",
+   "args": {
+    "script": "join_panels.py",
+    "argv": [
+     "0",
+     "0"
+    ],
+    "timeout_min": 14
+   },
+   "state": "running",
+   "started": "2026-12-18 13:02:07 JST"
+  },
+  {
+   "id": "kai-astra-j8-m6-01",
+   "key": "m6-kai-astra-j8-m6-01-d28269f",
+   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
+   "ref": "1ac56b2231c838d28857d67d177bb813ca7c2878",
+   "action": "run_live_script",
+   "args": {
+    "script": "join_panels.py",
+    "argv": [
+     "0",
+     "1"
+    ],
+    "timeout_min": 14
+   },
+   "state": "running",
+   "started": "2026-12-18 13:02:08 JST"
+  },
+  {
+   "id": "kai-astra-j8-m6-02",
+   "key": "m6-kai-astra-j8-m6-02-d28269f",
+   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
+   "ref": "1ac56b2231c838d28857d67d177bb813ca7c2878",
+   "action": "run_live_script",
+   "args": {
+    "script": "join_panels.py",
+    "argv": [
+     "0",
+     "2"
+    ],
+    "timeout_min": 14
+   },
+   "state": "running",
+   "started": "2026-12-18 13:02:08 JST"
+  },
+  {
+   "id": "kai-astra-j8-m6-03",
+   "key": "m6-kai-astra-j8-m6-03-d28269f",
+   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
+   "ref": "1ac56b2231c838d28857d67d177bb813ca7c2878",
+   "action": "run_live_script",
+   "args": {
+    "script": "join_panels.py",
+    "argv": [
+     "0",
+     "3"
+    ],
+    "timeout_min": 14
+   },
+   "state": "running",
+   "started": "2026-12-18 13:02:09 JST"
+  },
+  {
+   "id": "kai-astra-j8-m6-04",
+   "key": "m6-kai-astra-j8-m6-04-d28269f",
+   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
+   "ref": "1ac56b2231c838d28857d67d177bb813ca7c2878",
+   "action": "run_live_script",
+   "args": {
+    "script": "join_panels.py",
+    "argv": [
+     "0",
+     "4"
+    ],
+    "timeout_min": 14
+   },
+   "state": "running",
+   "started": "2026-12-18 13:02:12 JST"
+  },
+  {
+   "id": "kai-astra-j8-m6-05",
+   "key": "m6-kai-astra-j8-m6-05-d28269f",
+   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
+   "ref": "1ac56b2231c838d28857d67d177bb813ca7c2878",
+   "action": "run_live_script",
+   "args": {
+    "script": "join_panels.py",
+    "argv": [
+     "0",
+     "5"
+    ],
+    "timeout_min": 14
+   },
+   "state": "running",
+   "started": "2026-12-18 13:02:13 JST"
+  },
+  {
+   "id": "kai-astra-j8-m6-06",
+   "key": "m6-kai-astra-j8-m6-06-d28269f",
+   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
+   "ref": "1ac56b2231c838d28857d67d177bb813ca7c2878",
+   "action": "run_live_script",
+   "args": {
+    "script": "join_panels.py",
+    "argv": [
+     "0",
+     "6"
+    ],
+    "timeout_min": 14
+   },
+   "state": "running",
+   "started": "2026-12-18 13:02:13 JST"
+  },
+  {
+   "id": "kai-astra-j8-m6-07",
+   "key": "m6-kai-astra-j8-m6-07-d28269f",
+   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
+   "ref": "1ac56b2231c838d28857d67d177bb813ca7c2878",
+   "action": "run_live_script",
+   "args": {
+    "script": "join_panels.py",
+    "argv": [
+     "0",
+     "7"
+    ],
+    "timeout_min": 14
+   },
+   "state": "running",
+   "started": "2026-12-18 13:02:14 JST"
+  },
+  {
+   "id": "kai-astra-j8-m6-08",
+   "key": "m6-kai-astra-j8-m6-08-d28269f",
+   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
+   "ref": "1ac56b2231c838d28857d67d177bb813ca7c2878",
+   "action": "run_live_script",
+   "args": {
+    "script": "join_panels.py",
+    "argv": [
+     "0",
+     "8"
+    ],
+    "timeout_min": 14
+   },
+   "state": "running",
+   "started": "2026-12-18 13:02:14 JST"
+  },
+  {
+   "id": "kai-astra-j8-m6-09",
+   "key": "m6-kai-astra-j8-m6-09-d28269f",
+   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
+   "ref": "1ac56b2231c838d28857d67d177bb813ca7c2878",
+   "action": "run_live_script",
+   "args": {
+    "script": "join_panels.py",
+    "argv": [
+     "0",
+     "9"
+    ],
+    "timeout_min": 14
+   },
+   "state": "running",
+   "started": "2026-12-18 13:02:16 JST"
+  },
+  {
+   "id": "kai-astra-j8-m6-10",
+   "key": "m6-kai-astra-j8-m6-10-d28269f",
+   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
+   "ref": "1ac56b2231c838d28857d67d177bb813ca7c2878",
+   "action": "run_live_script",
+   "args": {
+    "script": "join_panels.py",
+    "argv": [
+     "0",
+     "10"
+    ],
+    "timeout_min": 14
+   },
+   "state": "running",
+   "started": "2026-12-18 13:02:16 JST"
+  },
+  {
+   "id": "kai-astra-j8-m6-11",
+   "key": "m6-kai-astra-j8-m6-11-d28269f",
+   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
+   "ref": "1ac56b2231c838d28857d67d177bb813ca7c2878",
+   "action": "run_live_script",
+   "args": {
+    "script": "join_panels.py",
+    "argv": [
+     "0",
+     "11"
+    ],
+    "timeout_min": 14
+   },
+   "state": "running",
+   "started": "2026-12-18 13:02:17 JST"
+  },
+  {
    "id": "kai-astra-long7-m6-01",
    "key": "m6-kai-astra-long7-m6-01-d28269f",
    "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
@@ -83,8 +287,15 @@
     ],
     "timeout_min": 14
    },
-   "state": "running",
-   "started": "2026-12-18 12:45:22 JST"
+   "state": "done",
+   "ok": true,
+   "sec": 172.6,
+   "started": "2026-12-18 12:45:24 JST",
+   "at": "2026-12-18 12:48:16 JST",
+   "result": "rc=0\n{\"side\":0,\"n\":36,\"params\":[[0.15,0],[0.08,0],[0.065,0],[0.1,0]],\"changed\":[36,36,35],\"delta\":[[0.000897,3.18e-05,0.0006703],[0.0009349,-0.0001969,7.59e-05],[0.0007213,-0.000335,0.0003325]],\"wins\":[[8,12,15],[7,18,18],[7,15,15]],\"losses\":[[28,24,21],[29,18,18],[28,20,20]],\"tail\":[[0.003246,0.002293,0.008649],[0.00312,0.002696,0.006336],[0.002223,0.002062,0.007337]],\"worst\":[[21,4,22],[21,4,22],[6,4,21]],\"peak\":[[0.00351,0.00333,0.00963],[0.00373,0.00333,0.0083],[0.00289,0.00429,0.00821]]}\n{\"metal\": 100000, \"negative\": [[0.0, 0.447, 0.157], [0.0, 0.724, 0.446], [0.0, 0.858, 0.285]], \"all_negative\": [0.0, 0.0, 0.0]}",
+   "work_dir": "/Users/p/nukumi_live_runner",
+   "work_fstype": "apfs",
+   "result_file": "results/jobs/m6/kai-astra-long7-m6-01.jsonl"
   },
   {
    "id": "path6-panel-m6-01",
@@ -459,152 +670,6 @@
    "started": "2026-12-17 21:48:51 JST",
    "at": "2026-12-17 21:48:53 JST",
    "result": "rc=1\nTraceback (most recent call last):\n  File \"/Users/p/nukumi_live_runner/releases/02d1f689d0581578200b9f02dc42da21d31fc1ab/concepts/live/lux_live.py\", line 16, in <module>\n    from fetch import fetch, rows, src\nModuleNotFoundError: No module named 'fetch'"
-  },
-  {
-   "id": "nuku-m6-01",
-   "key": "m6-nuku-m6-01-02d1f68",
-   "sha": "02d1f689d0581578200b9f02dc42da21d31fc1ab",
-   "action": "run_live_script",
-   "args": {
-    "script": "nuku.mjs",
-    "argv": [
-     "A"
-    ],
-    "timeout_min": 3
-   },
-   "state": "done",
-   "ok": true,
-   "sec": 16.0,
-   "started": "2026-12-17 21:46:05 JST",
-   "at": "2026-12-17 21:46:21 JST",
-   "result": "rc=0\n{\"part\":\"A\",\"pin\":\"e30e5d73756c10029b0cc248a7565d34ffd3a90b\",\"times\":[30,20,40],\"result\":[[[0.12558,0.22861,2.99631,1.0519],[0.12414,0.22669,3.06594,1.05333],[0.13637,0.22752,2.92278,1.04905]],[[0.08834,0.1852,2.61917,0.89618],[0.08762,0.18481,2.65626,0.90092],[0.08814,0.1862,2.5856,0.89315]],[[0.07528,0.17428,2.73909,0.88292],[0.07894,0.17348,2.79231,0.88605],[0.06355,0.1738,2.68709,0.87899]],[[0.17334,0.17154,2.68011,0.77982],[0.18629,0.16924,2.74303,0.7852],[0.12921,0.16924,2.62133,0.77525]],[[0.16672,0.25242,2.91469,1.06055],[0.16747,0.25012,2.9811,1.06807],[0.15487,0.25097,2.85833,1.05196]]]}"
-  },
-  {
-   "id": "test-m6-scipy",
-   "key": "m6-test-m6-scipy-4e5d69e",
-   "sha": "4e5d69e8234603a754ac9b7229bfaa7984422df9",
-   "action": "pip_install",
-   "args": {
-    "packages": [
-     "scipy"
-    ]
-   },
-   "state": "done",
-   "ok": true,
-   "sec": 29.8,
-   "started": "2026-12-17 21:42:56 JST",
-   "at": "2026-12-17 21:43:26 JST",
-   "result": "Collecting scipy\n  Downloading scipy-1.13.1-cp39-cp39-macosx_12_0_arm64.whl (30.3 MB)\nRequirement already satisfied: numpy<2.3,>=1.22.4 in ./venv/lib/python3.9/site-packages (from scipy) (2.0.2)\nInstalling collected packages: scipy\nSuccessfully installed scipy-1.13.1"
-  },
-  {
-   "id": "test-m6-offswitch2",
-   "key": "m6-test-m6-offswitch2-4e5d69e",
-   "sha": "4e5d69e8234603a754ac9b7229bfaa7984422df9",
-   "action": "run_live_script",
-   "args": {
-    "script": "fs01_d_metric.mjs"
-   },
-   "state": "done",
-   "ok": true,
-   "sec": 0.1,
-   "started": "2026-12-17 21:41:02 JST",
-   "at": "2026-12-17 21:41:02 JST",
-   "result": "rc=0\n"
-  },
-  {
-   "id": "test-m6-pip",
-   "key": "m6-test-m6-pip-4e5d69e",
-   "sha": "4e5d69e8234603a754ac9b7229bfaa7984422df9",
-   "action": "pip_install",
-   "args": {
-    "packages": [
-     "numpy"
-    ]
-   },
-   "state": "done",
-   "ok": true,
-   "sec": 12.4,
-   "started": "2026-12-17 21:37:50 JST",
-   "at": "2026-12-17 21:38:02 JST",
-   "result": "Collecting numpy\n  Downloading numpy-2.0.2-cp39-cp39-macosx_14_0_arm64.whl (5.3 MB)\nInstalling collected packages: numpy\nSuccessfully installed numpy-2.0.2"
-  },
-  {
-   "id": "test-m6-offswitch",
-   "key": "m6-test-m6-offswitch-4e5d69e",
-   "sha": "4e5d69e8234603a754ac9b7229bfaa7984422df9",
-   "action": "run_live_script",
-   "args": {
-    "script": "fs01_d_metric.mjs"
-   },
-   "state": "superseded",
-   "note": "removed from machine_requests.json"
-  },
-  {
-   "id": "test-m6-hf",
-   "key": "m6-test-m6-hf-4e5d69e",
-   "sha": "4e5d69e8234603a754ac9b7229bfaa7984422df9",
-   "action": "fetch_hf_dataset",
-   "args": {
-    "repo": "Lami/Lux-Japanese-Speech-Corpus",
-    "files": [
-     "data/raw/ita_recitation/RECITATION324_205.wav"
-    ]
-   },
-   "state": "done",
-   "ok": true,
-   "sec": 1.1,
-   "started": "2026-12-17 21:37:51 JST",
-   "at": "2026-12-17 21:37:52 JST",
-   "result": "saved under /Users/p/nukumi_live_runner/data/Lami__Lux-Japanese-Speech-Corpus: data/raw/ita_recitation/RECITATION324_205.wav (504044 bytes)"
-  },
-  {
-   "id": "test-m6-npm",
-   "key": "m6-test-m6-npm-4e5d69e",
-   "sha": "4e5d69e8234603a754ac9b7229bfaa7984422df9",
-   "action": "npm_install",
-   "args": {},
-   "state": "done",
-   "ok": true,
-   "sec": 2.5,
-   "started": "2026-12-17 21:37:33 JST",
-   "at": "2026-12-17 21:37:35 JST",
-   "result": "up to date in 1s"
-  },
-  {
-   "id": "test-m6-001",
-   "key": "m6-test-m6-001-f77fbcf",
-   "sha": "f77fbcf639e176a5c939bffe1fcb5cdcc14bd4f4",
-   "action": "run_live_script",
-   "args": {
-    "script": "test_live_loop.mjs",
-    "timeout_min": 10
-   },
-   "state": "done",
-   "ok": true,
-   "sec": 40.3,
-   "started": "2026-12-17 21:36:08 JST",
-   "at": "2026-12-17 21:36:48 JST",
-   "result": "rc=0\n{\n  \"ok\": true,\n  \"branch\": \"LIVE\",\n  \"criteria_passed\": 5,\n  \"lux_bridge_confirmed\": 2,\n  \"l001_raw_roundtrip\": {\n    \"alignedLagMs\": 0,\n    \"independentValidCount\": 29,\n    \"missingOrig\": 75,\n    \"missingRt\": 75,\n    \"boundaryMeanAbsDeltaD\": 0.078289,\n    \"centerMeanAbsDeltaD\": 0.111459,\n    \"counterexampleTriggered\": true,\n    \"boundaryCriterion\": \"spectral_flux_tertiles_24band\"\n  },\n  \"replay_03am_sha256\": \"55c3224ef57b10c5\",\n  \"koe_rerender_bit_exact\": true,\n  \"rejected_searchable\": \"badcafe\"\n}",
-   "last_error": "job died without result (retry 1): ls/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/json/encoder.py\", line 438, in _iterencode\n    o = _default(o)\n  File \"/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/json/encoder.py\", line 179, in default\n    raise TypeError(f'Object of type {o.__class__.__name__} '\nTypeError: Object of type PosixPath is not JSON serializable\n"
-  },
-  {
-   "id": "lux205-m6-01",
-   "key": "m6-lux205-m6-01-370ae62",
-   "sha": "370ae6263c2e38c64e45b17698b8849f7239c095",
-   "action": "run_live_script",
-   "args": {
-    "script": "replica_worker.mjs",
-    "argv": [
-     "M6"
-    ],
-    "timeout_min": 3
-   },
-   "state": "done",
-   "ok": true,
-   "sec": 6.6,
-   "started": "2026-12-17 21:35:56 JST",
-   "at": "2026-12-17 21:36:02 JST",
-   "result": "rc=0\n{\"version\":\"205a61e003e2c95dca9febbef96c3d39961bdf6d1031ffef0fa6c7e2f184c0b6\",\"role\":\"M6\",\"results\":[{\"id\":\"075\",\"sha256\":\"72b8247925f1bae1e257bbb76cedc4735273c0217e52bdfc59c8b09449c1380f\",\"rows\":[{\"name\":\"slots10\",\"bytes\":20504,\"activeLayoutBytes\":20504,\"highFlux\":0.134791,\"lowFlux\":0.083988,\"nHigh\":7,\"nLow\":9},{\"name\":\"slots3\",\"bytes\":20504,\"activeLayoutBytes\":9472,\"highFlux\":0.310378,\"lowFlux\":0.307239,\"nHigh\":7,\"nLow\":9},{\"name\":\"slots1\",\"bytes\":20504,\"activeLayoutBytes\":6320,\"highFlux\":0.350665,\"lowFlux\":0.556723,\"nHigh\":7,\"nLow\":9}]},{\"id\":\"205\",\"sha256\":\"9dd61b483619a12b766102d784fb0eff768ed8eba8d608ea6003ab860350e45c\",\"rows\":[{\"name\":\"slots10\",\"bytes\":13692,\"activeLayoutBytes\":13692,\"highFlux\":0.155318,\"lowFlux\":0.151069,\"nHigh\":6,\"nLow\":9},{\"name\":\"slots3\",\"bytes\":13692,\"activeLayoutBytes\":6328,\"highFlux\":0.168337,\"lowFlux\":0.231254,\"nHigh\":6,\"nLow\":9},{\"name\":\"slots1\",\"bytes\":13692,\"activeLayoutBytes\":4224,\"highFlux\":0.71104,\"lowFlux\":0.379642,\"nHigh\":6,\"nLow\":9}]}]}"
   }
  ]
 }

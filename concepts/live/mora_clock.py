@@ -17,14 +17,20 @@ def boundaries(line):
 def stretch(rows,n):
     return rows[((2*np.arange(n)+1)*len(rows))//(2*n)]
 
-def render(bank,line,source_cuts,weight=20,continuity=2,split=True,log=None):
+def render(bank,line,source_cuts,weight=20,continuity=2,split=True,log=None,match=False):
+    cuts=dict(boundaries(line))
+    def timing(u,a,n):
+        if a not in cuts or (u[1],u[2]) not in source_cuts:return 0.
+        k,_=cuts[a]
+        j,m=source_cuts[u[1],u[2]]
+        # Replace the whole-mora length error with the two component errors.
+        return .32*(abs(k-j)+abs((n-k)-(m-j))-abs(n-m))
     trace=[]
-    data=mx.compile_line(bank,line,trace,continuity=continuity,pitch_weight=weight)[0]
+    data=mx.compile_line(bank,line,trace,continuity=continuity,pitch_weight=weight,unit_cost=timing if match else None)[0]
     chosen=[] if log is None else log
     data=joins.optimize(data,bank,line,trace,.065,0,selected=chosen)[0]
     if not split:return data
     frames=mx.unpack(data).copy()
-    cuts=dict(boundaries(line))
     for a,b,u in chosen:
         ctx,src,left,right,rows=u
         if a not in cuts or (src,left) not in source_cuts:continue

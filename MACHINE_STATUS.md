@@ -68,7 +68,7 @@ LIVE の concepts/live/machine_requests.json で host に m6 か galleria を付
 
 ### M6 Mac mini（m6）— 到達: OK / 停止スイッチ: OFF
 
-- できること（2026-12-18 10:47:35 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE 98a1bd0, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 92.84 GiB（apfs） / node v22.21.1
+- できること（2026-12-18 10:50:34 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE 1eb512d, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 92.84 GiB（apfs） / node v22.21.1
 
 - `path2-panel-m6-01` run_live_script @928bfb2 OK: 2026-12-18 10:41:04 JST — rc=0 / {"side": 0, "n": 20, "params": [[0.035, 0], [0.035, 0.25], [0.035, 1], [0.15, 0], [0, 0]], "changed": [14, 16, 17, 15], "delta": [[-3.4e-05, -0.000464, -0.000889], [-0.000305, -0.00072, -0.002416], [-4.4e-05, -0.000515, -0.001543], [-0.000205, 1.2e-05, 0.000443]], "wins": [[8, 8, 8], [8, 9, 9], [7, 8, 9], [12, 9, 6]], "losses": [[6, 6, 6], [8, 7, 7], [10, 9, 8], [3, 6, 9]]} — 全文: results/jobs/m6/path2-panel-m6-01.jsonl
 - `path1-panel-m6-01` run_live_script @e5c510b OK: 2026-12-18 10:33:14 JST — rc=0 / {"side": 0, "n": 20, "params": [[5, 10], [1, 10], [0, 10], [2, 10]], "changed": [2, 20, 0], "delta": [[-0.000209, -7.6e-05, -0.002553], [0.001499, 0.002894, 0.007172], [0.0, 0.0, 0.0]], "wins": [[1, 1, 1], [8, 7, 10], [0, 0, 0]], "losses": [[1, 1, 1], [12, 13, 10], [0, 0, 0]]} — 全文: results/jobs/m6/path1-panel-m6-01.jsonl
@@ -84,7 +84,7 @@ LIVE の concepts/live/machine_requests.json で host に m6 か galleria を付
 
 ### GALLERIA（PC）（galleria）— 到達: OK / 停止スイッチ: OFF
 
-- できること（2026-12-18 10:47:37 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE 98a1bd0, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 13.48 GiB（tmpfs） / node v22.21.1
+- できること（2026-12-18 10:50:36 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE 1eb512d, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 13.48 GiB（tmpfs） / node v22.21.1
 
 - `path2-panel-galleria-01` run_live_script @928bfb2 OK: 2026-12-18 10:40:46 JST — rc=0 / {"side": 1, "n": 20, "params": [[0.035, 0], [0.035, 0.25], [0.035, 1], [0.15, 0], [0, 0]], "changed": [12, 17, 16, 14], "delta": [[-0.000716, 1.8e-05, 0.000287], [-0.001095, -6.9e-05, 3.3e-05], [-0.001564, -0.000706, -0.002369], [0.001117, -0.000439, 0.000478]], "wins": [[9, 8, 8], [11, 7, 7], [9, 6, 10], [3, 8, 6]], "losses": [[3, 4, 4], [6, 10, 10], [7, 10, 6], [11, 6, 8]]} — 全文: results/jobs/galleria/path2-panel-galleria-01.jsonl
 - `path1-panel-galleria-01` run_live_script @e5c510b OK: 2026-12-18 10:33:03 JST — rc=0 / {"side": 1, "n": 20, "params": [[5, 10], [1, 10], [0, 10], [2, 10]], "changed": [2, 20, 0], "delta": [[0.000659, 0.000642, 0.000491], [0.004673, 0.006894, 0.010905], [0.0, 0.0, 0.0]], "wins": [[0, 0, 0], [7, 7, 7], [0, 0, 0]], "losses": [[2, 2, 2], [13, 13, 13], [0, 0, 0]]} — 全文: results/jobs/galleria/path1-panel-galleria-01.jsonl

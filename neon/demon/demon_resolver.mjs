@@ -49,17 +49,17 @@ export const DEMON_DEFAULTS = Object.freeze({
 });
 
 // 5-formant vowel & sonorant targets [F1, F2, F3, F4, F5] (Hz) + per-vowel [G1, G2, G3] (dB)
-// True female/cute-girl Japanese vocal tract (F3 = 3050-3520 Hz, F4 = 4220-4480 Hz — eliminates boyish 2400 Hz F3!)
+// v19.0 REAL demon measured 5-vowel LPC voiceprint [F1, F2, F3, F4, F5] (Hz)
 const VOWEL_FORMANTS = Object.freeze({
-  a:        [850, 1520, 3050, 4200, 5050],
-  i:        [335, 2580, 3380, 4350, 5150],
-  u:        [375, 1650, 2950, 4120, 5000],
-  e:        [575, 2280, 3120, 4250, 5100],
-  o:        [520, 1080, 2980, 4140, 5020],
-  N:        [300, 1320, 2880, 4080, 4950],
-  w:        [340,  900, 2840, 4050, 4920],
-  y:        [330, 2640, 3420, 4380, 5180],
-  voicebar: [235, 1180, 2760, 3980, 4850],
+  a:        [1020, 1755, 2860, 4050, 5200],
+  i:        [ 330, 3120, 3720, 4550, 5400],
+  u:        [ 380, 2450, 2960, 4180, 5250],
+  e:        [ 570, 2760, 3380, 4350, 5300],
+  o:        [ 520, 1320, 2790, 4050, 5150],
+  N:        [ 310, 1480, 2850, 4080, 5050],
+  w:        [ 350, 1020, 2800, 4050, 5020],
+  y:        [ 330, 3050, 3680, 4500, 5350],
+  voicebar: [ 240, 1280, 2780, 4000, 4950],
 });
 
 const VOWEL_GAINS = Object.freeze({
@@ -717,21 +717,21 @@ export function resolveDemon(text, options = {}) {
         F3 = mix(F3, nextVowelShape[i][2], 0.14 * sweepOut);
       }
       // Silky micro-motion (graceful curling smoke bands without blurring vowel identity!)
-      F1 = clamp(F1 + 8 * wispWaveA, 240, 980);
-      F2 = clamp(F2 + f2Wander * 0.7 + 36 * wispWaveB, 780, 3100);
-      F3 = clamp(F3 + f3Wander * 0.75 + 52 * wispWaveC, 2100, 3950);
-      F4 = clamp(F4 + 65 * wispWaveA - 45 * wispWaveC, 3600, 4900);
+      F1 = clamp(F1 + 8 * wispWaveA, 240, 1120);
+      F2 = clamp(F2 + f2Wander * 0.7 + 36 * wispWaveB, 780, 3450);
+      F3 = clamp(F3 + f3Wander * 0.75 + 52 * wispWaveC, 2100, 4150);
+      F4 = clamp(F4 + 65 * wispWaveA - 45 * wispWaveC, 3600, 5050);
     }
 
-    const jawOpen = clamp((F1 - 320) / 520, 0, 1);
-    const tongueFront = clamp((F2 - 960) / 1850, 0, 1);
+    const jawOpen = clamp((F1 - 320) / 680, 0, 1);
+    const tongueFront = clamp((F2 - 1100) / 2050, 0, 1);
     const lipRound = (1 - jawOpen) * (1 - tongueFront);
-    const vtlScale = p.voice === "boy" ? 0.86 : 1.24;
+    const vtlScale = p.voice === "boy" ? 0.78 : 1.0;
     const formants = [
-      F1 * (p.voice === "boy" ? 0.86 : 1.02),
+      F1 * (p.voice === "boy" ? 0.82 : 1.0),
       F2 * vtlScale * (1 - 0.015 * lipRound),
-      F3 * (p.voice === "boy" ? 0.86 : 1.18) * (1 - 0.01 * lipRound),
-      F4 * (p.voice === "boy" ? 0.86 : 1.10),
+      F3 * (p.voice === "boy" ? 0.84 : 1.0) * (1 - 0.01 * lipRound),
+      F4 * (p.voice === "boy" ? 0.86 : 1.0),
       F5,
     ];
 

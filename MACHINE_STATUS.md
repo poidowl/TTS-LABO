@@ -69,7 +69,7 @@ LIVE の concepts/live/machine_requests.json で host に m6 か galleria を付
 
 ### M6 Mac mini（m6）— 到達: OK / 停止スイッチ: OFF
 
-- できること（2026-12-18 15:08:33 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE d28269f, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 92.69 GiB（apfs） / node v22.21.1
+- できること（2026-12-18 15:10:47 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE d28269f, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 92.7 GiB（apfs） / node v22.21.1
 
 - `kai-astra-j15-m6-00` run_live_script @d28269f OK: 2026-12-18 14:58:32 JST — rc=0 / {"panel":1,"side":0,"n":10,"params":[[0.065,0.8,0],[0.065,0.8,32]],"worst_index":[2,2,2],"changed":[10],"delta":[[-0.0856962,-0.0543679,-0.1398969]],"wins":[[10,10,9]],"losses":[[0,0,1]],"tail":[[-0.0233728,-0.0043795,0.0292074]]} — 全文: results/jobs/m6/kai-astra-j15-m6-00.jsonl
 - `kai-astra-j14-m6-00` run_live_script @d28269f OK: 2026-12-18 14:50:29 JST — rc=0 / {"panel":0,"side":0,"n":10,"params":[[0.065,0.8,0],[0.065,0.8,32]],"changed":[10],"delta":[[-0.0840048,-0.0559186,-0.0658116]],"wins":[[9,9,9]],"losses":[[1,1,1]],"tail":[[0.032937,0.0429368,0.0200195]]} — 全文: results/jobs/m6/kai-astra-j14-m6-00.jsonl
@@ -85,7 +85,7 @@ LIVE の concepts/live/machine_requests.json で host に m6 か galleria を付
 
 ### GALLERIA（PC）（galleria）— 到達: OK / 停止スイッチ: OFF
 
-- できること（2026-12-18 15:08:34 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE d28269f, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 13.48 GiB（tmpfs） / node v22.21.1
+- できること（2026-12-18 15:10:50 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE d28269f, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 13.48 GiB（tmpfs） / node v22.21.1
 
 - `kai-astra-j15-galleria-00` run_live_script @d28269f OK: 2026-12-18 14:57:37 JST — rc=0 / {"panel":1,"side":1,"n":10,"params":[[0.065,0.8,0],[0.065,0.8,32]],"worst_index":[2,2,2],"changed":[10],"delta":[[-0.086746,-0.0553165,-0.1204733]],"wins":[[10,10,9]],"losses":[[0,0,1]],"tail":[[-0.0326224,-0.0045574,0.0211306]]} — 全文: results/jobs/galleria/kai-astra-j15-galleria-00.jsonl
 - `kai-astra-j14-galleria-00` run_live_script @d28269f OK: 2026-12-18 14:49:38 JST — rc=0 / {"panel":0,"side":1,"n":10,"params":[[0.065,0.8,0],[0.065,0.8,32]],"changed":[10],"delta":[[-0.0847651,-0.0566713,-0.0660263]],"wins":[[9,9,10]],"losses":[[1,1,0]],"tail":[[0.0278967,0.0287818,-0.0045123]]} — 全文: results/jobs/galleria/kai-astra-j14-galleria-00.jsonl

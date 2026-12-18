@@ -61,6 +61,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 
 ## 声色・かわいさ・息 / Voice quality
 
+- **[Perception of vocal effort and distance from the speaker on the basis of vowel utterances](https://pubmed.ncbi.nlm.nih.gov/11916296/)**（Eriksson・Traunmüller、2002）
+  - **何がわかった：** 録音時の声の張り方と再生時の音量を別々に変えると、スウェーデン語の単独母音では、有声なら聞き手が両者をある程度区別した。ささやきでは同じようには区別できなかった。日本語の合成歌声は未検証。
+  - **ラボで何を一つ試す：** 同じ「あー」で発声の力みの設定だけを変え、完成波形に一定倍率をかけてRMSを揃える。「どちらが声を張っているか」と「どちらが大きく聞こえるか」は別々に聞く。
+
 - **[The effects of noise vocoding on speech quality perception](https://pubmed.ncbi.nlm.nih.gov/24333929/)（Anderson・Arehart・Kates、2014）**｜**1.5 kHzより上の細かな波形を雑音で置き換えると、静かな環境では声の品質評定が下がった。** 20人による聴取実験。周囲に話し声がある条件では影響が小さかった（論文要旨を確認）。同じ雑音方式で乱数の種だけを変えた実験ではない。
   - **ラボで試す:** 同じFS01譜面・尺・音量で乱数の種だけを変え、実効次元の判定が逆になる組と同じままの組を各々用意。どちらが自然かと、そもそも差が聞こえるかを別々に記録する。
 

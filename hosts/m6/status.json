@@ -1,11 +1,11 @@
 {
  "host": "m6",
  "label": "M6 Mac mini",
- "updated": "2026-12-19 02:21:29 JST",
+ "updated": "2026-12-19 02:23:39 JST",
  "reachable_from_m1": true,
  "off_switch": "~/nukumi_autofix/live_runner.off",
  "off": false,
- "checked": "2026-12-19 02:20:50 JST",
+ "checked": "2026-12-19 02:23:35 JST",
  "capabilities": {
   "akina_worktree": {
    "dir": "/Users/p/TTS-LABO-AKINA",
@@ -19,7 +19,7 @@
   "tmpfs_free_gib": null,
   "host": "m6",
   "machine": "M6.local",
-  "checked": "2026-12-19 02:20:50 JST",
+  "checked": "2026-12-19 02:23:35 JST",
   "runner_off": false,
   "voicevox": {
    "url": "http://127.0.0.1:50021",
@@ -83,8 +83,15 @@
     ],
     "timeout_min": 14
    },
-   "state": "running",
-   "started": "2026-12-19 02:21:28 JST"
+   "state": "done",
+   "ok": true,
+   "sec": 51.1,
+   "started": "2026-12-19 02:21:28 JST",
+   "at": "2026-12-19 02:22:19 JST",
+   "result": "rc=0\n{\"side\": 0, \"panel\": 22, \"n\": 20, \"params\": [[0.065, 5, 10, 0], [0.065, 2, 20, 1]], \"changed\": 20, \"coverage\": [3711, 3550, 3554, 3492], \"delta\": [-0.021407169754712206, -0.010869396509495912, -0.016420288061028337, -0.29204761097158244], \"worst_tenth\": [-0.00016619519056114418, 0.019770873861293947, 0.029295842255511406, 0.09659763033068436], \"wins\": [19, 16, 13, 17], \"losses\": [1, 4, 7, 3]}",
+   "work_dir": "/Users/p/nukumi_live_runner",
+   "work_fstype": "apfs",
+   "result_file": "results/jobs/m6/kai-astra-j36-m6-00.jsonl"
   },
   {
    "id": "kai-astra-j35-m6-00",

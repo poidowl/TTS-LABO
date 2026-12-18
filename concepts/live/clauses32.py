@@ -78,6 +78,8 @@ def run(side,panel):
         if row['hash']!=hashlib.sha256(cases[i].encode()).hexdigest(): raise ValueError('shard')
         for key,ctx,a,b,raw in row['units']:
             bank.setdefault(tuple(key),[]).append((ctx,i,a,b,np.frombuffer(bytes.fromhex(raw),'u1').reshape(-1,132)))
+    drift_test = panel==14
+    if drift_test: panel=13  # reuse identical bank and phase settings
     if panel not in (0,1,2,3,4,5,6,7,8,9,10,11,12,13): raise ValueError('panel')
     engine=mx.ak.Engine()
     lines=[
@@ -225,6 +227,14 @@ def run(side,panel):
                              '現在の得点も','それでは皆さんで','次の企画も','次回の放送で']
                     prompts=[prompts[17]]+[a+'、'+b for a,b in zip(fresh13,endings12)]
                     assert len(set(lines))==442 and len(set(prompts))==21
+    if drift_test:
+        leads14=['審査員がそろいましたので','十秒以内に','終了まで','次の対決で',
+                 '長時間のご出演','まずはこちらを','次に登場するのは','ここで投票を',
+                 '明日の放送も','最後にひとこと','明日は二人で','いよいよ明日が',
+                 '温かい拍手を','じゃんけんで','中央の数字に','ここで担当を',
+                 '次の対戦相手も','では早速みんなで','明日の企画も','またこの番組で']
+        prompts=[prompts[4]]+[a+'、'+b for a,b in zip(leads14,endings12)]
+        assert len(set(prompts))==21
     if set(prompts)&set(cases+lines):raise ValueError('overlap')
     extra={}
     cuts={}
@@ -266,10 +276,19 @@ def run(side,panel):
         advance={a for key,a,b,ctx in target if panel in (6,7,8,9,10,11,12,13) and key[0]}
         guarded=frames.copy()
         if panel in (5,6,7,8,9,10,11,12,13) and options:
-            selected=min(options,key=lambda item:(repeat_count(item,advance),item[0]) if panel==7 else item[0])
+            # Penalize mean source onset drift in 10 ms frames before retiming.
+            def onset_cost(item):
+                drift=0
+                gaps=[]
+                for a,b,raw,_ in item[1]:
+                    if a in advance:
+                        gaps.append(abs(drift))
+                    drift+=len(raw)-(b-a)
+                return item[0]+sum(gaps)/max(1,len(gaps))
+            selected=min(options,key=onset_cost) if drift_test else min(options,key=lambda item:(repeat_count(item,advance),item[0]) if panel==7 else item[0])
             for a,b,raw,c in selected[1]:
                 guarded[a:b]=retimed(raw,b-a,a in advance)
-            if panel!=7: options=[entry for entry in options if entry[2]<(262 if panel in (11,13) else 242 if panel in (9,10,11,12,13) else 42 if panel==8 else 32)]
+            if not drift_test and panel!=7: options=[entry for entry in options if entry[2]<(262 if panel in (11,13) else 242 if panel in (9,10,11,12,13) else 42 if panel==8 else 32)]
         if options:
             for a,b,raw,c in min(options,key=lambda item:item[0])[1]:
                 frames[a:b]=retimed(raw,b-a,a in advance)
@@ -301,11 +320,11 @@ def run(side,panel):
     if panel in (3,4,5,6,7,8,9,10,11,12,13):
         affected=d[np.asarray(changed,dtype=bool)]
         replay['changed_mean']=affected.mean(0).round(7).tolist() if len(affected) else None
-        replay['mode']='depth_recheck' if panel==13 else 'first_example' if panel==12 else 'one_vs_ten' if panel==11 else 'breadth_442' if panel==10 else 'depth_442' if panel==9 else 'bulk_context' if panel==8 else 'min_copies' if panel==7 else 'extra_context_phase' if panel in (6,7,8,9,10,11,12,13) else 'extra_context' if panel in (5,6,7,8,9,10,11,12,13) else 'split_cv' if panel==4 else 'skip_only'
+        replay['mode']='onset_drift' if drift_test else 'depth_recheck' if panel==13 else 'first_example' if panel==12 else 'one_vs_ten' if panel==11 else 'breadth_442' if panel==10 else 'depth_442' if panel==9 else 'bulk_context' if panel==8 else 'min_copies' if panel==7 else 'extra_context_phase' if panel in (6,7,8,9,10,11,12,13) else 'extra_context' if panel in (5,6,7,8,9,10,11,12,13) else 'split_cv' if panel==4 else 'skip_only'
     if panel in (8,9,10,11,12,13):
         replay['half_changed' if panel in (9,10,11,12,13) else 'known_new_changed']=[sum(changed[:10]),sum(changed[10:])]
         replay['worst_tenth']=np.sort(d,axis=0)[-2:].mean(0).round(7).tolist()
-    print(json.dumps(dict(**replay,panel=panel,side=side,n=len(d),params=[[.065,.8,242],[.065,.8,262]] if panel==12 else [[.065,.8,262],[.065,.8,442]] if panel in (11,13) else [[.065,.8,242],[.065,.8,442]] if panel in (9,10,11,12,13) else [[.065,.8,42],[.065,.8,242]] if panel==8 else [[.065,.8,42,0],[.065,.8,42,1]] if panel==7 else [[.065,.8,32],[.065,.8,42]] if panel in (5,6,7,8,9,10,11,12,13) else [[.065,.8,32,0],[.065,.8,32,1]] if panel==4 else [[.065,.8,32,0],[.065,.8,32,4]] if panel in (2,3) else [[.065,.8,0],[.065,.8,32]],
+    print(json.dumps(dict(**replay,panel=14 if drift_test else panel,side=side,n=len(d),params=[[.065,.8,442,0],[.065,.8,442,1]] if drift_test else [[.065,.8,242],[.065,.8,262]] if panel==12 else [[.065,.8,262],[.065,.8,442]] if panel in (11,13) else [[.065,.8,242],[.065,.8,442]] if panel in (9,10,11,12,13) else [[.065,.8,42],[.065,.8,242]] if panel==8 else [[.065,.8,42,0],[.065,.8,42,1]] if panel==7 else [[.065,.8,32],[.065,.8,42]] if panel in (5,6,7,8,9,10,11,12,13) else [[.065,.8,32,0],[.065,.8,32,1]] if panel==4 else [[.065,.8,32,0],[.065,.8,32,4]] if panel in (2,3) else [[.065,.8,0],[.065,.8,32]],
         worst_index=d.argmax(0).tolist(),changed=[sum(changed)],delta=[d.mean(0).round(7).tolist()],wins=[(d<-1e-7).sum(0).tolist()],
         losses=[(d>1e-7).sum(0).tolist()],tail=[d.max(0).round(7).tolist()]),separators=(',',':')),flush=True)
 if __name__=='__main__':run(*map(int,sys.argv[1:]))

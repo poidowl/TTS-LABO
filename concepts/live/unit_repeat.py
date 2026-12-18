@@ -1,5 +1,5 @@
 """Offline control for copying consonant frames in the ordinary unit bank.
-Report counts before join refinement separately from final FS01 differences.
+Panel 17 isolates high partial phase on repeated consonant frames after joining.
 """
 import sys
 import json
@@ -36,16 +36,51 @@ LINES = [
 ]
 
 
+PHASE_LINES = [
+    'お待たせしました。','ここで一曲お届けします。','次は早口言葉です。',
+    '拍手でお迎えください。','今夜の企画を発表します。','解説席にお返しします。',
+    '先週の結果はこちらです。','今日のお客様をご紹介します。','司会の交代です。',
+    '時間いっぱいまで考えてください。','少しだけお付き合いください。','最後に一つお尋ねします。',
+    'スタートの合図をお願いします。','素敵な景品を差し上げます。','視聴者の声を聞いてみましょう。',
+    '得点を確認してください。','次の勝負はどうでしょう。','早速やってみましょう。',
+    '新しい企画が始まります。','このあとも引き続きお楽しみください。'
+]
+
+
+def advance(score, spans):
+    # Freeze selection and timing. Detect exact repeats in the unmodified
+    # post-join packet, only inside the query's consonant interval.
+    raw = mx.unpack(score)
+    out = raw.copy()
+    seen = moved = 0
+    for a,b in spans:
+        copies = 0
+        for j in range(a+1,min(b,len(raw))):
+            if not np.array_equal(raw[j],raw[j-1]):
+                copies = 0
+                continue
+            copies += 1
+            seen += 1
+            for peak in out[j,:96].reshape(24,4):
+                q = int(peak[0])+256*int(peak[1])
+                if q >= 12000 and peak[2]:
+                    shift = ((q%400)*copies*256+200)//400
+                    peak[3] = (int(peak[3])+shift)%256
+            moved += int(not np.array_equal(raw[j],out[j]))
+    return score[:16]+out.tobytes(),seen,moved
+
+
 def copies(unit, n):
     # If stretched, each extra frame duplicates one source index.
     return max(0, n - (unit[3] - unit[2]))
 
 
 def run(side, panel):
-    if side not in (0, 1) or panel != 16:
+    if side not in (0, 1) or panel not in (16,17):
         raise ValueError('args')
+    lines = PHASE_LINES if panel == 17 else LINES
     cases = (mx.pilot/'cases.txt').read_text().splitlines()
-    if len(set(cases)) != 1000 or set(cases).intersection(LINES) or len(set(LINES)) != 20:
+    if len(set(cases)) != 1000 or set(cases).intersection(lines) or len(set(lines)) != 20:
         raise ValueError('overlap')
     bank = {}
     for i, text in enumerate(cases):
@@ -63,12 +98,12 @@ def run(side, panel):
     counts = [0, 0]
     deltas = []
     changes = []
-    for text in LINES:
+    for text in lines:
         q = engine.create_audio_query(text,69)
         line = mx.ak.rows(q.accent_phrases)
         starts = {a for key,a,b,ctx in mx.grid(line) if key[0]}
         scores = []
-        for arm, weight in enumerate((0., 1.6)):
+        for arm, weight in enumerate((0.,) if panel == 17 else (0., 1.6)):
             def rank(u, ctx, n):
                 cost = original(u,ctx,n)
                 if id(u) in consonants:
@@ -81,6 +116,20 @@ def run(side, panel):
                 scores.append(joins.optimize(data,bank,line,trace,.065,0)[0])
             finally:
                 mx.rank = original
+            if panel == 17:
+                spans = []
+                t = 9
+                for m in line:
+                    a = round(t*256/240)
+                    t += round(m[3]*93.75)
+                    if m[1] and a in starts:
+                        spans.append((a,round(t*256/240)))
+                    t += round(m[4]*93.75)
+                trial,seen,moved = advance(scores[0],spans)
+                scores.append(trial)
+                counts[0] += seen
+                counts[1] += moved
+                continue
             for item in trace:
                 a,b = item['output']
                 if a in starts:
@@ -96,8 +145,11 @@ def run(side, panel):
     d = np.stack(deltas)
     if not np.isfinite(d).all():
         raise ValueError('invalid')
-    print(json.dumps(dict(panel=panel,side=side,n=len(d),mode='unit_copy',
-        params=[[.065,.8,0],[.065,.8,1.6]],copies_before_join=counts,
+    meta = (dict(mode='phase_only',params=[[.065,.8,0],[.065,.8,3000]],
+                 repeats_after_join=counts[0],phase_changed_frames=counts[1])
+            if panel == 17 else dict(mode='unit_copy',params=[[.065,.8,0],[.065,.8,1.6]],
+                                     copies_before_join=counts))
+    print(json.dumps(dict(panel=panel,side=side,n=len(d),**meta,
         changed=[sum(changes)],delta=[d.mean(0).round(7).tolist()],
         worst_tenth=np.sort(d,axis=0)[-2:].mean(0).round(7).tolist(),
         wins=[(d < -1e-7).sum(0).tolist()],losses=[(d > 1e-7).sum(0).tolist()])))

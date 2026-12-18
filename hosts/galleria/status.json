@@ -1,11 +1,11 @@
 {
  "host": "galleria",
  "label": "GALLERIA（PC）",
- "updated": "2026-12-19 02:41:59 JST",
+ "updated": "2026-12-19 02:44:20 JST",
  "reachable_from_m1": true,
  "off_switch": "~/nukumi_autofix/live_runner.off",
  "off": false,
- "checked": "2026-12-19 02:41:28 JST",
+ "checked": "2026-12-19 02:44:05 JST",
  "capabilities": {
   "akina_worktree": {
    "dir": "/home/p/TTS-LABO-AKINA",
@@ -19,7 +19,7 @@
   "tmpfs_free_gib": 13.48,
   "host": "galleria",
   "machine": "galleria-llm",
-  "checked": "2026-12-19 02:41:28 JST",
+  "checked": "2026-12-19 02:44:05 JST",
   "runner_off": false,
   "voicevox": {
    "url": "http://127.0.0.1:50021",
@@ -70,8 +70,8 @@
  "attention": [],
  "jobs": [
   {
-   "id": "kai-astra-j38-galleria-01",
-   "key": "galleria-kai-astra-j38-galleria-01-d28269f",
+   "id": "kai-astra-j38-galleria-12",
+   "key": "galleria-kai-astra-j38-galleria-12-d28269f",
    "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
    "ref": "38625ead97dbee77969e6336137cf4c758f3a0aa",
    "action": "run_live_script",
@@ -79,165 +79,19 @@
     "script": "prepare_cuts.py",
     "argv": [
      "1",
-     "1"
+     "12"
     ],
     "timeout_min": 14
    },
-   "state": "running",
-   "started": "2026-12-19 02:41:29 JST"
-  },
-  {
-   "id": "kai-astra-j38-galleria-02",
-   "key": "galleria-kai-astra-j38-galleria-02-d28269f",
-   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
-   "ref": "38625ead97dbee77969e6336137cf4c758f3a0aa",
-   "action": "run_live_script",
-   "args": {
-    "script": "prepare_cuts.py",
-    "argv": [
-     "1",
-     "2"
-    ],
-    "timeout_min": 14
-   },
-   "state": "running",
-   "started": "2026-12-19 02:41:31 JST"
-  },
-  {
-   "id": "kai-astra-j38-galleria-03",
-   "key": "galleria-kai-astra-j38-galleria-03-d28269f",
-   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
-   "ref": "38625ead97dbee77969e6336137cf4c758f3a0aa",
-   "action": "run_live_script",
-   "args": {
-    "script": "prepare_cuts.py",
-    "argv": [
-     "1",
-     "3"
-    ],
-    "timeout_min": 14
-   },
-   "state": "running",
-   "started": "2026-12-19 02:41:33 JST"
-  },
-  {
-   "id": "kai-astra-j38-galleria-04",
-   "key": "galleria-kai-astra-j38-galleria-04-d28269f",
-   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
-   "ref": "38625ead97dbee77969e6336137cf4c758f3a0aa",
-   "action": "run_live_script",
-   "args": {
-    "script": "prepare_cuts.py",
-    "argv": [
-     "1",
-     "4"
-    ],
-    "timeout_min": 14
-   },
-   "state": "running",
-   "started": "2026-12-19 02:41:35 JST"
-  },
-  {
-   "id": "kai-astra-j38-galleria-05",
-   "key": "galleria-kai-astra-j38-galleria-05-d28269f",
-   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
-   "ref": "38625ead97dbee77969e6336137cf4c758f3a0aa",
-   "action": "run_live_script",
-   "args": {
-    "script": "prepare_cuts.py",
-    "argv": [
-     "1",
-     "5"
-    ],
-    "timeout_min": 14
-   },
-   "state": "running",
-   "started": "2026-12-19 02:41:37 JST"
-  },
-  {
-   "id": "kai-astra-j38-galleria-06",
-   "key": "galleria-kai-astra-j38-galleria-06-d28269f",
-   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
-   "ref": "38625ead97dbee77969e6336137cf4c758f3a0aa",
-   "action": "run_live_script",
-   "args": {
-    "script": "prepare_cuts.py",
-    "argv": [
-     "1",
-     "6"
-    ],
-    "timeout_min": 14
-   },
-   "state": "running",
-   "started": "2026-12-19 02:41:39 JST"
-  },
-  {
-   "id": "kai-astra-j38-galleria-07",
-   "key": "galleria-kai-astra-j38-galleria-07-d28269f",
-   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
-   "ref": "38625ead97dbee77969e6336137cf4c758f3a0aa",
-   "action": "run_live_script",
-   "args": {
-    "script": "prepare_cuts.py",
-    "argv": [
-     "1",
-     "7"
-    ],
-    "timeout_min": 14
-   },
-   "state": "running",
-   "started": "2026-12-19 02:41:41 JST"
-  },
-  {
-   "id": "kai-astra-j38-galleria-08",
-   "key": "galleria-kai-astra-j38-galleria-08-d28269f",
-   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
-   "ref": "38625ead97dbee77969e6336137cf4c758f3a0aa",
-   "action": "run_live_script",
-   "args": {
-    "script": "prepare_cuts.py",
-    "argv": [
-     "1",
-     "8"
-    ],
-    "timeout_min": 14
-   },
-   "state": "running",
-   "started": "2026-12-19 02:41:43 JST"
-  },
-  {
-   "id": "kai-astra-j38-galleria-09",
-   "key": "galleria-kai-astra-j38-galleria-09-d28269f",
-   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
-   "ref": "38625ead97dbee77969e6336137cf4c758f3a0aa",
-   "action": "run_live_script",
-   "args": {
-    "script": "prepare_cuts.py",
-    "argv": [
-     "1",
-     "9"
-    ],
-    "timeout_min": 14
-   },
-   "state": "running",
-   "started": "2026-12-19 02:41:45 JST"
-  },
-  {
-   "id": "kai-astra-j38-galleria-10",
-   "key": "galleria-kai-astra-j38-galleria-10-d28269f",
-   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
-   "ref": "38625ead97dbee77969e6336137cf4c758f3a0aa",
-   "action": "run_live_script",
-   "args": {
-    "script": "prepare_cuts.py",
-    "argv": [
-     "1",
-     "10"
-    ],
-    "timeout_min": 14
-   },
-   "state": "running",
-   "started": "2026-12-19 02:41:47 JST"
+   "state": "done",
+   "ok": true,
+   "sec": 0.7,
+   "started": "2026-12-19 02:41:49 JST",
+   "at": "2026-12-19 02:41:50 JST",
+   "result": "rc=0\n{\"side\": 1, \"panel\": 12, \"n\": 20, \"units\": 515, \"splits\": 396}",
+   "work_dir": "/dev/shm/nukumi_live_runner",
+   "work_fstype": "tmpfs",
+   "result_file": "results/jobs/galleria/kai-astra-j38-galleria-12.jsonl"
   },
   {
    "id": "kai-astra-j38-galleria-11",
@@ -253,12 +107,19 @@
     ],
     "timeout_min": 14
    },
-   "state": "running",
-   "started": "2026-12-19 02:41:48 JST"
+   "state": "done",
+   "ok": true,
+   "sec": 0.8,
+   "started": "2026-12-19 02:41:48 JST",
+   "at": "2026-12-19 02:41:48 JST",
+   "result": "rc=0\n{\"side\": 1, \"panel\": 11, \"n\": 40, \"units\": 945, \"splits\": 707}",
+   "work_dir": "/dev/shm/nukumi_live_runner",
+   "work_fstype": "tmpfs",
+   "result_file": "results/jobs/galleria/kai-astra-j38-galleria-11.jsonl"
   },
   {
-   "id": "kai-astra-j38-galleria-12",
-   "key": "galleria-kai-astra-j38-galleria-12-d28269f",
+   "id": "kai-astra-j38-galleria-10",
+   "key": "galleria-kai-astra-j38-galleria-10-d28269f",
    "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
    "ref": "38625ead97dbee77969e6336137cf4c758f3a0aa",
    "action": "run_live_script",
@@ -266,12 +127,235 @@
     "script": "prepare_cuts.py",
     "argv": [
      "1",
-     "12"
+     "10"
     ],
     "timeout_min": 14
    },
-   "state": "running",
-   "started": "2026-12-19 02:41:50 JST"
+   "state": "done",
+   "ok": true,
+   "sec": 0.8,
+   "started": "2026-12-19 02:41:46 JST",
+   "at": "2026-12-19 02:41:47 JST",
+   "result": "rc=0\n{\"side\": 1, \"panel\": 10, \"n\": 40, \"units\": 870, \"splits\": 637}",
+   "work_dir": "/dev/shm/nukumi_live_runner",
+   "work_fstype": "tmpfs",
+   "result_file": "results/jobs/galleria/kai-astra-j38-galleria-10.jsonl"
+  },
+  {
+   "id": "kai-astra-j38-galleria-09",
+   "key": "galleria-kai-astra-j38-galleria-09-d28269f",
+   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
+   "ref": "38625ead97dbee77969e6336137cf4c758f3a0aa",
+   "action": "run_live_script",
+   "args": {
+    "script": "prepare_cuts.py",
+    "argv": [
+     "1",
+     "9"
+    ],
+    "timeout_min": 14
+   },
+   "state": "done",
+   "ok": true,
+   "sec": 0.8,
+   "started": "2026-12-19 02:41:44 JST",
+   "at": "2026-12-19 02:41:45 JST",
+   "result": "rc=0\n{\"side\": 1, \"panel\": 9, \"n\": 40, \"units\": 975, \"splits\": 702}",
+   "work_dir": "/dev/shm/nukumi_live_runner",
+   "work_fstype": "tmpfs",
+   "result_file": "results/jobs/galleria/kai-astra-j38-galleria-09.jsonl"
+  },
+  {
+   "id": "kai-astra-j38-galleria-08",
+   "key": "galleria-kai-astra-j38-galleria-08-d28269f",
+   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
+   "ref": "38625ead97dbee77969e6336137cf4c758f3a0aa",
+   "action": "run_live_script",
+   "args": {
+    "script": "prepare_cuts.py",
+    "argv": [
+     "1",
+     "8"
+    ],
+    "timeout_min": 14
+   },
+   "state": "done",
+   "ok": true,
+   "sec": 0.8,
+   "started": "2026-12-19 02:41:42 JST",
+   "at": "2026-12-19 02:41:43 JST",
+   "result": "rc=0\n{\"side\": 1, \"panel\": 8, \"n\": 40, \"units\": 1010, \"splits\": 742}",
+   "work_dir": "/dev/shm/nukumi_live_runner",
+   "work_fstype": "tmpfs",
+   "result_file": "results/jobs/galleria/kai-astra-j38-galleria-08.jsonl"
+  },
+  {
+   "id": "kai-astra-j38-galleria-07",
+   "key": "galleria-kai-astra-j38-galleria-07-d28269f",
+   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
+   "ref": "38625ead97dbee77969e6336137cf4c758f3a0aa",
+   "action": "run_live_script",
+   "args": {
+    "script": "prepare_cuts.py",
+    "argv": [
+     "1",
+     "7"
+    ],
+    "timeout_min": 14
+   },
+   "state": "done",
+   "ok": true,
+   "sec": 0.9,
+   "started": "2026-12-19 02:41:40 JST",
+   "at": "2026-12-19 02:41:41 JST",
+   "result": "rc=0\n{\"side\": 1, \"panel\": 7, \"n\": 40, \"units\": 940, \"splits\": 742}",
+   "work_dir": "/dev/shm/nukumi_live_runner",
+   "work_fstype": "tmpfs",
+   "result_file": "results/jobs/galleria/kai-astra-j38-galleria-07.jsonl"
+  },
+  {
+   "id": "kai-astra-j38-galleria-06",
+   "key": "galleria-kai-astra-j38-galleria-06-d28269f",
+   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
+   "ref": "38625ead97dbee77969e6336137cf4c758f3a0aa",
+   "action": "run_live_script",
+   "args": {
+    "script": "prepare_cuts.py",
+    "argv": [
+     "1",
+     "6"
+    ],
+    "timeout_min": 14
+   },
+   "state": "done",
+   "ok": true,
+   "sec": 1.1,
+   "started": "2026-12-19 02:41:38 JST",
+   "at": "2026-12-19 02:41:39 JST",
+   "result": "rc=0\n{\"side\": 1, \"panel\": 6, \"n\": 40, \"units\": 925, \"splits\": 717}",
+   "work_dir": "/dev/shm/nukumi_live_runner",
+   "work_fstype": "tmpfs",
+   "result_file": "results/jobs/galleria/kai-astra-j38-galleria-06.jsonl"
+  },
+  {
+   "id": "kai-astra-j38-galleria-05",
+   "key": "galleria-kai-astra-j38-galleria-05-d28269f",
+   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
+   "ref": "38625ead97dbee77969e6336137cf4c758f3a0aa",
+   "action": "run_live_script",
+   "args": {
+    "script": "prepare_cuts.py",
+    "argv": [
+     "1",
+     "5"
+    ],
+    "timeout_min": 14
+   },
+   "state": "done",
+   "ok": true,
+   "sec": 1.0,
+   "started": "2026-12-19 02:41:36 JST",
+   "at": "2026-12-19 02:41:37 JST",
+   "result": "rc=0\n{\"side\": 1, \"panel\": 5, \"n\": 40, \"units\": 910, \"splits\": 677}",
+   "work_dir": "/dev/shm/nukumi_live_runner",
+   "work_fstype": "tmpfs",
+   "result_file": "results/jobs/galleria/kai-astra-j38-galleria-05.jsonl"
+  },
+  {
+   "id": "kai-astra-j38-galleria-04",
+   "key": "galleria-kai-astra-j38-galleria-04-d28269f",
+   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
+   "ref": "38625ead97dbee77969e6336137cf4c758f3a0aa",
+   "action": "run_live_script",
+   "args": {
+    "script": "prepare_cuts.py",
+    "argv": [
+     "1",
+     "4"
+    ],
+    "timeout_min": 14
+   },
+   "state": "done",
+   "ok": true,
+   "sec": 0.8,
+   "started": "2026-12-19 02:41:34 JST",
+   "at": "2026-12-19 02:41:35 JST",
+   "result": "rc=0\n{\"side\": 1, \"panel\": 4, \"n\": 40, \"units\": 1015, \"splits\": 742}",
+   "work_dir": "/dev/shm/nukumi_live_runner",
+   "work_fstype": "tmpfs",
+   "result_file": "results/jobs/galleria/kai-astra-j38-galleria-04.jsonl"
+  },
+  {
+   "id": "kai-astra-j38-galleria-03",
+   "key": "galleria-kai-astra-j38-galleria-03-d28269f",
+   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
+   "ref": "38625ead97dbee77969e6336137cf4c758f3a0aa",
+   "action": "run_live_script",
+   "args": {
+    "script": "prepare_cuts.py",
+    "argv": [
+     "1",
+     "3"
+    ],
+    "timeout_min": 14
+   },
+   "state": "done",
+   "ok": true,
+   "sec": 0.8,
+   "started": "2026-12-19 02:41:32 JST",
+   "at": "2026-12-19 02:41:33 JST",
+   "result": "rc=0\n{\"side\": 1, \"panel\": 3, \"n\": 40, \"units\": 930, \"splits\": 692}",
+   "work_dir": "/dev/shm/nukumi_live_runner",
+   "work_fstype": "tmpfs",
+   "result_file": "results/jobs/galleria/kai-astra-j38-galleria-03.jsonl"
+  },
+  {
+   "id": "kai-astra-j38-galleria-02",
+   "key": "galleria-kai-astra-j38-galleria-02-d28269f",
+   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
+   "ref": "38625ead97dbee77969e6336137cf4c758f3a0aa",
+   "action": "run_live_script",
+   "args": {
+    "script": "prepare_cuts.py",
+    "argv": [
+     "1",
+     "2"
+    ],
+    "timeout_min": 14
+   },
+   "state": "done",
+   "ok": true,
+   "sec": 0.8,
+   "started": "2026-12-19 02:41:30 JST",
+   "at": "2026-12-19 02:41:31 JST",
+   "result": "rc=0\n{\"side\": 1, \"panel\": 2, \"n\": 40, \"units\": 860, \"splits\": 662}",
+   "work_dir": "/dev/shm/nukumi_live_runner",
+   "work_fstype": "tmpfs",
+   "result_file": "results/jobs/galleria/kai-astra-j38-galleria-02.jsonl"
+  },
+  {
+   "id": "kai-astra-j38-galleria-01",
+   "key": "galleria-kai-astra-j38-galleria-01-d28269f",
+   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
+   "ref": "38625ead97dbee77969e6336137cf4c758f3a0aa",
+   "action": "run_live_script",
+   "args": {
+    "script": "prepare_cuts.py",
+    "argv": [
+     "1",
+     "1"
+    ],
+    "timeout_min": 14
+   },
+   "state": "done",
+   "ok": true,
+   "sec": 0.8,
+   "started": "2026-12-19 02:41:29 JST",
+   "at": "2026-12-19 02:41:29 JST",
+   "result": "rc=0\n{\"side\": 1, \"panel\": 1, \"n\": 40, \"units\": 875, \"splits\": 637}",
+   "work_dir": "/dev/shm/nukumi_live_runner",
+   "work_fstype": "tmpfs",
+   "result_file": "results/jobs/galleria/kai-astra-j38-galleria-01.jsonl"
   },
   {
    "id": "kai-astra-j38-galleria-00",

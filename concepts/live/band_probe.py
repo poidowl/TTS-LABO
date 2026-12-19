@@ -1,0 +1,114 @@
+"""Separate procedural AKINA R8b comparison. Only aggregate scores and digests leave the host."""
+import ast, hashlib, io, json, os, re, struct, subprocess, sys, wave
+from pathlib import Path
+from urllib.request import build_opener, ProxyHandler, Request
+from urllib.parse import urlencode
+import numpy as np
+from fixed_panel import PANEL
+
+READINGS = """あさのひかりがさしこんできました。
+けさわどんないちにちになるでしょう。
+おてもとのしりょうをひらいてください。
+つぎわしょうてんがいからのおしらせです。
+しょうめんのとけいがうごきはじめました。
+さんばんめのこたえをみてみます。
+あかいくるまがとおりすぎましたね。
+それでわさいしょのえいぞうです。
+おまちのあいだにいっきょくどうぞ。
+かわぞいのみちをあるいています。
+かいじょうからこえがとどきました。
+とうひょうのけっかがでたようです。
+いよいよさいごのいちもんです。
+ちいさなちがいをみつけましたか。
+いまのところおなじてんすうです。
+つぎわつくえのしたをみてください。
+おはなしのつづきをおねがいします。
+きょうわすこしはやくおわります。
+もうすぐゆうがたのほうそうです。
+らいしゅうもここでおあいしましょう。""".splitlines()
+PIN='0c6ca47e6e9c41e39b31efaa0dda96293cbaf5f7a012b8d8d48d7cc2acc8c997'
+
+
+def texts():
+    src=Path(__file__).with_name('day_pair.py').read_text(encoding='utf8')
+    t=next(x.value.func.value.value for x in ast.parse(src).body
+           if isinstance(x,ast.Assign) and x.targets[0].id=='TEXTS')
+    assert hashlib.sha256(t.encode()).hexdigest()==PANEL
+    return t.splitlines()
+
+
+def programs():
+    src=Path(os.environ['AKINA_R8_HOST']).read_bytes()
+    assert hashlib.sha256(src).hexdigest()==PIN
+    src,n=re.subn(rb'^var local = .*$',b'var local = false;',src,flags=re.M)
+    assert n==1 and src.count(b'frictionLevel: 0.10')==1
+    return src,src.replace(b'frictionLevel: 0.10',b'frictionLevel: 0.12')
+
+
+def render(src,line):
+    buf=subprocess.check_output(['node','-',line],input=src,timeout=20,
+                                env={'PATH':os.environ['PATH']},stderr=subprocess.DEVNULL)
+    n=struct.unpack_from('<I',buf)[0]
+    assert 0<n<500 and n%2==0
+    return np.frombuffer(buf[4+n*4:],'<i2')
+
+
+def bands(x,sr):
+    n=sr//25
+    frames=np.lib.stride_tricks.sliding_window_view(x,n)[::n//2]
+    power=(abs(np.fft.rfft(frames*np.hanning(n)))**2).sum(0)
+    f=np.fft.rfftfreq(n,1/sr)
+    assert power.sum()>0
+    return np.array([power[(f>=lo)&(f<hi)].sum() for lo,hi in
+                     [(300,3400),(3400,8000),(8000,12000)]])/power[f<12000].sum()
+
+
+def digest(obj):
+    return hashlib.sha256(json.dumps(obj,sort_keys=True,ensure_ascii=False,separators=(',',':')).encode()).hexdigest()
+
+
+def main(side,panel):
+    assert side in (0,1) and panel==60
+    lines=texts()
+    assert len(lines)==len(READINGS)==20
+    # Render first. Reference audio and its timing never enter the synthesizer.
+    src=programs()
+    trials=[[render(s,line) for s in src] for line in READINGS]
+    assert all(len(a)==len(b) for a,b in trials)
+    output=[hashlib.sha256(b''.join(pair[i].tobytes() for pair in trials)).hexdigest() for i in (0,1)]
+    host='http://127.0.0.1:50021/'
+    op=build_opener(ProxyHandler({}))
+    def post(path,params,data=b''):
+        req=Request(host+path+'?'+urlencode(params),data=data,headers={'Content-Type':'application/json'})
+        with op.open(req,timeout=45) as r:return r.read()
+    refs=hashlib.sha256()
+    queries=[]; lengths=[]; scores=[]
+    for text,pair in zip(lines,trials):
+        q=json.loads(post('audio_query',dict(text=text,speaker=69)))
+        q.update(outputSamplingRate=24000,outputStereo=False)
+        queries.append(q)
+        raw=post('synthesis',dict(speaker=69),json.dumps(q).encode())
+        with wave.open(io.BytesIO(raw)) as w:
+            assert (w.getframerate(),w.getnchannels(),w.getsampwidth())==(24000,1,2)
+            y=np.frombuffer(w.readframes(w.getnframes()),'<i2')
+        lengths.append(len(y))
+        refs.update(len(y).to_bytes(8,'little'))
+        refs.update((y.astype('<f8')/32768).tobytes())
+        scores.append([bands(y,24000)]+[bands(x,48000) for x in pair])
+    s=np.array(scores)
+    assert s.shape==(20,3,3) and np.isfinite(s).all()
+    err=abs(s[:,1:]-s[:,:1])
+    diff=err[:,1]-err[:,0]
+    print(json.dumps(dict(panel=panel,side=side,n=20,params=[.10,.12],
+        fixed_panel=PANEL,reading_digest=digest(READINGS),query_digest=digest(queries),
+        rounded_query_digest=digest(json.loads(json.dumps(queries),parse_float=lambda x:round(float(x),5))),
+        length_digest=digest(lengths),reference_digest=refs.hexdigest(),output_digest=output,
+        changed=sum(not np.array_equal(a,b) for a,b in trials),
+        metrics=['300-3400','3400-8000','8000-12000'],shares=s.mean(0).tolist(),
+        absolute=err.mean(0).tolist(),delta=diff.mean(0).tolist(),
+        tail=np.sort(diff,axis=0)[-2:].mean(0).tolist(),
+        wins=(diff < -1e-7).sum(0).tolist(),losses=(diff > 1e-7).sum(0).tolist()),allow_nan=False))
+
+
+if __name__=='__main__':
+    main(*map(int,sys.argv[1:]))

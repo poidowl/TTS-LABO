@@ -1,0 +1,5 @@
+----- stderr -----
+Traceback (most recent call last):
+  File "/Users/p/nukumi_live_runner/releases/067acd57545b9fef889b95e1562f4889b3c51cf8/concepts/live/repeat_phase.py", line 61, in <module>
+    os.nice(10)
+PermissionError: [Errno 1] Operation not permitted

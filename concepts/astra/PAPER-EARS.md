@@ -123,6 +123,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 - **ラボで何を一つ試す：** ラインダンスで音程・長さ・レンダラの息の混合を固定し、共鳴の周波数だけを同じ比率でずらす。「みぎ、ひだり」で覚えた声を別の台詞「ラインダンス！」でも選べるか、音量を揃えて比べる。
 
 
+- **[Comparison of performance with voiced and whispered speech in word recognition and mean-formant-frequency discrimination](https://doi.org/10.1016/j.specom.2012.04.002)**（Irino、Aoki、Kawahara、Patterson、2012・要旨と序論を確認）
+  - **何がわかった：** 録音から作った英語の比較音では、声帯パルスを用いた声でもノイズで鳴らした声でも、共鳴周波数を全体にずらしたときの弁別閾は約5%。単語の正答率は別で、有声側の音程を低くすると優劣が入れ替わった。話者の同一性や自然なささやきの閾値ではない。
+  - **ラボで何を一つ試す：** 同じ短い台詞のタイミングと共鳴を固定し、周期的な音源をノイズ音源に置き換える。高域EQを足さず、再生音量を揃えて、単語の聴き取りと声の面影を別々に記録する。
+
 ## 方式と評価の対照 / Synthesis and evaluation controls
 
 - **[Reducing over-smoothness in HMM-based speech synthesis using exemplar-based voice conversion](https://doi.org/10.1186/s13636-017-0113-5)** — Gia-Nhu Nguyen・Trung-Nghia Phung（2017）

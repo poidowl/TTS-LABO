@@ -25,7 +25,7 @@ TEXTS="""朝の光が差し込んできました。
 もうすぐ夕方の放送です。
 来週もここでお会いしましょう。""".splitlines()
 
-def replay(bank,line,old):
+def replay(bank,line,old, *, min_phase_q=12000):
     trace=[]
     base=mx.compile_line(bank,line,trace)[0]
     if old:
@@ -81,7 +81,7 @@ def replay(bank,line,old):
             if copies:
                 for p in frames[a+j,:96].reshape(-1,4):
                     q=int(p[0])+256*int(p[1])
-                    if q>=12000 and p[2]: p[3]=(int(p[3])+((q%400)*copies*256+200)//400)%256
+                    if q>=min_phase_q and p[2]: p[3]=(int(p[3])+((q%400)*copies*256+200)//400)%256
     return base[:16]+frames.tobytes()
 
 def main(side,panel):

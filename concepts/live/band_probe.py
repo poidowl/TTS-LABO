@@ -37,17 +37,26 @@ def texts():
     return t.splitlines()
 
 
-def programs():
+def programs(panel=60):
     src=Path(os.environ['AKINA_R8_HOST']).read_bytes()
     assert hashlib.sha256(src).hexdigest()==PIN
     src,n=re.subn(rb'^var local = .*$',b'var local = false;',src,flags=re.M)
     assert n==1 and src.count(b'frictionLevel: 0.10')==1
+    if panel==61:
+        marker=b'process.stdout.write(out);'
+        assert src.count(marker)==1 and src.count(b'6.4 * oct')==1
+        # Prefix stdout with a digest. Never persist or report the score.
+        src=src.replace(marker,b"process.stdout.write(require('node:crypto').createHash('sha256').update(koe).digest());"+marker)
+        return src,src.replace(b'6.4 * oct',b'5.4 * oct')
     return src,src.replace(b'frictionLevel: 0.10',b'frictionLevel: 0.12')
 
 
-def render(src,line):
+def render(src,line,marks=None):
     buf=subprocess.check_output(['node','-',line],input=src,timeout=20,
                                 env={'PATH':os.environ['PATH']},stderr=subprocess.DEVNULL)
+    if marks is not None:
+        marks.append(buf[:32])
+        buf=buf[32:]
     n=struct.unpack_from('<I',buf)[0]
     assert 0<n<500 and n%2==0
     return np.frombuffer(buf[4+n*4:],'<i2')
@@ -68,12 +77,17 @@ def digest(obj):
 
 
 def main(side,panel):
-    assert side in (0,1) and panel==60
+    assert side in (0,1) and panel in (60,61)
     lines=texts()
     assert len(lines)==len(READINGS)==20
     # Render first. Reference audio and its timing never enter the synthesizer.
-    src=programs()
-    trials=[[render(s,line) for s in src] for line in READINGS]
+    src=programs(panel)
+    marks=[] if panel==61 else None
+    trials=[[render(s,line,marks) for s in src] for line in READINGS]
+    extra={}
+    if marks is not None:
+        assert len(marks)==40
+        extra['fs01_changed']=sum(a!=b for a,b in zip(marks[::2],marks[1::2]))
     assert all(len(a)==len(b) for a,b in trials)
     output=[hashlib.sha256(b''.join(pair[i].tobytes() for pair in trials)).hexdigest() for i in (0,1)]
     host='http://127.0.0.1:50021/'
@@ -99,7 +113,7 @@ def main(side,panel):
     assert s.shape==(20,3,3) and np.isfinite(s).all()
     err=abs(s[:,1:]-s[:,:1])
     diff=err[:,1]-err[:,0]
-    print(json.dumps(dict(panel=panel,side=side,n=20,params=[.10,.12],
+    print(json.dumps(dict(panel=panel,side=side,n=20,params=[.10,.12] if panel==60 else [6.4,5.4], **extra,
         fixed_panel=PANEL,reading_digest=digest(READINGS),query_digest=digest(queries),
         rounded_query_digest=digest(json.loads(json.dumps(queries),parse_float=lambda x:round(float(x),5))),
         length_digest=digest(lengths),reference_digest=refs.hexdigest(),output_digest=output,

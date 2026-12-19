@@ -117,6 +117,12 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **わかったこと**：声優4人のアニメでの演技を同じ声優の別の演技と比較。「sweet voice」では2 kHz付近に対して3–4 kHzの成分が目立つ傾向があり、平均音程が上がったのは4人中2人。この話し方の観察であって、かわいさや好みの因果試験ではない。
   - **LABOで試すなら**：ぬくみの同じ司会台詞で、音程・息の指示・尺を固定し、有声部の3–4 kHz付近だけ少し持ち上げる。息や摩擦も変えるプリセットは使わず、実際に鳴った音量と息を確認してから「司会として聞き取りやすいか」「ぬくみらしいか」を別々に聞く。
 
+**Training listeners to report the acoustic correlate of formant-frequency scaling using synthetic voices** — Barreda & Nearey (2013), [原著](https://doi.org/10.1121/1.4773858)（要旨確認）
+
+- **何がわかった：** 合成母音で訓練した71人は、共鳴周波数を全体にずらした違いを手がかりに声を識別できた。基本周波数の影響は比較的小さかった。未訓練の聞き手や日本語の台詞では未検証。
+- **ラボで何を一つ試す：** ラインダンスで音程・長さ・レンダラの息の混合を固定し、共鳴の周波数だけを同じ比率でずらす。「みぎ、ひだり」で覚えた声を別の台詞「ラインダンス！」でも選べるか、音量を揃えて比べる。
+
+
 ## 方式と評価の対照 / Synthesis and evaluation controls
 
 - **[Reducing over-smoothness in HMM-based speech synthesis using exemplar-based voice conversion](https://doi.org/10.1186/s13636-017-0113-5)** — Gia-Nhu Nguyen・Trung-Nghia Phung（2017）

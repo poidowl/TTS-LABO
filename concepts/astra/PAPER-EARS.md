@@ -241,6 +241,9 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 - **[Temporal-coherence induces binding of responses to sound sequences in ferret auditory cortex](https://pubmed.ncbi.nlm.nih.gov/40083717/)**（Lu ら, 2025）
   - **何がわかった:** フェレットの聴覚野で、実験用の音を同期・非同期にしたとき個々のニューロンの反応が異なった。同期した複合音が背景から現れる別実験でも反応が増した。ヒトの子音や脳が計算する実効次元を示したものではない。
   - **ラボで何を一つ試す:** 同じ「シ」の帯域をずらす条件と、同じ「シ」に別の雑音を足す条件を用意し、どちらで摩擦が別音に聞こえやすいか比べる。音量包絡は別途照合する。
+- **[Segregation of concurrent sounds. I: Effects of frequency modulation coherence](https://doi.org/10.1121/1.398475)** — McAdams（1989、[要旨確認](https://pubmed.ncbi.nlm.nih.gov/2600305/)）
+  - **何がわかった：** 3つの合成母音を重ねて聴かせると、音程を揺らした母音は目立ちやすくなった。ほかの母音と足並みを揃えて揺らしたかどうかで、この目立ちやすさは変わらなかった。この実験は母音の目立ちやすさを測ったもので、話者の一体感は測っていない。
+  - **ラボで何を一つ試す：** 同じ台詞で、注目するピーク群の音程の揺れ方は固定し、残るピーク群の揺れのタイミングだけを揃える版とずらす版を比べる。「一部が目立つ」と「別の声に分かれる」は別々に記録する。
 
 ## 重なりと音の強さ / Overlap and level
 

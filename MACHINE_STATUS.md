@@ -69,7 +69,7 @@ LIVE の concepts/live/machine_requests.json で host に m6 か galleria を付
 
 ### M6 Mac mini（m6）— 到達: OK / 停止スイッチ: OFF
 
-- できること（2026-12-19 12:19:34 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE d28269f, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 91.88 GiB（apfs） / node v22.21.1
+- できること（2026-12-19 12:23:46 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE d28269f, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 91.89 GiB（apfs） / node v22.21.1
 
 - `kai-astra-j53-m6-00` run_live_script @d28269f NG: 2026-12-19 11:56:29 JST — rc=1 / Traceback (most recent call last): /   File "/Users/p/nukumi_live_runner/releases/067acd57545b9fef889b95e1562f4889b3c51cf8/concepts/live/repeat_phase.py", line 61, in <module> /     os.nice(10) / PermissionError: [Errno 1] Operation not permitted — 全文: results/jobs/m6/kai-astra-j53-m6-00.txt
 - `kai-astra-memory-m6-01` run_live_script @d28269f OK: 2026-12-19 09:29:27 JST — rc=0 / {"panel": 1, "train": 24, "n": 12, "params": [[0.065, 0], [0.035, 0], [0.095, 0], [0.15, 0], [0.065, 0.1], [0.095, 0.1]], "unique": 12, "changed": [0, 0, 0, 0, 0], "delta": [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]], "wins": [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], "losses": [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], "seconds": 33.6} / {"sampled_mib": [116, 246, 361], "self_peak_mib": 53} — 全文: results/jobs/m6/kai-astra-memory-m6-01.jsonl
@@ -85,7 +85,7 @@ LIVE の concepts/live/machine_requests.json で host に m6 か galleria を付
 
 ### GALLERIA（PC）（galleria）— 到達: OK / 停止スイッチ: OFF
 
-- できること（2026-12-19 12:19:35 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE d28269f, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 13.48 GiB（tmpfs） / node v22.21.1
+- できること（2026-12-19 12:23:47 JST 時点）: VOICEVOX あり 0.25.2 / 非公開の声 あり / ブランチ LIVE d28269f, AKINA bb4e14a, Astra 124bfba / 作業場所の空き 13.48 GiB（tmpfs） / node v22.21.1
 
 - `kai-astra-j53-galleria-00` run_live_script @d28269f OK: 2026-12-19 11:56:26 JST — rc=0 / {"side": 1, "panel": 53, "n": 20, "params": [0.065, 5, 10], "phase": ["above_or_at_3k", "off", "all"], "metrics": ["shape", "motion", "attack"], "changed": [20, 20], "baseline": [0.38055656415723105, 0.3179088052755303, 0.2682005911746132], "delta": [[-3.1135612626720376e-05, -0.00012778527204832107, 5.049831555686002e-05], [-5.6027366215266605e-05, 7.915098228716833e-05, 0.000413969592101128]], "tail": [[0.00012819637070404788, 8.386578656885413e-05, 0.00048668820892074083], [0.0010422566716727921, 0.002454259922719998, 0.0061961757565860975]], "wins": [[13, 17, 8], [12, 11, 8]], "losses": [[7, 3, 12], [8, 9, 12]]} — 全文: results/jobs/galleria/kai-astra-j53-galleria-00.jsonl
 - `path6-panel-galleria-01` run_live_script @d28269f OK: 2026-12-19 09:07:19 JST — rc=0 / {"side":1,"n":96,"params":[[0.15,0],[0.08,0],[0.065,0],[0.1,0]],"changed":[78,81,71],"delta":[[-0.0008876,-0.000559,-0.002277],[-0.0005583,-0.0009352,-0.0025478],[-0.0009316,-0.000381,-0.0019096]],"wins":[[43,50,49],[41,53,49],[43,44,44]],"losses":[[35,28,29],[40,28,32],[28,27,27]],"worst":[[31,31,26],[31,31,26],[67,26,26]],"peak":[[0.00896,0.00604,0.00572],[0.00896,0.00604,0.00572],[0.00459,0.00525,0.00572]]} / GPU unavailable RuntimeError free MiB 454 / {"cpu": 100000, "negative": [[0.997, 0.971, 1.0], [0.931, 0.998, 1.0], [1.0, 0.93, 1.0]], "all_negative": [0.97, 0.93, 0.93]} — 全文: results/jobs/galleria/path6-panel-galleria-01.txt

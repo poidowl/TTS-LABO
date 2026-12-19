@@ -135,6 +135,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった：** 40人が12話者の北京語の原音と同じ話者のAIクローンを聞いた。脳波の分類は発話開始後92〜136 msから両者を区別でき、脳波パターンの違いは8 kHzより上のエネルギーや長時間平均スペクトルと関連した。このクローン方式での結果で、聞き手が意識的に気づく速さや、8 kHz帯を変えれば自然になるという因果は示していない。
   - **ラボで何を一つ試す：** 同じFS01の台詞・音程・息のタイミングを固定し、8 kHzより上のレベルだけを変えた2版を聴き比べる。「艶が増えた」と「別のノイズが乗った」は別々に記録する。
 
+- **[Interactions Between Breathy and Rough Voice Qualities and Their Contributions to Overall Dysphonia Severity](https://doi.org/10.1044/2022_JSLHR-22-00012)** — Park ほか（2022）
+  - **何がわかった：** 合成母音の息っぽさとざらつきは、参照音と同じ強さに合わせる課題では干渉が小さい一方、強さを評定する課題ではざらつきが息っぽさの評定に影響した。日本語の歌声や息の位相を調べた実験ではない。
+  - **ラボで何を一つ試す：** ラインダンスの D の同じ「ラー」で、息の一成分が強まるタイミングだけを声帯振動のモデル上で半周期ずらす。音程と尺を固定し、その成分の実効値を揃え、条件名を伏せて息っぽさとざらつきを別々に聴く。
+
 ## 方式と評価の対照 / Synthesis and evaluation controls
 
 - **[Reducing over-smoothness in HMM-based speech synthesis using exemplar-based voice conversion](https://doi.org/10.1186/s13636-017-0113-5)** — Gia-Nhu Nguyen・Trung-Nghia Phung（2017）

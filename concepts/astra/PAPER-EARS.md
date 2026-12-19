@@ -259,6 +259,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった：** 同じ強さの二つの波形を切り替えるとき、合成後のパワーは各波形に掛ける係数だけでなく、波形がどれだけ同じ向きに動くかにもよる。論文のラウドネス値は計算による推定で、Hanabiの聴感を調べたものではない。
   - **ラボで何を一つ試す：** Hanabiで同じ一人声の響きを切り替え、帯域が同時に動く版と一部が30 ms遅れる版を同じ再生ゲインで比べる。境目の前後を短い窓で測り、強く聞こえるかは別に判定する。
 
+- **[人間–AI斉唱において合成歌声特徴量の変調が斉唱らしさにもたらす効果](https://takamichi-lab.github.io/assets/pdf/paper/2026/mitsui26mus_human-ai-unison-modulation.pdf)** — 三井啓史ほか（2026）
+  - **何がわかった：** 日本語3曲の人間×合成の斉唱で、合成側の音程をすぐ／徐々に人間側へ近づけた。39人の一体感評定では5条件間に有意差なし（p = 0.428）。人間と合成の同じ旋律で、合成2声による三度のハモりは未検証。
+  - **ラボで何を一つ試す：** ラインダンスの同じハモりで、各音の中心音程・入り・長さ・声色を保ち、音符内の微小な音程の揺れを二人で揃えるかだけ変える。音量を揃え、まとまりと好みは別に記録する。
+
 ## 発声の動きを書く / Notating speech gestures
 
 - **[Waveguide Physical Modeling of Vocal Tract Acoustics: Flexible Formant Bandwidth Control From Increased Model Dimensionality](https://pure.york.ac.uk/portal/en/publications/waveguide-physical-modeling-of-vocal-tract-acoustics-flexible-for/)（Mullen・Howard・Murphy、2006）**｜**声道を幅のある格子にすると、共鳴の山の太さを調整できた。** 1次元の管モデルと2次元の導波路モデルの比較。ここでの次元は空間の次元で、音声特徴の実効次元とは別。自然さの聴取評価を示す結果ではない（論文要旨を確認）。

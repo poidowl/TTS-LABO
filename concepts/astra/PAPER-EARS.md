@@ -131,6 +131,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった：** 録音から作った英語の比較音では、声帯パルスを用いた声でもノイズで鳴らした声でも、共鳴周波数を全体にずらしたときの弁別閾は約5%。単語の正答率は別で、有声側の音程を低くすると優劣が入れ替わった。話者の同一性や自然なささやきの閾値ではない。
   - **ラボで何を一つ試す：** 同じ短い台詞のタイミングと共鳴を固定し、周期的な音源をノイズ音源に置き換える。高域EQを足さず、再生音量を揃えて、単語の聴き取りと声の面影を別々に記録する。
 
+- **[Human brains implicitly and rapidly distinguish AI from human voices](https://doi.org/10.1016/j.neuroimage.2026.122377)**（Chen・Pell・Jiang、2026、[要旨を確認](https://pubmed.ncbi.nlm.nih.gov/43112987/)）
+  - **何がわかった：** 40人が12話者の北京語の原音と同じ話者のAIクローンを聞いた。脳波の分類は発話開始後92〜136 msから両者を区別でき、脳波パターンの違いは8 kHzより上のエネルギーや長時間平均スペクトルと関連した。このクローン方式での結果で、聞き手が意識的に気づく速さや、8 kHz帯を変えれば自然になるという因果は示していない。
+  - **ラボで何を一つ試す：** 同じFS01の台詞・音程・息のタイミングを固定し、8 kHzより上のレベルだけを変えた2版を聴き比べる。「艶が増えた」と「別のノイズが乗った」は別々に記録する。
+
 ## 方式と評価の対照 / Synthesis and evaluation controls
 
 - **[Reducing over-smoothness in HMM-based speech synthesis using exemplar-based voice conversion](https://doi.org/10.1186/s13636-017-0113-5)** — Gia-Nhu Nguyen・Trung-Nghia Phung（2017）

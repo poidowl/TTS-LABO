@@ -27,13 +27,37 @@ TEXTS = """ただいまの曲はいかがでしたか。
 最後までお付き合いいただき感謝します。""".splitlines()
 
 
+FRESH = """朝の放送にようこそ、準備はできましたか。
+この曲の題名を当ててください。
+画面の右端で星が光っています。
+会場の拍手がこちらまで届きました。
+ちょっと待って、今の音をもう一度。
+風が強いので窓を閉めましょう。
+お昼のニュースを短くお伝えします。
+まさかの展開に私も驚きました。
+今週の一番人気はどれでしょうか。
+お客様に大切なお知らせがあります。
+紫のボタンを押すと何が起こるかな。
+本日の受付はここで終了します。
+小さな変化に気づいた人はいますか。
+さっきの答えを発表してもいいですか。
+星空の写真を送ってくれてありがとう。
+次の曲まであと十秒です。
+今日は少しだけ寄り道して帰ります。
+お茶を飲みながらゆっくり聞いてね。
+最後の一問は私から出します。
+明日の朝もここでお会いしましょう。""".splitlines()
+
+
 def main(side, panel):
-    assert side in (0, 1) and panel == 53 and len(set(TEXTS)) == 20
-    assert not set(TEXTS).intersection(d.TEXTS + (d.mx.pilot/'cases.txt').read_text().splitlines())
+    assert panel in (53, 54) and not set(FRESH).intersection(TEXTS)
+    texts = TEXTS if panel == 53 else FRESH
+    assert side in (0, 1) and len(texts) == len(set(texts)) == 20
+    assert not set(texts).intersection(d.TEXTS + (d.mx.pilot/'cases.txt').read_text().splitlines())
     engine = d.mx.ak.Engine()
     _, bank, _ = d.load(side)
     scores, changes = [], []
-    for text in TEXTS:
+    for text in texts:
         q = engine.create_audio_query(text, 69)
         line = d.mx.ak.rows(q.accent_phrases)
         # Frequencies in quarter Hz. 65536 exceeds the largest encoded value.
@@ -58,5 +82,5 @@ def main(side, panel):
 
 
 if __name__ == '__main__':
-    os.nice(10)
+    # The relay already launches jobs at low priority. Never renice its child.
     main(*map(int, sys.argv[1:]))

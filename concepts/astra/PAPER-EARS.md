@@ -203,6 +203,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった：** 母音に挟まれた破裂音の聞き取り実験では、スペクトルの強さと位相のどちらが効くかが分析窓の長さで変わった。同実験で優勢が入れ替わったのは192〜256 msの間で、.koeの10 msフレームや声の二重感の閾値ではない。
   - **ラボで何を一つ試す：** 同じ「アタ」の破裂前後だけ、同一の窓・スペクトル強度で位相を変える。音量を揃えて「何の子音か」と「声が二重に聞こえるか」を別に記録する。
 
+- **[Effect of consonant enhancement in reducing mishearing of Japanese synthesized speech monosyllables](https://doi.org/10.1016/j.specom.2026.103433)** — Takumi Asakura（2026）
+  - **何がわかった：** 日本語の単音「ビ」「ギ」が「リ」に聞こえる例で、子音の頭を強めると聞き取りが改善し、後ろの区間を切るとかえって落ちた。加工比較は20人で、効果は合成器によって異なる。連続した台詞や声色は未検証。
+  - **ラボで何を一つ試す：** ラインダンスのDで同じ「ビ／ギ」を使い、尺・音程・母音は固定して子音の頭だけ少し強める。「リ」への聞き違いが減るか、打撃っぽさが増えるかを別々に記録する。
+
 ## 摩擦音の途中と母音へのつなぎ / Fricatives in motion
 
 - **[A Simple Hybrid Approach to the Time-Scale Modification of Speech](https://aes.org/publications/elibrary-page/?id=13429)** — Don Knox・Nicholas Bailey・Iain Stewart（2005、大学公開の要旨を確認）

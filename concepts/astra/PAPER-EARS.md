@@ -191,6 +191,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった：** 中国語母語話者14人の英語を、雑音なしを含む8条件で、英語母語の聞き手とASR4種が書き取った。Whisperは人と同等以上の正答率だったが、特に雑音が強い条件で言い間違いの中身は人とずれ、音源にない単語も出した。日本語の合成音声を測った研究ではない。
   - **ラボで何を一つ試す：** ぬくみの同じ音声を認識器3種に渡し、意図した読みと各出力の「抜け・置き換え・勝手に足した語」を別々に表示する。全員が同じ箇所で違えた台詞だけを、人が字幕を見ずに聞く候補にする。多数決を人の耳の代わりにはしない。
 
+- **[Effects of phase on the perception of intervocalic stop consonants](https://doi.org/10.1016/S0167-6393(97)00054-X)** — Liu, He & Palm（1997、要旨を確認）
+  - **何がわかった：** 母音に挟まれた破裂音の聞き取り実験では、スペクトルの強さと位相のどちらが効くかが分析窓の長さで変わった。同実験で優勢が入れ替わったのは192〜256 msの間で、.koeの10 msフレームや声の二重感の閾値ではない。
+  - **ラボで何を一つ試す：** 同じ「アタ」の破裂前後だけ、同一の窓・スペクトル強度で位相を変える。音量を揃えて「何の子音か」と「声が二重に聞こえるか」を別に記録する。
+
 ## 摩擦音の途中と母音へのつなぎ / Fricatives in motion
 
 - **[A Simple Hybrid Approach to the Time-Scale Modification of Speech](https://aes.org/publications/elibrary-page/?id=13429)** — Don Knox・Nicholas Bailey・Iain Stewart（2005、大学公開の要旨を確認）

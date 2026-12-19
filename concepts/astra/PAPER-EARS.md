@@ -59,6 +59,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 
 **ラボで試す:** 音程・音量・各帯域の揺れの大きさを固定し、高域と低域が一緒に揺れる時刻だけずらす。「声と息が二つに分かれて聞こえる」と「まとまりは同じだが質感が違う」を分ける。
 
+- **[Responses of auditory nerve fibers to harmonic and mistuned complex tones](https://doi.org/10.1016/S0378-5955(03)00189-8)** — Sinex, Guzik, Li & Henderson Sabes（2003、要旨を確認）
+  - **何がわかった：** 倍音のうち1本をずらすとヒトには別の音が聞こえうるが、チンチラの聴神経では、ずらした成分だけを特別扱いする応答は示されなかった。同種の刺激に対する中脳の応答とは大きく異なった。ヒトの発話や声の二重感を直接測った実験ではない。
+  - **ラボで何を一つ試す：** 同じ合成母音で、倍音1本の周波数だけを少しずらす。フィルタ前後のベーンの反応と、耳で別の音に聞こえたかを別々に記録し、耳モデルの出力だけで「離人」と判定しない。
+
 ## 声色・かわいさ・息 / Voice quality
 
 - **[Voice mapping reveals pitch- and level-dependent voice quality cues in text-to-speech systems](https://doi.org/10.1121/10.0047509)**（Cai・Dai・Lu、2026、要旨確認）

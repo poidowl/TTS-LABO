@@ -103,10 +103,11 @@ def compile_line(bank,line,trace=None,*,continuity=5,pitch_weight=10,template=No
   result[a:b]=rows[np.floor((np.arange(b-a)+.5)*len(rows)/(b-a)).astype(int)]
  return code[:16]+result.tobytes(),hits,total
 
-def play(data):
+def play(data, *, normalize=True):
  script="const pcm=require(process.argv[1])(require('fs').readFileSync(0),{restartAfterRest:true});process.stdout.write(Buffer.from(pcm.buffer))"
  x=np.frombuffer(subprocess.check_output(['node','-e',script,str(pilot/'spark.cjs')],input=data,stderr=subprocess.PIPE),'<f4')
  if not np.isfinite(x).all() or np.std(x)<1e-6:raise ValueError('render')
+ if not normalize: return x
  return x*min(.78/np.max(abs(x)),.06/np.std(x))
 
 def experiment(engine,ids,tests,folder,style):

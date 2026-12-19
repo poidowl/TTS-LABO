@@ -8,11 +8,14 @@ import maxi2 as mx
 import joins
 from maxi2 import np
 
-def features(x,rate):
+def band_energy(x,rate):
     step=rate//100
     frames=x[:len(x)//step*step].reshape(-1,step)
     power=abs(np.fft.rfft(frames*np.hanning(step)))[:,:110]**2
-    bands=np.sqrt(power.reshape(len(power),22,5).sum(2))
+    return np.sqrt(power.reshape(len(power),22,5).sum(2))
+
+def features(x,rate):
+    bands=band_energy(x,rate)
     return bands/max(np.linalg.norm(bands),1e-12)*np.sqrt(len(bands))
 
 def measure(audio,ref,starts):

@@ -28,6 +28,28 @@ READINGS = """あさのひかりがさしこんできました。
 らいしゅうもここでおあいしましょう。""".splitlines()
 PIN='0c6ca47e6e9c41e39b31efaa0dda96293cbaf5f7a012b8d8d48d7cc2acc8c997'
 
+FRESH62 = """あさのかいさつからちゅうけいをはじめます。
+まどからやまのゆきがみえてきました。
+はるがくるまえにそうじをしておきましょう。
+となりのせきにだれかきたようです。
+みずうみのほとりでひとやすみします。
+きょうのばんごはんはなべりょうりです。
+あたらしいほんのにおいがすきです。
+でんしゃはまもなくはっしんします。
+あめがあがったらさんぽにでかけます。
+このてがみはだれからとどいたのでしょう。
+あかいぼうしのひとがてをふっています。
+しずかなよるにほしをかぞえました。
+ふゆのあさはくうきがすんでいます。
+にもつはうけつけにあずけてください。
+こうえんのこどもたちがあそんでいます。
+ちずをひろげてみちじゅんをたしかめます。
+なつやすみのけいかくをたてています。
+おちゃをいれるのでまっていてください。
+うみのかぜがきもちよくふいています。
+またらいげつここであいましょう。""".splitlines()
+PANEL62 = '027a720d072db315633116e1fdc0b6313fb14229e78d28daa7327f662d587052'
+
 
 def texts():
     src=Path(__file__).with_name('day_pair.py').read_text(encoding='utf8')
@@ -42,7 +64,7 @@ def programs(panel=60):
     assert hashlib.sha256(src).hexdigest()==PIN
     src,n=re.subn(rb'^var local = .*$',b'var local = false;',src,flags=re.M)
     assert n==1 and src.count(b'frictionLevel: 0.10')==1
-    if panel==61:
+    if panel in (61,62):
         marker=b'process.stdout.write(out);'
         assert src.count(marker)==1 and src.count(b'6.4 * oct')==1
         # Prefix stdout with a digest. Never persist or report the score.
@@ -77,13 +99,18 @@ def digest(obj):
 
 
 def main(side,panel):
-    assert side in (0,1) and panel in (60,61)
-    lines=texts()
-    assert len(lines)==len(READINGS)==20
+    assert side in (0,1) and panel in (60,61,62)
+    if panel==62:
+        lines=list(FRESH62)
+        assert hashlib.sha256('\n'.join(lines).encode()).hexdigest()==PANEL62
+    else:
+        lines=texts()
+    readings=lines if panel==62 else READINGS
+    assert len(lines)==len(readings)==20
     # Render first. Reference audio and its timing never enter the synthesizer.
     src=programs(panel)
-    marks=[] if panel==61 else None
-    trials=[[render(s,line,marks) for s in src] for line in READINGS]
+    marks=[] if panel in (61,62) else None
+    trials=[[render(s,line,marks) for s in src] for line in readings]
     extra={}
     if marks is not None:
         assert len(marks)==40
@@ -114,7 +141,7 @@ def main(side,panel):
     err=abs(s[:,1:]-s[:,:1])
     diff=err[:,1]-err[:,0]
     print(json.dumps(dict(panel=panel,side=side,n=20,params=[.10,.12] if panel==60 else [6.4,5.4], **extra,
-        fixed_panel=PANEL,reading_digest=digest(READINGS),query_digest=digest(queries),
+        fixed_panel=PANEL if panel!=62 else PANEL62,reading_digest=digest(readings),query_digest=digest(queries),
         rounded_query_digest=digest(json.loads(json.dumps(queries),parse_float=lambda x:round(float(x),5))),
         length_digest=digest(lengths),reference_digest=refs.hexdigest(),output_digest=output,
         changed=sum(not np.array_equal(a,b) for a,b in trials),

@@ -139,6 +139,14 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった：** 合成母音の息っぽさとざらつきは、参照音と同じ強さに合わせる課題では干渉が小さい一方、強さを評定する課題ではざらつきが息っぽさの評定に影響した。日本語の歌声や息の位相を調べた実験ではない。
   - **ラボで何を一つ試す：** ラインダンスの D の同じ「ラー」で、息の一成分が強まるタイミングだけを声帯振動のモデル上で半周期ずらす。音程と尺を固定し、その成分の実効値を揃え、条件名を伏せて息っぽさとざらつきを別々に聴く。
 
+- **[On the acoustical features of vowel nasality in English and French](https://doi.org/10.1121/1.5008854)** — Will Styler（2017）
+  - **何がわかった：** 英仏語の母音4,778例では、鼻音化に反応する音響指標にも、母音と話者で基準値の差があった。耳で感じる「鼻づまり」や LABO の T25 を検証したものではない。
+  - **ラボで何を一つ試す：** 鼻への経路なしで「あ・い・う」相当の響きだけを切り替え、音程・尺・音量を揃えて T25 を測る。母音だけで警告が動くかを記録し、聴感の判定とは分ける。
+
+- **[Speaker characteristics that appear in vowel nasalisation and their change over time](https://doi.org/10.1250/ast.33.96)** — Kanae Amino・Takashi Osanai（2012）
+  - **何がわかった：** 男性50人を2〜5か月あけて録音すると、鼻音のない音環境の母音では、第一共鳴と鼻音化に関連づけられたピークの強さの差（A1–P1）が、同じ話者内で比較的安定していた。
+  - **ラボで何を一つ試す：** 同じ声・同じ「イ」で、鼻の共鳴経路だけを切り替えた二つを作る。T25 の値は対で比べ、どちらが「鼻づまり」に聞こえるかは条件名を伏せて別に聞く。
+
 ## 方式と評価の対照 / Synthesis and evaluation controls
 
 - **[Reducing over-smoothness in HMM-based speech synthesis using exemplar-based voice conversion](https://doi.org/10.1186/s13636-017-0113-5)** — Gia-Nhu Nguyen・Trung-Nghia Phung（2017）

@@ -8,6 +8,12 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 
 - **[Lexical prosody resolves phonetic ambiguity](https://pubmed.ncbi.nlm.nih.gov/43130712/)（有賀・広瀬、2026）**｜**「ダンス」と「たんす」は声の上下で聞こえが変わる。** 東京式のアクセントに合わせて、曖昧な子音・長音・促音の判断が実在する単語側へ寄った。[大学の図つき解説](https://www.c.u-tokyo.ac.jp/info/news/topics/20261207140000.html)と論文要旨を確認。
   - **ラボで試す:** 尺や子音の設定を固定し、高さの並びだけ変えて、聞こえた単語を答えてもらう。関西弁では普段の発音に合う単語ペアを選ぶ。
+- **[Sandhi-based predictability of pitch accent facilitates word recognition in Kansai Japanese speakers](https://journals.sagepub.com/doi/10.1177/17470218241237219)（Ito・Hirose、2025）**｜**「しましまの」の「の」の高さが、次の名詞の手掛かりになることがある。** 関西話者は特定の高く始まる名詞で、手掛かりがあると絵を早く選べた。ゆっくりした実験音声で、早口の漫才は未検証。[視線を測った追試](https://www.tandfonline.com/doi/full/10.1080/23273798.2025.2595193)では東京話者にも一部の効果が出た。
+  - **ラボで試す:** 「しましまの」の「の」の高さだけ変え、そこで音を止めて「ひつじ／ひこうき、どっちが来そう？」。名詞まで鳴らす別の比較では、名詞部分の音を同一にして、聞き取りと発音の自然さを分けて聞く。
+- **[現代大阪市方言における低起式アクセントの特徴](https://www.jstage.jst.go.jp/article/onseikenkyu/16/3/16_KJ00008519702/_article/-char/ja/)（郡、2012）**｜**大阪の低起式は文の中でも低く始まりやすいが、そこからいつも上り坂になるとは限らない。** 26人・15組の文の音響分析。傾きも高起式との区別に関わり、出だしと傾きのどちらが上とはいえない（論文要旨を確認）。
+  - **ラボで試す:** 同じかな・声・尺・下がり目で出だしだけ高い／低い譜面を作る。まず読み変換から合成直前まで区別が残るか確認し、その後で大阪らしさを聞く。早口の漫才を測った研究ではない。
+- **[Acoustic cues in Japanese pitch-accent identification: Perception of sine-wave and noise-vocoded sine-wave speech](https://doi.org/10.1016/j.specom.2026.103431)（篠原、2026）**｜**声の高さがなくても、母音の長さと強さが単語の手掛かりになった。** 東京式の2モーラ語を加工した実験。ノイズ化で「どの単語か」の正答率は上がったが、「2つの音が違うか」は改善しなかった。自然なささやきの実験ではない。
+  - **ラボで何を一つ試す：** AKINAの無周期な「雨／飴」で、かな・各モーラの長さ・全体の音量をそろえ、2つの母音の強さの配分だけ入れ替える。「違って聞こえる」と「どっちの単語か」を別々に聞く。
 
 - [Warren (1970), *Perceptual restoration of missing speech sounds*](https://pubmed.ncbi.nlm.nih.gov/5409744/) — 文中の音素を別の音で置き換えても、欠けた言語音を聞いたように感じることがある。音素の補完であり、声色の補完を測った研究ではない。
 - [Riecke, van Opstal & Formisano (2008), *The auditory continuity illusion*](https://pubmed.ncbi.nlm.nih.gov/18306956/) — トーンを遮る雑音の長さ・強さ・周波数の切り欠きを変えて、どの条件で「続いて聞こえる」かを測った。無音で切った条件と、雑音に隠した条件を分ける理由になる。
@@ -20,8 +26,25 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 
 ## ひとつの声に聞こえる / Grouping and texture
 
+- **[Inharmonic speech reveals the role of harmonicity in the cocktail party problem](https://doi.org/10.1038/s41467-018-04551-8)**（Popham et al., 2018）
+  - **何がわかった:** 英語の音声で響きの包絡を保ち、振動の周波数だけを倍音の並びからずらすと、単独語は聞き取れたが、声が重なると目当ての人を追いづらくなった。[著者の試聴](https://mcdermottlab.mit.edu/inharmonic_speech_examples/)。
+  - **ラボで何を一つ試す:** 同じ漫才素材・音量・間で、同じレンダラの部分音を倍音にそろえる／そろえないだけを変え、単独と重なりでどの台詞が聞こえたかを分ける。譜面に基音欄が要るかを直接測った研究ではない。
+
+- **[Modern speech recognition systems exhibit human-like word recognition but superhuman use of statistical dependencies between words](https://pmc.ncbi.nlm.nih.gov/articles/PMC13803544/)**（Magaro et al., 2026、プレプリント）
+  - **何がわかった:** 周波数のずれも含む英語の音声加工で、文脈のある文では商用認識器が人より多くの語を当てたが、無関係な語の列や単語単独では差が大きく縮んだ。人と機械の書き取り比較で、声色の評価ではない。
+  - **ラボで何を一つ試す:** 同じ合成台詞の認識率を、つながった文と、同じ音から切り出した対象語単独で分けて測る。前者だけの高得点を滑舌の証拠にしない。
+
 - **[Perception of synthetic two-formant vowel transitions](https://www.sciencedirect.com/science/article/abs/pii/S0167639397000101)（1997）**｜**「ア→イ」の二つの響きは、同時に動かなくても違いに気づきにくい場合がある。** この二共鳴の合成音では、同じ長さの動きを約30 msずらすと安定して聞き分けられる境目だった。どんな声でも同じ閾値ではない。
   - **ラボで試す:** Hanabiで低い響きだけを0/30/60 ms遅らせ、まず「違いが聞こえるか」を聞く。耳に届く強さは別に確認する。
+- **[The Effect of Change in Spectral Slope and Formant Frequencies on the Perception of Loudness](https://pubmed.ncbi.nlm.nih.gov/24075910/)（Duvvuru・Erickson、2013）**｜**波形の平均的な強さが同じでも、響きが違うと大きさの聞こえ方は変わる。** 要旨を確認。合成した歌声の「ア」では、実効レベル（RMS）をそろえても、高い倍音が強めに残るほうが大きく聞こえやすかった。共鳴の位置の効果は音程にもよった。話し声やHanabiを測った研究ではない。
+  - **ラボで試す:** Hanabiの「ア→イ」を同じ再生ゲインで比べ、「響きの切り替わりが分かったか」と「切り替わる瞬間に音が大きく感じたか」を別々に聞く。
+- **[Speaking rate effects on Japanese vowel and consonant length contrasts](https://doi.org/10.1016/j.wocn.2026.101473)（Katsuda・Kang、2026）**｜**早口でも、母音・「タ」のような破裂音と、「サ」のような摩擦音・鼻音を同じ割合で縮めるとは限らない。** 日本語の発話実験では前者の長さが話速に応じて変わりやすかった。聞き分けの実験にも似た傾向があったが、差は小さかった。
+  - **ラボで試す:** 同じ早口の台詞で全体の秒数を揃え、「ッタ」の無音部分の長さだけ変えた2本で、「タ／ッタ」の聞き分けを比べる。摩擦音の実験は別にする。
+- **[Perception boundary between /s/ and /ts/ in Japanese at various speaking rates](https://www.internationalphoneticassociation.org/icphs-proceedings/ICPhS2015/Papers/ICPHS0376.pdf)**（Amano・Yamakawa、2015）
+  - **何がわかった:** 日本語話者33人に、摩擦音の立ち上がりと持続＋減衰を独立に変えた音を聞かせると、/s/ と /ts/ の聞き分けの境目が話速によって変わった。
+  - **ラボで何を一つ試す:** 同じ早口の台詞で「つ」の立ち上がりと全体尺を固定し、摩擦の持続だけ短くしたときも「つ」に聞こえるか比べる。「ちょ」は別の子音なので別実験にする。
+- **[Durational Variations of Japanese Long / Short Vowels in Different Speaking Rates](https://www.internationalphoneticassociation.org/icphs-proceedings/ICPhS2003/p15_2127.html)（Minagawa・Kagomiya・Maekawa、2003）**｜**長音・短音は、拍数が同じならいつも同じ秒数、とはいかない。** 東京周辺の話し言葉では句末の母音が伸びやすかった。長音と短音の長さの比に明確な差が出たのは、最も遅い群とそれ以外の比較。言いよどみで語尾を伸ばした例は対象外。
+  - **ラボで試す:** 表記違いの「ねぇ／ねー」が同じ合成になることと、「ね／ねー」の差が普通・早口のどちらでも聞こえることを別々に確認する。
 - **[On the role of spectral transition for speech perception](https://pubmed.ncbi.nlm.nih.gov/3771921/)（Furui、1986）**｜**日本語の音節では、響きが急に変わる約10 msに聞き分けの手掛かりが集まった。** 録音を途中で切った聴取実験の要旨を確認。10 msは音の区間で、.koeの最適フレーム長を測ったのではない。
   - **ラボで試す:** 同じ早口の台詞で、子音から母音に変わる付近だけ時間刻みを細かくし、単語の聞き取りを比較する。
 
@@ -36,12 +59,45 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 
 **ラボで試す:** 音程・音量・各帯域の揺れの大きさを固定し、高域と低域が一緒に揺れる時刻だけずらす。「声と息が二つに分かれて聞こえる」と「まとまりは同じだが質感が違う」を分ける。
 
+- **[Responses of auditory nerve fibers to harmonic and mistuned complex tones](https://doi.org/10.1016/S0378-5955(03)00189-8)** — Sinex, Guzik, Li & Henderson Sabes（2003、要旨を確認）
+  - **何がわかった：** 倍音のうち1本をずらすとヒトには別の音が聞こえうるが、チンチラの聴神経では、ずらした成分だけを特別扱いする応答は示されなかった。同種の刺激に対する中脳の応答とは大きく異なった。ヒトの発話や声の二重感を直接測った実験ではない。
+  - **ラボで何を一つ試す：** 同じ合成母音で、倍音1本の周波数だけを少しずらす。フィルタ前後のベーンの反応と、耳で別の音に聞こえたかを別々に記録し、耳モデルの出力だけで「離人」と判定しない。
+
 ## 声色・かわいさ・息 / Voice quality
+
+- **[Voice mapping reveals pitch- and level-dependent voice quality cues in text-to-speech systems](https://doi.org/10.1121/10.0047509)**（Cai・Dai・Lu、2026、要旨確認）
+  - **何がわかった：** 同じ100文を10種のTTSと人の録音で比べ、50人が自然さを評定。声ごとに一つの平均値にすると見えにくかった差が、発声中の音程やレベル別に分けると見えた。特にレベル別で見た振幅の揺れと第1・第2倍音の強さの差が、この10種では自然さの評定と相関した。合成声のパラメータを振った因果実験でも、日本語の聴取実験でもない。
+  - **ラボで何を一つ試す：** 同じぬくみの台詞と音程で、有声部の第1・第2倍音の比だけを、弱く発声する箇所に限って変える。再生時の全体音量を揃え、まず標準版と比べて小声部分が同じ話者らしく聞こえるかを確かめる。
+
+- **[Detection of high-frequency energy level changes in speech and singing](https://pmc.ncbi.nlm.nih.gov/articles/PMC3985959/)** — Brian B. Monson・Andrew J. Lotto・Brad H. Story（2014、DOI 10.1121/1.4829525）
+  - **何がわかった：** 23人が録音の話し声と歌声を聞き、5.6〜11.3 kHzだけを弱めた音を聞き分けるのに必要な変化は、条件ごとの平均で約5 dBだった。艶や好みを測った実験ではなく、Demonでの聞き分けの閾値でもない。
+  - **ラボで何を一つ試す：** Demonの同じ台詞で、いちばん高い息の帯域だけを変え、全体の音量を揃えて条件を隠す。まず「違うか」、次に「艶か、サーッという音か」を別に聞く。
+
+- **[Perception of vocal effort and distance from the speaker on the basis of vowel utterances](https://pubmed.ncbi.nlm.nih.gov/11916296/)**（Eriksson・Traunmüller、2002）
+  - **何がわかった：** 録音時の声の張り方と再生時の音量を別々に変えると、スウェーデン語の単独母音では、有声なら聞き手が両者をある程度区別した。ささやきでは同じようには区別できなかった。日本語の合成歌声は未検証。
+  - **ラボで何を一つ試す：** 同じ「あー」で発声の力みの設定だけを変え、完成波形に一定倍率をかけてRMSを揃える。「どちらが声を張っているか」と「どちらが大きく聞こえるか」は別々に聞く。
+
+- **[The effects of noise vocoding on speech quality perception](https://pubmed.ncbi.nlm.nih.gov/24333929/)（Anderson・Arehart・Kates、2014）**｜**1.5 kHzより上の細かな波形を雑音で置き換えると、静かな環境では声の品質評定が下がった。** 20人による聴取実験。周囲に話し声がある条件では影響が小さかった（論文要旨を確認）。同じ雑音方式で乱数の種だけを変えた実験ではない。
+  - **ラボで試す:** 同じFS01譜面・尺・音量で乱数の種だけを変え、実効次元の判定が逆になる組と同じままの組を各々用意。どちらが自然かと、そもそも差が聞こえるかを別々に記録する。
+
+- **[Identifiability of vowels and speakers from whispered syllables](https://doi.org/10.3758/BF03205994)（Tartter、1991・要旨確認）**｜**普通の声と同じ人か、ささやきでも偶然以上に当てられた。** 英語の音節で、普通の声を手本に同じ性別のささやき3候補から選ぶ実験。母音の聞き取りは別の試験で平均82%。日本語や合成声、個性を運ぶ成分の因果までは未検証。
+  - **ラボで何を一つ試す：** AKINAの話者入れ替え比較を、同じ台詞・音量で順番を伏せて出し、「声は違うか」と「誰に聞こえたか」を別々に聞く。
+
+- **[Synthesis of breathy vowels: Some research methods](https://research.tue.nl/en/publications/synthesis-of-breathy-vowels-some-research-methods/)（Hermes、1991）**｜**息のザラつきは、声と鳴るタイミングをそろえると、別の音より母音の一部に聞こえやすかった。** 合成母音の長い目で見た周波数の分布はほぼ同じ。変えたのは、基音の1周期（125 Hzで8 ms）の中で息を鳴らす位置。連続発話や色気は測っていない。
+  - **ラボで試す:** Summitの同じ母音で、倍音と息の量はそのまま、息が強くなる位置だけ基音の周期の半分ずらす。「別のサー音に聞こえるか」を先に比べる。
+
+- **[Perceived vocal attractiveness of breathiness in Danish](https://www.sciencedirect.com/science/article/pii/S0095447026000252)（Šturm・Hejná・Tylečková、2026）**｜**息っぽさを足せば魅力が増す、とは限らない。** デンマーク語の聴取実験で、息っぽい発声の評定が上がったのは女性話者3人中1人、下がったのは男性話者3人中2人。測ったのは声から判断した身体的魅力で、日本語の「色気」「かわいさ」とは別。
+  - **ラボで試す:** 同じ声・音程で、非周期成分の量は揃えたまま、配置だけ変えた2本を聴く。「息っぽい」と「色気がある」は別々に答える。
 
 - **[AnimeScore: A Preference-Based Dataset and Framework for Evaluating Anime-Like Speech Style](https://www.isca-archive.org/interspeech_2026/park26h_interspeech.html)（Park & Li、2026）**｜**絶対点ではなく「どちらがアニメ声に聞こえるか」を集めた。** 日本語音声の比較で、平均の声の高さだけでは判定しにくかった。アニメらしさは、かわいさや好みと同じではない。[実装とデータの案内](https://github.com/sizigi/animescore)。
   - **ラボで試す:** 同じ台詞を名前を隠して2本出し、「アニメらしい」と「自分は好き」を別に答えてもらう。
 
 - [Mandai et al. (CHI 2025), *Super Kawaii Vocalics*](https://arxiv.org/abs/2507.06235) — 合成音声・ゲームキャラクター声で、音高と共鳴の調整がかわいさに効く範囲は声によって違った。高い・幼い・かわいいを同じ尺度にしない。
+
+- **[Kawaii Game Vocalics: How Audio and Visual Stimuli Influence Kawaii, Gender, and Age Perceptions of Game Characters](https://doi.org/10.1080/10447318.2026.2725398)**（Wang・Seaborn・Nam・Kato、2026）
+  - **何がわかった:** 日本のゲームキャラ18体を使った調査で、声のみのときより静止画を添えたときのほうが、選ばれた3体の声がかわいいと評定された（§6.6.1）。別々の回答者群の比較で、絵なら何でも効く、配信でも同じ、とは言えない。
+  - **ラボで何を一つ試す:** 同じぬくみの音を、絵なし／本人の静止画ありで出し分ける。音を変えず、声そのものの印象とキャラ全体の印象を別々に聞く。レンダラを比べるときは逆に絵を固定する。
+
 - [Ishi et al. (Speech Prosody 2026), *Local Non-Modal Voice Quality Dynamics in Japanese Anime Speech*](https://www.isca-archive.org/speechprosody_2026/ishi26_speechprosody.html) — 日本のアニメ6場面で、句末の息を含む発声を分類。声が消えたあと息が残る型と、声から息へ徐々に移る型を区別した。著者の録音例：[声のあとに息](https://github.com/sigroup-official/localnonmodalvoicequality/blob/main/audio/ar-a-list.wav)／[声から息へ移行](https://github.com/sigroup-official/localnonmodalvoicequality/blob/main/audio/ar-av-list.wav)。好ましい息の長さや色気は測っていない。
 - [Bestelmeyer et al. (2010), *Auditory adaptation in vocal affect perception*](https://pubmed.ncbi.nlm.nih.gov/20804977/) — 先に聞いた感情表現が、その後に聞く声の感情判断をずらした。比較の順番や、前に聞いたお手本の影響も分けて扱う。倍音の補完を示したわけではない。
 - [Dang & Honda (1997), *Acoustic characteristics of the piriform fossa in models and humans*](https://pubmed.ncbi.nlm.nih.gov/9000736/) — 梨状陥凹が声道スペクトルに谷を作る音響の資料。ある帯域に谷を作れば艶が出るという聴取実験ではない。
@@ -49,21 +105,232 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 
 **ラボで試す:** 同一台詞・音高・声色で、息を声に重ね始める時刻だけ変える。息の余韻の長さは別の試験に回す。「息っぽい」と「艶がある」を混ぜない。
 
+- **[ゲームエンジン上で動作するシンセサイザーによるリアルタイム非言語発話生成システムの開発](https://doi.org/10.57518/digrajprocsummer.2026.0_100)**（石川・伊藤・三上、2026）
+  - **何がわかった:** 言葉を話さないロボット声の音程の動きだけで感情と態度を表現。学生14人のゲーム内4択では「喜び＋肯定」は14人が当て、「怒り＋肯定」は2人。かわいさや音声単独での判定は測っていない。
+  - **ラボで何を一つ試す:** 言葉のない同じ合成声で、最後の音程だけ「上げる／下げる」。姿やラベルを見せず、肯定・疑問の聞こえ方と、かわいさを別々に記録する。
+
+- **[Effects of signal bandwidth and noise on individual speaker identification](https://doi.org/10.1121/1.5078770)**（Schwartz ら、2018、[要旨](https://pubmed.ncbi.nlm.nih.gov/30522302/)を確認）
+  - **何がわかった:** 雑音下の英語で、上限を3 kHzから10 kHzに広げると、母音を含む短い音と文章の両方で話者を当てやすくなった。配信圧縮、16 kHz付近の差、かわいさは検証していない。
+  - **ラボで何を一つ試す:** 同じ台詞・音量・背景音のまま、声の高域の上限だけを変える。「同じ話者に聞こえるか」と「どちらを聴き続けたいか」を別々に問う。
+
+- **[Studying vocal annoyance with self-steered sound synthesis](https://doi.org/10.1037/xge0001906)**（Anikin・Reby、2026）
+  - **耳でわかったこと**：[実験3–4（著者稿）](https://cogsci.se/publications/pdf/anikin_2025_S4_preprint.pdf)では、参加者が合成のつまみで作った声を別の聞き手が評価。声の不規則な成分は、何回出るかよりも、どのくらい長く、深くかかるかのほうが、煩わしさの評定と強く結びついた。発話のクリアさやかわいさを測った研究ではない。
+  - **LABOで試すなら**：同じぬくみの一言で、音程・総尺・聴取音量を揃え、同じ深さの周期の乱れを同じ箇所で短く／長くかける。加工の有無が分かるか、声が曇るかは別々に聞く。機械の警告に使う前に、持続時間だけで判断が動くかを見る。
+
+- **[Sweet voice: The role of voice quality in a Japanese feminine style](https://doi.org/10.1017/S0047404514000724)**（Starr、2015）
+  - **わかったこと**：声優4人のアニメでの演技を同じ声優の別の演技と比較。「sweet voice」では2 kHz付近に対して3–4 kHzの成分が目立つ傾向があり、平均音程が上がったのは4人中2人。この話し方の観察であって、かわいさや好みの因果試験ではない。
+  - **LABOで試すなら**：ぬくみの同じ司会台詞で、音程・息の指示・尺を固定し、有声部の3–4 kHz付近だけ少し持ち上げる。息や摩擦も変えるプリセットは使わず、実際に鳴った音量と息を確認してから「司会として聞き取りやすいか」「ぬくみらしいか」を別々に聞く。
+
+**Training listeners to report the acoustic correlate of formant-frequency scaling using synthetic voices** — Barreda & Nearey (2013), [原著](https://doi.org/10.1121/1.4773858)（要旨確認）
+
+- **何がわかった：** 合成母音で訓練した71人は、共鳴周波数を全体にずらした違いを手がかりに声を識別できた。基本周波数の影響は比較的小さかった。未訓練の聞き手や日本語の台詞では未検証。
+- **ラボで何を一つ試す：** ラインダンスで音程・長さ・レンダラの息の混合を固定し、共鳴の周波数だけを同じ比率でずらす。「みぎ、ひだり」で覚えた声を別の台詞「ラインダンス！」でも選べるか、音量を揃えて比べる。
+
+
+- **[Comparison of performance with voiced and whispered speech in word recognition and mean-formant-frequency discrimination](https://doi.org/10.1016/j.specom.2012.04.002)**（Irino、Aoki、Kawahara、Patterson、2012・要旨と序論を確認）
+  - **何がわかった：** 録音から作った英語の比較音では、声帯パルスを用いた声でもノイズで鳴らした声でも、共鳴周波数を全体にずらしたときの弁別閾は約5%。単語の正答率は別で、有声側の音程を低くすると優劣が入れ替わった。話者の同一性や自然なささやきの閾値ではない。
+  - **ラボで何を一つ試す：** 同じ短い台詞のタイミングと共鳴を固定し、周期的な音源をノイズ音源に置き換える。高域EQを足さず、再生音量を揃えて、単語の聴き取りと声の面影を別々に記録する。
+
+- **[Human brains implicitly and rapidly distinguish AI from human voices](https://doi.org/10.1016/j.neuroimage.2026.122377)**（Chen・Pell・Jiang、2026、[要旨を確認](https://pubmed.ncbi.nlm.nih.gov/43112987/)）
+  - **何がわかった：** 40人が12話者の北京語の原音と同じ話者のAIクローンを聞いた。脳波の分類は発話開始後92〜136 msから両者を区別でき、脳波パターンの違いは8 kHzより上のエネルギーや長時間平均スペクトルと関連した。このクローン方式での結果で、聞き手が意識的に気づく速さや、8 kHz帯を変えれば自然になるという因果は示していない。
+  - **ラボで何を一つ試す：** 同じFS01の台詞・音程・息のタイミングを固定し、8 kHzより上のレベルだけを変えた2版を聴き比べる。「艶が増えた」と「別のノイズが乗った」は別々に記録する。
+
 ## 方式と評価の対照 / Synthesis and evaluation controls
+
+- **[Reducing over-smoothness in HMM-based speech synthesis using exemplar-based voice conversion](https://doi.org/10.1186/s13636-017-0113-5)** — Gia-Nhu Nguyen・Trung-Nghia Phung（2017）
+  - **何がわかった：** 15文の合成音で、響きの数値誤差などで優位だった方式も、10人が「お手本に近い滑らかさ」を選ぶ対比較では、別の補正方式に53.3%と明確な差が出なかった（表1・2）。声の好みや聞き取りの評価ではない。
+  - **ラボで何を一つ試す：** 同じ台詞で「手本→FS01→再生」と「Genesis→FS01→再生」を分け、響きの誤差を記録する。誤差が縮んでも継ぎ目が滑らかに聞こえない例を残し、採点の癖を調べる。
+
+- **[Ultra-Lightweight Neural Differential DSP Vocoder for High Quality Speech Synthesis](https://arxiv.org/html/2401.10460v1)**（Agrawal et al., 2024）
+  - **何がわかった:** 高さ・12帯域ごとの周期音と雑音の比・響きの形をニューラルで予測し、波形は学習重みのないDSPで生成した。英語2話者の聴取評価は高さと発音の長さを参照音声にそろえた比較。TTS全体がゼロニューラルという意味ではない。
+  - **ラボで何を一つ試す:** 同じ「シ」で高さ・尺・息の総量・再生レベルを固定し、息を配る帯域だけ変えて、母音へのつながりと「シ」の聞き取りを別々に比べる。
+
+- **[Physical Modeling Voice Codec](https://github.com/takuma104/physical-modeling-voice-codec/blob/9ec5f1147f9bcbffb36a9cd936723d476776a05b/docs/report/physical_modeling_voice_codec_report_ja.pdf)**（takuma104、2026、技術報告）
+  - **何がわかった:** 10 msごとの発声動作をCHIMERAで鳴らす実験で、自動音質点だけを頼りに調整すると余分なクリックが増えたと作者が報告。譜面作りはニューラル、譜面から音への復号は物理モデル。 [実験記録](https://github.com/takuma104/physical-modeling-voice-codec/blob/9ec5f1147f9bcbffb36a9cd936723d476776a05b/docs/experiments.md)・[検出コード](https://github.com/takuma104/physical-modeling-voice-codec/blob/9ec5f1147f9bcbffb36a9cd936723d476776a05b/pmvc/clicks.py#L148-L190)・[作者の日本語デモ](https://huggingface.co/spaces/takuma104/pmvc-tts?ja)
+  - **ラボで何を一つ試す:** 同じ素材の原音と再合成を位置合わせし、原音にもある破裂と再合成でだけ増えた粒を別々に印す。時間差を許す場合と許さない場合を両方残し、まだ音は消さない。
+
+- **[Perceptual adaptation to human-likeness in voices](https://doi.org/10.1016/j.chbr.2026.101447)**（Nussbaum et al., 2026）
+  - **何がわかった:** 同じ「人の声とも合成音とも取れる」音声でも、直前に合成音を繰り返し聞くと人声寄りに、その逆では合成音寄りに判定が動いた。かわいさは測っていない（公開要旨を確認）。
+  - **ラボで何を一つ試す:** 粗い順に並べず、同じ音を前後の違う位置にもう一度だけ隠して入れ、評価が順番で動くか確かめる。
+
+- **[The effect of spectral manipulations on the identification of affective and linguistic prosody](https://pubmed.ncbi.nlm.nih.gov/12590914/)**（Lakshminarayanan et al., 2003）
+  - **何がわかった:** アメリカ英語1話者の録音を36人が聴いた実験では、声の情報を削っても感情や文の種類はしばしば聞き分けられたが、低い帯域だけ・高さの動きを中心に作った条件では成績が下がった（要旨を確認）。
+  - **ラボで何を一つ試す:** 同じ譜面で高さの線だけ粗くし、「かわいいが残ったか」と「問いかけに聞こえるか」を別々に聞く。
+
+- **[Speech Reduction and Perceived Clarity: Just a Matter of Rate?](https://www.isca-archive.org/speechprosody_2026/mixdorff26_speechprosody.html)**（Mixdorff et al., 2026）
+  - **何がわかった:** ドイツ語2話者の短い録音では、早口を通常の長さに引き伸ばしても、崩れた母音の響きは戻らず、自然な通常速の方が明瞭に聞こえた。日本語・漫才を測ったわけではない。
+  - **ラボで何を一つ試す:** 同じ早口の台詞を同じ尺・音量に揃え、版Bだけ一箇所の弱くなった母音の響きを通常速の値に戻す。テンポを落とさず、その語が聞き取りやすくなるか比べる。
 
 - **[The CHANT Project](https://www.ee.columbia.edu/~dpwe/papers/RodetPB84-CHANT.pdf#page=8)（Rodetら、1984）**｜**新しい響きが鳴っても古い響きを残す方式と、一つの響きを滑らせる方式は別。** 図10〜12で二つの作り方を比較。重なっても強くならないことの証明ではない。[Csoundでの切り替え](https://csound.com/docs/manual/fof.html)。
   - **ラボで試す:** 同じ「ア→イ」で、古い響きを残す／一つの響きを動かすだけを切り替え、レベル測定とは別に一人の声に聞こえるかを確かめる。
+
+- **[Detrending the Waveforms of Steady-State Vowels](https://pmc.ncbi.nlm.nih.gov/articles/PMC7516789/)**（Van Soom・de Boer、2020）
+  - **何がわかった:** 同じ母音を伸ばした波形を、声帯の振動1回ごとに区切り、声帯由来のゆっくりした波と減衰する共鳴に分けた。合成した母音では、基音が高くなると前の振動の余韻が次に持ち越され、この分け方の精度が落ちた。論文の条件での結果で、女性声一般が分析できないという意味ではない（本文 §4.1）。
+  - **ラボで何を一つ試す:** 同じ「あ」で、声帯が振動する時刻と一発の強さを固定し、前回の共鳴を次の振動まで持ち越す版と、そこで短く減衰させる版を作る。低い音と高い音でそれぞれ音量を揃え、ビュイーンが出る条件を切り分ける。
+
 - **[Can Text-LLMs Directly Read and Write Audio?](https://arxiv.org/html/2612.22854v1#S5.SS1)（Panら、AudioGram、2026年12月プレプリント）**｜**音質の自動点と聞き取りの指標が逆に動いた。** Csoundを使う比較では自然さの自動指標が改善した一方、英語の単語誤り率は比較可能な22モデル中21で悪化。人の聴感評価や日本語での結果ではない。[著者の試聴（Writing）](https://david-pigeon.github.io/audiogram_proj_page/)。
   - **ラボで試す:** 同じ .koe でSummitとHanabiを比較し、聞き取った台詞と声の好みを別々に記録する。
 
 - [McAulay & Quatieri (1986), *Speech Analysis/Synthesis Based on a Sinusoidal Representation*](https://ieeexplore.ieee.org/document/1164910/) — 正弦波の振幅・周波数・位相の軌跡で音声を再合成する先例。何を記録するかの方式比較であり、声の自然さの保証ではない。
 - [*The identification of vowel-like harmonic complexes: effects of component phase, level, and fundamental frequency* (1995)](https://pubmed.ncbi.nlm.nih.gov/7790659/) — 倍音の位相・レベル・基音を変えた母音様刺激で、識別への影響を調査。位相誤差が小さいほど声が良くなる、とは言えない。
 - [Degottex & Stylianou (2014), *A uniform phase representation for the harmonic model in speech synthesis applications*](https://doi.org/10.1186/s13636-014-0038-1) — HMPDは調波の位相関係と変動を扱う分析合成の先例。KOE1の位相欄とは定義・保存方法を照合してから比べる。
+- **[Usefulness of phase spectrum in human speech perception](https://doi.org/10.21437/Eurospeech.2003-611)** — Paliwal & Alsteris（2003）
+  - **何がわかった：** 豪英語母語話者12人が16種の子音を聞き分けた。32 msの分析で、振幅を平らにして元の位相を残す再合成の正答率は、ハミング窓で59.8%、矩形窓で79.9%。位相の寄与は分析条件で変わる。これは短時間フーリエ変換による子音識別で、FS01の倍音位相や「一人の声に聞こえるか」の試験ではない。
+  - **ラボで何を一つ試す：** 同じFS01の台詞・再生器・残差を使い、フレーム間の位相のつなぎ方だけ変える。子音が何に聞こえたかと、響きが二重に聞こえたかを別々に記録する。
 - [Morise et al. (2016), *WORLD*](https://www.jstage.jst.go.jp/article/transinf/E99.D/7/E99.D_2015EDP7457/_article) — 音高・スペクトル包絡・非周期性を分けて再合成。録音を分析して鳴らす能力と、文字から新しい声の指示を書く能力は別。
 - [Ren et al. (2020), *FastSpeech 2*](https://arxiv.org/abs/2006.04558) — 音高・長さ・強さを条件にするニューラル方式。「ニューラルでは制御できない」という断定への反例。ゼロニューラルTTSの候補には含めない。
 - [*Evaluating the Intelligibility–Articulatory Fidelity Trade-Off* (2026、プレプリント)](https://arxiv.org/html/2612.07208v1#S5) — ニューラルで調音を推定する再合成。音への学習を足すとWhisperの単語誤り率は77.6% → 43.9%、実測の調音運動との一致度は8人中7人で低下。認識器、人の耳、実測した舌や唇の動きは別の評価軸。
 - [IRCAMの歌声合成資料](https://ressources.ircam.fr/fr/media/xd989f0) — 楽譜や歌詞の指定と表現の操作を分ける参照資料。漫才なら台詞と声色を保ち、ツッコミ前の間だけ動かす。
 - [Zimmerman, Forlizzi & Evenson (CHI 2007), *Research Through Design*](https://doi.org/10.1145/1240624.1240704) と [Fiebrink, Cook & Trueman (CHI 2011), *Human Model Evaluation in Interactive Supervised Learning*](https://ualresearchonline.arts.ac.uk/id/eprint/16686/) — 作る過程や作り手の判断を研究材料にする先例。「聴感 → 一変更 → 聴き比べ → 指標が見落とした反例」を残す。音声方式の比較ではない。
+
+- **[Difference in Task Performance on Sparse Speech Representations](https://aclanthology.org/2026.acl-long.1303/)**（Peng, Chen & Hain, ACL 2026）
+  - **何がわかった:** 学習済みの音声特徴を何個残すか変えると、機械による発音・単語の認識と、話者・感情の分類で、成績が最も良い残し方は同じではなかった。人の聴感や合成音は測っていない。
+  - **ラボで何を一つ試す:** 同じ .koe の響きだけを段階的に粗くして、同じレンダラで鳴らす。「同じ言葉に聞こえる」と「同じ声に聞こえる」がどの段階で崩れるかを別々に記録する。
+
+- **[Source-filter comparison of measurements of fundamental frequency perturbation and amplitude perturbation for synthesized voice signals](https://pubmed.ncbi.nlm.nih.gov/17147983/)**（Murphy, 2008、要旨を確認）
+  - **何がわかった:** 合成音を使った比較では、波形から声の高さの微細な揺れを測る一部の方法が、振幅の揺れや息のノイズにも反応した。声道フィルタを通す前後で誤差も変わる。YINは検証対象外。
+  - **ラボで何を一つ試す:** 同じ母音で声帯パルスが閉じる時刻を固定し、振幅の揺れだけを変える。レンダラが記録した閉じ時刻の間隔と、出力波形から推定した音程の揺れを別に比べる。
+
+- **[Subjective Evaluation of Join Cost and Smoothing Methods for Unit Selection Speech Synthesis](https://publications.idiap.ch/publications/show/314)**（Vepa・King、2006）
+  - **耳でわかったこと**：英語の録音断片を選んでつなぐTTSで、つなぎ目を数値化する方式3種と、境界を滑らかにする処理3種を比較した。[聴取試験の結果](https://www.cstr.ed.ac.uk/downloads/publications/2005/vepa_king_ieee2005.pdf#page=7)では、選び方によって好みは変わったが、どの方式同士にも明確な差が出たわけではない。Genesisの指標を検証した研究ではない。
+  - **LABOで試すなら**：同じ台詞・候補集合・レンダラ・聴取音量で、元の選択とJOIN LOSSで選び直した版を比較。「段差が聞こえるか」と「台詞としてどちらがいいか」を別に聞き、平均値が下がったのに一箇所だけ悪化した例も残す。
+
+- **[Do GMM Phoneme Classifiers Perceive Synthetic Sibilants as Humans Do?](https://www.isca-archive.org/interspeech_2016/pinter16_interspeech.html)** — Gábor Pintér・Hiroki Watanabe（2016、DOI 10.21437/Interspeech.2016-325）
+  - **何がわかった：** 日本語話者42人が聞いた合成摩擦音7段階と、別の日本語コーパスで訓練した音素分類器を比較。コーパス上で約87〜90%正解した方式でも、合成音に対する人の回答との相関は設定によって0.35〜0.98。人の回答に近い方式でも、コーパスの正答率は低い例があった。Whisperや文章の聞き取りを測った研究ではない。
+  - **ラボで何を一つ試す：** ラインダンスDの「みぎ、ひだり。いっしょに、おどろう。」で、「し」の摩擦音の響きだけを動かし、長さと母音・息の量を保つ。人が「いっしょに」を聞き取れたかと、ASRが文をどう書き起こしたかを別欄に残す。
+
+- **[Automatic recognition of second language speech-in-noise](https://doi.org/10.1121/10.0024877)** — Seung-Eun Kimほか（2024）
+  - **何がわかった：** 中国語母語話者14人の英語を、雑音なしを含む8条件で、英語母語の聞き手とASR4種が書き取った。Whisperは人と同等以上の正答率だったが、特に雑音が強い条件で言い間違いの中身は人とずれ、音源にない単語も出した。日本語の合成音声を測った研究ではない。
+  - **ラボで何を一つ試す：** ぬくみの同じ音声を認識器3種に渡し、意図した読みと各出力の「抜け・置き換え・勝手に足した語」を別々に表示する。全員が同じ箇所で違えた台詞だけを、人が字幕を見ずに聞く候補にする。多数決を人の耳の代わりにはしない。
+
+- **[Effects of phase on the perception of intervocalic stop consonants](https://doi.org/10.1016/S0167-6393(97)00054-X)** — Liu, He & Palm（1997、要旨を確認）
+  - **何がわかった：** 母音に挟まれた破裂音の聞き取り実験では、スペクトルの強さと位相のどちらが効くかが分析窓の長さで変わった。同実験で優勢が入れ替わったのは192〜256 msの間で、.koeの10 msフレームや声の二重感の閾値ではない。
+  - **ラボで何を一つ試す：** 同じ「アタ」の破裂前後だけ、同一の窓・スペクトル強度で位相を変える。音量を揃えて「何の子音か」と「声が二重に聞こえるか」を別に記録する。
+
+- **[Effect of consonant enhancement in reducing mishearing of Japanese synthesized speech monosyllables](https://doi.org/10.1016/j.specom.2026.103433)** — Takumi Asakura（2026）
+  - **何がわかった：** 日本語の単音「ビ」「ギ」が「リ」に聞こえる例で、子音の頭を強めると聞き取りが改善し、後ろの区間を切るとかえって落ちた。加工比較は20人で、効果は合成器によって異なる。連続した台詞や声色は未検証。
+  - **ラボで何を一つ試す：** ラインダンスのDで同じ「ビ／ギ」を使い、尺・音程・母音は固定して子音の頭だけ少し強める。「リ」への聞き違いが減るか、打撃っぽさが増えるかを別々に記録する。
+
+## 摩擦音の途中と母音へのつなぎ / Fricatives in motion
+
+- **[A Simple Hybrid Approach to the Time-Scale Modification of Speech](https://aes.org/publications/elibrary-page/?id=13429)** — Don Knox・Nicholas Bailey・Iain Stewart（2005、大学公開の要旨を確認）
+  - **何がわかった：** 波形の断片を重ねながら話し声を引き伸ばす方式では、短い音の立ち上がりまで繰り返され、つかえたように聞こえることがあった。著者らの別方式は聴取試験で音質が改善。Genesisの素材フレームの複製とは別方式で、同じ原因とはまだ言えない。
+  - **ラボで何を一つ試す：** 同じ「その話」の「し」で、元の素材・尺・音程を固定し、追加の長さを摩擦音の立ち上がりで稼ぐ版と、定常部で稼ぐ版を比較する。波形の立ち上がりの回数と「し」が何回聞こえるかは別に記録する。
+
+- **[An evaluation study of consonants in synthetic speech: fricatives stand out](https://arxiv.org/html/2611.36516v1#S5)**（Bhyravajjula・Pandey・Tang、2026、プレプリント）
+  - **何がわかった：** 英語2コーパス・11種のTTSで、録音と合成を音響特徴から判別すると、摩擦音は音量を特徴から外しても判別しやすかった（平均AUC 0.94）。ただし、別コーパスでは摩擦音の判別器が偶然以下。この結果は聴感や実効次元の因果を示さない。
+  - **ラボで何を一つ試す：** ぬくみの同じ「シ」で、長さ・音量・平均帯域分布を揃え、摩擦中の帯域の足並みだけを変えた2版を、条件名を伏せて聴き比べる。
+
+- **[Spectral dynamics of sibilant fricatives are contrastive and language specific](https://pubmed.ncbi.nlm.nih.gov/27794290/)**（Reidy, 2016）
+  - **何がわかった:** 成人の日英摩擦音を子音内の17点で測定。日本語の /s/ と /ɕ/、日英の /s/ で、音が最も強い周波数の動き方に違いがあった。実効次元や聴感の因果は測っていない。
+  - **ラボで何を一つ試す:** /s/ と /ɕ/ を混ぜず、同じ子音・後続母音・話速で、ピーク周波数の軌跡を実効次元と並べる。音素の構成差だけで結果を説明できるか先に見る。
+- **[Language specificity in the perception of voiceless sibilant fricatives in Japanese and English](https://pubmed.ncbi.nlm.nih.gov/21361456/)**（Li ら, 2011、[本文](https://pmc.ncbi.nlm.nih.gov/articles/PMC3070995/)）
+  - **何がわかった:** 子どもの日英の摩擦音を両言語の成人が聞き分けた。摩擦音の周波数の重心と、後続母音の入り口の響きなど、手がかりの重みが言語で違った。自然さの評定ではない。
+  - **ラボで何を一つ試す:** 同じ「シ」で子音と母音のつなぎだけ変え、「何と聞こえたか」と「マラカスっぽいか」を別々に記録する。
+- **[Cochlea-scaled entropy, not consonants, vowels, or time, best predicts speech intelligibility](https://pubmed.ncbi.nlm.nih.gov/20566842/)**（Stilp & Kluender, 2010、[本文](https://pmc.ncbi.nlm.nih.gov/articles/PMC2901476/)）
+  - **何がわかった:** 英文の一部をノイズで置き換えた試聴で、耳に寄せた周波数帯域の時間変化が大きい区間を隠すと、聞き取りへの打撃が大きかった。隣接フレーム間の距離であって、帯域変動の実効次元ではない。
+  - **ラボで何を一つ試す:** 同じ音程・音量包絡・子音の尺で、摩擦の帯域同士の動き方だけ変える。実効次元、隣接フレーム間の変化量、マラカス感がどれだけ一緒に動くかを別々に比べる。
+
+- **[Reconstructing the Vocal Tract with Differentiable Acoustic Simulation](https://arxiv.org/html/2609.36737v1#S5.SS2)**（Chen, Lee & Sitzmann, NeurIPS 2026、[著者の公開試聴](https://echen01.github.io/vocal-tract/)）
+  - **何がわかった:** 声門からの音と、狭まり付近で生じた摩擦音を同じ声道モデルで合成できた。録音から声道を推定する実験にはニューラル表現も使っており、ゼロニューラルTTSや、実効次元が子音の本質だという証拠ではない。
+  - **ラボで何を一つ試す:** Air Tracerで同じ「シ」の声道・尺・乱数を固定し、総摩擦エネルギーをそろえて、摩擦音の発生位置を「固定／舌の狭まりに追従」だけ切り替える。子音中央の響きの動きと、耳での違いを別に記録する。
+
+- **[Analysis, synthesis, and perception of Japanese voiceless stop consonants based on a pole-zero model](https://doi.org/10.1250/ast.18.173)**（Morikawa, 1997）
+  - **何がわかった:** 日本語母語の学生5人が合成音の /p・t・k/ を聞き分けた。破裂の音色が主要な手がかりで、音色が似る条件では後続ノイズの長さも効いた。母音へのつなぎを省いても /k/ の識別はほぼ維持されたが、自然さは測っていない。
+  - **ラボで何を一つ試す:** 同じ「く」で破裂の波形、母音、全体の尺を固定し、破裂直後の息が続く長さだけ変える。「く」に聞こえるかと「叩く音が混ざるか」を別に比べる。
+
+- **[ディジタルパターンプレイバックによる日本語子音キューの分析](https://ndlsearch.ndl.go.jp/books/R000000004-I030151333)** — 井原健紘・井原哲茂（2019、書誌と[著者解説・試聴リンク](https://tihara.hatenadiary.org/entry/2019/11/02/151203)を確認、予稿本文は未確認）
+  - **何がわかった：** 著者は録音素材を使わず、子音のスペクトログラムを矩形で近似して合成し、要素を一つずつ除いて弁別の手掛かりを探った。解説だけでは個別の子音の結果や聴取試験の条件は確認できない。
+  - **ラボで何を一つ試す：** 同じ「く」で母音と子音全体の長さを固定し、破裂直後の高域を残す版とそこだけを除く版で、「く」に聞こえるかを比べる。
+
+## 帯域の足並みと音のまとまり / Temporal coherence
+
+- **[Auditory cortical coding of spectrotemporal modulations is sufficient to support perceptual categorization of speech and music](https://doi.org/10.1126/sciadv.aed8025)**（Ginzburg ほか、2026）
+  - **何がわかった：** 同じ映画音声で19人が「話し声」と「音楽」の有無を同時に回答。別の11人の脳内電極記録から帯域ごとの時間変化と周波数方向の模様を推定すると、別グループの判定を偶然以上に予測できた。子音の聞き分けや、耳が実効次元を直接読んでいるかは測っていない。
+  - **ラボで何を一つ試す：** ラインダンスの同じ一節で、尺・伴奏・発音のタイミングを揃え、声の音程の動きだけを変える。「台詞として聞こえる」「歌として聞こえる」を二択にせず別々に回答してもらう。
+
+- **[The effect of amplitude comodulation on auditory object formation in sentence perception](https://link.springer.com/content/pdf/10.3758/BF03206703.pdf#page=1)**（Carrell & Opie, 1992）
+  - **何がわかった:** 3本の動く正弦波で作った英語文は、振幅をそれぞれ別々に揺らすより、同じタイミングで揺らした方が聞き取りやすかった。文の聞き取りを測った実験で、子音の有無や実効次元は測っていない。
+  - **ラボで何を一つ試す:** 同じ試作音で、各帯域の長期平均と揺れの速さを揃え、揺れの相対タイミングだけを動かす。一つの声に聞こえるかと台詞が分かるかを別々に記録する。
+- **[Speech Categorization Reveals the Role of Early-Stage Temporal-Coherence Processing in Auditory Scene Analysis](https://www.jneurosci.org/content/jneuro/42/2/240.full.pdf#page=1)**（Viswanathan, Shinn-Cunningham & Heinz, 2022）
+  - **何がわかった:** 雑音の種類で変わる英語子音の取り違えを、帯域間の時間的な足並みを使うモデルが説明した。聴覚の早い段階という解釈はモデルによるもので、脳の直接計測や静かな声での子音検出ではない。
+  - **ラボで何を一つ試す:** まず雑音なしの同一トークンで、子音があると分かるかと何の子音か分かるかを分離。雑音を足す比較は別に行う。
+- **[Neural Correlates of Auditory Figure-Ground Segregation Based on Temporal Coherence](https://www.sundeepteki.org/uploads/3/8/2/4/38242873/2016_neural_correlates_of_auditory_figure-ground_segregation_based_on_temporal_coherence.pdf)**（Teki ら, 2016）
+  - **何がわかった:** ランダムな音に足並みの揃った音を混ぜると、人の脳磁図でまとまりの出現に対応する反応が出た。開始後約150 msはこの刺激での値。自然音声や実効次元は測っていない。
+  - **ラボで何を一つ試す:** 母音と摩擦音の帯域群のタイミングをずらし、子音の聞き取りとは別に、摩擦が声の一部か別の音かを記録する。
+- **[Temporal-coherence induces binding of responses to sound sequences in ferret auditory cortex](https://pubmed.ncbi.nlm.nih.gov/40083717/)**（Lu ら, 2025）
+  - **何がわかった:** フェレットの聴覚野で、実験用の音を同期・非同期にしたとき個々のニューロンの反応が異なった。同期した複合音が背景から現れる別実験でも反応が増した。ヒトの子音や脳が計算する実効次元を示したものではない。
+  - **ラボで何を一つ試す:** 同じ「シ」の帯域をずらす条件と、同じ「シ」に別の雑音を足す条件を用意し、どちらで摩擦が別音に聞こえやすいか比べる。音量包絡は別途照合する。
+- **[Segregation of concurrent sounds. I: Effects of frequency modulation coherence](https://doi.org/10.1121/1.398475)** — McAdams（1989、[要旨確認](https://pubmed.ncbi.nlm.nih.gov/2600305/)）
+  - **何がわかった：** 3つの合成母音を重ねて聴かせると、音程を揺らした母音は目立ちやすくなった。ほかの母音と足並みを揃えて揺らしたかどうかで、この目立ちやすさは変わらなかった。この実験は母音の目立ちやすさを測ったもので、話者の一体感は測っていない。
+  - **ラボで何を一つ試す：** 同じ台詞で、注目するピーク群の音程の揺れ方は固定し、残るピーク群の揺れのタイミングだけを揃える版とずらす版を比べる。「一部が目立つ」と「別の声に分かれる」は別々に記録する。
+
+## 重なりと音の強さ / Overlap and level
+
+- **[Perception of synchronization in singing ensembles](https://doi.org/10.1371/journal.pone.0218162)**（D’Amario・Daffern・Bailes、2019）
+  - **何がわかった：** 33人の聴取実験。二重唱は演奏上の平均のずれが57 msと95 msの録音群で揃い方の評定に差が出たが、ずれの差が小さい五重唱の録音群では差が出なかった。子音だけを動かした実験ではなく、38 msは聴覚の閾値ではない。
+  - **ラボで何を一つ試す：** ラインダンスの同じ箇所で一方の声の開始だけをずらし、音量と声色を固定して「二人が揃って聞こえるか」と「何を言ったか」を別々に記録する。
+
+- **[Signal-Matched Power-Complementary Cross-Fading and Dry-Wet Mixing](https://www.dafx.de/paper-archive/2016/dafxpapers/16-DAFx-16_paper_07-PN.pdf#page=2)** — Marco Fink・Martin Holters・Udo Zölzer（DAFx、2016）
+  - **何がわかった：** 同じ強さの二つの波形を切り替えるとき、合成後のパワーは各波形に掛ける係数だけでなく、波形がどれだけ同じ向きに動くかにもよる。論文のラウドネス値は計算による推定で、Hanabiの聴感を調べたものではない。
+  - **ラボで何を一つ試す：** Hanabiで同じ一人声の響きを切り替え、帯域が同時に動く版と一部が30 ms遅れる版を同じ再生ゲインで比べる。境目の前後を短い窓で測り、強く聞こえるかは別に判定する。
+
+- **[人間–AI斉唱において合成歌声特徴量の変調が斉唱らしさにもたらす効果](https://takamichi-lab.github.io/assets/pdf/paper/2026/mitsui26mus_human-ai-unison-modulation.pdf)** — 三井啓史ほか（2026）
+  - **何がわかった：** 日本語3曲の人間×合成の斉唱で、合成側の音程をすぐ／徐々に人間側へ近づけた。39人の一体感評定では5条件間に有意差なし（p = 0.428）。人間と合成の同じ旋律で、合成2声による三度のハモりは未検証。
+  - **ラボで何を一つ試す：** ラインダンスの同じハモりで、各音の中心音程・入り・長さ・声色を保ち、音符内の微小な音程の揺れを二人で揃えるかだけ変える。音量を揃え、まとまりと好みは別に記録する。
+
+## 発声の動きを書く / Notating speech gestures
+
+- **[Waveguide Physical Modeling of Vocal Tract Acoustics: Flexible Formant Bandwidth Control From Increased Model Dimensionality](https://pure.york.ac.uk/portal/en/publications/waveguide-physical-modeling-of-vocal-tract-acoustics-flexible-for/)（Mullen・Howard・Murphy、2006）**｜**声道を幅のある格子にすると、共鳴の山の太さを調整できた。** 1次元の管モデルと2次元の導波路モデルの比較。ここでの次元は空間の次元で、音声特徴の実効次元とは別。自然さの聴取評価を示す結果ではない（論文要旨を確認）。
+  - **ラボで試す:** 同じ母音・声帯パルスで、共鳴の山の位置をそろえ、山の太さだけ変えた対照を作る。響きが変わっても母音が同じに聞こえるかを分けて聞く。
+
+- **[Articulatory Dynamics using Physical Vocal-tract Models](https://doi.org/10.21437/Interspeech.2026-840)（荒井、2026）**｜**舌を動かし始めるのを遅らせるだけで、子音の間に母音らしい区間が現れた。** 物理的な声道模型で英語風の無意味語を発音。8条件×10回の録音を調べ、認識器が子音の連続と判定する率は最初の条件の10/10から最後は0/10へ。人の聞き取り実験ではない。
+  - **ラボで何を一つ試す：** Air Tracerで同じ2つの子音動作を使い、後ろの舌の動きの開始だけずらして、書いていない母音が聞こえるか比べる。
+
+- **[Why can big.bi be changed to bi.gbi? A mathematical model of syllabification and articulatory synthesis](https://arxiv.org/abs/2307.02299)** — Frédéric Berthommier（2023、プレプリント）
+  - **何がわかった：** 母音へ向かう舌の動きと子音で加わる舌の動きを別に計画し、重ねて一つの声道の軌跡にできる。論文の合成例は主な母音と /b, d, g/ に限られ、耳が実効次元の変化を聴き取るという実験ではない。
+  - **ラボで何を一つ試す：** 同じ「シ」の母音側の動きは固定し、摩擦中の帯域グループ同士の時間差だけ変えた試作を鳴らす。論文は舌の動き、こちらは音の帯域間の関係を記述する。
+  - [作者の後続実装のデモ](https://fberthommier.github.io/covtl-pipeline/html/index.html)（母音と子音の軌跡を別々に表示）。近い設計例：[Haskins TADA](https://www.haskinslaboratories.org/tada) は連動の関係、動作の時間割、実際の舌などの動きを別々に出力する。
+
+- **[Speakers of tonal and non-tonal Korean dialects use different cue weightings in the perception of the three-way laryngeal stop contrast](https://doi.org/10.1016/j.wocn.2012.12.002)**（Lee・Politzer-Ahles・Jongman、2013）
+  - **何がわかった:** 韓国語の破裂音を42人に聞かせ、破裂から声が出るまでの時間（VOT）と後続母音の音程（F0）を独立に変えた。二つとも子音の聞き分けに効き、母音の音程の影響は南慶尚よりソウルの聞き手で大きかった。本文の聴取実験を確認。日本語の子音や実効次元を検証したものではない。
+  - **ラボで何を一つ試す:** ぬくみの同じ「た／だ」境界音で、破裂・息・長さを固定し、直後の母音の出だしの音程だけ上下させる。違う子音に聞こえたか、声色が変わっただけかを別々に記録する。
+
+- **[Voicing across morae in Tokyo, Tohoku, and Osaka Japanese: A dynamic account of laryngeal coordination](https://doi.org/10.1121/10.0047632)** — Ai Mizoguchi・Chuyu Huang・Naoya Watabe・Jason A. Shaw（JASA、2026、要旨確認）
+  - **何がわかった：** 50人・4語で、後続子音が無声のとき、東京では隣り合う拍の無声区間の割合が連動したが、大阪ではその連動は有意でなかった。モデルは声門を開く指令の強さだけを変えて無声区間の違いを再現した。発声の測定で、方言らしさや実効次元の聴取実験ではない。
+  - **ラボで何を一つ試す：** 同じ「すき」で、長さ・アクセント・摩擦音を固定し、「す」の母音区間の周期成分だけを弱めた版を作る。「す」が残るかと、大阪の発音らしく聞こえるかを別々に聴く。
+
+- **[Transfer functions of solid vocal-tract models constructed from ATR MRI database of Japanese vowel production](https://doi.org/10.1250/ast.30.288)** — Tatsuya Kitamura・Hironori Takemoto・Seiji Adachi・Kiyoshi Honda（2009）
+  - **何がわかった：** 日本語話者1人のMRIから五母音の硬い声道模型を作り、声帯の音を混ぜずに共鳴の山と谷を測った。硬い壁では低い共鳴がずれる。表3は模型の値ではなく、MRI撮影中に録った本人の母音から求めた値。
+  - **ラボで何を一つ試す：** Air Tracerで「あ」の口の形と音源を固定し、声道の壁を硬くした場合と柔らかさを入れた場合で、一番低い共鳴の位置を比べる。硬い壁の版の照合には模型の表1を使い、聞こえの良し悪しとは分ける。
+
+## 掛け合いの間 / Dialogue timing
+
+- **[Acoustic foundations of the speech-to-song illusion](https://pubmed.ncbi.nlm.nih.gov/29888940/)** — Adam Tierney・Aniruddh D. Patel・Mara Breen（2018、DOI 10.1037/xge0000455、要旨確認）
+  - **何がわかった：** 話し声を繰り返し聞く実験で、一音節の中の音程の傾きを変えると歌らしさの評定が変わった。別実験で音程列を研究用の旋律モデルに近づけても、評定に有意差は出なかった。日本語の二重唱を一度だけ聞く試験ではない。
+  - **ラボで何を一つ試す：** ラインダンスの同じ「ラ」を使い、二人の入り・音の長さ・平均の音程・ハモりの間隔を保ち、一音の中の音程の傾きだけ変える。条件名を伏せ、初聴と繰り返した後の歌らしさは別に記録する。
+
+- **[ユーモアを生み出すための「間」―ボケとツッコミのタイミングに関する考察](https://www.jcss.gr.jp/meetings/jcss2018/proceedings/pdf/JCSS2018_sP2-5.pdf)** — 宿利由希子・Gøran Vaage・林良子・定延利之（2018）
+  - **何がわかった：** 同じ録音の5対話で、返しの開始だけを10 ms刻みで動かすと、日本語母語話者19人が面白いと選んだ位置は早めと遅めに分かれる傾向。実際の笑いや関西漫才の最適値は測っていない。
+  - **ラボで何を一つ試す：** ボケとツッコミのWAV・各音量を固定し、ツッコミの開始だけを動かして聴く。間の面白さと、ボケの語尾が聞こえたかは別々に記録する。
+
+- **[Which One Sounds More Human-like? — Comparison of Synthetic Speech Trained on Japanese Daily Conversational Data with and without Disfluency](https://doi.org/10.5715/jnlp.33.186)**（Mokhtariほか、2026）
+  - **耳でわかったこと**：近畿方言の1話者を元にしたニューラル合成で、106人が短い台詞5組を比較。言いよどみなどを含む版が、平均約7割の回答で「より人らしい」と選ばれた。「ね」を途中に足した例もあったが、音程だけを変えた比較ではなく、司会の聞き取りやすさも未評価。
+  - **LABOで試すなら**：実況の同じ台詞で、すでにある「ね」一箇所の高さだけを動かし、尺と息は固定する。親しみと聞き取りを別々に聞く。声色の実験とは混ぜない。
+
+## 声の譜面 / Editable voice scores
+
+- **[Praat Audiotools: An offline analysis-resynthesis toolkit for experimental composition](https://doi.org/10.1017/S1355771826101204)** — Shai Cohen（2026）
+  - **何を示した：** 音程の曲線、共鳴の周波数と幅、音素などの区間ラベルを、別々に編集できる譜面として扱い、音を出し直して聴く制作手順。発音の正しさや自然さを検証した論文ではない。
+  - **ラボで何を一つ試す：** すでに公開しているラインダンスの明るい声で、同じ「ラー」の尺・音程・息を固定し、母音中の共鳴を一つだけ動かす。変更した箇所を再生に合わせて画面に出し、「同じ音程でも響きは変わる」が初見で分かるか試す。
+
+- **[The syllable as a prosodic unit in Japanese lexical strata: Evidence from text-setting](https://doi.org/10.5334/gjgl.355)** — Rebecca Lurie Starr・Stephanie S. Shih（2017）
+  - **何がわかった：** 日本語の原曲と翻訳曲の楽譜を調べると、長母音などをモーラごとに別の音符へ置く方法と、音節ごとに一つの音符へまとめる方法がともに見つかった。聞き取りや歌声の好みを測った研究ではない。
+  - **ラボで何を一つ試す：** 「溶鉄」の読み `ヨ・ー・テ・ツ` を先に固定し、同じ音程・長さで `[ヨー][テ][ツ]` と `[ヨ][ー][テ][ツ]` を比較。`ー` は発音の続きとして残し、`ヨ` を鳴らし直さないことを譜面生成時に確かめる。
+
+- **[Japanese has syllables: a reply to Labrune](https://shigetokawahara.github.io/pdf/LabruneReplyPublished.pdf#page=16)** — 川原繁人（2016、§4.4）
+  - **何がわかった：** 童謡「桃太郎」の譜例では、1番の「ろう」は一音符、2番の「しょう」は二音符にまたがる。同じ曲でも音符と発音の区切りは一対一ではない。
+  - **ラボで何を一つ試す：** ラインダンスの同じ「ラー」で、長母音の途中に音符の境目を置いた版と置かない版を比べる。音程と尺は固定し、境目で子音が再発火しないかをまず信号と発音計画で確認する。
 
 ## 比較を始める前に / Before listening
 

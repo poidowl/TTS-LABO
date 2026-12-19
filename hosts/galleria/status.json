@@ -1,11 +1,11 @@
 {
  "host": "galleria",
  "label": "GALLERIA（PC）",
- "updated": "2026-12-19 20:00:58 JST",
+ "updated": "2026-12-19 20:03:06 JST",
  "reachable_from_m1": true,
  "off_switch": "~/nukumi_autofix/live_runner.off",
  "off": false,
- "checked": "2026-12-19 20:00:23 JST",
+ "checked": "2026-12-19 20:03:04 JST",
  "capabilities": {
   "akina_worktree": {
    "dir": "/home/p/TTS-LABO-AKINA",
@@ -19,7 +19,7 @@
   "tmpfs_free_gib": 13.48,
   "host": "galleria",
   "machine": "galleria-llm",
-  "checked": "2026-12-19 20:00:23 JST",
+  "checked": "2026-12-19 20:03:04 JST",
   "runner_off": false,
   "voicevox": {
    "url": "http://127.0.0.1:50021",
@@ -83,8 +83,15 @@
     ],
     "timeout_min": 14
    },
-   "state": "running",
-   "started": "2026-12-19 20:00:57 JST"
+   "state": "done",
+   "ok": true,
+   "sec": 32.9,
+   "started": "2026-12-19 20:00:24 JST",
+   "at": "2026-12-19 20:00:57 JST",
+   "result": "rc=0\n{\"panel\": 62, \"side\": 1, \"n\": 20, \"params\": [6.4, 5.4], \"fs01_changed\": 20, \"fixed_panel\": \"027a720d072db315633116e1fdc0b6313fb14229e78d28daa7327f662d587052\", \"reading_digest\": \"8ce6bc7de7a45957d3ad639325abc330f5aac42d91cdb5c09cbdf66228410ed0\", \"query_digest\": \"bf556114bda39905c900d4980e2dfb9a4a0688a20815122578b1cd964fa33f61\", \"rounded_query_digest\": \"8735f4e2316c10deb76d43bec6dad4bf16b6eca109bedc1c0df3a2b7c7e9c1a4\", \"length_digest\": \"881d86f3c48e0000c97038b6944a8b481732350c24f2cfcd76c5aab597004538\", \"reference_digest\": \"4bf3b9921408b9b55bfadd5008f21f224bb83d017fe8c6dde72d70ea068688a1\", \"output_digest\": [\"d50f912a19227a28e073359d5f64df17a812fc527b260f7b5600ede092ac405c\", \"30f53e613945e817fcf1da031d065fddc4e42ddb421fc108d2f6188025e1fe34\"], \"changed\": 20, \"metrics\": [\"300-3400\", \"3400-8000\", \"8000-12000\"], \"shares\": [[0.8697731102235531, 0.06537622846109155, 0.01084997484606714], [0.7292580944533364, 0.023744407105345096, 1.0042966378796726e-05], [0.7525316292824175, 0.02949390752327047, 1.0128325583434042e-05]], \"absolute\": [[0.14051501577021677, 0.041631821355746446, 0.010839931879688344], [0.11724148094113598, 0.03588232093782109, 0.010839846520483708]], \"delta\": [-0.02327353482908075, -0.005749500417925373, -8.535920463736101e-08], \"tail\": [-0.017029486047704878, -0.004813791308055652, 2.5391528716677686e-07], \"wins\": [20, 20, 13], \"losses\": [0, 0, 1]}",
+   "work_dir": "/dev/shm/nukumi_live_runner",
+   "work_fstype": "tmpfs",
+   "result_file": "results/jobs/galleria/kai-astra-j62-galleria-00.jsonl"
   },
   {
    "id": "kai-astra-j61-galleria-00",

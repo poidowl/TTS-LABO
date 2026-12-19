@@ -162,6 +162,9 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 - [McAulay & Quatieri (1986), *Speech Analysis/Synthesis Based on a Sinusoidal Representation*](https://ieeexplore.ieee.org/document/1164910/) — 正弦波の振幅・周波数・位相の軌跡で音声を再合成する先例。何を記録するかの方式比較であり、声の自然さの保証ではない。
 - [*The identification of vowel-like harmonic complexes: effects of component phase, level, and fundamental frequency* (1995)](https://pubmed.ncbi.nlm.nih.gov/7790659/) — 倍音の位相・レベル・基音を変えた母音様刺激で、識別への影響を調査。位相誤差が小さいほど声が良くなる、とは言えない。
 - [Degottex & Stylianou (2014), *A uniform phase representation for the harmonic model in speech synthesis applications*](https://doi.org/10.1186/s13636-014-0038-1) — HMPDは調波の位相関係と変動を扱う分析合成の先例。KOE1の位相欄とは定義・保存方法を照合してから比べる。
+- **[Usefulness of phase spectrum in human speech perception](https://doi.org/10.21437/Eurospeech.2003-611)** — Paliwal & Alsteris（2003）
+  - **何がわかった：** 豪英語母語話者12人が16種の子音を聞き分けた。32 msの分析で、振幅を平らにして元の位相を残す再合成の正答率は、ハミング窓で59.8%、矩形窓で79.9%。位相の寄与は分析条件で変わる。これは短時間フーリエ変換による子音識別で、FS01の倍音位相や「一人の声に聞こえるか」の試験ではない。
+  - **ラボで何を一つ試す：** 同じFS01の台詞・再生器・残差を使い、フレーム間の位相のつなぎ方だけ変える。子音が何に聞こえたかと、響きが二重に聞こえたかを別々に記録する。
 - [Morise et al. (2016), *WORLD*](https://www.jstage.jst.go.jp/article/transinf/E99.D/7/E99.D_2015EDP7457/_article) — 音高・スペクトル包絡・非周期性を分けて再合成。録音を分析して鳴らす能力と、文字から新しい声の指示を書く能力は別。
 - [Ren et al. (2020), *FastSpeech 2*](https://arxiv.org/abs/2006.04558) — 音高・長さ・強さを条件にするニューラル方式。「ニューラルでは制御できない」という断定への反例。ゼロニューラルTTSの候補には含めない。
 - [*Evaluating the Intelligibility–Articulatory Fidelity Trade-Off* (2026、プレプリント)](https://arxiv.org/html/2612.07208v1#S5) — ニューラルで調音を推定する再合成。音への学習を足すとWhisperの単語誤り率は77.6% → 43.9%、実測の調音運動との一致度は8人中7人で低下。認識器、人の耳、実測した舌や唇の動きは別の評価軸。

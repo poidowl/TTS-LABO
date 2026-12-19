@@ -1,11 +1,11 @@
 {
  "host": "galleria",
  "label": "GALLERIA（PC）",
- "updated": "2026-12-19 17:27:34 JST",
+ "updated": "2026-12-19 18:21:51 JST",
  "reachable_from_m1": true,
  "off_switch": "~/nukumi_autofix/live_runner.off",
  "off": false,
- "checked": "2026-12-19 17:27:32 JST",
+ "checked": "2026-12-19 18:21:24 JST",
  "capabilities": {
   "akina_worktree": {
    "dir": "/home/p/TTS-LABO-AKINA",
@@ -19,7 +19,7 @@
   "tmpfs_free_gib": 13.48,
   "host": "galleria",
   "machine": "galleria-llm",
-  "checked": "2026-12-19 17:27:32 JST",
+  "checked": "2026-12-19 18:21:24 JST",
   "runner_off": false,
   "voicevox": {
    "url": "http://127.0.0.1:50021",
@@ -69,6 +69,23 @@
  "capabilities_error": null,
  "attention": [],
  "jobs": [
+  {
+   "id": "kai-astra-j60-galleria-00",
+   "key": "galleria-kai-astra-j60-galleria-00-d28269f",
+   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
+   "ref": "f1d47322e3be27dbafe845c9d0dddbcb8591ce4f",
+   "action": "run_live_script",
+   "args": {
+    "script": "band_probe.py",
+    "argv": [
+     "1",
+     "60"
+    ],
+    "timeout_min": 14
+   },
+   "state": "running",
+   "started": "2026-12-19 18:21:50 JST"
+  },
   {
    "id": "kai-astra-j59-galleria-00",
    "key": "galleria-kai-astra-j59-galleria-00-d28269f",
@@ -765,30 +782,6 @@
    "work_dir": "/dev/shm/nukumi_live_runner",
    "work_fstype": "tmpfs",
    "result_file": "results/jobs/galleria/kai-astra-j38-galleria-06.jsonl"
-  },
-  {
-   "id": "kai-astra-j38-galleria-05",
-   "key": "galleria-kai-astra-j38-galleria-05-d28269f",
-   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
-   "ref": "38625ead97dbee77969e6336137cf4c758f3a0aa",
-   "action": "run_live_script",
-   "args": {
-    "script": "prepare_cuts.py",
-    "argv": [
-     "1",
-     "5"
-    ],
-    "timeout_min": 14
-   },
-   "state": "done",
-   "ok": true,
-   "sec": 1.0,
-   "started": "2026-12-19 02:41:36 JST",
-   "at": "2026-12-19 02:41:37 JST",
-   "result": "rc=0\n{\"side\": 1, \"panel\": 5, \"n\": 40, \"units\": 910, \"splits\": 677}",
-   "work_dir": "/dev/shm/nukumi_live_runner",
-   "work_fstype": "tmpfs",
-   "result_file": "results/jobs/galleria/kai-astra-j38-galleria-05.jsonl"
   }
  ]
 }

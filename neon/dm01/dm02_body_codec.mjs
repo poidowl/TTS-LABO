@@ -57,7 +57,7 @@ export const DM02_GESTURES = Object.freeze({
   o:  Object.freeze({ f1: 650, f2: 1180, f3: 2780, nasal: 0.00, constr: 0.00, place: 0.15 }),
   N:  Object.freeze({ f1: 350, f2: 1380, f3: 2850, nasal: 0.85, constr: 0.15, place: 0.35 }),
   m:  Object.freeze({ f1: 305, f2: 1180, f3: 2880, nasal: 0.96, constr: 0.25, place: 0.05 }),
-  n:  Object.freeze({ f1: 455, f2: 1920, f3: 3150, nasal: 0.45, constr: 0.12, place: 0.70 }),
+  n:  Object.freeze({ f1: 420, f2: 1920, f3: 3150, nasal: 0.56, constr: 0.14, place: 0.70 }),
   g:  Object.freeze({ f1: 645, f2: 2280, f3: 3380, nasal: 0.00, constr: 0.34, place: 0.42 }),
   d:  Object.freeze({ f1: 390, f2: 2240, f3: 3260, nasal: 0.00, constr: 0.62, place: 0.70 }),
   b:  Object.freeze({ f1: 360, f2: 1180, f3: 2880, nasal: 0.00, constr: 0.78, place: 0.08 }),
@@ -328,7 +328,7 @@ function evalLfHarmDbCont(lf, kReal) {
 function computeModalRd(driveDb, F1, nasal, constr) {
   const soft = clamp((-25.5 - driveDb) / 12.0, 0.0, 1.5);
   const jaw = clamp((F1 - 710.0) / 240.0, 0.0, 1.2);
-  return clamp(0.775 + 0.035 * soft + 0.025 * jaw + 0.02 * nasal + 0.03 * constr, 0.71, 1.00);
+  return clamp(0.785 + 0.025 * soft + 0.03 * jaw + 0.02 * nasal + 0.03 * constr, 0.72, 0.99);
 }
 
 // ---------------------------------------------------------------------------
@@ -507,8 +507,8 @@ function makeTractChain(sr = DM02_SR) {
   // Fixed upper-anatomy / close-mic stages for this sample rate (clean 5-pole low-phase-dispersion cascade!)
   setRes(ch.f5, 4880.0, 290.0, sr);
   setLowShelf1(ch.prox, 220.0, 4.5, sr);
-  setHighShelf2(ch.hpc, 5150.0, 14.5, 0.72, sr);
-  setPeak(ch.piri, 7420.0, 3.2, -16.8, sr);
+  setHighShelf2(ch.hpc, 5150.0, 14.2, 0.72, sr);
+  setPeak(ch.piri, 7520.0, 2.4, -20.2, sr);
   ch.stages = [
     ch.f1, ch.f2, ch.f3, ch.f4, ch.f5,
     ch.glTilt, ch.glH1, ch.prox, ch.hpc,
@@ -524,7 +524,7 @@ function updateTractChain(ch, driveDb, f0, F1, F2, F3, nasal, constr, place, sr 
   const back = clamp((2780.0 - F2) / 1300.0, 0.0, 1.2);
   const nonNas = clamp((0.25 - nasal) / 0.25, 0.0, 1.0);
   const round = clamp((1500.0 - F2) / 420.0, 0.0, 1.0) * nonNas;
-  const closeV = clamp((600.0 - F1) / 105.0, 0.0, 1.0) * nonNas;
+  const closeV = clamp((620.0 - F1) / 115.0, 0.0, 1.0) * nonNas;
   const highFrontH = closeV * clamp((F2 - 2450.0) / 450.0, 0.0, 1.0);
   const closeBackU = closeV * (1.0 - highFrontH);
   const softMelt = clamp((-30.5 - driveDb) / 11.0, 0.0, 1.0) * (1.0 - highFrontH);
@@ -539,32 +539,32 @@ function updateTractChain(ch, driveDb, f0, F1, F2, F3, nasal, constr, place, sr 
     nonNas;
 
   // Physical female cascade bandwidths (dual-anchored 2.5-3.2 kHz warmth + clean G5/G6/G8/G9!)
-  const B1 = (140.0 + 82.0 * jaw + 22.0 * closeV) * (1.0 + 0.35 * nasal + 0.24 * constr + 0.14 * soft);
+  const B1 = (134.0 + 84.0 * jaw + 14.0 * closeV) * (1.0 + 0.35 * nasal + 0.24 * constr + 0.14 * soft);
   const B2 =
-    (102.0 + 46.0 * back) *
-    (1.0 + 0.45 * round) *
+    (92.0 + 46.0 * back) *
+    (1.0 - 0.12 * round) *
     (1.0 - 0.20 * alvStop) *
     (1.0 + 0.38 * nasal + 0.26 * constr + 0.14 * soft);
-  const B3 = (126.0 + 26.0 * back) * (1.0 + 0.28 * nasal + 0.20 * constr + 0.08 * soft);
+  const B3 = (126.0 + 30.0 * back + 16.0 * jaw) * (1.0 + 0.28 * nasal + 0.20 * constr + 0.08 * soft);
 
   setRes(ch.f1, F1, B1, sr);
   setRes(ch.f2, F2, B2, sr);
   setRes(ch.f3, F3, B3, sr);
-  setRes(ch.f4, 4200.0 + 35.0 * (1.0 - back), 350.0, sr);
+  setRes(ch.f4, 4200.0 + 35.0 * (1.0 - back), 365.0, sr);
 
   // Effort-coupled glottal spectral tilt (Fant 1995) + F0-tracking H1 glottal formant
   setHighShelf1(ch.glTilt, 605.0, -15.6 - 5.2 * soft * (1.0 - 0.65 * alvNas), sr);
   setPeak(ch.glH1, clamp(f0, DM02_F0_MIN, DM02_F0_MAX), 1.32, 5.2 + 3.2 * soft + 7.3 * jaw - 4.0 * alvNas, sr);
 
-  // Tracheal & hypopharyngeal anti-resonances (+ alveolar nasal FN2 ~ 1350 Hz)
-  setPeak(ch.trachZ, 1255.0, 1.10, -0.15 * (1.0 - 0.50 * nasal) * (1.0 - alvNas), sr);
-  setPeak(ch.trachP, mix(1560.0, 1350.0, alvNas), mix(1.10, 1.15, alvNas), mix(0.25 * (1.0 - 0.50 * jaw), 26.5, alvNas), sr);
-  setPeak(ch.hypo, 3540.0, 3.4, (-6.5 - 1.1 * soft - 1.7 * back * (1.0 - alvStop)) * (1.0 - 0.50 * closeBackU), sr);
+  // Tracheal & hypopharyngeal anti-resonances (+ alveolar nasal FN2 ~ 1460 Hz)
+  setPeak(ch.trachZ, 1255.0, 2.6, -2.6 * (1.0 - 0.50 * nasal) * (1.0 - alvNas), sr);
+  setPeak(ch.trachP, mix(1560.0, 1460.0, alvNas), mix(2.2, 1.30, alvNas), mix(2.8 * (1.0 - 0.50 * jaw), 17.5, alvNas), sr);
+  setPeak(ch.hypo, 3720.0, 3.8, (-5.6 - 1.8 * soft - 1.6 * back * (1.0 - alvStop)) * (1.0 - 0.50 * closeBackU), sr);
 
   // Nasal side-branch
   if (nasal > 0.01) {
     const fNz = mix(690.0, 1020.0, clamp(place, 0.0, 1.0)) - 100.0 * alvNas;
-    setPeak(ch.nasZ, fNz, 1.15, (-8.8 + 2.8 * alvNas) * nasal, sr);
+    setPeak(ch.nasZ, fNz, 2.2, (-10.8 + 3.2 * alvNas) * nasal, sr);
     setHighShelf1(ch.nasSh, 1050.0, (-4.5 + 2.7 * alvNas) * nasal, sr);
   } else {
     setIdentity(ch.nasZ);
@@ -573,18 +573,18 @@ function updateTractChain(ch, driveDb, f0, F1, F2, F3, nasal, constr, place, sr 
 
   // Close-vowel oral-roof valley (/i, u/ only; strictly 0 on m/e/g/a)
   if (closeV > 0.01) {
-    setPeak(ch.closeV, 1680.0, 0.90, -closeV * (3.8 + 6.4 * highFrontH), sr);
+    setPeak(ch.closeV, 1680.0, 1.25, -closeV * (3.8 + 4.8 * highFrontH), sr);
   } else {
     setIdentity(ch.closeV);
   }
 
-  // Lip rounding (/o/) & soft effort shelf + place-aware voiced constriction shadow + epilaryngeal 2.58 kHz warmth
+  // Lip rounding (/o/) & soft effort shelf + place-aware voiced constriction shadow + effort-coupled epilaryngeal warmth
   const roundGain = -14.5 * round - 4.2 * softMelt * (1.0 - alvStop);
   setHighShelf1(ch.roundSh, round > 0.15 ? 2080.0 : 2150.0, roundGain, sr);
   const conFc = mix(3100.0, 1200.0, labOcc);
   const conGain = mix(-7.5, -2.5, alvStop) * constr - 10.5 * labOcc;
   setHighShelf1(ch.conSh, conFc, conGain, sr);
-  setPeak(ch.midWarm, 2580.0, 1.20, (-2.0 - 4.3 * soft - 1.0 * back * (1.0 - alvStop)) * (1.0 - 0.72 * highFrontH) + 7.5 * alvStop, sr);
+  setPeak(ch.midWarm, mix(2820.0, 3120.0, clamp(soft / 0.85, 0.0, 1.0)), 1.10, (-1.9 - 5.4 * soft - 1.1 * back * (1.0 - alvStop)) * (1.0 - 0.68 * highFrontH) + 7.5 * alvStop, sr);
 }
 
 function stepTractChain(ch, x) {
@@ -615,7 +615,7 @@ const BUTTER6_Q1 = 0.5176380902050415;
 const BUTTER6_Q2 = 0.7071067811865476;
 const BUTTER6_Q3 = 1.9318516525781366;
 
-// Supraglottal 5.26-6.30 kHz laryngeal cloud resonator (4th-order HPF/LPF, softened 7.45 kHz piriform notch)
+// Supraglottal 5.26-6.30 kHz laryngeal cloud resonator (4th-order HPF/LPF, deepened 7.45 kHz piriform notch)
 function makeCloudChain(sr = DM02_SR) {
   const hp1 = makeBiquad(), hp2 = makeBiquad();
   const cloud = makeBiquad(), piri = makeBiquad();
@@ -623,23 +623,23 @@ function makeCloudChain(sr = DM02_SR) {
   setHP2(hp1, 5260.0, BUTTER4_Q1, sr);
   setHP2(hp2, 5260.0, BUTTER4_Q2, sr);
   setPeak(cloud, 5800.0, 2.2, 6.2, sr);
-  setPeak(piri, 7450.0, 2.4, -18.2, sr);
+  setPeak(piri, 7450.0, 2.4, -20.4, sr);
   setLP2(lp1, 6300.0, BUTTER4_Q1, sr);
   setLP2(lp2, 6300.0, BUTTER4_Q2, sr);
   return { stages: [hp1, hp2, cloud, piri, lp1, lp2] };
 }
 
-// High-band anterior studio air chain (6th-order HPF @ 8.95 kHz, LPF4 @ 10.85 kHz -> crisp angel air, jerk < 3.0!)
+// High-band anterior studio air chain (6th-order HPF @ 10.05 kHz, LPF4 @ 11.15 kHz -> zero 8 kHz canyon bleed, jerk < 3.5!)
 function makeHiAirChain(sr = DM02_SR) {
   const hp1 = makeBiquad(), hp2 = makeBiquad(), hp3 = makeBiquad();
   const angel = makeBiquad();
   const lp1 = makeBiquad(), lp2 = makeBiquad();
-  setHP2(hp1, 8950.0, BUTTER6_Q1, sr);
-  setHP2(hp2, 8950.0, BUTTER6_Q2, sr);
-  setHP2(hp3, 8950.0, BUTTER6_Q3, sr);
-  setPeak(angel, 9850.0, 1.45, 2.5, sr);
-  setLP2(lp1, 10850.0, BUTTER4_Q1, sr);
-  setLP2(lp2, 10850.0, BUTTER4_Q2, sr);
+  setHP2(hp1, 10050.0, BUTTER6_Q1, sr);
+  setHP2(hp2, 10050.0, BUTTER6_Q2, sr);
+  setHP2(hp3, 10050.0, BUTTER6_Q3, sr);
+  setPeak(angel, 10650.0, 1.40, 2.0, sr);
+  setLP2(lp1, 11050.0, BUTTER4_Q1, sr);
+  setLP2(lp2, 11050.0, BUTTER4_Q2, sr);
   return { stages: [hp1, hp2, hp3, angel, lp1, lp2] };
 }
 
@@ -671,7 +671,7 @@ for (let b = 1; b < (FFT_N >> 1); b++) {
 }
 const HI_AIR_CHAIN_RMS = Math.sqrt(_hiAirPowSum / (FFT_N >> 1));
 
-// Analytical full-band canyon profile (>4.85 kHz) bridging makeCloudChain (5.55 kHz cloud) + 7.35 kHz piriform canyon + makeHiAirChain (11.1 kHz angel air)
+// Analytical full-band canyon profile (>4.85 kHz) bridging makeCloudChain (5.55 kHz cloud) + 7.35 kHz piriform canyon + makeHiAirChain (10.65 kHz angel air)
 function makeFullAirEvalChain(sr = DM02_SR) {
   const hp1 = makeBiquad(), hp2 = makeBiquad();
   const cloud = makeBiquad(), piri = makeBiquad(), angel = makeBiquad();
@@ -679,10 +679,10 @@ function makeFullAirEvalChain(sr = DM02_SR) {
   setHP2(hp1, 4850.0, BUTTER4_Q1, sr);
   setHP2(hp2, 4850.0, BUTTER4_Q2, sr);
   setPeak(cloud, 5550.0, 2.6, 12.2, sr);
-  setPeak(piri, 7350.0, 2.4, -21.2, sr);
-  setPeak(angel, 11100.0, 1.45, 1.2, sr);
-  setLP2(lp1, 11800.0, BUTTER4_Q1, sr);
-  setLP2(lp2, 11800.0, BUTTER4_Q2, sr);
+  setPeak(piri, 7350.0, 2.4, -22.2, sr);
+  setPeak(angel, 10650.0, 1.40, 2.8, sr);
+  setLP2(lp1, 11050.0, BUTTER4_Q1, sr);
+  setLP2(lp2, 11050.0, BUTTER4_Q2, sr);
   return { stages: [hp1, hp2, cloud, piri, angel, lp1, lp2] };
 }
 
@@ -699,7 +699,7 @@ const AIR_CHAIN_RMS = Math.sqrt(_airPowSum / (FFT_N >> 1));
 
 function computeAirGainDb(driveDb, F1, F2, nasal, constr, withPalLift = true) {
   const nonNas = clamp((0.25 - nasal) / 0.25, 0.0, 1.0);
-  const closeV = clamp((600.0 - F1) / 105.0, 0.0, 1.0) * nonNas;
+  const closeV = clamp((620.0 - F1) / 115.0, 0.0, 1.0) * nonNas;
   const highFront = closeV * clamp((F2 - 2450.0) / 450.0, 0.0, 1.0);
   const closeBack = closeV * clamp((2300.0 - F2) / 550.0, 0.0, 1.0);
   // Decoupled from nonNas so nasalized /no/ gets full dark HF suppression; strictly 0 on /e, g, a/ (F2 >= 1710)!
@@ -787,17 +787,18 @@ export function evalDemonBodyUnvoicedPsdDb(freq, driveDb, F2, place, constr = 1.
     return driveDb - 26.0 + warm + hiRoll + piri;
   }
 
-  // Manner 1: Glottal / palatal aspiration (/h/, devoiced /i, u/) — ZERO backCut, ZERO loPop, ZERO midValley
+  // Manner 1: Glottal / palatal aspiration (/h/, devoiced /i, u/) — gentle breath without sibilant glare
   if (constr < 0.50) {
     const f2c = clamp(F2, 1100.0, 3100.0);
     const f3c = clamp(F3, 2500.0, 3800.0);
-    const loCut = -14.0 * clamp((950.0 - freq) / 750.0, 0.0, 1.2);
-    const pk2 = 14.5 * bell(freq, f2c, 480.0);
-    const pk3 = 13.0 * bell(freq, f3c, 580.0);
-    const pk4 = 7.5 * bell(freq, 4450.0, 880.0);
+    const loCut = -10.0 * clamp((850.0 - freq) / 650.0, 0.0, 1.1);
+    const warm = 3.0 * bell(freq, 720.0, 320.0);
+    const pk2 = 12.5 * bell(freq, f2c, 480.0);
+    const pk3 = 9.5 * bell(freq, f3c, 580.0);
+    const pk4 = 4.0 * bell(freq, 4450.0, 880.0);
     const piri = -10.0 * bell(freq, 7350.0, 720.0);
-    const topRoll = freq > 9200.0 ? -18.0 * clamp((freq - 9200.0) / 3200.0, 0.0, 1.3) : 0.0;
-    return driveDb - 26.0 + loCut + pk2 + pk3 + pk4 + piri + topRoll;
+    const topRoll = freq > 10500.0 ? -14.0 * clamp((freq - 10500.0) / 3600.0, 0.0, 1.2) : 0.0;
+    return driveDb - 26.0 + loCut + warm + pk2 + pk3 + pk4 + piri + topRoll;
   }
 
   // Manner 2 (Fricatives /s, sh, f/), Manner 3 (Affricates /ch, ts/), and legacy DM02 v1 sibilants (constr >= 0.90 && place >= 0.78)
@@ -813,13 +814,13 @@ export function evalDemonBodyUnvoicedPsdDb(freq, driveDb, F2, place, constr = 1.
     }
 
     const isAntS = clamp((place - 0.84) / 0.08, 0.0, 1.0);
-    // Anterior /s, ts/: STRICTLY EXEMPT from posterior 7.25 kHz piriform fossa canyon; clean >9.0 kHz ultrasonic rolloff!
+    // Anterior /s, ts/: STRICTLY EXEMPT from posterior 7.25 kHz piriform fossa canyon; clean >8.6 kHz ultrasonic rolloff!
     const sPeak = 22.0 * bell(freq, 7000.0, 950.0);
     const sLoCut = -34.0 * clamp((4800.0 - freq) / 2800.0, 0.0, 1.35);
     const sTop = freq > 8600.0 ? -34.0 * clamp((freq - 8600.0) / 1800.0, 0.0, 1.5) : 0.0;
     const sCurve = sPeak + sLoCut + sTop;
 
-    // Postalveolar /sh, ch/: clean 4.18 kHz peak, zero loPop mud, clean 2.54/3.20 kHz restraint
+    // Postalveolar /sh, ch/: clean 4.18 kHz peak, zero loPop mud, clean 2.54/3.20/4.0 kHz restraint
     const shPeak = 22.0 * bell(freq, 4180.0, 620.0) + 4.5 * bell(freq, 5300.0, 700.0);
     const shLoCut = -34.0 * clamp((3340.0 - freq) / 1850.0, 0.0, 1.35);
     const shHiRoll = freq > 5600.0 ? -20.0 * clamp((freq - 5600.0) / 2600.0, 0.0, 1.3) : 0.0;
@@ -838,7 +839,7 @@ export function evalDemonBodyUnvoicedPsdDb(freq, driveDb, F2, place, constr = 1.
   const isBack = clamp((0.26 - place) / 0.14, 0.0, 1.0);
   const isAlv = clamp((place - 0.56) / 0.12, 0.0, 1.0);
   const velarMask = (1.0 - isBack) * (1.0 - isAlv);
-  const loPopGain = isBack > 0.4 ? 14.5 : isAlv > 0.5 ? 5.0 : 11.5;
+  const loPopGain = isBack > 0.4 ? 14.5 : isAlv > 0.5 ? 6.5 : 11.2;
   const loPop = loPopGain * bell(freq, 480.0, 360.0);
 
   let centerHz, bwHz, peakGain;
@@ -847,27 +848,27 @@ export function evalDemonBodyUnvoicedPsdDb(freq, driveDb, F2, place, constr = 1.
     bwHz = 380.0;
     peakGain = 11.5;
   } else if (place < 0.58) {
-    centerHz = clamp(mix(2000.0, F2 * 0.94, 0.45), 1880.0, 2600.0);
-    bwHz = 480.0;
+    centerHz = clamp(mix(1980.0, F2 * 0.88, 0.40), 1920.0, 2450.0);
+    bwHz = 430.0;
     peakGain = 18.5;
   } else {
-    centerHz = mix(3400.0, 3780.0, clamp((place - 0.58) / 0.22, 0.0, 1.0));
-    bwHz = 520.0;
+    centerHz = mix(3150.0, 3450.0, clamp((place - 0.58) / 0.22, 0.0, 1.0));
+    bwHz = 660.0;
     peakGain = 19.5;
   }
 
   const mainPeak = peakGain * bell(freq, centerHz, bwHz);
   const backCut = -26.0 * isBack * clamp((freq - 1650.0) / 1200.0, 0.0, 1.25);
   const midValley =
-    -velarMask * 10.5 * bell(freq, 4100.0, 720.0) -
+    -velarMask * 13.5 * bell(freq, 3850.0, 720.0) -
     velarMask * 9.0 * clamp((freq - 2700.0) / 3100.0, 0.0, 1.0);
-  const alvLoCut = -isAlv * 12.0 * clamp((2800.0 - freq) / 1350.0, 0.0, 1.0);
+  const alvLoCut = -isAlv * 7.5 * clamp((2400.0 - freq) / 1150.0, 0.0, 1.0);
   const airSheen =
     (1.0 - isBack) *
-    (velarMask * (10.5 * bell(freq, 5800.0, 900.0) + 2.5 * bell(freq, 10200.0, 2100.0)) +
+    (velarMask * (10.5 * bell(freq, 5800.0, 900.0)) +
       isAlv * (2.5 * bell(freq, 5400.0, 900.0)));
   const canyon72 = -mix(9.0, 11.5, isAlv) * bell(freq, 7450.0, 680.0);
-  const topStart = isAlv > 0.5 ? 8800.0 : 11400.0;
+  const topStart = isAlv > 0.5 ? 8800.0 : 9800.0;
   const topRoll = freq > topStart ? -18.0 * clamp((freq - topStart) / 2600.0, 0.0, 1.2) : 0.0;
 
   return driveDb - 26.0 + loPop + mainPeak + backCut + midValley + alvLoCut + airSheen + canyon72 + topRoll;
@@ -1272,6 +1273,8 @@ export function decodeDm02(buf, options = {}) {
         let f2Loc = clamp(920.0 + 1880.0 * Math.pow(plc, 1.05), 950.0, 2800.0);
         if (plc >= 0.26 && plc <= 0.56) {
           f2Loc = clamp(mix(f2Loc, rawF2[a], 0.40) + 180.0, 1150.0, 2750.0);
+        } else if (plc >= 0.58 && plc <= 0.78) {
+          f2Loc = clamp(mix(1960.0, rawF2[a], 0.12), 1820.0, 2120.0);
         }
         const f3Loc = mix(2680.0, 3420.0, plc);
         const nGlide = Math.min(5, len);
@@ -1317,7 +1320,7 @@ export function decodeDm02(buf, options = {}) {
           const uLen = sb - sa;
           if (m === 4) {
             // Plosive stop burst: smooth local aerodynamic decay (WTW-guarded across full unvoiced run!) + cool /t/ ceiling
-            const maxDrv = rawPlc[sa] >= 0.58 ? -45.0 : -38.0;
+            const maxDrv = rawPlc[sa] >= 0.58 ? -47.5 : -38.0;
             if (uLen >= 2) {
               const rawDrop = rawDrive[sa] - rawDrive[b - 1];
               const wBurst = clamp((6.0 - rawDrop) / 5.0, 0.0, 1.0);
@@ -1335,7 +1338,7 @@ export function decodeDm02(buf, options = {}) {
             for (let i = sa; i < sb; i++) {
               const k = i - sa;
               if (k === 0) {
-                fDrive[i] = clamp(fDrive[i] + 3.0, -68.0, -42.5);
+                fDrive[i] = clamp(fDrive[i] + 3.0, -68.0, -43.2);
               } else {
                 const sibCeil = -47.5;
                 const tailFade = uLen >= 3 && k === uLen - 1 ? (nextIsV ? -8.5 : -3.5) : 0.0;
@@ -1349,7 +1352,7 @@ export function decodeDm02(buf, options = {}) {
             for (let i = sa; i < sb; i++) {
               const k = i - sa;
               const isAnt = plcArr[i] >= 0.85;
-              const ceil = isAnt ? -49.5 : plcArr[i] >= 0.55 ? -47.5 : -50.0;
+              const ceil = isAnt ? -50.0 : plcArr[i] >= 0.55 ? -50.5 : -50.0;
               const antFade = uLen >= 5 ? -16.5 : -8.5;
               const antFade2 = uLen >= 6 ? -12.5 : 0.0;
               const edgeEnv =
@@ -1367,14 +1370,14 @@ export function decodeDm02(buf, options = {}) {
               fDrive[i] = clamp(Math.min(fDrive[i], ceil) + edgeEnv, -74.0, ceil);
             }
           } else if (m === 1) {
-            // Glottal / palatal aspiration (/h/, devoiced /i, u/, WTW VOT): sustained breath (preserve already-quiet WTW VOT!)
+            // Glottal / palatal aspiration (/h/, devoiced /i, u/, WTW VOT): sustained gentle breath
             for (let i = sa; i < sb; i++) {
               const k = i - sa;
               const edgeEnv = uLen >= 3 ? (k === 0 ? -2.5 : k === uLen - 1 ? -1.5 : 0.0) : 0.0;
               const isVotTail = sa > a && unvMannerOf(rawCon[sa - 1], rawPlc[sa - 1]) === 4;
               fDrive[i] = isVotTail
-                ? clamp(fDrive[i], -74.0, -45.0)
-                : clamp(Math.min(fDrive[i], -45.0) + edgeEnv, -74.0, -45.0);
+                ? clamp(fDrive[i], -74.0, -47.5)
+                : clamp(Math.min(fDrive[i], -49.0) + edgeEnv, -74.0, -49.0);
             }
           } else {
             // Manner 0 soft closure / residual exhale
@@ -1432,8 +1435,9 @@ export function decodeDm02(buf, options = {}) {
       clamp((rawDrive[b - 1] + 52.0) / 12.0, 0.0, 1.0) *
       clamp((2.2 - peakLateDrop) / 1.8, 0.0, 1.0);
     const isQuietOpenEnd = nextIsSil && !nextIsStopClo && rawDrive[b - 1] <= -35.5 && rawDrive[b - 1] >= -40.5;
-    const nOff = isQuietOpenEnd && len >= 8 ? 7 : 4;
-    const offDepth = isQuietOpenEnd && len >= 8 ? 12.5 : 9.0;
+    const isShortHigh = !isQuietOpenEnd && len <= 28;
+    const nOff = isQuietOpenEnd && len >= 8 ? 7 : isShortHigh ? 2 : 4;
+    const offDepth = isQuietOpenEnd && len >= 8 ? 12.5 : isShortHigh ? 5.5 : 9.0;
     if (wOn > 0.25 || wOff > 0.25) {
       for (let i = a; i < b; i++) spanIsSynth[i] = 1;
     }
@@ -1454,10 +1458,21 @@ export function decodeDm02(buf, options = {}) {
       let addLoss = 0.0;
       if (nasArr[i] > 0.06 || conArr[i] > 0.10) {
         let vowRef = -999.0;
+        let vL = -999.0, vR = -999.0;
         const loK = Math.max(a, i - 5);
         const hiK = Math.min(b - 1, i + 5);
-        for (let k = loK; k <= hiK; k++) {
-          if (rawNas[k] < 0.15 && rawCon[k] < 0.15 && rawDrive[k] > vowRef) vowRef = rawDrive[k];
+        for (let k = i - 1; k >= loK; k--) {
+          if (rawNas[k] < 0.15 && rawCon[k] < 0.15) { vL = rawDrive[k]; break; }
+        }
+        for (let k = i + 1; k <= hiK; k++) {
+          if (rawNas[k] < 0.15 && rawCon[k] < 0.15) { vR = rawDrive[k]; break; }
+        }
+        if (vL > -90.0 && vR > -90.0 && nasArr[i] < 0.15) {
+          vowRef = 0.5 * (vL + vR);
+        } else {
+          for (let k = loK; k <= hiK; k++) {
+            if (rawNas[k] < 0.15 && rawCon[k] < 0.15 && rawDrive[k] > vowRef) vowRef = rawDrive[k];
+          }
         }
         if (vowRef > -90.0) {
           const targetLoss = 7.8 * Math.pow(nasArr[i], 1.15) + 9.5 * conArr[i] * (1.0 - nasArr[i]);
@@ -1626,7 +1641,7 @@ export function decodeDm02(buf, options = {}) {
     const isPostStop = a > 0 && fUnvoiced[a - 1] === 1 && rawCon[a - 1] >= 0.70;
     const phOn = isPostStop ? 0.0 : (nextU() - 0.5) * 0.7;
     const phOff = (nextU() - 0.5) * 0.7;
-    const ampSt = 0.64 * wFlt;
+    const ampSt = 0.78 * wFlt;
     const perOn = 3.2 + 0.4 * nextU();
     const perOff = 3.2 + 0.4 * nextU();
 
@@ -1868,8 +1883,8 @@ export function decodeDm02(buf, options = {}) {
       const hiAirDbB = v1 ? computeAirGainDb(drvB, f1B, f2B, nasB, conB, false) : -120.0;
       const cloudLinA = v0 ? dbToLin(airDbA + 1.15) : 0.0;
       const cloudLinB = v1 ? dbToLin(airDbB + 1.15) : 0.0;
-      const airLinA = v0 ? dbToLin(hiAirDbA - 0.95) * invHiAirRms : 0.0;
-      const airLinB = v1 ? dbToLin(hiAirDbB - 0.95) * invHiAirRms : 0.0;
+      const airLinA = v0 ? dbToLin(hiAirDbA - 3.45) * invHiAirRms : 0.0;
+      const airLinB = v1 ? dbToLin(hiAirDbB - 3.45) * invHiAirRms : 0.0;
 
       // F11 Place-tracking RMS-normalized release burst configuration
       const rBurst = v0 ? releaseBurst[i] : 0.0;
@@ -1893,7 +1908,7 @@ export function decodeDm02(buf, options = {}) {
         } else if (rPlace < 0.58) {
           relFc = clamp(f2A * 0.92, 1600.0, 2750.0);
           relBw = 900.0;
-          relGainDb = -17.5;
+          relGainDb = -14.5;
         } else {
           relFc = mix(3000.0, 3550.0, clamp((rPlace - 0.58) / 0.20, 0.0, 1.0));
           relBw = 1100.0;
@@ -1999,7 +2014,7 @@ export function decodeDm02(buf, options = {}) {
 
         // F6: Strictly gated below -37.5 dB (0.00% overlap with > -37 dB loud 'めが'!)
         const relax = clamp((-37.5 - drvInst) / 12.5, 0.0, 1.0);
-        const exhMix = 0.68 * Math.pow(relax, 1.45);
+        const exhMix = 0.48 * Math.pow(relax, 1.45);
         const perScale = Math.sqrt(Math.max(0.20, 1.0 - exhMix));
 
         // Periodic glottal derivative excitation
@@ -2012,12 +2027,12 @@ export function decodeDm02(buf, options = {}) {
         aspHpX1 = wAsp;
         aspHpY1 = aspHpY;
         aspLpY1 += aAspLp * (aspHpY - aspLpY1);
-        const aspRatio = (0.226 + 0.012 * jawInst + 0.145 * softInst + 0.015 * conInst) * clamp(1.0 - 0.78 * nasInst, 0.16, 1.0) * clamp(1.0 - 1.35 * relax, 0.0, 1.0);
+        const aspRatio = (0.172 + 0.018 * jawInst + 0.185 * softInst + 0.012 * conInst) * clamp(1.0 - 0.78 * nasInst, 0.16, 1.0) * clamp(1.0 - 1.35 * relax, 0.0, 1.0);
         const nAsp = aspLpY1 * invAspRms * aspRatio * perScale * eg;
 
         // Low-band glottal airflow breath (< 900 Hz, pre-cascade -> G10 HIR 0-1k in [25.5, 30.0] dB)
         loAspY1 = loAspG * (gauss() * (0.45 + 0.95 * ug)) + loAspA * loAspY1;
-        const loRatio = (0.086 + 0.020 * softInst) * (1.0 - 0.45 * nasInst) * (1.0 - 0.80 * relax);
+        const loRatio = (0.076 + 0.018 * softInst) * (1.0 - 0.45 * nasInst) * (1.0 - 0.80 * relax);
         const nLo = loAspY1 * loRatio * perScale * eg;
 
         // F6: Phrase-final 380-820 Hz breathy F1/F2 exhale (4th-order LPF -> steep HF darkening!)
@@ -2030,15 +2045,15 @@ export function decodeDm02(buf, options = {}) {
           exhHpY1 = ehpY;
           const elpY = stepBiquad(exhLp2, stepBiquad(exhLp1, ehpY));
           const r2 = relax * relax;
-          nExh = elpY * invExhRms * Math.sqrt(exhMix) * (0.94 + 0.06 * r2 * r2) * exg;
+          nExh = elpY * invExhRms * Math.sqrt(exhMix) * (0.95 + 0.05 * r2 * r2) * exg;
         }
 
         // Shared 5-pole 48 kHz DF2T cascade vocal tract H_VT(z)
         const vtOut = stepTractChain(vt, ePer + nAsp + nLo + nExh);
 
-        // F4: Coherent supraglottal 5.26-6.30 kHz cloud + 6th-order 8.95-10.85 kHz anterior organic angel air
-        airSlow = 0.9990 * airSlow + 0.04471 * gauss();
-        const slowMod = clamp(1.0 + 0.22 * airSlow, 0.55, 1.55);
+        // F4: Coherent supraglottal 5.26-6.30 kHz cloud + 6th-order 10.05-11.15 kHz anterior organic angel air
+        airSlow = 0.9975 * airSlow + 0.07067 * gauss();
+        const slowMod = clamp(1.0 + 0.15 * airSlow, 0.65, 1.40);
         const cloudGain = isOnset ? cloudLinB * uEnv : isRelease ? cloudLinA * uEnv : cloudLinA + (cloudLinB - cloudLinA) * uFrame;
         const cloudMod = (0.86 + 0.20 * ug) * 1.10;
         const cloudExc =
@@ -2099,6 +2114,7 @@ export function decodeDm02(buf, options = {}) {
       // Natural zero-input exponential ring-down of vocal-tract & air filters (never hard-zero states mid-ring!)
       jitTgt *= 0.5;
       shimTgt *= 0.5;
+      airSlow *= 0.85;
       cycGain = 1.0;
       cycDtScale = 1.0;
       tractInit = false;
@@ -2133,10 +2149,10 @@ export function decodeDm02(buf, options = {}) {
         maxBin = bin;
         let psdDb;
         if (isPloVot) {
-          // Aspirated VOT frames k >= 1 of /k, t, p/: blend 55% plosive + 45% vocal-tract aspiration
+          // Aspirated VOT frames k >= 1 of /k, t, p/: blend 72% plosive + 28% vocal-tract aspiration
           const dPlo = evalDemonBodyUnvoicedPsdDb(freq, fDrive[i], f2Arr[i], plcI, 1.0, f3Arr[i], false);
           const dAsp = evalDemonBodyUnvoicedPsdDb(freq, fDrive[i], f2Arr[i], plcI, 0.35, f3Arr[i], false);
-          psdDb = 0.55 * dPlo + 0.45 * dAsp;
+          psdDb = 0.72 * dPlo + 0.28 * dAsp;
         } else {
           psdDb = evalDemonBodyUnvoicedPsdDb(freq, fDrive[i], f2Arr[i], plcI, conI, f3Arr[i], isAffBurst);
         }
@@ -2305,8 +2321,9 @@ export function encodeDm02(pcm, sr = DM02_SR) {
     const minLag = 28, maxLag = 132, manifoldMaxLag = 56;
     const corrs = new Float64Array(maxLag + 2);
     const lowDriveF0 = clamp((-37.0 - rmsDb) / 10.0, 0.0, 1.0);
-    const contSig = prevLag > 0 ? (lowDriveF0 > 0.2 ? 4.2 : 5.5) : 5.5;
-    const contGain = prevLag > 0 ? 0.045 + 0.135 * lowDriveF0 : 0.0;
+    const veryQuietF0 = clamp((-43.0 - rmsDb) / 6.0, 0.0, 1.0);
+    const contSig = prevLag > 0 ? (veryQuietF0 > 0.2 ? 3.2 : lowDriveF0 > 0.2 ? 4.2 : 5.5) : 5.5;
+    const contGain = prevLag > 0 ? 0.045 + 0.135 * lowDriveF0 + 0.16 * veryQuietF0 : 0.0;
 
     if (r0 > 1e-10) {
       for (let lag = minLag; lag <= maxLag; lag++) {
@@ -2320,6 +2337,20 @@ export function encodeDm02(pcm, sr = DM02_SR) {
         const contBonus = prevLag > 0 ? contGain * Math.exp(-0.5 * ((lag - prevLag) / contSig) ** 2) : 0;
         const sc = c + contBonus;
         if (sc > bestScore) { bestScore = sc; bestCorr = c; bestLag = lag; }
+      }
+
+      // On very quiet breathy tails (rmsDb < -44 dB), clamp lag search within +/-4 samples of prevLag if correlated
+      if (rmsDb < -44.0 && prevLag >= minLag && prevLag <= manifoldMaxLag) {
+        let locLag = -1, locCorr = -1;
+        const loL = Math.max(minLag, Math.round(prevLag) - 4);
+        const hiL = Math.min(manifoldMaxLag, Math.round(prevLag) + 4);
+        for (let L = loL; L <= hiL; L++) {
+          if (corrs[L] > locCorr) { locCorr = corrs[L]; locLag = L; }
+        }
+        if (locLag >= minLag && locCorr > 0.27 && Math.abs(bestLag - prevLag) > 4.5) {
+          bestLag = locLag;
+          bestCorr = locCorr;
+        }
       }
 
       // F12 Step 1: Manifold-first subharmonic resolution with continuity preference (prevents F0/2 creak & 1/3 jumps!)
@@ -2375,6 +2406,18 @@ export function encodeDm02(pcm, sr = DM02_SR) {
         if (halfLag >= minLag && corrs[halfLag] > bestCorr * 0.96) {
           bestLag = halfLag;
           bestCorr = corrs[halfLag];
+        }
+      }
+      if (rmsDb < -44.0 && prevLag >= minLag && prevLag <= manifoldMaxLag && Math.abs(bestLag - prevLag) > 4.5) {
+        let locLag = -1, locCorr = -1;
+        const loL = Math.max(minLag, Math.round(prevLag) - 4);
+        const hiL = Math.min(manifoldMaxLag, Math.round(prevLag) + 4);
+        for (let L = loL; L <= hiL; L++) {
+          if (corrs[L] > locCorr) { locCorr = corrs[L]; locLag = L; }
+        }
+        if (locLag >= minLag && locCorr > 0.27) {
+          bestLag = locLag;
+          bestCorr = locCorr;
         }
       }
     }
@@ -2522,8 +2565,17 @@ export function encodeDm02(pcm, sr = DM02_SR) {
         const dF2 = (F2 - f2Cap) / 100.0;
         sq += 8.0 * isBackSpectral * dF2 * dF2;
       }
-      // Dark rounded /o/ F2 lock (blocks F2=1450-1750 roundAir leak on /no/ and /ko/!)
-      if (obsAir56 < -58.0 && obsBackFront > 6.0 && F1 < 760.0 && F2 > 1280.0) {
+      // Dark rounded /o/ F1/F2 lock (blocks F1>700 & F2=1450-1750 leak on /no/ and /ko/!)
+      if (obsAir56 < -56.0 && obsBackFront > 12.0) {
+        if (F2 > 1300.0) {
+          const dF2 = (F2 - 1300.0) / 100.0;
+          sq += 120.0 * dF2 * dF2;
+        }
+        if (F1 > 700.0) {
+          const dF1 = (F1 - 700.0) / 100.0;
+          sq += 120.0 * dF1 * dF1;
+        }
+      } else if (obsAir56 < -58.0 && obsBackFront > 6.0 && F1 < 760.0 && F2 > 1280.0) {
         const dF2 = (F2 - 1280.0) / 100.0;
         sq += 120.0 * dF2 * dF2;
       }
@@ -2614,20 +2666,20 @@ export function encodeDm02(pcm, sr = DM02_SR) {
         bestErr = eM; bestF1 = 310; bestF2 = 1180; bestF3 = 2880; bestNas = mNas; bestCon = 0.20; bestPlace = 0.07;
       }
 
-      // Alveolar nasal /n/: moderate H2 (-8..-18) + deep H3 (< -29.5) + deep H4 (< -30.5) + dark air + back-dominant murmur
+      // Alveolar nasal /n/: moderate H2 (-8..-18) + deep H3 (< -29.5) + deep H4 (< -30.5) + dark air + realistic Bk-Fr (> -6 dB)
       const alvEvidence =
         clamp((-29.5 - h3Val) / 5.0, 0.0, 1.0) *
         clamp((-30.5 - h4Val) / 5.0, 0.0, 1.0) *
         clamp((-56.0 - obsAir56) / 8.0, 0.0, 1.0) *
-        clamp(((eBack - eFront) - 2.0) / 8.0, 0.0, 1.0) *
+        clamp(((eBack - eFront) + 6.0) / 8.0, 0.0, 1.0) *
         clamp((1.0 - labialEvidence) * 1.4, 0.0, 1.0);
-      const nNas = clamp(0.35 + 0.25 * nasScore, 0.35, 0.58);
+      const nNas = clamp(0.42 + 0.24 * nasScore, 0.44, 0.64);
       const nPrior =
         (alvEvidence > 0.35 && !isQuietTapLike ? -420.0 * alvEvidence : 30.0 * (1.0 - nasScore)) +
-        60.0 * clamp((-1.0 - (eBack - eFront)) / 6.0, 0.0, 1.0);
-      const eN = evalErr(455, 1920, 3150, nNas, 0.12, 0.70) + nPrior;
+        60.0 * clamp((-6.5 - (eBack - eFront)) / 6.0, 0.0, 1.0);
+      const eN = evalErr(420, 1920, 3150, nNas, 0.14, 0.70) + nPrior;
       if (eN < bestErr) {
-        bestErr = eN; bestF1 = 455; bestF2 = 1920; bestF3 = 3150; bestNas = nNas; bestCon = 0.12; bestPlace = 0.70;
+        bestErr = eN; bestF1 = 420; bestF2 = 1920; bestF3 = 3150; bestNas = nNas; bestCon = 0.14; bestPlace = 0.70;
       }
 
       // Voiced alveolar tap /r/ (ONLY on brief quiet front/alveolar intervocalic dips rms < -42 dB!)
@@ -2656,6 +2708,27 @@ export function encodeDm02(pcm, sr = DM02_SR) {
     ) {
       rows[i].nasal = 0.0;
       rows[i].constr = Math.max(rows[i].constr || 0, 0.35);
+    }
+  }
+
+  // Bridge isolated 1-frame low-centroid voiced-tail dropouts (prevents +40 dB 3.2 kHz unvoiced blast in quiet /o/ tails!)
+  for (let i = 1; i + 1 < nRows; i++) {
+    if (
+      rows[i].f0 === 0 &&
+      rows[i].driveDb > -80 &&
+      rows[i].driveDb < -43 &&
+      rows[i - 1].f0 > 0 &&
+      rows[i + 1].f0 > 0 &&
+      unvCent1_85k[i] < 2400
+    ) {
+      const a = rows[i - 1], b = rows[i + 1];
+      rows[i].f0 = 0.5 * (a.f0 + b.f0);
+      rows[i].f1 = 0.5 * (a.f1 + b.f1);
+      rows[i].f2 = 0.5 * (a.f2 + b.f2);
+      rows[i].f3 = 0.5 * (a.f3 + b.f3);
+      rows[i].nasal = 0.5 * ((a.nasal ?? 0) + (b.nasal ?? 0));
+      rows[i].constr = 0.5 * ((a.constr ?? 0) + (b.constr ?? 0));
+      rows[i].place = 0.5 * ((a.place ?? 0.5) + (b.place ?? 0.5));
     }
   }
 
@@ -2705,7 +2778,10 @@ export function encodeDm02(pcm, sr = DM02_SR) {
         rows[k].constr = 6 / 15;
         rows[k].place = 0.70;
       }
-    } else if (runPeakRms < -52.0 && runCent < 2000.0) {
+    } else if (
+      (runPeakRms < -52.0 && runCent < 2000.0) ||
+      (!precededBySil && a > 0 && rows[a - 1].f0 > 0 && runPeakRms < -44.0 && runCent < 2300.0)
+    ) {
       // Case 5: Soft closure / residual breath exhale
       for (let k = a; k < b; k++) {
         rows[k].constr = 2 / 15;

@@ -538,14 +538,18 @@ export function resolveHeliumFs01(text, optsIn = {}) {
     }
     const curRd = clamp(stepSpring(oqSt, targetRd, 0.020, HOP_SEC), 0.72, 2.15);
 
-    // Subtle organic jitter/shimmer + slow physiological micro-tremor (~4.8 Hz, ~10 cents)
-    // so sustained vowels never sound like mathematically flat MIDI pitch shelves (fixes F88/T20!).
+    // Subtle organic jitter/shimmer (low-pass filtered so harmonics never hop across FS01 23.4 Hz bins -> zero T7 staircase!)
     jitterLp = 0.80 * jitterLp + 0.20 * rng();
     shimmerLp = 0.80 * shimmerLp + 0.20 * rng();
-    const tSec = rows.length * HOP_SEC;
-    const microTremor = 0.0055 * Math.sin(2.0 * Math.PI * 4.8 * tSec) + 0.0022 * Math.sin(2.0 * Math.PI * 1.7 * tSec + 0.9);
-    const f0Hz = clamp(Math.exp(curLogF0) * (1.0 + 0.0028 * jitterLp + microTremor), 75.0, 620.0);
-    const ampJitter = 1.0 + 0.014 * shimmerLp;
+    const f0Hz = clamp(Math.exp(curLogF0) * (1.0 + 0.0009 * jitterLp), 75.0, 620.0);
+    const ampJitter = 1.0 + 0.010 * shimmerLp;
+
+    // Gentle continuous-envelope larynx-height covariance on F1..F3 only (~+-0.6-1.0%):
+    // Keeps discrete FS01 atom frequencies rock-steady while moving the vocal-tract envelope smoothly.
+    if (!opts.noCoarticulation) {
+      const larynxEnvScale = 1.0 + clamp(0.035 * Math.log(f0Hz / f0BaseHz), -0.018, 0.018);
+      for (let k = 0; k < 3; k++) curF[k] *= larynxEnvScale;
+    }
 
     // 2. Compute source-filter harmonic magnitudes for H1..H_max
     const harmAmps = new Float64Array(MAX_H + 1);

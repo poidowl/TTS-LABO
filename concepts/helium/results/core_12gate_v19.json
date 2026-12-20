@@ -1,0 +1,135 @@
+{
+  "coreCommit": "7874252",
+  "avg": 11.1,
+  "pass12": 2,
+  "t7Count": 0,
+  "rows": [
+    {
+      "preset": "helium_airy",
+      "line": "きょうもいちにち、おつかれさま。",
+      "passed": 11,
+      "total": 12,
+      "verdict": "REJECT",
+      "swing": 0.18,
+      "axes10": 57,
+      "hystDb": -2.51,
+      "failed": [
+        "YATA_EAR_F79_F93: fired=1/15 [F80_STATIC_SLACK_ADDUCTION_MUMBLE]"
+      ]
+    },
+    {
+      "preset": "helium_airy",
+      "line": "もうちょっとだけ、ここにいて。",
+      "passed": 11,
+      "total": 12,
+      "verdict": "REJECT",
+      "swing": 1.89,
+      "axes10": 54,
+      "hystDb": -0.32,
+      "failed": [
+        "YATA_EAR_F79_F93: fired=1/15 [F80_STATIC_SLACK_ADDUCTION_MUMBLE]"
+      ]
+    },
+    {
+      "preset": "helium_airy",
+      "line": "ちょっときいて、あさひがしずかにうみをてらす。",
+      "passed": 10,
+      "total": 12,
+      "verdict": "REJECT",
+      "swing": 0.95,
+      "axes10": 46,
+      "hystDb": -5.44,
+      "failed": [
+        "YATA_EAR_F79_F93: fired=1/15 [F80_STATIC_SLACK_ADDUCTION_MUMBLE]",
+        "AXES_10_PHYSIOLOGY: 46%"
+      ]
+    },
+    {
+      "preset": "helium_airy",
+      "line": "あしたのあさは、あたたかいおちゃをいれようね。",
+      "passed": 11,
+      "total": 12,
+      "verdict": "REJECT",
+      "swing": 6.05,
+      "axes10": 66,
+      "hystDb": 1.77,
+      "failed": [
+        "YATA_EAR_F79_F93: fired=1/15 [F88_FIXED_WAVEGUIDE_COMB_AND_PITCH_SHELF]"
+      ]
+    },
+    {
+      "preset": "helium_airy",
+      "line": "まっさかさまに、よるのうみへおちていく。",
+      "passed": 11,
+      "total": 12,
+      "verdict": "REJECT",
+      "swing": 4.86,
+      "axes10": 52,
+      "hystDb": -1.9,
+      "failed": [
+        "YATA_EAR_F79_F93: fired=1/15 [F88_FIXED_WAVEGUIDE_COMB_AND_PITCH_SHELF]"
+      ]
+    },
+    {
+      "preset": "helium_airy",
+      "line": "あした、すきなところへいこう。",
+      "passed": 12,
+      "total": 12,
+      "verdict": "PASS_ALL_GATES",
+      "swing": 5.55,
+      "axes10": 63,
+      "hystDb": -0.53,
+      "failed": []
+    },
+    {
+      "preset": "helium_airy",
+      "line": "かぜがふくたびに、さくらのはなびらがまう。",
+      "passed": 11,
+      "total": 12,
+      "verdict": "REJECT",
+      "swing": 4.4,
+      "axes10": 51,
+      "hystDb": -1.91,
+      "failed": [
+        "YATA_EAR_F79_F93: fired=1/15 [F88_FIXED_WAVEGUIDE_COMB_AND_PITCH_SHELF]"
+      ]
+    },
+    {
+      "preset": "helium_airy",
+      "line": "つめたいたきのみずで、かおをあらう。",
+      "passed": 11,
+      "total": 12,
+      "verdict": "REJECT",
+      "swing": 6.09,
+      "axes10": 62,
+      "hystDb": 0.57,
+      "failed": [
+        "YATA_EAR_F79_F93: fired=1/15 [F88_FIXED_WAVEGUIDE_COMB_AND_PITCH_SHELF]"
+      ]
+    },
+    {
+      "preset": "helium_airy",
+      "line": "よあけのまちを、ひとりであるいていく。",
+      "passed": 12,
+      "total": 12,
+      "verdict": "PASS_ALL_GATES",
+      "swing": 3.5,
+      "axes10": 57,
+      "hystDb": -0.28,
+      "failed": []
+    },
+    {
+      "preset": "helium_airy",
+      "line": "ゆきのふるよるは、あたたかいへやでほんをよむ。",
+      "passed": 11,
+      "total": 12,
+      "verdict": "REJECT",
+      "swing": 5.19,
+      "axes10": 54,
+      "hystDb": 0.27,
+      "failed": [
+        "YATA_EAR_F79_F93: fired=1/15 [F88_FIXED_WAVEGUIDE_COMB_AND_PITCH_SHELF]"
+      ]
+    }
+  ]
+}

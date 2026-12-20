@@ -1,0 +1,171 @@
+{
+  "coreCommit": "7874252",
+  "rows": [
+    {
+      "preset": "helium_airy",
+      "line": "きょうもいちにち、おつかれさま。",
+      "passed": 9,
+      "total": 12,
+      "verdict": "REJECT",
+      "adductionSwingDb": 2.76,
+      "localTailMs": 80,
+      "failed": [
+        "YATA_EAR_F79_F93: fired=1/15 [F80_STATIC_SLACK_ADDUCTION_MUMBLE]",
+        "AXES_10_PHYSIOLOGY: 46%",
+        "BLIND_PHONEME_ASR: REJECT (acc=50%, CER=50%, Q=0/0, span=17.77dB)"
+      ]
+    },
+    {
+      "preset": "helium_airy",
+      "line": "もうちょっとだけ、ここにいて。",
+      "passed": 10,
+      "total": 12,
+      "verdict": "REJECT",
+      "adductionSwingDb": 5.81,
+      "localTailMs": 85,
+      "failed": [
+        "AXES_10_PHYSIOLOGY: 30%",
+        "BLIND_PHONEME_ASR: REJECT (acc=30%, CER=70%, Q=0/1, span=17.86dB)"
+      ]
+    },
+    {
+      "preset": "helium_airy",
+      "line": "ちょっときいて、あさひがしずかにうみをてらす。",
+      "passed": 10,
+      "total": 12,
+      "verdict": "REJECT",
+      "adductionSwingDb": 6.54,
+      "localTailMs": 45,
+      "failed": [
+        "VOWEL_SOBRIETY: DRUNK_HONK_SUSPECT (47.1%, drift=0.465dB, comb=2.119dB)",
+        "AXES_10_PHYSIOLOGY: 37%"
+      ]
+    },
+    {
+      "preset": "helium_airy",
+      "line": "あしたのあさは、あたたかいおちゃをいれようね。",
+      "passed": 11,
+      "total": 12,
+      "verdict": "REJECT",
+      "adductionSwingDb": 8.77,
+      "localTailMs": 115,
+      "failed": [
+        "YATA_EAR_F79_F93: fired=1/15 [F88_FIXED_WAVEGUIDE_COMB_AND_PITCH_SHELF]"
+      ]
+    },
+    {
+      "preset": "helium_modal",
+      "line": "きょうもいちにち、おつかれさま。",
+      "passed": 10,
+      "total": 12,
+      "verdict": "REJECT",
+      "adductionSwingDb": 5.84,
+      "localTailMs": 80,
+      "failed": [
+        "AXES_10_PHYSIOLOGY: 24%",
+        "BLIND_PHONEME_ASR: REJECT (acc=50%, CER=50%, Q=0/0, span=18.76dB)"
+      ]
+    },
+    {
+      "preset": "helium_modal",
+      "line": "もうちょっとだけ、ここにいて。",
+      "passed": 7,
+      "total": 12,
+      "verdict": "REJECT",
+      "adductionSwingDb": 6.85,
+      "localTailMs": 60,
+      "failed": [
+        "VOWEL_SOBRIETY: DRUNK_HONK_SUSPECT (41.5%, drift=0.444dB, comb=2.216dB)",
+        "AIR_CARESS_1D: 73% (mucAcc=0.225, H1Lock=0.522, silkRescue=false, click=false)",
+        "AXES_10_PHYSIOLOGY: 22%",
+        "CINDERELLA_GLASSBOX: WARN_PAPER_TUBE_STARVED (D=1.7987, H1Lock=0.522, warble=0.4477)",
+        "BLIND_PHONEME_ASR: REJECT (acc=40%, CER=60%, Q=1/1, span=17.18dB)"
+      ]
+    },
+    {
+      "preset": "helium_modal",
+      "line": "ちょっときいて、あさひがしずかにうみをてらす。",
+      "passed": 10,
+      "total": 12,
+      "verdict": "REJECT",
+      "adductionSwingDb": 8,
+      "localTailMs": 35,
+      "failed": [
+        "VOWEL_SOBRIETY: DRUNK_HONK_SUSPECT (28.7%, drift=0.543dB, comb=2.283dB)",
+        "AXES_10_PHYSIOLOGY: 29%"
+      ]
+    },
+    {
+      "preset": "helium_modal",
+      "line": "あしたのあさは、あたたかいおちゃをいれようね。",
+      "passed": 8,
+      "total": 12,
+      "verdict": "REJECT",
+      "adductionSwingDb": 11.4,
+      "localTailMs": 110,
+      "failed": [
+        "VOWEL_SOBRIETY: DRUNK_HONK_SUSPECT (53%, drift=0.453dB, comb=2.054dB)",
+        "MIRROR_31_CORE: coreVeto=1",
+        "YATA_EAR_F79_F93: fired=1/15 [F88_FIXED_WAVEGUIDE_COMB_AND_PITCH_SHELF]",
+        "AXES_10_PHYSIOLOGY: 35%"
+      ]
+    },
+    {
+      "preset": "helium_whisper_soft",
+      "line": "きょうもいちにち、おつかれさま。",
+      "passed": 9,
+      "total": 12,
+      "verdict": "REJECT",
+      "adductionSwingDb": -1.63,
+      "localTailMs": 70,
+      "failed": [
+        "YATA_EAR_F79_F93: fired=1/15 [F80_STATIC_SLACK_ADDUCTION_MUMBLE]",
+        "AXES_10_PHYSIOLOGY: 38%",
+        "BLIND_PHONEME_ASR: REJECT (acc=41.67%, CER=58.33%, Q=0/0, span=17.2dB)"
+      ]
+    },
+    {
+      "preset": "helium_whisper_soft",
+      "line": "もうちょっとだけ、ここにいて。",
+      "passed": 8,
+      "total": 12,
+      "verdict": "REJECT",
+      "adductionSwingDb": 1.7,
+      "localTailMs": 100,
+      "failed": [
+        "MIRROR_31_DIAG: diagDefect=3 [T4_SYMMETRIC_GLOTTAL_BUZZ, T12_SLACK_GLOTTAL_MUMBLE, T25_HYPERNASAL_F1_COLLAPSE_AND_TWANG]",
+        "YATA_EAR_F79_F93: fired=2/15 [F80_STATIC_SLACK_ADDUCTION_MUMBLE, F93_HYPERNASAL_F1_COLLAPSE_AND_ALLPOLE_BYPASS_HONK]",
+        "AXES_10_PHYSIOLOGY: 37%",
+        "BLIND_PHONEME_ASR: REJECT (acc=30%, CER=70%, Q=1/1, span=17.75dB)"
+      ]
+    },
+    {
+      "preset": "helium_whisper_soft",
+      "line": "ちょっときいて、あさひがしずかにうみをてらす。",
+      "passed": 9,
+      "total": 12,
+      "verdict": "REJECT",
+      "adductionSwingDb": 2.87,
+      "localTailMs": 90,
+      "failed": [
+        "MIRROR_31_DIAG: diagDefect=3 [T4_SYMMETRIC_GLOTTAL_BUZZ, T12_SLACK_GLOTTAL_MUMBLE, T25_HYPERNASAL_F1_COLLAPSE_AND_TWANG]",
+        "YATA_EAR_F79_F93: fired=2/15 [F80_STATIC_SLACK_ADDUCTION_MUMBLE, F93_HYPERNASAL_F1_COLLAPSE_AND_ALLPOLE_BYPASS_HONK]",
+        "AXES_10_PHYSIOLOGY: 42%"
+      ]
+    },
+    {
+      "preset": "helium_whisper_soft",
+      "line": "あしたのあさは、あたたかいおちゃをいれようね。",
+      "passed": 9,
+      "total": 12,
+      "verdict": "REJECT",
+      "adductionSwingDb": 5.65,
+      "localTailMs": 155,
+      "failed": [
+        "AIR_CARESS_1D: 61% (mucAcc=0.218, H1Lock=0.445, silkRescue=false, click=false)",
+        "MIRROR_31_DIAG: diagDefect=3 [T4_SYMMETRIC_GLOTTAL_BUZZ, T7_CAVITY_SEAM_STAIRCASE, T20_ROBOTIC_COMB_OR_PITCH_SHELF]",
+        "YATA_EAR_F79_F93: fired=1/15 [F88_FIXED_WAVEGUIDE_COMB_AND_PITCH_SHELF]"
+      ]
+    }
+  ]
+}

@@ -381,7 +381,7 @@ export const HELIUM_PRESETS = Object.freeze({
     breathFloorDb: -56.0,    // nonzero active-phrase floor (zero barcode vacuum)
     maxAtomHz: 3650.0,       // crisp harmonic ribs covering F1/F2/F3
     atomHysteresisDb: 3.4,   // steady slot persistence
-    masterAmp: 0.215,        // ~2.4 dB softer than modal; peak ~0.40-0.55
+    masterAmp: 0.155,        // ~2.4 dB softer than modal; peak <= 0.78 (no clip on loud stressed vowels)
     fricScale: 0.022,        // silky consonants (MIMI-0.1 = 0)
     lowResSuppress: 0.03,    // clean < 736 Hz residual (no mic breath-pop)
     residualScale: 1.0,      // physical RMS directly encoded in FS01
@@ -405,7 +405,7 @@ export const HELIUM_PRESETS = Object.freeze({
     breathFloorDb: -58.0,
     maxAtomHz: 3650.0,
     atomHysteresisDb: 3.4,
-    masterAmp: 0.285,        // reference modal loudness (loudest preset)
+    masterAmp: 0.205,        // reference modal loudness (loudest preset, peak headroom)
     fricScale: 0.024,
     lowResSuppress: 0.03,
     residualScale: 1.0,
@@ -425,11 +425,11 @@ export const HELIUM_PRESETS = Object.freeze({
     rdBase: 1.66,
     rdTightenMax: 0.36,
     rdTailAdd: 0.38,
-    breathStrength: 0.0062,  // quiet intimate air (NOT louder hiss than modal!)
-    breathFloorDb: -60.0,
+    breathStrength: 0.0048,  // quiet intimate air (NOT louder hiss than modal!)
+    breathFloorDb: -62.0,
     maxAtomHz: 3500.0,
     atomHysteresisDb: 3.4,
-    masterAmp: 0.105,        // ~8.7 dB quieter than modal (H29-v1 PASS)
+    masterAmp: 0.076,        // ~8.6 dB quieter than modal (H29-v1 PASS)
     fricScale: 0.015,
     lowResSuppress: 0.03,
     residualScale: 1.0,
@@ -559,7 +559,13 @@ export function resolveHeliumFs01(text, optsIn = {}) {
         const src = evalGlottalSource(h, fh, curRd);
         const tr = evalTractGain(fh, curF, curB, curNasal);
         const nasTrim = 1.0 - 0.16 * curNasal;
-        const rawAmp = src * tr * normRef * curPSub * opts.masterAmp * nasTrim * ampJitter;
+        // Fant/Titze pressure-coupled glottal closing sharpness:
+        // higher subglottal effort slams vocal folds faster -> stronger 1.1-3.5 kHz harmonic bite;
+        // softer frames/tails relax -> warmer, H1-dominant spectrum (fixes F80/T12 inverse swing!).
+        const effortNorm = clamp((curPSub - 0.66) / 0.44, -1.0, 1.35);
+        const biteBandW = fh <= 720 ? 0.0 : clamp((fh - 720.0) / 680.0, 0.0, 1.0) * (1.0 - 0.30 * clamp((fh - 3300.0) / 2500.0, 0.0, 1.0));
+        const adductionGain = Math.pow(10.0, (effortNorm * 14.0 * biteBandW) / 20.0);
+        const rawAmp = src * tr * normRef * curPSub * opts.masterAmp * nasTrim * ampJitter * adductionGain;
         harmAmps[h] = rawAmp;
 
         // Optional Lorentzian smear ablation (reproduces HANDOFF_ASTRA.md fuzzy F2/F3 bleed bug!)
@@ -920,12 +926,13 @@ export function resolveHeliumFs01(text, optsIn = {}) {
         : vt.bw;
 
       // Phrase-final smooth release (soft open-glottis decrescendo leading into 220 ms exhale tail)
-      const tailFade = nxIsPause && u > 0.35 ? 1.0 - 0.72 * ((u - 0.35) / 0.65) ** 1.45 : 1.0;
-      const tailRd = nxIsPause ? opts.rdTailAdd * Math.pow(u, 1.2) : 0.0;
+      const nxDevoicedFinal = Boolean(nx && nx.kind === "cv" && nx.devoiced);
+      const tailFade = (nxIsPause || nxDevoicedFinal) && u > 0.25
+        ? 1.0 - (nxIsPause ? 0.72 : 0.45) * ((u - 0.25) / 0.75) ** 1.35
+        : 1.0;
+      const tailRd = nxIsPause ? opts.rdTailAdd * Math.pow(u, 1.2) : (nxDevoicedFinal ? opts.rdTailAdd * 0.5 * u : 0.0);
       const qPitch = m.questionEnd ? Math.pow(u, 1.5) * 0.24 : (nxIsPause ? -0.09 * u : 0);
       const localF0 = baseMoraF0 * (1.0 + qPitch + (f < 2 && isVl ? 0.03 * (1 - u) : 0));
-      // Mild within-mora Titze effort lead (clockwise hysteresis: rising F0 leads with higher P_sub,
-      // falling F0 releases P_sub ahead of pitch drop).
       const prevF0 = Math.exp(logF0St.x);
       const riseLead = clamp((localF0 - prevF0) / Math.max(1.0, prevF0) * 3.8, -0.34, 0.34);
       const intraEffort = 1.0 + riseLead + 0.12 * (m.questionEnd ? Math.pow(u, 1.2) : (nxIsPause ? -u : 0.0));
@@ -936,17 +943,17 @@ export function resolveHeliumFs01(text, optsIn = {}) {
         targetOpen: vt.open * (antW > 0 ? 1 - 0.3 * antW : 1),
         targetSpread: vt.spread,
         targetNasal: antW > 0 && nxLocus.nasal > 0.5 ? 0.35 : 0.0,
-        targetPSub: m.devoiced ? 0.08 : clamp(moraPSubBase * intraEffort * tailFade, 0.08, 1.42),
+        targetPSub: m.devoiced ? (nxIsPause ? 0.42 * (1.0 - 0.50 * u) : 0.14) : clamp(moraPSubBase * intraEffort * tailFade, 0.10, 1.42),
         targetRd: moraRdBase + tailRd + (u < 0.12 ? 0.10 * (1 - u / 0.12) : 0),
         targetLogF0: Math.log(localF0),
         voiced: !m.devoiced,
         fricCons: m.devoiced ? (c || "h") : null,
-        fricEnv: m.devoiced ? 0.55 * (1 - 0.5 * u) : 0,
+        fricEnv: m.devoiced ? (nxIsPause ? 0.85 * (1.0 - 0.52 * u) : 0.52 * (1 - 0.5 * u)) : 0,
         burstEnv: 0,
         isPause: false,
         isTransition: f < 1 || antW > 0 || (nxIsPause && u > 0.72),
         isDevoiced: m.devoiced,
-        breathCarry: m.devoiced ? 0.65 : (nxIsPause ? 0.55 : 0.12),
+        breathCarry: m.devoiced ? (nxIsPause ? 0.92 * (1.0 - 0.30 * u) : 0.65) : (nxIsPause ? 0.62 : 0.12),
         vowelKey: v,
       });
     }
@@ -958,14 +965,14 @@ export function resolveHeliumFs01(text, optsIn = {}) {
   // Trailing 220 ms organic exhale tail (fixes C5_LOCAL_ABRUPT_TAIL = 0.857!)
   const lastVt = VOWEL_TARGETS[prevVowelKey] || VOWEL_TARGETS.a;
   for (let f = 0; f < 22; f++) {
-    const exhaleDecay = opts.vacuumGaps ? 0 : 0.62 * Math.exp(-f / 8.5);
+    const exhaleDecay = opts.vacuumGaps ? 0 : 0.70 * Math.exp(-f / 9.5);
     emitRow({
       targetF: lastVt.f,
       targetB: lastVt.bw,
-      targetOpen: lastVt.open * (0.45 + 0.25 * Math.exp(-f / 9.0)),
+      targetOpen: lastVt.open * (0.48 + 0.28 * Math.exp(-f / 9.5)),
       targetSpread: lastVt.spread,
       targetNasal: 0,
-      targetPSub: opts.vacuumGaps ? 0.0 : 0.18 * Math.exp(-f / 6.0),
+      targetPSub: opts.vacuumGaps ? 0.0 : 0.24 * Math.exp(-f / 7.0),
       targetRd: opts.rdBase + opts.rdTailAdd,
       targetLogF0: Math.log(f0BaseHz * 0.88),
       voiced: false,

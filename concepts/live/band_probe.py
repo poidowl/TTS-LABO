@@ -187,7 +187,20 @@ def temporal(y,pair,q,parts=None):
     return result
 
 
+def tail_bands(d,c):
+    assert d.shape==(20,3) and c.shape==(20,3,3)
+    rows=[]
+    for i in range(3):
+        idx=np.argsort(d[:,i],kind='stable')[-2:]
+        rows.append(c[idx,i,:].mean(0))
+    assert np.allclose(np.sum(rows,axis=1),np.sort(d,axis=0)[-2:].mean(0),atol=1e-10,rtol=0)
+    return np.asarray(rows).tolist()
+
+
 def main(side,panel):
+    requested=panel
+    if panel==71:
+        panel=70
     assert side in (0,1) and panel in (60,61,62,63,64,65,66,67,68,69,70)
     if panel in (62,63,64,65,66,67,68,69,70):
         lines=list(FRESH64 if panel in (64,65,66,67,68,69,70) else FRESH62)
@@ -241,6 +254,8 @@ def main(side,panel):
     if panel in (66,67,68,69,70):
         c=np.array(parts)
         assert c.shape==(20,3,3) and np.isfinite(c).all()
+        if requested==71:
+            extra['tail_bands']=tail_bands(d,c)
         extra['contributions']=dict(edges_hz=[0,1000,3500,11000],delta=c.mean(0).tolist(),
             tail=np.sort(c,axis=0)[-2:].mean(0).tolist(),wins=(c < -1e-7).sum(0).tolist(),
             losses=(c > 1e-7).sum(0).tolist())
@@ -248,7 +263,7 @@ def main(side,panel):
     assert s.shape==(20,3,3) and np.isfinite(s).all()
     err=abs(s[:,1:]-s[:,:1])
     diff=err[:,1]-err[:,0]
-    print(json.dumps(dict(panel=panel,side=side,n=20,params=[.10,.12] if panel==60 else [5.4,5.15] if panel==70 else [5.4,4.9] if panel in (63,64,65,66,67,68,69,70) else [6.4,5.4], **extra,
+    print(json.dumps(dict(panel=requested,side=side,n=20,params=[.10,.12] if panel==60 else [5.4,5.15] if panel==70 else [5.4,4.9] if panel in (63,64,65,66,67,68,69,70) else [6.4,5.4], **extra,
         fixed_panel=PANEL64 if panel in (64,65,66,67,68,69,70) else PANEL if panel not in (62,63) else PANEL62,reading_digest=digest(readings),query_digest=digest(queries),
         rounded_query_digest=digest(json.loads(json.dumps(queries),parse_float=lambda x:round(float(x),5))),
         length_digest=digest(lengths),reference_digest=refs.hexdigest(),output_digest=output,

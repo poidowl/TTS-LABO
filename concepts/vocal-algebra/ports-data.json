@@ -1,0 +1,498 @@
+[
+ {
+  "id": "0-0",
+  "text": "かき",
+  "speed": 1,
+  "raw": "カ匹",
+  "heard": "かひき",
+  "pcm": "e6ba48b7be94348a48f10c1d37072b24348dc59d6c7250248e5a334001ecbea0"
+ },
+ {
+  "id": "0-1",
+  "text": "かき",
+  "speed": 1.24,
+  "raw": "たぴ",
+  "heard": "たぴ",
+  "pcm": "054b57695a4aa53560aaab5decb772c7c727103ba680b9a2c649dcb7c43c07bf"
+ },
+ {
+  "id": "1-0",
+  "text": "かぎ",
+  "speed": 1,
+  "raw": "神",
+  "heard": "かみ",
+  "pcm": "af7834d1fa5d5556e4076a244636d2b90ee8c8102164b25e5c3970c25bb8c65a"
+ },
+ {
+  "id": "1-1",
+  "text": "かぎ",
+  "speed": 1.24,
+  "raw": "神",
+  "heard": "かみ",
+  "pcm": "d136fa5d2cbb6646198b63a2931a6d3bb128c0666507db73b26c9bf0422c8f32"
+ },
+ {
+  "id": "2-0",
+  "text": "かっき",
+  "speed": 1,
+  "raw": "月匹",
+  "heard": "がつひき",
+  "pcm": "5e0f701a506741a9da4b8aca18d68e45b71e3e8d21e03f478e0fb81f2b2a4514"
+ },
+ {
+  "id": "2-1",
+  "text": "かっき",
+  "speed": 1.24,
+  "raw": "パピ",
+  "heard": "ぱぴ",
+  "pcm": "39bee385a133d11d5c78fa30549521ce56a1b2734f6b890c7cf9244db48e0a2a"
+ },
+ {
+  "id": "3-0",
+  "text": "きて",
+  "speed": 1,
+  "raw": "ピーと",
+  "heard": "ぴーと",
+  "pcm": "e7a2d4463774667a52080c2def41ac23af4d74e3b0fe190c264bf590ef16bf47"
+ },
+ {
+  "id": "3-1",
+  "text": "きて",
+  "speed": 1.24,
+  "raw": "ピド",
+  "heard": "ぴど",
+  "pcm": "cfe35bb13e3bc329ee38bd720a66c17bcb8309af2187263c2105ec11f5d58a60"
+ },
+ {
+  "id": "4-0",
+  "text": "きって",
+  "speed": 1,
+  "raw": "ピー教",
+  "heard": "ぴーきょう",
+  "pcm": "48c901c3b14d59ad63e6ef0f51ccb4d0c21914f9ca6e29cad4eff89e3e9f8511"
+ },
+ {
+  "id": "4-1",
+  "text": "きって",
+  "speed": 1.24,
+  "raw": "ぴっと",
+  "heard": "ぴっと",
+  "pcm": "267e31636071ad099537bb63bcb07e367f8b2515cca2d2ddade2e6da1d07d1a9"
+ },
+ {
+  "id": "5-0",
+  "text": "いし",
+  "speed": 1,
+  "raw": "い",
+  "heard": "い",
+  "pcm": "f48f97069d2164858c451c8fb2dc16ad0cc06d2a5c120ab510e1ca2ec1851227"
+ },
+ {
+  "id": "5-1",
+  "text": "いし",
+  "speed": 1.24,
+  "raw": "い駅",
+  "heard": "いえき",
+  "pcm": "354fff4c77b98fa4fef0229bb88cde3a06d2cbd95769e2d4f24b0120e79f8bcb"
+ },
+ {
+  "id": "6-0",
+  "text": "いっし",
+  "speed": 1,
+  "raw": "駅",
+  "heard": "えき",
+  "pcm": "2d7fc9947847a3ecf20c62028f412742812c08a505317fe9ac05d9cae49d04d8"
+ },
+ {
+  "id": "6-1",
+  "text": "いっし",
+  "speed": 1.24,
+  "raw": "駅",
+  "heard": "えき",
+  "pcm": "95d0da0ba987c3a17d61ef356b036261e24edcd7c52fd6d2921667a7c2b018db"
+ },
+ {
+  "id": "7-0",
+  "text": "さけ",
+  "speed": 1,
+  "raw": "さ",
+  "heard": "さ",
+  "pcm": "da03233354b2c3c0a5ca045dce73ca409bf9e2449bef050e9f5a869ff9fb5a85"
+ },
+ {
+  "id": "7-1",
+  "text": "さけ",
+  "speed": 1.24,
+  "raw": "さけ",
+  "heard": "さけ",
+  "pcm": "b2b703ed35f01502a1495750ffa049a3bbfd249b8ff4509a04e54f54d2166f8a"
+ },
+ {
+  "id": "8-0",
+  "text": "しゃけ",
+  "speed": 1,
+  "raw": "社験",
+  "heard": "しゃけん",
+  "pcm": "a9397e1846f56d0e424fb3d8d53021d6dfa3b7b6fc955782b89b2353d0fc9cc9"
+ },
+ {
+  "id": "8-1",
+  "text": "しゃけ",
+  "speed": 1.24,
+  "raw": "社ゃけ",
+  "heard": "しゃゃけ",
+  "pcm": "9f9206784c93182c00c19976e3dce3fe9770381b7325297af18bb98298e60246"
+ },
+ {
+  "id": "9-0",
+  "text": "あめ",
+  "speed": 1,
+  "raw": "雨",
+  "heard": "あめ",
+  "pcm": "92d192311baea9ddc0ac9602eabbbbfb71c73f557a72ff2c138b875f10695ed6"
+ },
+ {
+  "id": "9-1",
+  "text": "あめ",
+  "speed": 1.24,
+  "raw": "",
+  "heard": "",
+  "pcm": "a207b89e4fb4bf06851d1915a41902ffe48332caf6b74b7698cdf1202fccdd17"
+ },
+ {
+  "id": "10-0",
+  "text": "あめ？",
+  "speed": 1,
+  "raw": "雨",
+  "heard": "あめ",
+  "pcm": "96bc6080d7fac3c6b962cfafe37f9a7c407b6b1eb35b53e7a531f46cf69b915e"
+ },
+ {
+  "id": "10-1",
+  "text": "あめ？",
+  "speed": 1.24,
+  "raw": "あね",
+  "heard": "あね",
+  "pcm": "06c46034d8e0a83138124a20806d81155623d4828ca29f9e8680b6b08e10a025"
+ },
+ {
+  "id": "11-0",
+  "text": "あめ。",
+  "speed": 1,
+  "raw": "雨",
+  "heard": "あめ",
+  "pcm": "faea8ce1a471f05082ca738a97cba3bfebf1e6b4b35d56e32e6b4c0bc27c20de"
+ },
+ {
+  "id": "11-1",
+  "text": "あめ。",
+  "speed": 1.24,
+  "raw": "あね",
+  "heard": "あね",
+  "pcm": "c63a2607e5417273024a97710574eaa7c0eabe5cd8d08e21b12e71a79b4ff9a8"
+ },
+ {
+  "id": "12-0",
+  "text": "はし",
+  "speed": 1,
+  "raw": "八",
+  "heard": "はち",
+  "pcm": "eeac8d6cca069ac574b986aace39f707b5e1c254e42256e337beaff0e43ba095"
+ },
+ {
+  "id": "12-1",
+  "text": "はし",
+  "speed": 1.24,
+  "raw": "たし",
+  "heard": "たし",
+  "pcm": "e1da5eeaca4a8294f9a00e3cbcd984350c18cc04db0a50ce3ec09c387daa33e8"
+ },
+ {
+  "id": "13-0",
+  "text": "はじ",
+  "speed": 1,
+  "raw": "はり",
+  "heard": "はり",
+  "pcm": "7add19aca093815367b241ceafc7f869ebed31dcdb0b998b997b2713e6aaec48"
+ },
+ {
+  "id": "13-1",
+  "text": "はじ",
+  "speed": 1.24,
+  "raw": "はり",
+  "heard": "はり",
+  "pcm": "90159f8b9a804115d477542797d56a16ad9082a3134f94ac84eb249d0479964b"
+ },
+ {
+  "id": "14-0",
+  "text": "ばし",
+  "speed": 1,
+  "raw": "なし",
+  "heard": "なし",
+  "pcm": "ca3b2c00c75b6dbcd4c4b0bf823fce9813de7fb95c8c2a5b60892c59fe03ca81"
+ },
+ {
+  "id": "14-1",
+  "text": "ばし",
+  "speed": 1.24,
+  "raw": "なし",
+  "heard": "なし",
+  "pcm": "ab99d5d9be4d1078b382f704f088b2d815acf135711f08f1c63c9fcc292eae53"
+ },
+ {
+  "id": "15-0",
+  "text": "おばさん",
+  "speed": 1,
+  "raw": "お母さん",
+  "heard": "おかあさん",
+  "pcm": "e704d3565f34d9c26ddb4ceb8628a47b7a458115be7f9e3761b9291a29e74c8a"
+ },
+ {
+  "id": "15-1",
+  "text": "おばさん",
+  "speed": 1.24,
+  "raw": "おらさん",
+  "heard": "おらさん",
+  "pcm": "a44d23d25e91b689bfe814ec4cf6ee59e909fffc65dadaeb5a6410f73420c172"
+ },
+ {
+  "id": "16-0",
+  "text": "おばあさん",
+  "speed": 1,
+  "raw": "お覧さん",
+  "heard": "おらんさん",
+  "pcm": "5a52b93a0c7079ddf630281b2f50f3de9f7776f4b50231d8325ef0736792c85d"
+ },
+ {
+  "id": "16-1",
+  "text": "おばあさん",
+  "speed": 1.24,
+  "raw": "コラさん",
+  "heard": "こらさん",
+  "pcm": "8b17a7079fced3e1e4349d6af612a6dbf030afe6bf41fae40269e44e33f63db8"
+ },
+ {
+  "id": "17-0",
+  "text": "おじさん",
+  "speed": 1,
+  "raw": "おイさん",
+  "heard": "おいさん",
+  "pcm": "326b5bdca9d8d041ce876d4f50ae5022da5bae48653cc78821f1538cfec5167b"
+ },
+ {
+  "id": "17-1",
+  "text": "おじさん",
+  "speed": 1.24,
+  "raw": "おいさん",
+  "heard": "おいさん",
+  "pcm": "2e2b7ccd8364eaf3715b72d88987127ceb414c654a6f91da5a142cfa24dd12f1"
+ },
+ {
+  "id": "18-0",
+  "text": "おじいさん",
+  "speed": 1,
+  "raw": "おイーさん",
+  "heard": "おいーさん",
+  "pcm": "98a23c299b63040b6417ab8127f4ab508f1e9edd8c5d741aaa3db33f30471893"
+ },
+ {
+  "id": "18-1",
+  "text": "おじいさん",
+  "speed": 1.24,
+  "raw": "おざ",
+  "heard": "おざ",
+  "pcm": "03931a74ea61755ab8b941bb39860b522df1749a7f7a2df37924bf32619e720d"
+ },
+ {
+  "id": "19-0",
+  "text": "くり",
+  "speed": 1,
+  "raw": "くり",
+  "heard": "くり",
+  "pcm": "e3cbae14dc1be86cdcdd73cdf37e33622fde7694a099377cdb1bcb7649302c63"
+ },
+ {
+  "id": "19-1",
+  "text": "くり",
+  "speed": 1.24,
+  "raw": "クり",
+  "heard": "くり",
+  "pcm": "4fce6c2c3df865c86cd42dd180fb5d59ba1a7489a33325a429889b65ed030214"
+ },
+ {
+  "id": "20-0",
+  "text": "きり",
+  "speed": 1,
+  "raw": "ぴに",
+  "heard": "ぴに",
+  "pcm": "af26bb73aa2c09a09ea643bb4889ddd5c32843f5a2b34bc5ec4481b38f6a265c"
+ },
+ {
+  "id": "20-1",
+  "text": "きり",
+  "speed": 1.24,
+  "raw": "ぴン",
+  "heard": "ぴん",
+  "pcm": "8c52dc76bc2085b098f473a6b364fbd3e6703c630bad70303c9ef817b62990a2"
+ },
+ {
+  "id": "21-0",
+  "text": "めがくりくりのこ",
+  "speed": 1,
+  "raw": "目がくりくり向",
+  "heard": "めがくりくりこう",
+  "pcm": "e62ddc5d4bf2d4e23f50fd6e65e4c19725378fadc36b6d87d1ab3f9c64d6ff78"
+ },
+ {
+  "id": "21-1",
+  "text": "めがくりくりのこ",
+  "speed": 1.24,
+  "raw": "目がくいきいのこ",
+  "heard": "めがくいきいのこ",
+  "pcm": "f4881ed581756c749024252843f08e96a982def62286cb6181ad66f860d62909"
+ },
+ {
+  "id": "22-0",
+  "text": "めがとりとりのこ",
+  "speed": 1,
+  "raw": "目が通り通り向",
+  "heard": "めがとうりとうりこう",
+  "pcm": "0b7cae1f9ed6a5b55f74207ff261300f5e332bc11b65573bcc0356cb8aa4646c"
+ },
+ {
+  "id": "22-1",
+  "text": "めがとりとりのこ",
+  "speed": 1.24,
+  "raw": "目がといといぼ",
+  "heard": "めがといといぼ",
+  "pcm": "7088f0e15b5b97cb70ac96fad6d05f097a5ce1cc59e997d49947f13b83bdb9ce"
+ },
+ {
+  "id": "23-0",
+  "text": "よーてつ",
+  "speed": 1,
+  "raw": "両決",
+  "heard": "りょうけつ",
+  "pcm": "2784c71e6886e19613551d753fff08cd079eb2c6fea902cd098f4fa49b10053d"
+ },
+ {
+  "id": "23-1",
+  "text": "よーてつ",
+  "speed": 1.24,
+  "raw": "同結",
+  "heard": "どうけつ",
+  "pcm": "eda26b681a6124ceebb5e5a7fa8287b9c1722a6c15fcdf782c16e517755d5ba3"
+ },
+ {
+  "id": "24-0",
+  "text": "よーーてつ",
+  "speed": 1,
+  "raw": "両決",
+  "heard": "りょうけつ",
+  "pcm": "2784c71e6886e19613551d753fff08cd079eb2c6fea902cd098f4fa49b10053d"
+ },
+ {
+  "id": "24-1",
+  "text": "よーーてつ",
+  "speed": 1.24,
+  "raw": "同結",
+  "heard": "どうけつ",
+  "pcm": "eda26b681a6124ceebb5e5a7fa8287b9c1722a6c15fcdf782c16e517755d5ba3"
+ },
+ {
+  "id": "25-0",
+  "text": "すき",
+  "speed": 1,
+  "raw": "スピ・",
+  "heard": "すぴ",
+  "pcm": "b0a82333169d7b86ec59c873ee156f9edc99fcabb0535fe7a36d3b6010c37ff2"
+ },
+ {
+  "id": "25-1",
+  "text": "すき",
+  "speed": 1.24,
+  "raw": "つび",
+  "heard": "つび",
+  "pcm": "2277755ae4b6d866b85025c03af6580a28b7b09498949f3741ab972ef5c2530c"
+ },
+ {
+  "id": "26-0",
+  "text": "つき",
+  "speed": 1,
+  "raw": "匹",
+  "heard": "ひき",
+  "pcm": "ef92b041ef714f8c63fda5e4eb6f58fcf01f1ffcb93e898ee36b1586a5bdc009"
+ },
+ {
+  "id": "26-1",
+  "text": "つき",
+  "speed": 1.24,
+  "raw": "匹",
+  "heard": "ひき",
+  "pcm": "bbb93c2ed14f88014990f5e23eeb615d90727d355383f09041fb1bb4d745497a"
+ },
+ {
+  "id": "27-0",
+  "text": "すし",
+  "speed": 1,
+  "raw": "すり",
+  "heard": "すり",
+  "pcm": "c52546f52270ccf5454d54eb482f21cff9142028c96457c3b3e9fea438274481"
+ },
+ {
+  "id": "27-1",
+  "text": "すし",
+  "speed": 1.24,
+  "raw": "つり",
+  "heard": "つり",
+  "pcm": "09c53aeb37d12c813b7bdae4b61ae5ce33b80366e39304dc1539759b56808165"
+ },
+ {
+  "id": "28-0",
+  "text": "すす",
+  "speed": 1,
+  "raw": "つず",
+  "heard": "つず",
+  "pcm": "bea06f5ebca15f3ca3e91cad32c406314a76b099c08095026e7fc89c71fbd5e3"
+ },
+ {
+  "id": "28-1",
+  "text": "すす",
+  "speed": 1.24,
+  "raw": "つ",
+  "heard": "つ",
+  "pcm": "4e459b7c5907a597a0f89d60a78dd084dfde6cadb38007776fb7671470651b97"
+ },
+ {
+  "id": "29-0",
+  "text": "です",
+  "speed": 1,
+  "raw": "ベスン",
+  "heard": "べすん",
+  "pcm": "819891b07be31ba0feedbc9dc9dabec666de68ae4dfbc5a0fd9b28bb230d4c48"
+ },
+ {
+  "id": "29-1",
+  "text": "です",
+  "speed": 1.24,
+  "raw": "全",
+  "heard": "ぜん",
+  "pcm": "1974a34c71a284866f8bdd8794fe927ece58643a4a4af5f229172d52cfd11376"
+ },
+ {
+  "id": "30-0",
+  "text": "です？",
+  "speed": 1,
+  "raw": "ベスン・",
+  "heard": "べすん",
+  "pcm": "535c8f6ec835a393653854a8062373a05346ecb17532f12040d2fb1fea3e1df2"
+ },
+ {
+  "id": "30-1",
+  "text": "です？",
+  "speed": 1.24,
+  "raw": "ベン",
+  "heard": "べん",
+  "pcm": "01d258612872464969f7daec158630beb88b1508e550006b987defc7e8dcee6b"
+ }
+]

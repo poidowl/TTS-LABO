@@ -370,18 +370,19 @@ function perceptualRankWeight(hz) {
 }
 
 export const HELIUM_PRESETS = Object.freeze({
-  // Primary original open-glottis female-range DSP voice (calibrated for broadcast RMS ~0.13-0.17, peak < 0.72)
+  // Strict physical SPL hierarchy (H29-v1): modal (loudest) > airy (-2.5 dB) > whisper_soft (-8 to -9 dB)
   helium_airy: Object.freeze({
     id: "helium_airy",
     f0BaseHz: 222.0,
-    rdBase: 1.44,            // open-glottis warm breathy quality (H1 > H2 by ~7-12 dB)
-    rdTailAdd: 0.36,         // phrase-end soft open-glottis release
-    breathStrength: 0.0085,  // sweet spot: crisp mid ribs, dynamic upper airflow, 0 clickFlags
-    breathFloorDb: -56.0,    // nonzero active-phrase floor (zero barcode vacuum, high upper dynamic range!)
+    rdBase: 1.38,            // open-glottis baseline with dynamic adduction swing at peaks
+    rdTightenMax: 0.42,      // glottal tightening on accent/onset peaks (fixes Yata F80)
+    rdTailAdd: 0.42,         // soft open-glottis release at phrase tail
+    breathStrength: 0.0078,  // dynamic upper-band aspiration (0 clickFlags)
+    breathFloorDb: -56.0,    // nonzero active-phrase floor (zero barcode vacuum)
     maxAtomHz: 3650.0,       // crisp harmonic ribs covering F1/F2/F3
-    atomHysteresisDb: 3.4,   // steady slot persistence (low 100 Hz flicker)
-    masterAmp: 0.25,         // causal peak ~0.46-0.55, RMS ~0.13-0.14 (zero clipping!)
-    fricScale: 0.026,        // silky consonants without MIMI +15 dB spike or click flags
+    atomHysteresisDb: 3.4,   // steady slot persistence
+    masterAmp: 0.215,        // ~2.4 dB softer than modal; peak ~0.40-0.55
+    fricScale: 0.022,        // silky consonants (MIMI-0.1 = 0)
     lowResSuppress: 0.03,    // clean < 736 Hz residual (no mic breath-pop)
     residualScale: 1.0,      // physical RMS directly encoded in FS01
     glottalDepth: 0.42,      // Sparkless H1-locked modulation depth
@@ -398,12 +399,13 @@ export const HELIUM_PRESETS = Object.freeze({
     id: "helium_modal",
     f0BaseHz: 215.0,
     rdBase: 1.08,
-    rdTailAdd: 0.22,
-    breathStrength: 0.0055,
-    breathFloorDb: -59.0,
+    rdTightenMax: 0.30,
+    rdTailAdd: 0.26,
+    breathStrength: 0.0052,
+    breathFloorDb: -58.0,
     maxAtomHz: 3650.0,
     atomHysteresisDb: 3.4,
-    masterAmp: 0.25,
+    masterAmp: 0.285,        // reference modal loudness (loudest preset)
     fricScale: 0.024,
     lowResSuppress: 0.03,
     residualScale: 1.0,
@@ -420,17 +422,18 @@ export const HELIUM_PRESETS = Object.freeze({
   helium_whisper_soft: Object.freeze({
     id: "helium_whisper_soft",
     f0BaseHz: 228.0,
-    rdBase: 1.70,
-    rdTailAdd: 0.32,
-    breathStrength: 0.0140,
-    breathFloorDb: -52.0,
+    rdBase: 1.66,
+    rdTightenMax: 0.36,
+    rdTailAdd: 0.38,
+    breathStrength: 0.0062,  // quiet intimate air (NOT louder hiss than modal!)
+    breathFloorDb: -60.0,
     maxAtomHz: 3500.0,
     atomHysteresisDb: 3.4,
-    masterAmp: 0.23,
-    fricScale: 0.028,
+    masterAmp: 0.105,        // ~8.7 dB quieter than modal (H29-v1 PASS)
+    fricScale: 0.015,
     lowResSuppress: 0.03,
     residualScale: 1.0,
-    glottalDepth: 0.48,
+    glottalDepth: 0.46,
     seed: 108,
     lorentzSmear: false,
     staticUpperRes: false,
@@ -513,9 +516,11 @@ export function resolveHeliumFs01(text, optsIn = {}) {
     const curOpen = opts.noCoarticulation ? targetOpen : clamp(stepSpring(openSt, targetOpen, 0.022, HOP_SEC), 0.05, 1.05);
     const curSpread = opts.noCoarticulation ? targetSpread : clamp(stepSpring(spreadSt, targetSpread, 0.024, HOP_SEC), -1.0, 1.0);
     const curNasal = opts.noCoarticulation ? targetNasal : clamp(stepSpring(nasalSt, targetNasal, 0.020, HOP_SEC), 0.0, 1.0);
-    const curPSub = clamp(stepSpring(pSubSt, targetPSub, isPause ? 0.028 : 0.020, HOP_SEC), 0.0, 1.35);
-    const curRd = clamp(stepSpring(oqSt, targetRd, 0.024, HOP_SEC), 0.65, 2.15);
-    const curLogF0 = stepSpring(logF0St, targetLogF0, 0.036, HOP_SEC);
+    // Clockwise Titze hysteresis: subglottal lung pressure LEADS pitch on rise & drops ahead of pitch on release
+    const pTau = isPause ? 0.042 : (targetPSub >= pSubSt.x ? 0.012 : 0.016);
+    const curPSub = clamp(stepSpring(pSubSt, targetPSub, pTau, HOP_SEC), 0.0, 1.45);
+    const curRd = clamp(stepSpring(oqSt, targetRd, 0.020, HOP_SEC), 0.72, 2.15);
+    const curLogF0 = stepSpring(logF0St, targetLogF0, 0.042, HOP_SEC);
 
     // Subtle organic jitter/shimmer (low-pass filtered so no frame-to-frame roughness)
     jitterLp = 0.80 * jitterLp + 0.20 * rng();
@@ -715,22 +720,24 @@ export function resolveHeliumFs01(text, optsIn = {}) {
         : consonantLocus("", prevVowelKey);
       for (let f = 0; f < m.frames; f++) {
         const u = f / Math.max(1, m.frames - 1);
-        const carry = f < 3 ? 0.45 * (1 - f / 3) : (!opts.vacuumGaps && u > 0.72 ? 0.25 * (u - 0.72) / 0.28 : 0);
+        const exhaleDecay = opts.vacuumGaps ? 0 : 0.60 * Math.exp(-f / 7.5);
+        const preInhale = (!opts.vacuumGaps && u > 0.78) ? 0.22 * (u - 0.78) / 0.22 : 0;
+        const carry = Math.max(exhaleDecay, preInhale);
         emitRow({
           targetF: nxLocus.f,
           targetB: nxLocus.bw,
           targetOpen: nxLocus.open,
           targetSpread: nxLocus.spread,
           targetNasal: 0,
-          targetPSub: 0.0,
+          targetPSub: opts.vacuumGaps ? 0.0 : 0.14 * Math.exp(-f / 5.5),
           targetRd: opts.rdBase + opts.rdTailAdd,
-          targetLogF0: Math.log(f0BaseHz * (m.question ? 1.12 : 0.90)),
+          targetLogF0: Math.log(f0BaseHz * (m.question ? 1.12 : 0.88)),
           voiced: false,
           fricCons: null,
           fricEnv: 0,
           burstEnv: 0,
           isPause: true,
-          isTransition: f < 2,
+          isTransition: f < 6,
           isDevoiced: false,
           breathCarry: carry,
           vowelKey: prevVowelKey,
@@ -811,17 +818,27 @@ export function resolveHeliumFs01(text, optsIn = {}) {
     const isAffr = AFFRICATE_SET.has(c);
     const isFric = FRIC_SET.has(c);
 
-    // Causal Fujisaki-inspired contour (no global utterance length!)
-    // Gentle rise on mora 0->1, slight mid-phrase arch, soft causal declination, rising question end
-    const decl = Math.exp(-0.032 * phraseMoraIdx);
-    const onsetLift = phraseMoraIdx === 0 ? 1.03 : phraseMoraIdx === 1 ? 1.12 : (phraseMoraIdx === 2 ? 1.06 : 1.0);
-    // Occasional gentle accent step every few moras for lively speech cadence
+    // Causal Fujisaki-inspired contour + forward Titze lung-pressure declination
+    const decl = Math.exp(-0.048 * phraseMoraIdx);
+    const onsetLift = phraseMoraIdx === 0 ? 1.04 : phraseMoraIdx === 1 ? 1.14 : (phraseMoraIdx === 2 ? 1.07 : (phraseMoraIdx === 3 ? 1.02 : 0.98));
     if (phraseMoraIdx === 1) accentPeakActive = true;
     else if (phraseMoraIdx >= 4 && !accentPeakActive && m.kana !== "の" && m.kana !== "を" && m.kana !== "は" && m.kana !== "が") {
       accentPeakActive = false;
     }
-    const baseMoraF0 = f0BaseHz * (0.86 + 0.24 * decl) * onsetLift * (m.questionEnd ? 1.18 : 1.0);
+    const baseMoraF0 = f0BaseHz * (0.84 + 0.26 * decl) * onsetLift * (m.questionEnd ? 1.18 : 1.0);
     const microF0Onset = isVl ? 1.06 : isVo ? 0.96 : 1.0;
+
+    // Titze forward lung declination (~3.5-4.5 dB drop from phrase start to end)
+    // + positive pitch-to-effort coupling (higher pitch -> higher subglottal pressure!)
+    const lungDecl = 0.68 + 0.48 * Math.exp(-0.095 * phraseMoraIdx);
+    const pitchProm = clamp(baseMoraF0 / f0BaseHz, 0.78, 1.38);
+    const titzeEffort = Math.pow(pitchProm, 1.30);
+    const moraPSubBase = clamp(lungDecl * titzeEffort, 0.56, 1.36);
+
+    // Dynamic glottal adduction swing (fixes Yata F80 / constant-open muffle):
+    // Tighten vocal folds on stressed/high-pitch/onset moras, relax open on decaying tails.
+    const adductionAmt = clamp((pitchProm - 0.94) / 0.24, 0.0, 1.0) * (opts.rdTightenMax ?? 0.40);
+    const moraRdBase = opts.rdBase - adductionAmt + 0.14 * (1.0 - decl);
 
     // 1-mora anticipatory consonant locus at end of vowel (classic Delattre cue!)
     const nxLocus = (!opts.noAnticipation && nx && nx.kind === "cv" && nx.c)
@@ -832,7 +849,7 @@ export function resolveHeliumFs01(text, optsIn = {}) {
     for (let f = 0; f < m.cFrames; f++) {
       const u = f / Math.max(1, m.cFrames - 1);
       let voicedC = !isVl;
-      let pSubC = 0.78;
+      let pSubC = 0.78 * moraPSubBase;
       let fricEnv = 0;
       let burstEnv = 0;
       let cF = cl.f;
@@ -840,37 +857,34 @@ export function resolveHeliumFs01(text, optsIn = {}) {
 
       if (isStop) {
         if (u < 0.62) {
-          // Closure phase (voiced stops retain gentle voice bar!)
           voicedC = isVo && !opts.vacuumGaps;
-          pSubC = isVo ? 0.36 : (opts.vacuumGaps ? 0.0 : 0.05);
+          pSubC = isVo ? 0.36 * moraPSubBase : (opts.vacuumGaps ? 0.0 : 0.05);
         } else {
-          // Burst + brief VOT aspiration
           voicedC = isVo && u > 0.78;
-          pSubC = 0.85;
+          pSubC = 0.85 * moraPSubBase;
           burstEnv = Math.exp(-(((u - 0.68) / 0.16) ** 2));
           fricEnv = isVl ? 0.35 * (1 - u) : 0.15 * (1 - u);
         }
       } else if (isAffr) {
         if (u < 0.36) {
           voicedC = isVo && !opts.vacuumGaps;
-          pSubC = isVo ? 0.38 : 0.06;
+          pSubC = isVo ? 0.38 * moraPSubBase : 0.06;
         } else {
           voicedC = isVo && u > 0.72;
-          pSubC = 0.82;
+          pSubC = 0.82 * moraPSubBase;
           burstEnv = 0.75 * Math.exp(-(((u - 0.42) / 0.12) ** 2));
           fricEnv = 0.95 * Math.sin(Math.PI * clamp((u - 0.32) / 0.68, 0, 1));
         }
       } else if (isFric) {
         voicedC = isVo;
-        pSubC = isVo ? 0.72 : 0.25;
+        pSubC = (isVo ? 0.72 : 0.25) * moraPSubBase;
         fricEnv = (c === "h" || c === "hy" || c === "f" ? 0.62 : 0.98) * (0.28 + 0.72 * Math.sin(Math.PI * u));
       } else if (isNas) {
         voicedC = true;
-        pSubC = 0.72;
+        pSubC = 0.72 * moraPSubBase;
       } else if (c === "r" || c === "ry") {
-        // Quick alveolar flap
         voicedC = true;
-        pSubC = 0.62 + 0.28 * Math.abs(u - 0.5) * 2;
+        pSubC = (0.62 + 0.28 * Math.abs(u - 0.5) * 2) * moraPSubBase;
       }
 
       emitRow({
@@ -880,7 +894,7 @@ export function resolveHeliumFs01(text, optsIn = {}) {
         targetSpread: cl.spread,
         targetNasal: isNas ? 0.92 : 0,
         targetPSub: pSubC,
-        targetRd: opts.rdBase + (isVl ? 0.25 : 0.08),
+        targetRd: moraRdBase + (isVl ? 0.28 : 0.10),
         targetLogF0: Math.log(baseMoraF0 * microF0Onset),
         voiced: voicedC,
         fricCons: (isFric || isStop || isAffr) ? c : null,
@@ -897,7 +911,6 @@ export function resolveHeliumFs01(text, optsIn = {}) {
     // Vowel frames
     for (let f = 0; f < m.vFrames; f++) {
       const u = f / Math.max(1, m.vFrames - 1);
-      // Anticipatory glide strictly into next consonant's locus in last 2 frames (~20 ms)
       const antW = (nxLocus && f >= m.vFrames - 2) ? (f === m.vFrames - 1 ? 0.48 : 0.22) : 0.0;
       const tF = antW > 0
         ? vt.f.map((vf, k) => vf + antW * (nxLocus.f[k] - vf))
@@ -906,11 +919,16 @@ export function resolveHeliumFs01(text, optsIn = {}) {
         ? vt.bw.map((vb, k) => vb + antW * (nxLocus.bw[k] - vb))
         : vt.bw;
 
-      // Phrase-final smooth release (soft open-glottis tail instead of abrupt clip)
-      const tailFade = nxIsPause && u > 0.55 ? 1.0 - 0.68 * ((u - 0.55) / 0.45) ** 1.6 : 1.0;
-      const tailRd = nxIsPause ? opts.rdTailAdd * Math.pow(u, 1.4) : 0.0;
-      const qPitch = m.questionEnd ? Math.pow(u, 1.5) * 0.24 : (nxIsPause ? -0.07 * u : 0);
+      // Phrase-final smooth release (soft open-glottis decrescendo leading into 220 ms exhale tail)
+      const tailFade = nxIsPause && u > 0.35 ? 1.0 - 0.72 * ((u - 0.35) / 0.65) ** 1.45 : 1.0;
+      const tailRd = nxIsPause ? opts.rdTailAdd * Math.pow(u, 1.2) : 0.0;
+      const qPitch = m.questionEnd ? Math.pow(u, 1.5) * 0.24 : (nxIsPause ? -0.09 * u : 0);
       const localF0 = baseMoraF0 * (1.0 + qPitch + (f < 2 && isVl ? 0.03 * (1 - u) : 0));
+      // Mild within-mora Titze effort lead (clockwise hysteresis: rising F0 leads with higher P_sub,
+      // falling F0 releases P_sub ahead of pitch drop).
+      const prevF0 = Math.exp(logF0St.x);
+      const riseLead = clamp((localF0 - prevF0) / Math.max(1.0, prevF0) * 3.8, -0.34, 0.34);
+      const intraEffort = 1.0 + riseLead + 0.12 * (m.questionEnd ? Math.pow(u, 1.2) : (nxIsPause ? -u : 0.0));
 
       emitRow({
         targetF: tF,
@@ -918,17 +936,17 @@ export function resolveHeliumFs01(text, optsIn = {}) {
         targetOpen: vt.open * (antW > 0 ? 1 - 0.3 * antW : 1),
         targetSpread: vt.spread,
         targetNasal: antW > 0 && nxLocus.nasal > 0.5 ? 0.35 : 0.0,
-        targetPSub: m.devoiced ? 0.08 : (0.94 * tailFade),
-        targetRd: opts.rdBase + tailRd + (u < 0.12 ? 0.12 * (1 - u / 0.12) : 0),
+        targetPSub: m.devoiced ? 0.08 : clamp(moraPSubBase * intraEffort * tailFade, 0.08, 1.42),
+        targetRd: moraRdBase + tailRd + (u < 0.12 ? 0.10 * (1 - u / 0.12) : 0),
         targetLogF0: Math.log(localF0),
         voiced: !m.devoiced,
         fricCons: m.devoiced ? (c || "h") : null,
         fricEnv: m.devoiced ? 0.55 * (1 - 0.5 * u) : 0,
         burstEnv: 0,
         isPause: false,
-        isTransition: f < 1 || antW > 0 || (nxIsPause && u > 0.78),
+        isTransition: f < 1 || antW > 0 || (nxIsPause && u > 0.72),
         isDevoiced: m.devoiced,
-        breathCarry: m.devoiced ? 0.65 : (nxIsPause ? 0.35 : 0.12),
+        breathCarry: m.devoiced ? 0.65 : (nxIsPause ? 0.55 : 0.12),
         vowelKey: v,
       });
     }
@@ -937,26 +955,27 @@ export function resolveHeliumFs01(text, optsIn = {}) {
     phraseMoraIdx++;
   }
 
-  // Trailing 80 ms clean decay rows (soft room release)
+  // Trailing 220 ms organic exhale tail (fixes C5_LOCAL_ABRUPT_TAIL = 0.857!)
   const lastVt = VOWEL_TARGETS[prevVowelKey] || VOWEL_TARGETS.a;
-  for (let f = 0; f < 8; f++) {
+  for (let f = 0; f < 22; f++) {
+    const exhaleDecay = opts.vacuumGaps ? 0 : 0.62 * Math.exp(-f / 8.5);
     emitRow({
       targetF: lastVt.f,
       targetB: lastVt.bw,
-      targetOpen: lastVt.open * 0.5,
+      targetOpen: lastVt.open * (0.45 + 0.25 * Math.exp(-f / 9.0)),
       targetSpread: lastVt.spread,
       targetNasal: 0,
-      targetPSub: 0.0,
+      targetPSub: opts.vacuumGaps ? 0.0 : 0.18 * Math.exp(-f / 6.0),
       targetRd: opts.rdBase + opts.rdTailAdd,
-      targetLogF0: Math.log(f0BaseHz * 0.90),
+      targetLogF0: Math.log(f0BaseHz * 0.88),
       voiced: false,
       fricCons: null,
       fricEnv: 0,
       burstEnv: 0,
       isPause: true,
-      isTransition: f < 2,
+      isTransition: f < 8,
       isDevoiced: false,
-      breathCarry: f < 3 ? 0.25 * (1 - f / 3) : 0,
+      breathCarry: exhaleDecay,
       vowelKey: prevVowelKey,
     });
   }

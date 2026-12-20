@@ -376,6 +376,9 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 
 ## 声の交換と喋り方 / Voice conversion and delivery
 
+- **[Chimaeric sounds reveal dichotomies in auditory perception](https://pubmed.ncbi.nlm.nih.gov/11882898/)（Smith・Delgutte・Oxenham、2002）**｜**言葉は強弱の流れから、メロディーは細かな振動から拾われやすい条件があった。** 音を周波数帯に分け、帯域ごとの包絡（強弱の流れ）と細かい波を別の素材から組み合わせた聴取実験。結果は帯域数にも依存する。日本語や声のキャラ判定を測ったものではない。
+  - **ラボで試す:** Demonの同じ台詞を2通りに喋らせ、片方の細かい波は固定して、1帯域群の強弱の流れだけもう片方から移す。「どこに力が入ったか」と「同じDemonに聞こえるか」を別に聞く。
+
 - **[Investigation of intra-speaker spectral parameter variation and its prediction towards improvement of spectral conversion metric](https://www.isca-archive.org/ssw_2013/inukai13_ssw.html)** — Inukai・Toda・Neubig・Sakti・Nakamura（2013、[本文・表1](https://www.isca-archive.org/ssw_2013/inukai13_ssw.pdf#page=4)）
   - **何がわかった：** 日本語話者5人が同じ文を繰り返しても、話速や音高、強さの違いに伴ってスペクトルが変わった。時間の伸び縮み・音高・強さの差だけで、全特徴を使った音響的な差の予測にほぼ届く。聴き手が誰の声だと判断するかは測っていない。
   - **ラボで何を一つ試す：** ボイス・エクスチェンジャーの参照は、素材の持ち主が同じ台詞を元の喋り方に合わせて読んだテイクも用意する。「誰の響きに聞こえたか」と「誰の間や抑揚が残ったか」は別々に尋ねる。

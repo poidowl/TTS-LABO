@@ -393,6 +393,16 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった：** カーナビでは施設名を読み・アクセント・区切りなどの音声合成記号列（TT-6004）で持ち、声は合成器で作る方式が実用化されていた。読みを人が修正する編集画面にも使われた。音色を保存する音響符号や、関西弁の互換規格ではない。
   - **ラボで何を一つ試す：** 「溶鉄」を最終テキストのどこから「ヨ・ー・テ・ツ」と読んだか明示した譜面を、合成直前に検査できるようにする。同じ読みを複数の声に渡し、読みの修正と声の変更を別々に比較する。読みを失った箇所は無言で飛ばさない。音響を保存する `.koe` とは別の層。
 
+## 発声の先取りと後引き / Anticipation and carryover
+
+- **[A Dynamical Approach to Gestural Patterning in Speech Production](https://doi.org/10.1207/s15326969eco0104_2)** — Saltzman & Munhall（1989、[本文](https://sail.usc.edu/~lgoldste/ArtPhon/Papers/Saltzman%26Munhall.PDF)）
+  - **何がわかった：** 舌や唇の動きを、時間的に重なる動作として組むモデル。動作の開始・終了を決める仕組みと、同時に有効な動作が混ざる仕組みを分ける。LABOのF1〜F3を独立に目標へ寄せる式や、その順序差を導出した論文ではない。
+  - **ラボで何を一つ試す：** 「エ・ア・ウ・イ／エ・ウ・ア・イ」で開始・終了時刻と音高、音量を固定し、中央2母音の動作が重なる幅だけを変える。末尾の同じ「イ」に残る差を、モデルの状態と試聴で別々に記録する。
+
+- **[Acoustic Measures of Planned and Unplanned Coarticulation](https://www.internationalphoneticassociation.org/icphs-proceedings/ICPhS2015/Papers/ICPHS0767.pdf)** — Whalen, Katsika, Tiede & King（2015、図1・§3）
+  - **何がわかった：** 英語話者3人が無意味語を読み、発声開始後に隠していた文字を表示。後続のイ／ウが最初から見えているとき、先頭の曖昧母音末尾の第二共鳴（F2）に差が出た（末尾で有意なのは2人、もう1人は中ほど）。日本語やDM02の適切な先読み時間を測ったものではない。
+  - **ラボで何を一つ試す：** [発声の代数 #32](https://github.com/poidowl/TTS-LABO/pull/32) の同じ母音列、乱数、音高、時刻で、次の母音の目標だけをどの時点から参照できるか変える。発話全体の統計による補正は両条件で固定し、先頭「エ」のF2の動きと、末尾「イ」に残る差を別に測る。波形が違うだけで人の耳に聞こえたとはしない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

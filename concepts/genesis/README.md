@@ -52,3 +52,48 @@ caffeinate -i python3 -B concepts/genesis/parallel.py --model qwen3:8b --jobs 3 
 ```sh
 python3 -B -m unittest discover -s concepts/genesis -p test_parallel.py
 ```
+
+## 独立テーマを並行して調べる / Institute
+
+Genesis 01 の非公開環境で実行します。上の並列実験と同じ `NUKUMI_PRIVATE_VOICE_DIR`、pilot、両バンク、ローカルの音声サービスが必要です。研究ごとに問い、測定値、終了条件が異なり、共通の総合順位は付けません。
+
+### 1. 比較用の音声を一度作る
+
+```sh
+cd concepts/genesis
+python3 -B institute.py --prepare research.tsv
+```
+
+表示されたフォルダがコーパスです。TSV は分割名（train/test）、台詞、期待する発音のかなをタブで区切ります。各台詞についてぬくみの FS01 と WAV、素材履歴、同じ台詞の VOICEVOX（話者69、24 kHz）を保存します。同一読みの分割間重複を拒否します。同梱6文は動作確認用です。実験では素材集と重複しない文を増やし、読みを確認してください。
+
+### 2. 研究を走らせる
+
+音声認識にはローカルの日本語 Wav2Vec2 CTC ディレクトリ（例 jonatasgrosman/wav2vec2-large-xlsr-53-japanese）を指定します。実行する Python 環境に torch、transformers 4.57系、scipy、pykakasi が必要です。private root に .venv がある場合はその環境を使用します。別の ASR の結果も、corpus.json の各行の `asr` に独立に認識したかなを入れて使えます。空文字は全脱落です。全行にあれば --ctc は省けます。
+
+```sh
+python3 -B institute.py --corpus /path/to/corpus --ctc /path/to/japanese-ctc --jobs 2
+```
+
+- **響き**　40 ms の有音窓で帯域電力を正規化し、帯域ごとの中央値から平均を引いたスペクトル包絡の近似値を比較。train の平均絶対差が改善したときだけ FS01 の部分音ゲインを採用します（±5 dB）。最大5回、目標0.5 dBまたは更新幅が小さくなるまで。test の調整前後を測り、試聴用に基準・調整・手本を並べます。音高や母音の長さの影響も残ります。
+- **聞き落とし**　基準音を正解文なしで認識し、かなの最小編集距離から挿入・置換・脱落と文字誤り率を計算。文脈別の分母は正解側の出現数、分子は置換と脱落です。挿入は別計上。編集位置は文字番号で、音素境界ではありません。漢字読みの変換ミスも含むので raw と decoded を照合してください。集計できない文は skipped に残ります。
+- **追試**　モデルなしの既定では単独かなで再集計し、文の長さと脱落率を比較。相関は3文未満または分散ゼロなら null です。試聴・研究台帳・全測定結果は実行時に表示される index.html から開けます。1研究が失敗しても他を続行し、最後に終了コード1を返します。
+
+### 3. 研究方法を追加する
+
+`--model qwen3:8b --waves 4` のようにローカルモデル名と世代上限を指定すると、各世代の完了後に直近6件の台帳を渡し、次の問いと方法を最大3件提案させます。既定の接続先は `http://127.0.0.1:11434/v1/chat/completions`。--endpoint は HTTP ループバック限定。台帳にはかなやエラー情報も入るためローカル推論専用サーバーを使います。同じ条件は省略し、空配列で提案終了。接続エラーは台帳の notes に残します。
+
+人が書いた研究計画は --studies plan.json で指定します。例は2世代で新しい測定器を作り、ASRとの関係を調べます。
+
+```json
+[
+  {"question":"聞き落としはどこか","method":"asr","context":1,"min_count":2},
+  {"question":"高域を伴う急な立ち上がりがあるか","method":"probe","ms":20,"expr":"(rise+abs(rise))*high","percentile":95},
+  {"wave":2,"question":"その指標と誤り率は連動するか","method":"derive","sources":["r1-1","r1-2"],"expr":"probe","against":"cer"}
+]
+```
+
+probe はぬくみの基準音を10〜80 msの窓で測定。rms、rise（隣の窓とのRMS差）、zcr（符号反転率）、low・mid・high（80〜600、600〜3000、3000〜8000 Hz の電力比）から四則演算と abs で測定器を組めます。derive は前の世代の研究を文番号で内部結合し、数値列から新しい指標を作ります。ID は r世代-受付番号。同名の数値列は結合できません。探索後は別の素材で再検証してください。
+
+新しい処理は --plugin /path/to/example.py で追加し、計画の method に example を指定できます。信頼するローカル Python コードを直接実行します。関数 `study(ctx, spec, out)` は ctx.rows（各行に id、clip、reading、split）、設定辞書、専用出力先を受け、`{"summary": {...}, "features": [{"id": 0, "my_metric": 1.2}]}` 形式のJSON化可能な値を返します。共有データは読み取り専用として扱います。モデルが提案できるのは組み込み4方式と計測式です。
+
+テストはこのディレクトリで `python3 -B -m unittest discover -p 'test_*.py'`。

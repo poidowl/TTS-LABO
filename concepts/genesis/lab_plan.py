@@ -7,11 +7,6 @@ from lab_rules import OPTIONS, ROLES, program
 
 
 def request(endpoint, model, history):
-    url = urlsplit(endpoint)
-    if (url.scheme != "http" or url.hostname not in {"127.0.0.1", "localhost", "::1"}
-            or url.username or url.password or url.fragment or url.query):
-        raise ValueError("local HTTP endpoint required")
-    conn = http.client.HTTPConnection(url.hostname, url.port or 80, timeout=90)
     prompt = """ぬくみの音声合成を6班で改善。各班の直近結果を見て別の式を作る。
 JSONのみ。各班の値は {"expr":"式","why":"検証する仮説"}。キーは A,B,C,D,E,F。
 式は指定変数と数値、四則演算、abs、括弧のみ。出力は範囲に制限される。
@@ -20,6 +15,15 @@ Bのcutは素材の不連続、jumpは振幅の段差。Cのpitchは原音高、
 DはlevelがdB。Eのdriftは前フレームからの予測位相差をπで割った値。
 Fはクリック、二階差分、音量段差を使い、劣化音の損失を大きくする。
 各班の親の式と直近値を参考にする。変数と範囲 """ + json.dumps(ROLES, ensure_ascii=False)
+    return chat(endpoint, model, prompt, history)
+
+
+def chat(endpoint, model, prompt, history):
+    url = urlsplit(endpoint)
+    if (url.scheme != "http" or url.hostname not in {"127.0.0.1", "localhost", "::1"}
+            or url.username or url.password or url.fragment or url.query):
+        raise ValueError("local HTTP endpoint required")
+    conn = http.client.HTTPConnection(url.hostname, url.port or 80, timeout=90)
     payload = dict(model=model, stream=False, temperature=0.5, max_tokens=1400,
                    messages=[dict(role="system", content=prompt),
                              dict(role="user", content=json.dumps(history, ensure_ascii=False))])

@@ -482,6 +482,7 @@ export function resolveHeliumFs01(text, optsIn = {}) {
   }
 
   let wasVoiced = false;
+  let phraseNeedsVoicedOnset = true;
   let jitterLp = 0;
   let shimmerLp = 0;
   let phraseMoraIdx = 0;
@@ -517,11 +518,25 @@ export function resolveHeliumFs01(text, optsIn = {}) {
     const curOpen = opts.noCoarticulation ? targetOpen : clamp(stepSpring(openSt, targetOpen, 0.022, HOP_SEC), 0.05, 1.05);
     const curSpread = opts.noCoarticulation ? targetSpread : clamp(stepSpring(spreadSt, targetSpread, 0.024, HOP_SEC), -1.0, 1.0);
     const curNasal = opts.noCoarticulation ? targetNasal : clamp(stepSpring(nasalSt, targetNasal, 0.020, HOP_SEC), 0.0, 1.0);
-    // Clockwise Titze hysteresis: subglottal lung pressure LEADS pitch on rise & drops ahead of pitch on release
-    const pTau = isPause ? 0.042 : (targetPSub >= pSubSt.x ? 0.012 : 0.016);
-    const curPSub = clamp(stepSpring(pSubSt, targetPSub, pTau, HOP_SEC), 0.0, 1.45);
+    // Clockwise Titze hysteresis: subglottal lung pressure LEADS pitch on rise & drops ahead of pitch on release.
+    // Hold phrase-onset pre-charge across initial voiceless consonants (ち/き/か/こ etc.) so the spring
+    // isn't drained before the first voiced vowel begins.
+    let curPSub;
+    let curLogF0;
+    if (phraseNeedsVoicedOnset && !isPause && !voiced) {
+      pSubSt.x = 0.96;
+      pSubSt.v = 0.0;
+      logF0St.x = Math.log(f0BaseHz * 0.90);
+      logF0St.v = 0.0;
+      curPSub = clamp(targetPSub, 0.0, 1.45);
+      curLogF0 = logF0St.x;
+    } else {
+      if (voiced && phraseNeedsVoicedOnset) phraseNeedsVoicedOnset = false;
+      const pTau = isPause ? 0.042 : (targetPSub >= pSubSt.x ? 0.012 : 0.016);
+      curPSub = clamp(stepSpring(pSubSt, targetPSub, pTau, HOP_SEC), 0.0, 1.45);
+      curLogF0 = stepSpring(logF0St, targetLogF0, 0.042, HOP_SEC);
+    }
     const curRd = clamp(stepSpring(oqSt, targetRd, 0.020, HOP_SEC), 0.72, 2.15);
-    const curLogF0 = stepSpring(logF0St, targetLogF0, 0.042, HOP_SEC);
 
     // Subtle organic jitter/shimmer (low-pass filtered so no frame-to-frame roughness)
     jitterLp = 0.80 * jitterLp + 0.20 * rng();

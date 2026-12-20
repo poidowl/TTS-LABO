@@ -1,0 +1,105 @@
+{
+  "coreCommit": "7874252",
+  "rows": [
+    {
+      "preset": "helium_airy",
+      "line": "きょうもいちにち、おつかれさま。",
+      "passed": 11,
+      "total": 12,
+      "verdict": "REJECT",
+      "swing": -0.57,
+      "tail": 75,
+      "axes10": 57,
+      "hystDb": -2.26,
+      "failed": [
+        "YATA_EAR_F79_F93: fired=1/15 [F80_STATIC_SLACK_ADDUCTION_MUMBLE]"
+      ]
+    },
+    {
+      "preset": "helium_airy",
+      "line": "もうちょっとだけ、ここにいて。",
+      "passed": 10,
+      "total": 12,
+      "verdict": "REJECT",
+      "swing": 1.62,
+      "tail": 85,
+      "axes10": 53,
+      "hystDb": 0.14,
+      "failed": [
+        "YATA_EAR_F79_F93: fired=1/15 [F80_STATIC_SLACK_ADDUCTION_MUMBLE]",
+        "BLIND_PHONEME_ASR: REJECT (acc=50%, CER=50%, Q=1/1, span=16.75dB)"
+      ]
+    },
+    {
+      "preset": "helium_airy",
+      "line": "ちょっときいて、あさひがしずかにうみをてらす。",
+      "passed": 10,
+      "total": 12,
+      "verdict": "REJECT",
+      "swing": 2.39,
+      "tail": 45,
+      "axes10": 46,
+      "hystDb": -5.44,
+      "failed": [
+        "YATA_EAR_F79_F93: fired=1/15 [F80_STATIC_SLACK_ADDUCTION_MUMBLE]",
+        "AXES_10_PHYSIOLOGY: 45%"
+      ]
+    },
+    {
+      "preset": "helium_airy",
+      "line": "あしたのあさは、あたたかいおちゃをいれようね。",
+      "passed": 11,
+      "total": 12,
+      "verdict": "REJECT",
+      "swing": 5.3,
+      "tail": 115,
+      "axes10": 68,
+      "hystDb": 2.24,
+      "failed": [
+        "YATA_EAR_F79_F93: fired=1/15 [F88_FIXED_WAVEGUIDE_COMB_AND_PITCH_SHELF]"
+      ]
+    },
+    {
+      "preset": "helium_airy",
+      "line": "まっさかさまに、よるのうみへおちていく。",
+      "passed": 10,
+      "total": 12,
+      "verdict": "REJECT",
+      "swing": 3.99,
+      "tail": 75,
+      "axes10": 49,
+      "hystDb": -1.77,
+      "failed": [
+        "YATA_EAR_F79_F93: fired=1/15 [F88_FIXED_WAVEGUIDE_COMB_AND_PITCH_SHELF]",
+        "AXES_10_PHYSIOLOGY: 49%"
+      ]
+    },
+    {
+      "preset": "helium_airy",
+      "line": "あした、すきなところへいこう。",
+      "passed": 12,
+      "total": 12,
+      "verdict": "PASS_ALL_GATES",
+      "swing": 5.53,
+      "tail": 65,
+      "axes10": 64,
+      "hystDb": -0.6,
+      "failed": []
+    },
+    {
+      "preset": "helium_airy",
+      "line": "かぜがふくたびに、さくらのはなびらがまう。",
+      "passed": 10,
+      "total": 12,
+      "verdict": "REJECT",
+      "swing": 4.59,
+      "tail": 410,
+      "axes10": 49,
+      "hystDb": -1.88,
+      "failed": [
+        "YATA_EAR_F79_F93: fired=1/15 [F88_FIXED_WAVEGUIDE_COMB_AND_PITCH_SHELF]",
+        "AXES_10_PHYSIOLOGY: 49%"
+      ]
+    }
+  ]
+}

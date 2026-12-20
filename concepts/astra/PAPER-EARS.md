@@ -365,6 +365,12 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった：** 日本語のHMM音声合成で、今のアクセント句だけを見て作った音声は主観評価2.7/5。前後のアクセント句を一つずつ見られる条件では3.3/5だった。前後を合わせた条件の差で、次の句だけの効果、関西弁での効果、配信での待ち時間はこの数字からは分からない。
   - **ラボで何を一つ試す：** 同じ台詞と声を用い、前の句は両条件で見せて、次のアクセント句を待つかだけ変える。句のつなぎ目は音量をそろえて聴く。第一声の速さは、合成器がPCMを出した時点と実際に番組の音声に載った時点を分ける（[Rayの配信計測例](https://zenn.dev/north_to_now/articles/ray-comment-to-first-voice)）。
 
+## 台詞に合う読み方 / Context-appropriate delivery
+
+- **[J-HARD-TTS-EVAL-v2: 高難度日本語音声合成コーパスの構築と大規模システム評価](https://ken.ieice.org/ken/paper/202611259cz5/eng/)** — Wen-Chin Huang・今井柊平・榎本悠久・栗原清・齋藤佑樹（2026、[著者公開の要旨・評価基準](https://j-hard-tts-eval-v2.wenchinhuang.com/)）
+  - **何がわかった：** 160文・22システムを日本語話者50人が評価。声そのものが不自然な場合と、声は自然でも台詞に対して平板な場合を区別した。日英混在の文では総合順位と異なる傾向が出た。関西弁や漫才の間に特化した評価ではない。
+  - **ラボで何を一つ試す：** 関数名入りの同じツッコミを、声色・読みを固定して、関数名の前の間だけ変えて聴く。「名前が聞き取れた」と「ツッコミとして間が合う」は別欄に。発音計画の検査には、長音や疑問符を同一視する認識スコアを流用しない（[比較例の正規化規則](https://github.com/Parakeet-Inc/Joyo-Kanji-Yomi-Benchmark-Parakeet-Edition/blob/main/src/jkyb_eval/normalization.py)）。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

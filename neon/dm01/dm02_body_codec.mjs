@@ -248,6 +248,53 @@ export function evalDemonBodyHarmDb(f, f0, driveDb, F1, F2, F3, nasal, constr, p
   return evalAt(f) - evalAt(f0);
 }
 
+function polePhase(f, F, B) {
+  const bHalf = B * 0.5;
+  return -Math.atan2(f * B, F * F - f * f + bHalf * bHalf);
+}
+
+/**
+ * Analytical minimum-phase response of `demon`'s vocal tract (`F1..F5`), coupling H1..H20
+ * coherently to the same living glottal closure pulse instead of random-phase additive oscillators.
+ */
+function evalDemonBodyMinPhase(freq, driveDb, F1, F2, F3, nasal, constr) {
+  const soft = clamp((-25.5 - driveDb) / 12.0, 0, 1.5);
+  const jaw = clamp((F1 - 710.0) / 240.0, 0, 1.2);
+  const back = clamp((2780.0 - F2) / 1300.0, 0, 1.2);
+  const nonNas = clamp((0.25 - nasal) / 0.25, 0, 1.0);
+  const round = clamp((1500.0 - F2) / 420.0, 0, 1.0) * nonNas;
+  const B1 = (185.0 + 145.0 * jaw) * (1.0 + 0.45 * nasal + 0.30 * constr + 0.22 * soft);
+  const B2 = (145.0 + 275.0 * back) * (1.0 - 0.32 * round) * (1.0 + 0.55 * nasal + 0.42 * constr + 0.25 * soft);
+  const B3 = (210.0 + 150.0 * back) * (1.0 + 0.45 * nasal + 0.35 * constr);
+  return (
+    polePhase(freq, F1, B1) +
+    polePhase(freq, F2, B2) +
+    polePhase(freq, F3, B3) +
+    polePhase(freq, 4220.0, 520.0) +
+    polePhase(freq, 5660.0, 280.0)
+  );
+}
+
+/**
+ * Physiological glottal-chink aperiodicity fraction α ∈ [0, 0.86] (`1.0–6.2 kHz`):
+ * Splits vocal-tract formant power Parseval-conservatively between coherent vocal-fold harmonics
+ * `sqrt(1 - α)` and vocal-tract-filtered breath turbulence `sqrt(α)` (zero LTAS drift!).
+ * Calibrated directly to REAL demon cycle-to-cycle residual (/e/: -9 dB mid, /a/: -6/-1 dB mid).
+ */
+export function evalDemonBodyChinkAlpha(freq, F1, nasal, constr) {
+  if (freq <= 950.0) return 0.0;
+  const jaw = clamp((F1 - 710.0) / 240.0, 0, 1.2);
+  const nonNas = clamp(1.0 - 0.88 * nasal, 0.12, 1.0);
+  const uMid = clamp((freq - 950.0) / 850.0, 0, 1.0);
+  const uHi = clamp((freq - 2600.0) / 3400.0, 0, 1.0);
+  const aBase = 0.045 * uMid + 0.10 * uHi * uHi;
+  const aJaw = jaw * (0.14 * uMid + 0.48 * clamp((freq - 1750.0) / 1400.0, 0, 1.0));
+  const aCon = constr * 0.55 * uMid;
+  // Preserve delicate F4 (~4.2 kHz) angel-bell harmonics even on open /a/ (REAL hi HNR = 12.4–17.7 dB!)
+  const hiCap = 0.72 - 0.18 * clamp((freq - 3800.0) / 1600.0, 0, 1.0);
+  return clamp((aBase + aJaw + aCon) * nonNas, 0.0, hiCap);
+}
+
 /**
  * Evaluate `demon`'s FIXED studio aerodynamic/aspiration PSD per 1024-FFT bin (dB relative to voiced driveDb!)
  * directly matching her invariant measured high-frequency floor:
@@ -657,11 +704,15 @@ export function decodeDm02(buf, options = {}) {
   smoothSpan(fF0, 1, 0.20);
 
   // -------------------------------------------------------------------------
-  // Pass 2: Precompute Exact Harmonic Amplitudes & Air PSD through `demon`'s Fixed Body
+  // Pass 2: Precompute Exact Harmonic Amplitudes, Vocal-Tract Minimum Phases &
+  //         Parseval-Conserving Glottal-Chink Split through `demon`'s Fixed Body
   // -------------------------------------------------------------------------
   const MAX_H = 44; // Up to ~10.5 kHz
   const frameHarmAmp = new Array(nRows);
+  const frameHarmPh = new Array(nRows);
   const frameMaxK = new Int32Array(nRows);
+  const frameNormScale = new Float64Array(nRows);
+  const zeroPh = new Float64Array(MAX_H + 1);
 
   for (let i = 0; i < nRows; i++) {
     if (fVoiced[i]) {
@@ -670,6 +721,7 @@ export function decodeDm02(buf, options = {}) {
       const maxK = Math.min(MAX_H, Math.floor(10500 / Math.max(DM02_F0_MIN, f0)));
       frameMaxK[i] = maxK;
       const amps = new Float64Array(MAX_H + 1);
+      const phs = new Float64Array(MAX_H + 1);
       // Compute relative harmonic transfer through `demon`'s FIXED physical body, then RMS-normalize so total harmonic power = drive!
       let powSum = 0;
       const relLin = new Float64Array(maxK + 1);
@@ -680,32 +732,61 @@ export function decodeDm02(buf, options = {}) {
         powSum += 0.5 * a * a;
       }
       const normScale = dbToLin(drive) / Math.sqrt(Math.max(powSum, 1e-18));
-      for (let k = 1; k <= maxK; k++) amps[k] = relLin[k] * normScale;
+      frameNormScale[i] = normScale;
+      const baseVtPh = evalDemonBodyMinPhase(f0, drive, f1Arr[i], f2Arr[i], f3Arr[i], nasArr[i], conArr[i]);
+      for (let k = 1; k <= maxK; k++) {
+        const fk = f0 * k;
+        const alpha = evalDemonBodyChinkAlpha(fk, f1Arr[i], nasArr[i], conArr[i]);
+        // Parseval split: periodic part gets sqrt(1 - alpha); exact complement alpha enters formant-filtered chink breath!
+        amps[k] = relLin[k] * normScale * Math.sqrt(1.0 - alpha);
+        if (k <= 4) {
+          phs[k] = DEMON_GLOTTAL_PHASE[k - 1];
+        } else {
+          const gBase = k <= 12 ? DEMON_GLOTTAL_PHASE[k - 1] : -0.7;
+          phs[k] = gBase + evalDemonBodyMinPhase(fk, drive, f1Arr[i], f2Arr[i], f3Arr[i], nasArr[i], conArr[i]) - baseVtPh;
+        }
+      }
       frameHarmAmp[i] = amps;
+      frameHarmPh[i] = phs;
     } else {
       frameMaxK[i] = 0;
+      frameNormScale[i] = 0;
       frameHarmAmp[i] = new Float64Array(MAX_H + 1);
+      frameHarmPh[i] = zeroPh;
     }
   }
 
   // -------------------------------------------------------------------------
-  // Pass 3: Sample-Accurate Crystal HNM (<4.7 kHz pure glass bells) +
-  //         Glottal-Cycle Pitch-Synchronous Studio Air OLA
+  // Pass 3: Living Vocal-Fold Oscillator (Cycle-Accurate Mucosal Jitter/Shimmer +
+  //         Minimum-Phase Coherent Harmonics + Parseval-Fused Formant Breath +
+  //         Natural Aerodynamic Studio Air OLA)
   // -------------------------------------------------------------------------
-  const freePhases = new Float64Array(MAX_H + 1);
-  const harmJitterHz = new Float64Array(MAX_H + 1);
+  const gauss = () => {
+    const u1 = Math.max(1e-9, rng());
+    const u2 = rng();
+    return Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(TWO_PI * u2);
+  };
+
+  const wPhCur = new Float64Array(MAX_H + 1);
+  const wPhTgt = new Float64Array(MAX_H + 1);
+  const wAmpCur = new Float64Array(MAX_H + 1);
+  const wAmpTgt = new Float64Array(MAX_H + 1);
+  const ph1Buf = new Float64Array(hop);
+  const shimBuf = new Float64Array(hop);
+  const wrapMask = new Uint8Array(hop);
+
   const halfN = FFT_N >> 1;
   const fftRe = new Float64Array(FFT_N);
   const fftIm = new Float64Array(FFT_N);
   const binLin = new Float64Array(halfN);
   const airStreak = new Float64Array(halfN); // Persistent AR(1) horizontal breath filament modulation (>4.5 kHz)
   const zeroAmps = new Float64Array(MAX_H + 1);
+
   let phi1 = rng() * TWO_PI;
-  for (let k = 1; k <= MAX_H; k++) {
-    freePhases[k] = k <= 12
-      ? ((k * phi1 + DEMON_GLOTTAL_PHASE[k - 1]) % TWO_PI + TWO_PI) % TWO_PI
-      : rng() * TWO_PI;
-  }
+  let jitTgt = 0;
+  let jitCur = 0;
+  let shimTgt = 0;
+  let shimCur = 0;
 
   // Locate active utterance span for living interior studio velvet floor (-75.5 dB, matches REAL -74..-78 dB!)
   let firstAct = nRows, lastAct = -1;
@@ -717,10 +798,7 @@ export function decodeDm02(buf, options = {}) {
   }
 
   const invHop = 1 / hop;
-  const gPh0 = DEMON_GLOTTAL_PHASE[0];
-  const gPh1 = DEMON_GLOTTAL_PHASE[1];
-  const gPh2 = DEMON_GLOTTAL_PHASE[2];
-  const gPh3 = DEMON_GLOTTAL_PHASE[3];
+  const chinkBins = new Float64Array(halfN);
 
   for (let i = 0; i < nRows; i++) {
     const baseIdx = i * hop;
@@ -730,6 +808,8 @@ export function decodeDm02(buf, options = {}) {
     const f0End = v1 ? fF0[i + 1] : f0Start;
     const aStart = frameHarmAmp[i];
     const aEnd = i + 1 < nRows ? frameHarmAmp[i + 1] : zeroAmps;
+    const pStart = v0 ? frameHarmPh[i] : (v1 ? frameHarmPh[i + 1] : zeroPh);
+    const pEnd = v1 ? frameHarmPh[i + 1] : pStart;
     const maxActiveK = Math.max(frameMaxK[i], i + 1 < nRows ? frameMaxK[i + 1] : 0);
 
     const phi1Start = phi1;
@@ -740,60 +820,84 @@ export function decodeDm02(buf, options = {}) {
     const isOnset = !v0 && v1;
     const isRelease = v0 && !v1;
     const onsetStartS = isOnset ? hop - 192 : 0;
-    const releaseEndS = isRelease ? hop : hop;
+    const jawCur = v0 ? clamp((f1Arr[i] - 710.0) / 240.0, 0, 1.2) : (v1 ? clamp((f1Arr[i + 1] - 710.0) / 240.0, 0, 1.2) : 0);
+    const nasCur = v0 ? nasArr[i] : (v1 ? nasArr[i + 1] : 0);
+    const softCur = v0 ? clamp((-29.0 - fDrive[i]) / 12.0, 0, 1.0) : 0;
 
+    // 3A) Integrate SINGLE living glottal clock (0.44% elastic mucosal jitter + 0.25 dB correlated shimmer)
     let ph1 = phi1Start;
     let dPh1 = dPhi1_0;
-    const anyLow = (v0 || v1) && (aStart[1] + aEnd[1] + aStart[2] + aEnd[2] + aStart[3] + aEnd[3] + aStart[4] + aEnd[4]) > 1e-6;
+    const jitScale = (1.0 + 0.45 * jawCur + 0.25 * softCur) * (1.0 - 0.35 * nasCur);
+    const shimScale = (1.0 + 0.40 * jawCur + 0.25 * softCur) * (1.0 - 0.35 * nasCur);
+    wrapMask.fill(0);
+    if (!v0 && !v1) {
+      jitTgt *= 0.5;
+      shimTgt *= 0.5;
+    }
     for (let s = 0; s < hop; s++) {
-      if (anyLow) {
-        const u = isOnset ? (s < onsetStartS ? 0 : (s - onsetStartS) / 192)
-          : isRelease ? (s < releaseEndS ? s / releaseEndS : 1)
-          : s * invHop;
-        const w0 = 1 - u;
-        out[baseIdx + s] +=
-          (aStart[1] * w0 + aEnd[1] * u) * Math.sin(ph1 + gPh0) +
-          (aStart[2] * w0 + aEnd[2] * u) * Math.sin(2 * ph1 + gPh1) +
-          (aStart[3] * w0 + aEnd[3] * u) * Math.sin(3 * ph1 + gPh2) +
-          (aStart[4] * w0 + aEnd[4] * u) * Math.sin(4 * ph1 + gPh3);
-      }
-      ph1 += dPh1;
+      jitCur += (jitTgt - jitCur) * 0.045;
+      shimCur += (shimTgt - shimCur) * 0.045;
+      ph1Buf[s] = ph1;
+      shimBuf[s] = shimCur;
+      ph1 += dPh1 * (1.0 + jitCur);
       dPh1 += ddPhi1;
-    }
-    phi1 = ((ph1 % TWO_PI) + TWO_PI) % TWO_PI;
-
-    for (let k = 5; k <= maxActiveK; k++) {
-      const a0 = aStart[k];
-      const a1 = aEnd[k];
-      if (a0 < 1e-6 && a1 < 1e-6) {
-        if (v0 || v1) freePhases[k] = (freePhases[k] + TWO_PI * 0.5 * (f0Start + f0End) * k * (hop / sr)) % TWO_PI;
-        continue;
+      if (ph1 >= TWO_PI) {
+        ph1 -= TWO_PI;
+        wrapMask[s] = 1;
+        // Elastic mucosal fold period jitter (REAL lag1_r ≈ -0.45) + warm subglottal shimmer (lag1_r ≈ +0.62)
+        jitTgt = clamp(-0.45 * jitTgt + 0.893 * 0.0036 * jitScale * gauss(), -0.015, 0.015);
+        shimTgt = clamp(0.62 * shimTgt + 0.785 * 0.028 * shimScale * gauss(), -0.10, 0.10);
       }
-      const hFreq = 0.5 * (f0Start + f0End) * k;
-      // Glass-pure crystal harmonics up through 4.7 kHz (F2/F4 bells), gentle vocal-tract breath dispersion only >4.7 kHz!
-      const dispScale = hFreq > 4700 ? Math.pow(clamp((hFreq - 4700) / 3600, 0, 1), 1.25) * 10 : 0;
-      const jit0 = harmJitterHz[k];
-      const jit1 = dispScale > 0 ? (rng() * 2 - 1) * dispScale : 0;
-      harmJitterHz[k] = jit1;
+    }
+    phi1 = ph1;
 
-      let ph = freePhases[k];
-      const dPh0 = (TWO_PI * (f0Start * k + jit0)) / sr;
-      const dPh1 = (TWO_PI * (f0End * k + jit1)) / sr;
-      const ddPh = (dPh1 - dPh0) * invHop;
-      let dPh = dPh0;
-      for (let s = 0; s < hop; s++) {
-        const u = isOnset ? (s < onsetStartS ? 0 : (s - onsetStartS) / 192)
-          : isRelease ? (s < releaseEndS ? s / releaseEndS : 1)
-          : s * invHop;
-        const amp = a0 * (1 - u) + a1 * u;
-        if (amp > 1e-7) out[baseIdx + s] += amp * Math.sin(ph);
-        ph += dPh;
-        dPh += ddPh;
+    // 3B) Coherent minimum-phase harmonics (H1..maxActiveK) riding on the living glottal clock
+    if (v0 || v1) {
+      for (let k = 1; k <= maxActiveK; k++) {
+        const a0 = aStart[k];
+        const a1 = aEnd[k];
+        if (a0 < 1e-6 && a1 < 1e-6) continue;
+        const ph0 = pStart[k];
+        const ph1End = pEnd[k];
+        const hFreq = 0.5 * (f0Start + f0End) * k;
+        // Calibrated per-harmonic mucosal phase wander (REAL: R2=0.98, R3=0.95, R5..12=0.57 on /e/, 0.36 on /a/)
+        const sigPh = k === 1 ? 0.0
+          : k === 2 ? 0.09
+          : k === 3 ? 0.18
+          : k === 4 ? (0.42 + 0.35 * jawCur)
+          : clamp((0.58 + 0.62 * jawCur) * clamp((hFreq - 900.0) / 1400.0, 0.35, 1.0)
+              + (hFreq > 5200.0 ? 0.45 * clamp((hFreq - 5200.0) / 2600.0, 0, 1.0) : 0), 0.25, 1.65) * (1.0 - 0.55 * nasCur);
+        const sigAmp = k <= 2 ? 0.0 : clamp(0.042 * clamp((hFreq - 800.0) / 2200.0, 0, 1.0) * (1.0 + 0.45 * jawCur), 0, 0.09);
+
+        let wpc = wPhCur[k];
+        let wpt = wPhTgt[k];
+        let wac = wAmpCur[k];
+        let wat = wAmpTgt[k];
+
+        for (let s = 0; s < hop; s++) {
+          if (wrapMask[s] && k >= 2) {
+            wpt = clamp(0.56 * wpt + 0.828 * sigPh * gauss(), -3.14, 3.14);
+            wat = sigAmp > 0 ? clamp(0.58 * wat + 0.815 * sigAmp * gauss(), -0.22, 0.22) : 0;
+          }
+          wpc += (wpt - wpc) * 0.04;
+          wac += (wat - wac) * 0.04;
+          const u = isOnset ? (s < onsetStartS ? 0 : (s - onsetStartS) / 192)
+            : isRelease ? s * invHop
+            : s * invHop;
+          const amp = (a0 * (1 - u) + a1 * u) * (1.0 + shimBuf[s] + wac);
+          if (amp > 1e-7) {
+            const basePh = ph0 + (ph1End - ph0) * u;
+            out[baseIdx + s] += amp * Math.sin(k * ph1Buf[s] + basePh + wpc);
+          }
+        }
+        wPhCur[k] = wpc;
+        wPhTgt[k] = wpt;
+        wAmpCur[k] = wac;
+        wAmpTgt[k] = wat;
       }
-      freePhases[k] = ((ph % TWO_PI) + TWO_PI) % TWO_PI;
     }
 
-    // Parseval-Exact Glottal-Sync Studio Air / Unvoiced Turbulence / Interior Velvet Floor OLA
+    // 3C) Parseval-Exact Fused Formant-Filtered Glottal-Chink Breath + Studio Air / Unvoiced / Velvet Floor OLA
     const isInteriorSilence = !v0 && fUnvoiced[i] === 0 && i > firstAct && i < lastAct;
     if (v0 || fUnvoiced[i] === 1 || isInteriorSilence) {
       fftRe.fill(0);
@@ -803,6 +907,28 @@ export function decodeDm02(buf, options = {}) {
       let maxBin = 3;
       let powSum = 0;
 
+      // Precompute vocal-tract continuous harmonic transfer on every 2nd bin (94 Hz grid) for exact Parseval chink fusion!
+      if (v0) {
+        const f0i = fF0[i];
+        const drvi = fDrive[i];
+        const nSc = frameNormScale[i];
+        const invBinsPerHarm = sr / Math.max(f0i * FFT_N, sr);
+        const hiBin = Math.min(halfN - 1, Math.ceil((6500.0 * FFT_N) / sr));
+        const loBin = Math.max(3, Math.floor((940.0 * FFT_N) / sr));
+        chinkBins.fill(0, 0, hiBin + 2);
+        for (let bin = loBin; bin <= hiBin; bin += 2) {
+          const freq = (bin * sr) / FFT_N;
+          const alpha = evalDemonBodyChinkAlpha(freq, f1Arr[i], nasArr[i], conArr[i]);
+          if (alpha > 1e-4) {
+            const aCont = dbToLin(evalDemonBodyHarmDb(freq, f0i, drvi, f1Arr[i], f2Arr[i], f3Arr[i], nasArr[i], conArr[i], plcArr[i])) * nSc;
+            chinkBins[bin] = alpha * 0.5 * aCont * aCont * invBinsPerHarm;
+          }
+        }
+        for (let bin = loBin + 1; bin < hiBin; bin += 2) {
+          chinkBins[bin] = 0.5 * (chinkBins[bin - 1] + chinkBins[bin + 1]);
+        }
+      }
+
       for (let bin = 3; bin < halfN; bin++) {
         const freq = (bin * sr) / FFT_N;
         if (freq > 15800) break;
@@ -811,14 +937,14 @@ export function decodeDm02(buf, options = {}) {
         if (v0) {
           let psdDb = evalDemonBodyVoicedAirPsdDb(freq, fDrive[i], f1Arr[i], f2Arr[i], f3Arr[i], nasArr[i], conArr[i], plcArr[i]);
           if (rBurst > 0.05) psdDb += rBurst * 6.5 * bell(freq, burstCenter, 680.0);
+          let airLin = dbToLin(psdDb);
           // Feathery horizontal breath-filament AR(1) modulation (>4.5 kHz, mean-square neutral!)
           if (freq > 4500) {
             airStreak[bin] = 0.74 * airStreak[bin] + 0.26 * (rng() * 2 - 1) * 1.15;
-            const mod = clamp(1.0 + airStreak[bin], 0.42, 1.75) * 0.96;
-            binLin[bin] = dbToLin(psdDb) * mod;
-          } else {
-            binLin[bin] = dbToLin(psdDb);
+            airLin *= clamp(1.0 + airStreak[bin], 0.42, 1.75) * 0.96;
           }
+          const pChink = freq <= 6500 ? chinkBins[bin] : 0;
+          binLin[bin] = Math.sqrt(airLin * airLin + pChink);
         } else if (fUnvoiced[i] === 1) {
           const lin = dbToLin(evalDemonBodyUnvoicedPsdDb(freq, fDrive[i], f2Arr[i], plcArr[i]));
           binLin[bin] = lin;
@@ -834,7 +960,7 @@ export function decodeDm02(buf, options = {}) {
       }
 
       // Exact Parseval power scaling:
-      //   - Voiced air uses direct calibrated per-bin PSD
+      //   - Voiced air + chink breath uses direct calibrated Parseval per-bin power
       //   - Unvoiced consonants normalize total bin power strictly to `fDrive[i]` (zero clipping slaps!)
       //   - Interior pauses normalize strictly to -75.5 dB (eliminates dead -120 dB digital vacuum!)
       const scale = v0
@@ -860,7 +986,8 @@ export function decodeDm02(buf, options = {}) {
         const dst = startOut + s;
         if (dst >= 0 && dst < totalSamples) {
           const gAng = phMod - 2.0;
-          const pSync = v0 ? (0.94 + 0.44 * Math.cos(gAng) + 0.12 * Math.cos(2 * gAng)) * 1.006 : 1.0;
+          // Natural silky glottal open-phase modulation (HF_psync ≈ 2.3–3.3x matching REAL demon; kills 9.3x vocoder buzz!)
+          const pSync = v0 ? (0.994 + 0.14 * Math.cos(gAng) + 0.03 * Math.cos(2 * gAng)) : 1.0;
           out[dst] += fftRe[s] * HANN_960[s] * pSync;
         }
         phMod += dPhMod;

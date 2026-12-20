@@ -149,7 +149,7 @@ test("DM02 WTW converts a harsh 110 Hz male sawtooth buzzer into click-free demo
   assert.ok(!caress.electricClickFlag, `Air-Caress click on DM02 buzzer WTW (jerk=${caress.jerkToVelRatio})`);
 });
 
-import { evalDemonBodyUnvoicedPsdDb } from "../neon/dm01/dm02_body_codec.mjs";
+import { evalDemonBodyUnvoicedPsdDb, evalDemonBodyChinkAlpha } from "../neon/dm01/dm02_body_codec.mjs";
 import { synthesizeDemonDm02 } from "../neon/dm01/demon_dm02_resolver.mjs";
 
 test("DM02 anti-whack-a-mole orthogonal regimes: /o/ rounding, /i/ palatal air, and /k/ coarticulation", () => {
@@ -176,6 +176,31 @@ test("DM02 anti-whack-a-mole orthogonal regimes: /o/ rounding, /i/ palatal air, 
   const ko35 = evalDemonBodyUnvoicedPsdDb(3500, -42, go.f2, 0.16);
   const ri35 = evalDemonBodyUnvoicedPsdDb(3500, -42, gi.f2, DM02_GESTURES.r.place);
   assert.ok(ri35 - ko35 > 20, `expected alveolar /r/ >> back-velar /ko/ at 3.5 kHz, got ${ri35 - ko35} dB`);
+});
+
+test("DM02 anti-Teto-Valley living glottis: open-jaw glottal-chink breathiness and non-sterile vocal-fold micro-life", () => {
+  // Fundamental (<950 Hz) remains crystal clean (alpha = 0), while open /a/ breathes much more than /e/ at 2.8 kHz
+  assert.equal(evalDemonBodyChinkAlpha(600, DM02_GESTURES.a.f1, 0, 0), 0);
+  const aE = evalDemonBodyChinkAlpha(2800, DM02_GESTURES.e.f1, 0, 0);
+  const aA = evalDemonBodyChinkAlpha(2800, DM02_GESTURES.a.f1, 0, 0);
+  const aM = evalDemonBodyChinkAlpha(2800, DM02_GESTURES.m.f1, DM02_GESTURES.m.nasal, DM02_GESTURES.m.constr);
+  assert.ok(aE > 0.03 && aE < 0.15, `expected delicate /e/ chink breath (0.03..0.15), got ${aE}`);
+  assert.ok(aA > 0.40 && aA < 0.75, `expected wet open-jaw /a/ chink breath (0.40..0.75), got ${aA}`);
+  assert.ok(aM < aE, `expected nasal /m/ quieter in chink breath than /e/: ${aM} vs ${aE}`);
+
+  // Steady vowel decoded with two different seeds must differ organically (living mucosal phase/jitter) yet share RMS
+  const steady = buildDm02FromGestures([{ ms: 260, sym: "a", f0: 270 }], { leadMs: 40, tailMs: 40 });
+  const pcm1 = decodeDm02(steady, { seed: 11111 });
+  const pcm2 = decodeDm02(steady, { seed: 22222 });
+  let rms1 = 0, rms2 = 0, diff = 0;
+  for (let i = 0; i < pcm1.length; i++) {
+    rms1 += pcm1[i] * pcm1[i];
+    rms2 += pcm2[i] * pcm2[i];
+    diff += Math.abs(pcm1[i] - pcm2[i]);
+  }
+  const dbDiff = Math.abs(10 * Math.log10((rms1 + 1e-12) / (rms2 + 1e-12)));
+  assert.ok(dbDiff < 1.0, `Parseval conservation violated across seeds: ${dbDiff.toFixed(2)} dB`);
+  assert.ok(diff / pcm1.length > 0.002, "expected living mucosal variation across seeds");
 });
 
 test("synthesizeDemonDm02 zero-EQ Japanese resolver produces deterministic, click-free, vacuum-free 48 kHz studio PCM", () => {

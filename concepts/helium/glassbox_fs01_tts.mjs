@@ -467,8 +467,9 @@ export function resolveHeliumFs01(text, optsIn = {}) {
   const openSt = createSpring(0.18);
   const spreadSt = createSpring(0.0);
   const nasalSt = createSpring(0.0);
-  const logF0St = createSpring(Math.log(f0BaseHz));
-  const pSubSt = createSpring(0.0);
+  // Start with lungs charged and pitch slightly below baseline (natural clockwise phrase-onset loop!)
+  const logF0St = createSpring(Math.log(f0BaseHz * 0.90));
+  const pSubSt = createSpring(0.96);
   const oqSt = createSpring(opts.rdBase + 0.15);
 
   // Continuous quantized-frequency harmonic phase bank
@@ -562,9 +563,9 @@ export function resolveHeliumFs01(text, optsIn = {}) {
         // Fant/Titze pressure-coupled glottal closing sharpness:
         // higher subglottal effort slams vocal folds faster -> stronger 1.1-3.5 kHz harmonic bite;
         // softer frames/tails relax -> warmer, H1-dominant spectrum (fixes F80/T12 inverse swing!).
-        const effortNorm = clamp((curPSub - 0.66) / 0.44, -1.0, 1.35);
-        const biteBandW = fh <= 720 ? 0.0 : clamp((fh - 720.0) / 680.0, 0.0, 1.0) * (1.0 - 0.30 * clamp((fh - 3300.0) / 2500.0, 0.0, 1.0));
-        const adductionGain = Math.pow(10.0, (effortNorm * 14.0 * biteBandW) / 20.0);
+        const effortNorm = clamp((curPSub - 0.64) / 0.44, -1.0, 1.30);
+        const biteBandW = fh <= 720 ? 0.0 : clamp((fh - 720.0) / 680.0, 0.0, 1.0) * (1.0 - 0.25 * clamp((fh - 3300.0) / 2500.0, 0.0, 1.0));
+        const adductionGain = Math.pow(10.0, (effortNorm * 10.2 * biteBandW) / 20.0);
         const rawAmp = src * tr * normRef * curPSub * opts.masterAmp * nasTrim * ampJitter * adductionGain;
         harmAmps[h] = rawAmp;
 
@@ -735,7 +736,7 @@ export function resolveHeliumFs01(text, optsIn = {}) {
           targetOpen: nxLocus.open,
           targetSpread: nxLocus.spread,
           targetNasal: 0,
-          targetPSub: opts.vacuumGaps ? 0.0 : 0.14 * Math.exp(-f / 5.5),
+          targetPSub: opts.vacuumGaps ? 0.0 : (u > 0.78 ? 0.85 * ((u - 0.78) / 0.22) : 0.14 * Math.exp(-f / 5.5)),
           targetRd: opts.rdBase + opts.rdTailAdd,
           targetLogF0: Math.log(f0BaseHz * (m.question ? 1.12 : 0.88)),
           voiced: false,

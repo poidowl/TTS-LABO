@@ -1,0 +1,48 @@
+{
+  "sentence": "ちょっときいて、あさひがしずかにうみをてらす。",
+  "presets": {
+    "modal": {
+      "preset": "helium_modal",
+      "overallRmsDb": -18.56,
+      "hiBandDb": -37.76,
+      "exhaleTailMs": 180,
+      "effortSlopeDbPerSt": 1.331,
+      "lungDropDb": 3.31,
+      "lagHystDb": 3.1,
+      "rdMin": 0.797,
+      "rdMax": 1.298,
+      "rdSwing": 0.502
+    },
+    "airy": {
+      "preset": "helium_airy",
+      "overallRmsDb": -20.57,
+      "hiBandDb": -39.39,
+      "exhaleTailMs": 230,
+      "effortSlopeDbPerSt": 1.304,
+      "lungDropDb": 3.36,
+      "lagHystDb": 2.17,
+      "rdMin": 0.977,
+      "rdMax": 1.719,
+      "rdSwing": 0.743
+    },
+    "whisper": {
+      "preset": "helium_whisper_soft",
+      "overallRmsDb": -25.89,
+      "hiBandDb": -43.84,
+      "exhaleTailMs": 240,
+      "effortSlopeDbPerSt": 1.292,
+      "lungDropDb": 3.61,
+      "lagHystDb": 1,
+      "rdMin": 1.317,
+      "rdMax": 1.97,
+      "rdSwing": 0.654
+    }
+  },
+  "h29_spl_checks": {
+    "airyMinusModalDb": -2.01,
+    "whisperMinusModalDb": -7.33,
+    "whisperHiMinusModalHiDb": -6.08,
+    "quietOrderPass": true,
+    "noWhisperHissExcess": true
+  }
+}

@@ -1,0 +1,170 @@
+{
+  "coreCommit": "7874252",
+  "rows": [
+    {
+      "preset": "helium_airy",
+      "line": "きょうもいちにち、おつかれさま。",
+      "passed": 11,
+      "total": 12,
+      "verdict": "REJECT",
+      "swing": -3.22,
+      "tail": 55,
+      "failed": [
+        "YATA_EAR_F79_F93: fired=1/15 [F80_STATIC_SLACK_ADDUCTION_MUMBLE]"
+      ]
+    },
+    {
+      "preset": "helium_airy",
+      "line": "もうちょっとだけ、ここにいて。",
+      "passed": 10,
+      "total": 12,
+      "verdict": "REJECT",
+      "swing": -1.79,
+      "tail": 85,
+      "failed": [
+        "MIRROR_31_DIAG: diagDefect=3 [T4_SYMMETRIC_GLOTTAL_BUZZ, T5_HYSTERESIS_LOOP_COLLAPSE, T12_SLACK_GLOTTAL_MUMBLE]",
+        "YATA_EAR_F79_F93: fired=1/15 [F80_STATIC_SLACK_ADDUCTION_MUMBLE]"
+      ]
+    },
+    {
+      "preset": "helium_airy",
+      "line": "ちょっときいて、あさひがしずかにうみをてらす。",
+      "passed": 9,
+      "total": 12,
+      "verdict": "REJECT",
+      "swing": -1.33,
+      "tail": 45,
+      "failed": [
+        "MIRROR_31_DIAG: diagDefect=3 [T4_SYMMETRIC_GLOTTAL_BUZZ, T7_CAVITY_SEAM_STAIRCASE, T12_SLACK_GLOTTAL_MUMBLE]",
+        "YATA_EAR_F79_F93: fired=1/15 [F80_STATIC_SLACK_ADDUCTION_MUMBLE]",
+        "AXES_10_PHYSIOLOGY: 46%"
+      ]
+    },
+    {
+      "preset": "helium_airy",
+      "line": "あしたのあさは、あたたかいおちゃをいれようね。",
+      "passed": 9,
+      "total": 12,
+      "verdict": "REJECT",
+      "swing": 1.33,
+      "tail": 115,
+      "failed": [
+        "AIR_CARESS_1D: 59% (mucAcc=0.205, H1Lock=0.388, silkRescue=false, click=false)",
+        "MIRROR_31_DIAG: diagDefect=3 [T4_SYMMETRIC_GLOTTAL_BUZZ, T12_SLACK_GLOTTAL_MUMBLE, T20_ROBOTIC_COMB_OR_PITCH_SHELF]",
+        "YATA_EAR_F79_F93: fired=2/15 [F80_STATIC_SLACK_ADDUCTION_MUMBLE, F88_FIXED_WAVEGUIDE_COMB_AND_PITCH_SHELF]"
+      ]
+    },
+    {
+      "preset": "helium_airy",
+      "line": "まっさかさまに、よるのうみへおちていく。",
+      "passed": 9,
+      "total": 12,
+      "verdict": "REJECT",
+      "swing": 0.32,
+      "tail": 75,
+      "failed": [
+        "MIRROR_31_CORE: coreVeto=1",
+        "YATA_EAR_F79_F93: fired=1/15 [F80_STATIC_SLACK_ADDUCTION_MUMBLE]",
+        "AXES_10_PHYSIOLOGY: 49%"
+      ]
+    },
+    {
+      "preset": "helium_airy",
+      "line": "あした、すきなところへいこう。",
+      "passed": 11,
+      "total": 12,
+      "verdict": "REJECT",
+      "swing": 1.91,
+      "tail": 65,
+      "failed": [
+        "YATA_EAR_F79_F93: fired=1/15 [F80_STATIC_SLACK_ADDUCTION_MUMBLE]"
+      ]
+    },
+    {
+      "preset": "helium_modal",
+      "line": "きょうもいちにち、おつかれさま。",
+      "passed": 9,
+      "total": 12,
+      "verdict": "REJECT",
+      "swing": -1.07,
+      "tail": 60,
+      "failed": [
+        "CROSS_BAND_LINK_01: DESYNC_SUSPECT (diffCos=0.337, mad=2.006dB)",
+        "YATA_EAR_F79_F93: fired=1/15 [F80_STATIC_SLACK_ADDUCTION_MUMBLE]",
+        "AXES_10_PHYSIOLOGY: 37%"
+      ]
+    },
+    {
+      "preset": "helium_modal",
+      "line": "もうちょっとだけ、ここにいて。",
+      "passed": 9,
+      "total": 12,
+      "verdict": "REJECT",
+      "swing": 0.33,
+      "tail": 60,
+      "failed": [
+        "CROSS_BAND_LINK_01: DESYNC_SUSPECT (diffCos=0.191, mad=2.433dB)",
+        "YATA_EAR_F79_F93: fired=1/15 [F80_STATIC_SLACK_ADDUCTION_MUMBLE]",
+        "AXES_10_PHYSIOLOGY: 43%"
+      ]
+    },
+    {
+      "preset": "helium_modal",
+      "line": "ちょっときいて、あさひがしずかにうみをてらす。",
+      "passed": 7,
+      "total": 12,
+      "verdict": "REJECT",
+      "swing": 1.09,
+      "tail": 35,
+      "failed": [
+        "VOWEL_SOBRIETY: DRUNK_HONK_SUSPECT (42.2%, drift=0.458dB, comb=2.192dB)",
+        "CROSS_BAND_LINK_01: DESYNC_SUSPECT (diffCos=0.188, mad=2.439dB)",
+        "MIRROR_31_DIAG: diagDefect=4 [T1_CAVITY_TUBE_FLATNESS, T4_SYMMETRIC_GLOTTAL_BUZZ, T7_CAVITY_SEAM_STAIRCASE, T12_SLACK_GLOTTAL_MUMBLE]",
+        "YATA_EAR_F79_F93: fired=1/15 [F80_STATIC_SLACK_ADDUCTION_MUMBLE]",
+        "AXES_10_PHYSIOLOGY: 36%"
+      ]
+    },
+    {
+      "preset": "helium_modal",
+      "line": "あしたのあさは、あたたかいおちゃをいれようね。",
+      "passed": 9,
+      "total": 12,
+      "verdict": "REJECT",
+      "swing": 3.77,
+      "tail": 110,
+      "failed": [
+        "CROSS_BAND_LINK_01: DESYNC_SUSPECT (diffCos=0.240, mad=1.84dB)",
+        "MIRROR_31_DIAG: diagDefect=3 [T4_SYMMETRIC_GLOTTAL_BUZZ, T7_CAVITY_SEAM_STAIRCASE, T20_ROBOTIC_COMB_OR_PITCH_SHELF]",
+        "YATA_EAR_F79_F93: fired=1/15 [F88_FIXED_WAVEGUIDE_COMB_AND_PITCH_SHELF]"
+      ]
+    },
+    {
+      "preset": "helium_modal",
+      "line": "まっさかさまに、よるのうみへおちていく。",
+      "passed": 8,
+      "total": 12,
+      "verdict": "REJECT",
+      "swing": 2.65,
+      "tail": 65,
+      "failed": [
+        "CROSS_BAND_LINK_01: DESYNC_SUSPECT (diffCos=0.222, mad=1.942dB)",
+        "MIRROR_31_DIAG: diagDefect=3 [T1_CAVITY_TUBE_FLATNESS, T4_SYMMETRIC_GLOTTAL_BUZZ, T12_SLACK_GLOTTAL_MUMBLE]",
+        "YATA_EAR_F79_F93: fired=1/15 [F80_STATIC_SLACK_ADDUCTION_MUMBLE]",
+        "AXES_10_PHYSIOLOGY: 36%"
+      ]
+    },
+    {
+      "preset": "helium_modal",
+      "line": "あした、すきなところへいこう。",
+      "passed": 10,
+      "total": 12,
+      "verdict": "REJECT",
+      "swing": 3.14,
+      "tail": 55,
+      "failed": [
+        "CROSS_BAND_LINK_01: DESYNC_SUSPECT (diffCos=0.201, mad=2.149dB)",
+        "YATA_EAR_F79_F93: fired=1/15 [F80_STATIC_SLACK_ADDUCTION_MUMBLE]"
+      ]
+    }
+  ]
+}

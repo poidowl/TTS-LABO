@@ -148,3 +148,58 @@ test("DM02 WTW converts a harsh 110 Hz male sawtooth buzzer into click-free demo
   const caress = measureAirCaress1D(pcm, DM02_SR);
   assert.ok(!caress.electricClickFlag, `Air-Caress click on DM02 buzzer WTW (jerk=${caress.jerkToVelRatio})`);
 });
+
+import { evalDemonBodyUnvoicedPsdDb } from "../neon/dm01/dm02_body_codec.mjs";
+import { synthesizeDemonDm02 } from "../neon/dm01/demon_dm02_resolver.mjs";
+
+test("DM02 anti-whack-a-mole orthogonal regimes: /o/ rounding, /i/ palatal air, and /k/ coarticulation", () => {
+  const ge = DM02_GESTURES.e;
+  const go = DM02_GESTURES.o;
+  const gi = DM02_GESTURES.i;
+
+  // Rounded /o/ rolls off >4 kHz air > 12 dB deeper than open /e/ (zero overlap with /m, e, g, a/)
+  const airE55 = evalDemonBodyVoicedAirPsdDb(5500, -28, ge.f1, ge.f2, ge.f3, 0, 0, ge.place);
+  const airO55 = evalDemonBodyVoicedAirPsdDb(5500, -28, go.f1, go.f2, go.f3, 0, 0, go.place);
+  assert.ok(airE55 - airO55 > 12, `expected /o/ lip-rounding air cut (>12 dB), got ${airE55 - airO55} dB`);
+
+  // Palatal /i/ lifts 5.3 kHz palatal air above /e/
+  const airI53 = evalDemonBodyVoicedAirPsdDb(5350, -34, gi.f1, gi.f2, gi.f3, 0, 0, gi.place);
+  const airE53 = evalDemonBodyVoicedAirPsdDb(5350, -34, ge.f1, ge.f2, ge.f3, 0, 0, ge.place);
+  assert.ok(airI53 - airE53 > 4, `expected /i/ palatal air lift (>4 dB), got ${airI53 - airE53} dB`);
+
+  // Velar /k/ before /u/ bursts proudly around 2 kHz above 520 Hz pop (distinct from labial /p/)
+  const ku20 = evalDemonBodyUnvoicedPsdDb(2050, -42, DM02_GESTURES.u.f2, DM02_GESTURES.k.place);
+  const ku05 = evalDemonBodyUnvoicedPsdDb(520, -42, DM02_GESTURES.u.f2, DM02_GESTURES.k.place);
+  assert.ok(ku20 > ku05 + 4, `expected velar /ku/ 2 kHz peak proud above 520 Hz pop: ${ku20} vs ${ku05}`);
+
+  // Back-velar /k/ before rounded /o/ stays deeply quiet at 3.5 kHz compared to alveolar /r/
+  const ko35 = evalDemonBodyUnvoicedPsdDb(3500, -42, go.f2, 0.16);
+  const ri35 = evalDemonBodyUnvoicedPsdDb(3500, -42, gi.f2, DM02_GESTURES.r.place);
+  assert.ok(ri35 - ko35 > 20, `expected alveolar /r/ >> back-velar /ko/ at 3.5 kHz, got ${ri35 - ko35} dB`);
+});
+
+test("synthesizeDemonDm02 zero-EQ Japanese resolver produces deterministic, click-free, vacuum-free 48 kHz studio PCM", () => {
+  const a = synthesizeDemonDm02("めがくりくりのこ");
+  const b = synthesizeDemonDm02("めがくりくりのこ");
+  assert.deepEqual(a.dm02, b.dm02, "DM02 resolver must be deterministic");
+  assert.equal(a.sr, DM02_SR);
+
+  for (const [label, text, opts] of [
+    ["target", "めがくりくりのこ", {}],
+    ["flat285", "めがくりくりのこ", { flat: true }],
+    ["talk1", "ねえねえ、きょうもいっしょにあそぼうよ？", {}],
+    ["talk2", "おはよー、よくねむれた？またあしたも、おしゃべりしようね。", {}],
+  ]) {
+    const res = synthesizeDemonDm02(text, opts);
+    let peak = 0;
+    for (let i = 0; i < res.pcm.length; i++) {
+      assert.ok(Number.isFinite(res.pcm[i]), `non-finite sample on ${label}`);
+      const v = Math.abs(res.pcm[i]);
+      if (v > peak) peak = v;
+    }
+    assert.ok(peak > 0.02 && peak <= 0.96, `unexpected peak ${peak} on ${label}`);
+    const caress = measureAirCaress1D(res.pcm, res.sr);
+    assert.ok(!caress.electricClickFlag, `Air-Caress click on ${label} (jerk=${caress.jerkToVelRatio})`);
+    assert.ok(!caress.vacuumPauseFlag, `Air-Caress vacuum pause on ${label} (pause=${caress.pauseFloorRelDb} dB)`);
+  }
+});

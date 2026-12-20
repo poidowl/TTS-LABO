@@ -609,10 +609,10 @@ export function decodeDm01(buf, options = {}) {
     }
   }
 
-  const fAirCeilHz = new Float64Array(nRows).fill(15000);
+  const fAirCeilHz = new Float64Array(nRows).fill(15600);
   const fVelvetDark = new Float64Array(nRows);
   const fFlick = new Uint8Array(nRows);
-  const isLivingWtw = tofuAmt < 0.05 && rulerAmt < 0.05 && airRange > 24.5 && medDDrive > 0.85;
+  const isLivingWtw = tofuAmt < 0.05 && rulerAmt < 0.05 && airRange > 22.0 && (medDDrive > 0.45 || driveSpread > 10.5);
 
   // -------------------------------------------------------------------------
   // Pass 2: 2D Physiological Dynamics Laws (Buoyant, Cute High-Teen Rescue!)
@@ -884,8 +884,8 @@ export function decodeDm01(buf, options = {}) {
 
     if (isV) {
       const { harmEnv40, resEnv28, hnrDiffDb } = reconstructVoiced69(fZ[i]);
-      const smH = chaosAmt > 0.3 ? 0.35 : 0.94;
-      const smR = chaosAmt > 0.3 ? 0.35 : 0.92;
+      const smH = chaosAmt > 0.3 ? 0.35 : (isLivingWtw ? 0.96 : 0.90);
+      const smR = chaosAmt > 0.3 ? 0.35 : (isLivingWtw ? 0.94 : 0.88);
       const vDark = fVelvetDark[i];
 
       for (let b = 0; b < DM01_NH; b++) {
@@ -902,13 +902,14 @@ export function decodeDm01(buf, options = {}) {
         smoothH40[b] = prevVoiced ? (1 - smH) * smoothH40[b] + smH * hv : hv;
       }
 
-      // Compute non-WTW organic air-dome ceiling from actual vowel openness so NO TTS draws a flat 13.5 kHz ceiling!
+      // Compute non-WTW organic air-dome ceiling from actual studio-air energy:
+      // keep luminous open vowels (/e, a, i/) full-bandwidth up to 15.6 kHz like REAL demon,
+      // and taper ONLY genuinely dark velvet pockets (`rAirLoc < -24 dB`, e.g. の/も/ん) down to ~10-12.5 kHz!
       if (!isLivingWtw && tofuAmt <= 0.25 && flatAirAmt <= 0.08) {
-        const hiOpen = (smoothH40[24] + smoothH40[26] + smoothH40[28]) / 3;
-        const openW = clamp((hiOpen + 55.0) / 16.0, 0, 1);
-        const airW = clamp((resEnv28[25] + 28.0) / 14.0, 0, 1);
-        const dynCeil = 10400 + 4400 * clamp(0.45 * openW + 0.55 * airW, 0, 1) + 450 * Math.sin(i * 0.67);
-        fAirCeilHz[i] = clamp(dynCeil, 9800, 15000);
+        const rAirLoc = (resEnv28[24] + resEnv28[25] + resEnv28[26]) / 3;
+        const airW = clamp((rAirLoc + 32.0) / 9.5, 0, 1);
+        const dynCeil = 10400 + 5200 * Math.pow(airW, 0.78) + 250 * Math.sin(i * 0.67);
+        fAirCeilHz[i] = clamp(dynCeil, 10200, 15600);
       }
 
       let effHnrDiff = hnrDiffDb;
@@ -969,9 +970,9 @@ export function decodeDm01(buf, options = {}) {
           hRel -= pressedExcess * 0.65 * Math.exp(-0.35 * (k - 2));
         }
         if (chaosAmt > 0.25 && h > 3000) hRel = mix(hRel, Math.min(hRel, evalHarm40(DEMON_V_MU, h) + 1.0), chaosAmt);
-        // Subtle organic high-harmonic breath shimmer (>2.2 kHz, ±0.45 dB) on non-WTW frames
-        if (!isLivingWtw && h > 2200) {
-          hRel += 0.45 * Math.sin(TWO_PI * (3.7 + k * 0.61) * tSec + k * 1.9);
+        // Subtle organic high-harmonic breath shimmer ONLY above 4.4 kHz (preserves REAL demon's 34 dB pure F2/F4 bell harmonics!)
+        if (!isLivingWtw && h > 4400) {
+          hRel += 0.35 * Math.sin(TWO_PI * (3.7 + k * 0.61) * tSec + k * 1.9);
         }
         amps[k] = dbToLin(hRms + hRel);
       }
@@ -986,7 +987,7 @@ export function decodeDm01(buf, options = {}) {
       rRms = clamp(fDrive[i], -84, -28);
       frameMaxK[i] = 0;
       frameHarmAmp[i] = new Float64Array(MAX_H + 1);
-      fAirCeilHz[i] = 15000;
+      fAirCeilHz[i] = 15600;
     } else {
       frameMaxK[i] = 0;
       frameHarmAmp[i] = new Float64Array(MAX_H + 1);
@@ -1070,10 +1071,11 @@ export function decodeDm01(buf, options = {}) {
         if (v0 || v1) freePhases[k] = (freePhases[k] + TWO_PI * 0.5 * (f0Start + f0End) * k * (hop / sr)) % TWO_PI;
         continue;
       }
-      // High-Harmonic Feathery Dispersion (>2.1 kHz): melts plastic laser-drawn zebra stripes into silky human texture!
-      // H1..H6 (<2 kHz) remain 100% pure glass-flute; >2.1 kHz gets smooth Parseval-exact narrowband frequency dispersion!
+      // High-Harmonic Feathery Dispersion (>4.7 kHz):
+      // REAL demon keeps razor-sharp 34 dB crystal bell harmonics up through F2 (2.8 kHz) & F4 (4.3 kHz),
+      // softening gently into breathy vocal-tract dispersion ONLY above 4.7 kHz!
       const hFreq = 0.5 * (f0Start + f0End) * k;
-      const dispScale = hFreq > 2100 ? Math.pow(clamp((hFreq - 2100) / 3600, 0, 1), 1.35) * (isLivingWtw ? 14 : 34) : 0;
+      const dispScale = hFreq > 4700 ? Math.pow(clamp((hFreq - 4700) / 3600, 0, 1), 1.25) * (isLivingWtw ? 8 : 16) : 0;
       const jit0 = harmJitterHz[k];
       const jit1 = dispScale > 0 ? (rng() * 2 - 1) * dispScale : 0;
       harmJitterHz[k] = jit1;
@@ -1101,7 +1103,7 @@ export function decodeDm01(buf, options = {}) {
       const rRms = frameResRms[i];
       const r28 = frameRes28[i];
       const ceilHz = fAirCeilHz[i];
-      const rollStart = Math.max(7600, ceilHz - 1800);
+      const rollStart = ceilHz >= 15200 ? 14600 : Math.max(7600, ceilHz - 1800);
       const rollSpan = Math.max(1000, ceilHz - rollStart);
       fftRe.fill(0);
       fftIm.fill(0);
@@ -1129,7 +1131,10 @@ export function decodeDm01(buf, options = {}) {
         const dst = startOut + s;
         if (dst >= 0 && dst < totalSamples) {
           const w = HANN_960[s];
-          const pSync = v0 ? (0.82 + 0.24 * Math.sin(phMod + 1.2)) * 1.194 : 1.0;
+          // True glottal open-phase pitch-synchronous aspiration (min ~0.62, max ~1.50, Parseval RMS = 1.000!)
+          // Fuses studio air physically into every glottal cycle instead of sitting behind as a separate noise track!
+          const gAng = phMod - 2.0;
+          const pSync = v0 ? (0.94 + 0.44 * Math.cos(gAng) + 0.12 * Math.cos(2 * gAng)) * 1.006 : 1.0;
           out[dst] += fftRe[s] * w * pSync;
         }
         phMod += dPhMod;

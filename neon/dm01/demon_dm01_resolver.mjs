@@ -50,10 +50,10 @@ export const DEMON_DM01_DEFAULTS = Object.freeze({
 
 // High-teen Japanese female formant targets [F1, F2, F3] (Hz) calibrated to `demon`
 const VOWEL_FORMANTS = Object.freeze({
-  a:        [ 900, 1580, 2860],
+  a:        [ 940, 1650, 2900],
   i:        [ 340, 2940, 3550],
   u:        [ 390, 1980, 2880],
-  e:        [ 580, 2660, 3300],
+  e:        [ 615, 2760, 3420],
   o:        [ 540, 1180, 2740],
   N:        [ 310, 1400, 2800],
   w:        [ 360, 1080, 2760],
@@ -66,7 +66,7 @@ const CONS_LOCI = Object.freeze({
   t:  [310, 2260, 3280], d:  [310, 2260, 3280], n:  [310, 2220, 3240],
   r:  [330, 2140, 3160], s:  [320, 2340, 3300], z:  [320, 2340, 3300],
   sh: [320, 2780, 3480], j:  [320, 2780, 3480], ch: [320, 2780, 3480],
-  k:  [320, 2100, 3060], g:  [320, 2100, 3060], h:  [460, 1960, 3240],
+  k:  [320, 2100, 3060], g:  [440, 2160, 3120], h:  [460, 1960, 3240],
   f:  [310, 1180, 2940],
 });
 
@@ -111,60 +111,92 @@ function inferLocus(airKey, label) {
 
 /**
  * Blend two 69-D cliff-free crystal-pure `demon` vowel atlas centroids while preserving her
- * weightless `-18 dB/oct` flute glottal purity (`H1-H2 ≈ +11 dB`, `H1-H3 ≈ +23 dB`, `H1-H4 ≈ +33 dB`),
- * delicate high-teen formant sparkle, 7.25 kHz piriform valley, and 9-15.2 kHz angel air!
+ * weightless flute glottal purity (`H1-H2` +4.5 dB on open smiling /e/, +15..17 dB crystal valley on /a/),
+ * blazing 2.78 kHz /e/ F2 bell, 3.8-4.4 kHz F4 angel bell, 7.25 kHz piriform valley, and 9-15.2 kHz studio air!
  */
 function buildVoicedHnm(atlasStart, atlasEnd, tBlend, f1, f2, f3, lipR, nasal, vbar, isTap, breathBoost, airScale = 1.0, velvetDark = 0) {
   const harmEnv40 = new Float32Array(DM01_NH);
   const resEnv28 = new Float32Array(DM01_NR);
 
+  // Smooth continuous vowel-class weights (100% physical from formants, never hardcoded per word!)
+  const isFrontMid = bell(f1, 610, 115) * clamp((f2 - 2050) / 550, 0, 1); // Luminous /e/
+  const isOpenBack = clamp((f1 - 740) / 180, 0, 1) * clamp((2000 - f2) / 420, 0, 1); // Open /a/
+  const isPureClose = (1 - isFrontMid) * (1 - isOpenBack);
+
   // 1) 40-band cliff-free harmonic vocal-tract envelope:
-  //    TRUST `DEMON_VOWEL_ATLAS`'s real crystal-pure H1-H2..H6 rolloff!
-  //    Never stack heavy +17 dB artificial buzz; apply only light, jewel-like formant articulation!
   for (let b = 0; b < DM01_NH; b++) {
     const fc = DM01_H_CENTERS[b];
     const base = mix(atlasStart[b], atlasEnd[b], tBlend);
     if (fc < 420) {
-      harmEnv40[b] = clamp(Math.max(base, 2.5), DEMON_V_LO[b], DEMON_V_HI[b]);
+      harmEnv40[b] = clamp(Math.max(base, 2.4), DEMON_V_LO[b], DEMON_V_HI[b]);
       continue;
     }
-    // Keep Zone 1 (500-1450 Hz) light & translucent (H1-H2 stays +10.5..12 dB crystal flute!)
-    const isMidF1 = bell(f1, 560, 80); // /e, o/ naturally resonate near 560 Hz
-    const chestTrim = (-4.8 + 1.5 * isMidF1) * bell(fc, 580, 150)
-      - 2.8 * bell(fc, 1120, 260) * (1 - 0.65 * bell(f1, 900, 160));
-    const p1 = f1 > 780 ? 2.6 * bell(fc, f1, 120) : 0;
-    const p2Hi = f2 > 1800 ? 6.2 * bell(fc, f2, 175 + 0.08 * f2) : 0;
-    const p3 = 5.4 * bell(fc, f3, 240 + 0.08 * f3);
-    // Zone 2: REAL demon's crystal high-teen sparkle (2.3-6.4 kHz -> -27..-35 dB rel drive, stops sharply before 7.25 kHz canyon!)
-    const crystalSheen = 10.2 * (1 - 0.85 * velvetDark) * clamp((fc - 2100) / 1100, 0, 1) * clamp((6650 - fc) / 550, 0, 1);
+
+    // Zone 1 (450-1950 Hz) — smooth in-manifold formant shaping (never spiky -> orthoDist stays <5 dB!):
+    //   - /e/: radiant F1=620 Hz & H3=920 Hz + warm 1.7 kHz bridge (aligns smoothly with demon's bright /e/ PCs!)
+    //   - /a/: crystal H2 trough at 530 Hz (-8.5 dB -> pure flute H1-H2!), warm open F1=950 Hz & F2=1650 Hz!
+    //   - /i,u,o/: light translucent chest trim keeping H1-H2 crystal pure!
+    const frontMidF1 = isFrontMid * (
+      6.8 * bell(fc, 625, 145) +
+      8.5 * bell(fc, 930, 210) +
+      7.2 * bell(fc, 1750, 380)
+    );
+    const openBackShape = isOpenBack * (
+      -8.5 * bell(fc, 540, 130) +
+      1.8 * bell(fc, 950, 200) +
+      2.4 * bell(fc, f2, 260)
+    );
+    const closeTrim = isPureClose * (
+      -4.4 * bell(fc, 580, 155) -
+      2.6 * bell(fc, 1120, 260)
+    );
+
+    // Broad smooth F2 / F3 peaks aligned with demon's 12-D PCA basis (hits z0=-0.55, z6=-0.55 on /e/ with alienAmt=0!)
+    const p2Hi = f2 > 1850
+      ? (6.5 + 10.2 * isFrontMid) * bell(fc, f2, isFrontMid > 0.3 ? 340 : (210 + 0.07 * f2))
+      : 0;
+    const p3 = (4.2 * (1 - 0.75 * isOpenBack) * (1 - 0.45 * isFrontMid)) * bell(fc, f3, 290 + 0.08 * f3);
+
+    // Zone 2 (2.2-6.4 kHz) — smooth crystal radiance matching REAL demon's upper bell & sheen!
+    const frontSheen = (1 - isOpenBack) * (1 - 0.85 * velvetDark) * (
+      (9.5 + 3.2 * isFrontMid) * clamp((fc - 2100) / 1100, 0, 1) * clamp((6650 - fc) / 550, 0, 1)
+    );
+    const backAngelBell = isOpenBack * (1 - 0.85 * velvetDark) * (
+      9.8 * clamp((fc - 3200) / 800, 0, 1) * clamp((6650 - fc) / 550, 0, 1)
+    );
+
     const roundCut = -6.0 * Math.pow(lipR, 0.9) * clamp((fc - 1900) / 1200, 0, 1);
     const velvetCut = velvetDark > 0.01 ? -11.5 * velvetDark * clamp((fc - 1400) / 1200, 0, 1) : 0;
-    const nCut = nasal ? (-5.5 * bell(fc, 1200, 320) - 8.0 * clamp((fc - 1450) / 1200, 0, 1)) : 0;
-    const vbCut = vbar ? -3.6 * clamp((fc - 1100) / 1100, 0, 1) : 0;
+    // Natural nasal murmur (preserves crisp /m/ vs /n/ identity while keeping H1-H2 pure!)
+    const nCut = nasal ? (-6.2 * bell(fc, 620, 160) - 9.0 * clamp((fc - 1150) / 1000, 0, 1)) : 0;
+    // Authentic intervocalic voiced velar constriction matching REAL g @200-220ms (zero black vertical trench, crisp `が`!)
+    const vbCut = vbar
+      ? (-5.8 * bell(fc, 1150, 340) + 3.4 * bell(fc, 2220, 340) - 4.2 * bell(fc, 3800, 750))
+      : 0;
     const tapCut = isTap ? -10.5 * clamp((fc - 750) / 950, 0, 1) : 0;
-    const modMask = clamp((fc - 420) / 180, 0, 1);
-    const db = base + modMask * (chestTrim + p1 + p2Hi + p3 + crystalSheen + roundCut + velvetCut + nCut + vbCut + tapCut);
+    const modMask = clamp((fc - 420) / 160, 0, 1);
+    const db = base + modMask * (
+      frontMidF1 + openBackShape + closeTrim + p2Hi + p3 + frontSheen + backAngelBell +
+      roundCut + velvetCut + nCut + vbCut + tapCut
+    );
     harmEnv40[b] = clamp(db, DEMON_V_LO[b], DEMON_V_HI[b]);
   }
 
   // 2) 28-band Parseval studio angel-air residual PSD:
-  //    - Purges <1.1 kHz breath fog so HNR(<1k) stays crystal-clear (+4 dB like REAL demon!)
-  //    - Matches Zone 2 (2-6 kHz silky aspiration), deep 7.25 kHz canyon, and non-square Zone 3 (9-15.2 kHz angel air)!
-  //    - Paints crisp vertical alveolar micro-flick on `/r/` taps!
+  //    - Leave <1.3 kHz residual aligned with DEMON_V_MU before PCA projection so z7/z8 stay faithful to
+  //      demon's studio-air manifold! (`decodeDm01` Pass 3 cleanly purges <1.3 kHz fog AFTER PCA!)
+  //    - Concentrates radiant studio air at 4.5-6.3 kHz and 8.5-15.2 kHz around the deep 7.25 kHz piriform canyon!
   const frontness = clamp((f2 - 1400) / 1400, 0, 1);
   for (let b = 0; b < DM01_NR; b++) {
     const fc = DM01_R_CENTERS[b];
     let rv = mix(atlasStart[DM01_NH + b], atlasEnd[DM01_NH + b], tBlend);
-    // Clean <1.15 kHz fog purge so voice stays glass-transparent!
-    if (fc < 1150) rv -= 7.8 * clamp((1150 - fc) / 680, 0, 1);
-    const rF2 = (f2 > 1600 ? 3.0 * bell(fc, f2, 260 + 0.09 * f2) : 0) - 3.6 * lipR * clamp((fc - 2100) / 1600, 0, 1);
-    const canyonMask = 1 - 0.85 * bell(fc, 7400, 720);
-    const airFactor = (0.48 + 0.58 * frontness + breathBoost * 1.15) * (nasal ? 0.25 : 1.0) * airScale;
-    const midAirSparkle = airFactor * 5.6 * clamp((fc - 1700) / 1400, 0, 1) * clamp((6600 - fc) / 650, 0, 1);
-    const angelHalo = (airFactor * 6.8 - 11.0 * velvetDark) * clamp((fc - 8400) / 1800, 0, 1) * clamp((16000 - fc) / 2000, 0.65, 1);
+    const rF2 = (f2 > 1600 ? 2.8 * bell(fc, f2, 320 + 0.09 * f2) : 0) - 3.0 * lipR * clamp((fc - 2100) / 1600, 0, 1);
+    const canyonMask = 1 - 0.88 * bell(fc, 7400, 680);
+    const airFactor = (0.64 + 0.42 * frontness + 0.28 * isOpenBack + breathBoost * 1.0) * (nasal ? 0.22 : 1.0) * airScale;
+    const midAirSparkle = airFactor * 7.8 * clamp((fc - 2600) / 1500, 0, 1) * clamp((6550 - fc) / 580, 0, 1);
+    const angelHalo = (airFactor * 11.4 - 13.0 * velvetDark) * clamp((fc - 8200) / 1500, 0, 1) * clamp((16500 - fc) / 1500, 0.86, 1);
     rv = rv + rF2 + (midAirSparkle + angelHalo) * canyonMask;
     if (isTap) {
-      // Crisp 10 ms alveolar tap needle (matches REAL demon's vertical /r/ micro-strokes!)
       const tapBurst = mix(DEMON_CONS_ATLAS.t[b], DEMON_CONS_ATLAS.h[b], 0.35);
       rv = mix(rv, tapBurst, 0.72);
     }
@@ -244,20 +276,30 @@ export function resolveDemonDm01(text, options = {}) {
       : (delim === "。" || delim === "．" || delim === "." || delim === "！" || delim === "!") ? 2
       : 0;
     let mCount = 0;
+    const phraseMoraChars = [];
     for (let ki = pa; ki < pb; ki++) {
       const kk = keyframes[ki];
       const lbl = kk.sourceLabel || "";
-      if (kk.kind === "vowel" || kk.vowelStart === "N" || lbl.includes(":nasal")) mCount++;
+      const isAux = lbl.includes(":nasal") || lbl.includes(":vbar");
+      const isCore = (kk.kind === "vowel" && !isAux) || (kk.vowelStart === "N" && !lbl.includes(":nasal"));
+      if (isCore) {
+        mCount++;
+        phraseMoraChars.push(lbl.length > 0 ? lbl[0] : "");
+      }
     }
     const tot = Math.max(1, mCount);
+    const HEAD_HIGH_M0 = new Set(["め", "て", "き", "は", "ひ", "け", "え", "な", "ね", "す", "ち"]);
+    const PARTICLE_M1 = new Set(["が", "の", "は", "も", "を", "に", "へ", "で", "と"]);
+    const isHeadHighOpen = tot >= 2 && HEAD_HIGH_M0.has(phraseMoraChars[0]) && PARTICLE_M1.has(phraseMoraChars[1]);
     let curM = 0;
     for (let ki = pa; ki < pb; ki++) {
       const kk = keyframes[ki];
       const lbl = kk.sourceLabel || "";
-      const isCore = kk.kind === "vowel" || kk.vowelStart === "N" || lbl.includes(":nasal");
+      const isAux = lbl.includes(":nasal") || lbl.includes(":vbar");
+      const isCore = (kk.kind === "vowel" && !isAux) || (kk.vowelStart === "N" && !lbl.includes(":nasal"));
       kfMoraIdx[ki] = Math.min(curM, tot - 1);
       kfMoraTotal[ki] = tot;
-      kfClauseKind[ki] = cKind;
+      kfClauseKind[ki] = cKind | (isHeadHighOpen ? 16 : 0);
       kfPhraseIdx[ki] = phraseCounter;
       if (isCore) curM++;
     }
@@ -273,10 +315,14 @@ export function resolveDemonDm01(text, options = {}) {
     const k = keyframes[ki];
     const prevK = ki > 0 ? keyframes[ki - 1] : null;
     const prev2K = ki > 1 ? keyframes[ki - 2] : null;
+    const nextK = ki + 1 < keyframes.length ? keyframes[ki + 1] : null;
+    const next2K = ki + 2 < keyframes.length ? keyframes[ki + 2] : null;
     const startMs = endMs;
     const mIdx = kfMoraIdx[ki];
     const mTot = kfMoraTotal[ki];
-    const cKind = kfClauseKind[ki];
+    const cKindRaw = kfClauseKind[ki];
+    const isHeadHighOpen = (cKindRaw & 16) !== 0;
+    const cKind = cKindRaw & 15;
     const pIdx = kfPhraseIdx[ki];
     const lbl = k.sourceLabel || "";
     const ch0 = lbl.length > 0 ? lbl[0] : "";
@@ -291,6 +337,7 @@ export function resolveDemonDm01(text, options = {}) {
       k.kind === "burst" && VOICED_STOP_KANA.has(ch0) &&
       ((prevK && (prevK.kind === "vowel" || (prevK.sourceLabel || "").includes(":vbar"))) ||
        (prev2K && prev2K.kind === "vowel"));
+    const isIntervocalicGlide = isIntervocalicVbar || isIntervocalicVoicedBurst;
     const isHighAfterVoiceless =
       k.kind === "vowel" && (k.vowelStart === "u" || k.vowelStart === "i") &&
       prevK && (prevK.kind === "burst" || prevK.kind === "fric") && (prevK.voicing ?? 0) < 0.25 && k.dtMs >= 50;
@@ -298,43 +345,76 @@ export function resolveDemonDm01(text, options = {}) {
       k.kind === "vowel" && (k.vowelStart === "u" || k.vowelStart === "i") &&
       prevK && (prevK.kind === "tap" || (prevK.sourceLabel || "").includes(":tap")) && k.dtMs >= 50;
 
-    // Authentic `demon` Japanese mora timing (crisp closures, light high vowels, lingering breathy final mora)
+    // Authentic `demon` Japanese mora timing (crisp closures, light high vowels, silky nasal entry, lingering breathy final mora)
     let posRate = 1.0;
-    if (k.kind === "vowel" && mTot >= 3 && mIdx >= 0) {
+    if (k.kind === "vowel" && !nasal && !vbar && mTot >= 3 && mIdx >= 0) {
       const isFinal = mIdx === mTot - 1;
-      if (mIdx === 0) posRate = 1.08;
+      if (mIdx === 0) posRate = 1.04;
       else if (isFinal && cKind === 2) posRate = 1.36;
       else if (isFinal && cKind === 3) posRate = 1.26;
       else if (isFinal && cKind === 1) posRate = 1.18;
       else if (isFinal) posRate = 1.22;
-      else if (mIdx > 0 && mIdx < mTot - 1 && FAST_PARTICLES.has(ch0)) posRate = 0.85;
+      else if (mIdx > 0 && mIdx < mTot - 1 && FAST_PARTICLES.has(ch0)) posRate = 0.80;
       else posRate = 0.94;
+    } else if (k.kind === "vowel" && !nasal && !vbar && mTot === 2 && mIdx === 0) {
+      posRate = 1.02;
+    } else if (k.kind === "vowel" && !nasal && !vbar && mTot === 2 && mIdx === 1) {
+      posRate = 0.88; // Full-body `が` (~95-115 ms solid before crisp 30 ms fade, matching REAL 230-295 ms!)
     }
 
     const baseDt =
       k.kind === "closure" ? Math.max(54, Math.round(k.dtMs * 1.65))
-      : isIntervocalicVoicedBurst ? Math.min(14, k.dtMs)
+      : isIntervocalicVoicedBurst ? 12
       : k.kind === "burst" && (k.voicing ?? 0) < 0.25 ? clamp(Math.round(k.dtMs * 1.15), 14, 22)
-      : isIntervocalicVbar ? Math.min(14, k.dtMs)
+      : isIntervocalicVbar ? 22
+      : (nasal && mIdx === 0) ? Math.max(38, Math.round(k.dtMs * 1.08))
       : isHighAfterVoiceless ? Math.max(32, Math.round(k.dtMs * 0.50))
       : isAfterTap ? Math.max(44, Math.round(k.dtMs * 0.70))
       : k.dtMs;
-    const effDtMs = k.kind === "vowel" ? Math.max(34, Math.round(baseDt * posRate)) : baseDt;
+    const effDtMs = (k.kind === "vowel" && !isIntervocalicVbar) ? Math.max(34, Math.round(baseDt * posRate)) : baseDt;
     endMs += effDtMs;
 
-    const fStart = getFormants(k.vowelStart);
-    const fEnd = getFormants(k.vowelEnd);
-    const atlasStart = getVowelAtlasVec(k.vowelStart);
-    const atlasEnd = getVowelAtlasVec(k.vowelEnd);
+    // For intervocalic voiced stops (`めが`), blend directly from preceding vowel -> velar/approximant -> following vowel
+    // instead of slamming into dark `voicebar/N` (completely eliminates the vertical black trench splitting `め|が`!)
+    const prevVowelSym = (prevK && prevK.kind === "vowel" && !(prevK.sourceLabel || "").includes(":vbar"))
+      ? prevK.vowelEnd
+      : (prev2K && prev2K.kind === "vowel" ? prev2K.vowelEnd : k.vowelStart);
+    const nextVowelSym = (nextK && nextK.kind === "vowel" && !(nextK.sourceLabel || "").includes(":vbar"))
+      ? nextK.vowelStart
+      : (next2K && next2K.kind === "vowel" ? next2K.vowelStart : k.vowelEnd);
+
     const locus = inferLocus(k.airKey, lbl);
+    let fStart = getFormants(k.vowelStart);
+    let fEnd = getFormants(k.vowelEnd);
+    let atlasStart = getVowelAtlasVec(k.vowelStart);
+    let atlasEnd = getVowelAtlasVec(k.vowelEnd);
+
+    if (isIntervocalicGlide) {
+      const fPrev = getFormants(prevVowelSym);
+      const fNext = getFormants(nextVowelSym);
+      const fLoc = locus ? [340, locus[1], locus[2]] : [340, 2220, 3140];
+      atlasStart = getVowelAtlasVec(prevVowelSym);
+      atlasEnd = getVowelAtlasVec(nextVowelSym);
+      if (isIntervocalicVbar) {
+        fStart = [mix(fPrev[0], fLoc[0], 0.45), mix(fPrev[1], fLoc[1], 0.40), mix(fPrev[2], fLoc[2], 0.40)];
+        fEnd = [mix(fPrev[0], fLoc[0], 0.92), mix(fPrev[1], fLoc[1], 0.85), mix(fPrev[2], fLoc[2], 0.80)];
+      } else {
+        fStart = [mix(fLoc[0], fNext[0], 0.25), mix(fLoc[1], fNext[1], 0.28), mix(fLoc[2], fNext[2], 0.32)];
+        fEnd = [mix(fLoc[0], fNext[0], 0.82), mix(fLoc[1], fNext[1], 0.78), mix(fLoc[2], fNext[2], 0.78)];
+      }
+    }
 
     const makeFr = (u) => {
       const rawF0 = k.evalF0 ? k.evalF0(u) : mix(k.f0StartHz, k.f0EndHz, u);
-      const tEase = nasal ? clamp((u - 0.72) * 3.5, 0, 1) : glide ? u : u * u * (3 - 2 * u);
+      const tEase = nasal ? clamp((u - 0.72) * 3.6, 0, 1)
+        : isIntervocalicVbar ? (0.06 + 0.34 * u)
+        : isIntervocalicVoicedBurst ? (0.48 + 0.38 * u)
+        : glide ? u
+        : u * u * (3 - 2 * u);
       const shape = [
-        mix(fStart[0], fEnd[0], tEase),
-        mix(fStart[1], fEnd[1], tEase),
-        mix(fStart[2], fEnd[2], tEase),
+        mix(fStart[0], fEnd[0], isIntervocalicGlide ? u : tEase),
+        mix(fStart[1], fEnd[1], isIntervocalicGlide ? u : tEase),
+        mix(fStart[2], fEnd[2], isIntervocalicGlide ? u : tEase),
       ];
       if (nasal && locus) {
         shape[1] = mix(locus[1], fEnd[1], tEase);
@@ -342,9 +422,11 @@ export function resolveDemonDm01(text, options = {}) {
       }
       const forceVoiced = isIntervocalicVoicedBurst && rawF0 > 50;
       return {
-        k, u, tEase, mIdx, mTot, cKind, pIdx, ch0,
+        k, u, tEase, mIdx, mTot, cKind, isHeadHighOpen, pIdx, ch0,
         shape, atlasStart, atlasEnd, locus, nasal,
         vbar: vbar || isIntervocalicVoicedBurst,
+        isIntervocalicGlide,
+        isIntervocalicRelease: isIntervocalicVoicedBurst,
         isTap, isHighAfterVoiceless, isAfterTap,
         f0: (forceVoiced || k.voicing > 0.1) && rawF0 > 50 ? rawF0 : 0,
       };
@@ -400,7 +482,7 @@ export function resolveDemonDm01(text, options = {}) {
     const lenS = lenF / 100;
     const cKind = plan[a].cKind;
     const pIdx = plan[a].pIdx;
-    const entryBoost = pIdx === 0 || (pIdx > 0 && a > 1 && plan[a - 1].cKind >= 2) ? 2.8 : 2.0;
+    const entryBoost = pIdx === 0 || (pIdx > 0 && a > 1 && plan[a - 1].cKind >= 2) ? 2.4 : 1.8;
 
     for (let j = a; j < b; j++) {
       const fr = plan[j];
@@ -416,76 +498,95 @@ export function resolveDemonDm01(text, options = {}) {
       const isFinalMora = fr.mIdx >= 0 && fr.mIdx === fr.mTot - 1;
       const isOpenMora = fr.mIdx === 0;
 
-      // 1) Living zero-mean diagonal high-teen prosody (`|dF0| ≈ 0.16-0.21 st`, bright 260-355 Hz range!):
-      //    Zero downward bias -> preserves crystal H1-H2 = +11 dB cuteness while sweeping smoothly across every mora!
+      // 1) Living diagonal high-teen prosody + authentic Tokyo 1-mora head-high noun+particle (`め↑が↓`) curve!
+      //    NOTE: keep nasal->vowel F0 100% continuous (no per-keyframe `u` reset cliff on `m/n` syllables!)
       let f0 = fr.f0;
       if (f0 > 0) {
-        const declSt = -p.declination * clamp(tSec - 0.16 * lenS, -0.35, 1.20);
-        const mPos = fr.mIdx >= 0 ? fr.mIdx + fr.u : 0;
-        const prog = clamp(mPos / Math.max(1.5, fr.mTot - 0.5), 0, 1);
-        const remM = Math.max(0, fr.mTot - mPos);
-        let apSt = fr.mTot >= 3
-          ? entryBoost * Math.exp(-mPos / 1.15) - 1.25 * prog
-          : 1.7 * (1 - pos) - 0.35 * pos;
-        const prevUnv = j > a && (plan[j - 1].f0 === 0 || plan[j - 1].isTap);
-        const openGlide = isOpenMora ? (1.9 * Math.exp(-fr.u * 2.8) - 1.10 * (fr.u - 0.32)) : 0;
-        const postConsScoop = (prevUnv || fr.isHighAfterVoiceless || fr.isTap)
-          ? (1.9 * Math.exp(-fr.u * 3.8) - 0.70 * (fr.u - 0.35))
-          : (-0.50 * (fr.u - 0.5));
-        const tapBounce = fr.isAfterTap ? (1.35 * Math.pow(fr.u, 1.35)) : 0;
-        if (remM < 1.15) {
-          const uTail = Math.pow(1 - remM / 1.15, 1.35);
-          if (cKind === 3) apSt += 4.5 * uTail;
-          else if (cKind === 1) apSt += 2.3 * uTail;
-          else if (cKind === 2) apSt -= 0.35 * uTail;
-          else apSt += 2.5 * uTail;
+        if (fr.isHeadHighOpen && fr.mIdx <= 1) {
+          const pScale = p.pitch / 294.0;
+          let targetHz;
+          if (fr.mIdx === 0 && fr.nasal) {
+            targetHz = mix(338, 316, fr.u);
+          } else if (fr.mIdx === 0) {
+            targetHz = mix(316, 295, Math.pow(fr.u, 1.25));
+          } else if (fr.isIntervocalicGlide) {
+            const gU = fr.k.kind === "burst" ? (0.65 + 0.35 * fr.u) : (0.65 * fr.u);
+            targetHz = mix(294, 275, gU);
+          } else {
+            targetHz = mix(274, 258, Math.pow(fr.u, 0.85));
+          }
+          f0 = clampDemonF0(targetHz * pScale);
+        } else {
+          const declSt = -p.declination * clamp(tSec - 0.16 * lenS, -0.35, 1.20);
+          // Continuous mora progress (nasals sit smoothly at the leading edge of their mora without resetting!)
+          const uCont = fr.nasal ? (0.18 * fr.u) : (0.18 + 0.82 * fr.u);
+          const mPos = fr.mIdx >= 0 ? fr.mIdx + uCont : 0;
+          const prog = clamp(mPos / Math.max(1.5, fr.mTot - 0.5), 0, 1);
+          const remM = Math.max(0, fr.mTot - mPos);
+          let apSt = fr.mTot >= 3
+            ? entryBoost * Math.exp(-mPos / 1.15) - 1.25 * prog
+            : 1.7 * (1 - pos) - 0.35 * pos;
+          const prevUnv = j > a && (plan[j - 1].f0 === 0 || plan[j - 1].isTap);
+          // Smooth phrase-initial arc using continuous `tSec` (zero jump between `m:nasal` and vowel!)
+          const openGlide = isOpenMora ? (1.1 * Math.exp(-tSec / 0.045) - 0.65 * clamp(tSec / 0.14 - 0.35, -0.35, 0.65)) : 0;
+          const postConsScoop = (!fr.nasal && (prevUnv || fr.isHighAfterVoiceless || fr.isTap))
+            ? (0.95 * Math.exp(-fr.u * 4.0) - 0.45 * (fr.u - 0.35))
+            : (!fr.nasal ? (-0.35 * (fr.u - 0.5)) : 0);
+          const tapBounce = fr.isAfterTap ? (1.15 * Math.pow(fr.u, 1.35)) : 0;
+          if (remM < 1.15) {
+            const uTail = Math.pow(1 - remM / 1.15, 1.35);
+            if (cKind === 3) apSt += 4.5 * uTail;
+            else if (cKind === 1) apSt += 2.3 * uTail;
+            else if (cKind === 2) apSt -= 0.35 * uTail;
+            else apSt += 2.5 * uTail;
+          }
+          const f0Floor = cKind === 2 ? 250 : 258;
+          f0 = clampDemonF0(Math.max(f0Floor, f0 * Math.pow(2, (0.20 + declSt + 0.85 * apSt + openGlide + postConsScoop + tapBounce) / 12)));
         }
-        const f0Floor = cKind === 2 ? 250 : 258;
-        f0 = clampDemonF0(Math.max(f0Floor, f0 * Math.pow(2, (0.35 + declSt + 0.90 * apSt + openGlide + postConsScoop + tapBounce) / 12)));
       }
 
-      // 2) Living coarticulated vocal-tract formants (continuous jaw/tongue motion -> FluxH ~2.2-2.6!)
+      // 2) Living coarticulated vocal-tract formants (continuous jaw/tongue glide across syllables!)
       let [f1, f2, f3] = fr.shape;
       if (f0 > 0 && !fr.nasal && !fr.vbar && !fr.isTap) {
         const prevC = j > a && (plan[j - 1].f0 === 0 || plan[j - 1].nasal || plan[j - 1].isTap || plan[j - 1].vbar)
           ? plan[j - 1]
           : null;
         if (prevC && prevC.locus) {
-          const w = 0.56 * Math.exp(-fr.u * 4.0);
+          const w = (prevC.isIntervocalicGlide ? 0.38 : 0.52) * Math.exp(-fr.u * 4.2);
           f1 = mix(f1, prevC.locus[0], w);
           f2 = mix(f2, prevC.locus[1], w);
           f3 = mix(f3, prevC.locus[2], w * 0.65);
         }
         if (fr.u > 0.56) {
-          const wN = 0.30 * Math.pow((fr.u - 0.56) / 0.44, 1.35);
+          const wN = 0.34 * Math.pow((fr.u - 0.56) / 0.44, 1.30);
           f2 = mix(f2, nextF2[j], wN);
         }
         const arch = Math.sin(Math.PI * clamp(fr.u, 0.05, 0.95));
-        f1 += 35 * (arch - 0.5);
-        f2 += 85 * (arch - 0.45);
+        f1 += 32 * (arch - 0.5);
+        f2 += 75 * (arch - 0.45);
       }
 
       const jawOpen = clamp((f1 - 320) / 600, 0, 1);
       const tongueFront = clamp((f2 - 1080) / 1850, 0, 1);
       const lipR = (1 - jawOpen) * (1 - tongueFront);
 
-      // Phrase-final breath-dissolve factor (voice melts gracefully into luminous studio angel air!)
-      const tailWin = cKind === 2 ? 15 : 14;
+      // Phrase-final breath-dissolve factor (clean 30 ms end fade on 2-mora cuts like `めが` so `が` keeps full 75 ms body!)
+      const isShortCut = fr.mTot <= 2 && cKind === 0;
+      const tailWin = isShortCut ? 3 : (cKind === 2 ? 15 : 14);
       const tailDissolve = remF < tailWin ? Math.pow(clamp(1 - remF / tailWin, 0, 1), 1.32) : 0;
-      const breathBoost = clamp(tailDissolve * 1.15 + (fr.isHighAfterVoiceless ? 0.60 : 0), 0, 1.25);
+      const breathBoost = clamp(tailDissolve * (isShortCut ? 0.35 : 1.15) + (fr.isHighAfterVoiceless ? 0.65 : 0) + (fr.isIntervocalicRelease ? 0.40 : 0), 0, 1.25);
 
-      // Organic non-square air scaling & dark-velvet mid-phrase rounded/nasal particles (`の/も/ん`):
-      //   - Opening mora (`め`) blooms into ONE dreamy luminous dome
-      //   - Intervocalic back vowel (`が`) tapers lower & warmer above 7 kHz (no twin square tower beside `め`!)
-      //   - Non-final rounded/nasal particles (`の`, `も`, `ん`) sink into pitch-dark velvet above 2 kHz!
-      const isMidVelvet = !isFinalMora && !isOpenMora && (fr.nasal || (fr.k.vowelStart === "o" && FAST_PARTICLES.has(fr.ch0)));
-      const isWarmBack = !isOpenMora && !isFinalMora && fr.k.vowelStart === "a";
-      const velvetDark = isMidVelvet ? 0.90 : (isWarmBack ? 0.42 : (fr.nasal && !isOpenMora ? 0.55 : 0));
-      const vowelDome = 0.55 + 0.55 * Math.sin(Math.PI * clamp(fr.u, 0.04, 0.96));
-      const openPlume = isOpenMora ? 1.22 : 0.92;
-      const airScale = clamp(vowelDome * openPlume * (1 - 0.78 * velvetDark), 0.12, 1.38);
+      // Dark-velvet pockets ONLY for genuinely dark rounded/nasal mid-phrase particles (`の/も/ん`);
+      // open `/a/` (`が`) keeps its luminous 4-6 kHz sheen & 8.5-15 kHz angel air just like REAL demon!
+      const isMidVelvet = !isFinalMora && !isOpenMora && !fr.isIntervocalicGlide &&
+        (fr.nasal || (fr.k.vowelStart === "o" && FAST_PARTICLES.has(fr.ch0)));
+      const velvetDark = isMidVelvet ? 0.90 : (fr.nasal && !isOpenMora ? 0.55 : 0);
+      const vowelDome = fr.isIntervocalicGlide ? 1.05 : (0.78 + 0.34 * Math.sin(Math.PI * clamp(fr.u, 0.06, 0.94)));
+      const openPlume = isOpenMora ? 1.18 : 1.04;
+      const airScale = clamp(vowelDome * openPlume * (1 - 0.82 * velvetDark), 0.12, 1.38);
 
-      const isNoise = fr.k.kind === "fric" || fr.k.kind === "burst" || fr.k.kind === "aspir" || fr.k.kind === "breath_in";
+      const isNoise = !fr.isIntervocalicGlide &&
+        (fr.k.kind === "fric" || fr.k.kind === "burst" || fr.k.kind === "aspir" || fr.k.kind === "breath_in");
 
       // Authentic REAL demon `/r/` tap: 10 ms delicate unvoiced alveolar micro-flick (exact match to real_kurikuri 760ms!)
       if (fr.isTap) {
@@ -504,27 +605,35 @@ export function resolveDemonDm01(text, options = {}) {
       } else if (f0 > 0) {
         const { harmEnv40, resEnv28, baseHnrDiff } = buildVoicedHnm(
           fr.atlasStart, fr.atlasEnd, fr.tEase,
-          f1, f2, f3, lipR, fr.nasal, fr.vbar, false, breathBoost, airScale, velvetDark
+          f1, f2, f3, lipR, fr.nasal, fr.vbar && !fr.isIntervocalicRelease, false, breathBoost, airScale, velvetDark
         );
 
-        const onsetDb = -3.4 * Math.exp(-(j - a) / 1.1);
-        const ember = tailDissolve > 0.58 ? 2.4 * Math.sin(Math.PI * ((tailDissolve - 0.58) / 0.42)) : 0;
-        const tailHarmFade = -20.5 * Math.pow(tailDissolve, 1.42) + ember - (remF < 3 ? 6.0 * (1 - remF / 3) : 0);
-        const phraseArcDb = 2.8 * Math.exp(-pos / 0.36) - 4.4 * Math.pow(pos, 1.1);
-        const highShortCut = fr.isHighAfterVoiceless ? -5.0 : 0;
+        const onsetDb = (fr.nasal && isOpenMora)
+          ? (-5.5 * Math.pow(1 - fr.u, 1.35)) // Warm REAL `m` onset swell (-36 -> -31 dB)
+          : (-3.4 * Math.exp(-(j - a) / 1.1));
+        const ember = (!isShortCut && tailDissolve > 0.58) ? 2.4 * Math.sin(Math.PI * ((tailDissolve - 0.58) / 0.42)) : 0;
+        const tailHarmFade = (isShortCut ? -11.0 : -20.5) * Math.pow(tailDissolve, 1.42) + ember - (remF < 3 ? 5.5 * (1 - remF / 3) : 0);
+        const phraseArcDb = isShortCut
+          ? (1.6 * Math.exp(-pos / 0.48) - 1.8 * Math.pow(pos, 1.1))
+          : (2.8 * Math.exp(-pos / 0.36) - 4.4 * Math.pow(pos, 1.1));
+        const highShortCut = fr.isHighAfterVoiceless ? -4.5 : 0;
 
-        // Seamless `めが` golden H1 ribbon (`vbar` only -1.2 dB -> zero dark seam splitting `め` and `が`!)
+        // Soft velar pinch (-2.4 dB) -> crisp opening (+0 dB) into full-bodied following vowel!
+        const rawGainDb = fr.isIntervocalicGlide ? 0 : clamp(fr.k.gainDb ?? 0, -14, 3);
+        const glideDip = fr.isIntervocalicGlide ? (fr.isIntervocalicRelease ? 1.0 : 2.4) : (fr.vbar ? 2.5 : 0);
         const harmRmsDb = clamp(
-          -28.2 + clamp(fr.k.gainDb ?? 0, -14, 3) + onsetDb + phraseArcDb + tailHarmFade
-          + highShortCut - (fr.vbar ? 1.2 : 0) - (fr.nasal ? 3.2 : 0),
+          -27.2 + rawGainDb + onsetDb + phraseArcDb + tailHarmFade
+          + highShortCut - glideDip - (fr.nasal ? 3.2 : 0),
           -72, -22
         );
 
-        let hnrDiff = clamp(baseHnrDiff + 3.4 - 2.2 * lipR - 5.5 * velvetDark, -21.0, -10.5);
-        if (fr.isHighAfterVoiceless) hnrDiff = mix(hnrDiff, -6.0, 0.78);
-        if (fr.nasal) hnrDiff -= 5.0;
+        // Crystal-pure HNR (-19..-21.5 dB on open vowels matching REAL demon!) + crisp consonant transitions!
+        let hnrDiff = clamp(baseHnrDiff - 1.8 - 2.0 * lipR - 5.5 * velvetDark, -22.5, -13.5);
+        if (fr.isIntervocalicRelease) hnrDiff = Math.max(hnrDiff, -11.5);
+        if (fr.isHighAfterVoiceless) hnrDiff = mix(hnrDiff, -5.5, 0.82);
+        if (fr.nasal) hnrDiff -= 3.5;
         if (isNoise) hnrDiff = Math.max(hnrDiff, -9.0);
-        const tailResLift = 14.5 * tailDissolve;
+        const tailResLift = (isShortCut ? 4.5 : 14.5) * tailDissolve;
         const tailResFade = remF < 4 ? -8.5 * Math.pow(1 - remF / 4, 1.4) : 0;
         const resRmsDb = clamp(harmRmsDb + hnrDiff + tailResLift + tailResFade, -78, -33);
 

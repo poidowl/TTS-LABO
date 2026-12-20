@@ -201,7 +201,7 @@ def tail_bands(d,c):
 
 def main(side,panel):
     requested=panel
-    if panel in (71,72,73,74,75):
+    if panel in (71,72,73,74,75,76):
         panel=70
     assert side in (0,1) and panel in (60,61,62,63,64,65,66,67,68,69,70)
     if panel in (62,63,64,65,66,67,68,69,70):
@@ -217,10 +217,10 @@ def main(side,panel):
     trials=[[render(s,line,marks) for s in src] for line in readings]
     extra={}
     if panel in (67,68,69,70):
-        extra['mid_db']=-0.875 if requested==75 else {67:-0.5,68:-1.0,69:-1.5,70:-0.75}[panel]
+        extra['mid_db']=-0.875 if requested in (75,76) else {67:-0.5,68:-1.0,69:-1.5,70:-0.75}[panel]
         extra['uncut_digest']=hashlib.sha256(b''.join(b.tobytes() for a,b in trials)).hexdigest()
-        if requested in (72,73,74,75):
-            extra['low_db']={72:-0.25,73:0.25,74:0.125,75:0.125}[requested]
+        if requested in (72,73,74,75,76):
+            extra['low_db']={72:-0.25,73:0.25,74:0.125,75:0.125,76:0.0625}[requested]
         trials=[[a,mid_cut(b,extra['mid_db'],extra.get('low_db',0))] for a,b in trials]
     if marks is not None:
         assert len(marks)==40
@@ -258,7 +258,7 @@ def main(side,panel):
     if panel in (66,67,68,69,70):
         c=np.array(parts)
         assert c.shape==(20,3,3) and np.isfinite(c).all()
-        if requested in (71,72,73,74,75):
+        if requested in (71,72,73,74,75,76):
             extra['tail_bands']=tail_bands(d,c)
         extra['contributions']=dict(edges_hz=[0,1000,3500,11000],delta=c.mean(0).tolist(),
             tail=np.sort(c,axis=0)[-2:].mean(0).tolist(),wins=(c < -1e-7).sum(0).tolist(),

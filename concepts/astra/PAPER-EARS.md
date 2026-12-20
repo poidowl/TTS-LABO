@@ -421,6 +421,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった：** 東京周辺の話者16人の発話では、長短5組すべてで、長さだけでなく母音の響き（F1/F2）にも系統的な差があった。たとえば男性話者の「オ」の中央のF2平均は短音949 Hz、長音813 Hz（表3）。発話の測定であり、この差が耳で長短を判定する手掛かりか、関西弁や歌唱にも当てはまるかは未確認。
   - **ラボで何を一つ試す：** 同じ「ヨーテツ」で長音の尺・音程・音量を固定し、「オ」のF2だけを短音寄りと長音寄りで切り替える。長さを変えずに響きの違いが聴こえるか。表3の値は話者群の観測値で、ぬくみの採用値とは別に記録する。
 
+- **[Modern Speech Synthesis for Phonetic Sciences: A Discussion and an Evaluation](https://www.research.ed.ac.uk/en/publications/modern-speech-synthesis-for-phonetic-sciences-a-discussion-and-an/)**（Maliszほか、ICPhS 2019、[本文 §§3.3–3.4](https://www.research.ed.ac.uk/files/82239797/Modern_speech_synthesis_MALISZ_DoA120219_AFV.pdf)）
+  - **何がわかった：** 英語の自然さ評定と、人が二択で聞き取った語を選ぶ試験を分けた。音を分析して作り直したGLは自然さで原音より低く評定されたが、語の選択にかかる時間には原音との差が検出されなかった。英語の実験で、関西弁・ASR・かわいさの結果ではない。
+  - **ラボで何を一つ試す：** ぬくみの同じ台詞で子音だけ変え、まず文字を見せず「かき／かぎ」のような二択を問う。どちらの声が好きかは別に聞き、合算せず両方残す。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

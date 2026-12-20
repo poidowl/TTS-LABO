@@ -381,7 +381,7 @@ export const HELIUM_PRESETS = Object.freeze({
     breathFloorDb: -56.0,    // nonzero active-phrase floor (zero barcode vacuum)
     maxAtomHz: 3650.0,       // crisp harmonic ribs covering F1/F2/F3
     atomHysteresisDb: 3.4,   // steady slot persistence
-    masterAmp: 0.155,        // ~2.4 dB softer than modal; peak <= 0.78 (no clip on loud stressed vowels)
+    masterAmp: 0.124,        // ~2.4 dB softer than modal; uniform -1.9 dB headroom trim for LF GCI crest
     fricScale: 0.022,        // silky consonants (MIMI-0.1 = 0)
     lowResSuppress: 0.03,    // clean < 736 Hz residual (no mic breath-pop)
     residualScale: 1.0,      // physical RMS directly encoded in FS01
@@ -405,7 +405,7 @@ export const HELIUM_PRESETS = Object.freeze({
     breathFloorDb: -58.0,
     maxAtomHz: 3650.0,
     atomHysteresisDb: 3.4,
-    masterAmp: 0.205,        // reference modal loudness (loudest preset, peak headroom)
+    masterAmp: 0.164,        // reference modal loudness (loudest preset, LF GCI headroom)
     fricScale: 0.024,
     lowResSuppress: 0.03,
     residualScale: 1.0,
@@ -429,7 +429,7 @@ export const HELIUM_PRESETS = Object.freeze({
     breathFloorDb: -62.0,
     maxAtomHz: 3500.0,
     atomHysteresisDb: 3.4,
-    masterAmp: 0.076,        // ~8.6 dB quieter than modal (H29-v1 PASS)
+    masterAmp: 0.061,        // ~8.6 dB quieter than modal (H29-v1 PASS)
     fricScale: 0.015,
     lowResSuppress: 0.03,
     residualScale: 1.0,
@@ -534,7 +534,7 @@ export function resolveHeliumFs01(text, optsIn = {}) {
       if (voiced && phraseNeedsVoicedOnset) phraseNeedsVoicedOnset = false;
       const pTau = isPause ? 0.042 : (targetPSub >= pSubSt.x ? 0.012 : 0.016);
       curPSub = clamp(stepSpring(pSubSt, targetPSub, pTau, HOP_SEC), 0.0, 1.45);
-      curLogF0 = stepSpring(logF0St, targetLogF0, 0.042, HOP_SEC);
+      curLogF0 = stepSpring(logF0St, targetLogF0, 0.023, HOP_SEC);
     }
     const curRd = clamp(stepSpring(oqSt, targetRd, 0.020, HOP_SEC), 0.72, 2.15);
 
@@ -572,7 +572,19 @@ export function resolveHeliumFs01(text, optsIn = {}) {
         if (opts.resetPhase) {
           harmPhase[h] = wrapTwoPi((Math.PI * h * (h - 1)) / 9.0 + rng() * 0.9);
         } else if (!wasVoiced) {
-          harmPhase[h] = wrapTwoPi((Math.PI * h * (h - 1)) / 9.0);
+          // Physical LF glottal-closure + 5-formant cascade minimum phase at voiced onset only
+          // (replaces Schroeder π·h(h-1)/9 ocarina dispersion without triggering F91 zero-phase buzzer
+          // or breaking continuing trapezoidal FS01 phase integration).
+          let mp = -0.5 * Math.PI - Math.atan(fh / (3600.0 / Math.max(0.7, curRd)));
+          for (let k = 0; k < 5; k++) {
+            const rk = fh / Math.max(50.0, curF[k]);
+            mp -= Math.atan2((curB[k] / Math.max(50.0, curF[k])) * rk, 1.0 - rk * rk);
+          }
+          if (h === 1) {
+            harmPhase[1] = wrapTwoPi(mp);
+          } else {
+            harmPhase[h] = wrapTwoPi(h * harmPhase[1] + mp);
+          }
         } else {
           const prevF = prevQHz[h] > 0 ? prevQHz[h] : qHz;
           harmPhase[h] = wrapTwoPi(harmPhase[h] + Math.PI * (prevF + qHz) * HOP_SEC);

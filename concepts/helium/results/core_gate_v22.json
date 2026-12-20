@@ -1,0 +1,204 @@
+{
+  "coreCommit": "unknown",
+  "totalChecks": 12,
+  "avg": 10.79,
+  "fullPass": 6,
+  "f91Count": 0,
+  "f88Count": 0,
+  "appCount": 0,
+  "rows": [
+    {
+      "preset": "helium_airy",
+      "line": "きょうもいちにち、おつかれさま。",
+      "passed": 11,
+      "total": 12,
+      "verdict": "REJECT",
+      "swing": 2.27,
+      "comb07": 0.009,
+      "axes10": 71,
+      "hystDb": 0.72,
+      "failed": [
+        "YATA_EAR_F79_F93: fired=1/15 [F80_STATIC_SLACK_ADDUCTION_MUMBLE]"
+      ]
+    },
+    {
+      "preset": "helium_airy",
+      "line": "もうちょっとだけ、ここにいて。",
+      "passed": 10,
+      "total": 12,
+      "verdict": "REJECT",
+      "swing": 1.63,
+      "comb07": 0.004,
+      "axes10": 47,
+      "hystDb": 1.27,
+      "failed": [
+        "YATA_EAR_F79_F93: fired=1/15 [F80_STATIC_SLACK_ADDUCTION_MUMBLE]",
+        "AXES_10_PHYSIOLOGY: 47%"
+      ]
+    },
+    {
+      "preset": "helium_airy",
+      "line": "ちょっときいて、あさひがしずかにうみをてらす。",
+      "passed": 9,
+      "total": 12,
+      "verdict": "REJECT",
+      "swing": 2.74,
+      "comb07": -0.01,
+      "axes10": 61,
+      "hystDb": 2.33,
+      "failed": [
+        "VOWEL_SOBRIETY: DRUNK_HONK_SUSPECT (42.2%, drift=0.477dB, comb=2.172dB)",
+        "MIRROR_31_DIAG: diagDefect=3 [T1_CAVITY_TUBE_FLATNESS, T4_SYMMETRIC_GLOTTAL_BUZZ, T12_SLACK_GLOTTAL_MUMBLE]",
+        "YATA_EAR_F79_F93: fired=1/15 [F80_STATIC_SLACK_ADDUCTION_MUMBLE]"
+      ]
+    },
+    {
+      "preset": "helium_airy",
+      "line": "あしたのあさは、あたたかいおちゃをいれようね。",
+      "passed": 12,
+      "total": 12,
+      "verdict": "PASS_ALL_GATES",
+      "swing": 10.23,
+      "comb07": 0.048,
+      "axes10": 62,
+      "hystDb": 2.58,
+      "failed": []
+    },
+    {
+      "preset": "helium_airy",
+      "line": "まっさかさまに、よるのうみへおちていく。",
+      "passed": 12,
+      "total": 12,
+      "verdict": "PASS_ALL_GATES",
+      "swing": 6.94,
+      "comb07": 0.035,
+      "axes10": 57,
+      "hystDb": 1.34,
+      "failed": []
+    },
+    {
+      "preset": "helium_airy",
+      "line": "あした、すきなところへいこう。",
+      "passed": 12,
+      "total": 12,
+      "verdict": "PASS_ALL_GATES",
+      "swing": 8.37,
+      "comb07": 0,
+      "axes10": 54,
+      "hystDb": 5.3,
+      "failed": []
+    },
+    {
+      "preset": "helium_airy",
+      "line": "かぜがふくたびに、さくらのはなびらがまう。",
+      "passed": 12,
+      "total": 12,
+      "verdict": "PASS_ALL_GATES",
+      "swing": 5.4,
+      "comb07": 0.027,
+      "axes10": 72,
+      "hystDb": 2.09,
+      "failed": []
+    },
+    {
+      "preset": "helium_airy",
+      "line": "つめたいたきのみずで、かおをあらう。",
+      "passed": 11,
+      "total": 12,
+      "verdict": "REJECT",
+      "swing": 9.46,
+      "comb07": 0.037,
+      "axes10": 48,
+      "hystDb": 1.95,
+      "failed": [
+        "AXES_10_PHYSIOLOGY: 48%"
+      ]
+    },
+    {
+      "preset": "helium_airy",
+      "line": "よあけのまちを、ひとりであるいていく。",
+      "passed": 12,
+      "total": 12,
+      "verdict": "PASS_ALL_GATES",
+      "swing": 6.01,
+      "comb07": 0,
+      "axes10": 55,
+      "hystDb": 2.2,
+      "failed": []
+    },
+    {
+      "preset": "helium_airy",
+      "line": "ゆきのふるよるは、あたたかいへやでほんをよむ。",
+      "passed": 12,
+      "total": 12,
+      "verdict": "PASS_ALL_GATES",
+      "swing": 7.58,
+      "comb07": 0.029,
+      "axes10": 54,
+      "hystDb": 2.38,
+      "failed": []
+    },
+    {
+      "preset": "helium_airy",
+      "line": "ゆうぐれのかぜが、ほほをやさしくなでていく。",
+      "passed": 9,
+      "total": 12,
+      "verdict": "REJECT",
+      "swing": 3.03,
+      "comb07": -0.027,
+      "axes10": 56,
+      "hystDb": 1.5,
+      "failed": [
+        "CROSS_BAND_LINK_01: DESYNC_SUSPECT (diffCos=0.327, mad=2.04dB)",
+        "MIRROR_31_DIAG: diagDefect=3 [T1_CAVITY_TUBE_FLATNESS, T4_SYMMETRIC_GLOTTAL_BUZZ, T12_SLACK_GLOTTAL_MUMBLE]",
+        "YATA_EAR_F79_F93: fired=1/15 [F80_STATIC_SLACK_ADDUCTION_MUMBLE]"
+      ]
+    },
+    {
+      "preset": "helium_airy",
+      "line": "ちいさなともしびが、くらいみちをてらしている。",
+      "passed": 7,
+      "total": 12,
+      "verdict": "REJECT",
+      "swing": 6.54,
+      "comb07": -0.019,
+      "axes10": 45,
+      "hystDb": 1.22,
+      "failed": [
+        "VOWEL_SOBRIETY: DRUNK_HONK_SUSPECT (45.2%, drift=0.452dB, comb=2.159dB)",
+        "CROSS_BAND_LINK_01: DESYNC_SUSPECT (diffCos=0.313, mad=1.929dB)",
+        "MIRROR_31_DIAG: diagDefect=3 [T1_CAVITY_TUBE_FLATNESS, T4_SYMMETRIC_GLOTTAL_BUZZ, T25_HYPERNASAL_F1_COLLAPSE_AND_TWANG]",
+        "YATA_EAR_F79_F93: fired=1/15 [F93_HYPERNASAL_F1_COLLAPSE_AND_ALLPOLE_BYPASS_HONK]",
+        "AXES_10_PHYSIOLOGY: 45%"
+      ]
+    },
+    {
+      "preset": "helium_airy",
+      "line": "なつのゆうべに、すずしいかぜがふきぬける。",
+      "passed": 11,
+      "total": 12,
+      "verdict": "REJECT",
+      "swing": 5.02,
+      "comb07": 0.001,
+      "axes10": 53,
+      "hystDb": 1.26,
+      "failed": [
+        "VOWEL_SOBRIETY: DRUNK_HONK_SUSPECT (49%, drift=0.449dB, comb=2.111dB)"
+      ]
+    },
+    {
+      "preset": "helium_airy",
+      "line": "はるのひざしが、まどからそっとさしこんでくる。",
+      "passed": 11,
+      "total": 12,
+      "verdict": "REJECT",
+      "swing": 10.2,
+      "comb07": 0.026,
+      "axes10": 51,
+      "hystDb": 3.04,
+      "failed": [
+        "CROSS_BAND_LINK_01: DESYNC_SUSPECT (diffCos=0.248, mad=2.358dB)"
+      ]
+    }
+  ]
+}

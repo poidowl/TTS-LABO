@@ -25,6 +25,9 @@ def play(data):
 
 def build(name, reading, ctx):
     from independent import manual, synth
+    if name == "solo02":
+        from solo02 import score
+        return score(reading), dict(inputs=["supplied kana","symbolic gestures","shared tract"])
     if name not in ("solo","base","no_bank","no_fill","clock","flat","rule"):
         raise ValueError("unknown trial")
     if name == "solo":
@@ -78,7 +81,7 @@ def trial(folder, name, reading, ctx):
     return dict(**meta, samples=len(x), metrics=metrics(x), bands=envelope(x,48000,BANDS).tolist())
 
 
-def run(rows, folder, jobs, prepare=None, decoder=None):
+def run(rows, folder, jobs, prepare=None, decoder=None, solo02=False):
     from studies import align
     import numpy as np
     page = ['<!doctype html><meta charset="utf-8"><title>Genesis 独り立ち実験</title>',
@@ -94,6 +97,8 @@ def run(rows, folder, jobs, prepare=None, decoder=None):
             page.append(f'<h2>{escape(text)} ／ {split}</h2>')
             # Submit independent synthesis even when private preparation fails.
             work = {"solo":pool.submit(trial,dest,"solo",reading,None)}
+            if solo02:
+                work["solo02"] = pool.submit(trial,dest,"solo02",reading,None)
             if prepare:
                 try:
                     ctx = prepare(text)
@@ -146,7 +151,18 @@ def run(rows, folder, jobs, prepare=None, decoder=None):
         for name,t in totals.items():
             page.append(f'<p>{name} ／ ASR採点 {t["scored"]}文・失敗 {t["failed"]}文・'
                         f'編集誤り {t["edits"]}件（正解かな {t["letters"]}文字）</p>')
-    report = dict(edges_hz=BANDS,errors=errors,rows=results,asr_totals=totals,
+    paired = {}
+    if decoder and solo02:
+        for split in ("train","test","all"):
+            selected = [r for r in results if split in ("all",r["split"])]
+            valid = [r for r in selected if all("asr" in r["trials"].get(n,{}) for n in ("solo","solo02"))]
+            letters = sum(len(r["reading"]) for r in valid)
+            edits = {n:sum(len(r["trials"][n]["asr"]["edits"]) for r in valid) for n in ("solo","solo02")}
+            paired[split] = dict(scored=len(valid), excluded=len(selected)-len(valid),
+                                 letters=letters, edits=edits)
+            page.append(f'<p>{split} 両方採点 {len(valid)}文 ／ {letters}文字 ／ '
+                        f'誤り {edits["solo"]} → {edits["solo02"]} 件</p>')
+    report = dict(paired=paired,edges_hz=BANDS,errors=errors,rows=results,asr_totals=totals,
                   decoder="local CTC" if decoder else None)
     (folder/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2,allow_nan=False))
     (folder/"index.html").write_text("\n".join(page))
@@ -155,6 +171,7 @@ def run(rows, folder, jobs, prepare=None, decoder=None):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--solo02",action="store_true",help="pair the original solo with the gesture-based body")
     p.add_argument("--private",action="store_true")
     p.add_argument("--tsv",type=Path,default=HERE/"research.tsv")
     p.add_argument("--jobs",type=int,default=2,choices=range(1,7))
@@ -186,7 +203,7 @@ def main():
     decoder = LocalCTC(args.ctc.resolve()) if args.ctc else None
     folder = Path(tempfile.mkdtemp(prefix="graduation-",dir=root))
     print(folder/"index.html",flush=True)
-    if run(rows,folder,args.jobs,prepare,decoder)["errors"]:
+    if run(rows,folder,args.jobs,prepare,decoder,args.solo02)["errors"]:
         raise SystemExit("Partial failure, inspect report.json")
 
 

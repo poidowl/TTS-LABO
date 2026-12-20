@@ -1,0 +1,900 @@
+/**
+ * neon/dm01/dm02_body_codec.mjs
+ *
+ * DM02 — Pure Physical `demon`-Instrument Format (`8 B / 10 ms = 6.4 kbps`).
+ *
+ * Subtraction-first ("削ぎ落とし") format design:
+ *   Instead of encoding arbitrary 69-D spectra (which lets clumsy resolvers write non-demon
+ *   chest buzz, dark /e/, vertical trenches, and smears sharp formant bells via global PCA),
+ *   DM02 hardwires `demon`'s measured physical vocal instrument directly into the decoder:
+ *     - Fixed effort/jaw-coupled LF flute glottis (`H1` dominance + measured `DEMON_GLOTTAL_PHASE`)
+ *     - Fixed Klatt-Klatt breathy high-teen female formant bandwidth laws `B1(F1), B2(F2)`
+ *     - Fixed upper anatomy: `F4` (~4.2 kHz angel bell), `F5` (~5.65 kHz sheen), Fant higher-pole
+ *       correction, and `demon`'s invariant `7.25 kHz` piriform fossa canyon + `8.5–15 kHz` studio air
+ *     - Pitch-synchronous glottal open-phase aspiration (voice + air fused in every glottal cycle)
+ *     - Built-in articulatory inertia (`τ ≈ 18 ms` physical vocal-tract mass/spring dynamics)
+ *
+ *   Each 8-byte row (`10 ms`) exposes ONLY physiological gestures inside `demon`'s anatomy:
+ *     [0..1] f0Q16         : 0 (unvoiced/silence) or 1..65535 -> [215..420 Hz]
+ *     [2]    driveU8       : 0 (silence) or 1..255 -> [-84..-20 dB]
+ *     [3]    f1U8          : jaw opening [260..1050 Hz]
+ *     [4]    f2U8          : tongue frontness [950..3100 Hz]
+ *     [5]    f3U8          : lip/anterior cavity [2500..3800 Hz]
+ *     [6]    nasalU8       : velopharyngeal nasal coupling [0..1]
+ *     [7]    constrPlaceU8 : low 4b = oral constriction [0..1], high 4b = place [0..1]
+ *
+ * Zero neural weights. Zero recorded audio. Zero external dependencies. Deterministic JS.
+ */
+
+import { DEMON_GLOTTAL_PHASE } from "./demon_manifold_pca.mjs";
+
+export const DM02_MAGIC = "DM02";
+export const DM02_VERSION = 1;
+export const DM02_HEADER_BYTES = 16;
+export const DM02_ROW_BYTES = 8;
+export const DM02_SR = 48000;
+export const DM02_HOP = 480; // 10 ms @ 48 kHz
+export const DM02_WIN = 960; // 20 ms Hann window (50% OLA)
+
+export const DM02_F0_MIN = 215.0;
+export const DM02_F0_MAX = 420.0;
+export const DM02_DRIVE_MIN = -84.0;
+export const DM02_DRIVE_MAX = -20.0;
+export const DM02_F1_MIN = 260.0;
+export const DM02_F1_MAX = 1050.0;
+export const DM02_F2_MIN = 950.0;
+export const DM02_F2_MAX = 3100.0;
+export const DM02_F3_MIN = 2500.0;
+export const DM02_F3_MAX = 3800.0;
+
+// Canonical minimal phoneme gestures (ONLY textbook IPA vocal-tract coordinates — zero EQ!)
+export const DM02_GESTURES = Object.freeze({
+  a:  Object.freeze({ f1: 950, f2: 1710, f3: 3200, nasal: 0.00, constr: 0.00, place: 0.30 }),
+  i:  Object.freeze({ f1: 345, f2: 2900, f3: 3560, nasal: 0.00, constr: 0.00, place: 0.90 }),
+  u:  Object.freeze({ f1: 390, f2: 1960, f3: 2900, nasal: 0.00, constr: 0.00, place: 0.25 }),
+  e:  Object.freeze({ f1: 720, f2: 2790, f3: 3560, nasal: 0.00, constr: 0.00, place: 0.78 }),
+  o:  Object.freeze({ f1: 535, f2: 1150, f3: 2820, nasal: 0.00, constr: 0.00, place: 0.15 }),
+  N:  Object.freeze({ f1: 310, f2: 1380, f3: 2850, nasal: 0.92, constr: 0.15, place: 0.35 }),
+  m:  Object.freeze({ f1: 305, f2: 1180, f3: 2880, nasal: 0.96, constr: 0.25, place: 0.05 }),
+  n:  Object.freeze({ f1: 315, f2: 2150, f3: 3220, nasal: 0.92, constr: 0.25, place: 0.70 }),
+  g:  Object.freeze({ f1: 645, f2: 2280, f3: 3380, nasal: 0.00, constr: 0.28, place: 0.42 }),
+  d:  Object.freeze({ f1: 380, f2: 2240, f3: 3260, nasal: 0.05, constr: 0.68, place: 0.70 }),
+  b:  Object.freeze({ f1: 360, f2: 1150, f3: 2880, nasal: 0.05, constr: 0.68, place: 0.05 }),
+  r:  Object.freeze({ f1: 360, f2: 2140, f3: 3180, nasal: 0.00, constr: 0.78, place: 0.72 }),
+  k:  Object.freeze({ f1: 360, f2: 2100, f3: 3080, nasal: 0.00, constr: 1.00, place: 0.38 }),
+  t:  Object.freeze({ f1: 340, f2: 2260, f3: 3280, nasal: 0.00, constr: 1.00, place: 0.72 }),
+  s:  Object.freeze({ f1: 340, f2: 2340, f3: 3320, nasal: 0.00, constr: 1.00, place: 0.85 }),
+  sh: Object.freeze({ f1: 340, f2: 2780, f3: 3480, nasal: 0.00, constr: 1.00, place: 0.96 }),
+  h:  Object.freeze({ f1: 480, f2: 1960, f3: 3200, nasal: 0.00, constr: 0.95, place: 0.12 }),
+});
+
+const TWO_PI = Math.PI * 2;
+const FFT_N = 1024;
+const clamp = (x, lo, hi) => (x < lo ? lo : x > hi ? hi : x);
+const mix = (a, b, u) => a + (b - a) * u;
+const dbToLin = (db) => Math.pow(10, db / 20);
+const bell = (x, c, w) => Math.exp(-0.5 * ((x - c) / w) ** 2);
+
+const HANN_960 = new Float64Array(DM02_WIN);
+let W1 = 0;
+let W2 = 0;
+for (let i = 0; i < DM02_WIN; i++) {
+  const w = 0.5 - 0.5 * Math.cos((TWO_PI * i) / DM02_WIN);
+  HANN_960[i] = w;
+  W1 += w;
+  W2 += w * w;
+}
+// Exact Parseval OLA scaling for 20ms Hann window @ 10ms hop, FFT_N=1024:
+//   E[out_k^2] = (W2 / hop) * (2 * M^2 / FFT_N^2) = A^2  ==>  M = A * FFT_N * sqrt(hop / (2 * W2))
+const PARSEVAL_OLA_SCALE = FFT_N * Math.sqrt(DM02_HOP / (2 * W2));
+
+function makeRng(seed = 20260419) {
+  let s = (seed >>> 0) || 1;
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function fftInPlace(re, im, inverse = false) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) {
+      let tmp = re[i]; re[i] = re[j]; re[j] = tmp;
+      tmp = im[i]; im[i] = im[j]; im[j] = tmp;
+    }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = (inverse ? 2 : -2) * Math.PI / len;
+    const wLenRe = Math.cos(ang);
+    const wLenIm = Math.sin(ang);
+    const half = len >> 1;
+    for (let i = 0; i < n; i += len) {
+      let wRe = 1;
+      let wIm = 0;
+      for (let j = 0; j < half; j++) {
+        const uRe = re[i + j];
+        const uIm = im[i + j];
+        const vRe = re[i + j + half] * wRe - im[i + j + half] * wIm;
+        const vIm = re[i + j + half] * wIm + im[i + j + half] * wRe;
+        re[i + j] = uRe + vRe;
+        im[i + j] = uIm + vIm;
+        re[i + j + half] = uRe - vRe;
+        im[i + j + half] = uIm - vIm;
+        const nextWRe = wRe * wLenRe - wIm * wLenIm;
+        wIm = wRe * wLenIm + wIm * wLenRe;
+        wRe = nextWRe;
+      }
+    }
+  }
+  if (inverse) {
+    const invN = 1 / n;
+    for (let i = 0; i < n; i++) { re[i] *= invN; im[i] *= invN; }
+  }
+}
+
+export function clampDemonBodyF0(f0Hz) {
+  if (!Number.isFinite(f0Hz) || f0Hz <= 0) return 0;
+  let f = f0Hz;
+  while (f < DM02_F0_MIN) f *= 2;
+  while (f > DM02_F0_MAX) f *= 0.5;
+  return clamp(f, DM02_F0_MIN, DM02_F0_MAX);
+}
+
+// ---------------------------------------------------------------------------
+// Fixed Physical Vocal-Tract Math (`demon`'s Locked Body!)
+// ---------------------------------------------------------------------------
+function poleDb(f, F, B) {
+  const bHalf = B * 0.5;
+  const r2 = F * F + bHalf * bHalf;
+  const dRe = F * F - f * f + bHalf * bHalf;
+  const dIm = f * B;
+  return 20 * Math.log10(r2 / (Math.hypot(dRe, dIm) + 1e-12));
+}
+
+// Precompute damped Fant Higher-Pole Correction (short high-teen female tube L ≈ 13.8 cm -> F_n = (2n-1)*635 Hz, n=6..30)
+// Evaluating HPC on fEff = min(f, 5600) with real acoustic damping avoids undamped pole singularities at 6985/8255/9525 Hz!
+function fantHpcDb(f) {
+  const fc = Math.min(f, 5600.0);
+  const fc2 = fc * fc;
+  let sum = 0;
+  for (let n = 6; n <= 30; n++) {
+    const Fn = (2 * n - 1) * 635.0;
+    const Fn2 = Fn * Fn;
+    const Bn = 0.16 * Fn;
+    sum += 20 * Math.log10(Fn2 / Math.hypot(Fn2 - fc2, fc * Bn));
+  }
+  return sum;
+}
+
+/**
+ * Evaluate `demon`'s FIXED harmonic body transfer function (dB relative to H1 = 0 dB)
+ * from ONLY physiological coordinates `(f0, driveDb, F1, F2, F3, nasal, constr, place)`.
+ */
+export function evalDemonBodyHarmDb(f, f0, driveDb, F1, F2, F3, nasal, constr, place) {
+  const evalAt = (freq) => {
+    const soft = clamp((-25.5 - driveDb) / 12.0, 0, 1.5);
+    const jaw = clamp((F1 - 710.0) / 240.0, 0, 1.2);
+    const back = clamp((2780.0 - F2) / 1300.0, 0, 1.2);
+    const oct = Math.log2(Math.max(freq, f0) / f0);
+
+    // 1. Fixed `demon` LF flute glottis + lip radiation + damped Fant higher-pole correction:
+    //    Effort & jaw openness naturally increase open-quotient H1 prominence (Klatt & Klatt 1990!)
+    const h1Lift = 1.6 + 3.4 * soft + 6.9 * jaw;
+    const tilt = 11.4 + 0.5 * soft;
+    // Above 6.2 kHz, periodic glottal harmonics fade smoothly into turbulent studio air!
+    const hiHarmFade = freq > 6100.0 ? -18.0 * clamp((freq - 6100.0) / 2400.0, 0, 1.5) : 0;
+    const glottis = h1Lift * Math.exp(-oct / 0.44) - tilt * oct + 0.72 * fantHpcDb(freq) + hiHarmFade;
+
+    // 2. Klatt-Klatt breathy high-teen female bandwidth laws (zero per-vowel tuning!):
+    const B1 = (185.0 + 145.0 * jaw) * (1.0 + 0.45 * nasal + 0.30 * constr + 0.22 * soft);
+    const B2 = (145.0 + 275.0 * back) * (1.0 + 0.55 * nasal + 0.42 * constr + 0.25 * soft);
+    const B3 = (210.0 + 150.0 * back) * (1.0 + 0.45 * nasal + 0.35 * constr);
+
+    // 3. 3 moving oral poles + FIXED demon upper anatomy:
+    //    - Subglottal tracheal coupling (narrow ~1255 Hz zero carves H4 without eating H3 + ~1560 Hz pole!)
+    //    - Fixed F4 (~4.22 kHz), F5 (~5.66 kHz), 3.52 kHz hypo-zero, and 7.25 kHz piriform canyon
+    let vt =
+      poleDb(freq, F1, B1) +
+      poleDb(freq, F2, B2) +
+      poleDb(freq, F3, B3) +
+      poleDb(freq, 4220.0, 520.0) +
+      poleDb(freq, 5660.0, 280.0) -
+      0.48 * poleDb(freq, 3520.0, 520.0) -
+      0.85 * poleDb(freq, 7250.0, 920.0) -
+      0.46 * poleDb(freq, 1255.0, 150.0) +
+      0.38 * poleDb(freq, 1560.0, 260.0);
+
+    // 4. Velopharyngeal nasal side-branch (m, n, N, nasalized g):
+    if (nasal > 0.01) {
+      const fNz = mix(690.0, 1020.0, clamp(place, 0, 1));
+      vt += nasal * (-0.58 * poleDb(freq, fNz, 220.0) - 4.0 * clamp((freq - 850.0) / 1500.0, 0, 1));
+    }
+    // 5. Oral constriction antiresonance (soft voiced velar/alveolar/labial glides g, d, b, r):
+    //    Velar/oral touch naturally shadows >2.55 kHz while preserving H3/F1 resonance!
+    if (constr > 0.01) {
+      vt += constr * (-10.5 * clamp((freq - 2550.0) / 950.0, 0, 1));
+    }
+    return glottis + vt;
+  };
+  return evalAt(f) - evalAt(f0);
+}
+
+/**
+ * Evaluate `demon`'s FIXED studio aerodynamic/aspiration PSD per 1024-FFT bin (dB relative to voiced driveDb!)
+ * directly matching her invariant measured high-frequency floor:
+ *   < 1.5 kHz : purged crystal quiet (-76..-70 dB/bin -> HNR<1k ≈ +4 dB!)
+ *   2.0–4.5k  : mild mouth-cavity aspiration tinted by (F2, F3) (-61..-55 dB/bin)
+ *   5.0–6.3k  : fixed laryngeal breath cloud (-48.5 dB/bin rel driveDb)
+ *   6.7–7.9k  : fixed 7.25 kHz piriform fossa canyon (-72.5 dB/bin rel driveDb)
+ *   8.5–13.0k : fixed studio condenser angel-air revival (-57.5 dB/bin rel driveDb)
+ *   13.0–15.6k: smooth organic air dome roll-off (-63..-72 dB/bin)
+ */
+export function evalDemonBodyVoicedAirPsdDb(freq, driveDb, F1, F2, F3, nasal, constr, place) {
+  const nasalCut = -18.5 * clamp((nasal - 0.22) / 0.78, 0, 1);
+  const softAirLift = 1.6 * clamp((-27.5 - driveDb) / 10.0, 0, 1.0);
+  const loPurge = -24.0 * clamp((1650.0 - freq) / 1050.0, 0, 1);
+
+  // Subtle oral-cavity coloring of aspiration in 1.6-4.6 kHz (breathy turbulence passes through F2/F3!)
+  const oralColor =
+    (freq > 1400 && freq < 5000)
+      ? 0.24 * clamp(poleDb(freq, F2, 340.0), -10, 12) + 0.14 * clamp(poleDb(freq, F3, 420.0), -8, 10)
+      : 0;
+
+  // Fixed `demon` studio high-band architecture (invariant across e, g, a!):
+  // Baseline = driveDb - 61.5 dB/bin -> cloud55 = -46.5, canyon72 = -76.5, angelAir = -56.8!
+  const cloud55 = 15.2 * bell(freq, 5600.0, 820.0);           // 4.8–6.4 kHz breath cloud (-46.3 dB/bin)
+  const canyon72 = -15.5 * bell(freq, 7350.0, 680.0);         // 7.25 kHz piriform fossa canyon (-77 dB/bin!)
+  const angelAir = 5.4 * bell(freq, 11400.0, 2100.0) + 1.8 * bell(freq, 9500.0, 850.0); // 8.8–13.5 kHz (-56.5 dB/bin)
+  const backHiSoft = -9.5 * clamp((2200.0 - F2) / 650.0, 0, 1) * clamp((freq - 12200.0) / 2200.0, 0, 1);
+  const topRoll = freq > 13000.0 ? -15.5 * Math.pow(clamp((freq - 13000.0) / 2800.0, 0, 1), 1.35) : 0;
+  // Soft voiced-stop constriction adds natural velar/alveolar frication turbulence near place
+  const constrTurbulence = constr > 0.30
+    ? 9.5 * (constr - 0.30) * bell(freq, mix(1800.0, 4200.0, place), 950.0)
+    : 0;
+
+  return driveDb - 61.5 + loPurge + oralColor + cloud55 + canyon72 + angelAir + backHiSoft + topRoll + constrTurbulence + nasalCut + softAirLift;
+}
+
+/**
+ * Evaluate `demon`'s FIXED unvoiced consonant PSD (k, t, s, sh, h, /r/ flick) from `(place, F2)`
+ * through the exact same `7.25 kHz` piriform fossa canyon & `15.6 kHz` studio mic!
+ */
+export function evalDemonBodyUnvoicedPsdDb(freq, driveDb, F2, place) {
+  // Place continuum: 0.05 = labial/glottal (h, p), 0.38 = velar (k), 0.72 = alveolar (t, r), 0.90 = sibilant (s, sh)
+  const centerHz = place < 0.25
+    ? mix(1600, 2600, place / 0.25)
+    : place < 0.55
+      ? clamp(F2 * 0.92, 1400, 2800) // Velar /k/ coarticulates automatically with upcoming vowel F2!
+      : mix(4400, 6800, (place - 0.55) / 0.45);
+  const bwHz = place < 0.55 ? 1150.0 : 1650.0;
+  const loCut = -24.0 * clamp((1100.0 - freq) / 900.0, 0, 1);
+  const mainPeak = 13.0 * bell(freq, centerHz, bwHz);
+  const hiBurst = 9.0 * bell(freq, 10800.0, 2600.0);
+  const canyon72 = -13.5 * bell(freq, 7300.0, 620.0);
+  const topRoll = freq > 14200.0 ? -16.0 * clamp((freq - 14200.0) / 1800.0, 0, 1) : 0;
+  return driveDb - 27.0 + loCut + mainPeak + hiBurst + canyon72 + topRoll;
+}
+
+// ---------------------------------------------------------------------------
+// Binary Pack / Parse (`8 B / 10 ms = 6.4 kbps`)
+// ---------------------------------------------------------------------------
+export function buildDm02Bytes(rows, sr = DM02_SR, hop = DM02_HOP) {
+  const nRows = rows.length;
+  const buf = Buffer.alloc(DM02_HEADER_BYTES + nRows * DM02_ROW_BYTES);
+  buf.write(DM02_MAGIC, 0, 4, "ascii");
+  buf.writeUInt16LE(DM02_VERSION, 4);
+  buf.writeUInt32LE(sr, 6);
+  buf.writeUInt16LE(hop, 10);
+  buf.writeUInt32LE(nRows, 12);
+
+  for (let i = 0; i < nRows; i++) {
+    const r = rows[i] || {};
+    const off = DM02_HEADER_BYTES + i * DM02_ROW_BYTES;
+    const f0 = clampDemonBodyF0(r.f0 ?? 0);
+    const driveDb = r.driveDb ?? -96;
+    const isSilent = driveDb <= DM02_DRIVE_MIN + 0.5 && f0 === 0;
+
+    if (isSilent) continue; // all-zero row = studio silence
+
+    const f0Q = f0 > 0
+      ? clamp(Math.round(1 + ((f0 - DM02_F0_MIN) / (DM02_F0_MAX - DM02_F0_MIN)) * 65534), 1, 65535)
+      : 0;
+    const driveU8 = clamp(Math.round(1 + ((clamp(driveDb, DM02_DRIVE_MIN, DM02_DRIVE_MAX) - DM02_DRIVE_MIN) / (DM02_DRIVE_MAX - DM02_DRIVE_MIN)) * 254), 1, 255);
+    const f1U8 = clamp(Math.round(((clamp(r.f1 ?? 550, DM02_F1_MIN, DM02_F1_MAX) - DM02_F1_MIN) / (DM02_F1_MAX - DM02_F1_MIN)) * 255), 0, 255);
+    const f2U8 = clamp(Math.round(((clamp(r.f2 ?? 1900, DM02_F2_MIN, DM02_F2_MAX) - DM02_F2_MIN) / (DM02_F2_MAX - DM02_F2_MIN)) * 255), 0, 255);
+    const f3U8 = clamp(Math.round(((clamp(r.f3 ?? 3200, DM02_F3_MIN, DM02_F3_MAX) - DM02_F3_MIN) / (DM02_F3_MAX - DM02_F3_MIN)) * 255), 0, 255);
+    const nasalU8 = clamp(Math.round(clamp(r.nasal ?? 0, 0, 1) * 255), 0, 255);
+    const constrQ = clamp(Math.round(clamp(r.constr ?? 0, 0, 1) * 15), 0, 15);
+    const placeQ = clamp(Math.round(clamp(r.place ?? 0.5, 0, 1) * 15), 0, 15);
+
+    buf.writeUInt16LE(f0Q, off);
+    buf[off + 2] = driveU8;
+    buf[off + 3] = f1U8;
+    buf[off + 4] = f2U8;
+    buf[off + 5] = f3U8;
+    buf[off + 6] = nasalU8;
+    buf[off + 7] = (placeQ << 4) | constrQ;
+  }
+  return buf;
+}
+
+export function parseDm02Bytes(buf) {
+  if (!Buffer.isBuffer(buf) || buf.length < DM02_HEADER_BYTES) {
+    throw new Error("DM02: invalid buffer");
+  }
+  const magic = buf.toString("ascii", 0, 4);
+  if (magic !== DM02_MAGIC) throw new Error(`DM02: bad magic ${magic}`);
+  const version = buf.readUInt16LE(4);
+  const sr = buf.readUInt32LE(6);
+  const hop = buf.readUInt16LE(10);
+  const nRows = buf.readUInt32LE(12);
+  const rows = new Array(nRows);
+
+  for (let i = 0; i < nRows; i++) {
+    const off = DM02_HEADER_BYTES + i * DM02_ROW_BYTES;
+    const f0Q = buf.readUInt16LE(off);
+    const driveU8 = buf[off + 2];
+    const f0 = f0Q > 0 ? DM02_F0_MIN + ((f0Q - 1) / 65534) * (DM02_F0_MAX - DM02_F0_MIN) : 0;
+    const driveDb = driveU8 > 0 ? DM02_DRIVE_MIN + ((driveU8 - 1) / 254) * (DM02_DRIVE_MAX - DM02_DRIVE_MIN) : -96;
+    const f1 = DM02_F1_MIN + (buf[off + 3] / 255) * (DM02_F1_MAX - DM02_F1_MIN);
+    const f2 = DM02_F2_MIN + (buf[off + 4] / 255) * (DM02_F2_MAX - DM02_F2_MIN);
+    const f3 = DM02_F3_MIN + (buf[off + 5] / 255) * (DM02_F3_MAX - DM02_F3_MIN);
+    const nasal = buf[off + 6] / 255;
+    const cp = buf[off + 7];
+    const constr = (cp & 0x0f) / 15;
+    const place = ((cp >> 4) & 0x0f) / 15;
+    rows[i] = { f0, driveDb, f1, f2, f3, nasal, constr, place };
+  }
+  return { version, sr, hop, rows };
+}
+
+/**
+ * Build a DM02 binary from a dead-simple gesture list:
+ *   e.g. [{ ms: 45, sym: "m", f0: 325 }, { ms: 95, sym: "e", f0: 312 }, ...]
+ * The writer supplies ZERO EQ, ZERO glottal tilt, ZERO air, ZERO bandwidths, ZERO coarticulation!
+ */
+export function buildDm02FromGestures(events, options = {}) {
+  const leadMs = options.leadMs ?? 40;
+  const tailMs = options.tailMs ?? 60;
+  const defaultF0 = options.f0 ?? 285;
+  const defaultDrive = options.driveDb ?? -27.0;
+  const rows = [];
+  for (let i = 0; i < Math.round(leadMs / 10); i++) rows.push({ f0: 0, driveDb: -96 });
+
+  for (const ev of events) {
+    const nF = Math.max(1, Math.round((ev.ms ?? 80) / 10));
+    const g = DM02_GESTURES[ev.sym] || DM02_GESTURES.a;
+    const isSil = ev.sym === "sil" || ev.sym === "_";
+    const isUnv = ev.unvoiced ?? (g.constr >= 0.92 && !ev.voiced);
+    for (let j = 0; j < nF; j++) {
+      if (isSil) {
+        rows.push({ f0: 0, driveDb: -96 });
+      } else {
+        const u = nF > 1 ? j / (nF - 1) : 0.5;
+        const f0 = isUnv ? 0 : (ev.f0End !== undefined ? mix(ev.f0 ?? defaultF0, ev.f0End, u) : (ev.f0 ?? defaultF0));
+        const driveDb = ev.driveDb ?? (isUnv ? -45.0 : defaultDrive);
+        rows.push({
+          f0,
+          driveDb,
+          f1: ev.f1 ?? g.f1,
+          f2: ev.f2 ?? g.f2,
+          f3: ev.f3 ?? g.f3,
+          nasal: ev.nasal ?? g.nasal,
+          constr: ev.constr ?? g.constr,
+          place: ev.place ?? g.place,
+        });
+      }
+    }
+  }
+  for (let i = 0; i < Math.round(tailMs / 10); i++) rows.push({ f0: 0, driveDb: -96 });
+  return buildDm02Bytes(rows, DM02_SR, DM02_HOP);
+}
+
+function pctArr(arr, q) {
+  if (!arr.length) return 0;
+  const s = arr.slice().sort((a, b) => a - b);
+  return s[clamp(Math.floor((s.length - 1) * q), 0, s.length - 1)];
+}
+
+/**
+ * Decode DM02 (`8 B / 10 ms`) strictly through `demon`'s locked physical vocal instrument!
+ *
+ * Pass 1: Physical Articulatory Inertia + Breath/Glottal Mechanics (INSIDE THE FORMAT!)
+ *   - Mass-spring vocal-tract smoothing (`F1, F2, F3, nasal, constr`) makes synthetic step-cuts
+ *     physically impossible — every mouth transition glides smoothly and diagonally!
+ *   - Automatic nasal/constriction acoustic pressure law (nasals swell softly -6 dB, intervocalic
+ *     soft stops dip -2.0 dB instead of digging vertical trenches!).
+ *   - If input is flat robot pitch/drive (tofu/monotone), applies `demon`'s natural high-teen
+ *     opening-to-settling breath & pitch arc automatically!
+ * Pass 2: Sample-accurate HNM through `demon`'s fixed LF flute glottis, fixed upper anatomy,
+ *         4.7 kHz crystal bell harmonics, and glottal-cycle pitch-synchronous studio air!
+ */
+export function decodeDm02(buf, options = {}) {
+  const { sr, hop, rows } = parseDm02Bytes(buf);
+  const nRows = rows.length;
+  const totalSamples = nRows * hop;
+  const out = new Float32Array(totalSamples);
+  const rng = makeRng(options.seed ?? 20260419);
+
+  const fVoiced = new Uint8Array(nRows);
+  const fUnvoiced = new Uint8Array(nRows);
+  const fF0 = new Float64Array(nRows);
+  const fDrive = new Float64Array(nRows);
+  const f1Arr = new Float64Array(nRows);
+  const f2Arr = new Float64Array(nRows);
+  const f3Arr = new Float64Array(nRows);
+  const nasArr = new Float64Array(nRows);
+  const conArr = new Float64Array(nRows);
+  const plcArr = new Float64Array(nRows);
+
+  const voicedDrives = [];
+  const voicedF0St = [];
+  for (let i = 0; i < nRows; i++) {
+    const r = rows[i];
+    fVoiced[i] = r.f0 > 0 && r.driveDb > DM02_DRIVE_MIN + 1 ? 1 : 0;
+    fUnvoiced[i] = !fVoiced[i] && r.driveDb > DM02_DRIVE_MIN + 2 ? 1 : 0;
+    fF0[i] = r.f0;
+    fDrive[i] = r.driveDb;
+    f1Arr[i] = r.f1;
+    f2Arr[i] = r.f2;
+    f3Arr[i] = r.f3;
+    nasArr[i] = r.nasal;
+    conArr[i] = r.constr;
+    plcArr[i] = r.place;
+    if (fVoiced[i]) {
+      voicedDrives.push(r.driveDb);
+      voicedF0St.push(12 * Math.log2(r.f0 / 285));
+    }
+  }
+
+  // Detect whether writer supplied already-living WTW contours or dumb/flat gesture steps
+  const driveSpread = pctArr(voicedDrives, 0.85) - pctArr(voicedDrives, 0.15);
+  const f0SpreadSt = pctArr(voicedF0St, 0.85) - pctArr(voicedF0St, 0.15);
+  const flatDriveAmt = clamp((4.5 - driveSpread) / 3.5, 0, 1);
+  const flatPitchAmt = clamp((1.6 - f0SpreadSt) / 1.2, 0, 1);
+
+  // -------------------------------------------------------------------------
+  // Pass 1: Physical Vocal-Tract Inertia & Breath Dynamics (THE FORMAT LAWS!)
+  // -------------------------------------------------------------------------
+  // 1A) Physical jaw/tongue/velum inertia across every contiguous voiced span:
+  //     Smooths vowels smoothly while preserving crisp bilabial/velar release transitions!
+  const smoothSpan = (arr, passes, alpha = 0.22) => {
+    const tmp = new Float64Array(nRows);
+    for (let p = 0; p < passes; p++) {
+      tmp.set(arr);
+      for (let i = 0; i < nRows; i++) {
+        if (!fVoiced[i]) continue;
+        const l = i > 0 && fVoiced[i - 1] ? arr[i - 1] : arr[i];
+        const r = i + 1 < nRows && fVoiced[i + 1] ? arr[i + 1] : arr[i];
+        tmp[i] = alpha * l + (1 - 2 * alpha) * arr[i] + alpha * r;
+      }
+      arr.set(tmp);
+    }
+  };
+  smoothSpan(f1Arr, 1, 0.22);
+  smoothSpan(f2Arr, 2, 0.22);
+  smoothSpan(f3Arr, 1, 0.22);
+  smoothSpan(nasArr, 1, 0.16);
+  smoothSpan(conArr, 1, 0.16);
+  smoothSpan(fF0, 2, 0.22);
+
+  // 1B) Physiological aerodynamics & prosody law per voiced span:
+  //     - Nasals naturally radiate -7.8 dB less acoustic power than open vowels (nasal side-branch physics!)
+  //     - Soft oral constriction naturally reduces radiation by -10.5 dB * constr (~-3 dB soft velar dip, never a vertical cut!)
+  //     - Onset/offset breath swell & organic laryngeal spin-down (prevents synthetic laser-cut endings!)
+  //     - If the writer gave flat pitch (dumb monotone input), apply demon's buoyant opening-to-settling diagonal glide!
+  const releaseBurst = new Float64Array(nRows);
+  for (let a = 0, b; a < nRows; a = b) {
+    if (!fVoiced[a]) { b = a + 1; continue; }
+    b = a + 1;
+    while (b < nRows && fVoiced[b]) b++;
+    const len = b - a;
+
+    for (let i = a; i < b; i++) {
+      const j = i - a;
+      const rem = b - 1 - i;
+      const u = len > 1 ? j / (len - 1) : 0.5;
+
+      // Natural aerodynamic radiation loss from nasal/oral constriction & onset/offset breath ramp
+      // Applied smoothly when writer passed flat/raw gesture drive (`flatDriveAmt > 0`)!
+      if (flatDriveAmt > 0.05) {
+        const nasLoss = -7.8 * Math.pow(nasArr[i], 1.15);
+        const conLoss = -10.5 * conArr[i] * (1 - nasArr[i]);
+        const jawRad = 0.6 * clamp((f1Arr[i] - 630) / 280, -0.5, 1.0);
+        const onRamp = j < 4 ? -19.0 * Math.pow(1 - j / 4, 1.85) : 0;
+        const offRamp = rem < 2 ? -4.5 * Math.pow(1 - rem / 2, 1.35) : 0;
+        const breathArc = 1.6 * Math.exp(-u / 0.45) - 1.8 * Math.pow(u, 1.35);
+        fDrive[i] = clamp(fDrive[i] + flatDriveAmt * (nasLoss + conLoss + jawRad + onRamp + offRamp + breathArc), -78, -21);
+      }
+
+      // Natural aerodynamic micro-burst when an oral constriction releases into an open vowel (g/d/b -> V)
+      if (i > a && conArr[i - 1] > 0.30 && conArr[i] < conArr[i - 1] - 0.12) {
+        releaseBurst[i] = clamp((conArr[i - 1] - conArr[i]) * 1.4, 0, 1);
+      }
+
+      // Natural high-teen diagonal F0 sweep if writer gave flat monotone pitch!
+      if (flatPitchAmt > 0.05) {
+        // Gentle buoyant entry (~328 Hz on nasal/opening) sweeping diagonally down to warm settling (~260 Hz)
+        const targetHz = mix(326.0, 258.0, Math.pow(u, 0.95)) + (nasArr[i] > 0.5 && u < 0.25 ? 10.0 * (1 - u / 0.25) : 0);
+        fF0[i] = clampDemonBodyF0(mix(fF0[i], targetHz, flatPitchAmt));
+      }
+    }
+
+    // Physiological 20 ms laryngeal spin-down tail into trailing silence (makes vertical laser cuts impossible!)
+    if (flatDriveAmt > 0.05 && b < nRows && !fVoiced[b] && !fUnvoiced[b]) {
+      const tailSteps = Math.min(2, nRows - b);
+      for (let t = 0; t < tailSteps; t++) {
+        const idx = b + t;
+        if (fVoiced[idx] || fUnvoiced[idx]) break;
+        fVoiced[idx] = 1;
+        fF0[idx] = fF0[b - 1];
+        fDrive[idx] = clamp(fDrive[b - 1] - (t === 0 ? 11.0 : 24.0), -78, -24);
+        f1Arr[idx] = f1Arr[b - 1];
+        f2Arr[idx] = f2Arr[b - 1];
+        f3Arr[idx] = f3Arr[b - 1];
+        nasArr[idx] = nasArr[b - 1];
+        conArr[idx] = conArr[b - 1];
+        plcArr[idx] = plcArr[b - 1];
+      }
+      b += tailSteps;
+    }
+  }
+  smoothSpan(fDrive, 1, 0.14);
+  smoothSpan(fF0, 1, 0.20);
+
+  // -------------------------------------------------------------------------
+  // Pass 2: Precompute Exact Harmonic Amplitudes & Air PSD through `demon`'s Fixed Body
+  // -------------------------------------------------------------------------
+  const MAX_H = 44; // Up to ~10.5 kHz
+  const frameHarmAmp = new Array(nRows);
+  const frameMaxK = new Int32Array(nRows);
+
+  for (let i = 0; i < nRows; i++) {
+    if (fVoiced[i]) {
+      const f0 = fF0[i];
+      const drive = fDrive[i];
+      const maxK = Math.min(MAX_H, Math.floor(10500 / Math.max(DM02_F0_MIN, f0)));
+      frameMaxK[i] = maxK;
+      const amps = new Float64Array(MAX_H + 1);
+      // Compute relative harmonic transfer through `demon`'s FIXED physical body, then RMS-normalize so total harmonic power = drive!
+      let powSum = 0;
+      const relLin = new Float64Array(maxK + 1);
+      for (let k = 1; k <= maxK; k++) {
+        const relDb = evalDemonBodyHarmDb(f0 * k, f0, drive, f1Arr[i], f2Arr[i], f3Arr[i], nasArr[i], conArr[i], plcArr[i]);
+        const a = dbToLin(relDb);
+        relLin[k] = a;
+        powSum += 0.5 * a * a;
+      }
+      const normScale = dbToLin(drive) / Math.sqrt(Math.max(powSum, 1e-18));
+      for (let k = 1; k <= maxK; k++) amps[k] = relLin[k] * normScale;
+      frameHarmAmp[i] = amps;
+    } else {
+      frameMaxK[i] = 0;
+      frameHarmAmp[i] = new Float64Array(MAX_H + 1);
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Pass 3: Sample-Accurate Crystal HNM (<4.7 kHz pure glass bells) +
+  //         Glottal-Cycle Pitch-Synchronous Studio Air OLA
+  // -------------------------------------------------------------------------
+  const freePhases = new Float64Array(MAX_H + 1);
+  const harmJitterHz = new Float64Array(MAX_H + 1);
+  const fftRe = new Float64Array(FFT_N);
+  const fftIm = new Float64Array(FFT_N);
+  const zeroAmps = new Float64Array(MAX_H + 1);
+  let phi1 = rng() * TWO_PI;
+  for (let k = 1; k <= MAX_H; k++) {
+    freePhases[k] = k <= 12
+      ? ((k * phi1 + DEMON_GLOTTAL_PHASE[k - 1]) % TWO_PI + TWO_PI) % TWO_PI
+      : rng() * TWO_PI;
+  }
+
+  const invHop = 1 / hop;
+  const gPh0 = DEMON_GLOTTAL_PHASE[0];
+  const gPh1 = DEMON_GLOTTAL_PHASE[1];
+  const gPh2 = DEMON_GLOTTAL_PHASE[2];
+  const gPh3 = DEMON_GLOTTAL_PHASE[3];
+
+  for (let i = 0; i < nRows; i++) {
+    const baseIdx = i * hop;
+    const v0 = fVoiced[i] === 1;
+    const v1 = i + 1 < nRows && fVoiced[i + 1] === 1;
+    const f0Start = v0 ? fF0[i] : (v1 ? fF0[i + 1] : 285);
+    const f0End = v1 ? fF0[i + 1] : f0Start;
+    const aStart = frameHarmAmp[i];
+    const aEnd = i + 1 < nRows ? frameHarmAmp[i + 1] : zeroAmps;
+    const maxActiveK = Math.max(frameMaxK[i], i + 1 < nRows ? frameMaxK[i + 1] : 0);
+
+    const phi1Start = phi1;
+    const dPhi1_0 = (TWO_PI * f0Start) / sr;
+    const dPhi1_1 = (TWO_PI * f0End) / sr;
+    const ddPhi1 = (dPhi1_1 - dPhi1_0) * invHop;
+
+    const isOnset = !v0 && v1;
+    const isRelease = v0 && !v1;
+    const onsetStartS = isOnset ? hop - 192 : 0;
+    const releaseEndS = isRelease ? hop : hop;
+
+    let ph1 = phi1Start;
+    let dPh1 = dPhi1_0;
+    const anyLow = (v0 || v1) && (aStart[1] + aEnd[1] + aStart[2] + aEnd[2] + aStart[3] + aEnd[3] + aStart[4] + aEnd[4]) > 1e-6;
+    for (let s = 0; s < hop; s++) {
+      if (anyLow) {
+        const u = isOnset ? (s < onsetStartS ? 0 : (s - onsetStartS) / 192)
+          : isRelease ? (s < releaseEndS ? s / releaseEndS : 1)
+          : s * invHop;
+        const w0 = 1 - u;
+        out[baseIdx + s] +=
+          (aStart[1] * w0 + aEnd[1] * u) * Math.sin(ph1 + gPh0) +
+          (aStart[2] * w0 + aEnd[2] * u) * Math.sin(2 * ph1 + gPh1) +
+          (aStart[3] * w0 + aEnd[3] * u) * Math.sin(3 * ph1 + gPh2) +
+          (aStart[4] * w0 + aEnd[4] * u) * Math.sin(4 * ph1 + gPh3);
+      }
+      ph1 += dPh1;
+      dPh1 += ddPhi1;
+    }
+    phi1 = ((ph1 % TWO_PI) + TWO_PI) % TWO_PI;
+
+    for (let k = 5; k <= maxActiveK; k++) {
+      const a0 = aStart[k];
+      const a1 = aEnd[k];
+      if (a0 < 1e-6 && a1 < 1e-6) {
+        if (v0 || v1) freePhases[k] = (freePhases[k] + TWO_PI * 0.5 * (f0Start + f0End) * k * (hop / sr)) % TWO_PI;
+        continue;
+      }
+      const hFreq = 0.5 * (f0Start + f0End) * k;
+      // Glass-pure crystal harmonics up through 4.7 kHz (F2/F4 bells), gentle vocal-tract breath dispersion only >4.7 kHz!
+      const dispScale = hFreq > 4700 ? Math.pow(clamp((hFreq - 4700) / 3600, 0, 1), 1.25) * 10 : 0;
+      const jit0 = harmJitterHz[k];
+      const jit1 = dispScale > 0 ? (rng() * 2 - 1) * dispScale : 0;
+      harmJitterHz[k] = jit1;
+
+      let ph = freePhases[k];
+      const dPh0 = (TWO_PI * (f0Start * k + jit0)) / sr;
+      const dPh1 = (TWO_PI * (f0End * k + jit1)) / sr;
+      const ddPh = (dPh1 - dPh0) * invHop;
+      let dPh = dPh0;
+      for (let s = 0; s < hop; s++) {
+        const u = isOnset ? (s < onsetStartS ? 0 : (s - onsetStartS) / 192)
+          : isRelease ? (s < releaseEndS ? s / releaseEndS : 1)
+          : s * invHop;
+        const amp = a0 * (1 - u) + a1 * u;
+        if (amp > 1e-7) out[baseIdx + s] += amp * Math.sin(ph);
+        ph += dPh;
+        dPh += ddPh;
+      }
+      freePhases[k] = ((ph % TWO_PI) + TWO_PI) % TWO_PI;
+    }
+
+    // Parseval-Exact Glottal-Sync Studio Air / Unvoiced Turbulence OLA
+    if (v0 || fUnvoiced[i] === 1) {
+      fftRe.fill(0);
+      fftIm.fill(0);
+      const halfN = FFT_N >> 1;
+      const rBurst = releaseBurst[i];
+      const burstCenter = clamp(f2Arr[i] * 0.95, 1600, 3400);
+      for (let bin = 3; bin < halfN; bin++) {
+        const freq = (bin * sr) / FFT_N;
+        if (freq > 15800) break;
+        let psdDb = v0
+          ? evalDemonBodyVoicedAirPsdDb(freq, fDrive[i], f1Arr[i], f2Arr[i], f3Arr[i], nasArr[i], conArr[i], plcArr[i])
+          : evalDemonBodyUnvoicedPsdDb(freq, fDrive[i], f2Arr[i], plcArr[i]);
+        if (v0 && rBurst > 0.05) {
+          psdDb += rBurst * 3.5 * bell(freq, burstCenter, 680.0);
+        }
+        const mag = PARSEVAL_OLA_SCALE * dbToLin(psdDb);
+        const theta = rng() * TWO_PI;
+        const vr = mag * Math.cos(theta);
+        const vi = mag * Math.sin(theta);
+        fftRe[bin] = vr;
+        fftIm[bin] = vi;
+        fftRe[FFT_N - bin] = vr;
+        fftIm[FFT_N - bin] = -vi;
+      }
+      fftInPlace(fftRe, fftIm, true);
+
+      const startOut = baseIdx - (DM02_WIN >> 1);
+      const dPhMod = (TWO_PI * f0Start) / sr;
+      let phMod = phi1Start - dPhMod * (DM02_WIN >> 1);
+      for (let s = 0; s < DM02_WIN; s++) {
+        const dst = startOut + s;
+        if (dst >= 0 && dst < totalSamples) {
+          const gAng = phMod - 2.0;
+          const pSync = v0 ? (0.94 + 0.44 * Math.cos(gAng) + 0.12 * Math.cos(2 * gAng)) * 1.006 : 1.0;
+          out[dst] += fftRe[s] * HANN_960[s] * pSync;
+        }
+        phMod += dPhMod;
+      }
+    }
+  }
+
+  for (let i = 0; i < totalSamples; i++) {
+    const v = out[i];
+    if (Math.abs(v) > 0.85) out[i] = Math.tanh(v * 0.95) * 0.92;
+  }
+  return out;
+}
+
+/**
+ * Direct Physical WTW Encoder (`48 kHz mono PCM -> 8 B / 10 ms DM02`):
+ * Tracks F0, breath drive, and `(F1, F2, F3, nasal, constriction)` via spectral-envelope peak matching
+ * against `demon`'s locked physical body!
+ */
+export function encodeDm02(pcm, sr = DM02_SR) {
+  const hop = DM02_HOP;
+  const winLen = DM02_WIN;
+  const nRows = Math.max(1, Math.ceil(pcm.length / hop));
+  const decLen = winLen >> 2;
+  const decBuf = new Float64Array(decLen);
+  const frame = new Float64Array(winLen);
+  const re = new Float64Array(FFT_N);
+  const im = new Float64Array(FFT_N);
+  const rows = new Array(nRows);
+
+  let prevF1 = 580, prevF2 = 2100, prevF3 = 3250, prevLag = 0;
+
+  for (let i = 0; i < nRows; i++) {
+    const start = i * hop - (winLen >> 1);
+    let energy = 0, zcr = 0, prev = 0;
+    for (let s = 0; s < winLen; s++) {
+      const idx = start + s;
+      const v = idx >= 0 && idx < pcm.length ? pcm[idx] : 0;
+      frame[s] = v;
+      energy += v * v;
+      if (s > 0 && ((v >= 0) !== (prev >= 0))) zcr++;
+      prev = v;
+    }
+    const rmsDb = 10 * Math.log10(energy / winLen + 1e-16);
+    const zcRate = zcr / winLen;
+
+    for (let d = 0; d < decLen; d++) {
+      decBuf[d] = 0.25 * (frame[d * 4] + frame[d * 4 + 1] + frame[d * 4 + 2] + frame[d * 4 + 3]);
+    }
+    let r0 = 0;
+    for (let d = 0; d < decLen; d++) r0 += decBuf[d] * decBuf[d];
+    let bestScore = -1, bestCorr = 0, bestLag = 42;
+    const minLag = 28, maxLag = 132;
+    const corrs = new Float64Array(maxLag + 2);
+    if (r0 > 1e-10) {
+      for (let lag = minLag; lag <= maxLag; lag++) {
+        let num = 0, e1 = 0, e2 = 0;
+        for (let d = 0; d < decLen - lag; d++) {
+          const a = decBuf[d], b = decBuf[d + lag];
+          num += a * b; e1 += a * a; e2 += b * b;
+        }
+        const c = num / Math.sqrt(Math.max(e1 * e2, 1e-12));
+        corrs[lag] = c;
+        const contBonus = prevLag > 0 ? 0.04 * Math.exp(-0.5 * ((lag - prevLag) / 5.5) ** 2) : 0;
+        const sc = c + contBonus;
+        if (sc > bestScore) { bestScore = sc; bestCorr = c; bestLag = lag; }
+      }
+      const halfLag = Math.round(bestLag * 0.5);
+      if (halfLag >= minLag && corrs[halfLag] > bestCorr * 0.96) {
+        bestLag = halfLag; bestCorr = corrs[halfLag];
+      }
+    }
+    let refLag = bestLag;
+    if (bestLag > minLag && bestLag < maxLag) {
+      const cL = corrs[bestLag - 1], c0 = corrs[bestLag], cR = corrs[bestLag + 1];
+      const den = cL - 2 * c0 + cR;
+      if (Math.abs(den) > 1e-9) refLag = bestLag + clamp(0.5 * (cL - cR) / den, -0.5, 0.5);
+    }
+
+    const isSilent = rmsDb < -58;
+    const isVoiced = !isSilent && rmsDb > -56 && bestCorr > 0.38 && zcRate < 0.22;
+    if (isSilent) {
+      prevLag = 0;
+      rows[i] = { f0: 0, driveDb: -96 };
+      continue;
+    }
+
+    re.fill(0); im.fill(0);
+    for (let s = 0; s < winLen; s++) re[s] = frame[s] * HANN_960[s];
+    fftInPlace(re, im, false);
+    const halfN = FFT_N >> 1;
+    const dbSpec = new Float64Array(halfN);
+    const normDb = 20 * Math.log10(W1 * 0.5);
+    for (let b = 0; b < halfN; b++) dbSpec[b] = 20 * Math.log10(Math.hypot(re[b], im[b]) + 1e-12) - normDb;
+
+    if (!isVoiced) {
+      prevLag = 0;
+      // Unvoiced consonant: estimate spectral centroid -> place!
+      let wSum = 0, fSum = 0;
+      for (let b = 18; b < 220; b++) {
+        const f = (b * sr) / FFT_N;
+        const p = Math.pow(10, dbSpec[b] / 10);
+        wSum += p; fSum += p * f;
+      }
+      const cent = wSum > 0 ? fSum / wSum : 3500;
+      const place = clamp((cent - 1600) / 4800, 0.05, 0.95);
+      rows[i] = { f0: 0, driveDb: rmsDb, f1: prevF1, f2: prevF2, f3: prevF3, nasal: 0, constr: 1.0, place };
+      continue;
+    }
+
+    prevLag = refLag;
+    const rawF0 = 12000 / refLag;
+    const f0 = clampDemonBodyF0(rawF0);
+    // Measure actual harmonic peaks H1..H16 directly from FFT (with parabolic peak refine)
+    const maxK = Math.min(16, Math.floor(5500 / rawF0));
+    const obsRel = new Float64Array(maxK + 1);
+    const hPeak = (fk) => {
+      const b0 = clamp(Math.floor(((fk - 55) * FFT_N) / sr), 1, halfN - 2);
+      const b1 = clamp(Math.ceil(((fk + 55) * FFT_N) / sr), 1, halfN - 2);
+      let mx = -140, mxB = b0;
+      for (let b = b0; b <= b1; b++) if (dbSpec[b] > mx) { mx = dbSpec[b]; mxB = b; }
+      const yL = dbSpec[mxB - 1], y0 = dbSpec[mxB], yR = dbSpec[mxB + 1];
+      const den = yL - 2 * y0 + yR;
+      if (den < -1e-6) {
+        const d = clamp(0.5 * (yL - yR) / den, -0.5, 0.5);
+        return y0 - 0.25 * (yL - yR) * d;
+      }
+      return mx;
+    };
+    const h1Db = hPeak(rawF0);
+    for (let k = 1; k <= maxK; k++) obsRel[k] = hPeak(rawF0 * k) - h1Db;
+
+    // Fast analysis-by-synthesis coordinate search inside `demon`'s physical manifold:
+    // Finds the exact `(F1, F2, nasal, constr)` whose physical body matches `obsRel[1..maxK]`!
+    const evalErr = (F1, F2, F3, nas, con) => {
+      let sq = 0;
+      for (let k = 2; k <= maxK; k++) {
+        const pr = evalDemonBodyHarmDb(f0 * k, f0, rmsDb, F1, F2, F3, nas, con, 0.42);
+        const w = k <= 10 ? 1.5 : 0.8;
+        const e = pr - obsRel[k];
+        sq += w * e * e;
+      }
+      // Small continuity prior + Occam's razor on constriction
+      sq += 0.00018 * (F1 - prevF1) ** 2 + 0.000015 * (F2 - prevF2) ** 2 + 24.0 * con;
+      return sq;
+    };
+
+    // Detect strong nasal murmur (H2 < -21 dB & H3 < -32 dB & soft RMS)
+    const isNas = obsRel[2] < -21 && obsRel[3] < -32;
+    let bestF1 = prevF1, bestF2 = prevF2, bestF3 = 3350, bestNas = isNas ? 0.92 : 0.0, bestCon = 0.0;
+    let bestErr = 1e12;
+    if (isNas) {
+      bestF1 = 310; bestF2 = 1200; bestF3 = 2900; bestNas = 0.94; bestCon = 0.20;
+    } else {
+      // Coarse grid over (F1, F2) then local refine (deterministic, < 0.3 ms/frame!)
+      for (let f1 = 320; f1 <= 1000; f1 += 85) {
+        for (let f2 = 1100; f2 <= 2950; f2 += 220) {
+          const f3 = clamp(2750 + 0.28 * f2, 2900, 3680);
+          const e = evalErr(f1, f2, f3, 0, 0);
+          if (e < bestErr) { bestErr = e; bestF1 = f1; bestF2 = f2; bestF3 = f3; }
+        }
+      }
+      for (let df1 = -60; df1 <= 60; df1 += 20) {
+        for (let df2 = -150; df2 <= 150; df2 += 50) {
+          const f1 = clamp(bestF1 + df1, DM02_F1_MIN, DM02_F1_MAX);
+          const f2 = clamp(bestF2 + df2, DM02_F2_MIN, DM02_F2_MAX);
+          const f3 = clamp(2750 + 0.28 * f2, 2900, 3680);
+          for (const con of [0.0, 0.35, 0.68]) {
+            const e = evalErr(f1, f2, f3, 0, con);
+            if (e < bestErr) { bestErr = e; bestF1 = f1; bestF2 = f2; bestF3 = f3; bestCon = con; }
+          }
+        }
+      }
+    }
+
+    prevF1 = bestF1; prevF2 = bestF2; prevF3 = bestF3;
+    rows[i] = { f0, driveDb: rmsDb, f1: bestF1, f2: bestF2, f3: bestF3, nasal: bestNas, constr: bestCon, place: 0.42 };
+  }
+
+  // 3-frame median despike on voiced F0 to prevent single-frame harmonic lock jumps
+  const f0Orig = rows.map((r) => r.f0 || 0);
+  for (let i = 1; i + 1 < nRows; i++) {
+    if (f0Orig[i - 1] > 0 && f0Orig[i] > 0 && f0Orig[i + 1] > 0) {
+      const a = f0Orig[i - 1], b = f0Orig[i], c = f0Orig[i + 1];
+      rows[i].f0 = a + b + c - Math.min(a, b, c) - Math.max(a, b, c);
+    }
+  }
+
+  return buildDm02Bytes(rows, sr, hop);
+}

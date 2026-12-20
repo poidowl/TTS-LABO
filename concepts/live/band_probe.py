@@ -109,7 +109,7 @@ def render(src,line,marks=None):
     return np.frombuffer(buf[4+n*4:],'<i2')
 
 
-def mid_cut(x,db=-0.5):
+def mid_cut(x,db=-0.5,low_db=0):
     # Centered 481-tap FIR. Preserve sample count, compensate group delay.
     t=np.arange(-240,241)
     def low(hz):
@@ -118,6 +118,8 @@ def mid_cut(x,db=-0.5):
         return k/k.sum()
     mid=np.convolve(x,low(3500)-low(1000),'full')[240:-240]
     y=x+(10**(db/20)-1)*mid
+    if low_db:
+        y+=(10**(low_db/20)-1)*np.convolve(x,low(1000),'full')[240:-240]
     return np.clip(np.rint(y),-32768,32767).astype('<i2')
 
 
@@ -199,7 +201,7 @@ def tail_bands(d,c):
 
 def main(side,panel):
     requested=panel
-    if panel==71:
+    if panel in (71,72):
         panel=70
     assert side in (0,1) and panel in (60,61,62,63,64,65,66,67,68,69,70)
     if panel in (62,63,64,65,66,67,68,69,70):
@@ -217,7 +219,9 @@ def main(side,panel):
     if panel in (67,68,69,70):
         extra['mid_db']={67:-0.5,68:-1.0,69:-1.5,70:-0.75}[panel]
         extra['uncut_digest']=hashlib.sha256(b''.join(b.tobytes() for a,b in trials)).hexdigest()
-        trials=[[a,mid_cut(b,extra['mid_db'])] for a,b in trials]
+        if requested==72:
+            extra['low_db']=-0.25
+        trials=[[a,mid_cut(b,extra['mid_db'],extra.get('low_db',0))] for a,b in trials]
     if marks is not None:
         assert len(marks)==40
         extra['fs01_changed']=sum(a!=b for a,b in zip(marks[::2],marks[1::2]))
@@ -254,7 +258,7 @@ def main(side,panel):
     if panel in (66,67,68,69,70):
         c=np.array(parts)
         assert c.shape==(20,3,3) and np.isfinite(c).all()
-        if requested==71:
+        if requested in (71,72):
             extra['tail_bands']=tail_bands(d,c)
         extra['contributions']=dict(edges_hz=[0,1000,3500,11000],delta=c.mean(0).tolist(),
             tail=np.sort(c,axis=0)[-2:].mean(0).tolist(),wins=(c < -1e-7).sum(0).tolist(),

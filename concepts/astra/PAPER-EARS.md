@@ -371,6 +371,16 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった：** 160文・22システムを日本語話者50人が評価。声そのものが不自然な場合と、声は自然でも台詞に対して平板な場合を区別した。日英混在の文では総合順位と異なる傾向が出た。関西弁や漫才の間に特化した評価ではない。
   - **ラボで何を一つ試す：** 関数名入りの同じツッコミを、声色・読みを固定して、関数名の前の間だけ変えて聴く。「名前が聞き取れた」と「ツッコミとして間が合う」は別欄に。発音計画の検査には、長音や疑問符を同一視する認識スコアを流用しない（[比較例の正規化規則](https://github.com/Parakeet-Inc/Joyo-Kanji-Yomi-Benchmark-Parakeet-Edition/blob/main/src/jkyb_eval/normalization.py)）。
 
+## 声の交換と喋り方 / Voice conversion and delivery
+
+- **[Investigation of intra-speaker spectral parameter variation and its prediction towards improvement of spectral conversion metric](https://www.isca-archive.org/ssw_2013/inukai13_ssw.html)** — Inukai・Toda・Neubig・Sakti・Nakamura（2013、[本文・表1](https://www.isca-archive.org/ssw_2013/inukai13_ssw.pdf#page=4)）
+  - **何がわかった：** 日本語話者5人が同じ文を繰り返しても、話速や音高、強さの違いに伴ってスペクトルが変わった。時間の伸び縮み・音高・強さの差だけで、全特徴を使った音響的な差の予測にほぼ届く。聴き手が誰の声だと判断するかは測っていない。
+  - **ラボで何を一つ試す：** ボイス・エクスチェンジャーの参照は、素材の持ち主が同じ台詞を元の喋り方に合わせて読んだテイクも用意する。「誰の響きに聞こえたか」と「誰の間や抑揚が残ったか」は別々に尋ねる。
+
+- **[MeanVC 2: Robust Low-Latency Streaming Zero-Shot Voice Conversion](https://www.isca-archive.org/interspeech_2026/ma26c_interspeech.pdf#page=4)** — Ma ほか（2026、表1、[著者の音見本](https://aslp-lab.github.io/MeanVC2/)）
+  - **何がわかった：** 中国語を対象にしたニューラル声質変換。40 msずつの処理と先読みを含む80 msの特徴バッファで、AMD EPYC 7542の単一コアで初回パケットは109.88 ms。旧方式の80 ms条件は111.64 ms。マイクから耳までの遅延や、関西弁の間が保てるかを測った数字ではない。
+  - **ラボで何を一つ試す：** 同じ短い台詞を入力し、音がマイクに入った時刻と変換音がスピーカーから出た時刻を同じ時計で測る。モデルの処理、入出力のバッファ、配信の待ちを混同しない。ゼロニューラルTTSではなく、声質変換の比較対象。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

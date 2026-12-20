@@ -405,7 +405,7 @@ export const HELIUM_PRESETS = Object.freeze({
     breathFloorDb: -58.0,
     maxAtomHz: 3650.0,
     atomHysteresisDb: 3.4,
-    masterAmp: 0.164,        // reference modal loudness (loudest preset, LF GCI headroom)
+    masterAmp: 0.145,        // reference modal loudness (peakMax < 1.0 across 20 lines after LF GCI crest)
     fricScale: 0.024,
     lowResSuppress: 0.03,
     residualScale: 1.0,

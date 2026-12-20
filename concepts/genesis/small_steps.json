@@ -1,0 +1,33 @@
+[
+  {
+    "method": "small_steps",
+    "mode": "control",
+    "question": "同じ設計図を再描画して音は同じか？"
+  },
+  {
+    "method": "small_steps",
+    "mode": "seam",
+    "min_jump_db": 3,
+    "question": "別素材の継ぎ目で大きい側を半dBだけ抑えると？"
+  },
+  {
+    "method": "small_steps",
+    "mode": "band",
+    "hz": [
+      3300,
+      6500
+    ],
+    "db": 0.5,
+    "question": "高い部分音を半dB上げると響きは？"
+  },
+  {
+    "method": "small_steps",
+    "mode": "band",
+    "hz": [
+      3300,
+      6500
+    ],
+    "db": -0.5,
+    "question": "同じ帯域を半dB下げると響きは？"
+  }
+]

@@ -87,12 +87,12 @@ def programs(panel=60):
     assert hashlib.sha256(src).hexdigest()==PIN
     src,n=re.subn(rb'^var local = .*$',b'var local = false;',src,flags=re.M)
     assert n==1 and src.count(b'frictionLevel: 0.10')==1
-    if panel in (61,62,63,64):
+    if panel in (61,62,63,64,65):
         marker=b'process.stdout.write(out);'
         assert src.count(marker)==1 and src.count(b'6.4 * oct')==1
         # Prefix stdout with a digest. Never persist or report the score.
         src=src.replace(marker,b"process.stdout.write(require('node:crypto').createHash('sha256').update(koe).digest());"+marker)
-        if panel in (63,64):
+        if panel in (63,64,65):
             return tuple(src.replace(b'6.4 * oct',v) for v in (b'5.4 * oct',b'4.9 * oct'))
         return src,src.replace(b'6.4 * oct',b'5.4 * oct')
     return src,src.replace(b'frictionLevel: 0.10',b'frictionLevel: 0.12')
@@ -123,18 +123,55 @@ def digest(obj):
     return hashlib.sha256(json.dumps(obj,sort_keys=True,ensure_ascii=False,separators=(',',':')).encode()).hexdigest()
 
 
+def contours(x,rate,count):
+    step=rate//100
+    frames=x[:len(x)//step*step].reshape(-1,step)
+    assert len(frames)>=5
+    p=abs(np.fft.rfft(frames*np.hanning(step)))[:,:110]**2
+    bands=np.sqrt(p.reshape(len(p),22,5).sum(2))
+    grid=np.linspace(0,len(p)-1,count)
+    aligned=np.stack([np.interp(grid,np.arange(len(p)),b) for b in bands.T],axis=1)
+    norm=np.linalg.norm(aligned)
+    assert norm>0
+    return aligned*(np.sqrt(count)/norm)
+
+
+def temporal(y,pair,q):
+    # Score only. Scale both renders to reference duration, without local warping.
+    n=len(y)//240
+    ref=contours(y,24000,n)
+    t=q['prePhonemeLength']
+    starts=[]
+    for phrase in q['accent_phrases']:
+        for m in phrase['moras']:
+            if m.get('consonant'):
+                starts.append(round(t*100))
+                t+=m['consonant_length']/q['speedScale']
+            t+=m['vowel_length']/q['speedScale']
+        if phrase.get('pause_mora'):
+            t+=phrase['pause_mora']['vowel_length']/q['speedScale']
+    assert starts and max(starts)<n
+    idx=[i for s in starts for i in range(s-1,s+3) if 0<=i<n-1]
+    result=[]
+    for x in pair:
+        d=contours(x,48000,n)-ref
+        motion=np.linalg.norm(np.diff(d,axis=0),axis=1)
+        result.append([np.linalg.norm(d,axis=1).mean(),motion.mean(),motion[idx].mean()])
+    return result
+
+
 def main(side,panel):
-    assert side in (0,1) and panel in (60,61,62,63,64)
-    if panel in (62,63,64):
-        lines=list(FRESH64 if panel==64 else FRESH62)
-        assert hashlib.sha256('\n'.join(lines).encode()).hexdigest()==(PANEL64 if panel==64 else PANEL62)
+    assert side in (0,1) and panel in (60,61,62,63,64,65)
+    if panel in (62,63,64,65):
+        lines=list(FRESH64 if panel in (64,65) else FRESH62)
+        assert hashlib.sha256('\n'.join(lines).encode()).hexdigest()==(PANEL64 if panel in (64,65) else PANEL62)
     else:
         lines=texts()
-    readings=lines if panel in (62,63,64) else READINGS
+    readings=lines if panel in (62,63,64,65) else READINGS
     assert len(lines)==len(readings)==20
     # Render first. Reference audio and its timing never enter the synthesizer.
     src=programs(panel)
-    marks=[] if panel in (61,62,63,64) else None
+    marks=[] if panel in (61,62,63,64,65) else None
     trials=[[render(s,line,marks) for s in src] for line in readings]
     extra={}
     if marks is not None:
@@ -148,7 +185,7 @@ def main(side,panel):
         req=Request(host+path+'?'+urlencode(params),data=data,headers={'Content-Type':'application/json'})
         with op.open(req,timeout=45) as r:return r.read()
     refs=hashlib.sha256()
-    queries=[]; lengths=[]; scores=[]
+    queries=[]; lengths=[]; scores=[]; timing=[]
     for text,pair in zip(lines,trials):
         q=json.loads(post('audio_query',dict(text=text,speaker=69)))
         q.update(outputSamplingRate=24000,outputStereo=False)
@@ -160,13 +197,22 @@ def main(side,panel):
         lengths.append(len(y))
         refs.update(len(y).to_bytes(8,'little'))
         refs.update((y.astype('<f8')/32768).tobytes())
+        if panel==65:
+            timing.append(temporal(y,pair,q))
         scores.append([bands(y,24000)]+[bands(x,48000) for x in pair])
+    if panel==65:
+        e=np.array(timing)
+        assert e.shape==(20,2,3) and np.isfinite(e).all()
+        d=e[:,1]-e[:,0]
+        extra['temporal']=dict(metrics=['shape','motion','attack'],absolute=e.mean(0).tolist(),
+            delta=d.mean(0).tolist(),tail=np.sort(d,axis=0)[-2:].mean(0).tolist(),
+            wins=(d < -1e-7).sum(0).tolist(),losses=(d > 1e-7).sum(0).tolist())
     s=np.array(scores)
     assert s.shape==(20,3,3) and np.isfinite(s).all()
     err=abs(s[:,1:]-s[:,:1])
     diff=err[:,1]-err[:,0]
-    print(json.dumps(dict(panel=panel,side=side,n=20,params=[.10,.12] if panel==60 else [5.4,4.9] if panel in (63,64) else [6.4,5.4], **extra,
-        fixed_panel=PANEL64 if panel==64 else PANEL if panel not in (62,63) else PANEL62,reading_digest=digest(readings),query_digest=digest(queries),
+    print(json.dumps(dict(panel=panel,side=side,n=20,params=[.10,.12] if panel==60 else [5.4,4.9] if panel in (63,64,65) else [6.4,5.4], **extra,
+        fixed_panel=PANEL64 if panel in (64,65) else PANEL if panel not in (62,63) else PANEL62,reading_digest=digest(readings),query_digest=digest(queries),
         rounded_query_digest=digest(json.loads(json.dumps(queries),parse_float=lambda x:round(float(x),5))),
         length_digest=digest(lengths),reference_digest=refs.hexdigest(),output_digest=output,
         changed=sum(not np.array_equal(a,b) for a,b in trials),

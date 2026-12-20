@@ -1,7 +1,7 @@
 # 発声の代数 02　舌足らずは時間が足らず？
 
-    node --test math/algebra/*.test.mjs
-    node math/algebra/lag-listen.mjs koe-lag-02.html
+    node --test concepts/vocal-algebra/*.test.mjs
+    node concepts/vocal-algebra/lag-listen.mjs koe-lag-02.html
 
 Node 22 以上。新規 HTML をローカルで開く。通信なし。全5問の後、回答と計算値を JSON で保存できる。既存の DM02・配信は変更しない。
 

@@ -4,7 +4,7 @@ import { DM02_SR } from "../../neon/dm01/dm02_body_codec.mjs"
 import { render, sweep, audioCheck } from "./lag.mjs"
 
 const out=process.argv[2]
-if(!out) throw Error("node math/algebra/lag-listen.mjs NEW.html")
+if(!out) throw Error("node concepts/vocal-algebra/lag-listen.mjs NEW.html")
 const trials=[
   ["eauieoua",60],["euaiuoea",60],["eauieoua",120],["euaiuoea",120],["eauieoua",120,true]
 ].map(([seq,ms,control=false])=>{

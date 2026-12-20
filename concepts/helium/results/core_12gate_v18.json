@@ -1,0 +1,123 @@
+{
+  "coreCommit": "7874252",
+  "avg": 10.89,
+  "pass12": 2,
+  "rows": [
+    {
+      "preset": "helium_airy",
+      "line": "きょうもいちにち、おつかれさま。",
+      "passed": 10,
+      "total": 12,
+      "verdict": "REJECT",
+      "swing": 0.56,
+      "axes10": 56,
+      "hystDb": -2.54,
+      "failed": [
+        "MIRROR_31_DIAG: diagDefect=3 [T4_SYMMETRIC_GLOTTAL_BUZZ, T7_CAVITY_SEAM_STAIRCASE, T12_SLACK_GLOTTAL_MUMBLE]",
+        "YATA_EAR_F79_F93: fired=1/15 [F80_STATIC_SLACK_ADDUCTION_MUMBLE]"
+      ]
+    },
+    {
+      "preset": "helium_airy",
+      "line": "もうちょっとだけ、ここにいて。",
+      "passed": 11,
+      "total": 12,
+      "verdict": "REJECT",
+      "swing": 1.58,
+      "axes10": 52,
+      "hystDb": -0.4,
+      "failed": [
+        "YATA_EAR_F79_F93: fired=1/15 [F80_STATIC_SLACK_ADDUCTION_MUMBLE]"
+      ]
+    },
+    {
+      "preset": "helium_airy",
+      "line": "ちょっときいて、あさひがしずかにうみをてらす。",
+      "passed": 10,
+      "total": 12,
+      "verdict": "REJECT",
+      "swing": 0.55,
+      "axes10": 45,
+      "hystDb": -3.55,
+      "failed": [
+        "YATA_EAR_F79_F93: fired=1/15 [F80_STATIC_SLACK_ADDUCTION_MUMBLE]",
+        "AXES_10_PHYSIOLOGY: 45%"
+      ]
+    },
+    {
+      "preset": "helium_airy",
+      "line": "あしたのあさは、あたたかいおちゃをいれようね。",
+      "passed": 11,
+      "total": 12,
+      "verdict": "REJECT",
+      "swing": 6.01,
+      "axes10": 54,
+      "hystDb": -1.61,
+      "failed": [
+        "YATA_EAR_F79_F93: fired=1/15 [F88_FIXED_WAVEGUIDE_COMB_AND_PITCH_SHELF]"
+      ]
+    },
+    {
+      "preset": "helium_airy",
+      "line": "まっさかさまに、よるのうみへおちていく。",
+      "passed": 12,
+      "total": 12,
+      "verdict": "PASS_ALL_GATES",
+      "swing": 4.68,
+      "axes10": 62,
+      "hystDb": 1.11,
+      "failed": []
+    },
+    {
+      "preset": "helium_airy",
+      "line": "あした、すきなところへいこう。",
+      "passed": 12,
+      "total": 12,
+      "verdict": "PASS_ALL_GATES",
+      "swing": 5.48,
+      "axes10": 66,
+      "hystDb": -0.02,
+      "failed": []
+    },
+    {
+      "preset": "helium_airy",
+      "line": "かぜがふくたびに、さくらのはなびらがまう。",
+      "passed": 11,
+      "total": 12,
+      "verdict": "REJECT",
+      "swing": 4.23,
+      "axes10": 52,
+      "hystDb": -2.09,
+      "failed": [
+        "YATA_EAR_F79_F93: fired=1/15 [F88_FIXED_WAVEGUIDE_COMB_AND_PITCH_SHELF]"
+      ]
+    },
+    {
+      "preset": "helium_airy",
+      "line": "つめたいたきのみずで、かおをあらう。",
+      "passed": 10,
+      "total": 12,
+      "verdict": "REJECT",
+      "swing": 6.04,
+      "axes10": 60,
+      "hystDb": -1.02,
+      "failed": [
+        "MIRROR_31_DIAG: diagDefect=4 [T1_CAVITY_TUBE_FLATNESS, T4_SYMMETRIC_GLOTTAL_BUZZ, T7_CAVITY_SEAM_STAIRCASE, T20_ROBOTIC_COMB_OR_PITCH_SHELF]",
+        "YATA_EAR_F79_F93: fired=1/15 [F88_FIXED_WAVEGUIDE_COMB_AND_PITCH_SHELF]"
+      ]
+    },
+    {
+      "preset": "helium_airy",
+      "line": "よあけのまちを、ひとりであるいていく。",
+      "passed": 11,
+      "total": 12,
+      "verdict": "REJECT",
+      "swing": 3.36,
+      "axes10": 56,
+      "hystDb": -0.44,
+      "failed": [
+        "MIRROR_31_DIAG: diagDefect=3 [T1_CAVITY_TUBE_FLATNESS, T4_SYMMETRIC_GLOTTAL_BUZZ, T7_CAVITY_SEAM_STAIRCASE]"
+      ]
+    }
+  ]
+}

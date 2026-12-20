@@ -63,28 +63,34 @@ def rank(unit,ctx,n):
  L,R,H,S,E=ctx
  return 3*(l!=L)+3*(r!=R)+abs(b-a-n)*.32+10*abs(h-H)+1.2*(s!=S)+1.6*(e!=E)
 
-def compile_line(bank,line,trace=None):
+def pilot_guide(line):
  # Keep the pilot's own synthesis for uncovered moras, including rare loan sounds.
  base=ak.score(line,'guide')
  import tempfile
  with tempfile.TemporaryDirectory(dir=root) as d:
   path=Path(d)/'base.koe'
   ak.render(base,path)
-  code=path.read_bytes()
+  return path.read_bytes()
+
+def compile_line(bank,line,trace=None,*,unit_cost=rank,join_cost=None,guide=None):
+ code=pilot_guide(line) if guide is None else guide
  size=struct.unpack_from('<I',code,12)[0]
  result=unpack(code[:16+132*size]).copy()
+ def transition(v,u):
+  if join_cost is not None:return join_cost(v,u)
+  return 0 if v[1]==u[1] and v[3]==u[2] else 5
  hits=total=0
  chain=[]
  for key,a,b,ctx in grid(line):
   total+=1
   pool=bank.get(key,[])
   if not pool or b<=a or b>size:continue
-  cand=sorted(pool,key=lambda u:rank(u,ctx,b-a))[:24]
+  cand=sorted(pool,key=lambda u:unit_cost(u,ctx,b-a))[:24]
   last=chain[-1][2] if chain and chain[-1][1]==a else []
   choices=[]
   for u in cand:
-   extra,back=min(((cost+(0 if v[1]==u[1] and v[3]==u[2] else 5),i) for i,(cost,v,_) in enumerate(last)),default=(0,None))
-   choices.append((extra+rank(u,ctx,b-a),u,back))
+   extra,back=min(((cost+transition(v,u),i) for i,(cost,v,_) in enumerate(last)),default=(0,None))
+   choices.append((extra+unit_cost(u,ctx,b-a),u,back))
   chain.append((a,b,choices))
   hits+=1
  back=None

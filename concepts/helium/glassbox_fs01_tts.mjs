@@ -377,7 +377,7 @@ export const HELIUM_PRESETS = Object.freeze({
     rdBase: 1.38,            // open-glottis baseline with dynamic adduction swing at peaks
     rdTightenMax: 0.42,      // glottal tightening on accent/onset peaks (fixes Yata F80)
     rdTailAdd: 0.42,         // soft open-glottis release at phrase tail
-    breathStrength: 0.0078,  // dynamic upper-band aspiration (0 clickFlags)
+    breathStrength: 0.0056,  // warm silky air without 5-10 kHz shari-shari sand over LF GCI
     breathFloorDb: -56.0,    // nonzero active-phrase floor (zero barcode vacuum)
     maxAtomHz: 3650.0,       // crisp harmonic ribs covering F1/F2/F3
     atomHysteresisDb: 3.4,   // steady slot persistence
@@ -694,14 +694,14 @@ export function resolveHeliumFs01(text, optsIn = {}) {
           const fcNorm = fc / 3600.0;
           const tractTilt = (fc < 1450)
             ? (opts.lowBandSpill ? 0.35 : 0.004)
-            : Math.exp(-0.5 * ((Math.log(fc) - Math.log(3000 + 2100 * brightShift)) / 0.72) ** 2);
+            : Math.exp(-0.5 * ((Math.log(fc) - Math.log(2750 + 950 * brightShift)) / 0.62) ** 2);
           // Smooth subglottal coupling across the 3 kHz crossover strengthens Cross-Band Link 01
           const edgeAir = isTransition ? 1.15 : 1.0;
           const nasalDamp = 1.0 - 0.72 * curNasal;
           const vowelAirMod = vowelKey === "o" ? 0.32 : vowelKey === "u" ? 0.52 : vowelKey === "a" ? 0.88 : vowelKey === "e" ? 1.22 : vowelKey === "i" ? 1.50 : 0.22;
           const oqDrive = Math.pow(clamp(curRd / 1.35, 0.35, 1.65), 1.40);
           const flow = (effVoiced ? Math.pow(curPSub, 1.25) * oqDrive * vowelAirMod * nasalDamp * edgeAir : breathCarry * 0.30);
-          const airAmp = opts.breathStrength * 1.18 * flow * openAperture * tractTilt * (1.0 / Math.sqrt(1.0 + (fcNorm * 0.72) ** 2)) * Math.sqrt(FS01_RES_BW[b] / 1200.0);
+          const airAmp = opts.breathStrength * 1.18 * flow * openAperture * tractTilt * (1.0 / Math.sqrt(1.0 + (fcNorm * 0.95) ** 2)) * Math.sqrt(FS01_RES_BW[b] / 1200.0);
           pow += airAmp * airAmp;
         }
       }

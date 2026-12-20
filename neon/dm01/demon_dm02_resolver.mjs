@@ -141,23 +141,28 @@ export function resolveDemonDm02(text, options = {}) {
       const u0 = nM > 1 ? mIdx / nM : 0;
       const u1 = nM > 1 ? (mIdx + 1) / nM : 1;
       const isLast = mIdx === nM - 1;
-      // Simple textbook Japanese phrase declination (325 -> 252 Hz, gentle rising tail on '？')
-      let f0A = 326 - 74 * Math.pow(u0, 0.85);
-      let f0B = 326 - 74 * Math.pow(u1, 0.85);
-      if (ph.isQuestion && isLast) f0B = Math.min(365, f0A + 62);
-      // Slight breath fade on phrase-final vowel (pure loudness arc, zero spectral EQ!)
-      const vDrive = isLast ? -31.5 : (-26.0 - 6.5 * u0);
+      // Intimate high-teen Japanese breath contour (buoyant accented onset ~326 -> relaxed warm 252-278 Hz body -> tender final lift)
+      const f0Curve = (u) => {
+        const onsetArch = 64 * Math.exp(-u * 5.2);
+        const bodyBase = 266 - 18 * u;
+        return bodyBase + onsetArch;
+      };
+      let f0A = f0Curve(u0);
+      let f0B = f0Curve(u1);
+      if (isLast) f0B = ph.isQuestion ? Math.min(358, f0A + 68) : Math.min(324, f0A + 44);
+      // Real 12 dB intimate breath dynamics (-26.5 dB accented onset -> -37..-39.5 dB melting pillowy ending; zero EQ!)
+      const vDrive = isLast ? -38.5 : (-26.5 - 11.5 * Math.pow(u0, 0.72));
 
       const syms = item.syms;
       for (let s = 0; s < syms.length; s++) {
         const sym = syms[s];
         const isV = VOWELS.has(sym);
-        // Natural voiceless stop hold gap (50 ms) before k/t/p/ch/ts when not phrase-initial
+        // Natural voiceless stop hold gap (70 ms) before k/t/p/ch/ts when not phrase-initial
         if (!isV && UNVOICED_STOPS.has(sym) && mIdx > 0 && s === 0) {
-          events.push({ ms: scaleMs(55), sym: "sil" });
+          events.push({ ms: scaleMs(70), sym: "sil" });
         }
         const baseMs = isV
-          ? (item.long ? 140 : isLast ? 95 : sym === "u" || sym === "i" ? 60 : 80)
+          ? (item.long ? 145 : isLast ? 115 : mIdx === 0 ? 90 : sym === "u" || sym === "i" ? 55 : 80)
           : (CONS_MS[sym] ?? 40);
         const ev = { ms: scaleMs(baseMs), sym };
         if (!flat) {
@@ -166,10 +171,10 @@ export function resolveDemonDm02(text, options = {}) {
             ev.f0End = isV ? f0B : f0A;
             ev.driveDb = sym === "m" ? vDrive - 7.5
               : sym === "n" || sym === "N" ? vDrive - 5.5
-              : sym === "g" || sym === "d" || sym === "b" ? vDrive - 5.5
+              : sym === "g" || sym === "d" || sym === "b" ? vDrive - 5.0
               : vDrive;
           } else {
-            ev.driveDb = sym === "r" ? -45.0 : -42.0;
+            ev.driveDb = sym === "r" ? -46.0 : -43.5;
           }
         }
         events.push(ev);

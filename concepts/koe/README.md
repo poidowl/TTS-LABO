@@ -22,6 +22,26 @@
 
 外部依存ゼロ・録音 PCM テーブル `0 KB`・ニューラル重み `0 KB`・LPC 不使用の純 JavaScript 実装です。
 
+## 読みと KOE1 フレームを対応付ける（任意・研究用）
+
+1 発話の WAV（30 秒以内）と、その発音に合わせたかなを用意します。教師データ候補の作成時だけ WhisperX の日本語 wav2vec2 を使います。合成・再生は従来の JS で動きます。
+
+Node.js 18+、Python 3.12、ffmpeg を用意し、リポジトリ直下で実行します。初回はモデル（約 1.3 GB）と NLTK データの取得にネット接続が必要です。
+
+```sh
+python3.12 -m venv ~/.venvs/koe-align
+source ~/.venvs/koe-align/bin/activate
+python -m pip install whisperx==3.8.6 transformers==4.57.6
+python -m nltk.downloader punkt_tab
+python concepts/koe/align_ja.py sample.wav 'あしたはいいてんき' /tmp/koe-example
+```
+
+新規フォルダに `voice.koe` と `labels.json` を出力します。既定は CPU。取得済みモデルは `--model /path/to/model` で指定できます。
+
+- `chars` はかな一文字ごとの推定区間（秒）とスコアです。カタカナはひらがなに変換し、空白と一般的な句読点を除きます。小書きかなも一文字です。
+- `parseKoeBytes(bytes).frames.slice(c.frame_start, c.frame_end)` で、中心時刻が区間内にあるフレームを取得します。時刻は音素境界を保証せず、10 ms は KOE1 側の刻みです。
+- `review_required` はスコア 0.5 未満の文字がある場合の目安です。`low_score_indices` は 0 始まり。隣の文字にもずれが及ぶので発話全体を確認してください。スコアは正解確率ではありません。欠落や時刻の逆転はエラーにします。
+
 ## 同梱ファイル構成
 
 - `src/koe_codec.mjs`: `.wav → .koe` エンコーダ（`encodeWavToKoe`）、`.koe` パーサ（`parseKoeBytes`）、`.koe → .wav` 声レンダラ（`renderKoeToWav`）

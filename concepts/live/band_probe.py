@@ -87,12 +87,12 @@ def programs(panel=60):
     assert hashlib.sha256(src).hexdigest()==PIN
     src,n=re.subn(rb'^var local = .*$',b'var local = false;',src,flags=re.M)
     assert n==1 and src.count(b'frictionLevel: 0.10')==1
-    if panel in (61,62,63,64,65,66,67):
+    if panel in (61,62,63,64,65,66,67,68):
         marker=b'process.stdout.write(out);'
         assert src.count(marker)==1 and src.count(b'6.4 * oct')==1
         # Prefix stdout with a digest. Never persist or report the score.
         src=src.replace(marker,b"process.stdout.write(require('node:crypto').createHash('sha256').update(koe).digest());"+marker)
-        if panel in (63,64,65,66,67):
+        if panel in (63,64,65,66,67,68):
             return tuple(src.replace(b'6.4 * oct',v) for v in (b'5.4 * oct',b'4.9 * oct'))
         return src,src.replace(b'6.4 * oct',b'5.4 * oct')
     return src,src.replace(b'frictionLevel: 0.10',b'frictionLevel: 0.12')
@@ -109,7 +109,7 @@ def render(src,line,marks=None):
     return np.frombuffer(buf[4+n*4:],'<i2')
 
 
-def mid_cut(x):
+def mid_cut(x,db=-0.5):
     # Centered 481-tap FIR. Preserve sample count, compensate group delay.
     t=np.arange(-240,241)
     def low(hz):
@@ -117,7 +117,7 @@ def mid_cut(x):
         k=f*np.sinc(f*t)*np.hanning(len(t))
         return k/k.sum()
     mid=np.convolve(x,low(3500)-low(1000),'full')[240:-240]
-    y=x+(10**(-0.5/20)-1)*mid
+    y=x+(10**(db/20)-1)*mid
     return np.clip(np.rint(y),-32768,32767).astype('<i2')
 
 
@@ -188,23 +188,23 @@ def temporal(y,pair,q,parts=None):
 
 
 def main(side,panel):
-    assert side in (0,1) and panel in (60,61,62,63,64,65,66,67)
-    if panel in (62,63,64,65,66,67):
-        lines=list(FRESH64 if panel in (64,65,66,67) else FRESH62)
-        assert hashlib.sha256('\n'.join(lines).encode()).hexdigest()==(PANEL64 if panel in (64,65,66,67) else PANEL62)
+    assert side in (0,1) and panel in (60,61,62,63,64,65,66,67,68)
+    if panel in (62,63,64,65,66,67,68):
+        lines=list(FRESH64 if panel in (64,65,66,67,68) else FRESH62)
+        assert hashlib.sha256('\n'.join(lines).encode()).hexdigest()==(PANEL64 if panel in (64,65,66,67,68) else PANEL62)
     else:
         lines=texts()
-    readings=lines if panel in (62,63,64,65,66,67) else READINGS
+    readings=lines if panel in (62,63,64,65,66,67,68) else READINGS
     assert len(lines)==len(readings)==20
     # Render first. Reference audio and its timing never enter the synthesizer.
     src=programs(panel)
-    marks=[] if panel in (61,62,63,64,65,66,67) else None
+    marks=[] if panel in (61,62,63,64,65,66,67,68) else None
     trials=[[render(s,line,marks) for s in src] for line in readings]
     extra={}
-    if panel==67:
-        extra['mid_db']=-0.5
+    if panel in (67,68):
+        extra['mid_db']=-0.5 if panel==67 else -1.0
         extra['uncut_digest']=hashlib.sha256(b''.join(b.tobytes() for a,b in trials)).hexdigest()
-        trials=[[a,mid_cut(b)] for a,b in trials]
+        trials=[[a,mid_cut(b,extra['mid_db'])] for a,b in trials]
     if marks is not None:
         assert len(marks)==40
         extra['fs01_changed']=sum(a!=b for a,b in zip(marks[::2],marks[1::2]))
@@ -228,17 +228,17 @@ def main(side,panel):
         lengths.append(len(y))
         refs.update(len(y).to_bytes(8,'little'))
         refs.update((y.astype('<f8')/32768).tobytes())
-        if panel in (65,66,67):
-            timing.append(temporal(y,pair,q,parts if panel in (66,67) else None))
+        if panel in (65,66,67,68):
+            timing.append(temporal(y,pair,q,parts if panel in (66,67,68) else None))
         scores.append([bands(y,24000)]+[bands(x,48000) for x in pair])
-    if panel in (65,66,67):
+    if panel in (65,66,67,68):
         e=np.array(timing)
         assert e.shape==(20,2,3) and np.isfinite(e).all()
         d=e[:,1]-e[:,0]
         extra['temporal']=dict(metrics=['shape','motion','attack'],absolute=e.mean(0).tolist(),
             delta=d.mean(0).tolist(),tail=np.sort(d,axis=0)[-2:].mean(0).tolist(),
             wins=(d < -1e-7).sum(0).tolist(),losses=(d > 1e-7).sum(0).tolist())
-    if panel in (66,67):
+    if panel in (66,67,68):
         c=np.array(parts)
         assert c.shape==(20,3,3) and np.isfinite(c).all()
         extra['contributions']=dict(edges_hz=[0,1000,3500,11000],delta=c.mean(0).tolist(),
@@ -248,8 +248,8 @@ def main(side,panel):
     assert s.shape==(20,3,3) and np.isfinite(s).all()
     err=abs(s[:,1:]-s[:,:1])
     diff=err[:,1]-err[:,0]
-    print(json.dumps(dict(panel=panel,side=side,n=20,params=[.10,.12] if panel==60 else [5.4,4.9] if panel in (63,64,65,66,67) else [6.4,5.4], **extra,
-        fixed_panel=PANEL64 if panel in (64,65,66,67) else PANEL if panel not in (62,63) else PANEL62,reading_digest=digest(readings),query_digest=digest(queries),
+    print(json.dumps(dict(panel=panel,side=side,n=20,params=[.10,.12] if panel==60 else [5.4,4.9] if panel in (63,64,65,66,67,68) else [6.4,5.4], **extra,
+        fixed_panel=PANEL64 if panel in (64,65,66,67,68) else PANEL if panel not in (62,63) else PANEL62,reading_digest=digest(readings),query_digest=digest(queries),
         rounded_query_digest=digest(json.loads(json.dumps(queries),parse_float=lambda x:round(float(x),5))),
         length_digest=digest(lengths),reference_digest=refs.hexdigest(),output_digest=output,
         changed=sum(not np.array_equal(a,b) for a,b in trials),

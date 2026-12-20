@@ -3,9 +3,9 @@
 エ・ア・ウ・イ と エ・ウ・ア・イ。真ん中を交換したら、最後のイに何が残るか。先頭のエは本当に同じか。
 
 ```sh
-node --test math/algebra/gesture.test.mjs
-node math/algebra/demo.mjs listening a u
-node math/algebra/sweep.mjs
+node --test concepts/vocal-algebra/gesture.test.mjs
+node concepts/vocal-algebra/demo.mjs listening a u
+node concepts/vocal-algebra/sweep.mjs
 ```
 
 Node 22 以上。新規フォルダ listening の index.html で全体、エだけ、イだけを順に試聴できる。母音は a i u e o から2つ選ぶ。2つを同じにすれば無加工対照。report.json はフェードや音量調整前の値。音声は DM02 で生成する。既存のレンダラ・配信は変更しない。

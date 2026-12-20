@@ -4,7 +4,7 @@ import {encodeWav} from "../../src/wav.mjs"
 import {probe} from "./probe.mjs"
 
 const [dir,a="a",b="u"]=process.argv.slice(2)
-if(!dir) throw Error("node math/algebra/demo.mjs NEW_DIRECTORY [a u]")
+if(!dir) throw Error("node concepts/vocal-algebra/demo.mjs NEW_DIRECTORY [a u]")
 const {left,right,report}=probe(a,b)
 const {sr,hop,frames,order,model}=report
 mkdirSync(dir)
@@ -47,7 +47,7 @@ save("index.html",`<!doctype html><html lang="ja"><meta charset="utf-8">
 section{background:white;padding:18px;margin:18px 0;border-radius:16px}h1,h2,h3{margin:8px 0}h3{font-size:16px}
 small,a{color:#446862}audio{display:block;width:100%;margin:6px 0 15px}table{width:100%;font-variant-numeric:tabular-nums;border-collapse:collapse}
 th,td{text-align:right;padding:5px;border-bottom:1px solid #dee8e4}</style>
-<small>TTS-LABO　/　math/algebra　01</small><h1>順番を変えると、どこまで響く？</h1>
+<small>TTS-LABO　/　concepts/vocal-algebra　01</small><h1>順番を変えると、どこまで響く？</h1>
 <section><h2>${kana(order[0])} → ${kana(order[1])}</h2>
 ${player("whole","全体を順に聴く")}${player("before","前のエだけ")}${player("after","後ろのイだけ")}
 <small>各組は同じ順番。切り出し時に両端を2 msずつフェード。</small></section>

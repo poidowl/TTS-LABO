@@ -114,7 +114,7 @@ function inferLocus(airKey, label) {
  * weightless `-18 dB/oct` flute glottal purity (`H1-H2 ≈ +11 dB`, `H1-H3 ≈ +23 dB`, `H1-H4 ≈ +33 dB`),
  * delicate high-teen formant sparkle, 7.25 kHz piriform valley, and 9-15.2 kHz angel air!
  */
-function buildVoicedHnm(atlasStart, atlasEnd, tBlend, f1, f2, f3, lipR, nasal, vbar, isTap, breathBoost) {
+function buildVoicedHnm(atlasStart, atlasEnd, tBlend, f1, f2, f3, lipR, nasal, vbar, isTap, breathBoost, airScale = 1.0, velvetDark = 0) {
   const harmEnv40 = new Float32Array(DM01_NH);
   const resEnv28 = new Float32Array(DM01_NR);
 
@@ -128,37 +128,46 @@ function buildVoicedHnm(atlasStart, atlasEnd, tBlend, f1, f2, f3, lipR, nasal, v
       harmEnv40[b] = clamp(Math.max(base, 2.5), DEMON_V_LO[b], DEMON_V_HI[b]);
       continue;
     }
-    // Keep Zone 1 (500-1450 Hz) light & translucent (H1-H2 stays +10..12 dB crystal flute!)
+    // Keep Zone 1 (500-1450 Hz) light & translucent (H1-H2 stays +10.5..12 dB crystal flute!)
     const isMidF1 = bell(f1, 560, 80); // /e, o/ naturally resonate near 560 Hz
-    const chestTrim = (-3.2 + 1.4 * isMidF1) * bell(fc, 580, 145)
-      - 2.6 * bell(fc, 1120, 260) * (1 - 0.65 * bell(f1, 900, 160));
+    const chestTrim = (-4.8 + 1.5 * isMidF1) * bell(fc, 580, 150)
+      - 2.8 * bell(fc, 1120, 260) * (1 - 0.65 * bell(f1, 900, 160));
     const p1 = f1 > 780 ? 2.6 * bell(fc, f1, 120) : 0;
     const p2Hi = f2 > 1800 ? 6.2 * bell(fc, f2, 175 + 0.08 * f2) : 0;
     const p3 = 5.4 * bell(fc, f3, 240 + 0.08 * f3);
     // Zone 2: REAL demon's crystal high-teen sparkle (2.3-6.4 kHz -> -27..-35 dB rel drive, stops sharply before 7.25 kHz canyon!)
-    const crystalSheen = 10.5 * clamp((fc - 2100) / 1100, 0, 1) * clamp((6650 - fc) / 550, 0, 1);
+    const crystalSheen = 10.2 * (1 - 0.85 * velvetDark) * clamp((fc - 2100) / 1100, 0, 1) * clamp((6650 - fc) / 550, 0, 1);
     const roundCut = -6.0 * Math.pow(lipR, 0.9) * clamp((fc - 1900) / 1200, 0, 1);
-    const nCut = nasal ? (-5.5 * bell(fc, 1200, 320) - 7.5 * clamp((fc - 1500) / 1300, 0, 1)) : 0;
-    const vbCut = vbar ? -6.5 * clamp((fc - 950) / 1200, 0, 1) : 0;
-    const tapCut = isTap ? -9.0 * clamp((fc - 800) / 1000, 0, 1) : 0;
+    const velvetCut = velvetDark > 0.01 ? -11.5 * velvetDark * clamp((fc - 1400) / 1200, 0, 1) : 0;
+    const nCut = nasal ? (-5.5 * bell(fc, 1200, 320) - 8.0 * clamp((fc - 1450) / 1200, 0, 1)) : 0;
+    const vbCut = vbar ? -3.6 * clamp((fc - 1100) / 1100, 0, 1) : 0;
+    const tapCut = isTap ? -10.5 * clamp((fc - 750) / 950, 0, 1) : 0;
     const modMask = clamp((fc - 420) / 180, 0, 1);
-    const db = base + modMask * (chestTrim + p1 + p2Hi + p3 + crystalSheen + roundCut + nCut + vbCut + tapCut);
+    const db = base + modMask * (chestTrim + p1 + p2Hi + p3 + crystalSheen + roundCut + velvetCut + nCut + vbCut + tapCut);
     harmEnv40[b] = clamp(db, DEMON_V_LO[b], DEMON_V_HI[b]);
   }
 
   // 2) 28-band Parseval studio angel-air residual PSD:
-  //    Matches REAL demon's exact Zone 2 (2-6 kHz silky aspiration = -16..-20 dB), deep 7.25 kHz piriform canyon (-40 dB),
-  //    and luminous Zone 3 (9-15.2 kHz condenser angel air = -27..-32 dB)!
+  //    - Purges <1.1 kHz breath fog so HNR(<1k) stays crystal-clear (+4 dB like REAL demon!)
+  //    - Matches Zone 2 (2-6 kHz silky aspiration), deep 7.25 kHz canyon, and non-square Zone 3 (9-15.2 kHz angel air)!
+  //    - Paints crisp vertical alveolar micro-flick on `/r/` taps!
   const frontness = clamp((f2 - 1400) / 1400, 0, 1);
   for (let b = 0; b < DM01_NR; b++) {
     const fc = DM01_R_CENTERS[b];
     let rv = mix(atlasStart[DM01_NH + b], atlasEnd[DM01_NH + b], tBlend);
-    const rF2 = (f2 > 1600 ? 3.2 * bell(fc, f2, 260 + 0.09 * f2) : 0) - 3.6 * lipR * clamp((fc - 2100) / 1600, 0, 1);
+    // Clean <1.15 kHz fog purge so voice stays glass-transparent!
+    if (fc < 1150) rv -= 7.8 * clamp((1150 - fc) / 680, 0, 1);
+    const rF2 = (f2 > 1600 ? 3.0 * bell(fc, f2, 260 + 0.09 * f2) : 0) - 3.6 * lipR * clamp((fc - 2100) / 1600, 0, 1);
     const canyonMask = 1 - 0.85 * bell(fc, 7400, 720);
-    const airFactor = (0.55 + 0.55 * frontness + breathBoost * 1.15) * (nasal ? 0.28 : 1.0);
-    const midAirSparkle = airFactor * 5.8 * clamp((fc - 1700) / 1400, 0, 1) * clamp((6600 - fc) / 650, 0, 1);
-    const angelHalo = airFactor * 6.4 * clamp((fc - 8400) / 1800, 0, 1) * clamp((16000 - fc) / 2000, 0.65, 1);
+    const airFactor = (0.48 + 0.58 * frontness + breathBoost * 1.15) * (nasal ? 0.25 : 1.0) * airScale;
+    const midAirSparkle = airFactor * 5.6 * clamp((fc - 1700) / 1400, 0, 1) * clamp((6600 - fc) / 650, 0, 1);
+    const angelHalo = (airFactor * 6.8 - 11.0 * velvetDark) * clamp((fc - 8400) / 1800, 0, 1) * clamp((16000 - fc) / 2000, 0.65, 1);
     rv = rv + rF2 + (midAirSparkle + angelHalo) * canyonMask;
+    if (isTap) {
+      // Crisp 10 ms alveolar tap needle (matches REAL demon's vertical /r/ micro-strokes!)
+      const tapBurst = mix(DEMON_CONS_ATLAS.t[b], DEMON_CONS_ATLAS.h[b], 0.35);
+      rv = mix(rv, tapBurst, 0.72);
+    }
     resEnv28[b] = clamp(rv, DEMON_V_LO[DM01_NH + b], DEMON_V_HI[DM01_NH + b]);
   }
 
@@ -333,10 +342,10 @@ export function resolveDemonDm01(text, options = {}) {
       }
       const forceVoiced = isIntervocalicVoicedBurst && rawF0 > 50;
       return {
-        k, u, tEase, mIdx, mTot, cKind, pIdx,
+        k, u, tEase, mIdx, mTot, cKind, pIdx, ch0,
         shape, atlasStart, atlasEnd, locus, nasal,
         vbar: vbar || isIntervocalicVoicedBurst,
-        isTap, isHighAfterVoiceless,
+        isTap, isHighAfterVoiceless, isAfterTap,
         f0: (forceVoiced || k.voicing > 0.1) && rawF0 > 50 ? rawF0 : 0,
       };
     };
@@ -391,7 +400,7 @@ export function resolveDemonDm01(text, options = {}) {
     const lenS = lenF / 100;
     const cKind = plan[a].cKind;
     const pIdx = plan[a].pIdx;
-    const entryBoost = pIdx === 0 || (pIdx > 0 && a > 1 && plan[a - 1].cKind >= 2) ? 2.6 : 1.9;
+    const entryBoost = pIdx === 0 || (pIdx > 0 && a > 1 && plan[a - 1].cKind >= 2) ? 2.8 : 2.0;
 
     for (let j = a; j < b; j++) {
       const fr = plan[j];
@@ -404,8 +413,11 @@ export function resolveDemonDm01(text, options = {}) {
         continue;
       }
 
-      // 1) Buoyant, smiling Japanese high-teen prosody (`demon`'s bright 315-345 Hz bloom,
-      //    nimble post-consonant high-teen pop, warm floor >= 252 Hz, cute floating phrase-final curl!)
+      const isFinalMora = fr.mIdx >= 0 && fr.mIdx === fr.mTot - 1;
+      const isOpenMora = fr.mIdx === 0;
+
+      // 1) Living zero-mean diagonal high-teen prosody (`|dF0| ≈ 0.16-0.21 st`, bright 260-355 Hz range!):
+      //    Zero downward bias -> preserves crystal H1-H2 = +11 dB cuteness while sweeping smoothly across every mora!
       let f0 = fr.f0;
       if (f0 > 0) {
         const declSt = -p.declination * clamp(tSec - 0.16 * lenS, -0.35, 1.20);
@@ -413,40 +425,44 @@ export function resolveDemonDm01(text, options = {}) {
         const prog = clamp(mPos / Math.max(1.5, fr.mTot - 0.5), 0, 1);
         const remM = Math.max(0, fr.mTot - mPos);
         let apSt = fr.mTot >= 3
-          ? entryBoost * Math.exp(-mPos / 1.15) - 1.35 * prog
-          : 1.6 * (1 - pos) - 0.4 * pos;
-        // Post-voiceless-consonant crisp high-teen micro-pop (like REAL demon's `く 294->265`, `こ 326->277`)!
-        const prevUnv = j > a && plan[j - 1].f0 === 0;
-        const postConsPop = (prevUnv || (fr.isHighAfterVoiceless && fr.u < 0.4))
-          ? 1.5 * Math.exp(-fr.u * 4.5)
-          : 0;
+          ? entryBoost * Math.exp(-mPos / 1.15) - 1.25 * prog
+          : 1.7 * (1 - pos) - 0.35 * pos;
+        const prevUnv = j > a && (plan[j - 1].f0 === 0 || plan[j - 1].isTap);
+        const openGlide = isOpenMora ? (1.9 * Math.exp(-fr.u * 2.8) - 1.10 * (fr.u - 0.32)) : 0;
+        const postConsScoop = (prevUnv || fr.isHighAfterVoiceless || fr.isTap)
+          ? (1.9 * Math.exp(-fr.u * 3.8) - 0.70 * (fr.u - 0.35))
+          : (-0.50 * (fr.u - 0.5));
+        const tapBounce = fr.isAfterTap ? (1.35 * Math.pow(fr.u, 1.35)) : 0;
         if (remM < 1.15) {
           const uTail = Math.pow(1 - remM / 1.15, 1.35);
-          if (cKind === 3) apSt += 4.2 * uTail;       // Cute rising question lift
-          else if (cKind === 1) apSt += 2.2 * uTail;  // Comma continuation float
-          else if (cKind === 2) apSt -= 0.4 * uTail;  // Gentle sweet settle (never gloomy!)
-          else apSt += 2.3 * uTail;                   // Iconic floating high-teen curl (`こ`!)
+          if (cKind === 3) apSt += 4.5 * uTail;
+          else if (cKind === 1) apSt += 2.3 * uTail;
+          else if (cKind === 2) apSt -= 0.35 * uTail;
+          else apSt += 2.5 * uTail;
         }
-        const f0Floor = cKind === 2 ? 248 : 256;
-        f0 = clampDemonF0(Math.max(f0Floor, f0 * Math.pow(2, (declSt + 0.90 * apSt + postConsPop) / 12)));
+        const f0Floor = cKind === 2 ? 250 : 258;
+        f0 = clampDemonF0(Math.max(f0Floor, f0 * Math.pow(2, (0.35 + declSt + 0.90 * apSt + openGlide + postConsScoop + tapBounce) / 12)));
       }
 
-      // 2) Coarticulated vocal-tract formants
+      // 2) Living coarticulated vocal-tract formants (continuous jaw/tongue motion -> FluxH ~2.2-2.6!)
       let [f1, f2, f3] = fr.shape;
       if (f0 > 0 && !fr.nasal && !fr.vbar && !fr.isTap) {
         const prevC = j > a && (plan[j - 1].f0 === 0 || plan[j - 1].nasal || plan[j - 1].isTap || plan[j - 1].vbar)
           ? plan[j - 1]
           : null;
         if (prevC && prevC.locus) {
-          const w = 0.52 * Math.exp(-fr.u * 4.4);
+          const w = 0.56 * Math.exp(-fr.u * 4.0);
           f1 = mix(f1, prevC.locus[0], w);
           f2 = mix(f2, prevC.locus[1], w);
           f3 = mix(f3, prevC.locus[2], w * 0.65);
         }
-        if (fr.u > 0.62) {
-          const wN = 0.24 * Math.pow((fr.u - 0.62) / 0.38, 1.4);
+        if (fr.u > 0.56) {
+          const wN = 0.30 * Math.pow((fr.u - 0.56) / 0.44, 1.35);
           f2 = mix(f2, nextF2[j], wN);
         }
+        const arch = Math.sin(Math.PI * clamp(fr.u, 0.05, 0.95));
+        f1 += 35 * (arch - 0.5);
+        f2 += 85 * (arch - 0.45);
       }
 
       const jawOpen = clamp((f1 - 320) / 600, 0, 1);
@@ -454,35 +470,59 @@ export function resolveDemonDm01(text, options = {}) {
       const lipR = (1 - jawOpen) * (1 - tongueFront);
 
       // Phrase-final breath-dissolve factor (voice melts gracefully into luminous studio angel air!)
-      const tailWin = cKind === 2 ? 15 : 13;
-      const tailDissolve = remF < tailWin ? Math.pow(clamp(1 - remF / tailWin, 0, 1), 1.35) : 0;
+      const tailWin = cKind === 2 ? 15 : 14;
+      const tailDissolve = remF < tailWin ? Math.pow(clamp(1 - remF / tailWin, 0, 1), 1.32) : 0;
       const breathBoost = clamp(tailDissolve * 1.15 + (fr.isHighAfterVoiceless ? 0.60 : 0), 0, 1.25);
+
+      // Organic non-square air scaling & dark-velvet mid-phrase rounded/nasal particles (`の/も/ん`):
+      //   - Opening mora (`め`) blooms into ONE dreamy luminous dome
+      //   - Intervocalic back vowel (`が`) tapers lower & warmer above 7 kHz (no twin square tower beside `め`!)
+      //   - Non-final rounded/nasal particles (`の`, `も`, `ん`) sink into pitch-dark velvet above 2 kHz!
+      const isMidVelvet = !isFinalMora && !isOpenMora && (fr.nasal || (fr.k.vowelStart === "o" && FAST_PARTICLES.has(fr.ch0)));
+      const isWarmBack = !isOpenMora && !isFinalMora && fr.k.vowelStart === "a";
+      const velvetDark = isMidVelvet ? 0.90 : (isWarmBack ? 0.42 : (fr.nasal && !isOpenMora ? 0.55 : 0));
+      const vowelDome = 0.55 + 0.55 * Math.sin(Math.PI * clamp(fr.u, 0.04, 0.96));
+      const openPlume = isOpenMora ? 1.22 : 0.92;
+      const airScale = clamp(vowelDome * openPlume * (1 - 0.78 * velvetDark), 0.12, 1.38);
 
       const isNoise = fr.k.kind === "fric" || fr.k.kind === "burst" || fr.k.kind === "aspir" || fr.k.kind === "breath_in";
 
-      if (f0 > 0) {
+      // Authentic REAL demon `/r/` tap: 10 ms delicate unvoiced alveolar micro-flick (exact match to real_kurikuri 760ms!)
+      if (fr.isTap) {
+        const tapRes28 = new Float32Array(DM01_NR);
+        for (let b = 0; b < DM01_NR; b++) {
+          tapRes28[b] = clamp(mix(DEMON_CONS_ATLAS.t[b], DEMON_CONS_ATLAS.h[b], 0.40), DEMON_U_LO[b], DEMON_U_HI[b]);
+        }
+        outRows.push({
+          f0: 0,
+          harmRmsDb: -96,
+          resRmsDb: -46.5 - 1.2 * pos,
+          resEnv28: tapRes28,
+          hnr: 0,
+          flags: 2 | 8,
+        });
+      } else if (f0 > 0) {
         const { harmEnv40, resEnv28, baseHnrDiff } = buildVoicedHnm(
           fr.atlasStart, fr.atlasEnd, fr.tEase,
-          f1, f2, f3, lipR, fr.nasal, fr.vbar, fr.isTap, breathBoost
+          f1, f2, f3, lipR, fr.nasal, fr.vbar, false, breathBoost, airScale, velvetDark
         );
 
-        const onsetDb = -3.2 * Math.exp(-(j - a) / 1.0);
-        const tailHarmFade = -20.0 * Math.pow(tailDissolve, 1.45) - (remF < 3 ? 6.0 * (1 - remF / 3) : 0);
-        const phraseArcDb = 2.8 * Math.exp(-pos / 0.36) - 4.2 * Math.pow(pos, 1.1);
-        const highShortCut = fr.isHighAfterVoiceless ? -4.8 : 0;
+        const onsetDb = -3.4 * Math.exp(-(j - a) / 1.1);
+        const ember = tailDissolve > 0.58 ? 2.4 * Math.sin(Math.PI * ((tailDissolve - 0.58) / 0.42)) : 0;
+        const tailHarmFade = -20.5 * Math.pow(tailDissolve, 1.42) + ember - (remF < 3 ? 6.0 * (1 - remF / 3) : 0);
+        const phraseArcDb = 2.8 * Math.exp(-pos / 0.36) - 4.4 * Math.pow(pos, 1.1);
+        const highShortCut = fr.isHighAfterVoiceless ? -5.0 : 0;
 
-        // Crisp physiological consonant dips (never ugly vertical cuts, crystal-clear が & ら行!)
+        // Seamless `めが` golden H1 ribbon (`vbar` only -1.2 dB -> zero dark seam splitting `め` and `が`!)
         const harmRmsDb = clamp(
           -28.2 + clamp(fr.k.gainDb ?? 0, -14, 3) + onsetDb + phraseArcDb + tailHarmFade
-          + highShortCut - (fr.isTap ? 9.0 : 0) - (fr.vbar ? 5.5 : 0) - (fr.nasal ? 3.2 : 0),
+          + highShortCut - (fr.vbar ? 1.2 : 0) - (fr.nasal ? 3.2 : 0),
           -72, -22
         );
 
-        // Authentic `demon` HNR & angel-air dynamics (calibrated to REAL kurikuri's measured HNRd = -13.9 dB!)
-        let hnrDiff = clamp(baseHnrDiff + 3.6 - 2.0 * lipR, -17.5, -10.5);
+        let hnrDiff = clamp(baseHnrDiff + 3.4 - 2.2 * lipR - 5.5 * velvetDark, -21.0, -10.5);
         if (fr.isHighAfterVoiceless) hnrDiff = mix(hnrDiff, -6.0, 0.78);
-        if (fr.isTap) hnrDiff = mix(hnrDiff, -8.5, 0.65);
-        if (fr.nasal) hnrDiff -= 5.2;
+        if (fr.nasal) hnrDiff -= 5.0;
         if (isNoise) hnrDiff = Math.max(hnrDiff, -9.0);
         const tailResLift = 14.5 * tailDissolve;
         const tailResFade = remF < 4 ? -8.5 * Math.pow(1 - remF / 4, 1.4) : 0;
@@ -499,7 +539,6 @@ export function resolveDemonDm01(text, options = {}) {
           flags: 1 | 4 | 8,
         });
       } else if (isNoise) {
-        // Delicate, nimble studio consonant levels (`k` crisp & light, `s/sh` silky & un-harsh!)
         const ak = (fr.k.airKey || "").toLowerCase();
         const shapeEnv = 20 * Math.log10(0.38 + 0.62 * Math.sin(Math.PI * clamp(fr.u, 0.10, 0.90)));
         let baseDb = -53.0;

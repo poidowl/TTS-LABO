@@ -814,7 +814,7 @@ function bandDftSumPower(frame, sr, fLo, fHi) {
 }
 
 /**
- * Self-Falsified v0 Counterparts for Blindspots 15–17 (`H27-v0`, `H28-v0`, `H29-v0`).
+ * Self-Falsified v0 Counterparts for Blindspots 15–18 (`H27-v0`, `H28-v0`, `H29-v0`, `H30-v0a`, `H30-v0b`).
  * Preserved as executable falsifiers so future agents never regress to earless shortcuts.
  */
 export const falsifiedEarBlindspotVariants = Object.freeze({
@@ -902,6 +902,153 @@ export const falsifiedEarBlindspotVariants = Object.freeze({
       pass: dropDb >= expectedMinDropDb,
       dropDb,
       reasons: dropDb < expectedMinDropDb ? ["per_utterance_autonorm_quiet_erasure"] : [],
+    };
+  },
+
+  /**
+   * `H30-v0a` [SELF-FALSIFIED]: Naive `220–2800 Hz` glottal-band waveform kurtosis `< 2.15` detector.
+   * Fails in BOTH directions: false-alarms on Gammatone + room/allpass dispersion (`tsuya_synergy` ~1.98)
+   * while missing artificial quadratic Schroeder phase dispersion `pi*h*(h-1)/9` at ~222 Hz (`kurt` ~2.22).
+   */
+  H30_v0a_rawGlottalKurtosisThreshold(samples, sr = 48000, { minKurtosis = 2.15 } = {}) {
+    if (!samples || samples.length < Math.round(sr * 0.08)) {
+      return { pass: false, glotKurtMed: 0, reasons: ["insufficient_waveform"] };
+    }
+    const n = samples.length;
+    const zLp = (src, fc) => {
+      const f = Math.min(fc, 0.44 * sr);
+      const a = clamp((2 * Math.PI * f) / (sr + 2 * Math.PI * f), 0.01, 0.78);
+      const y = new Float64Array(n);
+      let z = src[0] || 0;
+      for (let i = 0; i < n; i++) { z += a * (src[i] - z); y[i] = z; }
+      z = y[n - 1] || 0;
+      for (let i = n - 1; i >= 0; i--) { z += a * (y[i] - z); y[i] = z; }
+      return y;
+    };
+    const lp2800 = zLp(samples, 2800);
+    const lp220 = zLp(samples, 220);
+    const win = Math.max(64, Math.round(0.025 * sr));
+    const hop = Math.max(16, Math.round(0.010 * sr));
+    let peakDb = -160;
+    const nF = Math.floor((n - win) / hop) + 1;
+    const dbs = new Float64Array(nF);
+    for (let f = 0; f < nF; f++) {
+      let sq = 0;
+      const off = f * hop;
+      for (let i = 0; i < win; i++) sq += samples[off + i] * samples[off + i];
+      dbs[f] = linPowerToDb(sq / win);
+      if (dbs[f] > peakDb) peakDb = dbs[f];
+    }
+    const kurts = [];
+    for (let f = 0; f < nF; f++) {
+      if (dbs[f] < peakDb - 20.0) continue;
+      const off = f * hop;
+      let m2 = 0;
+      let m4 = 0;
+      for (let i = 0; i < win; i++) {
+        const g = lp2800[off + i] - lp220[off + i];
+        const g2 = g * g;
+        m2 += g2;
+        m4 += g2 * g2;
+      }
+      m2 /= win;
+      m4 /= win;
+      if (m2 > 1e-16) kurts.push(m4 / (m2 * m2));
+    }
+    kurts.sort((a, b) => a - b);
+    const glotKurtMed = kurts.length ? Number(kurts[kurts.length >> 1].toFixed(3)) : 0;
+    const pass = glotKurtMed >= minKurtosis;
+    return {
+      pass,
+      glotKurtMed,
+      reasons: pass ? [] : ["naive_glottal_kurtosis_alarm"],
+    };
+  },
+
+  /**
+   * `H30-v0b` [SELF-FALSIFIED]: Ungated voiced-frame `1.15–3.4 kHz` pitch-period coherence `midCohP25 < 0.895`.
+   * False-alarms on natural Japanese voiced sibilants/affricates `ず/づ` (`"しずかにすこしずつちかづく。"`)
+   * where voiced glottal pulses legitimately co-occur with >3.4 kHz alveolar fricative turbulence.
+   */
+  H30_v0b_ungatedVoicedMidCoherence(samples, sr = 48000, { minP25 = 0.895 } = {}) {
+    if (!samples || samples.length < Math.round(sr * 0.08)) {
+      return { pass: false, midCohP25: 0, reasons: ["insufficient_waveform"] };
+    }
+    const n = samples.length;
+    const zLp = (src, fc) => {
+      const f = Math.min(fc, 0.44 * sr);
+      const a = clamp((2 * Math.PI * f) / (sr + 2 * Math.PI * f), 0.01, 0.78);
+      const y = new Float64Array(n);
+      let z = src[0] || 0;
+      for (let i = 0; i < n; i++) { z += a * (src[i] - z); y[i] = z; }
+      z = y[n - 1] || 0;
+      for (let i = n - 1; i >= 0; i--) { z += a * (y[i] - z); y[i] = z; }
+      return y;
+    };
+    const lp1150 = zLp(samples, 1150);
+    const lp3400 = zLp(samples, 3400);
+    const win = Math.max(64, Math.round(0.025 * sr));
+    const hop = Math.max(16, Math.round(0.010 * sr));
+    const tauMin = Math.max(2, Math.floor(sr / 540));
+    const tauMax = Math.min(win >> 1, Math.ceil(sr / 85));
+    const mLen = win - tauMax - 2;
+    const nF = Math.floor((n - win) / hop) + 1;
+    let peakDb = -160;
+    const dbs = new Float64Array(nF);
+    for (let f = 0; f < nF; f++) {
+      let sq = 0;
+      const off = f * hop;
+      for (let i = 0; i < win; i++) sq += samples[off + i] * samples[off + i];
+      dbs[f] = linPowerToDb(sq / win);
+      if (dbs[f] > peakDb) peakDb = dbs[f];
+    }
+    const cohs = [];
+    for (let f = 0; f < nF; f++) {
+      if (dbs[f] < peakDb - 20.0) continue;
+      const off = f * hop;
+      let bestSc = -2;
+      let bestR = 0;
+      let L0 = tauMin;
+      for (let tau = tauMin; tau <= tauMax; tau++) {
+        let dot = 0;
+        let ea = 0;
+        let eb = 0;
+        for (let i = 0; i < mLen; i += 2) {
+          const a = lp1150[off + i];
+          const b = lp1150[off + i + tau];
+          dot += a * b;
+          ea += a * a;
+          eb += b * b;
+        }
+        const r = ea > 1e-16 && eb > 1e-16 ? dot / Math.sqrt(ea * eb) : 0;
+        const sc = r - 0.024 * Math.log2(tau / tauMin);
+        if (sc > bestSc) {
+          bestSc = sc;
+          bestR = r;
+          L0 = tau;
+        }
+      }
+      if (bestR < 0.80) continue;
+      let md = 0;
+      let ma = 0;
+      let mb = 0;
+      const cM = win - L0;
+      for (let i = 0; i < cM; i++) {
+        const u = lp3400[off + i] - lp1150[off + i];
+        const v = lp3400[off + i + L0] - lp1150[off + i + L0];
+        md += u * v;
+        ma += u * u;
+        mb += v * v;
+      }
+      if (ma > 1e-14 && mb > 1e-14) cohs.push(md / Math.sqrt(ma * mb));
+    }
+    cohs.sort((a, b) => a - b);
+    const midCohP25 = cohs.length ? Number(cohs[Math.floor(cohs.length * 0.25)].toFixed(3)) : 0;
+    const pass = midCohP25 >= minP25;
+    return {
+      pass,
+      midCohP25,
+      reasons: pass ? [] : ["ungated_sibilant_mid_coherence_alarm"],
     };
   },
 });
@@ -1376,6 +1523,302 @@ export function auditDialogueLoudnessDynamics({
   };
 }
 
+/**
+ * Blindspot 18 (Round 14 / H30-v1):
+ * 1D-Waveform Spectral Apparition / Haunted-Voice Ear ("お化け屋敷・亡霊声" 検知器).
+ * Operates strictly on 1D waveform `(samples, sr)` without peeking at engine internals:
+ *   1. `schroeder_phase_ocarina_ghost`: catches artificial harmonic-index quadratic Schroeder phase dispersion
+ *      (`phi_h = alpha * h * (h - 1)`, which locks glottal-referenced 2nd phase difference `|d^2 psi_h / dh^2|`
+ *      to a constant across all vowels with frozen `IQR / Med <= 0.35`, dissolving GCI closure into a hollow
+ *      bloodless ocarina/cave ghost) or extreme sine-flute kurtosis collapse (`glotKurtMed < 1.80`), while
+ *      exempting physical LF + minimum-phase formant/room group delay whose phase curvature varies with `h*F0`.
+ *   2. `mid_formant_mist_apparition`: catches vowel-core `1.15–3.4 kHz` (`F2/F3` mouth-identity band) harmonic
+ *      dematerialization into random-phase mist or frame-reset phase flicker (`midCohMed < 0.84` or contiguous
+ *      `midCohJumpP90 > 0.28`), gated strictly to pure vowel cores (`NCCF >= 0.86` & `<1.15 kHz / >3.4 kHz >= 18 dB`)
+ *      so voiced sibilants (`ず/づ`) and organic husky voices pass with zero false alarms.
+ *   3. `theremin_overdamped_pitch_monorail`: catches overdamped pitch springs (`tau >= 40 ms`) that melt
+ *      discrete Japanese mora pitch steps into a continuous low-curvature theremin glide (`pitchCurveRatio < 0.22`
+ *      across utterances with `f0SpanSt >= 2.8 st`).
+ */
+export function auditSpectralApparition1D(samples, sr = 48000) {
+  const win = Math.max(64, Math.round(0.025 * sr));
+  const hop = Math.max(16, Math.round(0.010 * sr));
+  if (!samples || samples.length < win + 4 * hop) {
+    return {
+      pass: false,
+      voicedFrames: 0,
+      vowelCoreFrames: 0,
+      chirpAbsMed: 0,
+      chirpIqr: 0,
+      chirpFrozenCv: 99,
+      glotKurtMed: 0,
+      midCohMed: 0,
+      midCohP25: 0,
+      midCohJumpP90: 0,
+      f0SpanSt: 0,
+      pitchCurveRatio: 1,
+      reasons: ["insufficient_waveform_for_apparition_audit"],
+    };
+  }
+
+  const n = samples.length;
+  const zeroPhaseLp = (src, fc) => {
+    const fClamped = Math.min(fc, 0.44 * sr);
+    const a = clamp((2 * Math.PI * fClamped) / (sr + 2 * Math.PI * fClamped), 0.01, 0.78);
+    const y = new Float64Array(n);
+    let z = src[0] || 0;
+    for (let i = 0; i < n; i++) {
+      z += a * (src[i] - z);
+      y[i] = z;
+    }
+    z = y[n - 1] || 0;
+    for (let i = n - 1; i >= 0; i--) {
+      z += a * (y[i] - z);
+      y[i] = z;
+    }
+    return y;
+  };
+
+  const lp1150 = zeroPhaseLp(samples, 1150);
+  const lp3400 = zeroPhaseLp(samples, 3400);
+  const lp2800 = zeroPhaseLp(samples, 2800);
+  const lp220 = zeroPhaseLp(samples, 220);
+  const bpMid = new Float64Array(n);
+  const bpGlot = new Float64Array(n);
+  const hp3400 = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    bpMid[i] = lp3400[i] - lp1150[i];
+    bpGlot[i] = lp2800[i] - lp220[i];
+    hp3400[i] = samples[i] - lp3400[i];
+  }
+
+  const nF = Math.floor((n - win) / hop) + 1;
+  const fDb = new Float64Array(nF);
+  let peakDb = -160;
+  for (let f = 0; f < nF; f++) {
+    const off = f * hop;
+    let sq = 0;
+    for (let i = 0; i < win; i++) sq += samples[off + i] * samples[off + i];
+    const db = linPowerToDb(sq / win);
+    fDb[f] = db;
+    if (db > peakDb) peakDb = db;
+  }
+
+  const wrapPi = (ang) => {
+    let r = (ang + Math.PI) % (2 * Math.PI);
+    if (r < 0) r += 2 * Math.PI;
+    return r - Math.PI;
+  };
+
+  const tauMin = Math.max(2, Math.floor(sr / 540));
+  const tauMax = Math.min(win >> 1, Math.ceil(sr / 85));
+  const mLen = win - tauMax - 2;
+  const rArr = new Float64Array(tauMax + 2);
+
+  const signedChirpVec = [];
+  const glotKurtVec = [];
+  const midCohVec = [];
+  const midCohJumpVec = [];
+  const f0TrackSt = new Float64Array(nF).fill(NaN);
+  let prevMidR = -1;
+  let prevVowelFrame = -2;
+
+  for (let f = 0; f < nF; f++) {
+    if (fDb[f] < peakDb - 20.0) {
+      prevMidR = -1;
+      continue;
+    }
+    const off = f * hop;
+
+    let bestSc = -2;
+    let bestR = 0;
+    let L0 = tauMin;
+    for (let tau = tauMin; tau <= tauMax; tau++) {
+      let dot = 0;
+      let ea = 0;
+      let eb = 0;
+      for (let i = 0; i < mLen; i += 2) {
+        const a = lp1150[off + i];
+        const b = lp1150[off + i + tau];
+        dot += a * b;
+        ea += a * a;
+        eb += b * b;
+      }
+      const r = ea > 1e-16 && eb > 1e-16 ? dot / Math.sqrt(ea * eb) : 0;
+      rArr[tau] = r;
+      const sc = r - 0.024 * Math.log2(tau / tauMin);
+      if (sc > bestSc) {
+        bestSc = sc;
+        bestR = r;
+        L0 = tau;
+      }
+    }
+    if (bestR < 0.80) {
+      prevMidR = -1;
+      continue;
+    }
+
+    let refL = L0;
+    if (L0 > tauMin && L0 < tauMax) {
+      const ym = rArr[L0 - 1];
+      const y0 = rArr[L0];
+      const yp = rArr[L0 + 1];
+      const den = ym - 2 * y0 + yp;
+      if (Math.abs(den) > 1e-9) refL = L0 + clamp((0.5 * (ym - yp)) / den, -0.5, 0.5);
+    }
+    const f0 = sr / refL;
+    f0TrackSt[f] = 12 * Math.log2(f0 / 110.0);
+
+    let m2 = 0;
+    let m4 = 0;
+    let eLo = 0;
+    let eHi = 0;
+    for (let i = 0; i < win; i++) {
+      const g = bpGlot[off + i];
+      const g2 = g * g;
+      m2 += g2;
+      m4 += g2 * g2;
+      eLo += lp1150[off + i] * lp1150[off + i];
+      eHi += hp3400[off + i] * hp3400[off + i];
+    }
+    m2 /= win;
+    m4 /= win;
+    glotKurtVec.push(m2 > 1e-16 ? m4 / (m2 * m2) : 1.5);
+
+    // Pure vowel-core gate: exempt voiced sibilants/affricates (ず/づ) where >3.4 kHz fricative energy rises
+    const loToHiDb = 10 * Math.log10((eLo + 1e-16) / (eHi + 1e-16));
+    if (bestR >= 0.86 && loToHiDb >= 18.0) {
+      let md = 0;
+      let ma = 0;
+      let mb = 0;
+      const cM = win - L0;
+      for (let i = 0; i < cM; i++) {
+        const u = bpMid[off + i];
+        const v = bpMid[off + i + L0];
+        md += u * v;
+        ma += u * u;
+        mb += v * v;
+      }
+      if (ma > m2 * win * 0.0008) {
+        const midR = ma > 1e-16 && mb > 1e-16 ? md / Math.sqrt(ma * mb) : 0;
+        midCohVec.push(midR);
+        if (prevMidR >= 0 && f === prevVowelFrame + 1) {
+          midCohJumpVec.push(Math.abs(midR - prevMidR));
+        }
+        prevMidR = midR;
+        prevVowelFrame = f;
+      } else {
+        prevMidR = -1;
+      }
+    } else {
+      prevMidR = -1;
+    }
+
+    // Glottal-locked harmonic-index quadratic phase chirp d^2(psi_h)/dh^2 across h = 2..min(8, maxH-1)
+    const mid = (win - 1) * 0.5;
+    const maxH = Math.min(10, Math.floor((0.45 * sr) / f0));
+    if (maxH >= 5) {
+      const phi = new Float64Array(maxH + 1);
+      const mag = new Float64Array(maxH + 1);
+      for (let h = 1; h <= maxH; h++) {
+        let re = 0;
+        let im = 0;
+        const wFreq = (2 * Math.PI * h * f0) / sr;
+        for (let i = 0; i < win; i++) {
+          const w = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (win - 1));
+          const xw = samples[off + i] * w;
+          const ang = wFreq * (i - mid);
+          re += xw * Math.cos(ang);
+          im -= xw * Math.sin(ang);
+        }
+        mag[h] = Math.hypot(re, im);
+        phi[h] = Math.atan2(im, re);
+      }
+      const psi = new Float64Array(maxH + 1);
+      for (let h = 1; h <= maxH; h++) psi[h] = wrapPi(phi[h] - h * phi[1]);
+      let sChirp = 0;
+      let cCnt = 0;
+      for (let h = 2; h <= Math.min(8, maxH - 1); h++) {
+        if (mag[h - 1] > mag[1] * 0.015 && mag[h] > mag[1] * 0.015 && mag[h + 1] > mag[1] * 0.015) {
+          sChirp += wrapPi(psi[h + 1] - 2 * psi[h] + psi[h - 1]);
+          cCnt++;
+        }
+      }
+      if (cCnt >= 3) signedChirpVec.push(sChirp / cCnt);
+    }
+  }
+
+  const validSt = [];
+  let sumVel = 0;
+  let sumAcc = 0;
+  let velCnt = 0;
+  for (let f = 1; f < nF - 1; f++) {
+    const a = f0TrackSt[f - 1];
+    const b = f0TrackSt[f];
+    const c = f0TrackSt[f + 1];
+    if (!Number.isNaN(b)) validSt.push(b);
+    if (!Number.isNaN(a) && !Number.isNaN(b) && !Number.isNaN(c)) {
+      const v1 = b - a;
+      const v2 = c - b;
+      if (Math.abs(v1) < 2.2 && Math.abs(v2) < 2.2) {
+        sumVel += 0.5 * (Math.abs(v1) + Math.abs(v2));
+        sumAcc += Math.abs(v2 - v1);
+        velCnt++;
+      }
+    }
+  }
+
+  const quantile = (arr, p) => {
+    if (!arr.length) return 0;
+    const s = [...arr].sort((x, y) => x - y);
+    return s[Math.min(s.length - 1, Math.floor(s.length * p))];
+  };
+
+  const absChirpVec = signedChirpVec.map(Math.abs);
+  const chirpAbsMed = Number(quantile(absChirpVec, 0.5).toFixed(3));
+  const chirpIqr = Number((quantile(signedChirpVec, 0.75) - quantile(signedChirpVec, 0.25)).toFixed(3));
+  const chirpFrozenCv = chirpAbsMed > 1e-3 ? Number((chirpIqr / chirpAbsMed).toFixed(3)) : 99;
+  const glotKurtMed = Number(quantile(glotKurtVec, 0.5).toFixed(3));
+  const midCohMed = Number(quantile(midCohVec, 0.5).toFixed(3));
+  const midCohP25 = Number(quantile(midCohVec, 0.25).toFixed(3));
+  const midCohJumpP90 = Number(quantile(midCohJumpVec, 0.9).toFixed(3));
+  const f0SpanSt = validSt.length >= 6 ? Number((quantile(validSt, 0.92) - quantile(validSt, 0.08)).toFixed(3)) : 0;
+  const pitchCurveRatio = sumVel > 1e-4 ? Number((sumAcc / sumVel).toFixed(3)) : 1.0;
+
+  const reasons = [];
+  if (
+    (signedChirpVec.length >= 6 && chirpAbsMed >= 0.36 && chirpFrozenCv <= 0.35) ||
+    (glotKurtVec.length >= 6 && glotKurtMed < 1.80)
+  ) {
+    reasons.push("schroeder_phase_ocarina_ghost");
+  }
+  if (
+    midCohVec.length >= 6 &&
+    (midCohMed < 0.84 || (midCohP25 < 0.72 && midCohMed < 0.88) || midCohJumpP90 > 0.28)
+  ) {
+    reasons.push("mid_formant_mist_apparition");
+  }
+  if (velCnt >= 18 && f0SpanSt >= 2.8 && pitchCurveRatio < 0.22) {
+    reasons.push("theremin_overdamped_pitch_monorail");
+  }
+
+  return {
+    pass: reasons.length === 0,
+    voicedFrames: glotKurtVec.length,
+    vowelCoreFrames: midCohVec.length,
+    chirpAbsMed,
+    chirpIqr,
+    chirpFrozenCv,
+    glotKurtMed,
+    midCohMed,
+    midCohP25,
+    midCohJumpP90,
+    f0SpanSt,
+    pitchCurveRatio,
+    reasons,
+  };
+}
+
 export function createSameMaeDecoyPair({ sr = 24000, durationSec = 0.6 } = {}) {
   const nFrames = Math.round(durationSec / 0.01);
   const humanFrames = [];
@@ -1629,6 +2072,7 @@ export function evaluateCoreBlindspots({
   onAir24kInput = null,
   yodelChimeraInput = null,
   dialogueLoudnessInput = null,
+  spectralApparitionInput = null,
 }) {
   const ribAndPop = auditRibFogAndBreathPop(frames);
   const barcode = auditBarcodeVacuum(frames);
@@ -1689,6 +2133,13 @@ export function evaluateCoreBlindspots({
     ? auditDialogueLoudnessDynamics(dialogueLoudnessInput)
     : { pass: true, reasons: [] };
 
+  const spectralApparition = spectralApparitionInput
+    ? auditSpectralApparition1D(
+        spectralApparitionInput.pcm || spectralApparitionInput.samples,
+        spectralApparitionInput.sr ?? sr
+      )
+    : { pass: true, reasons: [] };
+
   const reasons = [
     ...ribAndPop.reasons,
     ...barcode.reasons,
@@ -1705,6 +2156,7 @@ export function evaluateCoreBlindspots({
     ...onAir24k.reasons,
     ...yodelChimera.reasons,
     ...dialogueLoudness.reasons,
+    ...spectralApparition.reasons,
   ];
 
   return {
@@ -1724,6 +2176,7 @@ export function evaluateCoreBlindspots({
     onAir24k,
     yodelChimera,
     dialogueLoudness,
+    spectralApparition,
     reasons,
   };
 }

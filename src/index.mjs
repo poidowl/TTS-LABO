@@ -85,6 +85,7 @@ export {
   auditOctaveYodelAndBoxChimera,
   measureActiveSpeechKWeightedLoudness,
   auditDialogueLoudnessDynamics,
+  auditSpectralApparition1D,
   createSameMaeDecoyPair,
   evaluateCoreBlindspots,
 } from "./core_blindspots.mjs";

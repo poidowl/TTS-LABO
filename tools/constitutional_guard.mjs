@@ -4,8 +4,8 @@
  *
  * Replaces human (P) manual review on autonomous commits and CI runs by enforcing 4 hard invariants:
  *   1. Rule 1 (Never Delete Failed Hypotheses):
- *      - `concepts/cinderella/HYPOTHESES.md` must retain >= 53 preserved falsified/self-falsified rows
- *        including every canonical baseline ID (`H1-v0` .. `H29-v0`).
+ *      - `concepts/cinderella/HYPOTHESES.md` must retain >= 55 preserved falsified/self-falsified rows
+ *        including every canonical baseline ID (`H1-v0` .. `H30-v0b`).
  *      - `concepts/cinderella/autopilot_ledger.json` (when present) must preserve all recorded
  *        `AUTO_FALSIFIED` entries monotonically with valid SHA-256 chain links.
  *   2. Rule 2 (Zero Audio/Video/Score Binaries & Zero Private/Third-Party Proper Nouns):
@@ -112,6 +112,8 @@ const REQUIRED_BASELINE_FALSIFIED_IDS = [
   "H27-v0",
   "H28-v0",
   "H29-v0",
+  "H30-v0a",
+  "H30-v0b",
 ];
 
 // Encoded via UTF-16 codepoints so this guard file itself contains zero literal forbidden tokens.
@@ -239,8 +241,8 @@ export function runConstitutionalGuard({ repoRoot = REPO_ROOT, extraPaths = [] }
     const hypTxt = fs.readFileSync(hypPath, "utf8");
     const rows = hypTxt.split(/\r?\n/).filter((l) => l.startsWith("| **`H"));
     preservedMarkdownCount = rows.length;
-    if (preservedMarkdownCount < 53) {
-      violations.push(`falsified_hypotheses_deleted:${preservedMarkdownCount}<53`);
+    if (preservedMarkdownCount < 55) {
+      violations.push(`falsified_hypotheses_deleted:${preservedMarkdownCount}<55`);
     }
     for (const id of REQUIRED_BASELINE_FALSIFIED_IDS) {
       if (!hypTxt.includes(`\`${id}\``)) {

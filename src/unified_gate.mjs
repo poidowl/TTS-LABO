@@ -28,6 +28,7 @@ import {
   decimate48kTo24kAir,
   auditOnAir24kSurvival,
   auditOctaveYodelAndBoxChimera,
+  auditSpectralApparition1D,
 } from "./core_blindspots.mjs";
 import { inspectSingle } from "../concepts/cinderella/ear/glassbox_ear.mjs";
 
@@ -72,6 +73,9 @@ export function evaluateUnifiedGate(samples, sampleRate, opts = {}) {
   const evalSr = airStream ? airStream.sr24k : sampleRate;
   const yodelChimeraRep = cfg.onAir24k
     ? auditOctaveYodelAndBoxChimera(evalSamples, evalSr)
+    : null;
+  const apparitionRep = cfg.onAir24k
+    ? auditSpectralApparition1D(evalSamples, evalSr)
     : null;
 
   const mimi = evaluateMimi01(evalSamples, evalSr);
@@ -205,6 +209,14 @@ export function evaluateUnifiedGate(samples, sampleRate, opts = {}) {
       threshold: "0 contiguous-voiced octave-fold yodels & 0 two-tongue chimera vowels",
     });
   }
+  if (apparitionRep) {
+    checks.push({
+      id: "SPECTRAL_APPARITION",
+      pass: apparitionRep.pass,
+      value: `${apparitionRep.pass ? "PASS" : "REJECT"} (chirp=${apparitionRep.chirpAbsMed}rad/cv=${apparitionRep.chirpFrozenCv}, kurt=${apparitionRep.glotKurtMed}, midCoh=${apparitionRep.midCohMed}, f0Curv=${apparitionRep.pitchCurveRatio}${apparitionRep.reasons.length ? `, reasons=[${apparitionRep.reasons.join(",")}]` : ""})`,
+      threshold: "0 Schroeder phase ghosts, 0 mid-formant mist apparitions & 0 theremin pitch monorails",
+    });
+  }
 
   const failedChecks = checks.filter((c) => !c.pass);
   const passed = failedChecks.length === 0;
@@ -220,7 +232,14 @@ export function evaluateUnifiedGate(samples, sampleRate, opts = {}) {
       flightTractSvd90: flight.tractSvd90,
       durationSec: Number((evalSamples.length / evalSr).toFixed(2)),
       sampleRate: evalSr,
-      ...(cfg.onAir24k ? { masterSampleRate: sampleRate, onAir24k: onAirRep, yodelChimera: yodelChimeraRep } : {}),
+      ...(cfg.onAir24k
+        ? {
+            masterSampleRate: sampleRate,
+            onAir24k: onAirRep,
+            yodelChimera: yodelChimeraRep,
+            spectralApparition: apparitionRep,
+          }
+        : {}),
       cinderella: {
         tier: cTier.tier,
         medianD: cinderella.models.dModel.medianD,
@@ -259,6 +278,7 @@ export function evaluateUnifiedGate(samples, sampleRate, opts = {}) {
       ...(blindAsr ? { blindAsr } : {}),
       ...(onAirRep ? { onAir24k: onAirRep } : {}),
       ...(yodelChimeraRep ? { yodelChimera: yodelChimeraRep } : {}),
+      ...(apparitionRep ? { spectralApparition: apparitionRep } : {}),
     },
   };
 }

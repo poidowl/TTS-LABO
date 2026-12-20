@@ -67,6 +67,8 @@ import {
   evaluateBlindPhoneticAsr,
   falsifiedBlindAsrVariants,
   computeLevenshteinPhoneticScore,
+  decimate48kTo24kAir,
+  auditSpectralApparition1D,
 } from "./src/index.mjs";
 import { renderLagPng } from "./src/render_lag_png.mjs";
 
@@ -214,6 +216,8 @@ let runAudit = false;
 let runGate = false;
 let gateWav = null;
 let air24k = false;
+let runApparition = false;
+let apparitionWav = null;
 let runCinderella = false;
 let cinderellaIn = null;
 let runBlindAsr = false;
@@ -238,6 +242,11 @@ for (let i = 0; i < argv.length; i++) {
     }
   } else if (a === "--air-24k") {
     air24k = true;
+  } else if (a === "--apparition") {
+    runApparition = true;
+    if (argv[i + 1] && !argv[i + 1].startsWith("-") && /\.wav$/i.test(argv[i + 1])) {
+      apparitionWav = argv[++i];
+    }
   } else if (a === "--cinderella") {
     runCinderella = true;
     if (argv[i + 1] && !argv[i + 1].startsWith("-") && /\.(wav|koe)$/i.test(argv[i + 1])) {
@@ -429,6 +438,35 @@ if (runGate) {
     console.log(formatUnifiedGateReport(rep, label));
   }
   process.exit(rep.passed ? 0 : 1);
+}
+
+if (runApparition) {
+  let samples, sr, label;
+  if (!apparitionWav && texts.length >= 1 && /\.wav$/i.test(texts[0]) && fs.existsSync(texts[0])) {
+    apparitionWav = texts.shift();
+  }
+  if (apparitionWav) {
+    const dec = decodeWav(fs.readFileSync(apparitionWav));
+    samples = dec.samples;
+    sr = dec.sampleRate;
+    label = path.basename(apparitionWav);
+  } else {
+    const phrase = expectText || (texts.length ? texts.join(" ") : "ちょっときいて、あさひがしずかにうみをてらす。");
+    const r = runEngine(engine, phrase, { seed, eps, co, inertia, lung, f0, silkHz, tilt, tempo, rate, colloquial, async: asyncAmt, openA, consClarity, vowelRichness });
+    samples = r.samples;
+    sr = r.sr;
+    label = `${engine}${rate ? `@${rate}x` : ""}`;
+  }
+  const evalStream = air24k ? decimate48kTo24kAir(samples, sr) : { samples24k: samples, sr24k: sr };
+  const rep = auditSpectralApparition1D(evalStream.samples24k, evalStream.sr24k);
+  if (jsonOut) {
+    console.log(JSON.stringify({ label, sampleRate: evalStream.sr24k, ...rep }, null, 2));
+  } else {
+    console.log(
+      `[Spectral Apparition H30-v1] ${label} (${evalStream.sr24k}Hz) -> ${rep.pass ? "PASS" : "REJECT"} | chirp=${rep.chirpAbsMed}rad (cv=${rep.chirpFrozenCv}) | kurt=${rep.glotKurtMed} | midCoh=${rep.midCohMed} (p25=${rep.midCohP25}, jump=${rep.midCohJumpP90}) | f0Curv=${rep.pitchCurveRatio}${rep.reasons.length ? ` | reasons=[${rep.reasons.join(",")}]` : ""}`
+    );
+  }
+  process.exit(rep.pass ? 0 : 1);
 }
 
 if (sobrietyWav) {

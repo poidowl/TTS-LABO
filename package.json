@@ -1,7 +1,7 @@
 {
   "name": "tts-lab",
-  "version": "1.3.0-core",
-  "description": "Zero-dependency Pure JS Perceptual Ear & Autonomous TTS Hub (Core Branch v1.3.0-core — Pure LLM Ear): Full-Ear 10-Gate & 24 kHz Broadcast 12-Gate Waveform Judge (H25-v1, H27-v1), Octave-Fold Yodel & Two-Tongue Chimera Vowel Ear (H28-v1), K-Weighted Active-Speech Dialogue Loudness Ear (H29-v1), 100% Blind 1D-Waveform Cochlear Phoneme ASR (H23-v1), Genesis 03 Kawaii Prosody Learner (H26-v1) & 61 Preserved Falsifications",
+  "version": "1.4.0-core",
+  "description": "Zero-dependency Pure JS Perceptual Ear & Autonomous TTS Hub (Core Branch v1.4.0-core — Pure LLM Ear): Full-Ear 10-Gate & 24 kHz Broadcast 13-Gate Waveform Judge (H25-v1, H27-v1), Spectral Apparition / Haunted-Voice Ear (H30-v1), Octave-Fold Yodel & Two-Tongue Chimera Vowel Ear (H28-v1), K-Weighted Active-Speech Dialogue Loudness Ear (H29-v1), 100% Blind 1D-Waveform Cochlear Phoneme ASR (H23-v1), Genesis 03 Kawaii Prosody Learner (H26-v1) & 63 Preserved Falsifications",
   "type": "module",
   "main": "./src/index.mjs",
   "bin": {

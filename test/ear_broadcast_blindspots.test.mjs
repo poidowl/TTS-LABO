@@ -1,5 +1,5 @@
 /**
- * test/ear_broadcast_blindspots.test.mjs — Pure 1D-Waveform Broadcast & Manifold Ear Tests (Blindspots 15–17)
+ * test/ear_broadcast_blindspots.test.mjs — Pure 1D-Waveform Broadcast & Manifold Ear Tests (Blindspots 15–18)
  *
  * Verifies that Core holds strictly "LLMの耳" (perceptual 1D-waveform audition):
  *   - Blindspot 15 (`H27-v1` vs `H27-v0`): 48 kHz lab vs 24 kHz halfband broadcast survival
@@ -8,7 +8,10 @@
  *     & 48-band independent box-clamp two-tongue chimera vowel (`/a/` F1 + `/i/` F2/F3 over mid trough).
  *   - Blindspot 17 (`H29-v1` vs `H29-v0`): Per-utterance auto-normalization dialogue loudness erasure
  *     & breathy whisper close-mic hiss blast under K-weighted active-speech gating.
- *   - CLI `--gate --air-24k` 12-gate on-air audit on `tsuya_synergy`.
+ *   - Blindspot 18 (`H30-v1` vs `H30-v0a`/`H30-v0b`): Spectral Apparition / Haunted-Voice 1D-waveform Ear
+ *     (frozen quadratic Schroeder phase ocarina ghost, mid-formant random-phase mist apparition &
+ *     theremin overdamped pitch monorail, with zero false alarms across Core clean & husky voices).
+ *   - CLI `--gate --air-24k` 13-gate on-air audit & `--apparition` single-axis CLI audit.
  */
 
 import assert from "node:assert/strict";
@@ -20,9 +23,11 @@ import test from "node:test";
 
 import { runEngine } from "../cli.mjs";
 import {
+  AUTOPILOT_CORPUS,
   auditDialogueLoudnessDynamics,
   auditOctaveYodelAndBoxChimera,
   auditOnAir24kSurvival,
+  auditSpectralApparition1D,
   createSameMaeDecoyPair,
   decimate48kTo24kAir,
   encodeWav,
@@ -84,17 +89,17 @@ test("Blindspot 15 (H27-v1 vs H27-v0): catches ultrasonic-only /s/ collapse at 2
   assert.ok(auditDecoy.collapsedAlveolarFrames >= 2);
   assert.ok(auditDecoy.maxSibilantAirLossDb >= 15.0);
 
-  // Real Full-Ear synthesis survives 24 kHz halfband broadcast cleanly across all 12 on-air gates
+  // Real Full-Ear synthesis survives 24 kHz halfband broadcast cleanly across all 13 on-air gates
   const phrase = "ちょっときいて、あさひがしずかにうみをてらす。";
   const real = runEngine("tsuya_synergy", phrase);
   const auditReal = auditOnAir24kSurvival(real.samples, real.sr);
   assert.equal(auditReal.pass, true);
   assert.equal(auditReal.collapsedAlveolarFrames, 0);
 
-  const gate12 = evaluateBroadcastAirGate(real.samples, real.sr, phrase);
-  assert.equal(gate12.passed, true, `expected 12/12 24kHz broadcast gate pass, failed: ${gate12.failedIds}`);
-  assert.equal(gate12.totalChecks, 12);
-  assert.equal(gate12.passedCount, 12);
+  const gate13 = evaluateBroadcastAirGate(real.samples, real.sr, phrase);
+  assert.equal(gate13.passed, true, `expected 13/13 24kHz broadcast gate pass, failed: ${gate13.failedIds}`);
+  assert.equal(gate13.totalChecks, 13);
+  assert.equal(gate13.passedCount, 13);
 });
 
 test("Blindspot 16 (H28-v1 vs H28-v0): catches pitch-floor octave-fold yodel & two-tongue box chimera without post-pause false alarms", () => {
@@ -242,7 +247,147 @@ test("Blindspot 17 (H29-v1 vs H29-v0): catches per-utterance autonorm quiet eras
   assert.ok(v1Proper.activeLoudnessDropDb >= 8.5);
 });
 
-test("evaluateCoreBlindspots & cli.mjs --gate --air-24k enforce Blindspots 15–17 end-to-end", () => {
+test("Blindspot 18 (H30-v1 vs H30-v0a/H30-v0b): catches Schroeder ocarina ghost, mid-formant mist & theremin monorail with zero Core false alarms", () => {
+  const sr = 24000;
+  const durSec = 0.56;
+  const n = Math.round(sr * durSec);
+
+  // Helper: synthesize 5-formant vowel sequence (/a/ -> /o/ -> /e/ -> /a/) with either:
+  //   - haunted options: artificial Schroeder quadratic phase `pi*h*(h-1)/9`, monotone theremin F0 glide, or mid-band mist
+  //   - physical default: LF + 5-formant minimum-phase group delay + crisp mora pitch steps + coherent harmonics
+  function synthHauntedVsPhysical({ schroeder = false, midMist = false, theremin = false } = {}) {
+    const out = new Float32Array(n);
+    const vowels = [
+      { f: [800, 1590, 2580, 3550, 4450], b: [165, 210, 240, 320, 420], targetSt: 10.5 }, // /a/
+      { f: [480, 920, 2520, 3450, 4350], b: [140, 180, 230, 310, 400], targetSt: 14.8 }, // /o/
+      { f: [510, 1980, 2680, 3620, 4500], b: [145, 200, 245, 320, 420], targetSt: 11.2 }, // /e/
+      { f: [790, 1560, 2560, 3520, 4420], b: [165, 210, 240, 320, 420], targetSt: 13.8 }, // /a/
+    ];
+    let h1Phase = 0;
+    let curSt = 8.5;
+    let seed = 20261220 >>> 0;
+    let lp30a = 0;
+    let lp30b = 0;
+    let lp30c = 0;
+    let lp18a = 0;
+    let lp18b = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / sr;
+      const seg = Math.min(3, Math.floor((t / durSec) * 4));
+      const vw = vowels[seg];
+      if (theremin) {
+        // Overdamped monotone theremin pitch glide across +9.8 st (zero discrete mora inflection)
+        curSt = 8.5 + 9.8 * (t / durSec);
+      } else {
+        // Crisp Japanese mora pitch step (~14 ms articulatory response)
+        const aStep = 1 / (sr * 0.014);
+        curSt += aStep * (vw.targetSt - curSt);
+      }
+      const f0 = 110 * Math.pow(2, curSt / 12);
+      h1Phase += (2 * Math.PI * f0) / sr;
+
+      let sample = 0;
+      for (let h = 1; h <= 14; h++) {
+        const fh = h * f0;
+        if (fh > 0.44 * sr) break;
+        if (midMist && h >= 9 && fh >= 1750 && fh <= 3300) continue;
+        let trGain = 1.0;
+        let minPhase = -0.5 * Math.PI - Math.atan(fh / 2600);
+        for (let k = 0; k < 5; k++) {
+          const r = fh / vw.f[k];
+          const q = vw.b[k] / vw.f[k];
+          trGain *= 1.0 / Math.hypot(1 - r * r, q * r);
+          minPhase -= Math.atan2(q * r, 1 - r * r);
+        }
+        const amp = (1.0 / Math.pow(h, 1.05)) * Math.min(4.5, trGain * 0.35);
+        const phi = schroeder ? (Math.PI * h * (h - 1)) / 9.0 : minPhase;
+        sample += amp * Math.cos(h * h1Phase + phi);
+      }
+      if (midMist) {
+        // Band-limited 1.8–3.0 kHz mid-formant mist (steep 3-pole LPF so >3.4 kHz stays quiet)
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        const white = seed / 2147483648.0 - 1.0;
+        lp30a += 0.46 * (white - lp30a);
+        lp30b += 0.46 * (lp30a - lp30b);
+        lp30c += 0.46 * (lp30b - lp30c);
+        lp18a += 0.34 * (lp30c - lp18a);
+        lp18b += 0.34 * (lp18a - lp18b);
+        sample += 0.95 * (lp30c - lp18b);
+      }
+      out[i] = 0.22 * sample;
+    }
+    return out;
+  }
+
+  // 1. Artificial quadratic Schroeder phase dispersion (`pi*h*(h-1)/9`) -> caught (`chirpAbsMed ~ 0.698 rad, cv ~ 0.001`)
+  const schroederOnly = synthHauntedVsPhysical({ schroeder: true, midMist: false, theremin: false });
+  const repSch = auditSpectralApparition1D(schroederOnly, sr);
+  assert.equal(repSch.pass, false);
+  assert.deepEqual(repSch.reasons, ["schroeder_phase_ocarina_ghost"]);
+  assert.ok(repSch.chirpAbsMed >= 0.65 && repSch.chirpFrozenCv <= 0.15);
+
+  // 2. Mid-formant (1.15–3.4 kHz) harmonic dematerialization into random-phase mist -> caught (`midCohMed < 0.84`)
+  const midMistOnly = synthHauntedVsPhysical({ schroeder: false, midMist: true, theremin: false });
+  const repMist = auditSpectralApparition1D(midMistOnly, sr);
+  assert.equal(repMist.pass, false);
+  assert.ok(repMist.reasons.includes("mid_formant_mist_apparition"));
+  assert.ok(repMist.midCohMed < 0.84);
+
+  // 3. Overdamped theremin pitch monorail (continuous smooth glide without discrete mora steps) -> caught (`pitchCurveRatio < 0.22`)
+  const thereminOnly = new Float32Array(n);
+  let thPh = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / sr;
+    const f0 = 175 * Math.pow(315 / 175, t / durSec);
+    thPh += (2 * Math.PI * f0) / sr;
+    thereminOnly[i] =
+      0.28 * Math.cos(thPh) +
+      0.18 * Math.cos(2 * thPh - 0.7) +
+      0.11 * Math.cos(3 * thPh - 1.5) +
+      0.07 * Math.cos(4 * thPh - 2.4) +
+      0.05 * Math.cos(5 * thPh - 0.4);
+  }
+  const repTheremin = auditSpectralApparition1D(thereminOnly, sr);
+  assert.equal(repTheremin.pass, false);
+  assert.ok(repTheremin.reasons.includes("theremin_overdamped_pitch_monorail"));
+  assert.ok(repTheremin.pitchCurveRatio < 0.22);
+
+  // 4. Physical LF + 5-formant minimum-phase voice with crisp mora pitch steps -> passes cleanly!
+  const physicalVoice = synthHauntedVsPhysical({ schroeder: false, midMist: false, theremin: false });
+  const repPhys = auditSpectralApparition1D(physicalVoice, sr);
+  assert.equal(repPhys.pass, true, `expected physical LF+minPhase voice to pass H30-v1, got ${JSON.stringify(repPhys)}`);
+  assert.ok(repPhys.chirpFrozenCv > 0.60);
+
+  // Expose self-falsified H30-v0a (raw kurtosis < 2.15 false-alarms on tsuya_synergy)
+  const synLine = runEngine("tsuya_synergy", AUTOPILOT_CORPUS[0]);
+  const syn24 = decimate48kTo24kAir(synLine.samples, synLine.sr);
+  const v0aSyn = falsifiedEarBlindspotVariants.H30_v0a_rawGlottalKurtosisThreshold(
+    syn24.samples24k,
+    syn24.sr24k
+  );
+  assert.equal(v0aSyn.pass, false, "expected naive H30-v0a kurtosis threshold to false-alarm on tsuya_synergy");
+  assert.equal(auditSpectralApparition1D(syn24.samples24k, syn24.sr24k).pass, true);
+
+  // Expose self-falsified H30-v0b (ungated midCohP25 < 0.895 false-alarms on voiced sibilants ず/づ)
+  const sibilantSentence = "しずかにすこしずつちかづく。";
+  const harukoSib = runEngine("haruko", sibilantSentence);
+  const haruko24 = decimate48kTo24kAir(harukoSib.samples, harukoSib.sr);
+  const v0bHaruko = falsifiedEarBlindspotVariants.H30_v0b_ungatedVoicedMidCoherence(
+    haruko24.samples24k,
+    haruko24.sr24k
+  );
+  assert.equal(v0bHaruko.pass, false, "expected ungated H30-v0b to false-alarm on voiced sibilants ず/づ");
+
+  // H30-v1 passes 100% cleanly across Core clean and husky engines even on sibilant-dense Japanese!
+  for (const eng of ["tsuya_synergy", "haruko", "sayo", "solo02", "hanabi", "husky", "bioref"]) {
+    const out = runEngine(eng, sibilantSentence);
+    const air = decimate48kTo24kAir(out.samples, out.sr);
+    const rep = auditSpectralApparition1D(air.samples24k, air.sr24k);
+    assert.equal(rep.pass, true, `expected zero H30-v1 false alarm on ${eng}, got ${JSON.stringify(rep)}`);
+  }
+});
+
+test("evaluateCoreBlindspots & cli.mjs --gate --air-24k / --apparition enforce Blindspots 15–18 end-to-end", () => {
   const pair = createSameMaeDecoyPair();
   const basePass = evaluateCoreBlindspots({
     frames: pair.human.frames,
@@ -254,7 +399,7 @@ test("evaluateCoreBlindspots & cli.mjs --gate --air-24k enforce Blindspots 15–
   });
   assert.equal(basePass.pass, true);
 
-  // CLI `--gate --air-24k --json` exits 0 on tsuya_synergy (12/12) and exits 1 on yodel decoy WAV
+  // CLI `--gate --air-24k --json` exits 0 on tsuya_synergy (13/13) and exits 1 on yodel decoy WAV
   const cliJson = JSON.parse(
     execFileSync(
       process.execPath,
@@ -263,8 +408,20 @@ test("evaluateCoreBlindspots & cli.mjs --gate --air-24k enforce Blindspots 15–
     )
   );
   assert.equal(cliJson.passed, true);
-  assert.equal(cliJson.totalChecks, 12);
+  assert.equal(cliJson.totalChecks, 13);
   assert.equal(cliJson.observations.sampleRate, 24000);
+  assert.equal(cliJson.observations.spectralApparition.pass, true);
+
+  // CLI `--apparition --air-24k --json` exits 0 on tsuya_synergy
+  const appCli = JSON.parse(
+    execFileSync(
+      process.execPath,
+      ["cli.mjs", "--apparition", "--air-24k", "--json", "-e", "tsuya_synergy", "ちょっときいて、あさひがしずかにうみをてらす。"],
+      { encoding: "utf8" }
+    )
+  );
+  assert.equal(appCli.pass, true);
+  assert.equal(appCli.sampleRate, 24000);
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "ttslabo-air24k-"));
   const badWavPath = path.join(tmpDir, "yodel_decoy.wav");

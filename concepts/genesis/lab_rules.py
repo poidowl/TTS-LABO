@@ -29,7 +29,10 @@ OPS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
 
 
 def program(role, source):
-    names, low, high = ROLES[role][1:]
+    return formula(source, *ROLES[role][1:])
+
+
+def formula(source, names, low, high):
     if not isinstance(source, str) or not 0 < len(source) <= 120:
         raise ValueError("expression length")
     tree = ast.parse(source.strip(), mode="eval")

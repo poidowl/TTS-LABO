@@ -11,6 +11,7 @@ from threading import Lock
 
 import numpy as np
 
+from heritage import study as heritage, excerpts
 from lab_plan import chat
 from lab_rules import formula
 from research_data import LocalCTC, corpus, kana, prepare
@@ -21,11 +22,16 @@ START = [
     dict(method="resonance", question="同じ台詞でVOICEVOXとの響きの差を減らせるか？"),
     dict(method="asr", question="どの前後関係でぬくみのかなが落ちるか？"),
     dict(method="sieve", question="ぬくみの声を崩して戻せるか？ 元の声をどれだけ変えてしまうか？"),
+    dict(method="ears", question="歴代の耳が反応するぬくみの台詞は？"),
+    dict(method="hikkoshi", question="引越の臨界減衰で部分音の音量の急変を和らげられるか？"),
+    dict(method="kuda", question="KUDAの抑揚を薄く足すとぬくみの聞こえ方は変わるか？"),
 ]
 PROMPT = """ぬくみの研究主任。前の研究の弱点を考え、別の問いや反証実験を最大3件作る。
 出力はJSON配列。各要素にquestion、method、根拠whyを書く。終了なら []。
 resonance は bands (100..8000Hzで間隔100以上の昇順の境界4〜24個)、steps (1..20)、target_db。
 sieve はぬくみの声の篩。rank (主成分数1〜12)、strength (補正強度0〜1)。clean_afterは小さく、tilt/flat/chaosのgainは大きく。sourceに前世代のresonanceのIDを渡すと調整済み音声でも評価。
+ears は全台詞のAir-Caressと耳診断。click、jerk、caress、flags、F79〜F93の観測列をasrとderiveで結合できる。
+hikkoshi は音量、kuda は抑揚の独立した比較実験。strength 0〜1。delta_列は候補−基準。診断値は聴感の代用にしない。
 asr は context (前後0,1,2字)、min_count (出現回数)。
 probe は新しい測定器。ms (窓長10〜80)、percentile (0〜100)、expr (rms、rise=直前窓とのRMS差、zcr、low、mid、highの帯域電力比と四則演算、absのみ)。文単位でprobe列を返す。
 derive は完了済み研究を同じ文のidで結合し、独自の計測式を作る。
@@ -116,6 +122,30 @@ def publish(folder, records, notes):
         else:
             page.append(f'<a href="{name}/result.json">測定記録</a>')
             page.append('<pre>'+html.escape(json.dumps(item["summary"], ensure_ascii=False, indent=2))+'</pre>')
+            if spec.get("method") == "asr" and item["summary"].get("excerpt_count"):
+                page.append("<details><summary>かな脱落候補の前後を聴く</summary>")
+                for c in json.loads((folder/name/"result.json").read_text())["excerpts"]:
+                    a,b = c["frames"]
+                    page.append(f'文 {c["id"]} ・{html.escape(c["mora"])} ・{a*10}〜{b*10} ms'
+                                f'<audio controls preload="none" src="{name}/{c["file"]}"></audio>')
+                page.append("</details>")
+            if spec.get("method") in ("ears", "hikkoshi", "kuda"):
+                result = json.loads((folder/name/"result.json").read_text())
+                page.append("<p>診断は試聴の手がかり。差は候補から基準を引いた値。</p>")
+                for clip in result["clips"]:
+                    i = clip["id"]
+                    page.append(f'<details><summary>文 {i} ・基準の反応 {len(clip["base"]["flags"])} 件</summary>')
+                    for stem, label in (("base","基準"), ("candidate","候補")):
+                        if stem not in clip:
+                            continue
+                        page.append(f'<b>{label}</b>')
+                        if "candidate" in clip:
+                            page.append(f'<audio controls preload="none" src="{name}/{i}/{stem}.wav"></audio>')
+                        if "asr" in clip:
+                            page.append(" ASR "+html.escape(clip["asr"][stem]["decoded"]))
+                        for flag in clip[stem]["flags"]:
+                            page.append("<p>"+html.escape(flag["id"]+" "+flag["earQuote"])+"</p>")
+                    page.append("</details>")
             if spec.get("method") == "sieve":
                 page.append("<p>音の差（dB）が小さいほど元のぬくみに近い。gain が正なら差が縮小。</p>")
                 for target in sorted((folder/name).glob("*-target.wav")):
@@ -150,6 +180,8 @@ def run(ctx, folder, args, methods, tasks):
         out = folder/name
         out.mkdir()
         result = methods[spec["method"]](ctx, spec, out)
+        if spec["method"] == "asr" and "hotspots" in result:
+            excerpts(ctx, result, out)
         summary = result["summary"]
         fields = sorted({k for r in result["features"] for k, v in r.items()
                          if k != "id" and type(v) in (int, float)})
@@ -194,16 +226,23 @@ def run(ctx, folder, args, methods, tasks):
                     if not isinstance(tasks, list):
                         raise ValueError("Expected a list")
                     tasks = [t for t in tasks[:3] if isinstance(t, dict)
-                             and t.get("method") in ("asr", "resonance", "derive", "probe", "sieve")]
+                             and t.get("method") in ("asr", "resonance", "derive", "probe", "sieve",
+                                                    "ears", "hikkoshi", "kuda")]
                 except Exception as exc:
                     notes.append("LLM: " + str(exc)[:200])
                     tasks = []
             elif generation == 1 and not getattr(args, "studies", None):
+                ear = next((k for k,v in completed.items() if "common_flags" in v["summary"]
+                            and "changed" not in v["summary"]), None)
                 for name, result in completed.items():
                     if "test_after_db" in result["summary"]:
                         tasks.append(dict(method="sieve", source=name,
                                           question="響き班の調整音は篩で元のぬくみに近づくか？"))
                     if "hotspots" in result:
+                        if ear and set(r["id"] for r in result["features"]).intersection(
+                                r["id"] for r in completed[ear]["features"]):
+                            tasks.append(dict(method="derive", sources=[ear, name], expr="deleted/length",
+                                              against="click", question="クリックの強さとかな脱落率の相関は？"))
                         tasks.append(dict(method="asr", context=0, min_count=1,
                                           question="前後を外して単独かなで集計すると？"))
                         tasks.append(dict(method="derive", sources=[name], expr="deleted/length",
@@ -249,7 +288,8 @@ def main():
         import sys
         if Path(sys.prefix) != root/".venv":
             os.execv(str(root/".venv/bin/python3"), ["python3", "-B", *sys.argv])
-    methods = dict(asr=asr, resonance=resonance, derive=derive, probe=probe, sieve=sieve)
+    methods = dict(asr=asr, resonance=resonance, derive=derive, probe=probe, sieve=sieve,
+                   ears=heritage, hikkoshi=heritage, kuda=heritage)
     for path in args.plugin:
         module = importlib.util.spec_from_file_location(path.stem, path)
         plugin = importlib.util.module_from_spec(module)

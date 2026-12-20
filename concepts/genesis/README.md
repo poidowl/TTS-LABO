@@ -79,6 +79,26 @@ python3 -B institute.py --corpus /path/to/corpus --ctc /path/to/japanese-ctc --j
 - **篩（sieve）**　ぬくみの訓練文から帯域のバランスを学び、未知の文の乱れを補正します。下の実験手順を参照。
 - **追試**　モデルなしの既定では響き班の調整音を篩に通します。ASR も単独かなで再集計し、文の長さと脱落率を比較。相関は3文未満または分散ゼロなら null です。試聴・研究台帳・全測定結果は実行時に表示される index.html から開けます。1研究が失敗しても他を続行し、最後に終了コード1を返します。
 
+### 歴代の耳と発声実験
+
+既定の第1世代は響き・ASR・篩・耳・引越・KUDA の6研究。並列数は --jobs で指定します。Node 20 以上を使用。新しい3研究だけを試す場合は次を --studies に渡します。
+
+```json
+[
+  {"method":"ears","question":"どの文で過去の聴感に対応する指標が反応するか"},
+  {"method":"hikkoshi","question":"部分音の音量を滑らかにするとどうなるか","strength":0.5},
+  {"method":"kuda","question":"薄い抑揚の追加で聞き取りやすさが変わるか","strength":0.5}
+]
+```
+
+- **ears** は全行の voice.wav を Air-Caress と yata_ear_bridge に通す。click、jerk、caress、反応数 flags、観測された F79〜F93 のスコアを保存。反応した項目の過去の聴感コメントは試聴画面、数値根拠は result.json。既定のモデルなし第2世代では同じ文の ASR 脱落率と click の相関も調べる。文単位の探索であり、因果関係は判断できない。
+- **hikkoshi** は引越の critDamp を部分音の合計レベルに前後方向から適用。部分音が2本以上ある50 ms以上の連続区間で、部分音の振幅を最大±3 dB調整する。残差は固定。
+- **kuda** は KUDA の f0Rule と ACCENT_KAWAII から得た相対曲線で各部分音の周波数を最大±1半音動かす。位相、残差、長さは保持。倍音以外の部分音も動くため音色の変化や位相の乱れも試聴する。読みと trace.json のモーラ数が合い、全モーラに素材がある文を使用。読みからのアクセント推定で、子音の終了時刻はモーラ先頭で近似する。
+
+引越・KUDA は test の同じ FS01 を配信用 render.cjs で基準と候補に描画する。strength は0〜1。0 は無加工。台詞ごとに base.wav、candidate.wav、candidate.koe を研究フォルダ内に保存。changed は FS01 が変わった文数。delta_ は候補から基準を引いた値。--ctc があれば基準と候補をそれぞれ再認識し、かなの文字誤り率も比較する。保存済み asr は候補の認識には使わない。指標は試聴の手掛かりで、配信への自動採用は行わない。
+
+ASR の脱落候補は前後150 msを含めて再生できる。すべての最小編集経路で脱落する文字だけを対象に、拗音などの小書きかなをまとめ、合成時のモーラ区間を参照する。素材履歴が欠ける場合や区間数が合わない文では切り出しを省く。表示時刻は合成時の推定位置で、認識器の確定時刻ではない。
+
 ### 3. 研究方法を追加する
 
 `--model qwen3:8b --waves 4` のようにローカルモデル名と世代上限を指定すると、各世代の完了後に直近6件の台帳を渡し、次の問いと方法を最大3件提案させます。既定の接続先は `http://127.0.0.1:11434/v1/chat/completions`。--endpoint は HTTP ループバック限定。台帳にはかなやエラー情報も入るためローカル推論専用サーバーを使います。同じ条件は省略し、空配列で提案終了。接続エラーは台帳の notes に残します。
@@ -95,7 +115,7 @@ python3 -B institute.py --corpus /path/to/corpus --ctc /path/to/japanese-ctc --j
 
 probe はぬくみの基準音を10〜80 msの窓で測定。rms、rise（隣の窓とのRMS差）、zcr（符号反転率）、low・mid・high（80〜600、600〜3000、3000〜8000 Hz の電力比）から四則演算と abs で測定器を組めます。derive は前の世代の研究を文番号で内部結合し、数値列から新しい指標を作ります。ID は r世代-受付番号。同名の数値列は結合できません。探索後は別の素材で再検証してください。
 
-新しい処理は --plugin /path/to/example.py で追加し、計画の method に example を指定できます。信頼するローカル Python コードを直接実行します。関数 `study(ctx, spec, out)` は ctx.rows（各行に id、clip、reading、split）、設定辞書、専用出力先を受け、`{"summary": {...}, "features": [{"id": 0, "my_metric": 1.2}]}` 形式のJSON化可能な値を返します。共有データは読み取り専用として扱います。モデルが提案できるのは組み込み5方式と計測式です。
+新しい処理は --plugin /path/to/example.py で追加し、計画の method に example を指定できます。信頼するローカル Python コードを直接実行します。関数 `study(ctx, spec, out)` は ctx.rows（各行に id、clip、reading、split）、設定辞書、専用出力先を受け、`{"summary": {...}, "features": [{"id": 0, "my_metric": 1.2}]}` 形式のJSON化可能な値を返します。共有データは読み取り専用として扱います。モデルが提案できるのは組み込み8方式と計測式です。
 
 テストはこのディレクトリで `python3 -B -m unittest discover -p 'test_*.py'`。
 

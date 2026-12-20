@@ -224,9 +224,9 @@ export function parseJapaneseMoras(text, rate = 1.0) {
 const VOWEL_TARGETS = {
   // Textbook neutral young-adult female vowel space (NOT fitted to any individual)
   // Smooth natural bandwidths avoid pharyngeal comb-tooth spikes between discrete harmonics.
-  a: { f: [730, 1340, 2900, 4150, 4950], bw: [158, 188, 232, 305, 382], open: 1.00, spread:  0.05, breathGain: 0.72 },
+  a: { f: [800, 1590, 2940, 4180, 4980], bw: [168, 215, 236, 308, 384], open: 1.00, spread:  0.05, breathGain: 0.72 },
   i: { f: [320, 2440, 3200, 4260, 5040], bw: [145, 190, 238, 310, 386], open: 0.38, spread:  0.90, breathGain: 1.22 },
-  u: { f: [365, 1390, 2740, 4080, 4880], bw: [150, 182, 230, 302, 380], open: 0.42, spread: -0.60, breathGain: 0.85 },
+  u: { f: [385, 1580, 2780, 4100, 4900], bw: [156, 210, 232, 304, 382], open: 0.42, spread: -0.60, breathGain: 0.85 },
   e: { f: [480, 2100, 2940, 4180, 4980], bw: [154, 186, 234, 306, 384], open: 0.72, spread:  0.55, breathGain: 1.05 },
   o: { f: [460, 1020, 2750, 4060, 4860], bw: [154, 180, 228, 300, 378], open: 0.68, spread: -0.82, breathGain: 0.58 },
   N: { f: [300, 1180, 2600, 4000, 4820], bw: [182, 235, 260, 330, 405], open: 0.25, spread: -0.15, breathGain: 0.35 },

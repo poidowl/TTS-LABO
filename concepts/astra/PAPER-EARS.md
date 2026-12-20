@@ -425,6 +425,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった：** 英語の自然さ評定と、人が二択で聞き取った語を選ぶ試験を分けた。音を分析して作り直したGLは自然さで原音より低く評定されたが、語の選択にかかる時間には原音との差が検出されなかった。英語の実験で、関西弁・ASR・かわいさの結果ではない。
   - **ラボで何を一つ試す：** ぬくみの同じ台詞で子音だけ変え、まず文字を見せず「かき／かぎ」のような二択を問う。どちらの声が好きかは別に聞き、合算せず両方残す。
 
+- **[VoixTenue: Exploring Real-Time Gestural Control of Vocal Synthesis on a Mobile Phone](https://nime.org/proceedings/2026/nime2026_165.html)**（Scazzola & Xiao、NIME 2026、[本文 §§2–3](https://nime.org/proceedings/2026/nime2026_165.pdf#page=2)）
+  - **何がわかった：** 実装例。短い英語の音素列と再生タイミングを固定し、指で声の高さだけを演奏できる。改造した Pink Trombone では、母音の口の形に子音の狭まりを一時的に重ねる。聴取実験で効果を示したものでも、日本語の結果でもない。
+  - **ラボで何を一つ試す：** 同じ「まだ帰らへんで」で音素・長さ・声色を固定し、語尾の音程線だけ指で描き替える。「言い切り／聞き返し」がラベルなしで伝わるか聴く。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

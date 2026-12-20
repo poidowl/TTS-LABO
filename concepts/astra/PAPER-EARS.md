@@ -415,6 +415,12 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった：** 東京方言の話者5人と標準フランス語の話者6人が、末尾の母音だけ異なる「ババ」「バババ」型の語を発声。フランス語では2音節前にまで先取りが見えたが、日本語ではこの条件で有意な差が出た箇所は少なかった。日本語一般や関西弁に先取りがないという結果ではない。
   - **ラボで何を一つ試す：** 合成の「ババイ／ババウ」で、末尾の母音の影響を直前の「バ」だけに入れる版と、2音節前にも入れる版を比較する。変えるのは影響を届かせる距離だけ。2音節前の「ア」が何に聞こえるかを聞く。
 
+## 長音と母音の響き / Vowel length and resonance
+
+- **[Acoustic Characteristics of Japanese Short and Long Vowels: Formant Displacement Effect Revisited](https://www.internationalphoneticassociation.org/icphs-proceedings/ICPhS2019/papers/ICPhS_720.pdf)**（Yazawa & Kondo, ICPhS 2019）
+  - **何がわかった：** 東京周辺の話者16人の発話では、長短5組すべてで、長さだけでなく母音の響き（F1/F2）にも系統的な差があった。たとえば男性話者の「オ」の中央のF2平均は短音949 Hz、長音813 Hz（表3）。発話の測定であり、この差が耳で長短を判定する手掛かりか、関西弁や歌唱にも当てはまるかは未確認。
+  - **ラボで何を一つ試す：** 同じ「ヨーテツ」で長音の尺・音程・音量を固定し、「オ」のF2だけを短音寄りと長音寄りで切り替える。長さを変えずに響きの違いが聴こえるか。表3の値は話者群の観測値で、ぬくみの採用値とは別に記録する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

@@ -855,12 +855,18 @@ export function resolveHeliumFs01(text, optsIn = {}) {
     const lungDecl = 0.68 + 0.48 * Math.exp(-0.095 * phraseMoraIdx);
     const pitchProm = clamp(baseMoraF0 / f0BaseHz, 0.78, 1.38);
     const titzeEffort = Math.pow(pitchProm, 1.30);
-    const moraPSubBase = clamp(lungDecl * titzeEffort, 0.56, 1.36);
+    // Natural Japanese prosodic contrast: slightly relax subglottal pressure & glottal adduction
+    // on weak function-word particles (は/が/を/に/で/の/と/も/へ/や) after phrase onset.
+    const isParticle = phraseMoraIdx >= 1 &&
+      (m.kana === "は" || m.kana === "が" || m.kana === "を" || m.kana === "に" ||
+       m.kana === "で" || m.kana === "の" || m.kana === "と" || m.kana === "も" ||
+       m.kana === "へ" || m.kana === "や");
+    const moraPSubBase = clamp(lungDecl * titzeEffort * (isParticle ? 0.78 : 1.0), 0.48, 1.36);
 
     // Dynamic glottal adduction swing (fixes Yata F80 / constant-open muffle):
-    // Tighten vocal folds on stressed/high-pitch/onset moras, relax open on decaying tails.
+    // Tighten vocal folds on stressed/high-pitch/onset moras, relax open on particles & decaying tails.
     const adductionAmt = clamp((pitchProm - 0.94) / 0.24, 0.0, 1.0) * (opts.rdTightenMax ?? 0.40);
-    const moraRdBase = opts.rdBase - adductionAmt + 0.14 * (1.0 - decl);
+    const moraRdBase = opts.rdBase - adductionAmt + 0.14 * (1.0 - decl) + (isParticle ? 0.16 : 0.0);
 
     // 1-mora anticipatory consonant locus at end of vowel (classic Delattre cue!)
     const nxLocus = (!opts.noAnticipation && nx && nx.kind === "cv" && nx.c)

@@ -49,9 +49,9 @@
 
 ## 再計算
 
-    node --test math/algebra/ports.test.mjs
-    node math/algebra/ports-run.mjs
-    node math/algebra/ports-run.mjs /path/to/TTS-LABO-M2
+    node --test concepts/vocal-algebra/ports.test.mjs
+    node concepts/vocal-algebra/ports-run.mjs
+    node concepts/vocal-algebra/ports-run.mjs /path/to/TTS-LABO-M2
 
 引数なしでは記録済み PCM の SHA-256 と認識結果を使う。引数は Neon-dm02-m2wip の f1a10943f90f9ce1b8322261b0e25f9f7c244ebd を展開したディレクトリ。再合成では DM02 と Float32 PCM の全バイトを直接比較する。録音指紋が異なる場合は古い ASR を組み合わせない。配信変更なし。
 

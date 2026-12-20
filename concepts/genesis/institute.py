@@ -14,15 +14,18 @@ import numpy as np
 from lab_plan import chat
 from lab_rules import formula
 from research_data import LocalCTC, corpus, kana, prepare
+from sieve import study as sieve
 from studies import asr, resonance, probe
 
 START = [
     dict(method="resonance", question="同じ台詞でVOICEVOXとの響きの差を減らせるか？"),
     dict(method="asr", question="どの前後関係でぬくみのかなが落ちるか？"),
+    dict(method="sieve", question="ぬくみの声を崩して戻せるか？ 元の声をどれだけ変えてしまうか？"),
 ]
 PROMPT = """ぬくみの研究主任。前の研究の弱点を考え、別の問いや反証実験を最大3件作る。
 出力はJSON配列。各要素にquestion、method、根拠whyを書く。終了なら []。
 resonance は bands (100..8000Hzで間隔100以上の昇順の境界4〜24個)、steps (1..20)、target_db。
+sieve はぬくみの声の篩。rank (主成分数1〜12)、strength (補正強度0〜1)。clean_afterは小さく、tilt/flat/chaosのgainは大きく。sourceに前世代のresonanceのIDを渡すと調整済み音声でも評価。
 asr は context (前後0,1,2字)、min_count (出現回数)。
 probe は新しい測定器。ms (窓長10〜80)、percentile (0〜100)、expr (rms、rise=直前窓とのRMS差、zcr、low、mid、highの帯域電力比と四則演算、absのみ)。文単位でprobe列を返す。
 derive は完了済み研究を同じ文のidで結合し、独自の計測式を作る。
@@ -113,6 +116,21 @@ def publish(folder, records, notes):
         else:
             page.append(f'<a href="{name}/result.json">測定記録</a>')
             page.append('<pre>'+html.escape(json.dumps(item["summary"], ensure_ascii=False, indent=2))+'</pre>')
+            if spec.get("method") == "sieve":
+                page.append("<p>音の差（dB）が小さいほど元のぬくみに近い。gain が正なら差が縮小。</p>")
+                for target in sorted((folder/name).glob("*-target.wav")):
+                    clip = target.name.split("-")[0]
+                    page.append(f'<details><summary>文 {clip} の聴き比べ</summary>')
+                    page.append(f'元の声<audio controls preload="none" src="{name}/{target.name}"></audio>')
+                    for case, label in [("clean","無加工"), ("tilt","音色の偏り"),
+                                        ("flat","音量一定"), ("chaos","帯域ごとの乱れ"),
+                                        ("candidate","響き班の調整音")]:
+                        if case not in item["summary"]:
+                            continue
+                        for suffix, stage in [("-before","補正前"), ("","補正後")]:
+                            page.append(f'{label}・{stage}<audio controls preload="none" '
+                                        f'src="{name}/{clip}-{case}{suffix}.wav"></audio>')
+                    page.append("</details>")
             if spec.get("method") == "resonance":
                 for audio in sorted((folder/name).glob("[0-9]*.wav"))[:3]:
                     page.append(f'<h3>文 {audio.stem}</h3>')
@@ -176,12 +194,15 @@ def run(ctx, folder, args, methods, tasks):
                     if not isinstance(tasks, list):
                         raise ValueError("Expected a list")
                     tasks = [t for t in tasks[:3] if isinstance(t, dict)
-                             and t.get("method") in ("asr", "resonance", "derive", "probe")]
+                             and t.get("method") in ("asr", "resonance", "derive", "probe", "sieve")]
                 except Exception as exc:
                     notes.append("LLM: " + str(exc)[:200])
                     tasks = []
             elif generation == 1 and not getattr(args, "studies", None):
                 for name, result in completed.items():
+                    if "test_after_db" in result["summary"]:
+                        tasks.append(dict(method="sieve", source=name,
+                                          question="響き班の調整音は篩で元のぬくみに近づくか？"))
                     if "hotspots" in result:
                         tasks.append(dict(method="asr", context=0, min_count=1,
                                           question="前後を外して単独かなで集計すると？"))
@@ -228,7 +249,7 @@ def main():
         import sys
         if Path(sys.prefix) != root/".venv":
             os.execv(str(root/".venv/bin/python3"), ["python3", "-B", *sys.argv])
-    methods = dict(asr=asr, resonance=resonance, derive=derive, probe=probe)
+    methods = dict(asr=asr, resonance=resonance, derive=derive, probe=probe, sieve=sieve)
     for path in args.plugin:
         module = importlib.util.spec_from_file_location(path.stem, path)
         plugin = importlib.util.module_from_spec(module)

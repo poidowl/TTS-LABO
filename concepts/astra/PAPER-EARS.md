@@ -429,6 +429,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった：** 実装例。短い英語の音素列と再生タイミングを固定し、指で声の高さだけを演奏できる。改造した Pink Trombone では、母音の口の形に子音の狭まりを一時的に重ねる。聴取実験で効果を示したものでも、日本語の結果でもない。
   - **ラボで何を一つ試す：** 同じ「まだ帰らへんで」で音素・長さ・声色を固定し、語尾の音程線だけ指で描き替える。「言い切り／聞き返し」がラベルなしで伝わるか聴く。
 
+- **[Characterizing temporal organization in presentation-like Japanese speech using the normalized pairwise variability index](https://www.jstage.jst.go.jp/article/ast/advpub/0/advpub_e26.99/_article/-char/en)**（Sakurai ほか、2026、[本文 §3・図1](https://www.jstage.jst.go.jp/article/ast/advpub/0/advpub_e26.99/_pdf/-char/en#page=3)）
+  - **何がわかった：** 日本語話者16人の録音で、母音の始まりから次の母音の始まりまでの間隔は、対話の方が発表・再朗読より隣同士でばらついた（nPVI-Vo 平均 53.5／50.7／50.0）。平均の発話速度との明瞭な相関はなし。自然さや聞き取りを測った研究ではない。
+  - **ラボで何を一つ試す：** 同じ20モーラ以上の漫才の一言で、総尺・母音長・音程と声色を固定し、母音の入りの間隔だけ均等寄り／不均等寄りに振る。平均の速さを揃えたまま、掛け合いらしさが変わるか聴く。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

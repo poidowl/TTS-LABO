@@ -1010,3 +1010,66 @@ test("DM02 M2 Advisories: affricate stop closure, /i/ >8 kHz palLift decoupling,
   }
 });
 
+test("DM02 causal RNG separation: utterances sharing a prefix + pause match bit-identically before divergence", () => {
+  const prefix = [
+    { ms: 60, sym: "m", f0: 325, driveDb: -27 },
+    { ms: 90, sym: "e", f0: 305, driveDb: -27 },
+    { ms: 50, sym: "g", f0: 290, driveDb: -28 },
+    { ms: 80, sym: "a", f0: 268, driveDb: -29 },
+    { ms: 160, sym: "sil" },
+  ];
+  const pcmA = decodeDm02(buildDm02FromGestures(prefix, { leadMs: 60, tailMs: 0 }), { seed: 20260419 });
+  const pcmB = decodeDm02(
+    buildDm02FromGestures(
+      [
+        ...prefix,
+        { ms: 90, sym: "o", f0: 252, driveDb: -33 },
+        { ms: 80, sym: "s", driveDb: -44 },
+        { ms: 100, sym: "a", f0: 270, driveDb: -30 },
+      ],
+      { leadMs: 60, tailMs: 60 }
+    ),
+    { seed: 20260419 }
+  );
+  // Check strict sample-for-sample identity across lead + prefix + first 140 ms of pause (well before trailing /o/ onset)
+  const checkEnd = Math.round(0.47 * DM02_SR);
+  assert.ok(pcmA.length >= checkEnd && pcmB.length > pcmA.length);
+  for (let i = 0; i < checkEnd; i++) {
+    assert.equal(pcmA[i], pcmB[i], `Non-causal prefix divergence at sample ${i} (${(i / 48).toFixed(2)} ms)`);
+  }
+});
+
+test("DM02 F6 non-yodel creak: low-drive phrase-final /o/ keeps R(T0) > R(2*T0) without octave folding", () => {
+  for (const drv of [-38, -41, -44, -48]) {
+    const pcm = decodeDm02(
+      buildDm02FromGestures(
+        [
+          { ms: 80, sym: "e", f0: 310, driveDb: -27 },
+          { ms: 40, sym: "sil" },
+          { ms: 180, sym: "o", f0: 245, driveDb: drv },
+        ],
+        { leadMs: 50, tailMs: 50 }
+      ),
+      { seed: 20260419 }
+    );
+    const i0 = Math.round(0.19 * DM02_SR);
+    const W = Math.round(0.12 * DM02_SR);
+    const T0 = Math.round(DM02_SR / 245);
+    const acf = (lag) => {
+      let num = 0, e0 = 0, e1 = 0;
+      for (let i = 0; i < W; i++) {
+        const a = pcm[i0 + i];
+        const b = pcm[i0 + i + lag];
+        num += a * b;
+        e0 += a * a;
+        e1 += b * b;
+      }
+      return num / Math.sqrt(e0 * e1 + 1e-18);
+    };
+    const r1 = acf(T0);
+    const r2 = acf(2 * T0);
+    assert.ok(r1 > r2, `F6 octave-fold yodel at ${drv} dB: R(T0)=${r1.toFixed(4)} <= R(2*T0)=${r2.toFixed(4)}`);
+  }
+});
+
+

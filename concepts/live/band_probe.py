@@ -64,11 +64,13 @@ def programs(panel=60):
     assert hashlib.sha256(src).hexdigest()==PIN
     src,n=re.subn(rb'^var local = .*$',b'var local = false;',src,flags=re.M)
     assert n==1 and src.count(b'frictionLevel: 0.10')==1
-    if panel in (61,62):
+    if panel in (61,62,63):
         marker=b'process.stdout.write(out);'
         assert src.count(marker)==1 and src.count(b'6.4 * oct')==1
         # Prefix stdout with a digest. Never persist or report the score.
         src=src.replace(marker,b"process.stdout.write(require('node:crypto').createHash('sha256').update(koe).digest());"+marker)
+        if panel==63:
+            return tuple(src.replace(b'6.4 * oct',v) for v in (b'5.4 * oct',b'4.9 * oct'))
         return src,src.replace(b'6.4 * oct',b'5.4 * oct')
     return src,src.replace(b'frictionLevel: 0.10',b'frictionLevel: 0.12')
 
@@ -99,17 +101,17 @@ def digest(obj):
 
 
 def main(side,panel):
-    assert side in (0,1) and panel in (60,61,62)
-    if panel==62:
+    assert side in (0,1) and panel in (60,61,62,63)
+    if panel in (62,63):
         lines=list(FRESH62)
         assert hashlib.sha256('\n'.join(lines).encode()).hexdigest()==PANEL62
     else:
         lines=texts()
-    readings=lines if panel==62 else READINGS
+    readings=lines if panel in (62,63) else READINGS
     assert len(lines)==len(readings)==20
     # Render first. Reference audio and its timing never enter the synthesizer.
     src=programs(panel)
-    marks=[] if panel in (61,62) else None
+    marks=[] if panel in (61,62,63) else None
     trials=[[render(s,line,marks) for s in src] for line in readings]
     extra={}
     if marks is not None:
@@ -140,8 +142,8 @@ def main(side,panel):
     assert s.shape==(20,3,3) and np.isfinite(s).all()
     err=abs(s[:,1:]-s[:,:1])
     diff=err[:,1]-err[:,0]
-    print(json.dumps(dict(panel=panel,side=side,n=20,params=[.10,.12] if panel==60 else [6.4,5.4], **extra,
-        fixed_panel=PANEL if panel!=62 else PANEL62,reading_digest=digest(readings),query_digest=digest(queries),
+    print(json.dumps(dict(panel=panel,side=side,n=20,params=[.10,.12] if panel==60 else [5.4,4.9] if panel==63 else [6.4,5.4], **extra,
+        fixed_panel=PANEL if panel not in (62,63) else PANEL62,reading_digest=digest(readings),query_digest=digest(queries),
         rounded_query_digest=digest(json.loads(json.dumps(queries),parse_float=lambda x:round(float(x),5))),
         length_digest=digest(lengths),reference_digest=refs.hexdigest(),output_digest=output,
         changed=sum(not np.array_equal(a,b) for a,b in trials),

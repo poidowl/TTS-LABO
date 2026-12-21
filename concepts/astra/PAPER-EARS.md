@@ -603,6 +603,15 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった：** ソウル韓国語の女性5人、語頭の激音・濃音後の母音270例を分析。濃音後では約25%に周期性の倍化・半減候補が現れ、波形から実際の変化と確認できる例もあった。Praatの標準的な音高軌跡の滑らかさを優先する設定では変化が隠れ得る。耳での識別への寄与は未確認であり、推定器の全てのオクターブ誤りが実在するという意味ではない。
   - **ラボで何を一つ試す：** 同じ録音を、基音候補を215–420 Hzへ倍半分補正する処理あり／なしで分析する。合成音は変えず、周期候補・確信度・実波形の繰り返しを並べ、測定器の都合と信号自体の変化を切り分ける。
 
+
+- **[Frication noise modulated by voicing, as revealed by pitch-scaled decomposition](https://doi.org/10.1121/1.1289207)**（Jackson・Shadle、2000、[著者版本文](https://personalpages.surrey.ac.uk/p.jackson/pub/jasa00/JacksonShadle_JASA00_preprint.pdf)）
+  - **何がわかった：** 3話者の発話を倍音と雑音に分けると、有声摩擦音の雑音強度は声帯の振動に合わせて脈打ち、母音から摩擦音に移ると脈打つ時刻の関係が変わった。音の発生位置に応じた遅れと整合するが、無声摩擦音や聴感の良否を判定したものではない。
+  - **ラボで何を一つ試す：** 同じ「ざ」で、周期音・雑音の強さ・時間・スペクトルを保ち、雑音の強さが脈打つタイミングだけを声帯の振動に対してずらす。息と声が別々に聞こえるかを比較する。
+
+- **[Automatic identification of the onset of creaky voice according to F0 instability](https://doi.org/10.21437/Interspeech.2026-1430)**（Puggaard-Rode・Penney、2026、[公開要旨のみ](https://www.isca-archive.org/interspeech_2026/puggaardrode26_interspeech.html)）
+  - **何がわかった：** オーストラリア英語の語末子音に先立つきしみ声を対象に、基音推定の不安定さからきしみの開始時刻を推定し、人が印を付けた場合と似た結果を得たと報告。要旨の範囲では、雑音だけの区間での誤検出や日本語での性能は不明。
+  - **ラボで何を一つ試す：** 同じ母音で声帯振動がきしみに移る時刻だけを既知の量だけ動かして、検出点が追従するか確かめる。無声子音の基音候補は別の対照として扱う。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

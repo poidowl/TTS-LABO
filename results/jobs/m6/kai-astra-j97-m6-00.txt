@@ -1,0 +1,7 @@
+----- stderr -----
+Traceback (most recent call last):
+  File "/Users/p/nukumi_live_runner/releases/66d425541679f6dc48c651e94cf606b0678471c3/concepts/live/band_probe.py", line 289, in <module>
+    main(*map(int,sys.argv[1:]))
+  File "/Users/p/nukumi_live_runner/releases/66d425541679f6dc48c651e94cf606b0678471c3/concepts/live/band_probe.py", line 207, in main
+    os.nice(10)
+PermissionError: [Errno 1] Operation not permitted

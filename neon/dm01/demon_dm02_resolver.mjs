@@ -48,8 +48,8 @@ const CORONALS = new Set(["t", "d", "n", "r", "ts", "ch", "j", "z", "s", "sh"]);
 const CASE_PARTICLES = new Set(["が", "を", "に", "で", "と", "も", "の"]);
 const NON_PARTICLE_NEXT = new Set(["ん", "ー", "っ", "が", "を", "に", "へ", "の"]);
 const CONS_MS = Object.freeze({
-  k:45,t:30,p:25,ch:55,ts:55,s:125,sh:125,f:55,h:50,
-  r:20,m:50,n:45,N:75,g:45,d:35,b:35,z:45,j:50,v:40,y:45,w:35,
+  k:45,t:30,p:25,ch:55,ts:55,s:125,sh:125,f:55,h:45,
+  r:20,m:50,n:45,N:75,g:45,d:40,b:35,z:45,j:50,v:40,y:45,w:35,
 });
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 
@@ -116,7 +116,8 @@ function buildClauseAps(items) {
     lastMora = m;
     const rem = items.slice(i + 1).filter((x) => x.type === "mora").length;
     const isCase = CASE_PARTICLES.has(m.k) && curAp.length >= 1 && nextK !== "ん" && nextK !== "ー" && !(m.k === "で" && nextK === "す") && !(m.k === "に" && curAp.at(-2)?.k === "ん" && curAp.length <= 3);
-    if ((isTopic || isCase) && rem >= 2) aps.push([]);
+    const isLongSplit = ((curAp.length >= 4 && "くてりた".includes(m.k)) || curAp.length >= 5) && rem >= 4;
+    if (((isTopic || isCase) && rem >= 2) || isLongSplit) aps.push([]);
   }
   const cleanAps = aps.filter((ap) => ap.length);
   for (const ap of cleanAps) {
@@ -140,7 +141,7 @@ function buildClauseAps(items) {
     }
     const lastV = m.syms.at(-1);
     const isPoliteEnd = !nxt && m.k === "す" && (flatMoras[i - 1]?.k === "で" || flatMoras[i - 1]?.k === "ま");
-    const canPair = Boolean(nxt) && VOICELESS.has(nx) && !(flatMoras.length <= 2 && i === flatMoras.length - 1);
+    const canPair = Boolean(nxt) && VOICELESS.has(nx) && !(FRICATIVES.has(m.syms[0]) && FRICATIVES.has(nx)) && !(flatMoras.length <= 2 && i === flatMoras.length - 1);
     const dev = m.syms.length === 2 && VOICELESS.has(m.syms[0]) && (lastV === "i" || lastV === "u") && !m.long && !m.acc && !prevDev && (canPair || isPoliteEnd);
     m.devoiced = dev; prevDev = dev;
   }
@@ -157,13 +158,13 @@ function buildApPitchNodes(ap, apPeak, totM, isLastAp, cl) {
     for (let j = 1; j <= accIdx + 1; j++) pNode[j] = pNode[0] + ((apPeak + 6 - pNode[0]) * j) / (accIdx + 1);
     for (let j = accIdx + 2; j <= M; j++) pNode[j] = Math.max(232, apPeak - 36 - (j - accIdx - 2) * 9);
   } else if (M === 1) {
-    pNode[0] = apPeak - 6; pNode[1] = Math.max(236, apPeak - 24);
+    pNode[0] = apPeak - 2; pNode[1] = Math.max(236, apPeak - 34);
   } else if (M === 2 && totM <= 2) {
     pNode[0] = 322; pNode[1] = 302; pNode[2] = 262;
   } else {
     const nuc = Math.min(M - 1, M <= 3 ? 1 : 2);
-    pNode[0] = apPeak - 26; pNode[1] = apPeak + 6;
-    for (let j = 2; j <= M; j++) pNode[j] = j <= nuc ? apPeak + 1 - 5 * (j - 1) : Math.max(230, apPeak - 24 - (j - nuc - 1) * 10);
+    pNode[0] = apPeak - 26; pNode[1] = apPeak + 8;
+    for (let j = 2; j <= M; j++) pNode[j] = j <= nuc ? apPeak + 1 - 5 * (j - 1) : Math.max(234, apPeak - 24 - (j - nuc - 1) * 16);
   }
   if (isLastAp) {
     if (cl.isQuestion) { pNode[M - 1] = Math.min(pNode[M - 1], 282); pNode[M] = Math.min(362, pNode[M - 1] + 54); }
@@ -184,17 +185,17 @@ export function resolveDemonDm02(text, options = {}) {
     const cl = clauses[ci], aps = buildClauseAps(cl.items);
     const totM = aps.reduce((a, ap) => a + ap.length, 0);
     const prevSent = ci > 0 && clauses[ci - 1].pauseAfter === "sent";
-    const clTop = ci === 0 ? 354 : prevSent ? 348 - ((ci * 7) % 16) : 300 - ((ci * 11) % 24);
+    const clTop = ci === 0 ? 354 : prevSent ? 348 - ((ci * 7) % 16) : 302 - ((ci * 11) % 24);
     let cm = 0;
     for (let ai = 0; ai < aps.length; ai++) {
-      const ap = aps[ai], M = ap.length, apPeak = Math.max(240, clTop - ai * 26);
+      const ap = aps[ai], M = ap.length, apPeak = Math.max(242, clTop - ai * 24);
       const pNode = buildApPitchNodes(ap, apPeak, totM, ai === aps.length - 1, cl);
       for (let j = 0; j < M; j++) {
         const m = ap[j], isClLast = ai === aps.length - 1 && j === M - 1, isApLast = j === M - 1;
         const uCl = totM > 1 ? cm / (totM - 1) : 0;
-        const baseDrv = -25.3 - Math.min(ai, 2) * 1.1 - 7.4 * Math.pow(uCl, 1.15) + 3.2 * Math.sin(Math.PI * Math.pow(uCl, 0.72));
+        const baseDrv = -24.8 - Math.min(ai, 2) * 1.1 - 9.6 * Math.pow(uCl, 1.15) + 3.2 * Math.sin(Math.PI * Math.pow(uCl, 0.72));
         const vDrv = totM <= 2 ? (cl.isComma ? (cm === 0 ? -27.8 : -30.0) : (cm === 0 ? -26.2 : -29.0))
-          : isClLast ? (cl.isQuestion ? clamp(baseDrv, -32.5, -28.0) : cl.isComma ? clamp(baseDrv - 2.2, -36.5, -34.0) : clamp(baseDrv - 4.0, -39.2, -37.2))
+          : isClLast ? (cl.isQuestion ? clamp(baseDrv, -32.5, -28.0) : cl.isComma ? clamp(baseDrv - 2.2, -36.5, -34.0) : clamp(baseDrv - 4.5, -40.2, -38.2))
           : (cm === totM - 2 && !cl.isQuestion && !cl.isComma ? Math.max(-35.2, baseDrv - 1.8) : baseDrv);
         const nxtM = ap[j + 1] ?? aps[ai + 1]?.[0];
         const nDur = m.long ? 125 : (nxtM && nxtM.syms[0] === m.syms[0]) ? 55 : 75;
@@ -202,8 +203,9 @@ export function resolveDemonDm02(text, options = {}) {
         const firstUnv = !VOWELS.has(syms[0]) && VOICELESS.has(syms[0]);
         for (let s = 0; s < syms.length; s++) {
           const sym = syms[s], isV = VOWELS.has(sym);
-          if (s === 0 && UNVOICED_STOPS.has(sym) && (m.gem || cm > 0)) events.push({ ms: scaleMs(m.gem ? 105 : 50), sym: "sil" });
-          if (isV && m.devoiced) { events.push({ ms: scaleMs(50), sym, voiced: false, driveDb: -58.0 }); continue; }
+          const prevDev = j > 0 ? ap[j - 1].devoiced : (ai > 0 && aps[ai - 1].at(-1)?.devoiced);
+          if (s === 0 && UNVOICED_STOPS.has(sym) && (m.gem || cm > 0)) events.push({ ms: scaleMs(m.gem ? 105 : prevDev ? 40 : 50), sym: "sil" });
+          if (isV && m.devoiced) { events.push({ ms: scaleMs(nxtM && (FRICATIVES.has(nxtM.syms[0]) || UNVOICED_STOPS.has(nxtM.syms[0])) ? 30 : 50), sym, voiced: false, driveDb: -58.0 }); continue; }
           const isGemFric = m.gem && s === 0 && FRICATIVES.has(sym);
           const durMs = isV ? (m.isMoraicN || sym === "N" ? nDur : m.long ? 130 : m.preGem ? 55 : isClLast ? 95 : isApLast ? 85 : (sym === "i" || sym === "u") ? 65 : 75)
             : isGemFric ? (sym === "s" || sym === "sh" ? 200 : 115) : m.isMoraicN ? nDur : (CONS_MS[sym] ?? 40);

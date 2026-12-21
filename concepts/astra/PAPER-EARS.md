@@ -616,6 +616,14 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった：** 日本語の摩擦音を加工した二択実験で、「し」と「ち」に対応する摩擦音・破擦音の聞き分けは、摩擦の長さだけでなく、特に出だしで音が強くなる傾きにも依存し、両者に相互作用があった。雑音を除くと自然になる、という結果ではない。
   - **ラボで何を一つ試す：** S14の同じ「ち」で長さ・乱数シード・摩擦音のRMSと他のステムを固定し、`unv_ola` の出だしの傾きだけを変える。「ち」が残ったかとﾌﾟｼｭｸｼｬが減ったかを別々に聴く。
 
+- **[The Intonation of Gapping and Coordination in Japanese: Evidence for Intonational Phrase and Utterance](https://doi.org/10.1159/000130016)**（Kawahara・Shinya、2008、[著者版本文 §2・4–5](https://www.ne.jp/asahi/takahito/shinya/papers/IPinJapanese.pdf)）
+  - **何がわかった：** 日本語母語の女性4人の朗読では、節を区切る大きな境目で声の高さが立て直される一方、文全体には音高が下がる傾向があった。節末の低下・きしみ・間も別の手掛かり。関西漫才の知覚や、読点なら常に音高を上げるべきかは扱っていない。
+  - **ラボで何を一つ試す：** 四天王抜きS14Tの同じ台詞で、間・発話速度・雑音設定を固定し、一つの節の出だしの音高だけを立て直す。弾んで聞こえるかと、言葉の区切りが変わって聞こえるかを別に記録。
+
+- **[Intonational Structure as a Word-boundary Cue in Tokyo Japanese](https://doi.org/10.1177/0023830909351235)**（Warner・Otake・Arai、2010、[著者版本文 §2–3](https://bpb-us-e2.wpmucdn.com/sites.arizona.edu/dist/d/40/files/2023/07/Lang-sp-WarnerOtakeArai.pdf)）
+  - **何がわかった：** 東京式のアクセント句の頭の上がりを境目の目印にすると、コーパス上では単語の開始位置の約40〜60%を拾え、誤った境目は1%未満と推定。東京式の話者30人の単語検出実験でも、句頭での検出が有利だった。実験刺激には直前母音の長さの差もあり、音高だけの効果とは断定できない。40〜60%はコーパスの推定で、聴取の正答率ではない。
+  - **ラボで何を一つ試す：** 同じ短文で、語の切れ目一か所の音高の上がりだけを動かし、聞こえた切れ目を記録する。読み・間・声色は変えず、「元気そう」と「区切りが分かる」は別に判定する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

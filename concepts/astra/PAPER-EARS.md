@@ -473,6 +473,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった：** 中国語録音の45人の聴取試験で、同一話者の8 kHz未満の類似度は4.45/5、全帯域4.44/5、8 kHz超のみ1.24/5。WORLDで他話者と交換した際は、声道のスペクトル包絡を保持する方がF0を保持するより二つの機械話者識別器で類似度を保った。この後者は人の耳の判定ではない。高域の艶・かわいさ・日本語合成の結論ではない。
   - **ラボで何を一つ試す：** 使用許諾を確認した参照値を使い、同一台詞でF0・子音・尺・音量を固定し、共鳴包絡だけを片方の由来に交換した版を作る。由来のログと、どの声に聞こえるか・かわいさの判定を分ける。
 
+- **[Acoustic correlates of voice quality settings: variation within and between individual speakers](https://doi.org/10.21437/Interspeech.2026-2053)**（Paver・McDougall、2026、[本文 Table 2・Fig. 2](https://www.isca-archive.org/interspeech_2026/paver26_interspeech.pdf)）
+  - **何がわかった：** 英国英語の男性4人の読み上げで、息っぽい声と鼻声の両方がスペクトル傾斜を増やし、息っぽい発声での雑音指標の変化には個人差があった。同じ数値が同じ発声操作を表すとは限らない。高次共鳴の推定値の変化も推定誤差と実際の調音変化を区別できていない。かわいさの聴取実験ではない。
+  - **ラボで何を一つ試す：** demon由来の発声と許諾確認済みの花丸由来の発声を別々の基準にし、同一母音・F0・尺で息漏れだけを同じ幅で変える。各基準からの指標の変化と耳の変化を記録し、絶対値を共通の合格線にしない。
+
+- **[Altered Formant Feedback Elicits Perceptually Detectable Changes in Vocal Femininity](https://doi.org/10.1044/2026_JSLHR-25-00874)**（Doty ほか、2026年11月、要旨確認）
+  - **何がわかった：** 26人が自分のF1・F2を下げた音を聞きながら発話し、逆方向の共鳴調整を示した。31人の盲検聴取では調整後の音を女性的と選んだ割合が約63%。調整量は参加者間で異なる。女性らしさの判断であり、かわいさや同一人物の判定ではない。
+  - **ラボで何を一つ試す：** 同じぬくみの台詞でF1・F2の目標だけを一組の小さな倍率で変え、F0・声門・息・尺・音量は固定する。女性らしさとかわいさ、母音の聞き取りを別の欄に記録する。
+
+- **[Contribution of Fundamental Frequency to Perceived Vocal Roughness: Evidence From Time-Scaled Natural Voice Samples](https://doi.org/10.1016/j.jvoice.2026.02.042)**（Aruga ほか、2026、[本文 Methods・Results](https://www.sciencedirect.com/science/article/pii/S0892199726001074)）
+  - **何がわかった：** 持続母音の録音を時間伸縮し、同じ1秒長で4人の専門家が判定。低音側で声の粗さが強く評価された一方、息っぽさは比較的変わらなかった。時間伸縮では共鳴周波数も移動するため、共鳴を完全固定したF0単独の実験とは異なる。低い音高の臨床評価であり、ぬくみの音域への外挿はできない。
+  - **ラボで何を一つ試す：** 同じDemonの母音を、声門の形・息・声道共鳴・音量・尺を固定してF0だけ数段変え、ざらつきと息っぽさを別に聴く。倍音間隔の差と、元の声の揺れを区別する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

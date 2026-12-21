@@ -457,6 +457,14 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった：** 英語母語の言語学専門家が860音声を10種類の評価軸で判定。音質の総合点を予測する4モデルは信号の乱れに反応しやすく、音声LLMの4モデルも評価軸・指示の違いで検出性能が変わった。英語の制御加工例による評価で、ASRそのものや日本語のかわいさの試験ではない。
   - **ラボで何を一つ試す：** ぬくみの同一台詞で短い音響突起だけの有無を変え、聞き取り、声のキャラが保たれたか、不快な突起があるかを独立した欄で比較する。総合点による合否と混同しない。
 
+- **[Modeling perceptual dimensions of synthetic speech in High-SNR public environments: An SD-based evaluation of clarity, comfort, and preference](https://doi.org/10.1016/j.ergon.2026.103935)**（Asakura・Maruoka、2026）
+  - **何がわかった：** 20代13人に日本語の合成駅アナウンスを聞かせた探索研究（§2.4、2.6、4.1.5）。好みと聞きやすさの相関は0.63だが、前者は心地よさ、後者は明瞭さなどとの関係が強かった。正答率やkawaiiの実験ではない。
+  - **ラボで何を一つ試す：** 同じぬくみの台詞でF0だけを1段変え、音量・読み・尺を固定。「言葉がわかる」「好き」「かわいい」を混ぜずに尋ねる。
+
+- **[Making an impression: Participant-led voice synthesis reveals the acoustic signatures of trait impressions](https://doi.org/10.1016/j.cognition.2025.106423)**（Lavan・Anikin、2026年巻）
+  - **何がわかった：** 英語の短い挨拶で、聴き手が平均音高・音高の変動幅・息漏れ・共鳴間隔を調整し人物印象を作り、別の聴き手の評価でも意図した印象が確認された。印象間で手がかりは重なる。kawaiiそのものは測っていない（著者要旨・実験概要・総合考察）。
+  - **ラボで何を一つ試す：** 同じ台詞の息漏れだけを数段階のつまみで調整してもらい、選んだ値と別の耳の「かわいい」「同じキャラ」の判定を別々に残す。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

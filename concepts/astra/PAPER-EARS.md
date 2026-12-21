@@ -561,6 +561,14 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった：** 日本語話し言葉コーパスの16人で、隣接する母音の開始時刻間隔の相対的な不揃いを算出。会話、講演、再朗読の順に小さくなる傾向だが例外もあった。発話スタイルの指標候補で、聞き取りやすさの知覚実験は今後の課題。
   - **ラボで何を一つ試す：** 同じ台詞の総時間を保ち、隣接母音の間隔を均す／元のままにする比較。実際の聞き取りやすさと漫才らしさを分けて評価する。
 
+- **[Automatic pitch prediction from speech articulation: Where does the f0 information come from?](https://doi.org/10.21437/Interspeech.2026-1288)**（Ozkan・Michael・Hueber・Perrotin、2026、[本文 §3–4・Fig. 3–4](https://www.isca-archive.org/interspeech_2026/ozkan26_interspeech.pdf)）
+  - **何がわかった：** 英語9話者の舌の超音波・唇画像からニューラルモデルで音高を推定。朗読で学習したモデルの相関は自然な会話で0.70→0.39、別の8人でも0.65→0.38に低下した一方、強調語の推定は良好だった。38人の聴取試験でも強調語の多い文のイントネーションは受容されやすかった。発話運動と音高の局所的な関連を示すが、因果や音高指定なしでの物理合成を実証していない。
+  - **ラボで何を一つ試す：** 基音指令を持たないレンダラで「そこやで」の強調する箇所だけを前後で変え、声帯・口の運動に伝える強調の意図以外は固定する。強調が伝わるかを聴き、音高の軌跡は結果として記録する。参照WAVの音高を復元する目標に戻さない。
+
+- **[Creakiness, Breathiness, and Nasality Contribute to the Perceived Suitability of Synthesized Speech in a Pragmatically-Rich Domain](https://doi.org/10.21437/SSW.2025-14)**（Lameris・Ward、2025、[本文 §3–5・表3–4](https://www.isca-archive.org/ssw_2025/lameris25_ssw.pdf)、[著者試聴ページ](https://www.cs.utep.edu/nigel/lameris)）
+  - **何がわかった：** 協力ゲームの英語17台詞を5人が部分的に加工し、息漏れ、きしみ、鼻への響き等を調整。別の100人による1700件の比較で7段階の場面適合度が平均+0.35改善したが、加工した場所の一致度は低く、各声質の個別の寄与は確定しなかった。ニューラル変換が他の特徴も伴って変え得るため、単一変数の因果や日本語のかわいさの結果ではない。
+  - **ラボで何を一つ試す：** ぬくみの同じ司会台詞で、息漏れを一語の末尾だけに入れる版と、その操作なしの版を比較。音量、時間、読みを揃え、「語尾で親しみを感じるか」と「その場の司会に合うか」を別々に聴く。全区間の息を増やす操作と混同しない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

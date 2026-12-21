@@ -577,6 +577,19 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった：** 言語聴覚療法の学生20人が16の声を、きしみ・息漏れ・粗さの3項目で説明前後に評定。合成音声を用いた説明群では判断感度と基準への一致が改善し、粗さの識別は偶然以下から偶然以上になったが、人の録音を例示した対照群では同じ変化がなかった。要旨の範囲であり、かわいさや一般聴取者の評価ではない。
   - **ラボで何を一つ試す：** ﾌﾟｼｭｸｼｬを評価する前に同じ合成母音の一つの雑音操作を明示した短い基準例を作り、無ラベルの別台詞で識別できるか検査する。基準例で理解した音と好みの評価は分ける。説明で特定の好みへ誘導しない。
 
+
+- **[Perceptual and Computational Estimates of Vocal Breathiness and Roughness in Sustained Phonation and Connected Speech](https://doi.org/10.1016/j.jvoice.2023.02.014)**（Anand、2025掲載・2023先行公開、[公開要旨のみ](https://pubmed.ncbi.nlm.nih.gov/36933971/)）
+  - **何がわかった：** 男女各5人の持続母音 /a/ と文を10人が聴き、息漏れと粗さを個別に評定。双方の刺激で息漏れには音高の知覚的な強さを使うモデルがケプストラム指標より多くの分散を説明。一方、粗さは文では自己相関のピーク、母音では振幅包絡のばらつきとの関連が強かった。臨床的な発声を含む小規模研究で、かわいさや合成器の因果を測ったものではない。
+  - **ラボで何を一つ試す：** ぬくみの同じ母音を単独と文の中で用意し、同一箇所の粗さを別々に評定する。母音だけで当たる指標が文でも当たるかを確認し、低い点数をそのまま欠陥としない。
+
+- **[An investigation of post-stop breathiness in Australian English](https://www.isca-archive.org/interspeech_2026/powelldavies26_interspeech.html)**（Powell-Davies・Billington、2026、公開要旨のみ）
+  - **何がわかった：** タスマニアの英語単語資料で語頭の /p,t,k/ を分析し、破裂後に息が出て、さらに息漏れを伴う発声へ移る等の複雑な振動開始が40%以上を占めた。発声開始までの時間だけでは区別できない変化が存在する。日本語の聴取や合成音の好みは未調査。
+  - **ラボで何を一つ試す：** 同じ「た」の破裂から最初の声帯振動までの時間を固定し、振動開始後の息漏れの持続だけを変える。子音の鋭さと母音へのつながりを別々に聴く。
+
+- **[Lost in Phonation: Voice Quality Variation as an Evaluation Dimension for Speech Foundation Models](https://doi.org/10.21437/Interspeech.2026-736)**（Lameris・Bokkahalli Satish・Gustafson・Székely、2026、[本文 §2–5・表2–3](https://www.isca-archive.org/interspeech_2026/lameris26_interspeech.pdf)、[著者資料](https://shreeharsha-bs.github.io/Lost-in-phonation/)）
+  - **何がわかった：** 英語の同じ台詞を通常発声・息漏れ・きしみ・語尾のきしみに変換して音声言語モデルに与えると、LFMAudio2-1.5Bでは息漏れで感情の穏やかさの推定が増え、面接という設定では語尾のきしみでも役職への推薦や給与が下がる傾向があった。別APIの話者識別にも問題が出た。人間のかわいさや本当の人格の評価ではなく、モデルの判断の偏りを測っている。
+  - **ラボで何を一つ試す：** 一つの台詞の語尾の息漏れだけを変え、モデルが返す印象と人の耳の印象を独立に記録。前者に合わせて声色を最適化しない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

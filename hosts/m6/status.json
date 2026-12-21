@@ -1,11 +1,11 @@
 {
  "host": "m6",
  "label": "M6 Mac mini",
- "updated": "2026-12-21 14:07:04 JST",
+ "updated": "2026-12-21 14:22:02 JST",
  "reachable_from_m1": true,
  "off_switch": "~/nukumi_autofix/live_runner.off",
  "off": false,
- "checked": "2026-12-21 14:07:01 JST",
+ "checked": "2026-12-21 14:21:33 JST",
  "capabilities": {
   "akina_worktree": {
    "dir": "/Users/p/TTS-LABO-AKINA",
@@ -19,7 +19,7 @@
   "tmpfs_free_gib": null,
   "host": "m6",
   "machine": "M6.local",
-  "checked": "2026-12-21 14:07:01 JST",
+  "checked": "2026-12-21 14:21:33 JST",
   "runner_off": false,
   "voicevox": {
    "url": "http://127.0.0.1:50021",
@@ -59,7 +59,7 @@
   ],
   "work_dir": {
    "path": "/Users/p/nukumi_live_runner",
-   "free_gib": 91.19,
+   "free_gib": 91.18,
    "fstype": "apfs"
   },
   "node": "v22.21.1",
@@ -69,6 +69,23 @@
  "capabilities_error": null,
  "attention": [],
  "jobs": [
+  {
+   "id": "kai-astra-j88-m6-00",
+   "key": "m6-kai-astra-j88-m6-00-d28269f",
+   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
+   "ref": "216a3e734e2071a766c36df583c0c0787ddd2c2d",
+   "action": "run_live_script",
+   "args": {
+    "script": "band_probe.py",
+    "argv": [
+     "0",
+     "88"
+    ],
+    "timeout_min": 14
+   },
+   "state": "running",
+   "started": "2026-12-21 14:22:02 JST"
+  },
   {
    "id": "kai-astra-j87-m6-00",
    "key": "m6-kai-astra-j87-m6-00-d28269f",
@@ -764,30 +781,6 @@
    "work_dir": "/Users/p/nukumi_live_runner",
    "work_fstype": "apfs",
    "result_file": "results/jobs/m6/kai-astra-j59-m6-00.jsonl"
-  },
-  {
-   "id": "kai-astra-j58-m6-00",
-   "key": "m6-kai-astra-j58-m6-00-d28269f",
-   "sha": "d28269f9b2cf398301cc9ca68bb96037f2638941",
-   "ref": "4185792e3d9ad9e3d5aefca9e6c27c103be006f4",
-   "action": "run_live_script",
-   "args": {
-    "script": "onset_audit.py",
-    "argv": [
-     "0",
-     "58"
-    ],
-    "timeout_min": 14
-   },
-   "state": "done",
-   "ok": true,
-   "sec": 46.0,
-   "started": "2026-12-19 16:41:11 JST",
-   "at": "2026-12-19 16:41:57 JST",
-   "result": "rc=0\n{\"side\": 0, \"panel\": 58, \"n\": 20, \"params\": [0.065, 5, 10], \"phase\": [\"onset_only\", \"onset_plus_one_each_side\"], \"metrics\": [\"shape\", \"motion\", \"attack\"], \"changed\": [20, 20], \"attack_frames\": [1335, 1335], \"raw_changed_frames\": [18, 0], \"raw_changed_lines\": [14, 0], \"delta\": [[-6.847786173086456e-05, -0.00011888102838273212, 8.558120731894104e-06], [-5.9732746440079035e-05, -6.934947468513337e-05, 0.0]], \"level_delta\": [[1.6487693884084665e-06, 1.3573183341178408e-06, 2.129181220966725e-06], [7.704675850442322e-07, 8.983398233353146e-07, 1.725734667509804e-06]], \"independent_delta\": [[-6.682909234246165e-05, -0.00011752371004860735, 1.068730195285389e-05], [-5.8962278855027864e-05, -6.845113486178833e-05, 1.7257346675042528e-06]], \"tail\": [[0.00010286286748997786, 0.00016106469687476865, 9.717163074385304e-05], [0.00010286286748997786, 0.00016154738600304697, 0.0]], \"wins\": [[12, 14, 7], [13, 14, 0]], \"losses\": [[7, 6, 7], [6, 6, 0]]}",
-   "work_dir": "/Users/p/nukumi_live_runner",
-   "work_fstype": "apfs",
-   "result_file": "results/jobs/m6/kai-astra-j58-m6-00.jsonl"
   }
  ]
 }

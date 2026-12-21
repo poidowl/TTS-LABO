@@ -513,6 +513,14 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった：** 英語の単一話者コーパスとTacotron 2・FastSpeech 2を比較すると、頻出語では直前の子音の種類に伴う母音冒頭のF0差を再現しやすく、低頻度語では両モデルとも再現性が低下した。学習経験に依存する可能性を示すが、すべてのニューラルTTSの限界や日本語での結果ではない。
   - **ラボで何を一つ試す：** 「タ・ダ・ナ」の母音冒頭だけのF0変化を時間軸で比較し、同じ子音・音程・母音の組み合わせを未登録の単語でも試す。音声合成の規則が特定語の譜面に依存していないか確かめる。
 
+- **[Voice clones sound realistic but not (yet) hyperrealistic](https://doi.org/10.1371/journal.pone.0332692)**（Lavan・Irvine・Rosi・McGettigan、2025、[本文 Experiment 1・2](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0332692)）
+  - **何がわかった：** 同一の人間の録音を同じ課題で評価しても、比較相手が一般的なAI合成音の実験では81%、声を模倣するAIの実験では62%が人間と判定された。参加者は別群で、同一人物内の効果を直接測ったわけではない。リアルさの判定であり、かわいさや好みの測定ではない。
+  - **ラボで何を一つ試す：** 版を追って同じ候補を比べる際、基準WAVだけでなく候補の組も固定し、順番を無作為化する。比較相手を入れ替える場合は別条件として扱い、「人間らしい」「かわいい」「また聴きたい」を別の問いにする。
+
+- **[The uncanny valley of familiarly unfamiliar voices: challenges in replicating the Mere Exposure Effect with voices](https://doi.org/10.31234/osf.io/8rmvf_v1)**（Mavromati・Erdinch・Paterson、2025、未査読プレプリント、[本文・Table 3](https://eprints.gla.ac.uk/365317/1/365317.pdf)）
+  - **何がわかった：** スコットランド英語の人声を使い、文章の試験238人では初期5回の提示群が未提示群より好みの評点が低く、8回では一方の台詞条件で高かった。ただし混合モデル全体の初期提示回数効果は多重比較補正後有意でなく、単語の試験88人も推論には不十分だった。最後の声の認知確認には未聴の台詞を使っている。
+  - **ラボで何を一つ試す：** 同じ合成声の初聴と再聴でかわいさ・好みを別々に記録し、最後に初めて聴く別台詞でも同じ感想になるか確認する。特定のWAVへの慣れと声そのものへの慣れを区別する発想であり、8回聴けば必ず好きになるという予測ではない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

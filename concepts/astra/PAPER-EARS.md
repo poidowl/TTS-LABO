@@ -497,6 +497,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった：** ドイツ語話者36人が自分の声の4種の雑音加工を評定し、振動に対応する音の山の間に雑音を足した方式は元の声より嗄声寄りに評価された。ただし4方式間に有意差はなく、同じ総雑音量の比較で優位が確立したわけではない。臨床向けの研究で、声のかわいさとは別。
   - **ラボで何を一つ試す：** 同じDemonの母音で声門の振動・F0・共鳴・雑音の総RMSを保ち、雑音を置く位置だけを振動の山の周辺と山の間で交換。息っぽさ、ざらつき、声と息の一体感を別々に聴く。
 
+- **[Hierarchical Conditional Continuous Normalizing Flows for Creaky Voice Editing under Speaker Identity Preservation](https://doi.org/10.21437/Interspeech.2026-1341)**（Rautenberg・Seebauer・Wagner・Haeb-Umbach、2026、[本文 §4.2・Table 1](https://www.isca-archive.org/interspeech_2026/rautenberg26_interspeech.pdf)）
+  - **何がわかった：** 朗読音声を使うニューラルTTSで、声帯の不規則な振動（creak）と平均F0を分離する二段構成を比較。声質の専門家11人の評価では、creakを強めたときの同一人物らしさ（5段階）が従来法3.7→1.6、二段構成4.1→3.0。低下幅は有意に縮んだが、同一性は完全には保てず、二段構成でcreakを弱めた条件の聴感差も有意ではなかった。ニューラルでの結果であり、DSP・日本語・かわいさの証明ではない。
+  - **ラボで何を一つ試す：** 同じDemonの語尾の母音で平均F0・共鳴・発声長・再生音量を固定し、声門振動周期の不規則さだけ変更する。ざらつきと「同じキャラに聞こえるか」を別々に採点し、声の由来を混ぜたときの副作用を調べる。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

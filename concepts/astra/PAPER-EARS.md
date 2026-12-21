@@ -501,6 +501,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった：** 朗読音声を使うニューラルTTSで、声帯の不規則な振動（creak）と平均F0を分離する二段構成を比較。声質の専門家11人の評価では、creakを強めたときの同一人物らしさ（5段階）が従来法3.7→1.6、二段構成4.1→3.0。低下幅は有意に縮んだが、同一性は完全には保てず、二段構成でcreakを弱めた条件の聴感差も有意ではなかった。ニューラルでの結果であり、DSP・日本語・かわいさの証明ではない。
   - **ラボで何を一つ試す：** 同じDemonの語尾の母音で平均F0・共鳴・発声長・再生音量を固定し、声門振動周期の不規則さだけ変更する。ざらつきと「同じキャラに聞こえるか」を別々に採点し、声の由来を混ぜたときの副作用を調べる。
 
+- **[Improved modeling of vocal fold contacting and de-contacting in a geometric vocal fold model](https://doi.org/10.21437/Interspeech.2026-753)**（Zhang・Huang・Birkholz、2026、[本文 §3–4](https://www.isca-archive.org/interspeech_2026/zhang26j_interspeech.pdf)、[著者の試聴資料](https://www.vocaltractlab.de/index.php?page=birkholz-supplements)）
+  - **何がわかった：** VocalTractLabで声帯が接触・離脱する瞬間の動きを滑らかにし、パルスの非対称性も変更した新モデルを、9文・81設定の旧モデルと比較。ドイツ語を話す27人の二択では新版選好58.1%、自然さ評定は3.02対2.68/5。参照音声の音素長・F0を保つ再合成で、接触の変更だけが原因とは分離できず、日本語やかわいさは測っていない。
+  - **ラボで何を一つ試す：** 同じDemon母音で声帯振動の周期長・開閉時刻・共鳴・音量を保ち、閉じた瞬間の変化の滑らかさだけを比較する。高域の変化を計測し、ざらつきと声の芯を別々に聴く。
+
+- **[Temporal coordination of articulatory movements across speech segments: Fixed onsets with flexible kinematic trajectories](https://doi.org/10.1121/10.0043331)**（Masapollo・Stewart・Ludwig・Maxfield・Nittrouer、2026、[要旨](https://pubmed.ncbi.nlm.nih.gov/41973949/)）
+  - **何がわかった：** 母音・歯茎破裂音・母音の連続発声を速さと強勢を変えて計測すると、顎と舌先が動き始める間隔は条件間で一定の関係を保ちやすい一方、動きの頂点や終了時刻は変わった。開始時刻の絶対時間での関係は動作長に対する比率より安定した。調音運動の研究であり、聴感や全言語共通則の証明ではない。
+  - **ラボで何を一つ試す：** Air Tracerで同じ「アタ」を通常速・早口で合成し、動き始めの時間関係を保つ版と全区間を一律短縮する版を比較する。破裂の時刻と母音へのつながりを別に測り、聴き取れ方は別評価。
+
+- **[Assessing the ability of neural TTS systems to model consonant-induced f0 perturbation](https://doi.org/10.1016/j.csl.2026.101983)**（Yang・Sun・Rose・Jacobs・Lyu、2026、[要旨・公開本文抜粋](https://www.sciencedirect.com/science/article/pii/S088523082600046X)）
+  - **何がわかった：** 英語の単一話者コーパスとTacotron 2・FastSpeech 2を比較すると、頻出語では直前の子音の種類に伴う母音冒頭のF0差を再現しやすく、低頻度語では両モデルとも再現性が低下した。学習経験に依存する可能性を示すが、すべてのニューラルTTSの限界や日本語での結果ではない。
+  - **ラボで何を一つ試す：** 「タ・ダ・ナ」の母音冒頭だけのF0変化を時間軸で比較し、同じ子音・音程・母音の組み合わせを未登録の単語でも試す。音声合成の規則が特定語の譜面に依存していないか確かめる。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

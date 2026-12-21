@@ -541,6 +541,14 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった：** 女性 /i/ のMRI形状を使う発声モデルで、声帯組織へ響きの圧力が返る経路と、声門を通る流れへ響きが返る経路を分けて比較。振動数が第一声道共鳴付近を通ると、各経路で発声の変化が生じ、両経路では変化が強まる傾向。数値シミュレーションであり、聞き手の好みやF0指定を一切使わない構成の実証ではない。
   - **ラボで何を一つ試す：** 同じ母音で声帯への操作を固定し、口の響きから流れに返す作用だけを有効／無効にする。音高を後から測り、響きの山を通過する際の跳び・揺れを比較する。測った基音を合成器の指令に戻さない。
 
+- **[Glottal Area Waveform Measurements for Healthy Female and Male Speakers in Typical, High-Frequency, and Soft Phonation](https://doi.org/10.1044/2026_JSLHR-25-00611)**（Patel・Zhang・Döllingerほか、2026、[本文・表4・図3–4](https://pubs.asha.org/doi/10.1044/2026_JSLHR-25-00611)）
+  - **何がわかった：** 健康な成人66人（女性41、男性25）の持続 /i:/ 594試行を高速内視鏡で計測。高い声と小さい声では声門の面積変化の形が異なり、小さい声では閉鎖が緩く、閉じる変化が緩やかになる傾向。女性と男性で有意な指標は異なる。筋活動・息圧に関する説明は画像と既存モデルからの推定で、直接計測ではなく、かわいさも測っていない。
+  - **ラボで何を一つ試す：** 新しい自励振動型レンダラで口形・声帯の硬さ・息圧を固定し、声帯の寄せ具合だけを変える。出力音量を後から合わせ、閉じ方と柔らかい響きを比較する。音高の変化も結果として記録する。
+
+- **[Achieving voicelessness in coda stop contexts: Insights from combined electroglottography and laryngoscopy](https://doi.org/10.21437/Interspeech.2026-2610)**（Penney・Kim・Dragicevich・Gourley、2026、[本文 §2–4](https://www.isca-archive.org/interspeech_2026/penney26_interspeech.pdf)）
+  - **何がわかった：** 豪州英語の男性3人で声帯接触と喉の映像を比較。鼻音の前では /t/ に向かって喉を狭め、/k/ に向かって開く傾向、句末では /p,t,k/ のいずれも狭める傾向があった。無声化の方法次第で先行母音の響きも変わる。少人数の記述的分析であり、日本語の促音や子音への一般化は未確認。
+  - **ラボで何を一つ試す：** 同じ「いっ」の母音末尾で声帯の運動を止める方法だけを開く／閉じるに切り替え、直前の響きと息の出方を比較する。口の閉鎖・休止の長さは変えない。日本語でどちらが適切かは耳で確認する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

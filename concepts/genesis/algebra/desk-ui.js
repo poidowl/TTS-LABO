@@ -117,6 +117,7 @@ function silence() {
   many(".playing").forEach((b) => b.classList.remove("playing"));
   if (current) cursor(index);
   if (ref && active === "source") refCursor(refIndex);
+  if (active === "result" && take) drawTape();
 }
 $("stop").onclick = silence;
 addEventListener("keydown", (e) => {
@@ -162,6 +163,7 @@ async function listen(button, segments) {
       if (s?.sync) {
         const ms = (n - s.start) / 480 + (s.startFrame || 0);
         if (s.sync === "main") move("head", "score", ms / current.frames.length);
+        if (s.sync === "tape") move("tapeHead", "tapeGraph", ms / tapeSpan());
         if (s.sync === "ref") {
           move("refHead", "sourceCanvas", ms / (ref.b - ref.a));
           move("heatHead", "refHeat", ms / (ref.b - ref.a));
@@ -1027,7 +1029,7 @@ function showFailures() {
     "failures",
     ["開始　秒", "音の並び", "比較先", "規則あり", "差", "信頼の重み"],
     worst.map((r) => [
-      f(r.at / 100),
+      f(r.at / 100 + (report.test?.[0] ?? 0) / 48000),
       r.prev + " → " + r.symbol + " → " + r.post,
       f(r[a], 4),
       f(r[b], 4),
@@ -1091,7 +1093,9 @@ function results() {
   $("scopeReport").textContent =
     scope +
     s.runs +
-    "区間、推定 " +
+    "区間、採点または代用した音の合計 " +
+    f(report.details.reduce((n, e) => n + (e.duration || 0), 0) / 100) +
+    " 秒。推定 " +
     s.labelled +
     " 音。採点対象 " +
     s.scored +
@@ -1120,7 +1124,232 @@ function results() {
   $("receipt").onclick = () => save("verification.json", JSON.stringify(report), "application/json");
   showReport("proposed");
 }
+// Post-verification playback. Use the same contextual decoder output as listening.py.
+// Never send a held-out phone, candidate pitch, time or waveform to the kana keyboard.
+const tapes = stats.replay || [];
+let take,
+  selection = 0;
+const piece = () => $("tapeMode").value;
+const tapeNames = {
+  source: "🍎 配信の録音",
+  basic: "🦍 学習した基本形",
+  free: "🦍 基本形の長さ",
+  A: "🎺 発音だけ",
+  P: "🎺 韻律だけ",
+  AP: "🎺 発音と韻律",
+  UAP: "🎺 三つ全部",
+};
+function chooseTake(t, i, op) {
+  silence();
+  take = t;
+  if (op) $("tapeMode").value = op;
+  $("tapeList").value = String(take.group);
+  selection = limit(i, 0, take.events.length - 1);
+  if (active === "result") drawTape();
+}
+function tapeAudio(b) {
+  const key = b.dataset.tape;
+  const plainKey = piece() === "UAP" ? "free" : "basic";
+  const order =
+    key === "all"
+      ? ["source", plainKey, piece()]
+      : [key === "applied" ? piece() : key === "basic" ? plainKey : key];
+  const packets = order.map((k) => {
+    const x = unpack(take.audio[k]);
+    // Fade only the cut ends on playback to avoid a click from a nonzero cut.
+    // Error measurements and the stored excerpt remain unmodified.
+    const n = Math.min(144, Math.floor(x.length / 2));
+    for (let j = 0; j < n; j++) {
+      x[j] *= j / n;
+      x[x.length - j - 1] *= j / n;
+    }
+    return { name: tapeNames[k], x, sync: "tape" };
+  });
+  listen(b, packets);
+}
+function tapeSpan() {
+  const op = piece();
+  return Math.max(
+    take.n,
+    take.controls[op].hz.length,
+    take.controls[op === "UAP" ? "free" : "basic"].hz.length,
+  );
+}
+function drawTape() {
+  if (!take) return;
+  const op = piece(),
+    basic = take.controls[op === "UAP" ? "free" : "basic"],
+    law = take.controls[op];
+  const focus = take.events[selection],
+    at = focus.at;
+  const clocked = op !== "UAP";
+  const detail = report.details.find((e) => e.at === at);
+  const speaker = report.rendered.fs01;
+  const v = speaker.events.find((e) => e.at === at),
+    run = speaker.runs.find((q) => q.at === take.at);
+  const time = f((take.start + focus.lo) / 100);
+  $("tapePrev").disabled = !selection;
+  $("tapeNext").disabled = selection + 1 === take.events.length;
+  $("takeId").textContent = "録音　" + f(take.start / 100) + " – " + f((take.start + take.n) / 100) + " 秒";
+  $("tapeOriginal").textContent = take.n * 10 + " ms　音素候補 " + take.events.length + " 個";
+  $("tapeBasic").textContent = (clocked ? "長さ固定　" : "音別の長さ　") + basic.hz.length * 10 + " ms";
+  $("tapeLabel").textContent = tapeNames[op];
+  $("tapeLength").textContent = (clocked ? "長さ固定　" : "予測した長さ　") + law.hz.length * 10 + " ms";
+  $("tapePhone").textContent =
+    time +
+    " 秒　" +
+    (take.events[selection - 1]?.symbol || "#") +
+    " → " +
+    focus.symbol +
+    " → " +
+    (take.events[selection + 1]?.symbol || "#");
+  const p = plot("tapeGraph", 265);
+  if (!p) return;
+  const span = tapeSpan();
+  const x = focus.lo / span,
+    uplen = law.lengths.slice(0, selection).reduce((a, b) => a + b, 0);
+  p.rect(x, focus.hi / span, 37, 198, "#7e738543");
+  if (!clocked) p.rect(uplen / span, (uplen + law.lengths[selection]) / span, 228, 7, C[1]);
+  p.phones(take.events, span);
+  const peak = Math.max(...take.pitch, ...law.hz, ...basic.hz);
+  const inc = Math.max(100, Math.ceil(peak / 300) * 100);
+  const pitchY = p.axis(53, 134, 0, inc * 3, [inc, 2 * inc, 3 * inc]);
+  const dbY = p.axis(159, 224, -80, 0, [-80, -40, 0]);
+  p.text("Hz", 37, 42);
+  p.text("dB", 37, 149);
+  const plotLine = (values, fn, k) => p.path(values.concat(Array(span - values.length).fill(null)), fn, C[k]);
+  for (const [pitch, level, c] of [
+    [basic.hz, basic.db, 2],
+    [law.hz, law.db, 1],
+    [take.pitch, take.level, 0],
+  ]) {
+    plotLine(pitch, pitchY, c);
+    plotLine(level, dbY, c);
+  }
+  p.ticks(span, take.start, 248);
+  move("tapeHead", "tapeGraph", (focus.lo + focus.hi) / (2 * span));
+  const suffix = { A: "1", P: "t", AP: "p" }[op];
+  const error = (a, b, k, unit) => [
+    k,
+    f(a, 2) + " → " + f(b, 2) + " " + unit,
+    "誤差の増減　" + signed(b - a, 3) + " " + unit,
+  ];
+  const t =
+    clocked && v
+      ? [
+          error(v.spectrum0, v["spectrum" + suffix], "帯域の強さ", "dB"),
+          error(v.shape0, v["shape" + suffix], "平均を除いた輪郭", "dB"),
+          v.rise0 != null
+            ? error(v.rise0, v["rise" + suffix], "破裂の上がり幅", "dB")
+            : detail.st0 != null
+              ? error(detail.st0, op === "A" ? detail.st0 : detail.st1, "高さの指示", "半音")
+              : ["高さの指示", "採点対象外", "条件を満たした有声音なし"],
+        ]
+      : !clocked
+        ? [
+            error(run.end0, run.endall, "区間の長さ", "ms"),
+            error(run.prefix0, run.prefixall, "共通部分の帯域", "dB"),
+            error(run.union0, run.unionall, "長い方までの帯域", "dB"),
+          ]
+        : [["音素の代用", "採点対象外", "代用を含む区間"]];
+  tips("tapeTips", t);
+  $("tapeExplanation").textContent =
+    (clocked
+      ? "選択した音の誤差。基本形と選択した規則を比較。両方とも録音から推定した長さを使用。"
+      : "数値は区間全体。🦍 は音ごとの基準時間、🎺 は長さも予測した。下の橙線は選んだ音の予測位置。") +
+    " グラフは音高の指示と音量の指示。無声部にも指示があり、録音で高さを保留した部分は緑線が切れる。重なる線は手前の色が見える。";
+  const intended = law.lengths[selection] * 10;
+  const recorded = 10 * (focus.hi - focus.lo);
+  const disag = take.estimates
+    .slice(focus.lo, focus.hi)
+    .filter(([a, b]) => a > 0 && b > 0 && Math.abs(12 * Math.log2(a / b)) > 0.75).length;
+  $("tapeInfo").textContent =
+    "録音の " +
+    focus.symbol +
+    " は " +
+    recorded +
+    " ms。🎺 は " +
+    intended +
+    " ms。二つの高さ推定が0.75半音を超えてずれたコマ " +
+    disag +
+    " 個。" +
+    (v?.rise0 != null
+      ? "録音の破裂候補は " +
+        f(v.recorded_step_db, 2) +
+        " dB上昇。音の先頭から " +
+        v.recorded_peak_ms +
+        " ms。"
+      : "");
+  $("tapeJson").textContent = JSON.stringify(
+    {
+      recorded_event: detail,
+      rendered: v,
+      estimated_hz_dio_neon: take.estimates.slice(focus.lo, focus.hi),
+      accepted_hz: take.pitch.slice(focus.lo, focus.hi),
+      measured_db: take.level.slice(focus.lo, focus.hi),
+      instructed_hz: law.hz.slice(uplen, uplen + law.lengths[selection]),
+      instructed_db: law.db.slice(uplen, uplen + law.lengths[selection]),
+      run,
+    },
+    null,
+    2,
+  );
+}
+if (tapes.length) {
+  $("tapes").hidden = $("toTapes").hidden = false;
+  $("toTapes").onclick = () => $("tapes").scrollIntoView({ block: "start" });
+  for (const entry of tapes) {
+    const o = elem("option", f(entry.start / 100) + " 秒　" + entry.events.map((r) => r.symbol).join(" "));
+    o.value = entry.group;
+    $("tapeList").append(o);
+  }
+  $("tapeList").onchange = () =>
+    chooseTake(
+      tapes.find((t) => t.group === +$("tapeList").value),
+      0,
+    );
+  $("tapeMode").onchange = () => chooseTake(take, selection);
+  $("tapePrev").onclick = () => chooseTake(take, selection - 1);
+  $("tapeNext").onclick = () => chooseTake(take, selection + 1);
+  selectCanvas(
+    "tapeGraph",
+    (ratio) => {
+      const n = ratio * tapeSpan();
+      const i = take.events.findIndex((e) => e.hi > n);
+      chooseTake(take, i < 0 ? take.events.length - 1 : i);
+    },
+    (i) => chooseTake(take, selection + i),
+  );
+  all("[data-tape]", (b) => run(() => tapeAudio(b)));
+  const stops = report.rendered.fs01.events.filter((q) => q.rise0 != null);
+  let initial;
+  for (const v of stops) {
+    const t = tapes.find((x) => x.group === v.group),
+      j = t.events.findIndex((q) => q.at === v.at);
+    const delta = v.rise1 - v.rise0;
+    for (const field of delta > 1e-9 ? ["stopLosses", "allStops"] : ["allStops"]) {
+      const b = elem(
+        "button",
+        f((t.start + t.events[j].lo) / 100) + " 秒　" + v.symbol + "　" + signed(delta, 2) + " dB",
+        delta > 1e-9 ? "worse" : "better",
+      );
+      b.onclick = () => {
+        chooseTake(t, j, "A");
+        $("tapes").scrollIntoView({ block: "start" });
+      };
+      $(field).append(b);
+    }
+    if (!initial && delta > 1e-9) initial = [t, j];
+  }
+  if (!$("stopLosses").childElementCount)
+    $("stopLosses").textContent = stops.length ? "この条件で増えた例なし" : "対象なし";
+  take = initial ? initial[0] : tapes[0];
+  selection = initial ? initial[1] : 0;
+  $("tapeList").value = String(take.group);
+}
+
 function refresh() {
+  if (active === "result") drawTape();
   if (active === "make") {
     drawScore();
     cursor(index);

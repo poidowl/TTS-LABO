@@ -582,6 +582,7 @@
         color: var(--b) !important;
       }
       #raw,
+      #tapeJson,
       #rawRef {
         white-space: pre-wrap;
         font-size: 13px;
@@ -606,7 +607,30 @@
       #contour {
         cursor: default;
       }
+      .tapePick {
+        display: grid;
+        grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+        gap: 12px;
+      }
+      .tapePick label {
+        min-width: 0;
+        color: var(--sub);
+        font-size: 14px;
+      }
+      .tapePick select {
+        display: block;
+        width: 100%;
+        color: var(--ink);
+        margin-top: 6px;
+      }
+      #tapes {
+        scroll-margin-top: 12px;
+      }
       @media (max-width: 870px) {
+        .tapePick {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
         .twocol,
         .subgrid {
           grid-template-columns: 1fr;
@@ -1115,11 +1139,86 @@
           <div class="callout">
             小さいほど実測値に近い。音素名と区切りは機械推定。好み、かわいさ、誰の声に聞こえるか、言葉の伝わり方を採点するものではない。
           </div>
+          <div class="inline">
+            <button class="light" id="toTapes" hidden>↓ 検証した音を聴く</button>
+            <span class="hint">基本形にも学習した音色と基準時間を使用。各項目の規則を一つずつ比較。</span>
+          </div>
           <div class="chips" id="filters"></div>
           <div id="summary" class="table"></div>
           <p class="hint">
             差は規則を使った誤差から比較先の誤差を引いた値。勝・負・同は音ごとの件数。幅は区間単位で再抽出した平均差の中央95%。区間数が少なく、同一配信内の近似。正負がまたがる差にも注意。
           </p>
+        </section>
+        <section id="tapes" hidden class="box flow">
+          <div class="spaced">
+            <h2>検証した音を聴き返す</h2>
+            <span class="pill" id="takeId"></span>
+          </div>
+          <p class="hint">
+            この下で音を選ぶと、前後を含む区間全体を聴ける。色の帯が選んだ音。時刻は配信録音の先頭から。合成は
+            FS01、雑音の種は108。
+          </p>
+          <div class="tapePick">
+            <label>録音の区間<select id="tapeList"></select></label>
+            <label
+              >比較する規則<select id="tapeMode">
+                <option value="A">発音だけ　長さ固定</option>
+                <option value="P">韻律だけ　長さ固定</option>
+                <option value="AP">発音と韻律　長さ固定</option>
+                <option value="UAP">三つ全部　長さも予測</option>
+              </select></label
+            >
+          </div>
+          <div class="plays">
+            <button data-tape="source">
+              <strong>🍎 配信の録音</strong><small id="tapeOriginal"></small>
+            </button>
+            <button data-tape="basic">
+              <strong>🦍 学習した基本形</strong><small id="tapeBasic">長さ固定・高さ一定</small>
+            </button>
+            <button data-tape="applied">
+              <strong id="tapeLabel">🎺 発音だけ</strong><small id="tapeLength"></small>
+            </button>
+            <button data-tape="all"><strong>🐼 三つを聴く</strong><small>🍎 → 🦍 → 🎺</small></button>
+          </div>
+          <div class="spaced">
+            <h3 id="tapePhone"></h3>
+            <div class="inline">
+              <button id="tapePrev" class="light">← 前の音</button
+              ><button id="tapeNext" class="light">次の音 →</button>
+            </div>
+          </div>
+          <div class="cava">
+            <canvas
+              id="tapeGraph"
+              height="265"
+              aria-label="採用した音高と合成の指示、実測した強さと合成の指示"
+            ></canvas
+            ><i id="tapeHead" class="playhead"></i>
+          </div>
+          <div class="inline hint">
+            <span class="c1">● 録音の推定値</span><span class="c3">● 基本形</span
+            ><span class="c2">● 選んだ規則</span>
+          </div>
+          <div class="tips" id="tapeTips"></div>
+          <p class="hint" id="tapeExplanation"></p>
+          <div class="callout" id="tapeInfo"></div>
+          <div>
+            <h3>発音だけを入れて、破裂の立ち上がりが録音から遠ざかった音</h3>
+            <div class="chips" id="stopLosses"></div>
+          </div>
+          <details>
+            <summary>該当する破裂候補をすべて表示</summary>
+            <div class="chips" id="allStops"></div>
+            <p class="hint">
+              表示は録音内の音素の開始秒と誤差の増減。1.5〜8 kHzの帯域で、隣の10
+              ms間の最大の上がり幅を比べた。負号は誤差が減った音。
+            </p>
+          </details>
+          <details>
+            <summary>この音の全コマと誤差を読む</summary>
+            <pre id="tapeJson"></pre>
+          </details>
         </section>
         <section class="box flow">
           <div class="spaced">
@@ -1156,7 +1255,7 @@
             ><button id="receipt" class="light">全件の JSON を保存</button>
           </div>
           <div class="table" id="failures"></div>
-          <p class="hint">時刻は検証区間の先頭から。別の記録での正しさは未確認。</p>
+          <p class="hint">時刻は配信録音の先頭から。別の記録での正しさは未確認。</p>
         </section>
       </article>
     </main>

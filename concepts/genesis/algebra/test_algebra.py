@@ -391,5 +391,58 @@ class Privacy(unittest.TestCase):
             self.assertFalse((p / "holdout").exists())
 
 
+class Exchange(unittest.TestCase):
+    def setUp(self):
+        self.obs = example()
+        self.model = fit(self.obs)
+        self.runs = phrases(self.obs["events"])
+
+    def test_exchange_only_moves_the_chosen_lanes(self):
+        from replay.exchange import exchange, variants
+
+        a, b = [(self.obs, r, {}) for r in self.runs[:2]]
+        base, score = exchange(a, b, self.model)
+        cases = dict(variants(base, score))
+        self.assertEqual(len(cases), 12)
+        for item in cases.values():
+            np.testing.assert_array_equal(item["rows"][:, :LEVEL], base["rows"][:, :LEVEL])
+            np.testing.assert_array_equal(item["rest"], base["rest"])
+            self.assertTrue(np.isfinite(item["pitch"]).all())
+        for label in ("a", "b"):
+            np.testing.assert_array_equal(cases[label + "-pitch"]["rows"], base["rows"])
+            np.testing.assert_array_equal(cases[label + "-gain"]["pitch"], base["pitch"])
+            np.testing.assert_array_equal(cases["a-" + label]["rows"], cases["b-" + label]["rows"])
+            np.testing.assert_array_equal(
+                cases[label + "-a"]["pitch"], cases[label + "-b"]["pitch"]
+            )
+            self.assertGreater(np.ptp(cases[label + "-pitch"]["pitch"][~base["rest"]]), 0.0)
+            self.assertEqual(np.ptp(cases[label + "-flat"]["pitch"][~base["rest"]]), 0.0)
+        self.assertFalse(np.array_equal(cases["a-a"]["pitch"], cases["b-b"]["pitch"]))
+        self.assertFalse(np.array_equal(cases["a-a"]["rows"], cases["b-b"]["rows"]))
+
+    def test_unknown_pitches_are_never_observations(self):
+        from replay.exchange import exchange
+
+        a, b = self.runs[:2]
+        self.obs["pitch"][b[-1]["lo"] : b[-1]["hi"]] = np.nan
+        _, score = exchange((self.obs, a, {}), (self.obs, b, {}), self.model)
+        self.assertFalse(score["common"][-1])
+        self.assertTrue(score["a"]["phones"][-1]["values"])
+        self.assertFalse(score["b"]["phones"][-1]["values"])
+        for k in ("a", "b"):
+            self.assertLess(score[k]["positions"][-1], score["events"][-1]["lo"])
+        self.obs["pitch"][:] = np.nan
+        with self.assertRaisesRegex(ValueError, "No corresponding"):
+            exchange((self.obs, a, {}), (self.obs, b, {}), self.model)
+
+    def test_mismatched_symbols_not_exchanged(self):
+        from replay.exchange import exchange
+
+        a, b = self.runs[:2]
+        b[-1] = dict(b[-1], symbol="o")
+        with self.assertRaisesRegex(ValueError, "same estimated symbols"):
+            exchange((self.obs, a, {}), (self.obs, b, {}), self.model)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -636,6 +636,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった:** 中国語の経験がない英語母語話者24人に複数の話者を覚えてもらうと、初めて聞く文でも英語のほうが話者を当てやすく、瞳孔の拡大も小さかった。英語と中国語では話者の集合が異なる。日本語の合成声や「かわいい」を測った実験ではない。
   - **ラボで何を一つ試す:** 同じ日本語の台詞・同じ二つの合成声で、声を覚えたときと同じ台詞か、別の台詞かだけ変えて「どっちがぬくみ？」を問う。書き起こしの正しさとは分けて記録する。
 
+- **[Accurate Analysis of the Pitch Pulse-Based Magnitude/Phase Structure of Natural Vowels and Assessment of Three Lightweight Time/Frequency Voicing Restoration Methods](https://doi.org/10.1016/j.jvoice.2025.08.011)**（Ferreira ほか、2025、[本文 Listening Experiments・表5–8](https://www.sciencedirect.com/science/article/pii/S0892199725003315)）
+  - **何がわかった：** ポルトガル語の母音を3方式で再合成した試聴では、伸ばした単独母音より単語内でつながる母音のほうが原音を見分けやすかった。少数の単語・話者での結果で、位相や基音だけの効果は切り分けていない。
+  - **ラボで何を一つ試す：** demonの伸びた母音と母音が移り変わる箇所を一つずつ選び、各箇所で音量を揃えた原音・Neon・FS01を順番を隠して聴き比べる。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

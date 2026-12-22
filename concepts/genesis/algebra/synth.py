@@ -4,14 +4,13 @@ import json
 import struct
 
 import numpy as np
-from algebra import AP, AP_INDEX, BODY, DM_KEYS, ENV, LEVEL, REAL_HZ
+from algebra import AP, AP_INDEX, ENV, LEVEL, REAL_HZ
 from io_local import bridge
 
 BANDS = 400 * 30 ** (np.arange(37) / 36) - 200
 H = np.arange(1, 25)
 EDGES = np.searchsorted(np.arange(481) * 50, BANDS)
 BIN = np.arange(481) * 50.0
-F0_BOUNDS = (215.0, 420.0)
 
 
 def level(y):
@@ -19,30 +18,14 @@ def level(y):
 
 
 def akina(lanes):
-    """Write existing ROW instructions. Mark every range or voicing decision."""
-    audit = dict(clamped=[], quiet=[], unvoiced=[])
-    rows = []
-    low = [260, 950, 2500, 0, 0, 0]
-    high = [1050, 3100, 3800, 1, 1, 1]
-    for i, (x, f, rest) in enumerate(
-        zip(lanes["rows"], lanes["pitch"], lanes["rest"], strict=True)
-    ):
-        if rest or x[LEVEL] <= -83.5:
-            if not rest:
-                audit["quiet"].append(i)
-            rows.append(dict(f0=0.0, driveDb=-96.0))
-            continue
-        voiced = x[AP][0] < 0.5
-        body = np.clip(x[BODY], low, high)
-        db = float(np.clip(x[LEVEL], -83.0, -20.0))
-        hz = float(np.clip(f, *F0_BOUNDS)) if voiced else 0.0
-        if not voiced:
-            audit["unvoiced"].append(i)
-        if (voiced and f != hz) or db != x[LEVEL] or np.any(body != x[BODY]):
-            audit["clamped"].append(dict(i=i, hz=hz, db=db, body=body.tolist()))
-        rows.append(dict(zip(DM_KEYS, body.tolist(), strict=True), f0=hz, driveDb=db))
-    text = bridge("write", json.dumps(rows, allow_nan=False)).decode()
-    return text, audit
+    """Send the experiment's plan to AKINA once, without reinterpreting it."""
+    frames = [
+        None if rest else dict(row=x.tolist(), hz=float(f))
+        for x, f, rest in zip(lanes["rows"], lanes["pitch"], lanes["rest"], strict=True)
+    ]
+    data = json.dumps(frames, allow_nan=False, separators=(",", ":"))
+    result = json.loads(bridge("akina", data))
+    return result["score"], result["report"]
 
 
 def phase_response(log_db):

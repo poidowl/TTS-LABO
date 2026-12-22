@@ -74,7 +74,9 @@ function lower(frames) {
 export function encode8(frames) {
   const { rows, audit } = lower(frames);
   const bytes = buildDm02Bytes(rows);
-  return { bytes, score: extract(bytes), audit };
+  // The offline lab records bounded gestures *before* 8-byte quantization.
+  // Re-reading the packed score would lose the original clamp decision.
+  return { bytes, score: extract(bytes), audit, rows };
 }
 
 export function instrument(dm) {

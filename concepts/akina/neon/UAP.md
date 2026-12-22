@@ -45,5 +45,6 @@ cmp "$d/line.dm02" "$d/again.dm02"
 - [algebra.mjs](algebra.mjs) が発声計画を作る。[mind.mjs](mind.mjs) が出来事から演技を、[direction.mjs](direction.mjs) が計画上の動きを計算する。連続した対話には `perform` を使える。人の内面の推定は行わない。
 - [score.mjs](score.mjs) の `planUtterance` は一声、`compileScore` はテキスト譜面全体を扱う。計画があるときは `encode8(plan.frames)` に直接渡せる。内部の DM02 への変換は共通。波形から音高を推定し直す処理はない。規則から指示された有声の高さを215〜420 Hzに制限する。声の強さや調音位置にも出力範囲がある。表の全情報が8バイトに残るわけではない。
 - `compileScore` の `phrases[].start` と `end` は PLAY 適用前の行番号。`events` と `audit` は各一声の先頭を0とし、出力範囲に制限した行は `bounded`、無声は `unvoiced`、弱すぎて休止にした行は `quiet`。出力順は `play` の `from` 以上 `to` 未満を `at` から置く。
+- `encode8` が返す `rows` は範囲を制限した直後の指示で、まだ量子化していない。`score` と `bytes` は8バイトに量子化した後の譜面と演奏データ。別々に範囲を計算せず、制限の記録には `audit.bounded` の行番号で `rows` を参照する。
 - [codec.mjs](codec.mjs) は Neon の 32bb2e4 由来の S14 系。7成分は同じ合成の途中で取り出す。9253889 の別の子音処理は未採用。
 - `node --test test/akina_uap.test.mjs` は公開の人工入力で Genesis 3c90748 の出力と照合する。演奏の再現、可読性、好みはそれぞれ別に判断する。

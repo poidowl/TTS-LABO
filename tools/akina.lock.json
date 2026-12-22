@@ -1,5 +1,5 @@
 {
-  "commit": "589bcd27b76c0027de5e1c07cf137dded10f5f9a",
+  "commit": "427678a91eef5b85a2066f31152ec4e3c2f316c1",
   "sha256": {
     "concepts/akina/neon/algebra.mjs": "6e7a2b51cce1d5882fefc14719b78423ad0d0b412b64c5e2fedc9e5fe07c245a",
     "concepts/akina/neon/audio.mjs": "e1b1916edc34e7e1f33bf92f277afb2d9effe08d0228a4a404dbbc65059a93a9",
@@ -11,10 +11,10 @@
     "concepts/akina/neon/partials.mjs": "6a1007f406bcd9171a3cda03c50f0266d7b1996a105d8a73b70798c929315675",
     "concepts/akina/neon/resolver.mjs": "1a45ffbeb590afa63106055bb5fe839a58744a7a7608191b9b8137e30a083155",
     "concepts/akina/neon/run.mjs": "48b70ab67bd8337595bfd27dce4d10b5ba337362ffc5cb7b931fb5cdc1b891ea",
-    "concepts/akina/neon/score.mjs": "9fdab20ffe13fc92b9df5f4b6db9c8eed6f973d02d27f1eda45ba9d2bdcdb3b1",
+    "concepts/akina/neon/score.mjs": "1a7dd1688cb43f5c5c52cbd6c5a0d54345d2dc72de5f9f12fb519a313e7c8e33",
     "concepts/akina/neon/voice.mjs": "3b5ab51d01f4a4042a0af7f71d57d64d13bc90817a6545f5dc4be83c10c5107e",
-    "concepts/akina/neon/UAP.md": "f5e9c687e63b6e6920dbe77d0a5b151c79c4ca3506b41299bae8988d4b31a456",
-    "test/akina_uap.test.mjs": "f45e376e9e3385c6e74887572f47d7d97e3073beab2bd57841e158933ba5200f",
+    "concepts/akina/neon/UAP.md": "9d63d6fe6d6cc0648510362073c18644669793f8bd25f84cf3a18e7b1d39244e",
+    "test/akina_uap.test.mjs": "5e2a04cad852dd9fb87a0c6aecdeebd3e82dc096468bd08a1b5a79b3fdbd76da",
     "test/kokoro-fixture.mjs": "62ce25c44516f8ab6ccf474f1152b043b399eb6480860e5bc90db2f9c2f390c5"
   }
 }

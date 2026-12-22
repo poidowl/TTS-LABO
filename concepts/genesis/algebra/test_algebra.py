@@ -1,5 +1,6 @@
 """Synthetic invariants. No recording, ASR runtime, server or network needed."""
 
+import hashlib
 import json
 import subprocess
 import tempfile
@@ -275,6 +276,33 @@ class Study(unittest.TestCase):
         c["pitch"][10] = 57.0
         with self.assertRaises(ValueError):
             fs01(c)
+
+    def test_akina_keeps_pre_move_bounds_and_trace(self):
+        # Captured with the independent Python implementation at Genesis 3c90748.
+        x = np.zeros((6, 141))
+        normal = [420.125, 1735.1, 3060.2, 0.1, 0.75, 0.3]
+        x[:, 134:] = [*normal, -30.2]
+        x[0, 140] = -83.5
+        x[1, 129] = 0.5
+        x[2, 134:] = [250, 1735.1, 3890, -0.1, 1.25, 0.3, -83.25]
+        x[3, 140] = -18
+        x[4, 140] = -83.499
+        lanes = dict(rows=x, pitch=[270, 112, 212, 421, 260, 0], rest=[False] * 5 + [True])
+        score, report = akina(lanes)
+        self.assertEqual(
+            hashlib.sha256(score.encode()).hexdigest(),
+            "14d0cd1ca886102b550e7e18f6e9104eb43acfc097a0fa71f4dbe7396fe3dd46",
+        )
+        self.assertEqual(report, dict(quiet=[0], unvoiced=[1], clamped=[
+            dict(i=2, hz=215, db=-83, body=[260, 1735.1, 3800, 0, 1, 0.3]),
+            dict(i=3, hz=420, db=-20, body=normal),
+            dict(i=4, hz=260, db=-83, body=normal),
+        ]))
+        with self.assertRaises(ValueError):
+            akina(dict(lanes, rest=[True]))
+        x[1, 140] = np.nan
+        with self.assertRaises(ValueError):
+            akina(lanes)
 
     def test_browser_compiler_matches_python(self):
         cases = [

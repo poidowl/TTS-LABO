@@ -4,6 +4,8 @@
 
 規則表を作るのは Genesis。新しいかなから発声を計画する JS の正本は AKINA の [algebra.mjs](../../akina/neon/algebra.mjs)、[direction.mjs](../../akina/neon/direction.mjs)、[score.mjs](../../akina/neon/score.mjs)。以下の従来の比較実験と局の一声も、この発声計画を使う。Python の分析・照合は独立して残す。
 
+Python で作った比較実験の計画も [synth.akina](synth.py) から [bridge.mjs](bridge.mjs) 経由で同じ `encode8` に渡す。休止、無声音、各範囲への制限を AKINA 側で決定し、量子化前に制限された指示を従来の `clamped` の形式で記録する。すでに DM02 の行がある場合の対照実験だけは、指示を再計算せず `write` でそのまま符号化する。
+
 ### 更新と照合
 
 [固定版とファイルごとの検証値](../../../tools/akina.lock.json) は公開ソースだけを対象とする。Genesis 側で AKINA の演算を別に修正しない。AKINA 側で変更を検証した後に、そのコミットを使って次のように更新する。試聴や起動のたびに GitHub を参照する処理はない。

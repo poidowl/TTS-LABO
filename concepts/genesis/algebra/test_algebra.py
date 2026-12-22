@@ -895,5 +895,73 @@ class ProsodyReplayTests(unittest.TestCase):
             analysis(parts[0], d, x, y)
 
 
+class GestureTests(unittest.TestCase):
+    def test_curve_subtraction_and_reverse(self):
+        from replay.gesture import curve
+
+        x = np.array([-1.0, -0.4, 0.0, 0.5, 1.0])
+        b = np.sin(x * 4)
+        a = b + 3 + 2 * x - 0.5 * x**2
+        q = curve(x, a, b, 2)
+        np.testing.assert_allclose(q["diff"], [3, 2, -0.5], atol=1e-12)
+        self.assertLess(q["mae"], 1e-12)
+        self.assertGreater(curve(x, a, b, 1)["mae"], 0.1)
+        np.testing.assert_allclose(curve(x, b, a, 2)["diff"], -np.array(q["diff"]))
+        a[2] += 80
+        self.assertEqual(curve(x, a, b, 2)["predictions"][2], q["predictions"][2])
+
+    def test_curve_masks_keep_holes_and_minimum_support(self):
+        from replay.gesture import compare, fit
+
+        def event(i):
+            side = dict(paired=True, trust=0.6, n=3)
+            return dict(a=dict(**side, st=i), b=dict(**side, st=1), step=i - 1)
+
+        detail = [event(i) for i in range(6)]
+        detail[1]["step"] = None
+        detail[3]["a"]["trust"] = 0.49
+        data = dict(details=detail, one=dict(n=5), three=dict(n=5), paired=dict(n=4))
+        self.assertEqual(compare(data, "one")["ids"], [0, 2, 3, 4, 5])
+        q = compare(data, "paired")
+        self.assertEqual(q["ids"], [0, 2, 4, 5])
+        np.testing.assert_allclose(q["x"], [-1, -0.2, 0.6, 1])
+        detail[2]["b"]["n"] = 2
+        data["paired"]["n"] = 3
+        self.assertIsNone(compare(data, "paired"))
+        with self.assertRaises(ValueError):
+            fit(np.array([0, 1, 1]), [1, 2, 3], 2)
+
+    def test_only_selected_pitch_changes(self):
+        script = """
+import assert from 'node:assert/strict';
+import {transplant} from './replay/gesture.mjs';
+const frames = Array.from({length:5}, (_,i)=>Object.freeze({hz:220,row:[i],amp:0.4}));
+const events = [{group:0,lo:0,hi:1},{group:1,lo:1,hi:3},{group:1,lo:3,hi:4},{group:2,lo:4,hi:5}];
+const s = {events,frames:Object.freeze(frames)};
+const v=transplant(s,1,[3,4],false);
+assert.deepEqual(v.after,[0,2,5]);
+assert.equal(v.start,1);
+assert.equal(v.end,4);
+for (const i of [0,4]) assert.equal(v.frames[i],frames[i]);
+for (const i of [1,2,3]) {
+  assert.equal(v.frames[i].row,frames[i].row);
+  assert.equal(v.frames[i].amp,0.4);
+  assert.equal(frames[i].hz,220);
+}
+const z=transplant(s,1,[3,4],true);
+assert.ok(Math.abs(z.after.reduce((a,b)=>a+b,0))<1e-12);
+assert.deepEqual(transplant(s,1,[6],true).after,[0,0,0]);
+for (const bad of [[NaN],[Infinity],[25],[],[1,2,3,4]])
+  assert.throws(()=>transplant(s,1,bad,false));
+assert.throws(()=>transplant(s,4,[0],false));
+for (const lo of [2,4]) {
+  const broken = [...events];
+  broken[2]={group:1,lo,hi:4};
+  assert.throws(()=>transplant({...s,events:broken},1,[0],false));
+}
+"""
+        subprocess.run(["node", "--input-type=module", "-e", script], cwd=HERE, check=True)
+
+
 if __name__ == "__main__":
     unittest.main()

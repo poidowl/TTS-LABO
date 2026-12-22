@@ -1,0 +1,101 @@
+<!-- PANELS -->
+<article>
+  <section>
+    <div class="flex spread">
+      <h1>言い方を別の台詞に移す</h1>
+      <span id="count" class="signal"></span>
+    </div>
+    <p>
+      録音の中で二度出た音の並びから、高さの動きを取り出す。選んだ節で音の長さと響きの指示を保ち、高さの指示だけを替える。
+    </p>
+    <div class="picker">
+      <button id="prev" aria-label="前の組">←</button
+      ><select id="pick" aria-label="録音の二箇所"></select
+      ><button id="next" aria-label="次の組">→</button>
+    </div>
+    <div class="flex spread">
+      <button id="source">▶ 配信の二箇所を聴く</button><span id="range" class="num"></span>
+    </div>
+    <div class="flex">
+      <label class="bigChoice"
+        >別の台詞をかなで入力<input
+          type="text"
+          id="line"
+          autocomplete="off"
+          maxlength="360"
+          style="
+            padding: 10px;
+            border: 1px solid #53728a;
+            border-radius: 8px;
+            background: #0e1924;
+            color: inherit;
+            font: inherit;
+            width: 100%;
+          " /></label
+      ><button id="apply" class="action">この読みで組む</button>
+    </div>
+    <div class="flex">
+      <label class="bigChoice">高さを替える節<select id="part"></select></label>
+      <label
+        >曲線の形<select id="degree">
+          <option value="0">一定の高さ</option>
+          <option value="1">直線</option>
+          <option selected value="2">二次曲線</option>
+        </select></label
+      >
+      <label
+        >再生経路<select id="renderer">
+          <option value="fs">Genesis FS01</option>
+          <option value="dm">AKINA DM02</option>
+        </select></label
+      >
+    </div>
+    <div class="plays" id="takes"></div>
+    <div class="flex spread">
+      <button id="base">▶ 変更前の台詞</button><button id="four">▶ 🍎 → 🦍 → 🎺 → 🐼</button>
+    </div>
+    <figure>
+      <figcaption>
+        <b>選んだ節の音高指示　Hz</b><span class="a">● 一度目</span><span class="b">● 二度目</span
+        ><span class="c">● 変更前</span>
+      </figcaption>
+      <canvas id="target" aria-label="変更前と二通りの言い方"></canvas>
+      <div class="flex" id="views"></div>
+    </figure>
+    <p id="detail" class="note"></p>
+    <div class="flex">
+      <button id="sound">一組4本をWAVで保存</button><button id="params">今回の指示をJSONで保存</button>
+    </div>
+  </section>
+  <section>
+    <h2>何個の数で違いを書けたか</h2>
+    <p id="meaning"></p>
+    <figure>
+      <figcaption>
+        <b>二度の発声の差　半音</b><span class="a">● 録音からの推定差</span
+        ><span class="b">● 選んだ近似式</span>
+      </figcaption>
+      <canvas id="delta" aria-label="推定差とその近似式"></canvas>
+    </figure>
+    <div class="wrap" id="terms"></div>
+    <p>
+      一音ずつ二箇所から同時に外し、残りの音で式を作り直したとき、その音でどれだけ差を外したか。小さい方がこの並びを少ない数字でよく説明する。
+    </p>
+    <div class="wrap" id="loss"></div>
+    <details>
+      <summary>一音ずつの推定と、外したときの予測を読む</summary>
+      <div id="landmarks" class="wrap"></div>
+    </details>
+    <p class="note">
+      対応する両方の音に高さの有効点が3つ以上あり、音量処理の前後でラベルが一致し、ラベルと区間から計算した重みが0.5以上の音を採用。4音以上残る組を載せた。無声扱いの音を除外し、音ごとの半音の中央値を使う。
+    </p>
+    <details>
+      <summary>組ごとの誤差と、選択条件を変えた集計を見る</summary>
+      <div class="wrap" id="allpairs"></div>
+      <div class="wrap" id="masks"></div>
+    </details>
+    <p class="note">
+      繰り返しには重なる場所がある。録音側は最初と最後の採用音の位置を−1と1とし、間は音素の順番に比例。移し先では選んだ節の端から端に当てはめ、各音素に同じ幅を割り振る。どの言い方がどの文に似合うかを自動で当てる実験ではない。
+    </p>
+  </section>
+</article>

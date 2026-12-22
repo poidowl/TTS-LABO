@@ -1,0 +1,80 @@
+// One station request, one directed FS01 utterance, one binary response.
+// There is no microphone, network, mixer, global state or scheduled retry.
+import { readFileSync } from "node:fs";
+import { isAbsolute, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { endianness } from "node:os";
+import { load } from "./run.mjs";
+import { compileLine } from "./station-score.mjs";
+import render from "../on_air/render.cjs";
+
+export function loadPrivate(env) {
+  const { KOKORO_DIR: dir, KOKORO_LAWS_SHA256: laws, KOKORO_UNITS_SHA256: units } = env;
+  const pin = (v) => typeof v === "string" && /^[0-9a-f]{64}$/.test(v);
+  if (!dir || !isAbsolute(dir) || !pin(laws) || !pin(units))
+    throw Error("Invalid private voice configuration");
+  const voice = load(join(dir, "voice.laws.json"), join(dir, "units.json"));
+  if (voice.modelHash !== laws || voice.unitsHash !== units) throw Error("Unexpected private voice version");
+  return voice;
+}
+
+export function renderLine(request, voice, sieve) {
+  const line = compileLine(request, voice);
+  const pcm = render(line.fs01, sieve);
+  if (!(pcm instanceof Float32Array) || pcm.length !== 480 * line.score.frames.length)
+    throw Error("Bad PCM length");
+  let min = Infinity,
+    max = -Infinity;
+  for (const v of pcm) {
+    min = Math.min(v, min);
+    max = Math.max(v, max);
+  }
+  if (!(max - min > 1e-6 && min > -100 && max < 100)) throw Error("Bad PCM range");
+  return { ...line, pcm };
+}
+
+function packet({ marks, pcm }) {
+  const header = Buffer.alloc(12 + 24 * marks.length);
+  header.write("KKR1");
+  header.writeUInt32LE(marks.length, 4);
+  header.writeUInt32LE(pcm.length / 480, 8);
+  let pos = 12;
+  for (const { from, to, start, cEnd, centre, end } of marks) {
+    for (const x of [from, to, start, cEnd, centre, end]) pos = header.writeUInt32LE(x, pos);
+  }
+  const data = Buffer.from(pcm.buffer, pcm.byteOffset, pcm.byteLength);
+  return Buffer.concat([header, endianness() === "LE" ? data : data.swap32()]);
+}
+
+async function main(args) {
+  let code = "input";
+  try {
+    const chunks = [];
+    let length = 0;
+    for await (const value of process.stdin) {
+      length += value.length;
+      if (length > 16384) throw Error();
+      chunks.push(value);
+    }
+    const request = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks)));
+    code = "voice";
+    const voice = loadPrivate(process.env);
+    code = "sieve";
+    let sieve;
+    if (args.length) {
+      if (args.length !== 2 || args[0] !== "--sieve" || !args[1]) throw Error();
+      sieve = JSON.parse(readFileSync(args[1], "utf8"));
+      if (!sieve || typeof sieve !== "object") throw Error();
+    }
+    code = "render";
+    const output = packet(renderLine(request, voice, sieve));
+    code = "output";
+    process.stdout.write(output);
+  } catch {
+    process.exitCode = 1;
+    // Never echo the text, coordinates, a private file path or an exception.
+    process.stderr.write("Kokoro rejected: " + code + "\n");
+  }
+}
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1]))
+  await main(process.argv.slice(2));

@@ -1,0 +1,31 @@
+{
+  "abi": 1,
+  "files": [
+    "concepts/genesis/kokoro/runtime.mjs",
+    "concepts/genesis/kokoro/station-score.mjs",
+    "concepts/genesis/kokoro/mind.mjs",
+    "concepts/genesis/kokoro/voice.mjs",
+    "concepts/genesis/kokoro/run.mjs",
+    "concepts/genesis/kokoro/stories.mjs",
+    "concepts/genesis/kokoro/observe.mjs",
+    "concepts/genesis/kokoro/timeline.mjs",
+    "concepts/genesis/kokoro/transfer.mjs",
+    "concepts/genesis/kokoro/reach.mjs",
+    "concepts/genesis/algebra/desk-engine.mjs",
+    "concepts/akina/neon/score.mjs",
+    "concepts/akina/neon/codec.mjs",
+    "concepts/akina/neon/resolver.mjs",
+    "concepts/genesis/on_air/render.cjs",
+    "concepts/genesis/on_air/sieve.cjs",
+    "concepts/genesis/on_air/sparkless.cjs",
+    "concepts/genesis/on_air/test.cjs",
+    "test/kokoro-fixture.mjs",
+    "test/kokoro.test.mjs",
+    "test/kokoro-station.test.mjs"
+  ],
+  "tests": [
+    "test/kokoro.test.mjs",
+    "concepts/genesis/on_air/test.cjs",
+    "test/kokoro-station.test.mjs"
+  ]
+}

@@ -83,6 +83,7 @@ export function direct(s, model, units, mask = "UP", memoryOnly = false) {
     base = generate(s.text, model),
     names = mark(base.events);
   if (c.focus !== null && c.focus >= names.length) throw Error("指定された場所が台詞の範囲外です");
+  if (names[c.focus] === "っ") throw Error("小さい「っ」は長さを保ちます。次のかなを選んでください");
   const other = mask.includes("A") && c.repair ? generate(s.text, withoutLeft(model, memoryOnly)) : null;
   const events = [],
     frames = [],
@@ -117,6 +118,8 @@ export function direct(s, model, units, mask = "UP", memoryOnly = false) {
     } else if (now > hops && orig !== base.events.at(-1)) spans.push(-hops * 10);
     events.push(e);
   }
+  const endings = Object.entries(s.endings ?? {});
+  for (const [g] of endings) if (!groups.has(+g)) throw Error("語尾を指定した節がありません");
   const shape = mask.includes("P");
   let changed = 0,
     largest = 0;
@@ -131,7 +134,10 @@ export function direct(s, model, units, mask = "UP", memoryOnly = false) {
       g = groups.get(e.group);
     e.clear =
       other && d.clear && e.prev !== "#" && ["a", "i", "u", "e", "o"].includes(e.symbol) ? d.clear : 0;
-    e.emphasis = shape && d.focus;
+    e.emphasis = shape && d.focus && nucleus(e);
+    const tilt = s.endings?.[e.group];
+    const localSlope = tilt === undefined ? slope : tilt * units.slope;
+    e.slope = shape ? localSlope : 0;
     let peak = 0;
     const bodyMoves = [0, 0, 0, 0, 0, 0];
     for (let i = 0; i < n; i++) {
@@ -153,7 +159,7 @@ export function direct(s, model, units, mask = "UP", memoryOnly = false) {
         }
       }
       const bump = e.emphasis && nucleus(e) ? (c.repair || 1) * Math.sin(Math.PI * u) ** 2 : 0;
-      const shift = shape ? contour(t, height, slope, bow) + units.height * bump : 0;
+      const shift = shape ? contour(t, height, localSlope, bow) + units.height * bump : 0;
       const db = shape ? gain + units.level * bump : 0;
       const hz = p.hz * 2 ** (shift / 12);
       if (!Number.isFinite(hz) || hz < 70 || hz > 850 || !Number.isFinite(db))
@@ -176,6 +182,7 @@ export function direct(s, model, units, mask = "UP", memoryOnly = false) {
       memoryOnly,
       controls: c,
       requested: { height, gain, slope, bow },
+      endings: s.endings ?? {},
       limits,
       changed,
       largest,

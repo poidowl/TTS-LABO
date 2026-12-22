@@ -366,3 +366,25 @@ test("Offline CLI rejects mismatches, Git and clobbering. Settling never deliver
   put("s", { model: "bad", unit });
   assert.throws(() => execute([...cmd, f("bad")]), /組み合わせ/);
 });
+test("A one-use ending acts only on its own phrase and leaves the nine coordinates, timing and level intact", () => {
+  const b = { ...begin, text: "できた、できた？" },
+    edge = { type: "ending", group: 1, slope: -1 };
+  const a = state(b),
+    z = state(b, edge);
+  assert.deepEqual(readPort(a), readPort(z));
+  assert.deepEqual(state(b, edge, { ...edge, slope: null }), a);
+  const scores = [a, z].map(api.plan);
+  for (const e of scores[0].events)
+    for (let i = e.lo; i < e.hi; i++) {
+      const [left, right] = scores.map((s) => s.frames[i]);
+      if (e.group !== 1) assert.deepEqual(left, right);
+      else assert.deepEqual(left.row, right.row);
+    }
+  assert.notDeepEqual(scores[0].frames, scores[1].frames);
+  assert.deepEqual(scores[0].spans, scores[1].spans);
+  assert.deepEqual(api.sequence([b, edge, go]).state, api.sequence([b, go]).state);
+  assert.deepEqual(api.sequence([b, edge, probe]).state, z);
+  assert.throws(() => state(b, { ...edge, slope: -2 }));
+  assert.throws(() => api.sequence([b, { ...edge, group: 2 }, go]));
+  assert.throws(() => api.sequence([{ ...b, text: "きった", focus: 1 }, go]));
+});

@@ -46,6 +46,7 @@ export function fresh() {
     text: "",
     last: "",
     focus: null,
+    endings: {},
     stage: "idle",
     busy: false,
     tries: 0,
@@ -115,6 +116,7 @@ function change(s, e, c) {
       return {
         ...s,
         stage: "ready",
+        endings: {},
         text: e.text,
         want: bounded(e.want ?? 1),
         doubt: bounded(e.doubt ?? 0),
@@ -125,6 +127,17 @@ function change(s, e, c) {
         repair: 0,
         tries: 0,
       };
+    }
+    // A one-use author's direction. A falling ending need not mean
+    // agreement, a negative outcome, or that a reply is no longer wanted.
+    case "ending": {
+      fields(e, ["type", "group", "slope"]);
+      if (!s.text || !Object.hasOwn(e, "slope")) throw Error("台詞と語尾の指定が必要です");
+      const group = integer(e.group, 0, 359);
+      const endings = { ...s.endings };
+      if (e.slope === null) delete endings[group];
+      else endings[group] = bounded(e.slope, -1, 1);
+      return { ...s, endings };
     }
     case "feel": {
       fields(e, ["type", "arousal", "valence", "doubt"]);
@@ -166,6 +179,7 @@ function change(s, e, c) {
       return {
         ...s,
         stage: e.type === "ack" ? "settled" : "cancelled",
+        endings: {},
         want: 0,
         doubt: 0,
         due: 0,
@@ -204,6 +218,7 @@ function commit(s, spans, c) {
     last: wording(s.text),
     echo: 1,
     stage: "await",
+    endings: {},
     tries: s.tries + 1,
     turn: s.turn + 1,
     repair: 0,

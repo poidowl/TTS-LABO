@@ -1,0 +1,1097 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"
+    />
+    <title>もう一度、言う？　Genesis 発話の実験室</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --paper: #f6f5ef;
+        --card: #fffefa;
+        --ink: #142d2b;
+        --soft: #506663;
+        --edge: #d7dfd7;
+        --teal: #086854;
+        --pale: #e4f1e9;
+        --coral: #bf4a2b;
+        --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+        --serif: "Yu Mincho", YuMincho, "Hiragino Mincho ProN", "Noto Serif CJK JP", serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font:
+          16px/1.65 system-ui,
+          "Hiragino Sans",
+          "Noto Sans CJK JP",
+          sans-serif;
+        font-feature-settings: "palt";
+        letter-spacing: 0.018em;
+      }
+      main,
+      header,
+      footer {
+        width: min(1136px, 94%);
+        margin: auto;
+      }
+      header,
+      footer,
+      .row,
+      .title,
+      nav,
+      .strip,
+      .brand,
+      .transport,
+      .kinds {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      header {
+        justify-content: space-between;
+        padding: 18px 0 14px;
+        border-bottom: 1px solid var(--edge);
+      }
+      .brand {
+        font: 700 14px var(--mono);
+        letter-spacing: 0.12em;
+      }
+      .brand svg {
+        width: 37px;
+        color: var(--teal);
+      }
+      .brand span {
+        font: 600 14px system-ui;
+        letter-spacing: 0.08em;
+        border-left: 1px solid var(--soft);
+        padding-left: 14px;
+      }
+      .private,
+      .small,
+      small,
+      footer {
+        font-size: 14px;
+        color: var(--soft);
+      }
+      .private:before {
+        content: "";
+        display: inline-block;
+        background: var(--teal);
+        height: 8px;
+        width: 8px;
+        border-radius: 9px;
+        margin-right: 8px;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font: 700 clamp(28px, 3.3vw, 46px) / 1.3 var(--serif);
+        letter-spacing: 0.035em;
+      }
+      h2 {
+        font-size: 21px;
+        letter-spacing: 0.02em;
+      }
+      h3 {
+        font-size: 16px;
+      }
+      p {
+        line-height: 1.75;
+      }
+      .title {
+        justify-content: space-between;
+        margin: 22px 0 19px;
+        gap: 12px;
+      }
+      .intro {
+        margin-top: 6px;
+        color: var(--soft);
+      }
+      .route {
+        display: grid;
+        gap: 5px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .route select {
+        min-width: 195px;
+      }
+      button,
+      select,
+      input {
+        font: inherit;
+        color: var(--ink);
+        border: 1px solid #bacdc3;
+        border-radius: 9px;
+        padding: 9px 14px;
+        background: var(--card);
+      }
+      button,
+      select {
+        cursor: pointer;
+        font-weight: 600;
+        line-height: 1.45;
+      }
+      button {
+        min-height: 44px;
+        transition:
+          background 0.14s,
+          border-color 0.14s;
+      }
+      button:hover,
+      button[aria-pressed="true"] {
+        background: var(--pale);
+        border-color: var(--teal);
+      }
+      button:disabled {
+        opacity: 0.47;
+        cursor: default;
+      }
+      button.primary {
+        background: var(--teal);
+        color: white;
+        border-color: var(--teal);
+      }
+      button.primary:hover {
+        background: #074a3e;
+      }
+      :focus-visible {
+        outline: 3px solid #da762d;
+        outline-offset: 3px;
+      }
+      input[type="range"],
+      input[type="checkbox"] {
+        accent-color: var(--teal);
+        padding: 0;
+        cursor: pointer;
+      }
+      input[type="range"] {
+        min-width: 0;
+        width: 100%;
+        margin: 0;
+      }
+      input[type="checkbox"] {
+        height: 18px;
+        width: 18px;
+        margin: 0 6px 0 0;
+        vertical-align: -3px;
+      }
+      input[type="text"] {
+        min-width: 0;
+        width: 100%;
+        font-weight: bold;
+        font-size: 18px;
+      }
+      nav {
+        gap: 24px;
+        border-bottom: 1px solid #bdcec5;
+      }
+      nav button {
+        border: 0;
+        border-bottom: 3px solid transparent;
+        padding: 10px 3px;
+        border-radius: 0;
+        background: transparent;
+        color: var(--soft);
+      }
+      nav button[aria-pressed="true"] {
+        background: transparent;
+        color: var(--teal);
+      }
+      nav button:hover {
+        background: transparent;
+        color: var(--ink);
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .settings {
+        padding: 16px 0;
+        display: grid;
+        align-items: end;
+        grid-template-columns: minmax(160px, 1fr) auto minmax(180px, 0.73fr) auto;
+        gap: 15px;
+      }
+      label.control {
+        display: grid;
+        gap: 5px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      label.control > span {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      output,
+      .num,
+      .stat,
+      pre {
+        font-family: var(--mono);
+        font-variant-numeric: tabular-nums;
+      }
+      .settings select,
+      .settings button,
+      .settings input[type="text"] {
+        height: 47px;
+      }
+      .settings input[type="range"] {
+        height: 47px;
+      }
+      .line {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .line button {
+        flex: none;
+        white-space: nowrap;
+      }
+      .settings > label {
+        min-width: 0;
+      }
+      .box,
+      details {
+        background: var(--card);
+        border: 1px solid var(--edge);
+        border-radius: 14px;
+      }
+      .box {
+        padding: 18px 20px;
+      }
+      .box,
+      .pad,
+      details {
+        margin-bottom: 16px;
+      }
+      details {
+        padding: 12px 18px;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      details[open] summary {
+        margin-bottom: 12px;
+      }
+      .kinds {
+        gap: 18px;
+        font-size: 15px;
+      }
+      .kinds label {
+        cursor: pointer;
+      }
+      .strip {
+        justify-content: space-between;
+        margin-bottom: 14px;
+      }
+      .strip small {
+        margin-left: auto;
+      }
+      .controls {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+        gap: 18px;
+      }
+      .controls input {
+        height: 32px;
+      }
+      .notice {
+        color: #9a351e;
+        font-weight: 600;
+        min-height: 0;
+      }
+      .notice:not(:empty) {
+        border: 1px solid #e6b5a4;
+        background: #fff5ee;
+        margin: 10px auto;
+        padding: 10px;
+        border-radius: 8px;
+      }
+      #explain {
+        margin: 3px 0 12px;
+      }
+      .transport {
+        justify-content: space-between;
+        gap: 8px;
+        margin: 12px 0;
+      }
+      .transport .row {
+        gap: 7px;
+      }
+      .transport button {
+        font-size: 15px;
+      }
+      #track {
+        font-size: 14px;
+        color: var(--teal);
+        font-weight: 600;
+      }
+      .key {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 16px;
+        align-items: center;
+        font-size: 14px;
+        color: var(--soft);
+        margin: 6px 0 8px;
+      }
+      .key b {
+        color: var(--teal);
+      }
+      .key b:before {
+        content: "";
+        display: inline-block;
+        height: 3px;
+        width: 19px;
+        border-radius: 2px;
+        background: currentColor;
+        margin-right: 7px;
+        vertical-align: middle;
+      }
+      .key b:nth-child(2) {
+        color: var(--coral);
+      }
+      .key span:last-child {
+        margin-left: auto;
+      }
+      #takes {
+        display: grid;
+        gap: 9px;
+      }
+      .take {
+        display: grid;
+        grid-template-columns: minmax(252px, 27%) minmax(0, 1fr) 123px;
+        align-items: center;
+        gap: 13px;
+        border: 1px solid var(--edge);
+        background: var(--card);
+        padding: 10px 14px 10px 10px;
+        border-radius: 14px;
+      }
+      .take.running,
+      .take.chosen {
+        border-color: var(--teal);
+      }
+      .take.running {
+        box-shadow: inset 5px 0 var(--teal);
+        background: #f3fbf6;
+      }
+      .listen {
+        display: grid;
+        grid-template-columns: 44px 1fr;
+        align-items: center;
+        text-align: left;
+        gap: 11px;
+        padding: 10px;
+        background: transparent;
+        border: 1px solid transparent;
+      }
+      .listen strong {
+        font-weight: 700;
+        font-size: 17px;
+        display: block;
+      }
+      .listen small {
+        display: block;
+        font-weight: 500;
+        margin-top: 5px;
+      }
+      .ico {
+        display: inline-grid;
+        place-items: center;
+        align-self: center;
+        width: 44px;
+        height: 44px;
+        background: var(--pale);
+        color: var(--teal);
+        border-radius: 50%;
+        text-align: center;
+        font-size: 17px;
+        padding-left: 2px;
+      }
+      .running .ico {
+        background: var(--teal);
+        color: white;
+      }
+      .end {
+        text-align: right;
+        display: grid;
+        justify-items: end;
+        gap: 4px;
+      }
+      .end output {
+        font-size: 16px;
+        font-weight: bold;
+      }
+      .end .info {
+        font-size: 14px;
+        line-height: 1.4;
+        color: var(--soft);
+      }
+      .inspect {
+        color: var(--teal);
+        background: none;
+        border: 0;
+        padding: 2px 0;
+        font-size: 14px;
+        min-height: 28px;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      .plot {
+        position: relative;
+        min-width: 0;
+        cursor: crosshair;
+      }
+      .plot canvas {
+        width: 100%;
+        height: 90px;
+        display: block;
+      }
+      .needle {
+        position: absolute;
+        inset-block: 0;
+        width: 2px;
+        background: #171f23;
+        pointer-events: none;
+        z-index: 1;
+      }
+      .legend {
+        margin: 8px 0 14px;
+        color: var(--soft);
+        font-size: 14px;
+      }
+      #trace {
+        margin-top: 14px;
+      }
+      .grid9 {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 9px 20px;
+        margin: 15px 0;
+      }
+      .meter {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 5px;
+        font-size: 15px;
+      }
+      .rail {
+        grid-column: 1/-1;
+        height: 6px;
+        background: #e7ece7;
+        border-radius: 4px;
+        overflow: hidden;
+      }
+      .rail i {
+        display: block;
+        height: 100%;
+        border-radius: 3px;
+        background: var(--teal);
+      }
+      .meter.neg i {
+        background: var(--coral);
+      }
+      .scroll {
+        overflow: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        text-align: left;
+        white-space: nowrap;
+        font-size: 15px;
+      }
+      th,
+      td {
+        padding: 6px 10px;
+        border-bottom: 1px solid var(--edge);
+      }
+      th {
+        font-weight: 600;
+        color: var(--soft);
+        background: #f0f3ed;
+      }
+      td.num {
+        letter-spacing: 0;
+      }
+      select {
+        max-width: 100%;
+      }
+      td b {
+        color: var(--teal);
+      }
+      .panel {
+        background: #e9f1e9;
+        border-radius: 12px;
+        padding: 13px 16px;
+        margin: 10px 0;
+        font-weight: 500;
+      }
+      .caption {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--teal);
+        margin-bottom: 4px;
+      }
+      .alert {
+        color: #9b381b;
+      }
+      .history {
+        margin: 10px 0 14px;
+        gap: 6px;
+      }
+      .history span {
+        border-radius: 6px;
+        background: #edf2ee;
+        padding: 3px 8px;
+        font-size: 14px;
+      }
+      .history span.spoken {
+        color: #fff;
+        background: var(--teal);
+      }
+      #historyButtons {
+        margin: 14px 0 0;
+        gap: 7px;
+      }
+      #historyButtons button {
+        font-size: 15px;
+      }
+      .blinds {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin: 18px 0;
+      }
+      .blinds button {
+        font-size: 22px;
+        min-height: 96px;
+      }
+      .blinds .running {
+        background: var(--teal);
+        color: white;
+      }
+      .blinds .running .ico {
+        background: var(--card);
+        color: var(--teal);
+      }
+      .choice {
+        margin: 12px 0;
+      }
+      .choice button {
+        min-width: 105px;
+      }
+      footer {
+        justify-content: space-between;
+        padding: 18px 0;
+        margin-top: 20px;
+        border-top: 1px solid var(--edge);
+      }
+      a {
+        color: var(--teal);
+      }
+      @media (max-width: 810px) {
+        .settings {
+          grid-template-columns: minmax(200px, 1fr) 100px;
+          gap: 10px;
+        }
+        .take {
+          grid-template-columns: 1fr auto;
+          gap: 0;
+          padding: 8px 12px;
+        }
+        .plot {
+          grid-row: 2;
+          grid-column: 1/-1;
+        }
+        .listen {
+          padding: 5px 0;
+          gap: 8px;
+        }
+        .grid9 {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .brand span {
+          display: none;
+        }
+        .key span:last-child {
+          margin-left: 0;
+        }
+        .row,
+        nav {
+          gap: 8px;
+        }
+        .title {
+          margin: 16px 0 11px;
+        }
+        .route {
+          display: flex;
+          align-items: center;
+        }
+        .route select {
+          padding: 7px;
+        }
+        .strip {
+          gap: 6px;
+        }
+        .transport {
+          align-items: start;
+        }
+        .kinds {
+          gap: 8px 15px;
+        }
+        .box {
+          padding: 14px;
+        }
+        .end output {
+          font-size: 14px;
+        }
+        .end {
+          gap: 0;
+        }
+        .end .info {
+          display: none;
+        }
+        .intro {
+          font-size: 15px;
+        }
+        .listen strong {
+          font-size: 16px;
+        }
+        .plot canvas {
+          height: 83px;
+        }
+        nav {
+          justify-content: space-between;
+          flex-wrap: nowrap;
+        }
+        nav button {
+          font-size: 14px;
+        }
+        .private {
+          font-size: 12px;
+        }
+        .settings input[type="range"] {
+          height: 30px;
+          margin: 8px 0;
+        }
+        .key {
+          font-size: 13px;
+        }
+        .take.running {
+          box-shadow: inset 3px 0 var(--teal);
+        }
+      }
+      @media (max-width: 450px) {
+        header {
+          padding: 13px 0;
+        }
+        .brand {
+          font-size: 12px;
+        }
+        .brand svg {
+          width: 30px;
+        }
+        .private {
+          letter-spacing: 0;
+        }
+        .settings {
+          grid-template-columns: minmax(0, 1fr) 94px;
+        }
+        .settings select,
+        .settings button {
+          padding-inline: 6px;
+        }
+        .listen strong {
+          font-size: 15px;
+        }
+        .listen small {
+          font-size: 13px;
+        }
+        .take {
+          padding: 8px;
+        }
+        .ico {
+          width: 33px;
+          height: 33px;
+          font-size: 14px;
+        }
+        .listen {
+          grid-template-columns: 34px 1fr;
+          gap: 5px;
+        }
+        .grid9 {
+          column-gap: 12px;
+        }
+        .meter {
+          font-size: 13px;
+        }
+        nav {
+          gap: 2px;
+        }
+        nav button {
+          padding: 8px 2px;
+          font-size: 13px;
+        }
+        .transport button {
+          padding: 8px;
+        }
+        .settings .control span {
+          gap: 3px;
+        }
+        .private {
+          font-size: 12px;
+        }
+        .choice button {
+          min-width: 75px;
+        }
+        .row {
+          gap: 6px;
+        }
+        .strip small {
+          margin-left: 0;
+        }
+      }
+      #feeling,
+      #endings {
+        background: transparent;
+        border: none;
+        padding: 0 0 9px;
+        margin: 0;
+        color: var(--teal);
+      }
+      #feeling[open],
+      #endings[open] {
+        padding: 10px 15px;
+        border: 1px solid var(--edge);
+        background: var(--card);
+        margin-bottom: 10px;
+      }
+      #feeling summary,
+      #endings summary {
+        font-size: 15px;
+      }
+      .settings .line {
+        min-width: 0;
+      }
+      .controls select {
+        max-width: 230px;
+      }
+      .controls label {
+        min-width: 0;
+      }
+      #endings label span {
+        display: block;
+        text-overflow: ellipsis;
+        overflow: hidden;
+        white-space: nowrap;
+      }
+      #legend {
+        overflow-wrap: anywhere;
+      }
+      #trace {
+        scroll-margin: 8px;
+      }
+      @media (min-width: 811px) {
+        .title {
+          margin: 16px 0 8px;
+        }
+        .intro {
+          margin-top: 3px;
+        }
+        header {
+          padding: 12px 0 9px;
+        }
+        .settings {
+          padding: 12px 0;
+        }
+        .strip {
+          margin-bottom: 8px;
+        }
+        .listen {
+          padding: 6px;
+        }
+        .plot canvas {
+          height: 79px;
+        }
+        .take {
+          padding: 5px 14px 5px 10px;
+        }
+        #takes {
+          gap: 6px;
+        }
+        #explain {
+          font-size: 15px;
+          margin: 0 0 5px;
+        }
+        .transport {
+          margin: 6px 0;
+        }
+        .key {
+          margin: 7px 0;
+        }
+        .route {
+          display: flex;
+          align-items: center;
+        }
+        .tuning {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 4px 26px;
+        }
+        .tuning details[open] {
+          flex-basis: 100%;
+        }
+      }
+      @media (max-width: 810px) {
+        .settings {
+          padding: 9px 0;
+        }
+        .strip {
+          margin-bottom: 7px;
+        }
+        .title {
+          margin: 10px 0;
+        }
+        .key {
+          gap: 4px 12px;
+        }
+        .private {
+          letter-spacing: 0;
+        }
+        .intro {
+          font-size: 14px;
+        }
+        #explain {
+          font-size: 14px;
+        }
+        #feeling summary,
+        #endings summary {
+          font-size: 14px;
+        }
+        .transport {
+          margin: 6px 0;
+        }
+        .listen small {
+          line-height: 1.45;
+        }
+        .end .info {
+          display: block;
+          font-size: 13px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 48 36" aria-hidden="true">
+          <path
+            d="M2 18h4l4-10 5 22L21 4l5 26 6-18 4 9 4-7 3 4h3"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="3.4"
+            stroke-linejoin="round"
+          />
+        </svg>
+        GENESIS
+        <span>発話の実験室</span>
+      </div>
+      <div class="private">オフライン・手元の声で合成</div>
+    </header>
+    <main>
+      <div class="title">
+        <div>
+          <h1>もう一度、言う？</h1>
+          <p class="intro">同じひと言でも、相手の反応で次の声が変わる。</p>
+        </div>
+        <label class="route">
+          声の出し方
+          <select id="route">
+            <option value="fs">Genesis　FS01</option>
+            <option value="dm">AKINA　DM02</option>
+          </select>
+        </label>
+      </div>
+      <nav aria-label="実験を選ぶ">
+        <button data-tab="four" aria-pressed="true">返事の違い</button>
+        <button data-tab="twins" aria-pressed="false">同じ第一声</button>
+        <button data-tab="act" aria-pressed="false">一手ずつ</button>
+        <button data-tab="blind" aria-pressed="false">耳で判定</button>
+      </nav>
+      <form id="setup" class="settings">
+        <label class="control">
+          台詞をかなで入力
+          <span class="line">
+            <input id="text" type="text" value="できた！" maxlength="360" required />
+            <button type="submit" id="apply">反映</button>
+          </span>
+        </label>
+        <label class="control" id="place">
+          聞き返す所
+          <select id="focus"></select>
+        </label>
+        <label class="control">
+          <span>
+            待つ時間
+            <output id="ms"></output>
+          </span>
+          <input type="range" min="0" max="5000" step="10" value="900" id="delay" />
+        </label>
+        <button type="button" id="init">初期値</button>
+      </form>
+      <div class="strip">
+        <div class="kinds" id="mask">
+          <label>
+            <input type="checkbox" value="U" checked />
+            長さ
+          </label>
+          <label>
+            <input type="checkbox" value="P" checked />
+            高さと強さ
+          </label>
+          <label>
+            <input type="checkbox" value="A" />
+            発音も変える・実験
+          </label>
+        </div>
+        <button class="inspect" id="presets">別の台詞を試す</button>
+      </div>
+      <div class="tuning">
+        <details id="feeling">
+          <summary>最初の事情を変える</summary>
+          <div class="controls" id="dials"></div>
+          <p class="small">
+            返事がほしいほど、相手がこっちを向く前に声を張る仮説。昂りと返事の必要度がどちらも最大なら、一方だけ下げても張りは同じ。目を向けてくれた度合いを変えると分かる。
+          </p>
+        </details>
+        <details id="endings">
+          <summary>節ごとに語尾を指定する</summary>
+          <div class="controls" id="tilts"></div>
+          <p class="small">
+            「自動」は返事を待つ度合いで傾きを決める。「下げる」「上げる」は、この節に足す傾きだけを指定する。気持ちと次の判断はそのまま。高さと強さがオンのときに効く。
+          </p>
+        </details>
+      </div>
+      <p class="notice" id="error" role="alert"></p>
+      <section id="experiment">
+        <div class="box" id="actor" hidden>
+          <h2>出来事を足す</h2>
+          <p id="next" class="panel"></p>
+          <div class="row" id="historyButtons"></div>
+          <div class="row history" id="history"></div>
+          <div class="row">
+            <button id="undo">一手戻す</button>
+            <button id="clear">最初の声から</button>
+            <button id="example">会話例を読み込む</button>
+            <button id="events">台本を保存</button>
+          </div>
+          <p class="small">
+            最初の事情や台詞を変えると最初から。「言ってみる」は発話の記録を進める。「仮に聞く」は今の条件で試すだけ。下のボタンは何回聴いても状態を変えない。待ち時間は次の「待つ」に使う。
+          </p>
+        </div>
+        <p id="explain"></p>
+        <div class="transport">
+          <div class="row">
+            <button id="play" class="primary">▶　続けて聴く</button>
+            <button id="stop">■　停止</button>
+            <span id="track" role="status"></span>
+          </div>
+          <div class="row">
+            <button id="save">WAV 保存</button>
+            <button id="log">記録を保存</button>
+          </div>
+        </div>
+        <div class="key">
+          <b>高さの指示　Hz</b>
+          <b>強さの指示　dB</b>
+          <span>共通目盛り。薄い帯は言い直す母音など</span>
+        </div>
+        <div id="takes"></div>
+        <p class="legend" id="legend"></p>
+        <div id="trace" class="box" hidden></div>
+      </section>
+      <section id="blind" hidden class="box">
+        <h2>どっちに、どう聞こえる？</h2>
+        <p>「返事なし」と「聞き返された」から二声を選び、順番を伏せる。ときどき同じ声が二度出る。声を変えずに質問を切り替えられる。</p>
+        <div class="blinds">
+          <button id="x">
+            <span class="ico">▶</span>
+            　甲
+          </button>
+          <button id="y">
+            <span class="ico">▶</span>
+            　乙
+          </button>
+        </div>
+        <label>
+          聞くところ　
+          <select id="criterion">
+            <option>聞き返されて言い直した感じ</option>
+            <option>こっちに用がある感じ</option>
+            <option>かわいく聞こえる</option>
+            <option>好きな声</option>
+            <option>言葉が分かる</option>
+            <option>気になる雑音がある</option>
+          </select>
+        </label>
+        <div id="votes" class="row choice">
+          <button>甲</button>
+          <button>乙</button>
+          <button>同じ</button>
+          <button>分からない</button>
+        </div>
+        <div class="row">
+          <button id="reveal">中身を見る</button>
+          <button id="again">次の一組</button>
+          <button id="blindStop">■　停止</button>
+          <button id="answers">回答を保存</button>
+        </div>
+        <p id="answer" class="panel" role="status"></p>
+        <p class="small">好みとかわいさは別々に記録。合否はつけない。判定はこの画面内だけにあり、ページを閉じると消える。</p>
+      </section>
+      <details>
+        <summary>この実験で決めたこと</summary>
+        <p>
+          相手は一人、用件は一つ。声を出す直前の状態を九つの値で記録し、声を出した時間と間を次に返す。聞き返しは伝わったという返事から区別する。無反応で自分から繰り返すのは一度まで。
+        </p>
+        <p id="scale"></p>
+        <p>
+          録音から得たのは動かす幅の目安。これを「返事がほしい」「気づいた」などに割り当てる式と、半減時間・繰り返す条件は設計した仮説。音声から人の内心は判定できない。
+        </p>
+        <p>
+          線は符号化前の指示。無声部分にも高さの計算値があり、そこでの声帯振動を示すものではない。AKINAでは有声の高さを215〜420
+          Hzに制限する。発音を変える実験は、聞き返しのあった母音で前音の影響を減らす。読みやすくなる保証はない。
+        </p>
+      </details>
+    </main>
+    <footer>
+      <span>GENESIS　/　KOKORO　・　声と動機の仮説</span>
+      <span>規則表を含む個人用ファイル　外部送信なし</span>
+    </footer>
+    <!--LICENSE-->
+    <script id="data" type="application/json">
+      /*DATA*/
+    </script>
+    <script>
+      "use strict";
+      /*SOURCE*/
+    </script>
+  </body>
+</html>

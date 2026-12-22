@@ -9,8 +9,12 @@ import numpy as np
 
 
 def load(folder):
-    read = lambda f: json.loads(f.read_text())
-    digest = lambda f: hashlib.sha256(f.read_bytes()).hexdigest()
+    def read(f):
+        return json.loads(f.read_text())
+
+    def digest(f):
+        return hashlib.sha256(f.read_bytes()).hexdigest()
+
     marker = read(folder / "results" / "done.json")
     if digest(folder / "plan.json") != marker["plan"]:
         raise ValueError("Plan changed")
@@ -29,14 +33,14 @@ def summary(rows):
         parts = {key: [r["cases"][key]["output"][route] for r in rows] for key in rows[0]["cases"]}
         totals = {
             key: dict(
-                raw=sum(x["raw_edits"] for x in l),
-                norm=sum(x["norm_edits"] for x in l),
+                raw=sum(x["raw_edits"] for x in take),
+                norm=sum(x["norm_edits"] for x in take),
                 length=sum(r["cases"][key]["frames"] for r in rows) * 10,
-                peak=max(x["peak"] for x in l),
-                clip=sum(x["audit"].get("clipSamples", 0) for x in l),
-                HzLimits=sum(x["hzBounded"] for x in l),
+                peak=max(x["peak"] for x in take),
+                clip=sum(x["audit"].get("clipSamples", 0) for x in take),
+                HzLimits=sum(x["hzBounded"] for x in take),
             )
-            for key, l in parts.items()
+            for key, take in parts.items()
         }
         compare = []
         for old, new in [

@@ -1,0 +1,18 @@
+[
+  {"type":"result","text":"できた！","expected":0.1,"won":true},
+  {"type":"try"},
+  {"type":"wait","ms":300},
+  {"type":"try"},
+  {"type":"busy"},
+  {"type":"wait","ms":2100},
+  {"type":"try"},
+  {"type":"free"},
+  {"type":"wait","ms":600},
+  {"type":"try"},
+  {"type":"wait","ms":900},
+  {"type":"try"},
+  {"type":"ask","turn":2,"focus":1},
+  {"type":"try"},
+  {"type":"ack","turn":3},
+  {"type":"try"}
+]

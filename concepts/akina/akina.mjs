@@ -332,7 +332,10 @@ function wav(bytes) {
   );
   return buf;
 }
-if (process.argv[2] === "genesis") {
+if (process.argv[2] === "kokoro") {
+  const { execute } = await import("../genesis/kokoro/run.mjs");
+  console.log(JSON.stringify(execute(process.argv.slice(3))));
+} else if (process.argv[2] === "genesis") {
   const { run } = await import("../genesis/algebra/say.mjs");
   console.log(JSON.stringify(run(process.argv.slice(3))));
 } else if (process.argv[2] === "neon") {

@@ -2,7 +2,7 @@
 <article>
   <section>
     <div class="flex spread">
-      <h1>子音の一つ前を替える</h1>
+      <h1>子音の境目と破裂の形</h1>
       <span class="signal">Genesis　/　FS01</span>
     </div>
     <p>
@@ -15,6 +15,7 @@
       ><button id="next" aria-label="次の子音">→</button>
     </div>
     <div id="peers" class="flex"></div>
+    <div id="jump" class="flex"><button id="toTrace">↓ この子音の譜面を追う</button></div>
     <div id="playerRow" class="plays"></div>
     <div class="flex spread">
       <b id="epoch"></b><button id="sequence">▶ 録音 → 発音規則すべて → 直前だけ外す</button>
@@ -43,6 +44,29 @@
       <p id="equal"></p>
       <pre id="digest"></pre>
     </details>
+  </section>
+  <section id="overwriting">
+    <h2 id="overTitle">閉鎖と破裂の形を書き込む</h2>
+    <p id="overPoint"></p>
+    <div id="overStats" class="bounds"></div>
+    <div class="flex" id="overButtons">
+      <button id="overPlay" class="action">▶ 配信 → 破裂の規則なし → 破裂の規則あり</button>
+      <button id="overAlone">▶ 破裂の規則なし</button>
+    </div>
+    <p id="overScope" class="note"></p>
+    <div class="wrap" id="overPair"></div>
+    <div id="overPeers" class="flex"></div>
+    <div class="wrap" id="overRows"></div>
+    <p class="note" id="overExplain"></p>
+    <details>
+      <summary>書き込み位置の決め方と隣接補正の内訳</summary>
+      <p id="overRule"></p>
+      <pre id="overRaw"></pre>
+    </details>
+    <div class="flex">
+      <button id="overPrev">← 前の子音</button><button id="overNext">次の子音 →</button>
+      <button id="backToPlot">↑ 端の比較に戻る</button>
+    </div>
   </section>
   <section>
     <h2>発音規則のどれが効いたか</h2>

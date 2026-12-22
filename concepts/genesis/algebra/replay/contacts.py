@@ -141,17 +141,72 @@ def summary(events, seed):
     return {k: factors.comparison(groups, "all", k) for k in FIELDS[1:]}
 
 
+def row_diff(matrix, a, b):
+    """Count differing coordinates on the two local clocks, never the file header."""
+    x = matrix[a["lo"] : a["hi"]]
+    y = matrix[b["lo"] : b["hi"]]
+    if x.shape != y.shape or len(x) != a["hi"] - a["lo"] or not len(x):
+        raise ValueError("Two complete intervals of equal length required")
+    return np.count_nonzero(x != y, axis=1).tolist()
+
+
+def release_trace(details, plan, plain, full, simple, packed):
+    """Locate lost context at the landmark rule, before quantisation or playback.
+
+    Apply the alternative only to complete target consonants in the study. In
+    particular all adjacent rows, pauses and the random phase seed stay fixed.
+    """
+    index = {e["lo"]: e for e in plan}
+    identity = {e["at"]: e for e in details}
+    if simple[:16] != packed[:16] or len(identity) != len(details):
+        raise ValueError("Changed clock or repeated stop")
+    m0, m1 = rows(simple), rows(packed)
+    if plain.shape != full.shape or len(plain) != len(m0):
+        raise ValueError("Expected matching controls and bytes")
+    swapped = m1.copy()
+    for q in details:
+        i, j = q["lo"], q["hi"]
+        e = index[i]
+        if not e.get("release") or e["hi"] != j or e["symbol"] != q["symbol"]:
+            raise ValueError("Mismatched release table")
+        first = max(0, e["release"]["offset"] - 2)
+        if not np.array_equal(plain[i : i + first, :140], full[i : i + first, :140]):
+            raise ValueError("Unexplained change before the release")
+        swapped[i:j] = m0[i:j]
+        q["trace"] = dict(
+            first=first,
+            release=e["release"],
+            keys=e["contact_keys"],
+            changed=np.count_nonzero(m0[i:j] != m1[i:j], axis=1).tolist(),
+            vs=[
+                dict(
+                    at=t,
+                    plain=row_diff(plain, q, identity[t]),
+                    full=row_diff(full, q, identity[t]),
+                    simple=row_diff(m0, q, identity[t]),
+                    packed=row_diff(m1, q, identity[t]),
+                )
+                for t in q["peers"]
+            ],
+        )
+    return packed[:16] + swapped.tobytes()
+
+
 def compile_cases(root):
     m = read(root / "voice.laws.json")
     plan, groups = layout(phrases(read(root / "holdout/events.json")), m)
     if not groups:
         raise ValueError("No matching runs")
+    plain = control(factors.subset(m, 7), plan, "A")
     versions = [control(factors.subset(m, bits), plan, "A") for bits in (15, 11)]
+    for key in ("rest", "pitch"):
+        if not np.array_equal(plain[key], versions[0][key]):
+            raise ValueError("Release changed a rest or frequency")
     if not all(np.array_equal(versions[0][key], versions[1][key]) for key in ("rest", "pitch")):
         raise ValueError("Moved a time or pitch value")
     if not np.array_equal(versions[0]["rows"][:, :140], versions[1]["rows"][:, :140]):
         raise ValueError("Changed non-level controls")
-    return [fs01(x) for x in versions], groups
+    return [fs01(x) for x in versions], groups, plan, plain, versions[0]
 
 
 def measure(study, wav, matrix, out):
@@ -185,9 +240,10 @@ def measure(study, wav, matrix, out):
         raise ValueError("Expected the three FS01 seed reports")
     sealed = results["fs01-108"]
     targets = [r for r in sealed["events"] if r["release"]]
-    endpoints, groups = compile_cases(study)
+    endpoints, groups, score, plain, full = compile_cases(study)
     codes = edits(*endpoints, targets)
     details = observations(source, targets, codes, meta["origin"])
+    reverse = release_trace(details, score, plain["rows"], full["rows"], fs01(plain), codes["all"])
     out = fresh(out)
     files = {}
     for tag, code in codes.items():
@@ -215,6 +271,15 @@ def measure(study, wav, matrix, out):
                 files[path.name] = digest(path)
                 sounds[key] = sig
         stats[str(seed)] = summary(details, seed)
+    # UI-only listening comparison, only at the selected releases.
+    sounds["contact"] = play(reverse, seed=SEEDS[0])
+    for name, data in [("contact.koe", reverse), ("contact.wav", None)]:
+        dest = out / name
+        if data is not None:
+            dest.write_bytes(data)
+        else:
+            put_wav(dest, sounds["contact"])
+        files[name] = digest(dest)
     audit = dict(
         events=details,
         summary=stats,

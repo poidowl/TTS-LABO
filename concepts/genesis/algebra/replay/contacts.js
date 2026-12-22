@@ -67,10 +67,129 @@ const entries = [
   ["after", "🐼 直後だけ外す", "子音の後の10 ms"],
 ];
 function chain(b, keys) {
-  play(b, () => keys.map((k) => clip(k === "stream" ? "配信の録音" : options[k], audio[k])), gain);
+  play(
+    b,
+    () =>
+      keys.map((k) =>
+        clip(k === "stream" ? "配信の録音" : k === "contact" ? "破裂の規則なし" : options[k], audio[k]),
+      ),
+    gain,
+  );
 }
 for (const [k, label, note] of entries) button("playerRow", label, (b) => chain(b, [k]), note);
 $("sequence").onclick = () => chain($("sequence"), ["stream", "all", "before"]);
+const sum = (xx) => xx.reduce((a, b) => a + b, 0);
+$("overPlay").onclick = () => chain($("overPlay"), ["stream", "contact", "all"]);
+$("overAlone").onclick = () => chain($("overAlone"), ["contact"]);
+$("toTrace").onclick = () => $("overwriting").scrollIntoView();
+$("backToPlot").onclick = () => $("pick").scrollIntoView({ block: "center" });
+function overMove(next) {
+  select(next);
+  $("overwriting").scrollIntoView();
+}
+$("overPrev").onclick = () => overMove(index - 1);
+$("overNext").onclick = () => overMove(index + 1);
+function overwrite(e, ix = 0) {
+  const t = e.trace,
+    diff = t.vs[ix],
+    peer = diff && events.find((q) => q.at === diff.at);
+  const count = t.changed.length,
+    allBytes = e.bytes;
+  $("toTrace").textContent = diff
+    ? "↓ 二つの譜面の差　" + sum(diff.simple) + " → " + sum(diff.packed) + " バイト"
+    : "↓ 破裂の形を書き込んだ位置を見る";
+  $("overTitle").textContent = diff ? "同じ譜面になった二つの子音" : "閉鎖と破裂の形を書き込む";
+  $("overPoint").textContent = title(e) + (diff ? "　と　" + title(peer) : "");
+  const point = (q) => [
+    title(q),
+    f(q.target.wide.step, 3),
+    f(q.measurements["108"].all.wide.step, 3),
+    ms(q.trace.first * 10),
+  ];
+  table(
+    "overPair",
+    ["出現位置と並び", "録音の増分 dB", "規則あり dB", "上書き開始"],
+    [point(e), ...(peer ? [point(peer)] : [])],
+  );
+  describe(
+    "overStats",
+    diff
+      ? [
+          ["書き込む前の差", sum(diff.simple) + " バイト", "子音の " + allBytes + " バイトのうち", "a"],
+          ["書き込んだ後の差", sum(diff.packed) + " バイト", "同じ二音を比較", "b"],
+          [
+            "数値の差がある座標",
+            sum(diff.plain) + " → " + sum(diff.full),
+            "FS01に丸める前の " + count * 141 + " 座標中",
+            "c",
+          ],
+        ]
+      : [
+          ["子音の長さ", ms(e.ms), count + " 行", "a"],
+          ["書き込みの始まり", ms(t.first * 10), "子音の先頭から", "b"],
+          ["規則で変わる部分", sum(t.changed) + " バイト", allBytes + " バイト中", "c"],
+        ],
+  );
+  const group = events.filter((q) => q.group === e.group);
+  const where = (q) => ms((q.at - phrases[e.group].at) * 10);
+  $("overScope").textContent =
+    "選択中の節の対象 " +
+    group.length +
+    " 音だけ、子音の形を書き換える規則を切り替える。再生開始から " +
+    where(e) +
+    (peer ? (peer.group === e.group ? " と " + where(peer) : "。もう一方は別の節") : "") +
+    "。時間と高さ、子音の外の譜面、乱数種108は固定。表の増分は20 ms窓。";
+  const buttons = $("overPeers");
+  buttons.replaceChildren();
+  if (t.vs.length > 1)
+    for (const [i, q] of t.vs.entries()) {
+      const b = button("overPeers", "比較先 " + title(events.find((y) => y.at === q.at)), () =>
+        overwrite(e, i),
+      );
+      b.setAttribute("aria-pressed", String(ix === i));
+    }
+  const range = (i) => 10 * i + "〜" + 10 * (i + 1);
+  if (diff) {
+    table(
+      "overRows",
+      ["時間 ms", "二音の差　前 → 後", "座標の差　前 → 後"],
+      diff.simple.map((v, i) => [
+        range(i),
+        v + " → " + diff.packed[i] + " B",
+        diff.plain[i] + " → " + diff.full[i],
+      ]),
+    );
+  } else {
+    table(
+      "overRows",
+      ["時間 ms", "書き換え対象", "変化したバイト"],
+      t.changed.map((v, i) => [range(i), i < t.first ? "音量の上限" : "全座標", v + " B"]),
+    );
+  }
+  $("overExplain").textContent =
+    (diff
+      ? "前と後は、どちらも同じ二音の比較。各行は10 ms、発音を表す数値が141個、FS01にすると132バイト。計算結果の一致とバイトの一致を別々に調べる。"
+      : "表はこの子音に破裂の規則を適用したときの各行の変化。") +
+    "譜面が同じでも、隣の音との重なりや雑音の乱数列の位置が違えば、鳴る波形に差が出る。バイト数は音の違いの大きさを表さない。";
+  $("overRule").textContent =
+    "子音の基本形は " +
+    t.release.n +
+    " 例、次の音を指定した補正は " +
+    t.release.pair +
+    " 例。解放を置く位置は子音の終わりから決め、今回は先頭から " +
+    ms(t.release.offset * 10) +
+    "。そこから20 msさかのぼり、先頭より前なら先頭から終端まで書き込む。上書きが始まる前は音量に上限をかける。";
+  $("overRaw").textContent = JSON.stringify(
+    [e, ...(peer ? [peer] : [])].map((q) => ({
+      s: title(q),
+      keys: q.trace.keys,
+      release: q.trace.release,
+      changed: q.trace.changed,
+    })),
+    null,
+    2,
+  );
+}
 function select(i) {
   stop();
   index = (i + events.length) % events.length;
@@ -107,6 +226,7 @@ function select(i) {
     e.changed[1] +
     " バイト。下は子音区間の SHA-256。";
   $("digest").textContent = e.sha256;
+  overwrite(e);
   show();
 }
 function plot() {

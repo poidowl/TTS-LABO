@@ -801,6 +801,36 @@ class ArticulationReplayTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             rows(full[:-1])
 
+    def test_release_trace_compares_positions_before_and_after_encoding(self):
+        import struct
+
+        from replay.contacts import release_trace, row_diff, rows
+
+        pairs = [
+            dict(lo=1, hi=4, at=24, peers=[41], symbol="k"),
+            dict(lo=6, hi=9, at=41, peers=[24], symbol="k"),
+        ]
+        plan = [dict(p, contact_keys=["left"], release=dict(offset=2, n=3, pair=0)) for p in pairs]
+        wav = np.zeros((10, 141))
+        wav[6:9, 0:2] = 1
+        h = b"FS01" + struct.pack("<III", 48000, 4800, 10)
+        simple = np.zeros((10, 132), dtype="u1")
+        simple[6:9, 0] = 5
+        simple[0, 3] = 255
+        origin = h + bytes(1320)
+        changed = release_trace(pairs, plan, wav, np.zeros_like(wav), h + simple.tobytes(), origin)
+        self.assertEqual(
+            pairs[0]["trace"]["vs"][0],
+            dict(at=41, plain=[2, 2, 2], full=[0, 0, 0], simple=[1, 1, 1], packed=[0, 0, 0]),
+        )
+        self.assertFalse(rows(changed)[0].any())
+        self.assertEqual(np.count_nonzero(rows(changed)), 3)
+        self.assertEqual(row_diff(rows(changed), *pairs), [1, 1, 1])
+        with self.assertRaises(ValueError):
+            row_diff(rows(changed), pairs[0], dict(lo=1, hi=3))
+        with self.assertRaises(ValueError):
+            release_trace(pairs, plan, wav, wav, h + simple.tobytes(), h + bytes(1188))
+
     def test_interior_meter_excludes_both_overlap_regions(self):
         from replay.contacts import interior
 

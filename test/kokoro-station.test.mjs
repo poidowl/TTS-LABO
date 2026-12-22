@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
@@ -11,6 +11,7 @@ import { generate, encode132 } from "../concepts/genesis/algebra/desk-engine.mjs
 import { compileLine } from "../concepts/genesis/kokoro/station-score.mjs";
 import { loadPrivate, renderLine } from "../concepts/genesis/kokoro/runtime.mjs";
 import { perform, direct } from "../concepts/genesis/kokoro/voice.mjs";
+import { proof } from "../concepts/genesis/kokoro/station-probe.mjs";
 import render from "../concepts/genesis/on_air/render.cjs";
 
 const model = structuredClone(rules);
@@ -228,8 +229,6 @@ test("Corrupt pins, scales, sieve and malformed input fail without partial audio
   bad(undefined, [], { KOKORO_UNITS_SHA256: swapped });
 });
 
-import { proof } from "../concepts/genesis/kokoro/station-probe.mjs";
-
 test("Expressive closure runs, including initial, final and before a comma, are real measured cl events", () => {
   for (const [text, moras] of [
     ["あっっけ", ["ア", "ッ", "ッ", "ケ"]],
@@ -283,4 +282,20 @@ test("Use a real glide if the compound is absent. All onset segments belong to o
   assert.deepEqual(proof(input.text, { model: model2, unit }).moras, ["みゅ", "ー", "ー"]);
   delete model2.A.targets.y;
   assert.throws(() => compileLine(input, { model: model2, unit }));
+});
+
+test("A linked local voice directory cannot cause a successful exit with empty stdout", (t) => {
+  const { dir, env, cli } = fixture(t);
+  const target = join(dir, "entry.mjs");
+  symlinkSync(runtime, target);
+  const fromLink = spawnSync(process.execPath, [target], {
+    input: JSON.stringify(read),
+    env,
+    cwd: dir,
+    timeout: 10000,
+  });
+  const normal = cli();
+  assert.equal(fromLink.status, 0);
+  assert.ok(fromLink.stdout.length > 12);
+  assert.deepEqual(fromLink.stdout, normal.stdout);
 });

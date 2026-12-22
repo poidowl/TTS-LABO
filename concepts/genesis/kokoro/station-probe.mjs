@@ -1,12 +1,10 @@
 // The updater supplies ONLY a reading. It checks the order and mark ranges
 // independently. No fixture voice, expected labels, canned audio or writes.
 import { readFileSync, existsSync } from "node:fs";
-import { resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import { endianness } from "node:os";
 import { encode132 } from "../algebra/desk-engine.mjs";
 import render from "../on_air/render.cjs";
-import { loadPrivate, renderLine } from "./runtime.mjs";
+import { loadPrivate, mainEntry, renderLine } from "./runtime.mjs";
 import { planLine } from "./station-score.mjs";
 
 const toKatakana = (s) => s.replace(/[ぁ-ゖ]/gu, (c) => String.fromCharCode(c.charCodeAt(0) + 96));
@@ -37,7 +35,7 @@ export function proof(reading, voice, sieve) {
   };
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
+if (process.argv[1] && mainEntry(import.meta.url, process.argv[1])) {
   try {
     const { reading } = JSON.parse(readFileSync(0, "utf8"));
     const sieve = existsSync("model.json") ? JSON.parse(readFileSync("model.json", "utf8")) : undefined;

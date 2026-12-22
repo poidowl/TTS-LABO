@@ -1,7 +1,7 @@
 // One station request, one directed FS01 utterance, one binary response.
 // There is no microphone, network, mixer, global state or scheduled retry.
-import { readFileSync } from "node:fs";
-import { isAbsolute, join, resolve } from "node:path";
+import { realpathSync, readFileSync } from "node:fs";
+import { isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { endianness } from "node:os";
 import { load } from "./run.mjs";
@@ -76,5 +76,11 @@ async function main(args) {
     process.stderr.write("Kokoro rejected: " + code + "\n");
   }
 }
-if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1]))
-  await main(process.argv.slice(2));
+export function mainEntry(url, path) {
+  try {
+    return fileURLToPath(url) === realpathSync(path);
+  } catch {
+    return false;
+  }
+}
+if (process.argv[1] && mainEntry(import.meta.url, process.argv[1])) await main(process.argv.slice(2));

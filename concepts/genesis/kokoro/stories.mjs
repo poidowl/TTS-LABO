@@ -18,7 +18,7 @@ export function branches(start, ms, focus) {
     [...prefix, { type: "ack" }, attempt, probe],
   ];
 }
-export function session(model, units, mask = "UAP") {
+export function session(model, units, mask = "UP") {
   const c = timebase(units);
   const plan = (s) => direct(s, model, units, mask);
   return { clock: c, sequence: (events, state) => run(events, c, plan, state), plan };

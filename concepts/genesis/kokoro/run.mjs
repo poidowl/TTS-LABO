@@ -32,10 +32,10 @@ export function load(rules, scales) {
   if (units.model !== hash(data)) throw Error("規則表と測定値の組み合わせが違います");
   return { model: m, unit: units.unit, modelHash: units.model, unitsHash: hash(source) };
 }
-export function execute([rules, scales, kind, input, dest, mask = "UAP", ...rest]) {
+export function execute([rules, scales, kind, input, dest, mask = "UP", ...rest]) {
   if (!dest || rest.length || !["four", "events"].includes(kind))
     throw Error(
-      "node concepts/akina/akina.mjs kokoro RULES UNITS four KANA|events EVENTS.json NEW_DIRECTORY [UAP]",
+      "node concepts/akina/akina.mjs kokoro RULES UNITS four KANA|events EVENTS.json NEW_DIRECTORY [mask, default UP]",
     );
   const folder = checkPath(dest);
   const { model, unit, modelHash, unitsHash } = load(rules, scales);

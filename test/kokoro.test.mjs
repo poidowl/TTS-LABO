@@ -1,0 +1,368 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { mkdtempSync, writeFileSync, readFileSync, rmSync, mkdirSync, existsSync } from "node:fs";
+import {
+  appraise,
+  fresh,
+  run,
+  axes,
+  step,
+  drives,
+  decision,
+  clock,
+} from "../concepts/genesis/kokoro/mind.mjs";
+import { samplePort, solvePort, readPort, twins } from "../concepts/genesis/kokoro/observe.mjs";
+import { contour, direct, perform, synth, timebase } from "../concepts/genesis/kokoro/voice.mjs";
+import { session, four, sequence, peak, volume, trace } from "../concepts/genesis/kokoro/stories.mjs";
+import { execute } from "../concepts/genesis/kokoro/run.mjs";
+import { encode8, encode132, generate } from "../concepts/genesis/algebra/desk-engine.mjs";
+import { compile } from "../concepts/akina/neon/score.mjs";
+
+const tol = (x, y, limit = 1e-11) => assert.ok(Math.abs(x - y) < limit, x + " ≠ " + y);
+const c = clock(140, 700, 1300);
+const p = () => ({ spans: [100, -80, 200] });
+const begin = { type: "begin", text: "できた！", arousal: 0.7, valence: -0.2 };
+const go = { type: "try" },
+  probe = { type: "probe" },
+  ack = { type: "ack" },
+  wait = (ms) => ({ type: "wait", ms });
+const seq = (...e) => run(e, c, p);
+const state = (...e) => seq(...e).state;
+const act = (...e) => seq(...e).log.map((x) => x.action);
+
+test("A pause composes on fixed context. An observation in the middle matters.", () => {
+  const t = state(begin, go, { type: "orient", strength: 0.6 });
+  assert.strictEqual(step(t, wait(0), c, p).state, t);
+  for (const x of [0, 0.5, 30, 699, 2000, 10_000])
+    for (const y of [1, 50, 700, 9100]) {
+      const split = run([wait(x), wait(y)], c, p, t).state,
+        whole = run([wait(x + y)], c, p, t).state;
+      axes.forEach((k) => tol(split[k], whole[k]));
+      assert.equal(decision(split), decision(whole));
+    }
+  const o = { type: "orient" };
+  assert.notEqual(state(begin, go, o, wait(700)).contact, state(begin, go, wait(700), o).contact);
+  tol(state(begin, go, wait(700)).due, 0.5);
+  tol(state(begin, go, wait(140)).load, state(begin, go).load / 2);
+});
+
+test("Split a story anywhere. Prefix, suffix, state and emission agree.", () => {
+  const word = [
+    begin,
+    go,
+    wait(300),
+    { type: "busy" },
+    wait(800),
+    go,
+    { type: "free" },
+    go,
+    { type: "notice", focus: 0 },
+    go,
+    ack,
+    probe,
+  ];
+  const w = seq(...word);
+  for (let i = 0; i <= word.length; i++) {
+    const a = run(word.slice(0, i), c, p),
+      b = run(word.slice(i), c, p, Object.freeze(a.state));
+    assert.deepEqual({ state: b.state, log: [...a.log, ...b.log] }, w);
+  }
+  assert.deepEqual(seq(), { log: [], state: fresh() });
+  assert.equal(step(fresh(), go, c, p).action, "idle");
+});
+
+test("Prediction error is a supplied outcome, with its sign kept separate", () => {
+  for (const expected of [0, 0.25, 1])
+    for (const won of [false, true]) {
+      const input = { type: "result", expected, won, text: "あ" };
+      const s = state(input),
+        delta = Number(won) - expected;
+      assert.deepEqual(s, state(appraise(input)));
+      assert.equal(s.arousal, Math.abs(delta));
+      assert.equal(s.valence, delta);
+    }
+  assert.throws(() => appraise({ type: "result", won: 1, expected: 0 }));
+  assert.throws(() => appraise({ type: "result", won: false, expected: 1.01 }));
+});
+
+test("An unanswered call is neither a rejection nor a licence to nag", () => {
+  assert.deepEqual(act(begin, go, go, wait(699), go, wait(1), go, wait(9000), go, wait(4700), go), [
+    "begin",
+    "say",
+    "wait",
+    "wait",
+    "wait",
+    "wait",
+    "say",
+    "wait",
+    "hold",
+    "wait",
+    "hold",
+  ]);
+  const s = state(begin, go, wait(5000));
+  assert.equal(s.repair, 0);
+  assert.equal(s.doubt, 0);
+  assert.equal(s.want, 1);
+  assert.equal(s.valence < 0, true);
+  assert.equal(act({ ...begin, want: 0 }, go, wait(9000), go).at(-1), "hold");
+  assert.equal(act(begin, go, ack, wait(9000), go).at(-1), "settled");
+  assert.equal(act(begin, { type: "cancel" }, go).at(-1), "cancelled");
+  assert.equal(act(begin, go, wait(700), go, { type: "ask" }, go).at(-1), "say");
+  assert.equal(state(begin, go, { type: "busy" }, wait(9000), go).due, 0);
+  assert.equal(act(begin, go, { type: "busy" }, wait(9000), go, { type: "free" }, go).at(-1), "wait");
+});
+
+test("Rest follows actually planned durations, preview is not an action", () => {
+  const s = run([begin, go], c, () => ({ spans: [1600, 1000] })).state;
+  assert.equal(s.load, 0.75);
+  const n = step(s, { type: "ask", turn: 1 }, c).state;
+  const shot = step(n, probe, c, p);
+  assert.equal(shot.action, "probe");
+  assert.strictEqual(shot.state, n);
+  assert.equal(step(n, go, c, p).action, "rest");
+  assert.equal(run([wait(140), go], c, p, n).log.at(-1).action, "say");
+  const lighter = run([begin, go], c, () => ({ spans: [1600, -700, 1000] })).state;
+  assert.ok(lighter.load < s.load);
+  assert.equal(lighter.due, 0);
+  for (const spans of [[], [0], [NaN], [1, Infinity], [-1, -2]])
+    assert.throws(() => run([begin, go], c, () => ({ spans })));
+});
+
+test("Self-correction and a request from outside give distinct evidence", () => {
+  const own = state(begin, go, { type: "notice", strength: 0.4, focus: 1 }),
+    heard = state(begin, go, { type: "ask", strength: 0.4, focus: 1 });
+  assert.equal(own.contact, 0);
+  assert.equal(heard.contact, 1);
+  assert.equal(own.repair, heard.repair);
+  tol(step(own, { type: "notice", strength: 0.5 }, c).state.repair, 0.7);
+  assert.equal(step(own, go, c, p).state.repair, 0);
+  assert.equal(step(own, go, c, p).state.focus, null);
+  assert.throws(() => state(begin, go, wait(900), go, { type: "ack", turn: 1 }));
+  assert.throws(() => state(begin, ack));
+  assert.throws(() => state(begin, go, ack, { type: "notice" }));
+  assert.throws(() => state(begin, { type: "ask" }));
+  assert.equal(drives(state(begin, go, { ...begin, text: "デキタ。" })).repeat, 1);
+  assert.equal(drives(state(begin, go, { ...begin, text: "できたよ" })).repeat, 0);
+});
+
+test("Unspecified inputs never become an inferred human judgement", () => {
+  for (const e of [
+    wait(-1),
+    wait(NaN),
+    { type: "smile" },
+    { ...begin, kawaii: 1 },
+    { ...begin, text: "x" },
+    { ...begin, text: "!!" },
+    { ...begin, want: 1.1 },
+    { type: "feel" },
+    { type: "feel", valence: -1.1 },
+    { type: "orient", strength: Infinity },
+  ])
+    assert.throws(() => state(e));
+  assert.throws(() => clock(900, 400, 500));
+});
+
+test("The five intervention ports recover the nine continuous coordinates off the singular sets", () => {
+  let seed = 207;
+  const rnd = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  for (let i = 0; i < 1024; i++) {
+    const b = { ...begin, want: 0.1 + 0.9 * rnd(), doubt: rnd(), valence: 2 * rnd() - 1, arousal: rnd() };
+    const s = state(
+      b,
+      { type: "orient", strength: rnd() },
+      go,
+      wait(1500 * rnd()),
+      ...(i % 2 ? [{ type: "notice", strength: rnd() }] : []),
+    );
+    if (i % 3 === 0) s.text = "きいた";
+    Object.freeze(s);
+    const obs = samplePort(s, begin.text);
+    const { values, unknown, residual } = solvePort(JSON.parse(JSON.stringify(obs)));
+    assert.deepEqual(unknown, []);
+    for (const k of axes) {
+      assert.ok(s[k] <= 1 && s[k] >= (k === "valence" ? -1 : 0));
+      tol(values[k], s[k]);
+    }
+    for (const v of Object.values(residual)) tol(v, 0);
+  }
+  const none = samplePort(state({ ...begin, want: 0 }));
+  assert.deepEqual(solvePort(none, false).unknown, ["doubt", "due", "echo"]);
+  const late = state(begin, go, wait(86400000));
+  assert.deepEqual(solvePort(samplePort(late, begin.text)).unknown, ["doubt"]);
+});
+
+test("Contour basis exactly separates mean, end difference and middle excess at 13 knots", () => {
+  const mean = (q) => q.reduce((a, b) => a + b) / q.length;
+  for (const [h, f, v] of [
+    [1, 0, 0],
+    [0, 1, 0],
+    [0, 0, 1],
+    [2, -1.5, 3],
+    [0, 0, 0],
+  ]) {
+    const y = Array.from({ length: 13 }, (_, k) => contour(k / 12, h, f, v)),
+      a = mean(y.slice(0, 3)),
+      b = mean(y.slice(-3));
+    tol(mean(y), h);
+    tol(b - a, f);
+    tol(mean(y.slice(5, 8)) - (a + b) / 2, v);
+  }
+});
+
+// Tiny artificial tables for port tests. None of the test sounds are
+// evidence for naturalness, preference or successful speech recognition.
+const U = { centres: {}, effects: {}, short: 14, long: 70 };
+const A = { targets: {}, memory: {}, counts: {}, effects: {}, edges: {}, pairs: {}, stops: {}, variants: {} };
+const seven = (f) => Array.from({ length: 7 }, (_, i) => f(i));
+for (const name of ["other", "vow", "stop", "silent", "nasal", "fric"]) {
+  A.memory[name] = { k: seven((j) => 0.5 / (j + 1)) };
+}
+for (const [i, name] of "d e k i t a cl N sh".split(" ").entries()) {
+  const vowel = "e i a N".split(" ").includes(name);
+  U.centres[name] = vowel ? 10 : 5;
+  A.targets[name] = seven((j) => [
+    ...Array.from({ length: 129 }, (_, n) => -n / 3 + Math.sin((n - i) * 0.16) * j),
+    ...Array(5).fill(vowel ? 0.12 : 1),
+    650,
+    1500,
+    3200,
+    0.1,
+    0.4,
+    0.5,
+    -36,
+  ]);
+  A.counts[name] = 7;
+}
+A.effects["after|i|k"] = {
+  delta: seven(() => Array.from({ length: 141 }, (_, j) => (j === 135 ? 180 : j === 0 ? 1 : 0))),
+};
+const P = {
+  base: [3, 0],
+  modes: { pooled: { knots: Array.from({ length: 13 }, () => [3, 0]) } },
+  inflections: {},
+};
+const rules = { version: 1, hop_ms: 10, U, A, P },
+  unit = {
+    height: 2,
+    level: 3,
+    logLength: Math.log(1.2),
+    slope: 4,
+    bow: 1,
+    phraseMs: 1300,
+    longMs: 700,
+    shortMs: 140,
+  };
+const api = session(rules, unit);
+test("The empty adapter mask is an exact identity for both pre-existing encoders", () => {
+  const s = state(begin, go, { type: "ask", focus: 1 });
+  const a = direct(s, rules, unit, ""),
+    b = generate(s.text, rules);
+  assert.deepEqual(encode132(a.frames), encode132(b.frames));
+  assert.deepEqual(encode8(a.frames).bytes, encode8(b.frames).bytes);
+  assert.ok(a.frames.every((row) => !row || (!row.shift && !row.db)));
+  assert.throws(() => direct(s, rules, unit, "AU"));
+  assert.throws(() => timebase({ ...unit, height: -1 }));
+  assert.throws(() => direct({ ...s, focus: 5 }, rules, unit));
+  assert.deepEqual(perform([begin, go], rules, unit), api.sequence([begin, go]));
+});
+
+test("Four parallel replies protect consonants, stops, punctuation and the dialogue clock", () => {
+  const b = { ...begin, text: "できた、できたっけー？" };
+  const [a, z, r, x] = four(api, b, 700, 1);
+  assert.deepEqual(
+    [a, z, r, x].map((e) => e.decision),
+    ["speak", "speak", "speak", "settled"],
+  );
+  assert.deepEqual(r.output.names, ["で", "き", "た", "で", "き", "た", "っ", "けー"]);
+  assert.ok(r.output.spans.includes(-140));
+  assert.equal(r.output.spans.length, r.output.events.length - 2);
+  assert.equal(r.output.info.mask, "UP");
+  const i = r.output.events.find((e) => e.focusIndex === 1 && e.symbol === "i");
+  assert.equal(i.hi - i.lo, 12);
+  assert.equal(i.clear, 0);
+  assert.ok(i.emphasis);
+  const s = r.output.events.map((e) => [e.symbol, e.hi - e.lo]);
+  for (const e of [a, z, r, x]) {
+    e.output.events.forEach((v, k) => {
+      if (["cl", "k", "d", "t", "_"].includes(v.symbol)) assert.deepEqual(s[k], [v.symbol, v.hi - v.lo]);
+    });
+    assert.deepEqual(
+      e.output.frames.map((z) => z?.hz ?? null),
+      trace(e.output).lanes.map((z) => z?.[0] ?? null),
+    );
+  }
+  assert.equal(x.before.turn, 1);
+});
+
+test("A is opt-in. Memory-only has no DM02 coordinate, the left terms do.", () => {
+  const s = state(begin, go, { type: "ask", focus: 1 });
+  const nominal = direct(s, rules, unit),
+    memory = direct(s, rules, unit, "UAP", true),
+    all = direct(s, rules, unit, "UAP");
+  const bytes = (q) => encode8(q.frames).bytes;
+  assert.deepEqual(bytes(nominal), bytes(memory));
+  assert.notDeepEqual(encode132(nominal.frames), encode132(memory.frames));
+  assert.notDeepEqual(bytes(memory), bytes(all));
+  assert.equal(all.info.changed, 1);
+  for (const e of all.events) {
+    if (e.symbol === "i") {
+      tol(e.bodyMoves[1], 180);
+      continue;
+    }
+    assert.deepEqual(nominal.frames.slice(e.lo, e.hi), all.frames.slice(e.lo, e.hi));
+  }
+});
+
+test("Two distinct causes give the exact same first bytes and different continuations", () => {
+  const [a, b, c, d] = twins(api, begin.text, unit.longMs);
+  assert.notDeepEqual(a.before, b.before);
+  assert.deepEqual(readPort(a.before), readPort(b.before));
+  assert.equal(decision(c.before), "speak");
+  assert.equal(decision(d.before), "hold");
+  assert.notEqual(c.output.frames.length, d.output.frames.length);
+  for (const route of ["dm", "fs"]) {
+    const sounds = [a, b, c, d].map((e) => synth(e.output, route));
+    const [j, k, l, m] = sounds;
+    assert.deepEqual(j.bytes, k.bytes);
+    assert.deepEqual(j.samples, k.samples);
+    assert.notDeepEqual(l.bytes, m.bytes);
+    assert.equal(j.samples.length, a.output.frames.length * 480);
+    if (route === "dm") assert.deepEqual(compile(j.akina), j.bytes);
+    const y = sounds.map((e) => e.samples),
+      wav = sequence(y, volume(y));
+    assert.ok(peak(j.samples) > 0);
+    assert.equal(Buffer.from(wav).readUInt32LE(40), 2 * (y.reduce((n, e) => n + e.length, 0) + 43200));
+    assert.throws(() => sequence(y, 1e30));
+  }
+});
+
+test("Offline CLI rejects mismatches, Git and clobbering. Settling never delivers a second sound.", (t) => {
+  const home = mkdtempSync(join(tmpdir(), "g-voice-"));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const f = (k) => join(home, k);
+  const put = (k, x) => writeFileSync(f(k), JSON.stringify(x));
+  const data = JSON.stringify(rules);
+  const model = createHash("sha256").update(data).digest("hex");
+  put("r", rules);
+  put("s", { model, unit });
+  put("e", [begin, go, ack, go]);
+  const cmd = ["r", "s"].map(f).concat(["events", f("e")]);
+  assert.deepEqual(execute([...cmd, f("out")]), {
+    mode: "events",
+    count: 1,
+    mask: "UP",
+    actions: ["begin", "say", "ack", "settled"],
+  });
+  assert.equal(JSON.parse(readFileSync(f("out/trace.json"))).takes.length, 1);
+  assert.ok(existsSync(f("out/01.akina")));
+  assert.ok(!existsSync(f("out/02-fs.wav")));
+  assert.throws(() => execute([...cmd, f("out")]), /新しい/);
+  mkdirSync(f("repo"));
+  writeFileSync(f("repo/.git"), "test");
+  assert.throws(() => execute([...cmd, f("repo/out")]), /Git/);
+  put("s", { model: "bad", unit });
+  assert.throws(() => execute([...cmd, f("bad")]), /組み合わせ/);
+});

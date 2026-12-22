@@ -1,7 +1,10 @@
 """Report both directions, individual losses and ties of a completed read-back."""
 
-import sys, json, hashlib
+import hashlib
+import json
+import sys
 from pathlib import Path
+
 import numpy as np
 
 

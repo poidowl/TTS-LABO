@@ -76,7 +76,7 @@ function withoutLeft(model, memoryOnly) {
     },
   };
 }
-export function direct(s, model, units, mask = "UAP", memoryOnly = false) {
+export function direct(s, model, units, mask = "UP", memoryOnly = false) {
   if (typeof mask !== "string" || !/^U?A?P?$/.test(mask)) throw Error("操作は U A P の順に指定してください");
   timebase(units);
   const c = drives(s),
@@ -189,7 +189,7 @@ export function direct(s, model, units, mask = "UAP", memoryOnly = false) {
   };
 }
 
-export function perform(events, model, unit, mask = "UAP", initial) {
+export function perform(events, model, unit, mask = "UP", initial) {
   return run(events, timebase(unit), (s) => direct(s, model, unit, mask), initial);
 }
 export function synth(score, route) {

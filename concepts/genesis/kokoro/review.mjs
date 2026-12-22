@@ -12,7 +12,7 @@ const hash = (x) => createHash("sha256").update(x).digest("hex");
 
 const [rules, units, texts] = process.argv.slice(2);
 const { model, unit } = load(rules, units);
-const api = session(model, unit);
+const api = session(model, unit, "UAP");
 const lines = readFileSync(texts, "utf8").trim().split(/\r?\n/);
 for (const text of lines) {
   const begin = { type: "result", text, expected: 0, won: true };
@@ -26,7 +26,7 @@ for (const text of lines) {
     first: first.output,
     retry: retry.output,
     ack: after.output,
-    noRepair: direct({ ...before, focus: null, repair: 0 }, model, unit),
+    noRepair: direct({ ...before, focus: null, repair: 0 }, model, unit, "UAP"),
     noA: direct(before, model, unit, "UP"),
     memoryOnly: direct(before, model, unit, "UAP", true),
     repair: ask.output,

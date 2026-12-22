@@ -2,6 +2,7 @@
 import { readFileSync, mkdirSync, writeFileSync, existsSync, statSync, realpathSync } from "node:fs";
 import { dirname, basename, resolve, join } from "node:path";
 import { createHash } from "node:crypto";
+import { loadVoice } from "../../akina/neon/voice.mjs";
 import { session, four, trace, sequence, volume, routes } from "./stories.mjs";
 import { decision, horizon } from "./mind.mjs";
 import { arrange, timeline } from "./timeline.mjs";
@@ -26,12 +27,8 @@ function checkPath(dest) {
   return target;
 }
 export function load(rules, scales) {
-  const data = readFileSync(rules),
-    source = readFileSync(scales);
-  const m = JSON.parse(data),
-    units = JSON.parse(source);
-  if (units.model !== hash(data)) throw Error("規則表と測定値の組み合わせが違います");
-  return { model: m, unit: units.unit, modelHash: units.model, unitsHash: hash(source) };
+  if (!scales) throw Error("Kokoro requires matching units");
+  return loadVoice(rules, scales);
 }
 export function execute([rules, scales, kind, input, dest, mask = "UP", ...rest]) {
   if (!dest || rest.length || !["four", "events"].includes(kind))

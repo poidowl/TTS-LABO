@@ -1,5 +1,22 @@
 # Genesis × AKINA　発話・発音・韻律の代数
 
+**[AKINA で読みと演技から直接 DM02 を作る](../../akina/neon/UAP.md)**
+
+規則表を作るのは Genesis。新しいかなから発声を計画する JS の正本は AKINA の [algebra.mjs](../../akina/neon/algebra.mjs)、[direction.mjs](../../akina/neon/direction.mjs)、[score.mjs](../../akina/neon/score.mjs)。以下の従来の比較実験と局の一声も、この発声計画を使う。Python の分析・照合は独立して残す。
+
+### 更新と照合
+
+[固定版とファイルごとの検証値](../../../tools/akina.lock.json) は公開ソースだけを対象とする。Genesis 側で AKINA の演算を別に修正しない。AKINA 側で変更を検証した後に、そのコミットを使って次のように更新する。試聴や起動のたびに GitHub を参照する処理はない。
+
+```sh
+node tools/sync_akina.mjs
+git fetch origin AKINA
+node tools/sync_akina.mjs "$(git rev-parse FETCH_HEAD)"
+node --test test/akina_source.test.mjs test/akina_uap.test.mjs test/kokoro*.test.mjs
+```
+
+引数なしは照合のみ。既存ファイルが固定版からずれていれば、更新前に停止する。発声に必要なモジュールを追加した場合は対象リストと [配信用の依存ファイル](../on_air/release.json) を併せて確認する。Python の分析手順と比較実験は以下に続く。
+
 ひとつの録音から、音を置く時間、音のつながり、声の上がり下がりを別々に学ぶ。新しいかなを渡すと、同じ発声計画を **Genesis FS01** と **AKINA NEON** の二通りで鳴らせる。各規則を切り替え、どの段階で録音から離れたかを調べるためのオフライン研究用。配信用 MAXI、辞書、従来のレンダラの既定値には手を入れない。
 
 相手の反応で言い方を変える実験は [もう一度、言う？](../kokoro/README.md) へ。この規則表と、同じ学習区間から作る目盛りを使う。

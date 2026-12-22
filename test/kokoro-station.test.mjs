@@ -299,3 +299,44 @@ test("A linked local voice directory cannot cause a successful exit with empty s
   assert.ok(fromLink.stdout.length > 12);
   assert.deepEqual(fromLink.stdout, normal.stdout);
 });
+
+test("a directed line uses one AKINA plan for DM02, motion, captions and the real station packet", async (t) => {
+  const { env, cli } = fixture(t);
+  const { compile, extract, render: listen } = await import("../concepts/akina/neon/score.mjs");
+  const turn = { ...read, direction: { want: 0.5, valence: -0.5, focus: 6 } };
+  const line = renderLine(turn, loadPrivate(env), undefined, "dm02");
+  assert.ok(!("fs01" in line));
+  assert.deepEqual(compile(extract(line.dm02)), line.dm02);
+  // After a held vowel the sixth station index is the fourth phrase index.
+  const text = ["AKINA NEON 1", "UAP", "MIND want=.5 valence=-.5 focus=4", "SAY " + read.text];
+  const expected = compile(text.join("\n"), voice);
+  assert.deepEqual(line.dm02, expected);
+  assert.deepEqual(line.pcm, listen(expected).full);
+  assert.notDeepEqual(line.dm02, compileLine(read, voice, "dm02").dm02);
+  const result = cli(JSON.stringify(turn), ["--dm02"]);
+  assert.equal(result.status, 0);
+  const b = result.stdout;
+  assert.equal(b.toString("ascii", 0, 4), "KKR1");
+  assert.equal(b.readUInt32LE(4), read.moras.length);
+  assert.equal(b.readUInt32LE(8), line.score.frames.length);
+  assert.deepEqual(Array.from({ length: 42 }, (_, i) => b.readUInt32LE(12 + 4 * i)), spans(line).flat());
+  const data = Buffer.alloc(4 * line.pcm.length);
+  line.pcm.forEach((v, i) => data.writeFloatLE(v, i * 4));
+  assert.deepEqual(b.subarray(12 + 24 * read.moras.length), data);
+  const witness = proof(read.text, voice, undefined, "dm02");
+  assert.equal(witness.before_dm02, witness.dm02);
+  assert.equal(witness.before_pcm_f32, witness.pcm_f32);
+  assert.ok(!("fs01" in witness));
+  assert.throws(() => renderLine(read, voice, {}, "dm02"));
+  assert.throws(() => compileLine(read, voice, "unknown"));
+  for (const [input, args] of [
+    [undefined, ["--dm02", "--sieve", "model.json"]],
+    [JSON.stringify({ ...read, moras: ["ア"] }), ["--dm02"]],
+    [JSON.stringify({ text: "あふぁい", moras: ["ア", "ファ", "イ"] }), ["--dm02"]],
+  ]) {
+    const bad = cli(input, args);
+    assert.equal(bad.status, 1);
+    assert.equal(bad.stdout.length, 0);
+    assert.match(bad.stderr.toString(), /^Kokoro rejected: (sieve|render)\n$/);
+  }
+});

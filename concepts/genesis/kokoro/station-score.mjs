@@ -1,8 +1,7 @@
 // The station, not the dialogue simulator, owns the text, channel and floor.
-// Every mark comes from the same directed phone run that goes into FS01.
+// Every mark comes from the same directed phone run as the sound.
 import { encode132 } from "../algebra/desk-engine.mjs";
-import { fresh, step } from "./mind.mjs";
-import { direct, timebase } from "./voice.mjs";
+import { planUtterance, encode8 } from "../../akina/neon/score.mjs";
 
 const separator = /^[、。，,.!?！？・… 　\t\r\n]$/u;
 const kana = /^[ぁ-ゖァ-ヶー]$/u;
@@ -143,16 +142,21 @@ export function planLine(request, { model, unit }) {
     check(Number.isInteger(direction.focus) && m && !["ッ", "ー"].includes(m.name));
     focus = m.part;
   }
-  const begin = { type: "begin", text: text.replaceAll("…", "。"), want: 0, ...direction, focus };
-  const state = step(fresh(), begin, timebase(unit)).state;
-  const score = direct(state, model, unit, "UP", false, { station: true });
+  const { score, state } = planUtterance(
+    text.replaceAll("…", "。"), { model, unit }, { station: true }, { ...direction, focus },
+  );
   if (!score.events.some((e) => isCore(e) && e.spelling !== "cl")) throw Error("No vocal nucleus");
   return { expected, score, state };
 }
 
-export function compileLine(request, voice) {
+export function compileLine(request, voice, format = "fs01") {
   const { expected, score, state } = planLine(request, voice);
   const { marks, gaps } = align(expected, score, voice.model.U);
+  if (format === "dm02") {
+    const { bytes: dm02, audit } = encode8(score.frames);
+    return { dm02, audit, marks, gaps, score, state };
+  }
+  if (format !== "fs01") throw Error("Unknown station format");
   const fs01 = Buffer.from(encode132(score.frames));
   return { fs01, marks, gaps, score, state };
 }

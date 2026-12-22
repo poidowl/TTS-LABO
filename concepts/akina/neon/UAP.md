@@ -1,0 +1,49 @@
+# AKINA で発話、発音、韻律を一緒に書く
+
+かなから声を作るときはここから始める。AKINA が読みと手元の規則表を一回の発声計画にまとめる。Genesis は表を作り、同じ計画を検証する。Kokoro は話し方を計画に与える。DM02 は計画を演奏するための既存の8バイトの行。音を足し引きする指定はない。
+
+```text
+AKINA NEON 1
+UAP
+U speed=1.1
+A variants=on
+P direction=rise contrast=0.8
+SAY きいて、できた？
+REST 10
+MIND want=0.5 doubt=0.3 valence=0.4 focus=1
+SAY できた！
+```
+
+この例を作業ツリー外の `line.akina` に置く。Node.js 22 以上。規則表は Genesis の `voice.laws.json`。演技指定には同じ規則表から作った `units.json` も使う。録音、規則表、譜面、演奏結果は手元に置く。公開用の表は同梱しない。
+
+```sh
+a=concepts/akina/akina.mjs
+d=$(mktemp -d)
+node "$a" compile "$HOME/line.akina" "$d/line.dm02" "$HOME/voice.laws.json" "$HOME/units.json"
+node "$a" render "$d/line.dm02" "$d/line.wav"
+node "$a" extract "$d/line.dm02" "$d/rows.akina"
+node "$a" compile "$d/rows.akina" "$d/again.dm02"
+cmp "$d/line.dm02" "$d/again.dm02"
+```
+
+## 何がどこで決まるか
+
+|命令|次の SAY に効く操作|
+|---|---|
+|U|発話の時間配分。前後の音や句の位置で調整する。速度 `speed` は 0.5〜2、初期値1。実験用の `fixed` は各音素を2〜40行にそろえる|
+|A|前後の接触、破裂、母音への移行を計画する。`variants=on` は表が許す短い無アクセント母音の無声化。`link=on` は表にある韻律との連動。双方とも初期値 off|
+|P|`direction` は auto、pooled、level、rise、fall。`offset` は −12〜12半音、`contrast` は0〜2倍、`gain` は −30〜6 dB。初期値は auto、0、1、0|
+|MIND|一声への演技指示。`want`、`doubt`、`arousal` は0〜1、`valence` は −1〜1、すべて初期値0。`focus` は音のまとまりを先頭から0、1、…と数える。長音は直前に含め、促音への強調は不可。指定がなければ焦点なし|
+
+- ヘッダ直後に `UAP` を一度書く。U、A、P の行を省いても三つの規則はすべて働く。各設定は一声ごとに戻る。MIND のない譜面ではコマンド末尾の units ファイルは不要。異なる規則表用の units や規則表の渡し忘れを拒否する。
+- 一声はかな360文字、前後の余白を含めて30秒まで。読みの空白は句切り。通常の譜面では語頭や句末の「っ」を拒否する。局から明示的な拍が渡る場合は促音を独立した閉鎖として扱う。音の代用があれば `events` の `requested` と `symbol` に残る。
+- `ROW`、`REST`、`PLAY` は同じ譜面で使える。各行は10 ms。指定済みの `PLAY` が切り出すのは展開後の行で、終端は含まない。全体は600秒まで。列の並べ替えや切り出しで、合成器の前後関係や乱数の位置は変わる。
+- `extract` は演奏用の行を復元する。かな、心理状態、規則の選択を逆算できないので、編集するには入力の譜面も残す。`UAP` を書かない既存の譜面は以前と同じ。規則表の読み込みに失敗した場合に旧来の読みを使うことはない。
+
+## 研究と再生を同じ実装で扱う
+
+- [algebra.mjs](algebra.mjs) が発声計画を作る。[mind.mjs](mind.mjs) が出来事から演技を、[direction.mjs](direction.mjs) が計画上の動きを計算する。連続した対話には `perform` を使える。人の内面の推定は行わない。
+- [score.mjs](score.mjs) の `planUtterance` は一声、`compileScore` はテキスト譜面全体を扱う。計画があるときは `encode8(plan.frames)` に直接渡せる。内部の DM02 への変換は共通。波形から音高を推定し直す処理はない。規則から指示された有声の高さを215〜420 Hzに制限する。声の強さや調音位置にも出力範囲がある。表の全情報が8バイトに残るわけではない。
+- `compileScore` の `phrases[].start` と `end` は PLAY 適用前の行番号。`events` と `audit` は各一声の先頭を0とし、出力範囲に制限した行は `bounded`、無声は `unvoiced`、弱すぎて休止にした行は `quiet`。出力順は `play` の `from` 以上 `to` 未満を `at` から置く。
+- [codec.mjs](codec.mjs) は Neon の 32bb2e4 由来の S14 系。7成分は同じ合成の途中で取り出す。9253889 の別の子音処理は未採用。
+- `node --test test/akina_uap.test.mjs` は公開の人工入力で Genesis 3c90748 の出力と照合する。演奏の再現、可読性、好みはそれぞれ別に判断する。

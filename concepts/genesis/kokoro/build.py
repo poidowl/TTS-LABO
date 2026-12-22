@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT.parent / "algebra"))
 from audit import digest
 from io_local import HERE, fresh, read
-from page import inline_source
+from page import inline_module, inline_source
 
 
 def bundle():
@@ -20,20 +20,17 @@ def bundle():
     if not end or not source.endswith(end):
         raise ValueError("Check Genesis browser entry point")
     parts = [source.removesuffix(end)]
-    bindings = {"../algebra/desk-engine.mjs": "engine"}
+    bindings = {
+        "../algebra/desk-engine.mjs": "engine",
+        "./mind.mjs": "mind",
+        "../../akina/neon/direction.mjs": "direction",
+        "../../akina/neon/score.mjs": "score",
+    }
 
-    def inject(m):
-        return "const {" + m[1] + "} = " + bindings[m[2]] + ";"
-
-    for stem in ("mind", "voice", "observe", "stories", "timeline", "reach", "transfer"):
+    for stem in ("voice", "observe", "stories", "timeline", "reach", "transfer"):
         body = (ROOT / (stem + ".mjs")).read_text(encoding="utf8")
         body = re.sub(r"""import sparkless from ["']\.\./on_air/sparkless\.cjs["'];""", "", body)
-        body = re.sub(r"""import\s*\{([^}]+)\}\s*from\s*["']([^"']+)["'];""", inject, body)
-        names = re.findall(r"^export (?:function|const) (\w+)", body, flags=re.M)
-        body = re.sub(r"^export ", "", body, flags=re.M)
-        parts.append(
-            "const " + stem + "=(()=>{\n" + body + "\nreturn {" + ",".join(names) + "};})();"
-        )
+        parts.append(inline_module(stem, body, bindings))
         bindings["./" + stem + ".mjs"] = stem
     parts.append((ROOT / "desk.js").read_text(encoding="utf8"))
     code = "\n".join(parts)

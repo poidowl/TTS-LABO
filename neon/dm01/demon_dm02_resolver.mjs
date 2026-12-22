@@ -54,10 +54,8 @@ const CONS_MS = Object.freeze({
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 
 function readingError(token) {
-  const error = new Error("DM02: kana reading required for " + JSON.stringify(token));
-  error.code = "DM02_READING_REQUIRED";
-  error.token = token;
-  return error;
+  return Object.assign(new Error("DM02: kana reading required for " + JSON.stringify(token)),
+    { code: "DM02_READING_REQUIRED", token });
 }
 
 function normalizeJa(text, readings) {
@@ -66,9 +64,7 @@ function normalizeJa(text, readings) {
   s = s.replace(/[A-Za-z0-9_$]+/g, (token) => {
     if (!readings || !Object.hasOwn(readings, token)) throw readingError(token);
     const kana = readings[token];
-    if (typeof kana !== "string" || !/^[ぁ-ゖァ-ヶー]+$/u.test(kana) || /^[っッー]/u.test(kana) || /[っッ]$/u.test(kana)) {
-      throw readingError(token);
-    }
+    if (typeof kana !== "string" || !/^[ぁ-ゖァ-ヶー]+$/u.test(kana) || /^[っッー]|[っッ]$/u.test(kana)) throw readingError(token);
     return kana;
   });
   if (!s) return "";
@@ -76,8 +72,7 @@ function normalizeJa(text, readings) {
   return s.replace(/[\u30a1-\u30f6]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
 }
 
-// options.readings maps exact ASCII names to caller-supplied kana. Unknown lexical
-// input is an error rather than a successful render of an incomplete utterance.
+// options.readings maps exact ASCII names to kana; unknown lexical input is an error.
 export function kanaToMoras(text, options = {}) {
   const s = normalizeJa(text, options.readings);
   if (!s) return [];
@@ -97,10 +92,8 @@ export function kanaToMoras(text, options = {}) {
       else if (KANA_MAP[ch]) moras.push({ type: "mora", k: ch, syms: [...KANA_MAP[ch]] });
       else {
         const cp = String.fromCodePoint(s.codePointAt(i));
-        const han = /^\p{Script=Han}+/u.exec(s.slice(i));
-        if (han || (/[\p{L}\p{N}\p{M}\uFFFD]/u.test(cp) && !/\p{Variation_Selector}/u.test(cp))) {
-          throw readingError(han?.[0] ?? cp);
-        }
+        if (/[\p{L}\p{N}\p{M}\uFFFD]/u.test(cp) && !/\p{Variation_Selector}/u.test(cp))
+          throw readingError(/^\p{Script=Han}+/u.exec(s.slice(i))?.[0] ?? cp);
         i += cp.length - 1; // Preserve legacy handling of non-lexical punctuation/symbols.
       }
     }

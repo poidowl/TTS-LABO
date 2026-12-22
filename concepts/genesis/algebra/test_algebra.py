@@ -844,5 +844,56 @@ class ArticulationReplayTests(unittest.TestCase):
             interior(wave[:-1])
 
 
+class ProsodyReplayTests(unittest.TestCase):
+    def test_opposite_contours_with_equal_means_and_widths(self):
+        from replay.prosody import decompose
+
+        m = decompose([np.array([[1.0, -1, 0], [-1, 1, 0]])])
+        self.assertEqual(m["parts"], dict(centre=0, width=0, shape=4))
+        self.assertEqual(m["correlation"], -1)
+        self.assertEqual(m["mae"]["width"], 2)
+        self.assertEqual(m["mae"]["flat"], 1)
+        self.assertIsNone(decompose([]))
+
+    def test_each_phone_votes_once_even_when_constant(self):
+        from replay.prosody import decompose, pool
+
+        m = decompose([np.array([[1.0, 3, 0]]), np.array([[1.0, 1, 0]] * 9)])
+        self.assertEqual(m["frames"], 10)
+        self.assertAlmostEqual(m["mae"]["tested"], 1.0)
+        self.assertAlmostEqual(m["parts"]["centre"], 1.0)
+        self.assertAlmostEqual(m["parts"]["width"], 1.0)
+        self.assertAlmostEqual(m["parts"]["shape"], 0.0)
+        self.assertIsNone(m["correlation"])
+        self.assertAlmostEqual(m["mae"]["centre"], m["mae"]["width"])
+        z = decompose([np.array([[0.0, 0, 0]])])
+        self.assertAlmostEqual(pool([m, z, None])["mse"], 4 / 3)
+        self.assertIsNone(pool([m, z], 3))
+
+    def test_check_phrases_on_original_clock(self):
+        from replay.prosody import analysis, check
+
+        d = example()
+        d["events"][0]["trust"] = 0.1
+        m = fit(d)
+        seq, parts = layout(phrases(d["events"]), m)
+        x = control(m, seq, "A")
+        y = control(m, seq, "AP")
+        rows = [analysis(p, d, x, y) for p in parts]
+        report = evaluate(m, d)
+        totals = check(rows, report)
+        self.assertEqual(
+            totals["sensitivity"]["pitch_st"]["phones"],
+            totals["proposed"]["pitch_st"]["phones"] - 1,
+        )
+        json.dumps(rows, allow_nan=False)
+        report["proposed"]["pitch_st"]["base"] += 1.0
+        with self.assertRaises(ValueError):
+            check(rows, report)
+        parts[0][0][0]["hi"] += 1
+        with self.assertRaises(ValueError):
+            analysis(parts[0], d, x, y)
+
+
 if __name__ == "__main__":
     unittest.main()

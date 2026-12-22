@@ -1,0 +1,76 @@
+<!-- PANELS -->
+<article>
+  <section>
+    <div class="flex spread">
+      <h1>節の高さと抑揚</h1>
+      <span class="signal">Genesis　/　FS01</span>
+    </div>
+    <p>
+      同じ音素と時間割で、高さの指示だけを動かす。録音の中心や幅を教えても、声が弾む場所は合うか。最初に開くのは山谷の形の誤差が最も大きい節。
+    </p>
+    <div class="picker">
+      <button id="prev" aria-label="前の節">←</button
+      ><select id="pick" aria-label="録音の節"></select
+      ><button id="next" aria-label="次の節">→</button>
+    </div>
+    <div class="plays" id="listen"></div>
+    <div class="flex spread">
+      <div id="extra"></div>
+      <div id="sequence"></div>
+    </div>
+    <div class="note" id="msg"></div>
+    <figure>
+      <figcaption>
+        <b>高さ　Hz</b><span class="a">● 録音で推定できた点</span><span class="b">● 韻律規則</span
+        ><span class="c" id="borrowed"></span>
+      </figcaption>
+      <canvas id="plot" aria-label="録音と合成の高さの時間変化"></canvas>
+      <div id="choices" class="flex"></div>
+      <label
+        ><b id="readout" class="num"></b><input aria-label="計測位置" type="range" id="pos" min="0" step="1"
+      /></label>
+    </figure>
+    <p class="note">
+      曲線は合成へ渡した指示値。録音の空白は推定対象外か、二つの推定の一致や周期性などの条件を満たさなかった箇所。音の強さ、音の順、乱数種は合成間で共通。周波数を動かすと、その後の位相や各帯域へのエネルギー配分も変わりうる。
+    </p>
+    <div class="bounds" id="summary"></div>
+    <div class="wrap" id="local"></div>
+  </section>
+  <section>
+    <h2>同じ物差しで全体を見る</h2>
+    <div class="flex">
+      <label class="bigChoice"
+        >集計する音<select id="subset">
+          <option value="proposed">比較できる全音</option>
+          <option value="sensitivity">二つのラベルで一致し、信頼度が0.5以上</option>
+          <option value="three">さらに高さの有効点が3つ以上の音</option>
+        </select></label
+      >
+      <label
+        ><span>節の長さ</span
+        ><select id="long">
+          <option value="">全節</option>
+          <option value="_long">対象が3音以上の節</option>
+        </select></label
+      >
+    </div>
+    <p class="note">
+      集計条件はここから下の表だけに適用。音ごとに有効な点を平均し、一音一票でまとめる。強さは発音規則が作った音量に対する加減で比較する。高さの有効点の条件は強さに適用しない。
+    </p>
+    <h3>平均絶対誤差</h3>
+    <div class="wrap" id="errors"></div>
+    <h3>韻律規則の平均二乗誤差の内訳</h3>
+    <div class="wrap" id="loss"></div>
+    <p>
+      中心は節の平均、幅は標準偏差。どちらも高さは半音、強さはdBで計算。形の項には山谷の位置や向きのずれも入る。三項は二乗誤差に足し上がる。
+    </p>
+    <details>
+      <summary>式と比較の限界</summary>
+      <p>予測を x、録音からの推定を y とする。同じ節、同じ重みで平均 μ と標準偏差 σ を求める。</p>
+      <p>平均二乗誤差 ＝ 平均の差の二乗 ＋ 標準偏差の差の二乗 ＋ 2 × ［標準偏差の積 − 共分散］</p>
+      <p>
+        対照は学習区間で決めた一定の高さと、発音規則だけで決まる音量。中心、中心と幅、平らの三条件は検証先の録音を開いた後の実験で、未知の節に対する予測力を示さない。曲線が一定なら幅の調整は行わない。採点から好みや聞き取りやすさは判断できない。
+      </p>
+    </details>
+  </section>
+</article>

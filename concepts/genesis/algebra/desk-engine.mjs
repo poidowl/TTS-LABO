@@ -73,7 +73,7 @@ function proxy(s, A) {
   for (const key of [s, q, alias[q]]) if (A.targets[key]) return key;
   throw Error("実例も代用先もない音です  " + s);
 }
-function split(text) {
+function split(text, stationTargets) {
   const str = text
     .normalize("NFKC")
     .trim()
@@ -97,7 +97,7 @@ function split(text) {
     if (!m) throw Error("読めない文字があります  " + c + "　かなで入力してください");
     if (" ,、.。!?・".includes(c)) {
       if (!["bound", "pause"].includes(m.type)) throw Error("区切り記号を確認してください");
-      if (last?.requested === "cl") throw Error("っ の次にかなが必要です");
+      if (!stationTargets && last?.requested === "cl") throw Error("っ の次にかなが必要です");
       if (last) {
         parts.push({ run, bound: c });
         run = [];
@@ -107,26 +107,32 @@ function split(text) {
     }
     let syms;
     if (c === "っ") {
-      if (m.type !== "sokuon" || !last || last.requested === "cl") throw Error("っ の位置を確認してください");
+      if (m.type !== "sokuon" || (!stationTargets && (!last || last.requested === "cl"))) throw Error("っ の位置を確認してください");
       syms = ["cl"];
     } else {
       if (m.k?.[0] !== c) throw Error("読めない文字があります  " + c + "　かなで入力してください");
       i += m.k.length - 1;
       syms = m.syms;
-      if (syms.length === 3 && syms[1] === "y") syms = [syms[0] + "y", syms[2]];
+      if (syms.length === 3 && syms[1] === "y") {
+        // With an explicit station reading, a missing palatal must not
+        // silently fall back to its plain consonant. Retain a measured
+        // consonant and glide in the same onset if no joint target exists.
+        const joint = syms[0] + "y";
+        if (!stationTargets || stationTargets[joint]) syms = [joint, syms[2]];
+      }
     }
     syms.forEach((requested) => run.push({ requested, kana: m.k || c, long: 0, acc: false }));
   }
-  if (run.at(-1)?.requested === "cl") throw Error("っ の次にかなが必要です");
+  if (!stationTargets && run.at(-1)?.requested === "cl") throw Error("っ の次にかなが必要です");
   if (run.length) parts.push({ run, bound: "" });
   if (!parts.length || moras.length) throw Error("かなを入力してください");
   return parts;
 }
-function plan(text, { U, A, P }, options, speed, direction, variants, fixed) {
+function plan(text, { U, A, P }, options, speed, direction, variants, fixed, station) {
   if (!(speed >= 0.5 && speed <= 2) || !["auto", "level", "pooled", "rise", "fall"].includes(direction))
     throw Error("速度か抑揚指定が範囲外です");
   if (!/^(U?A?P?)$/.test(options)) throw Error("操作は U A P の順で指定してください");
-  const parts = split(text),
+  const parts = split(text, station ? A.targets : null),
     timeline = [];
   let now = 0;
   function append(q, hops) {
@@ -277,6 +283,7 @@ export function generate(
     link = false,
     variants = false,
     fixed = null,
+    station = false,
   } = {},
 ) {
   if (model.version !== 1 || model.hop_ms !== 10) throw Error("Expected v1 and 10 ms per hop");
@@ -287,7 +294,7 @@ export function generate(
   if (link) gain += P.link.slope * offset;
   if (fixed != null && (!Number.isInteger(fixed) || fixed < 2 || fixed > 40))
     throw Error("Invalid fixed duration");
-  const events = plan(text, model, options, speed, direction, variants, fixed);
+  const events = plan(text, model, options, speed, direction, variants, fixed, station);
   const frames = [];
   for (let start = 0; start < events.length; ) {
     const e0 = events[start];

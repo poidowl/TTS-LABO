@@ -1,7 +1,9 @@
 {
   "abi": 1,
+  "clock_probe": "concepts/genesis/kokoro/station-probe.mjs",
   "files": [
     "concepts/genesis/kokoro/runtime.mjs",
+    "concepts/genesis/kokoro/station-probe.mjs",
     "concepts/genesis/kokoro/station-score.mjs",
     "concepts/genesis/kokoro/mind.mjs",
     "concepts/genesis/kokoro/voice.mjs",

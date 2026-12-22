@@ -83,15 +83,16 @@ function withoutLeft(model, memoryOnly) {
     },
   };
 }
-export function direct(s, model, units, mask = "UP", memoryOnly = false) {
+export function direct(s, model, units, mask = "UP", memoryOnly = false, { station = false } = {}) {
   if (typeof mask !== "string" || !/^U?A?P?$/.test(mask)) throw Error("操作は U A P の順に指定してください");
   timebase(units);
   const c = drives(s),
-    base = generate(s.text, model),
+    base = generate(s.text, model, { station }),
     names = mark(base.events);
   if (c.focus !== null && c.focus >= names.length) throw Error("指定された場所が台詞の範囲外です");
   if (names[c.focus] === "っ") throw Error("小さい「っ」は長さを保ちます。次のかなを選んでください");
-  const other = mask.includes("A") && c.repair ? generate(s.text, withoutLeft(model, memoryOnly)) : null;
+  const other =
+    mask.includes("A") && c.repair ? generate(s.text, withoutLeft(model, memoryOnly), { station }) : null;
   const events = [],
     frames = [],
     spans = [],

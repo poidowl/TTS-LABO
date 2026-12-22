@@ -125,7 +125,7 @@ test("Reject partial, reordered, aliased, invented and unsupported requests as a
     { moras: ["キ", "ッ", "テ", "キ", "ョ", "ー", "ー", "ト"] },
     { text: "きって。きょーーと、あ" },
     { text: "ふぁ", moras: ["ファ"] },
-    { text: "あっ", moras: ["ア", "ッ"] },
+    { text: "っっ", moras: ["ッ", "ッ"] },
     { text: "んー", moras: ["ン", "ー"] },
     { text: "あ#い", moras: ["ア", "イ"] },
     { text: "。", moras: [] },
@@ -226,4 +226,61 @@ test("Corrupt pins, scales, sieve and malformed input fail without partial audio
   assert.equal(loadPrivate({ ...env, KOKORO_UNITS_SHA256: changed }).unit.level, 0);
   const swapped = put("units.json", JSON.stringify({ model: "0".repeat(64), unit }));
   bad(undefined, [], { KOKORO_UNITS_SHA256: swapped });
+});
+
+import { proof } from "../concepts/genesis/kokoro/station-probe.mjs";
+
+test("Expressive closure runs, including initial, final and before a comma, are real measured cl events", () => {
+  for (const [text, moras] of [
+    ["あっっけ", ["ア", "ッ", "ッ", "ケ"]],
+    ["あっ", ["ア", "ッ"]],
+    ["あっ、け", ["ア", "ッ", "ケ"]],
+    ["っって", ["ッ", "ッ", "テ"]],
+    ["あっっあーー", ["ア", "ッ", "ッ", "ア", "ー", "ー"]],
+  ]) {
+    const line = compileLine({ text, moras }, voice);
+    assert.equal(line.marks.length, moras.length);
+    const stops = line.score.events.filter((e) => e.symbol === "cl");
+    assert.equal(stops.length, moras.filter((x) => x === "ッ").length);
+    for (const m of line.marks.filter((x) => x.name === "ッ")) {
+      assert.ok(stops.some((e) => e.lo === m.start && e.hi === m.end));
+      assert.equal(m.end - m.start, model.U.centres.cl);
+    }
+    const proofData = proof(text, voice);
+    assert.equal(proofData.before_fs01, proofData.fs01);
+    assert.equal(proofData.before_pcm_f32, proofData.pcm_f32);
+    assert.equal(proofData.marks.length, moras.length);
+    assert.deepEqual(
+      proofData.moras.map((s) => s.replace(/[ぁ-ゖ]/gu, (c) => String.fromCharCode(c.charCodeAt(0) + 96))),
+      moras,
+    );
+    assert.deepEqual(
+      proofData.marks,
+      line.marks.map(({ start, centre, end }) => [start, centre, end]),
+    );
+  }
+  assert.throws(() => generate("あっ", model));
+  const absent = structuredClone(model);
+  delete absent.A.targets.cl;
+  assert.throws(() => compileLine({ text: "あっ", moras: ["ア", "ッ"] }, { model: absent, unit }));
+});
+test("Use a real glide if the compound is absent. All onset segments belong to one mora", () => {
+  const model2 = structuredClone(model);
+  model2.A.memory.glide = { k: Array(7).fill(0) };
+  for (const s of ["m", "y"]) {
+    model2.U.centres[s] = s === "y" ? 2 : 3;
+    model2.A.targets[s] = model2.A.targets.d;
+    model2.A.counts[s] = 7;
+  }
+  const input = { text: "みゅーー", moras: ["ミュ", "ー", "ー"] };
+  const line = compileLine(input, { model: model2, unit });
+  assert.deepEqual(
+    line.score.events.map((e) => e.symbol),
+    ["_", "m", "y", "u", "_"],
+  );
+  assert.equal(line.marks[0].cEnd - line.marks[0].start, 5);
+  assert.deepEqual(line.score.names, ["みゅーー"]);
+  assert.deepEqual(proof(input.text, { model: model2, unit }).moras, ["みゅ", "ー", "ー"]);
+  delete model2.A.targets.y;
+  assert.throws(() => compileLine(input, { model: model2, unit }));
 });

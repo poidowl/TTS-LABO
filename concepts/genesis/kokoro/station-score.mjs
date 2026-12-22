@@ -96,8 +96,11 @@ function align(expected, score, U) {
     // consonant distinction. Let the station retry the complete line.
     if (e.symbol !== e.requested) throw Error("Missing exact phone in station voice");
     if (!isCore(e)) {
-      check(!lead && e.hi - e.lo === e.baseHi - e.baseLo);
-      lead = e;
+      check(e.hi - e.lo === e.baseHi - e.baseLo);
+      if (lead) {
+        check(e.spelling === "y" && lead.hi === e.lo && lead.group === e.group);
+        lead = { lo: lead.lo, hi: e.hi, group: lead.group };
+      } else lead = e;
       continue;
     }
     if (e.spelling === "cl" || e.spelling === "N") {
@@ -128,7 +131,7 @@ function align(expected, score, U) {
   return { marks, gaps };
 }
 
-export function compileLine(request, { model, unit }) {
+export function planLine(request, { model, unit }) {
   fields(request, ["text", "moras", "direction"]);
   const { text, moras, direction = {} } = request;
   const expected = source(text, moras);
@@ -142,8 +145,14 @@ export function compileLine(request, { model, unit }) {
   }
   const begin = { type: "begin", text: text.replaceAll("…", "。"), want: 0, ...direction, focus };
   const state = step(fresh(), begin, timebase(unit)).state;
-  const score = direct(state, model, unit);
-  const { marks, gaps } = align(expected, score, model.U);
+  const score = direct(state, model, unit, "UP", false, { station: true });
+  if (!score.events.some((e) => isCore(e) && e.spelling !== "cl")) throw Error("No vocal nucleus");
+  return { expected, score, state };
+}
+
+export function compileLine(request, voice) {
+  const { expected, score, state } = planLine(request, voice);
+  const { marks, gaps } = align(expected, score, voice.model.U);
   const fs01 = Buffer.from(encode132(score.frames));
   return { fs01, marks, gaps, score, state };
 }

@@ -255,6 +255,11 @@
     $("source").add(new Option((src.subset === "train" ? "学習側の節 " : "後半の節 ") + src.group, i));
   $("source").onchange = () => guard(redraw);
   $("moveDemo").onclick = () => guard(() => apply("あのね、できた！"));
+  function evaluation() {
+    return { explicit: $("separate").checked, intensity: Number($("worth").value) };
+  }
+  $("resultDemo").onclick = () => guard(() => apply("そうなんや。"));
+  for (const id of ["separate", "worth", "pair"]) $(id).onchange = () => guard(redraw);
   function movedEvents() {
     const t = list[2].output.info.transfer;
     return transfer.script(text, t.group, t.source.wide);
@@ -976,15 +981,25 @@
       [1, 2],
       [2, 1],
     ][condition];
-    const takes = shots(),
-      audio = [1, 2].map((i) => voice.synth(takes[i].output, route()).samples),
+    const comparison = $("pair").value;
+    const pool = comparison === "retry" ? shots() : stories.outcomes(api(), text, evaluation());
+    const selected = (comparison === "retry" ? [1, 2] : comparison === "value" ? [2, 3] : [0, 2]).map(
+      (i) => pool[i],
+    );
+    const labels = selected.map((t) => t.name.split(" ").slice(1).join(" "));
+    $("blindInfo").textContent =
+      labels.join("と") +
+      "の声を比較。順番を伏せ、ときどき同じ条件を二度出す。一組のまま質問を切り替えられる。";
+    const audio = selected.map((t) => voice.synth(t.output, route()).samples),
       gain = stories.volume(audio);
     blind = {
       id: ++trialId,
       ids,
       data: ids.map((i) => stories.sequence([audio[i - 1]], gain)),
       gain,
-      events: ids.map((i) => takes[i].events),
+      comparison,
+      labels,
+      events: ids.map((i) => selected[i - 1].events),
       heard: [false, false],
       seen: false,
     };
@@ -1027,7 +1042,19 @@
     const exact = data[0].length === data[1].length && data[0].every((v, k) => v === data[1][k]);
     const criterion = $("criterion").value;
     votes = votes.filter((v) => v.id !== id || v.criterion !== criterion);
-    votes.push({ id, route: route(), mask: mask(), criterion, vote: answer, exact, ids, events, gain });
+    votes.push({
+      id,
+      route: route(),
+      mask: mask(),
+      comparison: blind.comparison,
+      labels: blind.labels,
+      criterion,
+      vote: answer,
+      exact,
+      ids,
+      events,
+      gain,
+    });
     $("answer").textContent =
       "第 " + id + " 組　「" + criterion + "」を「" + answer + "」で記録。別の質問も選べる。";
     voteButtons();
@@ -1056,11 +1083,17 @@
     $("actor").hidden = tab !== "act";
     $("feeling").hidden = tab === "twins" || (tab === "act" && usingExample);
     const moving = tab === "move";
-    $("place").hidden = tab === "twins" || moving;
+    const outcome = tab === "outcome" || (tab === "blind" && $("pair").value !== "retry");
+    $("results").hidden = !outcome;
+    $("magnitude").hidden = !evaluation().explicit;
+    $("resultRule").textContent = evaluation().explicit
+      ? "驚きは予想と結果のずれ。声の高さと強さを動かす。評価は自分で与えて、節の真ん中の高さを膨らませるか、へこませる。"
+      : "予想と結果のずれだけで両方を決める。予想どおりなら、成功と失敗は同じ声になる。";
+    $("place").hidden = tab === "twins" || moving || outcome;
     $("moves").hidden = !moving;
-    document.querySelector(".tuning").hidden = moving;
+    document.querySelector(".tuning").hidden = moving || outcome;
     $("mask").hidden = moving;
-    $("delay").closest("label").hidden = moving;
+    $("delay").closest("label").hidden = moving || outcome;
     $("endings").hidden = tab === "twins" || tab === "act";
     document
       .querySelectorAll("nav button")
@@ -1074,6 +1107,11 @@
       list = shots();
       $("explain").textContent =
         "🍎 を言った時点から三つに分岐。🦍 🎺 🐼 はそれぞれ別の続きで、黙る場面の声も試しに鳴らせる。";
+    } else if (outcome) {
+      list = stories.outcomes(api(), text, evaluation());
+      $("explain").textContent = mask().includes("P")
+        ? "相手に返事は求めない。🍎と🦍は驚きなし、🎺と🐼は同じ強さで驚いた。長さと音色の指示は全て同じ。"
+        : "高さと強さを切っているので、四つの声は同じ。";
     } else if (moving) {
       list = moved();
       $("explain").textContent =
@@ -1158,6 +1196,9 @@
         .querySelectorAll("input")
         .forEach((a) => (a.checked = a.value !== "A"));
       $("source").selectedIndex = 0;
+      $("separate").checked = true;
+      $("worth").selectedIndex = 0;
+      $("pair").selectedIndex = 0;
       setText("できた！");
       redraw();
     });
@@ -1194,7 +1235,7 @@
   $("y").onclick = () => guard(() => listenBlind(1));
   $("criterion").onchange = voteButtons;
   $("reveal").onclick = () => {
-    const title = (k) => (k === 1 ? "返事がない" : "聞き返された");
+    const title = (k) => blind.labels[k - 1];
     const [a, b] = blind.ids,
       [x, y] = blind.data;
     blind.seen = true;

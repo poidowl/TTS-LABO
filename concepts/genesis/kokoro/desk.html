@@ -499,6 +499,12 @@
           padding: 7px 4px;
         }
       }
+      #results {
+        margin-bottom: 12px;
+      }
+      #results p {
+        margin: 9px 0 0;
+      }
       #trace {
         margin-top: 14px;
       }
@@ -968,6 +974,20 @@
           font-size: 13px;
         }
       }
+      @media (max-width: 710px) {
+        nav {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 2px 4px;
+        }
+        nav button {
+          font-size: 14px;
+          padding: 9px 1px;
+        }
+        #pair {
+          max-width: 100%;
+        }
+      }
     </style>
   </head>
   <body>
@@ -991,7 +1011,7 @@
       <div class="title">
         <div>
           <h1>もう一度、言う？</h1>
-          <p class="intro">同じひと言でも、相手の反応で次の声が変わる。</p>
+          <p class="intro">同じひと言でも、動機や相手の反応で次の声が変わる。</p>
         </div>
         <label class="route">
           声の出し方
@@ -1004,6 +1024,7 @@
       <nav aria-label="実験を選ぶ">
         <button data-tab="four" aria-pressed="true">返事の違い</button>
         <button data-tab="twins" aria-pressed="false">同じ第一声</button>
+        <button data-tab="outcome" aria-pressed="false">予想と気持ち</button>
         <button data-tab="move" hidden>言い方を移す</button>
         <button data-tab="act" aria-pressed="false">一手ずつ</button>
         <button data-tab="blind" aria-pressed="false">耳で判定</button>
@@ -1046,6 +1067,24 @@
         </div>
         <button class="inspect" id="presets">別の台詞を試す</button>
       </div>
+      <section class="box" id="results" hidden>
+        <div class="row">
+          <button id="resultDemo">「そうなんや。」で比較</button>
+          <label>
+            <input id="separate" type="checkbox" checked />
+            驚きと本人の評価を分ける
+          </label>
+          <label class="control" id="magnitude">
+            評価の強さ
+            <select id="worth">
+              <option value="1">1　強い</option>
+              <option value="0.5">0.5　少し</option>
+              <option value="0">0　中立</option>
+            </select>
+          </label>
+        </div>
+        <p class="small" id="resultRule"></p>
+      </section>
       <section class="box" id="moves" hidden>
         <div class="row">
           <label class="control">
@@ -1123,7 +1162,15 @@
       </section>
       <section id="blind" hidden class="box">
         <h2>どっちに、どう聞こえる？</h2>
-        <p>「返事なし」と「聞き返された」から二声を選び、順番を伏せる。ときどき同じ声が二度出る。声を変えずに質問を切り替えられる。</p>
+        <label>
+          試す一組
+          <select id="pair">
+            <option value="retry">返事なし・聞き返し</option>
+            <option value="value">同じ驚きで成功・失敗</option>
+            <option value="expected">同じ評価で予想内・予想外</option>
+          </select>
+        </label>
+        <p id="blindInfo"></p>
         <div class="blinds">
           <button id="x">
             <span class="ico">▶</span>
@@ -1143,6 +1190,8 @@
             <option>好きな声</option>
             <option>言葉が分かる</option>
             <option>気になる雑音がある</option>
+            <option>うれしそう</option>
+            <option>驚いている感じ</option>
           </select>
         </label>
         <div id="votes" class="row choice">

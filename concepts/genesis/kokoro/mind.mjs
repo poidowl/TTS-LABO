@@ -59,7 +59,7 @@ export function fresh() {
 // A directed event for an outcome the speaker already observed. A caller
 // can supply "begin" directly when an expectation would be invented.
 export function appraise(e) {
-  fields(e, ["type", "text", "expected", "won", "want", "focus"]);
+  fields(e, ["type", "text", "expected", "won", "value", "want", "focus"]);
   if (e.type !== "result" || typeof e.won !== "boolean") throw Error("結果を真偽で指定してください");
   const surprise = Number(e.won) - bounded(e.expected);
   return {
@@ -68,7 +68,9 @@ export function appraise(e) {
     want: e.want ?? 1,
     focus: e.focus ?? null,
     arousal: Math.abs(surprise),
-    valence: surprise,
+    // A pleasant outcome can be entirely expected. Preserve the signed
+    // prediction error only as a fallback for older scripts.
+    valence: Object.hasOwn(e, "value") ? bounded(e.value, -1) : surprise,
   };
 }
 

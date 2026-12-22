@@ -607,3 +607,46 @@ test("One four-number direction takes the measured broad contour back into ordin
     direct(state(init), rules, unit, "U").frames,
   );
 });
+import { outcomes } from "../concepts/genesis/kokoro/stories.mjs";
+test("Same prediction error can carry distinct values. Equal evaluation leaves a separate surprise effect.", () => {
+  const legacy = outcomes(api, "できた！", { explicit: false });
+  const cross = outcomes(api, "できた！");
+  assert.deepEqual(legacy[0].output.frames, legacy[1].output.frames);
+  assert.deepEqual(legacy[0].before, legacy[1].before);
+  assert.deepEqual(
+    cross.map((x) => x.before.arousal),
+    [0, 0, 1, 1],
+  );
+  assert.deepEqual(
+    cross.map((x) => x.before.valence),
+    [1, -1, 1, -1],
+  );
+  for (const [i, take] of cross.entries()) {
+    assert.deepEqual(take.output.spans, cross[0].output.spans);
+    assert.equal(take.output.info.controls.level, Number(i >= 2));
+    for (const [j, f] of take.output.frames.entries()) {
+      if (!f) continue;
+      const ref = cross[0].output.frames[j];
+      assert.deepEqual(f.row.slice(0, 140), ref.row.slice(0, 140));
+      tol(f.row[140] - ref.row[140], i >= 2 ? unit.level : 0);
+      if (i >= 2) tol(f.shift - cross[i - 2].output.frames[j].shift, unit.height);
+    }
+  }
+  for (const i of [2, 3]) assert.deepEqual(legacy[i].output, cross[i].output);
+  const out = outcomes(session(rules, unit, "U"), "できた！");
+  for (const y of out) assert.deepEqual(y.output.frames, out[0].output.frames);
+  const same = outcomes(api, "できた！", { intensity: 0 });
+  assert.deepEqual(same[0].output.frames, same[1].output.frames);
+  for (const r of ["fs", "dm"]) {
+    const enc = new Set(
+      cross.map((t) => createHash("sha256").update(synth(t.output, r).bytes).digest("hex")),
+    );
+    assert.equal(enc.size, 4);
+  }
+  const q = { type: "result", text: "できた！", won: true, expected: 0.25, value: -0.5 };
+  const t = state(q);
+  assert.equal(t.arousal, 0.75);
+  assert.equal(t.valence, -0.5);
+  assert.deepEqual(t, state({ ...q, won: false, expected: 0.75 }));
+  for (const value of [NaN, 1.1, -1.1, null]) assert.throws(() => state({ ...q, value }));
+});

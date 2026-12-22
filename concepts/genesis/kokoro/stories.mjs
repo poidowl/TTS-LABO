@@ -30,6 +30,26 @@ export function four(engine, start, ms, focus) {
     return { name: labels[k], events, decision: decision(before), before, output };
   });
 }
+// Cross expectedness with a supplied personal evaluation. With no
+// evaluation, an expected win and an expected loss have the same score.
+export function outcomes(engine, text, { explicit = true, intensity = 1 } = {}) {
+  if (!Number.isFinite(intensity) || intensity < 0 || intensity > 1)
+    throw Error("評価の強さを確認してください");
+  const choices = [
+    [1, true, "🍎 予想どおり成功"],
+    [0, false, "🦍 予想どおり失敗"],
+    [0, true, "🎺 予想外の成功"],
+    [1, false, "🐼 予想外の失敗"],
+  ];
+  return choices.map(([expected, won, name]) => {
+    const event = { type: "result", text, want: 0, expected, won };
+    if (explicit) event.value = won ? intensity : -intensity;
+    const events = [event, { type: "try" }];
+    const { before, output } = engine.sequence(events).log.at(-1);
+    const desc = "驚き " + before.arousal + "　評価 " + (before.valence > 0 ? "+" : "") + before.valence;
+    return { name, events, before, output, desc, decision: decision(before) };
+  });
+}
 // Every browser and Node export uses these same PCM16 codes and gain.
 export function peak(x) {
   let high = 0;

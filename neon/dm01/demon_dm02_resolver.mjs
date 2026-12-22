@@ -25,7 +25,7 @@ const KANA_MAP = Object.freeze({
 });
 
 const KANJI_RULES = (
-  "今日:きょう|明日:あした|昨日:きのう|一緒:いっしょ|天気:てんき|元気:げんき|綺麗:きれい|" +
+  "溶鉄:ようてつ|今日:きょう|明日:あした|昨日:きのう|一緒:いっしょ|天気:てんき|元気:げんき|綺麗:きれい|" +
   "静か:しずか|温か:あたたか|暖か:あたたか|夜空:よぞら|夕方:ゆうがた|湖:みずうみ|木の葉:きのは|" +
   "分身局:ぶんしんきょく|寿司:すし|刺身:さしみ|餡パン:あんぱん|蜜柑:みかん|本当:ほんとう|" +
   "時間:じかん|言葉:ことば|音楽:おんがく|世界:せかい|先生:せんせい|学校:がっこう|電車:でんしゃ|" +
@@ -53,15 +53,28 @@ const CONS_MS = Object.freeze({
 });
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 
-function normalizeJa(text) {
-  let s = String(text ?? "").trim();
+function readingError(token) {
+  return Object.assign(new Error("DM02: kana reading required for " + JSON.stringify(token)),
+    { code: "DM02_READING_REQUIRED", token });
+}
+
+function normalizeJa(text, readings) {
+  let s = String(text ?? "").normalize("NFC").trim();
+  // Match a whole ASCII identifier, not a substring of another name.
+  s = s.replace(/[A-Za-z0-9_$]+/g, (token) => {
+    if (!readings || !Object.hasOwn(readings, token)) throw readingError(token);
+    const kana = readings[token];
+    if (typeof kana !== "string" || !/^[ぁ-ゖァ-ヶー]+$/u.test(kana) || /^[っッー]|[っッ]$/u.test(kana)) throw readingError(token);
+    return kana;
+  });
   if (!s) return "";
   for (const [k, v] of KANJI_RULES) if (s.includes(k)) s = s.replaceAll(k, v);
   return s.replace(/[\u30a1-\u30f6]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
 }
 
-export function kanaToMoras(text) {
-  const s = normalizeJa(text);
+// options.readings maps exact ASCII names to kana; unknown lexical input is an error.
+export function kanaToMoras(text, options = {}) {
+  const s = normalizeJa(text, options.readings);
   if (!s) return [];
   const moras = [];
   for (let i = 0; i < s.length; i++) {
@@ -77,6 +90,12 @@ export function kanaToMoras(text) {
       const pair = s.slice(i, i + 2);
       if (KANA_MAP[pair]) { moras.push({ type: "mora", k: pair, syms: [...KANA_MAP[pair]] }); i++; }
       else if (KANA_MAP[ch]) moras.push({ type: "mora", k: ch, syms: [...KANA_MAP[ch]] });
+      else {
+        const cp = String.fromCodePoint(s.codePointAt(i));
+        if (/[\p{L}\p{N}\p{M}\uFFFD]/u.test(cp) && !/\p{Variation_Selector}/u.test(cp))
+          throw readingError(/^\p{Script=Han}+/u.exec(s.slice(i))?.[0] ?? cp);
+        i += cp.length - 1; // Preserve legacy handling of non-lexical punctuation/symbols.
+      }
     }
   }
   return moras;
@@ -174,7 +193,7 @@ function buildApPitchNodes(ap, apPeak, totM, isLastAp, cl) {
 
 export function resolveDemonDm02(text, options = {}) {
   const speed = options.speed ?? 1.0, flat = Boolean(options.flat);
-  const clauses = splitClauses(kanaToMoras(text));
+  const clauses = splitClauses(kanaToMoras(text, options));
   if (!clauses.length) throw new Error("resolveDemonDm02: empty text");
   const scaleMs = (ms) => Math.max(10, Math.round(ms / speed / 10) * 10);
   const events = [];

@@ -1,0 +1,128 @@
+<!-- PANELS -->
+<article>
+  <section id="viewer">
+    <div class="flex spread">
+      <h1>420 Hzを越えた瞬間、何が鳴ったか</h1>
+      <span class="signal">AKINA　/　DM02</span>
+    </div>
+    <p>
+      Neonの推定が上限を越えると、DM02は高さを半分にしてから下限215
+      Hzに収める。二つの推定が近い場所だけ、上限で止めるとどう変わるか。配信音と聴き比べよう。
+    </p>
+    <div class="flex">
+      <div class="picker">
+        <button id="prev" aria-label="一つ前の区間">←</button
+        ><select id="pick" aria-label="区間"></select
+        ><button id="next" aria-label="次の区間">→</button>
+      </div>
+      <label class="flex"
+        >観察窓
+        <select id="ms">
+          <option>20</option>
+          <option selected>40</option>
+          <option>60</option>
+        </select>
+        ms</label
+      >
+    </div>
+    <div class="plays" id="plays"></div>
+    <figure>
+      <figcaption>
+        <b>同じ時刻の高さ　Hz</b><span class="a">● DIO＋補正</span
+        ><span style="color: #90b5ff">● Neon推定</span><span class="b">━ DM02の指示</span
+        ><span class="c">━ 420で止める</span>
+      </figcaption>
+      <canvas
+        id="curves"
+        aria-label="推定、符号化後、介入後の音高と録音の強さ。クリックで時刻を選択"
+      ></canvas>
+      <div class="under">
+        <b>水色の背景に音素ラベルあり</b><span>紫の帯で指示を変更</span><span>下段は配信音の強さ　dBFS</span>
+      </div>
+    </figure>
+    <div class="flex">
+      <button id="left" aria-label="10ミリ秒戻る">−10 ms</button>
+      <input
+        id="time"
+        type="range"
+        min="0"
+        step="1"
+        aria-label="区間内のコマ"
+        style="flex: 1; min-width: 40px; accent-color: var(--a)"
+      />
+      <button id="right" aria-label="10ミリ秒進む">＋10 ms</button>
+    </div>
+    <div id="where" class="flex spread num"></div>
+    <div class="bounds" id="cards"></div>
+    <p id="hint"></p>
+    <div id="motor" hidden>
+      <h2>指示から発振器まで　Hz</h2>
+      <div class="wrap" id="motorTable"></div>
+      <p class="note">
+        一番右はこの10
+        msで発振器の位相が進んだ回数を1秒あたりに直した値。隣のコマと補間し、小さな揺れも加わる。音の高さの聴こえ方は未判定。発振が続いても振幅がゼロのことがある。
+      </p>
+    </div>
+    <div id="ola" hidden>
+      <h2>無声成分の乱数だけをそろえる</h2>
+      <div class="flex" id="noise"></div>
+      <p class="note" id="noiseNote"></p>
+      <p class="note">
+        🎺の発振器、息、摩擦など6成分はそのまま。無声成分 unv_ola
+        を作る時だけ、全周波数で🦍と同じ位相を使う。7成分の一致をリミッター前に照合済み。聴こえる差が「ﾌﾟｼｭｸｼｬ」かは耳で確かめる。
+      </p>
+    </div>
+    <details>
+      <summary>この10 msの数値をそのまま見る</summary>
+      <pre id="exact"></pre>
+    </details>
+    <p class="note">
+      再生は区間全体。各区間の全条件に共通の倍率を使い、両端5
+      msだけ音量を絞った。元の時間軸を保持。試聴の切り出しや音量調整をする前の音で測った。上限を変えたのは紫のコマだけで、その後も合成波形に影響が残り得る。
+    </p>
+  </section>
+  <section id="propagation" hidden>
+    <h2>指示を変えた時刻と、音が変わり始めた時刻</h2>
+    <div id="go" class="flex"></div>
+    <div id="stages" class="wrap"></div>
+    <p id="response" class="note"></p>
+    <p class="note">
+      「端の揺れなし」は両方の指示で有声区間の両端の揺れだけを無効にした対照実験。試聴ボタンは通常処理を通す。音の差はPCMの浮動小数点数が初めて違う時刻。耳で違いが分かる時刻とは限らない。
+    </p>
+  </section>
+  <section>
+    <h2>配信音から遠ざかったコマも聴く</h2>
+    <p>
+      150 Hz以上300 Hz未満と、350 Hz以上500
+      Hz未満のパワーを比べ、後者が前者より何dB強いかを測った。その値と配信音との差の絶対値が、上限で止めたときに増えた箇所をすべて示す。ボタンで該当時刻を開き、前後を含めて順に再生する。
+    </p>
+    <div class="flex" id="losses"></div>
+    <div class="wrap" id="balance"></div>
+    <details>
+      <summary>変更全コマを時刻順に見る</summary>
+      <div class="wrap" id="full" style="max-height: 480px"></div>
+    </details>
+    <p class="note">
+      誤差はコマごとの絶対差の平均。Hann窓の中心を10
+      msずつ進め、区間端はゼロで埋めた。隣同士のコマは重なる。音高の正解や、声全体の自然さを判定する値ではない。
+    </p>
+  </section>
+  <section>
+    <h2>どれだけの音を拾ったか</h2>
+    <div id="counts" class="wrap"></div>
+    <p id="tail"></p>
+    <details>
+      <summary>対象にした場所と残る不確かさ</summary>
+      <p>
+        二手法の差が0.75半音以内で、強さと周期相関の条件も満たしたコマから、Neonの候補が420
+        Hzを超え、かつ符号化後の高さが0より大きく420 Hz未満のコマを変更。無声の指示や215
+        Hz未満からの折り返しには手を加えていない。比較のため音素ラベルの付かなかった合意コマと低域の範囲外も収録した。該当箇所の前後に最大300
+        msずつ付けた。
+      </p>
+      <p>
+        Neonは候補が約428.57
+        Hzで頭打ちになる。二つの手法が近い数値を出しても、両方が同じ倍音を拾った可能性がある。ラベルなしには息や背景音も入り得る。変更しなかった時刻にも窓の重なりや合成器の状態が影響する。ここは検証後に調べた実験で、既存の符号器や配信は変更していない。
+      </p>
+    </details>
+  </section>
+</article>

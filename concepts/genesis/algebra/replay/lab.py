@@ -145,6 +145,31 @@ def sentences(root, folder):
     return doc
 
 
+def panel(name, title, data, lib=""):
+    js = (
+        lib
+        + (FILES / "player.js").read_text(encoding="utf8")
+        + (FILES / (name + ".js")).read_text(encoding="utf8")
+    )
+    menu, body = (FILES / (name + ".html")).read_text(encoding="utf8").split("<!-- PANELS -->")
+    tpl = (
+        (FILES / "frame.html")
+        .read_text(encoding="utf8")
+        .replace("<!-- TITLE -->", title)
+        .replace("<!-- MENU -->", menu)
+        .replace("<!-- PANELS -->", body)
+    )
+    if "</script" in js.lower():
+        raise ValueError("Unsafe source")
+    lic = (HERE.parents[2] / "LICENSE").read_text(encoding="utf8")
+    html = (
+        tpl.replace("<!-- LICENCE -->", "<!--\n" + lic + "\n-->")
+        .replace("/* JS */", js)
+        .replace("/* DATA */", data.replace("<", r"\u003c"))
+    )
+    return html
+
+
 def build(opt):
     root = opt.study
     lock = read(root / "locked.json")
@@ -184,16 +209,7 @@ def build(opt):
         allow_nan=False,
     )
     lib = inline_source().removesuffix((HERE / "desk-ui.js").read_text(encoding="utf8"))
-    js = lib + (FILES / "lab.js").read_text(encoding="utf8")
-    tpl = (FILES / "lab.html").read_text(encoding="utf8")
-    if "</script" in js.lower():
-        raise ValueError("Unsafe source")
-    lic = (HERE.parents[2] / "LICENSE").read_text(encoding="utf8")
-    html = (
-        tpl.replace("<!-- LICENCE -->", "<!--\n" + lic + "\n-->")
-        .replace("/* JS */", js)
-        .replace("/* DATA */", data.replace("<", r"\u003c"))
-    )
+    html = panel("lab", "同じ音の別の言い方", data, lib)
     p = fresh(opt.out) / "observations.html"
     with p.open("x", encoding="utf8") as f:
         f.write(html)

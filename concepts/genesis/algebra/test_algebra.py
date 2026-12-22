@@ -555,7 +555,7 @@ class Repeats(unittest.TestCase):
 
         # Exercise exactly the code in the self-contained player, including the array helper.
         ui = (HERE / "replay/lab.js").read_text(encoding="utf8")
-        header = ui.split("const { survey,", 1)[0]
+        header = (HERE / "replay/player.js").read_text(encoding="utf8").split("const C =", 1)[0]
         body = "function align(" + ui.split("function align(", 1)[1].split("const modes =", 1)[0]
         cases = [
             ([], []),
@@ -640,6 +640,117 @@ class Repeats(unittest.TestCase):
         self.assertEqual(t["three"]["spread"], 0.0)
         self.assertEqual(t["three"]["n"], t["one"]["n"] - 1)
         self.assertEqual(t["paired"], t["three"])
+
+
+class PitchBounds(unittest.TestCase):
+    def test_mask_includes_unlabelled_intervals_and_checks_trace(self):
+        from replay.limits import profile
+
+        d = dict(
+            raw=np.array([422, 426, 428, 420, 175, 422, 427, 423, 0]),
+            db=np.full(9, -40.0),
+            pitch=np.array([12, 12, np.nan, 12, 0, 12, 12, 12, np.nan]),
+            dio=np.array([419, 423, 427, 420, 176, 424, 425, 424, 0]),
+            events=[dict(lo=0, hi=1)],
+        )
+        old = [215, 216, 215, 420, 350, 0, 420, 215, 0]
+        t = dict(
+            rows=[dict(f0=f) for f in old],
+            pitch=[dict(encodedHz=f, rawHz=int(v)) for v, f in zip(d["raw"], old, strict=True)],
+        )
+        change, marked, summary = profile(d, t)
+        self.assertEqual(np.flatnonzero(change).tolist(), [0, 1, 7])
+        self.assertEqual(np.flatnonzero(marked).tolist(), [0])
+        self.assertEqual(summary["outside"]["selected"], 2)
+        self.assertEqual(summary["all"]["below"], 1)
+        t["pitch"][0]["rawHz"] = 220
+        with self.assertRaises(ValueError):
+            profile(d, t)
+
+    def test_band_balance_keeps_losses_and_uses_waveform(self):
+        from replay.limits import line_power, series
+
+        t = np.arange(48000) / 48000
+        low, high = [0.3 * np.sin(2 * np.pi * f * t) for f in (225, 425)]
+        mask = np.arange(100) % 10 == 0
+        result = series(np.r_[low[:24000], high[24000:]], low, high, mask, np.arange(100) < 50)
+        self.assertEqual(set(result), {"20", "40", "60"})
+        self.assertTrue(np.all(line_power(low)[4:-4, 0] > line_power(low)[4:-4, 1]))
+        self.assertTrue(np.all(line_power(high)[4:-4, 0] < line_power(high)[4:-4, 1]))
+        for w in result.values():
+            self.assertGreaterEqual(w["inside"]["more"], 4)
+            self.assertGreaterEqual(w["outside"]["less"], 4)
+            self.assertEqual(w["untouched"]["n"], 90)
+            self.assertEqual(np.asarray(w["levels"]).shape, (3, 10, 2))
+
+    def test_pitch_only_bytes_do_not_guarantee_a_pitch_only_sound(self):
+        from replay.limits import audit_bytes, compile_rows, inspect
+        from replay.oscillator import run_one
+
+        rows = [
+            dict(f0=215, driveDb=-28, f1=480, f2=1500, f3=3220, nasal=0.1, constr=0.01, place=0.05)
+        ] * 40
+        mask = np.full(40, True)
+        alt = inspect(rows, mask)
+        _, a, x = compile_rows(rows)
+        _, b, y = compile_rows(alt)
+        self.assertEqual(rows[0]["f0"], 215)
+        self.assertEqual(audit_bytes(a, b, mask), 80)
+        # Decoder's global flat-pitch rescue replaces both constant lines.
+        np.testing.assert_array_equal(x, y)
+        probe, z = run_one(b, "full")
+        self.assertEqual(probe["rescue"], 1)
+        np.testing.assert_array_equal(y, z)
+        self.assertGreater(np.ptp(probe["target"]), 40)
+        for k in (0, 18, 23):
+            bad = bytearray(b)
+            bad[k] ^= 1
+            with self.assertRaises(ValueError):
+                audit_bytes(a, bytes(bad), mask)
+        with self.assertRaises(ValueError):
+            inspect(alt, mask)
+
+    def test_shared_noise_draws_and_independent_unvoiced_phase_control(self):
+        js = """
+        import { pair } from './replay/phase_pair.mjs';
+        import { buildDm02Bytes } from '../../akina/neon/codec.mjs';
+        const input=Array.from({length:60},(_,i)=>({
+          f0:i>=38?0:240+3*i, driveDb:-34, f1:540,f2:1620,f3:3300,
+          nasal:0,constr:i>=38?.6:.04,place:.85
+        }));
+        const edited=input.map((r,i)=>i>=13&&i<=25?{...r,f0:420}:r);
+        const {meta} = pair(buildDm02Bytes(input),buildDm02Bytes(edited));
+        console.log(JSON.stringify(meta));
+        """
+        result = json.loads(
+            subprocess.check_output(
+                ["node", "--input-type=module"], input=js, text=True, cwd=HERE, timeout=30
+            )
+        )
+        self.assertGreater(result["angle_changed"], 0)
+        self.assertEqual(result["angle_changed"], result["angle_frames"])
+        self.assertEqual(result["bin_changed"], result["bins"])
+        self.assertEqual(result["changed"], list(range(13, 26)))
+        for k, h in result["stems"]["matched"].items():
+            self.assertEqual(h, result["stems"]["neon" if k == "unv_ola" else "cap"][k])
+        self.assertNotEqual(result["stems"]["neon"]["unv_ola"], result["stems"]["cap"]["unv_ola"])
+        self.assertTrue(all(r == 0.0 for r in result["delta"][:37]))
+        self.assertGreater(max(result["delta"]), 0.0)
+
+    def test_private_report_windows_and_player(self):
+        from replay.coverage import intervals
+        from replay.lab import panel
+
+        m = np.zeros(301, bool)
+        self.assertEqual(list(intervals(m)), [])
+        m[[0, 60, 121, 183, 300]] = True
+        self.assertEqual(list(intervals(m)), [(0, 152), (153, 214), (270, 301)])
+        html = panel("coverage", "Demo", json.dumps(dict(windows=["</script>"], reports={})))
+        self.assertEqual(html.count("</script>"), 2)
+        self.assertIn("connect-src 'none'", html)
+        self.assertNotIn("<!-- PANELS -->", html)
+        script = html.rsplit("<script>", 1)[1].split("</script>", 1)[0]
+        subprocess.run(["node", "--check"], input=script, text=True, check=True)
 
 
 if __name__ == "__main__":

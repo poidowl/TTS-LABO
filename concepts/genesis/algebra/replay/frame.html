@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Genesis　<!-- TITLE --></title>
+    <!-- LICENCE -->
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #101720;
+        --ink: #f4f5ee;
+        --sub: #bbcad7;
+        --a: #73dec9;
+        --b: #ffbd87;
+        --c: #c3b2ff;
+        --line: #344656;
+        --soft: #182431;
+        --lift: #243341;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          16px/1.65 ui-sans-serif,
+          "Hiragino Kaku Gothic ProN",
+          "Yu Gothic",
+          sans-serif;
+        overflow-wrap: anywhere;
+      }
+      main,
+      header,
+      footer {
+        width: min(1160px, 94vw);
+        margin: auto;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 23px 3px 14px;
+      }
+      footer {
+        font-size: 0.91rem;
+        color: var(--sub);
+        padding: 10px 0 72px;
+      }
+      .wordmark {
+        font:
+          700 16px/1.2 ui-monospace,
+          monospace;
+        letter-spacing: 0.12em;
+        color: var(--a);
+      }
+      button,
+      select {
+        background: var(--lift);
+        border: 1px solid #46586a;
+        color: inherit;
+        border-radius: 10px;
+        padding: 10px 15px;
+        cursor: pointer;
+        min-height: 46px;
+        font: inherit;
+        line-height: 1.4;
+        transition: background-color 0.1s;
+        max-width: 100%;
+        text-align: center;
+      }
+      button:hover,
+      select:hover {
+        border-color: var(--a);
+        background: #293e50;
+      }
+      button[aria-pressed="true"],
+      button.action {
+        background: var(--a);
+        color: #071f22;
+        border-color: transparent;
+        font-weight: 700;
+      }
+      button.action small, button[aria-pressed="true"] small {
+        color: #153639;
+      }
+      button.running {
+        outline: 3px solid #e4ca85;
+        outline-offset: 1px;
+      }
+      button:focus-visible,
+      select:focus-visible,
+      summary:focus-visible {
+        outline: 3px solid var(--c);
+        outline-offset: 2px;
+      }
+      button:disabled {
+        cursor: default;
+        opacity: 0.46;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(24px, 3vw, 34px);
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        line-height: 1.38;
+      }
+      h2 {
+        font-size: 21px;
+        line-height: 1.4;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .flex,
+      nav {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 9px;
+      }
+      .spread {
+        justify-content: space-between;
+      }
+      nav {
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 15px;
+        gap: 10px;
+      }
+      section {
+        margin: 17px 0;
+        border-radius: 18px;
+        padding: 22px 24px;
+        background: var(--soft);
+        border: 1px solid var(--line);
+        display: grid;
+        gap: 16px;
+        grid-template-columns: minmax(0, 1fr);
+      }
+      nav button {
+        background: transparent;
+        border-color: transparent;
+      }
+      .muted,
+      small,
+      summary {
+        color: var(--sub);
+        font-size: 15px;
+      }
+      summary {
+        cursor: pointer;
+        padding: 6px 0;
+      }
+      label {
+        display: grid;
+        gap: 5px;
+        min-width: 0;
+      }
+      label select {
+        width: 100%;
+      }
+      select {
+        font-weight: 650;
+        min-width: 0;
+        text-align: left;
+      }
+      .bigChoice {
+        flex: 1;
+        min-width: min(100%, 250px);
+      }
+      .signal {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 14px;
+        color: var(--sub);
+      }
+      .signal::before {
+        content: "";
+        background: var(--a);
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+      }
+      .a {
+        color: var(--a);
+      }
+      .b {
+        color: var(--b);
+      }
+      .c {
+        color: var(--c);
+      }
+      .num,
+      dd,
+      td {
+        font-variant-numeric: tabular-nums;
+        font-feature-settings: "tnum";
+      }
+      .plays,
+      .switches,
+      .bounds {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .plays button,
+      .case button {
+        display: flex;
+        gap: 6px;
+        min-height: 75px;
+        flex-direction: column;
+        justify-content: center;
+        text-align: left;
+        align-items: flex-start;
+      }
+      .plays small,
+      .case small {
+        font-size: 0.88rem;
+      }
+      .plays b,
+      .case b {
+        font-size: 17px;
+      }
+      .switches {
+        grid-template-columns: 1fr 1fr auto;
+        align-items: end;
+      }
+      .bounds {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .bounds div {
+        background: #111b26;
+        border-radius: 11px;
+        padding: 13px;
+      }
+      .bounds b {
+        display: block;
+        font-size: 1.33rem;
+        line-height: 1.4;
+      }
+      .bounds small {
+        display: block;
+        margin-top: 3px;
+      }
+      dl,
+      dd,
+      dt {
+        margin: 0;
+      }
+      #transport {
+        position: sticky;
+        top: 6px;
+        z-index: 5;
+        background: #213647;
+        color: white;
+        border: 1px solid var(--a);
+        border-radius: 12px;
+        padding: 8px 12px;
+        box-shadow: 0 12px 29px #0005;
+        max-width: 100%;
+      }
+      #stop {
+        min-height: 39px;
+        padding: 6px 16px;
+      }
+      #notice {
+        color: #ffca93;
+      }
+      #player {
+        flex: 1;
+      }
+      #playHead {
+        height: 3px;
+        position: absolute;
+        background: var(--a);
+        left: 1%;
+        bottom: 0%;
+        border-radius: 10px;
+      }
+      figure {
+        margin: 0;
+        background: #101b26;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 12px;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        border-radius: 6px;
+      }
+      figcaption,
+      .under {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 14px;
+        align-items: center;
+        color: var(--sub);
+        font-size: 15px;
+        padding: 0 2px 8px;
+      }
+      figcaption b {
+        color: var(--ink);
+      }
+      table {
+        border-collapse: collapse;
+        text-align: left;
+        font-size: 15px;
+        width: 100%;
+        white-space: nowrap;
+      }
+      th {
+        color: var(--sub);
+        font-weight: 500;
+        background: #1b2b39;
+      }
+      th,
+      td {
+        padding: 9px 12px;
+        border-bottom: 1px solid var(--line);
+      }
+      td:first-child,
+      th:first-child {
+        position: sticky;
+        left: 0;
+        background: #1b2b39;
+      }
+      .wrap {
+        overflow: auto;
+        max-width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+      }
+      pre {
+        font-size: 14px;
+        line-height: 1.55;
+        white-space: pre-wrap;
+        background: #101b26;
+        max-height: 405px;
+        overflow: auto;
+        padding: 14px;
+      }
+      details[open] summary {
+        margin-bottom: 8px;
+      }
+      .warning {
+        padding: 12px 16px;
+        border-left: 3px solid var(--b);
+        background: #312a27;
+        border-radius: 3px;
+        color: #ffdfc5;
+      }
+      .kicker {
+        font-size: 12.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        font-weight: 700;
+        color: var(--a);
+      }
+      .ctc {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+      .ctc span {
+        padding: 3px 8px;
+        background: #263847;
+        border: 1px solid transparent;
+        color: #dae3e8;
+        font-family: monospace;
+        font-size: 15px;
+        line-height: 1.55;
+        border-radius: 6px;
+        display: inline-flex;
+        flex-direction: column;
+        text-align: center;
+      }
+      .ctc .different {
+        background: #412f31;
+        border-color: #ae7676;
+        color: #ffdbbe;
+      }
+      .case {
+        display: grid;
+        grid-template-columns: minmax(200px, 27%) 1fr;
+        gap: 14px;
+        padding: 14px 0;
+        border-top: 1px solid var(--line);
+        align-items: center;
+      }
+      .case div {
+        min-width: 0;
+      }
+      .case strong {
+        font-size: 18px;
+      }
+      .picker {
+        flex: 1;
+        display: flex;
+        gap: 6px;
+        min-width: 0;
+      }
+      .picker select {
+        flex: 1;
+        width: 100%;
+        min-width: 0;
+      }
+      #rateToggle {
+        padding: 5px 0;
+      }
+      #caseList .case:first-child {
+        border-top: 0;
+      }
+      .note {
+        font-size: 15px;
+        line-height: 1.6;
+        color: var(--sub);
+        margin-top: 4px;
+      }
+      @media (max-width: 780px) {
+        body {
+          font-size: 15px;
+        }
+        section {
+          padding: 16px;
+          gap: 12px;
+          border-radius: 14px;
+        }
+        header {
+          padding-top: 15px;
+          flex-wrap: wrap;
+        }
+        nav {
+          gap: 4px;
+        }
+        nav button {
+          padding: 8px 10px;
+        }
+        nav button {
+          flex: 1;
+        }
+        .plays {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .switches {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .switches button {
+          grid-column: span 2;
+        }
+        .bounds {
+          grid-template-columns: 1fr;
+        }
+        .bounds div {
+          padding: 10px 14px;
+        }
+        .bounds b {
+          font-size: 1.13rem;
+        }
+        .bounds span {
+          display: inline-block;
+        }
+        .bounds small {
+          display: inline-block;
+          margin-left: 5px;
+          font-size: 13px;
+        }
+        .picker {
+          width: 100%;
+          flex-basis: 100%;
+          max-width: 100%;
+        }
+        .picker button {
+          padding: 7px 10px;
+        }
+        .case {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 7px;
+        }
+        .case button {
+          min-height: 64px;
+        }
+        #transport {
+          font-size: 14px;
+        }
+        figure {
+          padding: 7px;
+        }
+      }
+      @media (max-width: 440px) {
+        nav button {
+          font-size: 14px;
+          padding: 8px 3px;
+        }
+        .wordmark {
+          font-size: 14px;
+        }
+        .signal {
+          font-size: 12px;
+        }
+        .plays button {
+          padding: 9px;
+        }
+        .plays b {
+          font-size: 15px;
+        }
+        .plays small {
+          font-size: 13px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <span class="wordmark">GENESIS　/　ASTRA</span><span class="signal">非公開　端末内で再生</span>
+    </header>
+    <main>
+<!-- MENU -->      <p id="notice" role="alert"></p>
+      <div id="transport" class="flex spread" hidden>
+        <strong id="player" aria-live="polite"></strong><span id="timer" class="num"></span
+        ><button id="stop">■ 停止</button>
+        <div id="playHead"></div>
+      </div>
+<!-- PANELS -->    </main>
+    <footer>研究用の比較。音声・測定値を含むため手元で使用。配信機材への接続なし。Escで停止。</footer>
+    <script type="application/json" id="data">
+      /* DATA */
+    </script>
+    <script>
+      /* JS */
+    </script>
+  </body>
+</html>

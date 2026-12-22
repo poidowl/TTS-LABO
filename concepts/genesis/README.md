@@ -5,6 +5,10 @@ TTS-LABO is the audio section of Project Genesis, part of 文心局.
 Can the presenter deliver a new script using speech gestures collected from other lines?
 Start with every available aid. Keep the source of each choice inspectable.
 
+## Offline research
+
+[発話・発音・韻律の代数](algebra/README.md) takes a private recording to editable rules and generates new kana through Genesis FS01/132 and AKINA NEON/DM02. It runs separately from the presenter and MAXI.
+
 ## First run
 
 LIVE cec867a. Each host collected 11,600 mora units across 59 consonant/vowel keys from 500 lines. Each rendered 20 held-out combinations with 358/358 mora matches. The two banks remain separate on their hosts. This measures lookup coverage. The sentences share templates and the query engine supplies reading, duration and pitch. Voice identity, naturalness and generalization to unrelated scripts remain open.

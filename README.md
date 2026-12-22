@@ -7,9 +7,11 @@
 
 声はふたつ、レンダラはひとつ。録音を流さず、同じ再生コードがふたりの `.koe` を鳴らします。 / Two voices, one renderer. The same playback code renders both voices from `.koe`, without recordings.
 
-録音から拾った声も、かなから作った声も、同じ [`.koe`](concepts/koe/README.md) に。音の高さ・響き・息を書き換えて、もう一度声にする。ニューラル推論なしの、日本語の声の研究室です。
+録音から拾った声も、かなから作った声も、同じ [`.koe`](concepts/koe/README.md) に。音の高さ・響き・息を書き換えて、もう一度声にする。合成・再生はニューラル推論を使わず、Genesis の録音分析では音素の候補出しにニューラル認識を使います。
 
-Record a voice or compose one from kana. Store it as editable [`.koe`](concepts/koe/README.md), change the pitch, resonance or breath, then render it back to audio. No neural inference.
+Record a voice or compose one from kana. Store it as editable [`.koe`](concepts/koe/README.md), change the pitch, resonance or breath, then render it back to audio. Synthesis and playback run without neural inference. Genesis uses neural phoneme recognition during recording analysis.
+
+- **[Genesis × AKINA · 発話・発音・韻律の三つの代数](concepts/genesis/algebra/README.md)** · 自分の録音で規則を調べ、別のかなを二つの譜面で鳴らす。 / Fit timing, articulation and prosody on a local recording and render new readings through FS01 and AKINA.
 
 - **[WTW 02](concepts/astra/wtw-duel/README.md)** · 自分の録音で、原音と再合成をブラインドで聴き比べる。 / Compare your own recording with resynthesized versions in a blind test.
 

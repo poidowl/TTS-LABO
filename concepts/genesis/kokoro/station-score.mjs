@@ -92,7 +92,7 @@ function align(expected, score, U) {
     const m = expected[marks.length];
     check(m && part === e.focusIndex && m.part === part && m.group === e.group && m.name === kata(e.kana));
     // A substitute can keep the same number of marks while losing a
-    // consonant distinction. Let the station retry the complete line.
+    // consonant distinction. Reject the whole line before making a packet.
     if (e.symbol !== e.requested) throw Error("Missing exact phone in station voice");
     if (!isCore(e)) {
       check(e.hi - e.lo === e.baseHi - e.baseLo);

@@ -224,6 +224,21 @@ export function decision(s) {
   return s.load > 0.5 + 1e-12 ? "rest" : "speak";
 }
 
+// Earliest integer millisecond at which a try could speak, if no new
+// event intervenes. Waiting for the floor, or for a new reason to speak,
+// has no clock deadline. The two timers run simultaneously.
+export function horizon(s, c) {
+  const action = decision(s);
+  if (action === "speak") return { action, ms: 0, responseMs: 0, recoveryMs: 0 };
+  if (action !== "rest" && action !== "wait") return { action, ms: null, responseMs: null, recoveryMs: null };
+  const responseMs = s.stage === "await" && s.due < 0.5 ? c.response * Math.log2(2 * (1 - s.due)) : 0;
+  const recoveryMs = s.load > 0.5 ? c.recovery * Math.log2(2 * s.load) : 0;
+  // Retain the threshold tolerance in decision even at integer boundaries.
+  const t = Math.floor(Math.max(responseMs, recoveryMs));
+  const ms = decision(elapse(s, t, c, false, true)) === "speak" ? t : t + 1;
+  return { action, ms, responseMs, recoveryMs };
+}
+
 // Signed lengths: a positive number of ms for an articulated span, negative
 // for a pause. A read or preview must not count as a delivered utterance.
 function commit(s, spans, c) {

@@ -1019,7 +1019,7 @@
       <section id="experiment">
         <div class="box" id="actor" hidden>
           <h2>出来事を足す</h2>
-          <p id="next" class="panel"></p>
+          <div id="next" class="panel"></div>
           <div class="row" id="historyButtons"></div>
           <div class="row history" id="history"></div>
           <div class="row">
@@ -1027,8 +1027,10 @@
             <button id="clear">最初の声から</button>
             <button id="example">会話例を読み込む</button>
             <button id="events">台本を保存</button>
+            <button id="realPlay">▶　間を含めて聴く</button>
+            <button id="realSave">間を含む WAV 保存</button>
           </div>
-          <p class="small">
+          <p class="small" id="realInfo"></p><p class="small">
             最初の事情や台詞を変えると最初から。「言ってみる」は発話の記録を進める。「仮に聞く」は今の条件で試すだけ。下のボタンは何回聴いても状態を変えない。待ち時間は次の「待つ」に使う。
           </p>
         </div>

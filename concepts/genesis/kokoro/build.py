@@ -25,7 +25,7 @@ def bundle():
     def inject(m):
         return "const {" + m[1] + "} = " + bindings[m[2]] + ";"
 
-    for stem in ("mind", "voice", "observe", "stories"):
+    for stem in ("mind", "voice", "observe", "stories", "timeline"):
         body = (ROOT / (stem + ".mjs")).read_text(encoding="utf8")
         body = re.sub(r"""import sparkless from ["']\.\./on_air/sparkless\.cjs["'];""", "", body)
         body = re.sub(r"""import\s*\{([^}]+)\}\s*from\s*["']([^"']+)["'];""", inject, body)

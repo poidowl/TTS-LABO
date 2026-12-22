@@ -94,6 +94,7 @@
     serial = -1;
   let list = [],
     dialog = [],
+    clocked = null,
     aka = null,
     active = null,
     playingURL = null,
@@ -322,17 +323,30 @@
     if (e.type === "try" && a !== "say") return "→ " + status[a];
     return action[a] ?? a;
   }
+  function nextReason(s) {
+    const q = mind.horizon(s, api().clock);
+    if (q.ms === 0) return "今、発話できる";
+    if (q.ms !== null) return "このまま静かなら、あと " + q.ms + " ms で発話できる";
+    if (q.action === "yield") return "相手の話が終わるまで待つ";
+    if (q.action === "hold")
+      return s.want ? "自分からの繰り返しは一度まで。聞き返しがあれば言い直せる" : "返事は求めていない";
+    return { settled: "受領ずみ。次の用件を待つ", idle: "用件を待つ", cancelled: "用件を取り下げた" }[
+      q.action
+    ];
+  }
   function readTurns() {
     const log = [],
+      itinerary = [],
       out = [];
     let s = mind.fresh(),
       sum = 0;
     const processor = api();
     for (const [i, e] of steps.entries()) {
       const b = processor.sequence([e], s).log[0];
+      itinerary.push(b);
       s = b.state;
       const { output, ...short } = b;
-      log.push(short);
+      log.push({ ...short, next: mind.horizon(b.state, processor.clock) });
       if (output) {
         sum += output.frames.length;
         if (sum > 12000 || out.length >= 24) throw Error("24声か120秒を超えます。最初から試してください");
@@ -352,9 +366,27 @@
       }
     }
     dialog = log;
+    clocked = timeline.arrange(itinerary);
+    const silent = !clocked.track.length,
+      long = clocked.samples > 48000 * 180;
+    $("realPlay").disabled = $("realSave").disabled = silent || long;
+    $("realInfo").textContent = silent
+      ? "仮の声を除くと、まだ発話はない。"
+      : long
+        ? "間を含む再生は3分まで。"
+        : "台本の時間 " +
+          digits(clocked.logicalMs, 3) +
+          " ms。実際の発話 " +
+          clocked.track.length +
+          " 回と待ち時間だけを再生。相手の声は無音。" +
+          (clocked.extraSamples
+            ? "音を重ねず前後の余白を守るため、間を計 " + digits(clocked.extraSamples / 48, 4) + " ms 延長。"
+            : "");
+
     const d = mind.decision(s);
     $("next").replaceChildren(
       elem("b", "", "次は　" + status[d] + "　／　発話 " + s.turn + " 回"),
+      elem("p", "small", nextReason(s)),
       meters(s),
     );
     $("history").replaceChildren(
@@ -373,8 +405,11 @@
       ["伝わった", { type: "ack" }],
       ["取りやめ", { type: "cancel" }],
       ["仮に聞く", { type: "probe" }],
-      ["用件をもう一度", config()[0]],
+      ["用件をもう一度", steps.findLast((e) => e.type === "begin" || e.type === "result") ?? config()[0]],
     ];
+    const q = mind.horizon(s, processor.clock);
+    if (q.ms > 0 && q.ms !== delay())
+      opts.push(["発話できるまで待つ　" + q.ms + " ms", { type: "wait", ms: q.ms }]);
     const actions = opts.map(([label, e]) => {
       const b = button(
         label,
@@ -391,7 +426,7 @@
         },
         e.type === "try" ? "primary" : "",
       );
-      b.dataset.event = e.type;
+      b.dataset.event = e.type === "wait" && e.ms !== delay() ? "until" : e.type;
       if (["ask", "notice", "ack", "cancel"].includes(e.type)) {
         try {
           mind.step(s, e, processor.clock);
@@ -575,6 +610,29 @@
       };
     });
   }
+  function timed() {
+    // A preview cannot affect the output level of the delivered utterances.
+    const sounds = [];
+    for (const { take } of clocked.track)
+      sounds[take] = aka?.sounds[take] ?? voice.synth(list[take].output, route()).samples;
+    return timeline.timeline(clocked, sounds);
+  }
+  $("realPlay").onclick = () =>
+    guard(() => {
+      const frames = Math.max(...list.map((q) => q.output.frames.length));
+      playPCM(timed().wav, (at) => {
+        const t = clocked.track.find((x) => x.offset <= at && at < x.stop);
+        for (const x of list) x.needle.hidden = true;
+        if (!t) {
+          $("track").textContent = "間";
+          return null;
+        }
+        const q = list[t.take];
+        $("track").textContent = q.name;
+        return { node: q.node, needle: q.needle, part: (at - t.offset) / (frames * 480) };
+      });
+    });
+  $("realSave").onclick = () => guard(() => save("timed-" + route() + ".wav", timed().wav, "audio/wav"));
   function more(i) {
     const el = $("trace");
     el.replaceChildren();
@@ -715,7 +773,17 @@
         list.forEach((k) => k.node.classList.remove("chosen"));
       }),
     );
-    el.append(headline, l, meters(s), p, card, asks, inverseDetails, buttons);
+    el.append(
+      headline,
+      l,
+      elem("p", "small", nextReason(s)),
+      meters(s),
+      p,
+      card,
+      asks,
+      inverseDetails,
+      buttons,
+    );
   }
   function show(item, i) {
     const el = elem("div", "take"),
@@ -758,11 +826,21 @@
       mask: mask(),
       gain,
       history: tab === "act" ? dialog : null,
+      clocked:
+        tab === "act"
+          ? {
+              ...clocked,
+              gain: clocked.track.length
+                ? stories.volume(clocked.track.map((t) => takes[t.take].samples))
+                : null,
+            }
+          : null,
       items: list.map((e, i) => ({
         name: e.name,
         events: e.events,
         decision: e.decision,
         before: e.before,
+        ready: mind.horizon(e.before, api().clock),
         score: stories.trace(e.output),
         render: takes[i].audit,
         port: observe.samplePort(e.before, e.before.last || undefined),

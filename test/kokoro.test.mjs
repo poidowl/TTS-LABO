@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { mkdtempSync, writeFileSync, readFileSync, rmSync, mkdirSync, existsSync } from "node:fs";
 import {
   appraise,
+  horizon,
   fresh,
   run,
   axes,
@@ -17,6 +18,7 @@ import {
 import { samplePort, solvePort, readPort, twins } from "../concepts/genesis/kokoro/observe.mjs";
 import { contour, middle, direct, perform, synth, timebase } from "../concepts/genesis/kokoro/voice.mjs";
 import { session, four, sequence, peak, volume, trace } from "../concepts/genesis/kokoro/stories.mjs";
+import { arrange, timeline } from "../concepts/genesis/kokoro/timeline.mjs";
 import { execute } from "../concepts/genesis/kokoro/run.mjs";
 import { encode8, encode132, generate } from "../concepts/genesis/algebra/desk-engine.mjs";
 import { compile } from "../concepts/akina/neon/score.mjs";
@@ -425,4 +427,51 @@ test("The comparison focus never lands on an unpronounceable geminate stop", () 
   assert.equal(middle(["き", "っ", "た"]), 0);
   assert.equal(middle(["き", "っ", "て", "よ"]), 2);
   assert.throws(() => middle(["っ"]));
+});
+test("Invert the two clocks together; an external event has no invented deadline", () => {
+  const long = run([begin, go], c, () => ({ spans: [2600] })).state;
+  const again = step(long, { type: "ask" }, c).state;
+  assert.equal(horizon(again, c).ms, Math.ceil(140 * Math.log2(1.5)));
+  assert.equal(horizon(long, c).ms, 700);
+  for (const s of [
+    fresh(),
+    state(begin, go, ack),
+    state(begin, go, { type: "busy" }),
+    state({ ...begin, want: 0 }, go),
+    state(begin, go, wait(700), go),
+  ]) {
+    assert.equal(horizon(s, c).ms, null);
+    assert.notEqual(decision(step(s, wait(86400000), c).state), "speak");
+  }
+  for (const delay of [0, 0.01, 1, 12.8, 110, 699.9, 700, 800, 915])
+    for (const volume of [0, 0.5, 0.500012, 0.662, 0.95, 1]) {
+      const s = { ...step(long, wait(delay), c).state, load: volume };
+      const next = horizon(s, c);
+      const brute = Array.from({ length: 701 }, (_, n) => n).find(
+        (n) => decision(step(s, wait(n), c).state) === "speak",
+      );
+      assert.equal(next.ms, brute);
+    }
+});
+test("Delivered speech respects the clock. Previews are absent, including from gain.", () => {
+  const e = [begin, go, wait(700), probe, go, ack, probe];
+  const out = api.sequence(e);
+  const timing = arrange(out.log);
+  assert.deepEqual(
+    timing.track.map((q) => q.take),
+    [0, 2],
+  );
+  const [a, b] = timing.track;
+  assert.equal(b.first - a.last, 700 * 48);
+  assert.equal(timing.extraSamples, 0);
+  const takes = out.log
+    .filter((t) => t.output)
+    .map((t) => (t.action === "probe" ? null : synth(t.output, "fs").samples));
+  const rx = timeline(timing, takes);
+  assert.equal(rx.wav.length, 44 + 2 * timing.samples);
+  assert.deepEqual(rx.wav, sequence([takes[0], takes[2]], rx.gain, 500 * 48));
+  const short = arrange(api.sequence([begin, go, { type: "ask" }, go]).log);
+  assert.equal(short.extraSamples, 200 * 48);
+  assert.throws(() => timeline(arrange(api.sequence([begin, probe]).log), []));
+  assert.throws(() => timeline({ ...timing, samples: 181 * 48000 }, takes));
 });

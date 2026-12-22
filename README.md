@@ -11,6 +11,7 @@
 
 Record a voice or compose one from kana. Store it as editable [`.koe`](concepts/koe/README.md), change the pitch, resonance or breath, then render it back to audio. Synthesis and playback run without neural inference. Genesis uses neural phoneme recognition during recording analysis.
 
+- **[発話の心理モデル](concepts/genesis/kokoro/README.md)** · 相手の返事、言い直す場所、発声の負荷を次の一声と間に反映する。 / Try one exchange with different listener responses and compare the next utterance or silence.
 - **[Genesis × AKINA · 発話・発音・韻律の三つの代数](concepts/genesis/algebra/README.md)** · 自分の録音で規則を調べ、別のかなを二つの譜面で鳴らす。 / Fit timing, articulation and prosody on a local recording and render new readings through FS01 and AKINA.
 
 - **[WTW 02](concepts/astra/wtw-duel/README.md)** · 自分の録音で、原音と再合成をブラインドで聴き比べる。 / Compare your own recording with resynthesized versions in a blind test.

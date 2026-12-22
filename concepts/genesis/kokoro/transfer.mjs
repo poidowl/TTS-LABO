@@ -37,6 +37,15 @@ export function movement(source, units) {
   return { normal, projected, near, fine, effect };
 }
 
+// The broad audition also works without the measurement bundle or
+// research functions, as an ordinary script for the UP voice path.
+export function script(text, group, wide) {
+  return [
+    { type: "begin", text, want: 0 },
+    { type: "intonation", group, movement: { ...wide } },
+    { type: "try" },
+  ];
+}
 export function transplant(plan, source, units) {
   const { effect, ...movementData } = movement(source, units);
   const group = plan.events.findLast((e) => e.group >= 0)?.group;

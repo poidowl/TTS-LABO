@@ -129,6 +129,8 @@ export function direct(s, model, units, mask = "UP", memoryOnly = false) {
   for (const [g] of endings) if (!groups.has(+g)) throw Error("語尾を指定した節がありません");
   for (const g of Object.keys(s.delivery ?? {}))
     if (!groups.has(+g)) throw Error("高さか強さを指定した節がありません");
+  for (const g of Object.keys(s.intonation ?? {}))
+    if (!groups.has(+g)) throw Error("四つの動きを指定した節がありません");
   const shape = mask.includes("P");
   let changed = 0,
     largest = 0;
@@ -145,11 +147,14 @@ export function direct(s, model, units, mask = "UP", memoryOnly = false) {
       other && d.clear && e.prev !== "#" && ["a", "i", "u", "e", "o"].includes(e.symbol) ? d.clear : 0;
     e.emphasis = shape && d.focus && nucleus(e);
     const tilt = s.endings?.[e.group];
-    const localSlope = tilt === undefined ? slope : tilt * units.slope;
+    const motion = s.intonation?.[e.group];
+    const localSlope = motion?.slope ?? (tilt === undefined ? slope : tilt * units.slope);
+    const localBow = motion?.bow ?? bow;
     const local = s.delivery?.[e.group] ?? {};
-    const localHeight = local.height == null ? height : local.height * units.height;
-    const localGain = local.level == null ? gain : local.level * units.level;
+    const localHeight = motion?.height ?? (local.height == null ? height : local.height * units.height);
+    const localGain = motion?.level ?? (local.level == null ? gain : local.level * units.level);
     e.slope = shape ? localSlope : 0;
+    e.bow = shape ? localBow : 0;
     e.height = shape ? localHeight : 0;
     e.level = shape ? localGain : 0;
     let peak = 0;
@@ -173,7 +178,7 @@ export function direct(s, model, units, mask = "UP", memoryOnly = false) {
         }
       }
       const bump = e.emphasis && nucleus(e) ? (c.repair || 1) * Math.sin(Math.PI * u) ** 2 : 0;
-      const shift = shape ? contour(t, localHeight, localSlope, bow) + units.height * bump : 0;
+      const shift = shape ? contour(t, localHeight, localSlope, localBow) + units.height * bump : 0;
       const db = shape ? localGain + units.level * bump : 0;
       const hz = p.hz * 2 ** (shift / 12);
       if (!Number.isFinite(hz) || hz < 70 || hz > 850 || !Number.isFinite(db))
@@ -198,6 +203,7 @@ export function direct(s, model, units, mask = "UP", memoryOnly = false) {
       requested: { height, gain, slope, bow },
       endings: s.endings ?? {},
       delivery: s.delivery ?? {},
+      intonation: s.intonation ?? {},
       limits,
       changed,
       largest,

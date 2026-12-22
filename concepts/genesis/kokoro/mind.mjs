@@ -48,6 +48,7 @@ export function fresh() {
     focus: null,
     endings: {},
     delivery: {},
+    intonation: {},
     stage: "idle",
     busy: false,
     tries: 0,
@@ -119,6 +120,7 @@ function change(s, e, c) {
         stage: "ready",
         endings: {},
         delivery: {},
+        intonation: {},
         text: e.text,
         want: bounded(e.want ?? 1),
         doubt: bounded(e.doubt ?? 0),
@@ -130,15 +132,39 @@ function change(s, e, c) {
         tries: 0,
       };
     }
-    // A one-use author's direction. A falling ending need not mean
-    // agreement, a negative outcome, or that a reply is no longer wanted.
+    case "intonation": {
+      // A one-shot direction in physical units. It is score data, not an
+      // additional mental state. Reject conflicting instructions, in either order.
+      fields(e, ["type", "group", "movement"]);
+      if (!s.text) throw Error("台詞を先に指定してください");
+      const group = integer(e.group, 0, 359);
+      const intonation = { ...s.intonation };
+      if (e.movement === null) delete intonation[group];
+      else {
+        if (Object.hasOwn(s.endings, group) || s.delivery[group])
+          throw Error("同じ節の語尾と高さ・強さの指定を先に解除してください");
+        const keys = ["height", "level", "slope", "bow"];
+        fields(e.movement, keys);
+        const row = {};
+        for (const k of keys) {
+          const b = k === "level" ? 63 : 12 * Math.log2(850 / 70);
+          row[k] = bounded(e.movement[k], -b, b);
+        }
+        intonation[group] = row;
+      }
+      return { ...s, intonation };
+    }
+    // A falling ending need not mean agreement or a negative outcome.
     case "ending": {
       fields(e, ["type", "group", "slope"]);
       if (!s.text || !Object.hasOwn(e, "slope")) throw Error("台詞と語尾の指定が必要です");
       const group = integer(e.group, 0, 359);
       const endings = { ...s.endings };
       if (e.slope === null) delete endings[group];
-      else endings[group] = bounded(e.slope, -1, 1);
+      else {
+        if (s.intonation?.[group]) throw Error("同じ節の四つの動きを先に解除してください");
+        endings[group] = bounded(e.slope, -1, 1);
+      }
       return { ...s, endings };
     }
     // A phrase can be lower yet louder, independently of the reason for
@@ -152,7 +178,10 @@ function change(s, e, c) {
         here = { ...delivery[group] };
       for (const k of dims) {
         if (e[k] === null) delete here[k];
-        else here[k] = bounded(e[k], -1, 1);
+        else {
+          if (s.intonation?.[group]) throw Error("同じ節の四つの動きを先に解除してください");
+          here[k] = bounded(e[k], -1, 1);
+        }
       }
       if (Object.keys(here).length) delivery[group] = here;
       else delete delivery[group];
@@ -200,6 +229,7 @@ function change(s, e, c) {
         stage: e.type === "ack" ? "settled" : "cancelled",
         endings: {},
         delivery: {},
+        intonation: {},
         want: 0,
         doubt: 0,
         due: 0,
@@ -255,6 +285,7 @@ function commit(s, spans, c) {
     stage: "await",
     endings: {},
     delivery: {},
+    intonation: {},
     tries: s.tries + 1,
     turn: s.turn + 1,
     repair: 0,

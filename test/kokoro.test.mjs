@@ -562,3 +562,48 @@ test("Projection minimises each normalised displacement on the polygon; transfer
     true,
   );
 });
+
+import { script as movedEvents } from "../concepts/genesis/kokoro/transfer.mjs";
+test("One four-number direction takes the measured broad contour back into ordinary speech exactly once", () => {
+  const text = "できた、できた！";
+  const wide = { height: -2.8, level: 4.5, slope: -3, bow: 2.2 };
+  const knots = Array.from({ length: 13 }, (_, i) => curve(wide, i / 12));
+  const [init, g] = movedEvents(text, 1, wide);
+  const reference = transplant(api.plan(state(init)), { wide, knots }, unit)[2];
+  const row = api.sequence([init, g, probe, go, wait(700), go]);
+  assert.deepEqual(row.log[2].output.frames, reference.frames);
+  assert.deepEqual(row.log[3].output.frames, reference.frames);
+  for (const k of ["dm", "fs"]) {
+    const x = synth(row.log[3].output, k),
+      y = synth(reference, k);
+    assert.deepEqual(x.bytes, y.bytes);
+    assert.deepEqual(x.samples, y.samples);
+  }
+  assert.deepEqual(row.log[3].state, api.sequence([init, go]).state);
+  assert.deepEqual(row.log.at(-1).output, api.sequence([init, go, wait(700), go]).log.at(-1).output);
+  assert.deepEqual(state(init, g, { ...g, movement: null }), state(init));
+  assert.deepEqual(state(init, g, { type: "cancel" }).intonation, {});
+  assert.deepEqual(state(init, g, init).intonation, {});
+  for (const conflict of [
+    { type: "delivery", group: 1, level: 0 },
+    { type: "ending", group: 1, slope: 0 },
+  ]) {
+    assert.throws(() => state(init, g, conflict));
+    assert.throws(() => state(init, conflict, g));
+  }
+  for (const movement of [
+    { ...wide, level: 64 },
+    { ...wide, bow: Infinity },
+    { ...wide, height: null },
+    { height: 1 },
+    [],
+    {},
+    undefined,
+  ])
+    assert.throws(() => state(init, { ...g, movement }));
+  assert.throws(() => api.sequence([init, { ...g, group: 2 }, go]));
+  assert.deepEqual(
+    direct(state(init, g), rules, unit, "U").frames,
+    direct(state(init), rules, unit, "U").frames,
+  );
+});

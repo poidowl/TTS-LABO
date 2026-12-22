@@ -43,6 +43,7 @@
     feel: "気持ちを変える",
     ending: "語尾を指定",
     delivery: "節の言い方",
+    intonation: "節の四つの動き",
   };
   const digits = (n, d = 2) => Number(n.toFixed(d)).toString();
   function elem(tag, cls = "", label) {
@@ -254,6 +255,21 @@
     $("source").add(new Option((src.subset === "train" ? "学習側の節 " : "後半の節 ") + src.group, i));
   $("source").onchange = () => guard(redraw);
   $("moveDemo").onclick = () => guard(() => apply("あのね、できた！"));
+  function movedEvents() {
+    const t = list[2].output.info.transfer;
+    return transfer.script(text, t.group, t.source.wide);
+  }
+  $("moveScript").onclick = () => guard(() => json("intonation", movedEvents()));
+  $("moveAct").onclick = () =>
+    guard(() => {
+      steps = movedEvents();
+      usingExample = true;
+      $("mask")
+        .querySelectorAll("input")
+        .forEach((a) => (a.checked = a.value !== "A"));
+      switchTab("act");
+      $("actor").scrollIntoView({ block: "start" });
+    });
   function moved() {
     const src = movements[+$("source").value];
     const events = [{ type: "begin", text, want: 0 }, { type: "probe" }];
@@ -379,6 +395,7 @@
   }
   function entry(t) {
     const { event: e, action: a } = t;
+    if (e.type === "intonation") return "第" + (e.group + 1) + "節の四つの動き";
     if (e.type === "delivery")
       return (
         "第" +
@@ -808,6 +825,24 @@
             "節の指定" +
             (x.height == null ? "" : "　高さ " + digits(x.height * units.height, 4) + " 半音") +
             (x.level == null ? "" : "　強さ " + digits(x.level * units.level, 4) + " dB"),
+        ),
+      );
+    for (const [g, x] of Object.entries(m.intonation))
+      p.append(
+        elem(
+          "div",
+          "",
+          "第" +
+            (+g + 1) +
+            "節の指定　高さ " +
+            x.height +
+            " 半音　強さ " +
+            x.level +
+            " dB　傾き " +
+            x.slope +
+            " 半音　中央の膨らみ " +
+            x.bow +
+            " 半音",
         ),
       );
     const l = elem("div", "row history");

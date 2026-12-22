@@ -4,7 +4,7 @@ import station from "../on_air/render.cjs";
 import { readFileSync } from "node:fs";
 import { readMono } from "../../akina/neon/audio.mjs";
 import { encodeDm02, buildDm02Bytes } from "../../akina/neon/codec.mjs";
-import { compile, inspectScore, extract, render } from "../../akina/neon/score.mjs";
+import { compile, encode8, inspectScore, extract, render } from "../../akina/neon/score.mjs";
 import { kanaToMoras } from "../../akina/neon/resolver.mjs";
 
 const [op, randomSeed = "108"] = process.argv.slice(2);
@@ -16,6 +16,15 @@ if (op === "measure") {
   print({ pitch, rows: inspectScore(score) });
 } else if (op === "moras") {
   print(kanaToMoras(input.toString("utf8")));
+} else if (op === "akina") {
+  const { bytes, score, audit, rows } = encode8(JSON.parse(input));
+  if (!compile(score).equals(bytes)) throw Error("AKINA score and DM02 disagree");
+  // Preserve the Python laboratory's trace schema, including pre-quantization values.
+  const clamped = audit.bounded.map(i => {
+    const { f0, driveDb, f1, f2, f3, nasal, constr, place } = rows[i];
+    return { i, hz: f0, db: driveDb, body: [f1, f2, f3, nasal, constr, place] };
+  });
+  print({ score, report: { clamped, quiet: audit.quiet, unvoiced: audit.unvoiced } });
 } else if (op === "write") {
   const bytes = buildDm02Bytes(JSON.parse(input));
   const text = extract(bytes);
@@ -37,4 +46,4 @@ if (op === "measure") {
 } else if (op === "render") {
   const { full } = render(compile(input.toString("utf8")));
   process.stdout.write(Buffer.from(full.buffer, full.byteOffset, full.byteLength));
-} else throw Error("Expected measure, moras, write, play, station or render");
+} else throw Error("Expected measure, moras, akina, write, play, station or render");

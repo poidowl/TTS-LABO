@@ -1,4 +1,6 @@
 import fs from "node:fs";
+import { HEADER } from "./neon/score.mjs";
+import { DM02_MAGIC } from "./neon/codec.mjs";
 import {
   parseFs01Bytes,
   buildFs01Bytes,
@@ -350,13 +352,22 @@ if (process.argv[2] === "kokoro") {
   );
   const data = fs.readFileSync(input);
   assert(["extract", "compile", "render"].includes(cmd));
-  fs.writeFileSync(
-    output,
-    cmd === "extract"
-      ? extract(data, tol === undefined ? undefined : Number(tol))
-      : cmd === "compile"
-        ? compile(data.toString())
-        : wav(data),
-    { flag: "wx" },
-  );
+  const dm = cmd === "compile"
+    ? data.toString("utf8").split(/\r?\n/).map(line => line.split("#")[0].trim()).find(Boolean) === HEADER
+    : data.toString("ascii", 0, 4) === DM02_MAGIC;
+  if (dm) {
+    const { run } = await import("./neon/run.mjs");
+    const report = run(process.argv.slice(2), data);
+    if (report) console.log(JSON.stringify(report));
+  } else {
+    fs.writeFileSync(
+      output,
+      cmd === "extract"
+        ? extract(data, tol === undefined ? undefined : Number(tol))
+        : cmd === "compile"
+          ? compile(data.toString())
+          : wav(data),
+      { flag: "wx" },
+    );
+  }
 }

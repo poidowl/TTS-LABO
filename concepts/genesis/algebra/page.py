@@ -17,6 +17,23 @@ from order import order_summary
 from synth import fs01, play
 
 
+def inline_module(key, body, bindings):
+    """Only local named imports, direct declarations and named re-exports."""
+    def inject(m):
+        return "const {" + m[1] + "} = " + bindings[m[2]] + ";"
+
+    body = re.sub(r"""import\s*\{([^}]+)\}\s*from\s*["']([^"']+)["'];""", inject, body)
+    names = re.findall(r"^export (?:function|const) (\w+)", body, flags=re.M)
+    forwarded = r"^export \{([\w, ]+)\};"
+    for row in re.findall(forwarded, body, flags=re.M):
+        names.extend(k.strip() for k in row.split(","))
+    body = re.sub(forwarded, "", body, flags=re.M)
+    body = re.sub(r"^export (?=function|const)", "", body, flags=re.M)
+    if re.search(r"^(?:import|export)\b", body, flags=re.M):
+        raise ValueError("Unsupported module declaration in " + key)
+    return "const " + key + "=(()=>{\n" + body + "\nreturn {" + ",".join(names) + "};})();"
+
+
 def inline_source():
     """Small static bundler, deliberately limited to our own import grammar."""
     akina = HERE.parents[1] / "akina" / "neon"
@@ -26,32 +43,21 @@ def inline_source():
     dec = (HERE.parent / "on_air" / "sparkless.cjs").read_text(encoding="utf8")
     dec = dec.replace("module.exports = sparklessV2()", "const sparkless=sparklessV2()")
     sources.append(dec)
+    keys = ("codec", "resolver", "algebra", "mind", "direction", "score")
     bindings = {
-        "./codec.mjs": "codec",
-        "./resolver.mjs": "resolver",
-        "../../akina/neon/codec.mjs": "codec",
-        "../../akina/neon/resolver.mjs": "resolver",
-        "../../akina/neon/score.mjs": "score",
+        prefix + stem + ".mjs": stem
+        for stem in keys
+        for prefix in ("./", "../../akina/neon/")
     }
     for key, file in [
-        ("codec", akina / "codec.mjs"),
-        ("resolver", akina / "resolver.mjs"),
-        ("score", akina / "score.mjs"),
+        *((stem, akina / (stem + ".mjs")) for stem in keys),
         ("engine", HERE / "desk-engine.mjs"),
         ("gap", HERE / "replay" / "gaps.mjs"),
     ]:
         body = file.read_text(encoding="utf8")
         body = re.sub(r"""import\s+sparkless\s+from\s+["']../on_air/sparkless.cjs["'];""", "", body)
 
-        def inject(m):
-            return "const {" + m[1] + "} = " + bindings[m[2]] + ";"
-
-        body = re.sub(r"""import\s*\{([^}]+)\}\s*from\s*["']([^"']+)["'];""", inject, body)
-        names = re.findall(r"^export (?:function|const) (\w+)", body, flags=re.M)
-        body = re.sub(r"^export ", "", body, flags=re.M)
-        sources.append(
-            "const " + key + "=(()=>{\n" + body + "\nreturn {" + ",".join(names) + "};})();"
-        )
+        sources.append(inline_module(key, body, bindings))
     sources.append((HERE / "desk-ui.js").read_text(encoding="utf8"))
     code = "\n".join(sources)
     if "</script" in code.lower():

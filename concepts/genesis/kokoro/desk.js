@@ -1,6 +1,8 @@
 (() => {
   const $ = (id) => document.getElementById(id);
-  const { model, units, modelHash, unitsHash, example, readings } = JSON.parse($("data").textContent);
+  const { model, units, modelHash, unitsHash, example, readings, movements } = JSON.parse(
+    $("data").textContent,
+  );
   const icons = ["🍎", "🦍", "🎺", "🐼"];
   const names = {
     want: "返事がほしい",
@@ -245,6 +247,73 @@
   function resetTurns() {
     steps = [...config(), { type: "try" }];
     usingExample = false;
+  }
+  const moveTab = document.querySelector('nav [data-tab="move"]');
+  moveTab.hidden = $("movementNote").hidden = !movements.length;
+  for (const [i, src] of movements.entries())
+    $("source").add(new Option((src.subset === "train" ? "学習側の節 " : "後半の節 ") + src.group, i));
+  $("source").onchange = () => guard(redraw);
+  $("moveDemo").onclick = () => guard(() => apply("あのね、できた！"));
+  function moved() {
+    const src = movements[+$("source").value];
+    const events = [{ type: "begin", text, want: 0 }, { type: "probe" }];
+    const { before, output } = stories.session(model, units, "").sequence(events).log.at(-1);
+    const takes = transfer.transplant(output, src, units);
+    const { projected, near, group, lo, hi } = takes[0].info.transfer;
+    const reasons = {
+      height_range: "高さが範囲外",
+      level_range: "強さが範囲外",
+      slope_range: "傾きが範囲外",
+      bow_range: "膨らみが範囲外",
+      falling: "傾きを下げられない",
+      needs_rest: "負荷が高すぎて休む",
+      level_above_height: "強さを高さから独立して上げられない",
+      reduction_range: "強さを高さから離して下げすぎる",
+    };
+    const phrase = output.events.filter((e) => e.group === group).map((e) => e.focusIndex);
+    const label = [...new Set(phrase)].map((i) => output.names[i]).join("");
+    $("limits").textContent =
+      "最後の節「" +
+      label +
+      "」の " +
+      lo * 10 +
+      " 〜 " +
+      hi * 10 +
+      " ms に移す。" +
+      (projected.reasons.length
+        ? "自動の式で届かない理由は " + projected.reasons.map((k) => reasons[k]).join("、") + "。"
+        : "四つの値は自動の式で表せる範囲。🦍と🎺の指示は重なる。");
+    const line = (q) => ["height", "level", "slope", "bow"].map((k) => q[k]);
+    $("pointData").replaceChildren(
+      elem("p", "small", "節番号は記録と同じ0始まり。録音と学習側の代表曲線との差。単位は半音と dB。"),
+      tabulate(
+        ["載せる動き", "平均の高さ", "平均の強さ", "傾き", "膨らみ"],
+        [
+          ["🦍 制約あり", ...line(near)],
+          ["🎺 実測から", ...line(src.wide)],
+        ],
+      ),
+      tabulate(
+        ["位置", "🎺 高さ", "🐼 高さ", "🎺 強さ", "🐼 強さ"],
+        src.knots.map(([h, g], i) => {
+          const q = takes[2].info.transfer.applied[i];
+          return [i + "/12", q[0], h, q[1], g];
+        }),
+      ),
+    );
+    return takes.map((output, i) => ({
+      before,
+      output,
+      events,
+      name: transfer.transferLabels[i],
+      decision: mind.decision(before),
+      desc: [
+        "かなから合成した声",
+        "四つの値を範囲内に寄せる",
+        "高さ・強さ・傾き・膨らみ",
+        "13点の残りも移す",
+      ][i],
+    }));
   }
   function shots() {
     const story = config(),
@@ -756,6 +825,17 @@
       "small",
       "表の値はこの声を出す前。高さと強さの数は譜面に加える予定量で、局所の強調は別。高さと強さを切ると反映しない。保存した記録には10 msごとの指示が残る。",
     );
+    if (m.transfer) {
+      const t = m.transfer;
+      p.textContent =
+        "第" +
+        (t.group + 1) +
+        "節の譜面に「" +
+        t.name +
+        "」の動きを適用。指示に使った13点は画面上部で比較できる。";
+      card.textContent =
+        "声を出す直前の状態、長さと音色の指定は四つとも同じ。高さと強さは譜面に対して直接操作する。音に出た変化はそれぞれの合成器に依存する。";
+    }
     const buttons = elem("div", "row");
     buttons.append(
       button("この条件から一手ずつ", () => {
@@ -773,6 +853,7 @@
         list.forEach((k) => k.node.classList.remove("chosen"));
       }),
     );
+    buttons.firstElementChild.hidden = !!m.transfer;
     el.append(
       headline,
       l,
@@ -823,7 +904,7 @@
       units,
       tab,
       route: route(),
-      mask: mask(),
+      mask: tab === "move" ? "" : mask(),
       gain,
       history: tab === "act" ? dialog : null,
       clocked:
@@ -917,8 +998,15 @@
     voteButtons();
   }
   function switchTab(name) {
+    const old = tab;
     tab = name;
-    redraw();
+    try {
+      redraw();
+    } catch (e) {
+      tab = old;
+      redraw();
+      throw e;
+    }
   }
   function redraw() {
     stop();
@@ -932,7 +1020,12 @@
     $("blind").hidden = tab !== "blind";
     $("actor").hidden = tab !== "act";
     $("feeling").hidden = tab === "twins" || (tab === "act" && usingExample);
-    $("place").hidden = tab === "twins";
+    const moving = tab === "move";
+    $("place").hidden = tab === "twins" || moving;
+    $("moves").hidden = !moving;
+    document.querySelector(".tuning").hidden = moving;
+    $("mask").hidden = moving;
+    $("delay").closest("label").hidden = moving;
     $("endings").hidden = tab === "twins" || tab === "act";
     document
       .querySelectorAll("nav button")
@@ -946,6 +1039,10 @@
       list = shots();
       $("explain").textContent =
         "🍎 を言った時点から三つに分岐。🦍 🎺 🐼 はそれぞれ別の続きで、黙る場面の声も試しに鳴らせる。";
+    } else if (moving) {
+      list = moved();
+      $("explain").textContent =
+        "最後の節だけで比較。録音で測った高さと強さの動きを移す。心理と長さは全て同じ。";
     } else if (tab === "twins") {
       list = pairs();
       $("explain").textContent =
@@ -1025,6 +1122,7 @@
       $("mask")
         .querySelectorAll("input")
         .forEach((a) => (a.checked = a.value !== "A"));
+      $("source").selectedIndex = 0;
       setText("できた！");
       redraw();
     });

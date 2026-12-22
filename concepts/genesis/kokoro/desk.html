@@ -476,6 +476,29 @@
         color: var(--soft);
         font-size: 14px;
       }
+      #moves {
+        margin-bottom: 12px;
+      }
+      #moves label {
+        max-width: 100%;
+        min-width: 0;
+      }
+      #source {
+        min-width: 0;
+        max-width: 100%;
+      }
+      #limits {
+        margin-bottom: 10px;
+      }
+      @media (max-width: 580px) {
+        nav {
+          flex-wrap: wrap;
+          justify-content: flex-start;
+        }
+        nav button {
+          padding: 7px 4px;
+        }
+      }
       #trace {
         margin-top: 14px;
       }
@@ -831,6 +854,29 @@
       #legend {
         overflow-wrap: anywhere;
       }
+      #moves {
+        margin-bottom: 12px;
+      }
+      #moves label {
+        max-width: 100%;
+        min-width: 0;
+      }
+      #source {
+        min-width: 0;
+        max-width: 100%;
+      }
+      #limits {
+        margin-bottom: 10px;
+      }
+      @media (max-width: 580px) {
+        nav {
+          flex-wrap: wrap;
+          justify-content: flex-start;
+        }
+        nav button {
+          padding: 7px 4px;
+        }
+      }
       #trace {
         scroll-margin: 8px;
       }
@@ -958,6 +1004,7 @@
       <nav aria-label="実験を選ぶ">
         <button data-tab="four" aria-pressed="true">返事の違い</button>
         <button data-tab="twins" aria-pressed="false">同じ第一声</button>
+        <button data-tab="move" hidden>言い方を移す</button>
         <button data-tab="act" aria-pressed="false">一手ずつ</button>
         <button data-tab="blind" aria-pressed="false">耳で判定</button>
       </nav>
@@ -999,6 +1046,20 @@
         </div>
         <button class="inspect" id="presets">別の台詞を試す</button>
       </div>
+      <section class="box" id="moves" hidden>
+        <div class="row">
+          <label class="control">
+            録音の節を選ぶ
+            <select id="source"></select>
+          </label>
+          <button id="moveDemo">「あのね、できた！」で比較</button>
+        </div>
+        <p id="limits" class="small"></p>
+        <details id="measure">
+          <summary>13点の内訳を見る</summary>
+          <div id="pointData"></div>
+        </details>
+      </section>
       <div class="tuning">
         <details id="feeling">
           <summary>最初の事情を変える</summary>
@@ -1030,7 +1091,8 @@
             <button id="realPlay">▶　間を含めて聴く</button>
             <button id="realSave">間を含む WAV 保存</button>
           </div>
-          <p class="small" id="realInfo"></p><p class="small">
+          <p class="small" id="realInfo"></p>
+          <p class="small">
             最初の事情や台詞を変えると最初から。「言ってみる」は発話の記録を進める。「仮に聞く」は今の条件で試すだけ。下のボタンは何回聴いても状態を変えない。待ち時間は次の「待つ」に使う。
           </p>
         </div>
@@ -1100,6 +1162,9 @@
           相手は一人、用件は一つ。声を出す直前の状態を九つの値で記録し、声を出した時間と間を次に返す。聞き返しは伝わったという返事から区別する。無反応で自分から繰り返すのは一度まで。
         </p>
         <p id="scale"></p>
+        <p id="movementNote" hidden>
+          言い方の移植は、録音の各節と学習側の代表曲線との差を転写先の譜面に加える実験。原音の再生や心理の推定は行わない。長さの指示も固定する。「自動の式が届く所」は、目盛りで割った四つの値を等しく重く見て二乗距離が最小の点を選ぶ。実際の対話履歴の制約を緩めた上限。近さは聴感の評価に使わない。
+        </p>
         <p>
           録音から得たのは動かす幅の目安。これを「返事がほしい」「気づいた」などに割り当てる式と、半減時間・繰り返す条件は設計した仮説。音声から人の内心は判定できない。
         </p>

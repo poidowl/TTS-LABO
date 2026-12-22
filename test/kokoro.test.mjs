@@ -475,3 +475,90 @@ test("Delivered speech respects the clock. Previews are absent, including from g
   assert.throws(() => timeline(arrange(api.sequence([begin, probe]).log), []));
   assert.throws(() => timeline({ ...timing, samples: 181 * 48000 }, takes));
 });
+
+import { reach, nearest } from "../concepts/genesis/kokoro/reach.mjs";
+test("Reachability in the relaxed state box: raw commands round-trip and incompatible requests are witnessed", () => {
+  const options = [{}, { ending: true }, { delivery: true }, { ending: true, delivery: true }];
+  for (const load of [0, 0.25, 0.5, 0.75, 1])
+    for (const val of [0, 0.1, 0.7, 1])
+      for (const echo of [0, 0.4, 0.9, 1])
+        for (const doubt of [0, 0.25, 0.5, 1]) {
+          const s = {
+            ...fresh(),
+            text: "あ",
+            last: "あ",
+            want: 1,
+            contact: 1,
+            arousal: val,
+            load,
+            echo,
+            doubt,
+            valence: val - 1,
+            repair: val,
+          };
+          const typed = readPort(s);
+          for (const opts of options) {
+            const cmd = { ...typed };
+            if (opts.delivery) {
+              cmd.height = -1;
+              cmd.level = 1;
+            }
+            if (opts.ending) cmd.slope = -0.8;
+            const back = reach(cmd, { ...opts, speak: load <= 0.5 });
+            assert.ok(back.possible, JSON.stringify({ s, opts, cmd, back }));
+            for (const k of Object.keys(typed)) tol(cmd[k], back.actual[k]);
+            const { length, ...partial } = cmd;
+            assert.ok(reach(partial, { ...opts, speak: load <= 0.5 }).possible);
+          }
+        }
+  const q = { height: 0, level: 0, bow: 0, slope: 0 };
+  for (const bad of [
+    { height: -0.4, level: 0.15 },
+    { slope: -0.2 },
+    { bow: 1.2 },
+    { height: -0.6, level: -0.7 },
+    { height: 0.9, level: -0.3 },
+    { length: 0.1 },
+    { length: -0.2, level: -0.4 },
+  ])
+    assert.equal(reach({ ...q, ...bad }).possible, false);
+  assert.equal(reach({ ...q, level: 1 }, { delivery: true }).possible, true);
+  assert.equal(reach({ ...q, slope: 0.7, length: -0.5 }, { ending: true }).possible, false);
+  assert.throws(() => reach({ ...q, height: null }));
+});
+
+import { transplant, curve } from "../concepts/genesis/kokoro/transfer.mjs";
+test("Projection minimises each normalised displacement on the polygon; transfer preserves the other clause", () => {
+  for (const height of [-2, -0.2, 0.3, 1.1])
+    for (const level of [-2, -0.7, 0.4, 1.8]) {
+      const p = nearest({ height, level, slope: -0.2, bow: 1.1 });
+      assert.ok(reach(p.fit).possible);
+      for (let i = -5; i <= 10; i++)
+        for (let j = -10; j <= 10; j++) {
+          if (!reach({ height: i / 10, level: j / 10, slope: 0, bow: 1 }).possible) continue;
+          assert.ok((height - i / 10) ** 2 + (level - j / 10) ** 2 + 0.05 + 1e-12 >= p.squared);
+        }
+    }
+  const plan = api.plan(state({ ...begin, text: "できた、できた！", arousal: 0, valence: 0, want: 0 }));
+  const wide = { height: -0.75, level: 1, slope: -0.5, bow: 1.1 };
+  const knots = Array.from({ length: 13 }, (_, i) => curve(wide, i / 12));
+  knots[3][1] += 1;
+  knots[4][1] -= 1;
+  const a = transplant(plan, { knots, wide }, unit);
+  for (const [i, x] of a.entries()) {
+    assert.deepEqual(x.frames.slice(0, x.info.transfer.lo), plan.frames.slice(0, x.info.transfer.lo));
+    assert.deepEqual(x.events, plan.events);
+    assert.deepEqual(x.spans, plan.spans);
+    if (i === 0) assert.deepEqual(x.frames, plan.frames);
+    for (const [j, r] of x.info.transfer.applied.entries())
+      if (i === 3) {
+        tol(r[0], knots[j][0]);
+        tol(r[1], knots[j][1]);
+      }
+  }
+  assert.notDeepEqual(a[2].frames, a[3].frames);
+  assert.equal(
+    reach({ height: 0.3, level: -0.23, slope: 1 - 1e-15, bow: 0.2, length: 1 - 1.6e-15 }).possible,
+    true,
+  );
+});

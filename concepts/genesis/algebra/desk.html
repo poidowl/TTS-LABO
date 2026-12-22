@@ -960,6 +960,24 @@
               <div id="stems" class="stems"></div>
               <p class="hint" id="dmNotes"></p>
             </details>
+            <details id="gapStudy">
+              <summary>周期音がいったん途切れたら、次の音をどこから始める？</summary>
+              <p class="hint">
+                追加実験。FS01で部分音が0本になったコマを区切りに、次の周期音を位相ゼロから数え直す。長さ、周波数、強さ、残差は両方同じ。変わるのは部分音の位相だけ。最初の検証は「つなぐ」で実施。
+              </p>
+              <p id="gapNotes"></p>
+              <div class="inline" id="gapActions">
+                <button id="carryPlay">▶ 位相をつなぐ</button>
+                <button id="gapPlay">▶ 途切れたら数え直す</button>
+                <button id="gapPair">▶ つなぐ → 数え直す</button>
+                <button id="gapWav">数え直した WAV を保存</button>
+                <button id="gapKoe">数え直した FS01 を保存</button>
+              </div>
+              <details>
+                <summary>変化したコマと実験条件を表示</summary>
+                <pre id="gapProof"></pre>
+              </details>
+            </details>
             <div class="exports">
               <button id="wave">🍎 WAV を保存</button><button id="koe">🍎 FS01 を保存</button
               ><button id="akina">🎺 AKINA 譜面を保存</button><button id="dmWave">🎺 WAV を保存</button
@@ -995,6 +1013,11 @@
             <button class="light" id="refAll">▶ 順に聴く</button
             ><button class="light" id="openPhrase">このかなを編集</button>
           </div>
+          <details>
+            <summary>🦍 周期音のない区間の影響を調べる</summary>
+            <p class="hint" id="refGap"></p>
+            <button id="refRestart">▶ つなぐ → 途切れたら数え直す</button>
+          </details>
           <div class="cava">
             <canvas
               id="refHeat"

@@ -38,6 +38,7 @@ def inline_source():
         ("resolver", akina / "resolver.mjs"),
         ("score", akina / "score.mjs"),
         ("engine", HERE / "desk-engine.mjs"),
+        ("gap", HERE / "replay" / "gaps.mjs"),
     ]:
         body = file.read_text(encoding="utf8")
         body = re.sub(r"""import\s+sparkless\s+from\s+["']../on_air/sparkless.cjs["'];""", "", body)
@@ -113,7 +114,11 @@ def excerpt(r, d, cmd, x, model):
     # explicitly so the placeholder frequency cannot create an oscillator.
     ctrl["rows"][freq <= 0, 129:134] = 1
     # This diagnostic deliberately follows the analyser, unlike new utterances.
+    from replay.gaps import separate_clocks
+
     y = play(fs01(ctrl))
+    restart_code, restart_audit = separate_clocks(ctrl)
+    restarted = play(restart_code)
     score = list(
         context(
             [
@@ -125,7 +130,10 @@ def excerpt(r, d, cmd, x, model):
     yp = play(fs01(control(model, score, "AP")))
     # Apply the same output safety attenuation to all three files, if needed.
     input_pcm = x[480 * a : 480 * b]
-    gain = min(1.0, 0.99 / max(1.0e-9, float(abs(y).max()), float(abs(yp).max())))
+    gain = min(
+        1.0,
+        0.99 / max(1.0e-9, float(abs(y).max()), float(abs(yp).max()), float(abs(restarted).max())),
+    )
     audio = {"source": input_pcm, "replay": y, "clocked": yp}
     spectra = {k: bands(z * gain).tolist() for k, z in audio.items()}
 
@@ -142,6 +150,8 @@ def excerpt(r, d, cmd, x, model):
         spectra=spectra,
         **{k: packet(z * gain) for k, z in audio.items()},
         gain=gain,
+        restart=packet(restarted * gain),
+        restart_audit=restart_audit,
         trend=trend(r, d),
     )
 

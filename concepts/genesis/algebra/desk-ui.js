@@ -254,8 +254,55 @@ function ensure() {
   many("#presets [data-preset]").forEach((b) => b.classList.toggle("active", b.dataset.preset === text));
   drawScore();
   cursor(index);
+  if ($("gapStudy").open) gapExperiment();
   return data;
 }
+function gapExperiment() {
+  const t = ensure();
+  if (!t.gaps) {
+    const { code, ...proof } = gap.separateClocks(t.frames, t.code, engine.encode132);
+    const audio = sparkless(code, { glottalDepth: 0, plosiveGuard: false, residualScale: 1, seed: 108 });
+    t.gaps = { code, audio, proof };
+  }
+  const { proof } = t.gaps;
+  $("gapNotes").textContent =
+    "休止以外で周期音が0本　" +
+    proof.missing.length +
+    "コマ　／　周期音の始まり　" +
+    proof.starts.length +
+    "か所　／　位相が変わったのは" +
+    proof.changed.length +
+    "コマの部分音" +
+    proof.atoms +
+    "個。";
+  $("gapProof").textContent = JSON.stringify(
+    {
+      読み: t.text,
+      条件: t.knobs,
+      時刻: "0から始まる10 ms単位",
+      周期音が0本: proof.missing,
+      数え始め: proof.starts,
+      位相の変化: proof.changed,
+    },
+    null,
+    2,
+  );
+  return t;
+}
+$("gapStudy").ontoggle = () => {
+  if ($("gapStudy").open) run(gapExperiment);
+};
+all("#gapActions button", (b) =>
+  run(() => {
+    const t = gapExperiment(),
+      left = { name: "位相をつなぐ", x: t.audio, sync: "main" },
+      right = { name: "途切れたら位相を数え直す", x: t.gaps.audio, sync: "main" };
+    if (b.id === "gapWav") return save("restart.wav", wav(t.gaps.audio), "audio/wav");
+    if (b.id === "gapKoe") return save("restart.koe", t.gaps.code);
+    listen(b, b.id === "gapPair" ? [left, right] : [b.id === "gapPlay" ? right : left]);
+  }),
+);
+
 function plain() {
   return (base ??= engine.synthesize(current.text, model, {
     options: "",
@@ -653,7 +700,7 @@ function refCursor(j) {
   $("refPrev").disabled = refIndex === 0;
   $("refNext").disabled = refIndex === ref.rows.length - 1;
   $("refTitle").textContent =
-    t * 10 + " ms　" + item.symbol + "　" + (r.agree ? "韻律の高さに採用" : "高さを保留");
+    t * 10 + " ms　" + item.symbol + "　" + (r.agree ? "音高の一致条件を通過" : "高さを保留");
   const pitch = (v) => (v ? f(v, 3) + " Hz" : "候補なし");
   tips("refMeta", [
     ["DIO＋精密化", pitch(r.dio), "録音の音量　" + f(r.db, 2) + " dB"],
@@ -681,6 +728,10 @@ function referenceChoice(i) {
   many("[data-excerpt]").forEach((b) => setPressed(b, +b.dataset.excerpt === i));
   $("refPeriod").textContent = f(ref.a / 100) + " – " + f(ref.b / 100) + " 秒";
   const trend = ref.trend == null ? "判定保留" : signed(ref.trend) + " 半音";
+  $("refGap").textContent =
+    "🦍 の再合成で DIO 候補がないところは仮に290 Hzとして周期音を止める。下のボタンでは周期音が消えた後の位相を比較。" +
+    ref.restart_audit.changed.length +
+    "コマで位相が変わる。";
   $("refNotes").textContent =
     "区間前後の高さの差　" +
     trend +
@@ -733,6 +784,14 @@ if (ref) {
           .map(packet),
       ),
     );
+  $("refRestart").onclick = () =>
+    run(() =>
+      listen($("refRestart"), [
+        { name: "🦍 再合成　位相をつなぐ", x: unpack(ref.replay), sync: "ref" },
+        { name: "🦍 再合成　途切れたら数え直す", x: unpack(ref.restart), sync: "ref" },
+      ]),
+    );
+
   $("openPhrase").onclick = () => {
     $("reading").value = ref.reading;
     document.querySelector('[data-tab="make"]').click();

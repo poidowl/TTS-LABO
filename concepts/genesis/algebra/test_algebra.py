@@ -444,5 +444,203 @@ class Exchange(unittest.TestCase):
             exchange((self.obs, a, {}), (self.obs, b, {}), self.model)
 
 
+class PhaseTransport(unittest.TestCase):
+    @staticmethod
+    def score():
+        from algebra import AP, LANES
+
+        state = np.zeros((12, LANES))
+        state[:, LEVEL] = -26.0
+        state[:, AP] = 0.15
+        rest = np.zeros(12, bool)
+        rest[8] = True
+        return dict(rows=state, pitch=np.linspace(220, 300, 12), rest=rest)
+
+    def test_one_turn_half_turn_and_rest(self):
+        from replay.clock import clock_controls
+
+        b = self.score()
+        at = 4
+        clips, changed, proofs = clock_controls(b, at, b["pitch"][at] + 1.6, True)
+        self.assertEqual(changed, [5, 6, 7])
+        self.assertLess(proofs["turn"]["max_error_bytes"], 1e-9)
+        for key in ("turn", "half"):
+            for q in proofs[key]["rows"]:
+                step = 128 if key == "half" and q["row"] < 8 else 0
+                self.assertEqual(q["delta_byte"], [(h * step) % 256 for h in q["harmonics"]])
+        border = 16 + 132 * (at + 1)
+        self.assertEqual(clips["observed"][border:], clips["turn"][border:])
+        self.assertEqual(clips["observed"][border:], clips["restore"][border:])
+        x = play(clips["observed"])
+        for key in ("restore", "turn"):
+            y = play(clips[key])
+            np.testing.assert_array_equal(x[: at * 480 - 240], y[: at * 480 - 240])
+            np.testing.assert_array_equal(x[at * 480 + 720 :], y[at * 480 + 720 :])
+            self.assertFalse(np.array_equal(x, y))
+
+    def test_first_active_row_has_only_one_edge(self):
+        from replay.clock import clock_controls
+
+        b = self.score()
+        for i in (0, 9):
+            tracks, changed, proof = clock_controls(b, i, b["pitch"][i] + 100, False)
+            self.assertTrue(changed)
+            self.assertEqual(proof["carry"]["edge_weight"], 0.5)
+            self.assertEqual(proof["carry"]["turns"], 0.5)
+            self.assertEqual(proof["carry"]["max_error_bytes"], 0)
+            with self.assertRaises(ValueError):
+                clock_controls(b, i, 230, True)
+        with self.assertRaises(ValueError):
+            clock_controls(b, 8, 230, False)
+
+    def test_unpitched_clock_does_not_leak(self):
+        from algebra import AP
+        from replay.gaps import separate_clocks
+
+        b = self.score()
+        b["rows"][3:5, AP] = 1
+        before = fs01(b)
+        restart, info = separate_clocks(b)
+        self.assertEqual(info["missing"], [3, 4])
+        self.assertEqual(info["starts"], [0, 5, 9])
+        self.assertTrue(info["changed"])
+        b["pitch"][3:5] += 13
+        after = fs01(b)
+        self.assertNotEqual(before, after)
+        self.assertEqual(before[16 + 3 * 132 : 16 + 5 * 132], after[16 + 3 * 132 : 16 + 5 * 132])
+        self.assertEqual(separate_clocks(b)[0], restart)
+
+        def untouched(x):
+            rows = np.frombuffer(x, dtype="u1", offset=16).reshape(-1, 132)
+            return np.delete(rows, np.arange(3, 96, 4), axis=1)
+
+        np.testing.assert_array_equal(untouched(before), untouched(restart))
+
+    def test_restarted_clocks_match_in_both_compilers(self):
+        import base64
+
+        from replay.gaps import separate_clocks
+
+        b = self.score()
+        b["rows"][2:5, 129:134] = 1
+        b["rows"][2:5, LEVEL] = -40
+        frames = [
+            None if r else dict(row=x.tolist(), hz=float(f))
+            for r, x, f in zip(b["rest"], b["rows"], b["pitch"], strict=True)
+        ]
+        code, proof = separate_clocks(b)
+        js = """import {encode132} from './desk-engine.mjs';
+        import {separateClocks} from './replay/gaps.mjs';
+        import {readFileSync} from 'node:fs';
+        const f=JSON.parse(readFileSync(0,'utf8'));
+        const src=encode132(f); const buf=src.slice();
+        const {code,...audit}=separateClocks(f,src,encode132);
+        if(!src.every((v,i)=>v===buf[i])) throw Error('source modified');
+        console.log(JSON.stringify([Buffer.from(code).toString('base64'),audit]));"""
+        packet, audit = json.loads(
+            subprocess.check_output(
+                ["node", "--input-type=module", "-e", js],
+                input=json.dumps(frames),
+                text=True,
+                cwd=HERE,
+            )
+        )
+        self.assertEqual(base64.b64decode(packet), code)
+        self.assertEqual(audit, proof)
+
+
+class Repeats(unittest.TestCase):
+    def test_edit_backtrace_with_gaps(self):
+        from replay.readback import distance
+
+        # Exercise exactly the code in the self-contained player, including the array helper.
+        ui = (HERE / "replay/lab.js").read_text(encoding="utf8")
+        header = ui.split("const { survey,", 1)[0]
+        body = "function align(" + ui.split("function align(", 1)[1].split("const modes =", 1)[0]
+        cases = [
+            ([], []),
+            (["t"], []),
+            ([], ["t", "e"]),
+            (["k", "a", "k", "a"], ["k", "a"]),
+            (["sh", "i", "r", "o"], ["h", "i", "o", "o"]),
+        ]
+        script = (
+            header
+            + body
+            + "console.log(JSON.stringify("
+            + json.dumps(cases)
+            + ".map(([a,b])=>align(a,b))))"
+        )
+        pairs = json.loads(subprocess.check_output(["node"], input=script, text=True, timeout=10))
+        for (a, b), hit in zip(cases, pairs, strict=True):
+            self.assertEqual([x for x, _ in hit if x != "□"], a)
+            self.assertEqual([y for _, y in hit if y != "□"], b)
+            self.assertEqual(sum(x != y for x, y in hit), distance(a, b))
+
+    def test_lab_without_optional_panels(self):
+        from replay.lab import build as lab
+
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td)
+            wav = p / "test.wav"
+            put_wav(wav, np.zeros(48000))
+            save(p / "voice.laws.json", {})
+            save(p / "plan.json", dict(code=fingerprint(), wav_sha256=digest(wav)))
+            save(
+                p / "locked.json",
+                dict(plan=digest(p / "plan.json"), model=digest(p / "voice.laws.json")),
+            )
+            opts = SimpleNamespace(
+                study=p,
+                wav=wav,
+                out=p / "view",
+                neon=None,
+                clock=None,
+                minimum=6,
+                example=["1=</script>"],
+                sentences=None,
+            )
+            with patch("replay.lab.repetitions", return_value=dict(pairs=[{}])):
+                result = lab(opts)
+            self.assertEqual(result["sentences"], 0)
+            document = (p / "view/observations.html").read_text(encoding="utf8")
+            self.assertIn("connect-src 'none'", document)
+            self.assertEqual(document.count("</script>"), 2)
+            self.assertNotIn("/* DATA */", document)
+            self.assertNotIn("/* JS */", document)
+            js = document.rsplit("<script>", 1)[1].split("</script>", 1)[0]
+            subprocess.run(["node", "--check"], input=js, text=True, check=True)
+
+    def test_nonoverlap_and_maximality(self):
+        from replay.pairs import pairs
+
+        seq = [dict(symbol=s, group=g) for g, z in enumerate(["aeae", "ae", "ie"]) for s in z]
+        marks = list(pairs({"train": dict(events=seq)}, 2))
+        self.assertEqual(len(marks), 3)
+        for a, b, x, y in marks:
+            self.assertEqual([t["symbol"] for t in x], ["a", "e"])
+            self.assertEqual([t["symbol"] for t in y], ["a", "e"])
+            self.assertNotEqual(a, b)
+        self.assertFalse(list(pairs({"train": dict(events=seq)}, 3)))
+        with self.assertRaises(ValueError):
+            list(pairs({"train": dict(events=seq)}, 1))
+
+    def test_exact_shift_and_sensitivity(self):
+        from replay.pairs import compare
+
+        d = example()
+        for i in np.flatnonzero(np.isfinite(d["pitch"])):
+            d["pitch"][i] = 2.0
+        runs = phrases(d["events"])
+        a, b = runs[:2]
+        d["pitch"][a[0]["lo"] : a[0]["hi"]] = np.nan
+        d["pitch"][a[0]["lo"]] = 8.0
+        t = compare(d, d, a, b)
+        self.assertEqual(t["one"]["spread"], 6.0)
+        self.assertEqual(t["three"]["spread"], 0.0)
+        self.assertEqual(t["three"]["n"], t["one"]["n"] - 1)
+        self.assertEqual(t["paired"], t["three"])
+
+
 if __name__ == "__main__":
     unittest.main()

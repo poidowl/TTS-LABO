@@ -2,3 +2,15 @@
 node_modules/
 out/
 .DS_Store
+
+# Local Genesis study exports, including the three files for score-only replay.
+*.wav
+*.dm02
+body.akina
+partials.koe
+take.json
+pitch.json
+frames.json
+metrics.csv
+metrics.json
+__pycache__/

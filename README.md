@@ -2,6 +2,8 @@
 
 **[研究案内 / Research map](concepts/astra/RESEARCH.md)** · 形式の見分け方、実験の入口、検証済みの範囲 / Formats, tests and evidence
 
+**[Astra · Genesis — 配信音を分解し、譜面だけで再合成する](concepts/astra/GENESIS.md)** · AKINA × Neon の7系統と、基音を推定しない FS01 を同じ時刻で聴き比べる。
+
 > **ラボの基本方針：まず道具をつくり、その道具で声を見る**
 > ラボで集めるのは「声の数値化」と「そのための道具」。
 >

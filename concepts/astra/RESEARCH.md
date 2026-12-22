@@ -7,6 +7,7 @@ Which cues preserve intelligibility and speaker identity?
 
 |問い / Question|実装 / Entry point|観察するもの / What to inspect|
 |---|---|---|
+|同じ音をどう分け、何を残すか？ / Which cues survive resynthesis?|[Astra · Genesis](GENESIS.md) · [AKINA × Neon](../akina/neon/README.md)|DM02 の7系統、FS01、入力を使う対照、譜面だけの再演 / Seven stems, independent partials and score-only replay|
 |かなだけで独立合成できるか？ / Standalone kana synthesis?|[Astra Solo 02](talk-mc/solo02/README.md)|Rust標準ライブラリのみ、初代 .koe と WAV / No Carbon score or waveform|
 |お手本の波形は必要か？ / Can we skip guide PCM?|[Solo 01](talk-mc/solo/README.md)|母音の除外・波形生成の省略・50文＋追加10文 / Masked vowels and score-only synthesis|
 |子音をどうつなぐか？ / How do consonants connect?|[Astra Talk MC](talk-mc/README.md)|司会の調音実験5回と単独テスト / Five live MC trials and standalone Rust checks|
@@ -35,14 +36,16 @@ The test encodes in JS and decodes in Python, then reverses the roles. Its synth
 
 ## 形式を見分ける / Identify the format
 
-拡張子だけで判別しない。先頭4バイトと続くリトルエンディアンの16ビット値を読む。  
-Check the first four bytes and the following little-endian 16-bit field before choosing a decoder.
+先頭4バイトで形式を識別する。続くリトルエンディアンの値は KOE1 と DM02 では16ビットの版、ここで扱う FS01 では32ビットの標本化周波数。
+Read the four-byte magic first. KOE1 and DM02 carry a 16-bit version next. This FS01 layout carries a 32-bit sample rate instead.
 
 |識別子 / Header|意味 / Meaning|再生先 / Decoder|
 |---|---|---|
 |KOE1, 1|52 B / 10 ms、非周期成分はFFTビン当たりの平均パワー / Mean power per bin|[astra.py](astra.py) · [JS v1](../koe/src/koe_codec.mjs)|
 |KOE1, 2|同じサイズでも帯域積分パワー / Same size, integrated band power|[KoeScript codec](../koe-script/src/koe_codec.mjs)|
 |KOE1, 0xA005, model 144|可変長の発声動作 / Variable-length gestures|[gesture/cli.mjs](gesture/cli.mjs)|
+|FS01|48 kHz、52 B / 10 ms、独立した部分音10本と残差12帯域 / Independent partials and residual bands|[Astra Python](fs01/README.md) · [JS](../../neon/fs01/fs01_codec.mjs)|
+|DM02, 1|48 kHz、8 B / 10 ms、発声指示 / Gesture score|[AKINA NEON 1](../akina/neon/README.md)|
 |KEXP|試験用。上位バイトは非周期帯域数、下位は下限の絶対値 / Experimental band count and absolute dB floor|[astra.py](astra.py)|
 
 ## 結果の読み方 / Interpreting the evidence

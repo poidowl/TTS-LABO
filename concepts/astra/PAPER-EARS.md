@@ -640,6 +640,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった：** ポルトガル語の母音を3方式で再合成した試聴では、伸ばした単独母音より単語内でつながる母音のほうが原音を見分けやすかった。少数の単語・話者での結果で、位相や基音だけの効果は切り分けていない。
   - **ラボで何を一つ試す：** demonの伸びた母音と母音が移り変わる箇所を一つずつ選び、各箇所で音量を揃えた原音・Neon・FS01を順番を隠して聴き比べる。
 
+- **[Not Flat, But Dissociated: Prosodic and Segmental Divergence in Neural TTS](https://doi.org/10.21437/Interspeech.2026-2730)**（Wang・Sun・Baayen、2026、[本文 §4・表1–4](https://www.isca-archive.org/interspeech_2026/wang26ea_interspeech.pdf)）
+  - **何がわかった：** 米英語1話者の朗読13,100文とニューラルTTS4方式を音響比較すると、合成音は文全体の音程変動が狭い一方、局所の上下反転が多く、舌先の子音から母音への響きの移り方も弱かった。聴取実験や日本語での結果ではない。
+  - **ラボで何を一つ試す：** 初見台詞の「た」などで読み・長さ・出力音程を固定し、舌先の子音から母音へ移るときの第2共鳴（F2）の軌跡だけ変えて、言葉の聞き取りとキャラらしさを別々に聴く。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

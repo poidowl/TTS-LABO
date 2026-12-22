@@ -87,6 +87,18 @@ test("no fallthrough to the stock resolver, unused directives, nonfinite frames 
   assert.throws(() => encode8([{ ...q, row: [] }]));
 });
 
+test("the lab can inspect the actual bounded gesture before quantization", () => {
+  const row = Array(141).fill(0);
+  row.splice(134, 7, 250, 1735.1, 3890, -0.1, 1.25, 0.3, -83.25);
+  const { bytes, score, audit, rows } = encode8([{ row, hz: 212 }, null]);
+  assert.deepEqual(audit.bounded, [0]);
+  assert.deepEqual(rows[0], { f0: 215, driveDb: -83, f1: 260, f2: 1735.1, f3: 3800,
+    nasal: 0, constr: 1, place: 0.3 });
+  assert.notEqual(inspectScore(bytes)[0].f2, rows[0].f2);
+  assert.equal(row[134], 250);
+  assert.deepEqual(compile(score), bytes);
+});
+
 test("one AKINA CLI compiles, plays and replays saved rows with no private inputs", t => {
   const folder = mkdtempSync(join(tmpdir(), "akina-uap-"));
   t.after(() => rmSync(folder, { recursive: true, force: true }));

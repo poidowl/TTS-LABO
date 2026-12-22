@@ -14,3 +14,24 @@ out/
 *_72.koe
 KOE-P-01*/
 A031*/
+
+# Private study, articulation rules and offline playback
+*.dm02
+*.koe
+body.akina
+partials.koe
+take.json
+pitch.json
+frames.json
+metrics.csv
+metrics.json
+__pycache__/
+*.onnx
+*.binhmm
+*.ctc.npz
+*.labels.json
+*.dm.json
+*.dio.npy
+*.study.npz
+*.laws.json
+/algebra-private/

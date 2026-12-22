@@ -1,5 +1,7 @@
 # AKINA
 
+**[Neon · 配信音を分解し、DM02 と FS01 の譜面だけで再合成する](neon/README.md)**
+
 **[0.12 · Kana to FS01 / かなから発声動作を書く](v12/README.md)**
 
 The hand-written 0.1–0.3 scores below keep their original syntax.

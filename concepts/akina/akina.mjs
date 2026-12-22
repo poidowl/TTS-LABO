@@ -332,19 +332,25 @@ function wav(bytes) {
   );
   return buf;
 }
-const [cmd, input, output, tol] = process.argv.slice(2);
-assert(
-  input && output,
-  "usage: node akina.mjs extract|compile|render input output [tolerance]",
-);
-const data = fs.readFileSync(input);
-assert(["extract", "compile", "render"].includes(cmd));
-fs.writeFileSync(
-  output,
-  cmd === "extract"
-    ? extract(data, tol === undefined ? undefined : Number(tol))
-    : cmd === "compile"
-      ? compile(data.toString())
-      : wav(data),
-  { flag: "wx" },
-);
+if (process.argv[2] === "neon") {
+  const { run } = await import("./neon/run.mjs");
+  const report = run(process.argv.slice(3));
+  if (report) console.log(JSON.stringify(report));
+} else {
+  const [cmd, input, output, tol] = process.argv.slice(2);
+  assert(
+    input && output,
+    "usage: node akina.mjs extract|compile|render input output [tolerance]",
+  );
+  const data = fs.readFileSync(input);
+  assert(["extract", "compile", "render"].includes(cmd));
+  fs.writeFileSync(
+    output,
+    cmd === "extract"
+      ? extract(data, tol === undefined ? undefined : Number(tol))
+      : cmd === "compile"
+        ? compile(data.toString())
+        : wav(data),
+    { flag: "wx" },
+  );
+}

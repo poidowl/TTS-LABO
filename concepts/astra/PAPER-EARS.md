@@ -644,6 +644,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった：** 米英語1話者の朗読13,100文とニューラルTTS4方式を音響比較すると、合成音は文全体の音程変動が狭い一方、局所の上下反転が多く、舌先の子音から母音への響きの移り方も弱かった。聴取実験や日本語での結果ではない。
   - **ラボで何を一つ試す：** 初見台詞の「た」などで読み・長さ・出力音程を固定し、舌先の子音から母音へ移るときの第2共鳴（F2）の軌跡だけ変えて、言葉の聞き取りとキャラらしさを別々に聴く。
 
+- **[Benchmarking Large Language Models for Grapheme-to-Phoneme Conversion: A Japanese Case Study](https://doi.org/10.21437/Interspeech.2026-1800)**（Koriyama、2026、[本文 §3–5](https://www.isca-archive.org/interspeech_2026/koriyama26_interspeech.pdf)、[著者の正解かな・評価コード](https://github.com/CyberAgentAILab/jvs_nonpara_kana)）
+  - **何がわかった：** 手で読みを付けた日本語3,000文では、文章を丸ごとかなに変えるより、語ごとの表記・読み・品詞を出してから助詞などをルールで処理する方が、大半のLLMでかな誤りが少なかった。関数名や関西弁の評価ではない。
+  - **ラボで何を一つ試す：** 同じDM02で `renderFrame` と「溶鉄」を含む初見台詞を使い、全文かな変換と「原文の区間→かな」が追える変換を比べる。波形を鳴らす前に、単語が消えた件数と残ったが誤読した件数を別に数える。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

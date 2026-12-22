@@ -1,0 +1,1173 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Genesis　声の三つの代数</title>
+    <!-- LICENCE -->
+    <style>
+      :root {
+        color-scheme: dark;
+        --ground: #101721;
+        --board: #17212e;
+        --ink: #f4f3e9;
+        --sub: #adbecc;
+        --line: #344451;
+        --a: #73dec9;
+        --b: #ffbd87;
+        --c: #c3b2ff;
+        --pink: #ffa5c4;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--ground);
+        color: var(--ink);
+        font:
+          16px/1.6 -apple-system,
+          BlinkMacSystemFont,
+          "Hiragino Sans",
+          "Yu Gothic UI",
+          "Noto Sans CJK JP",
+          sans-serif;
+      }
+      header,
+      main,
+      footer {
+        max-width: 1180px;
+        margin: auto;
+        padding: 0 28px;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-top: 26px;
+        gap: 18px;
+      }
+      .logo {
+        display: flex;
+        gap: 14px;
+        align-items: center;
+      }
+      .logo svg {
+        width: 49px;
+        height: 49px;
+      }
+      .logo strong {
+        font-size: 25px;
+        letter-spacing: 0.09em;
+        line-height: 1;
+      }
+      .tag {
+        font:
+          600 11px/1.5 ui-monospace,
+          monospace;
+        letter-spacing: 0.13em;
+        color: var(--a);
+      }
+      .privacy {
+        font-size: 13px;
+        color: var(--sub);
+        text-align: right;
+      }
+      nav {
+        display: flex;
+        gap: 24px;
+        margin: 21px 0 23px;
+        border-bottom: 1px solid var(--line);
+      }
+      button,
+      select,
+      input,
+      summary,
+      a {
+        font: inherit;
+        color: inherit;
+      }
+      button,
+      select {
+        cursor: pointer;
+        border: 1px solid var(--line);
+        background: #1d2a3a;
+        min-height: 44px;
+        border-radius: 10px;
+        padding: 8px 14px;
+        transition:
+          background 0.12s,
+          border-color 0.12s;
+      }
+      button:disabled {
+        cursor: default;
+        opacity: 0.46;
+      }
+      button:hover:not(:disabled),
+      select:hover {
+        background: #28384b;
+        border-color: #80a0ad;
+      }
+      button.active,
+      button[aria-pressed="true"] {
+        border-color: var(--a);
+        color: var(--a);
+        background: #19393e;
+      }
+      nav button {
+        padding: 7px 3px 13px;
+        letter-spacing: 0.04em;
+        font-weight: bold;
+        color: var(--sub);
+        border: 0;
+        border-bottom: 3px solid transparent;
+        border-radius: 0;
+        background: none;
+      }
+      nav button[aria-selected="true"] {
+        color: var(--ink);
+        border-color: var(--a);
+      }
+      *:focus-visible {
+        outline: 3px solid #ffd7af;
+        outline-offset: 3px;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(23px, 3vw, 32px);
+        line-height: 1.4;
+        letter-spacing: 0.02em;
+      }
+      h2 {
+        font-size: 20px;
+      }
+      h3 {
+        font-size: 16px;
+      }
+      small,
+      .hint {
+        font-size: 14px;
+        line-height: 1.65;
+        color: var(--sub);
+      }
+      b {
+        font-weight: 650;
+      }
+      .topline {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+      }
+      .box {
+        background: var(--board);
+        border: 1px solid #2d3e4e;
+        border-radius: 17px;
+        padding: 20px;
+        min-width: 0;
+      }
+      .flow {
+        display: grid;
+        gap: 16px;
+      }
+      .spaced {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+      }
+      .letters {
+        display: flex;
+        gap: 10px;
+        align-items: stretch;
+      }
+      .letters input {
+        min-width: 80px;
+        border: 1px solid #425265;
+        border-radius: 11px;
+        padding: 10px 14px;
+        flex: 1;
+        background: #0f1722;
+        font-weight: 600;
+        font-size: clamp(19px, 2.4vw, 26px);
+        letter-spacing: 0.035em;
+      }
+      .primary {
+        color: #0e272a;
+        background: var(--a);
+        border: 0;
+        font-weight: bold;
+        padding: 10px 21px;
+      }
+      .primary:hover:not(:disabled) {
+        background: #a3f5dd;
+      }
+      .presets,
+      .exports,
+      .chips {
+        display: flex;
+        gap: 7px;
+        flex-wrap: wrap;
+        margin-top: 12px;
+      }
+      .presets button,
+      .exports button,
+      .chips button {
+        font-size: 14px;
+        min-height: 36px;
+        border-radius: 8px;
+        padding: 6px 10px;
+      }
+      .presets button {
+        background: transparent;
+      }
+      .twocol {
+        display: grid;
+        grid-template-columns: 1.15fr 1fr;
+        gap: 22px;
+      }
+      .laws {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+      }
+      .laws button {
+        text-align: left;
+        padding: 12px 13px;
+        border-width: 1px;
+        background: #101b29;
+        position: relative;
+      }
+      .laws button[aria-pressed="true"] {
+        color: var(--shade);
+        border-color: var(--shade);
+        background: color-mix(in srgb, var(--shade) 7%, #14222c);
+      }
+      .laws strong {
+        display: block;
+        font-size: 18px;
+      }
+      .laws strong::after {
+        content: "○";
+        float: right;
+        font-size: 15px;
+        color: #728594;
+      }
+      .laws button[aria-pressed="true"] strong::after {
+        content: "●";
+        color: var(--shade);
+      }
+      .laws span,
+      .plays small {
+        display: block;
+        font-size: 13px;
+        color: var(--sub);
+        line-height: 1.55;
+      }
+      .knobs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px 16px;
+        align-items: center;
+      }
+      .knobs label {
+        font-size: 14px;
+        min-width: 0;
+        display: block;
+        color: var(--sub);
+      }
+      .knobs output {
+        float: right;
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+      }
+      .knobs select {
+        display: block;
+        font-size: 15px;
+        min-height: 35px;
+        width: 100%;
+        margin-top: 3px;
+        background: #101b29;
+        padding: 5px 8px;
+        color: var(--ink);
+      }
+      input[type="range"] {
+        width: 100%;
+        display: block;
+        accent-color: var(--a);
+        height: 23px;
+        cursor: pointer;
+        margin: 4px 0;
+      }
+      input[type="checkbox"] {
+        accent-color: var(--a);
+        height: 18px;
+        width: 18px;
+        vertical-align: middle;
+      }
+      .inline {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        flex-wrap: wrap;
+      }
+      .light {
+        color: var(--sub);
+        background: transparent;
+        padding: 5px 9px;
+        min-height: 35px;
+        font-size: 14px;
+      }
+      .plays {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+      }
+      .plays button {
+        min-width: 0;
+        text-align: left;
+        padding: 12px 15px;
+      }
+      .plays strong {
+        font-size: 17px;
+        display: block;
+        margin-bottom: 3px;
+      }
+      .plays small {
+        color: #c2ced8;
+      }
+      .plays button.playing,
+      .reference .playing,
+      button.playing {
+        outline: 2px solid var(--b);
+        background: #433125;
+        color: #ffe5cd;
+      }
+      .callout {
+        border-left: 3px solid var(--a);
+        padding: 5px 12px;
+        background: #182b33;
+        color: #bce6e2;
+        font-size: 14px;
+      }
+      .cava {
+        border: 1px solid #344556;
+        border-radius: 11px;
+        background: #0b1520;
+        overflow: hidden;
+        position: relative;
+        cursor: crosshair;
+      }
+      canvas {
+        width: 100%;
+        display: block;
+        touch-action: pan-y;
+      }
+      .playhead {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 2px;
+        background: #fff;
+        pointer-events: none;
+        box-shadow: 0 0 5px #8ad1e6;
+      }
+      .tips {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+        margin-top: 13px;
+      }
+      .tips > div {
+        min-width: 0;
+      }
+      .tips b,
+      .accent {
+        display: block;
+        color: var(--a);
+        font-size: 16px;
+        overflow-wrap: anywhere;
+      }
+      .tips .num {
+        font-size: 18px;
+        line-height: 1.6;
+      }
+      .num,
+      code,
+      td {
+        font-variant-numeric: tabular-nums;
+      }
+      strong.rose,
+      .worse {
+        color: var(--pink);
+      }
+      .better {
+        color: var(--a);
+      }
+      details {
+        border-top: 1px solid var(--line);
+        padding: 10px 0 0;
+        margin-top: 13px;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 600;
+        color: #d7e6f4;
+      }
+      details p {
+        margin: 10px 0;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 14px;
+        text-align: right;
+        line-height: 1.6;
+      }
+      th,
+      td {
+        padding: 8px;
+        border-bottom: 1px solid var(--line);
+        white-space: nowrap;
+      }
+      th {
+        font-weight: 500;
+        color: var(--sub);
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+      }
+      td:first-child {
+        font-weight: 600;
+      }
+      .table {
+        overflow-x: auto;
+      }
+      .stems {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        margin-top: 10px;
+        gap: 9px;
+      }
+      .stems button {
+        font-size: 14px;
+        background: #12202f;
+      }
+      .stems button.playing {
+        color: var(--b);
+      }
+      kbd {
+        border: 1px solid #667a8a;
+        border-radius: 5px;
+        padding: 2px 6px;
+        color: var(--ink);
+      }
+      article[hidden],
+      *[hidden] {
+        display: none !important;
+      }
+      #banner {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        background: #0f1c29;
+        border-bottom: 1px solid #324656;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 7px;
+        padding: 9px 12px;
+        border-radius: 10px;
+      }
+      #banner button {
+        min-height: 36px;
+        font-weight: 600;
+        padding: 4px 10px;
+      }
+      #banner .subtle {
+        font-size: 13px;
+        color: var(--sub);
+      }
+      #status {
+        font-size: 15px;
+        overflow-wrap: anywhere;
+      }
+      #progress {
+        font-size: 14px;
+        color: var(--a);
+        white-space: nowrap;
+      }
+      #problem {
+        border: 1px solid var(--pink);
+        padding: 9px 14px;
+        color: #fdcada;
+        background: #3a232c;
+        border-radius: 8px;
+      }
+      #cursorInfo {
+        font-size: 18px;
+      }
+      footer {
+        padding-top: 22px;
+        padding-bottom: 40px;
+        font-size: 13px;
+        color: var(--sub);
+      }
+      .dot {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+        background: currentColor;
+        margin-right: 5px;
+      }
+      .label {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+      }
+      .c1 {
+        color: var(--a);
+      }
+      .c2 {
+        color: var(--b);
+      }
+      .c3 {
+        color: var(--c);
+      }
+      .pill {
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        padding: 3px 11px;
+        font-size: 13px;
+        color: var(--sub);
+      }
+      .sourceRow {
+        display: flex;
+        gap: 12px;
+        align-items: stretch;
+        flex-wrap: wrap;
+      }
+      .sourceRow button {
+        flex: 1;
+        min-width: 170px;
+        text-align: left;
+      }
+      .sourceRow small {
+        display: block;
+      }
+      #match {
+        font-size: 14px;
+        color: var(--sub);
+        margin-top: 7px;
+      }
+      .subgrid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 19px;
+      }
+      .now {
+        color: var(--b) !important;
+      }
+      #raw,
+      #rawRef {
+        white-space: pre-wrap;
+        font-size: 13px;
+        color: #c9d4e4;
+        overflow-wrap: anywhere;
+        max-height: 260px;
+        overflow: auto;
+      }
+      #failures,
+      #durations {
+        max-height: 420px;
+      }
+      th {
+        position: sticky;
+        top: 0;
+        background: var(--board);
+      }
+      #waveResult {
+        max-height: 380px;
+      }
+      #swapGraph,
+      #contour {
+        cursor: default;
+      }
+      @media (max-width: 870px) {
+        .twocol,
+        .subgrid {
+          grid-template-columns: 1fr;
+          gap: 16px;
+        }
+        .plays,
+        .stems {
+          grid-template-columns: 1fr 1fr;
+        }
+        header,
+        main,
+        footer {
+          padding-left: 16px;
+          padding-right: 16px;
+        }
+        .box {
+          padding: 15px;
+        }
+        .logo strong {
+          font-size: 21px;
+        }
+        .logo svg {
+          width: 40px;
+          height: 40px;
+        }
+        nav {
+          gap: 17px;
+        }
+        nav button {
+          font-size: 15px;
+        }
+        .privacy {
+          font-size: 12px;
+        }
+        .tag {
+          font-size: 10px;
+        }
+        .tips {
+          gap: 10px;
+        }
+      }
+      @media (max-width: 580px) {
+        header,
+        main,
+        footer {
+          padding-left: 10px;
+          padding-right: 10px;
+        }
+        header {
+          padding-top: 17px;
+        }
+        .logo svg {
+          width: 33px;
+          height: 33px;
+        }
+        .logo {
+          gap: 8px;
+        }
+        .logo .tag {
+          font-size: 9px;
+        }
+        .privacy {
+          font-size: 11px;
+        }
+        .flow {
+          gap: 12px;
+        }
+        nav {
+          gap: 8px;
+          justify-content: space-between;
+          margin: 14px 0;
+        }
+        nav button {
+          font-size: 14px;
+          letter-spacing: 0;
+        }
+        .box {
+          padding: 13px;
+          border-radius: 13px;
+        }
+        .letters {
+          flex-wrap: wrap;
+        }
+        .letters input {
+          width: 100%;
+          flex-basis: 100%;
+          font-size: 18px;
+        }
+        .primary {
+          flex: 1;
+        }
+        .letters .primary {
+          min-height: 44px;
+        }
+        h2 {
+          font-size: 17px;
+        }
+        .laws {
+          gap: 6px;
+        }
+        .laws button {
+          padding: 9px;
+        }
+        .laws strong {
+          font-size: 15px;
+        }
+        .laws strong::after {
+          font-size: 11px;
+        }
+        .laws span,
+        .plays small {
+          font-size: 12px;
+        }
+        .plays button {
+          padding: 10px;
+        }
+        .plays strong {
+          font-size: 15px;
+        }
+        .plays,
+        .stems {
+          gap: 7px;
+        }
+        .tips {
+          grid-template-columns: 1fr;
+        }
+        .tips > div {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px 12px;
+          align-items: baseline;
+        }
+        .tips small {
+          line-height: 1.5;
+        }
+        .tips b {
+          font-size: 15px;
+        }
+        .hint {
+          font-size: 13px;
+        }
+        .knobs {
+          gap: 10px;
+        }
+        .presets button {
+          font-size: 13px;
+          padding: 6px 9px;
+        }
+        #banner {
+          padding: 6px 8px;
+        }
+        #status {
+          font-size: 13px;
+        }
+        #progress {
+          font-size: 12px;
+        }
+        .subtle {
+          display: none;
+        }
+        .sourceRow {
+          gap: 6px;
+        }
+        .sourceRow button {
+          min-width: 125px;
+          padding: 9px;
+          font-size: 14px;
+        }
+        .sourceRow small {
+          font-size: 12px;
+        }
+        .stems button {
+          font-size: 13px;
+          padding: 8px;
+        }
+        th,
+        td {
+          padding: 7px 6px;
+          font-size: 13px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="logo">
+        <svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke-linecap="round" stroke-width="3">
+          <path d="M3 18Q13 18 19 8T31 13T45 8" stroke="#73dec9" />
+          <path d="M3 25Q11 31 18 21T31 24T45 20" stroke="#ffbd87" />
+          <path d="M3 35Q12 44 18 34T31 34T45 31" stroke="#c3b2ff" />
+        </svg>
+        <div>
+          <strong>Genesis</strong>
+          <div class="tag">ASTRA　/　VOICE LAB</div>
+        </div>
+      </div>
+      <span class="privacy">非公開の試聴用　·　合成音声<br />端末内で計算　外部送信なし</span>
+    </header>
+    <main>
+      <nav aria-label="表示の切り替え">
+        <button data-tab="make" aria-selected="true">声を組む</button>
+        <button data-tab="source" aria-selected="false">実音を追う</button>
+        <button data-tab="rules" aria-selected="false">三つの代数</button>
+        <button data-tab="result" aria-selected="false">検証結果</button>
+      </nav>
+      <div id="problem" role="alert" hidden></div>
+      <div id="banner" hidden>
+        <strong id="status" aria-live="polite"></strong>
+        <div class="inline">
+          <span class="num" id="progress"></span><button id="stop">■ 停止</button
+          ><span class="subtle">Esc</span>
+        </div>
+      </div>
+      <article id="make" class="flow">
+        <section class="box">
+          <div class="topline">
+            <h1>かなから、声を組む</h1>
+            <span class="pill" id="support"></span>
+          </div>
+          <div class="letters">
+            <input
+              aria-label="新しく読むかな"
+              id="reading"
+              type="text"
+              spellcheck="false"
+              autocorrect="off"
+              autocomplete="off"
+              maxlength="360"
+            /><button class="primary" id="say">▶ 合成して聴く</button>
+          </div>
+          <div class="presets" id="presets"></div>
+          <div id="match"></div>
+        </section>
+        <section class="box flow">
+          <div class="twocol">
+            <div>
+              <div class="laws" id="laws">
+                <button data-law="U" aria-pressed="true" style="--shade: var(--a)">
+                  <strong>発話</strong><span>長さと間<br />句頭と語尾</span>
+                </button>
+                <button data-law="A" aria-pressed="true" style="--shade: var(--b)">
+                  <strong>発音</strong><span>音のつながり<br />破裂の時刻</span>
+                </button>
+                <button data-law="P" aria-pressed="true" style="--shade: var(--c)">
+                  <strong>韻律</strong><span>高さと強さ<br />母音の動き</span>
+                </button>
+              </div>
+              <div class="spaced" style="margin-top: 10px">
+                <div class="inline">
+                  <label class="hint"><input type="checkbox" id="link" /> 高さ・強さと音色を連動</label
+                  ><label class="hint"
+                    ><input type="checkbox" id="variants" /> 実例のあるイ・ウを無声化</label
+                  >
+                </div>
+                <button id="reset" class="light">初期値に戻す</button>
+              </div>
+            </div>
+            <div class="knobs">
+              <label
+                >高さの向き<select id="direction">
+                  <option value="auto">自動　？で上げる</option>
+                  <option value="pooled">全体の傾向</option>
+                  <option value="fall">下降例から</option>
+                  <option value="rise">上昇例から</option>
+                  <option value="level">句全体を平らに</option>
+                </select></label
+              >
+              <label
+                >速さ<output id="speedOut"></output
+                ><input type="range" id="speed" min=".5" max="2" value="1" step=".05"
+              /></label>
+              <label
+                >移調<output id="offsetOut"></output
+                ><input type="range" id="offset" min="-6" max="6" value="0" step=".5"
+              /></label>
+              <label
+                >抑揚の幅<output id="contrastOut"></output
+                ><input type="range" id="contrast" min="0" max="2" value="1" step=".05"
+              /></label>
+            </div>
+          </div>
+          <div class="plays">
+            <button data-sound="main">
+              <strong>🍎 今の設定</strong><small id="kindMain">Genesis FS01</small>
+            </button>
+            <button data-sound="plain">
+              <strong>🦍 音ごとの基本形</strong><small>前後の影響なし・高さ一定</small>
+            </button>
+            <button data-sound="dm">
+              <strong>🎺 AKINA で鳴らす</strong><small>今の設定を DM02 で解釈</small>
+            </button>
+            <button data-sound="pair">
+              <strong>🐼 続けて聴く</strong><small>🦍 基本形 → 🍎 今の設定</small>
+            </button>
+          </div>
+          <div class="spaced">
+            <span class="inline hint"
+              ><span class="label c1"><i class="dot"></i>高さの指示</span>
+              <span class="label c2"><i class="dot"></i>強さの指示</span></span
+            ><span class="hint" id="clock"></span>
+          </div>
+          <div class="cava" id="screen">
+            <canvas id="score" height="264" aria-label="発音の時間軸。クリックでその位置の音を選択"></canvas
+            ><i class="playhead" id="head"></i>
+          </div>
+          <div>
+            <div class="spaced">
+              <strong id="cursorInfo"></strong>
+              <div class="inline">
+                <button id="prev" class="light" aria-label="前の音">←</button
+                ><button id="around" class="light">▶ 前後ごと聴く</button
+                ><button id="next" class="light" aria-label="次の音">→</button>
+              </div>
+            </div>
+            <div class="tips" id="eventInfo"></div>
+            <details>
+              <summary>この音を作った規則と実例の時刻</summary>
+              <pre id="raw"></pre>
+            </details>
+            <details>
+              <summary>AKINA の7系統を聴き分ける</summary>
+              <p class="hint">
+                🎺
+                の合成中に分けた、出力制限前の音。合計3本と4本は過去の実験の区分。個々の音の役割や雑音の正体は未確定。🍎
+                は別の合成経路。
+              </p>
+              <div id="stems" class="stems"></div>
+              <p class="hint" id="dmNotes"></p>
+            </details>
+            <div class="exports">
+              <button id="wave">🍎 WAV を保存</button><button id="koe">🍎 FS01 を保存</button
+              ><button id="akina">🎺 AKINA 譜面を保存</button><button id="dmWave">🎺 WAV を保存</button
+              ><button id="trace">指示と根拠を保存</button>
+            </div>
+          </div>
+        </section>
+        <p class="hint">
+          発音どおりにかな入力。句点、読点、長音、促音、拗音に対応。「は」を「わ」と読むときは「わ」と入力。アポストロフィは直前の母音に付ける手動の山。8通りの切り替えは、同じ音素の基本形にどの規則を使うかを選ぶ。基本形にもこの録音から測った声質が残る。
+        </p>
+      </article>
+      <article id="source" class="flow" hidden>
+        <section class="box flow">
+          <div class="spaced">
+            <h1>実音から、どこまで戻るか</h1>
+            <span class="pill" id="refPeriod"></span>
+          </div>
+          <div class="chips" id="refList"></div>
+          <div class="sourceRow">
+            <button data-ref="source"><strong>🍎 配信の録音</strong><small>切り出した実音</small></button>
+            <button data-ref="replay">
+              <strong>🦍 同じ区間を再合成</strong><small>実測の動き → FS01</small>
+            </button>
+            <button data-ref="clocked">
+              <strong>🎺 長さを借りて合成</strong><small>推定した音素列と時間 ＋ 発音・韻律</small>
+            </button>
+            <button data-ref="rules">
+              <strong>🐼 かなから合成</strong><small>学んだ三つの規則 → FS01</small>
+            </button>
+          </div>
+          <p class="hint" id="refNotes"></p>
+          <div class="inline">
+            <button class="light" id="refAll">▶ 順に聴く</button
+            ><button class="light" id="openPhrase">このかなを編集</button>
+          </div>
+          <div class="cava">
+            <canvas
+              id="refHeat"
+              height="320"
+              aria-label="録音・実測から再合成・時間だけ借りた合成の帯域別強さ、共通尺度"
+            ></canvas
+            ><i class="playhead" id="heatHead"></i>
+          </div>
+          <div class="spaced hint">
+            <span>上から録音、実測から再合成、長さを借りて合成。各段は下が0、上が12 kHz。</span
+            ><span class="inline"
+              >−90
+              <i
+                style="
+                  display: inline-block;
+                  width: 120px;
+                  height: 9px;
+                  border-radius: 2px;
+                  background: linear-gradient(to right, #0a1521, #345089, #35abac, #fff1af);
+                "
+              ></i>
+              −25 dBFS</span
+            >
+          </div>
+          <div class="cava" id="sourceScreen">
+            <canvas id="sourceCanvas" height="300" aria-label="二つの音高推定と一致した位置、音量"></canvas
+            ><i class="playhead" id="refHead"></i>
+          </div>
+          <div class="inline hint">
+            <span class="label c1"><i class="dot"></i>DIO と精密化</span
+            ><span class="label c3"><i class="dot"></i>Neon 折り返し前</span
+            ><span class="label c2"><i class="dot"></i>音量</span>
+          </div>
+          <div class="spaced">
+            <h2 id="refTitle"></h2>
+            <div class="inline">
+              <button class="light" id="refPrev">−10 ms</button
+              ><button class="light" id="refNext">＋10 ms</button>
+            </div>
+          </div>
+          <div class="tips" id="refMeta"></div>
+          <div id="candidateTable" class="table"></div>
+          <details>
+            <summary>この位置の24帯域の強さと推定の根拠</summary>
+            <p class="hint">
+              20 ms 窓、10 ms 間隔で録音と合成音を同じ方法で測定。時刻は録音基準。単位は dBFS。−100 dB
+              で打ち切り。自己相関は確率ではない。
+            </p>
+            <div id="spectrumTable" class="table"></div>
+            <pre id="rawRef"></pre>
+          </details>
+        </section>
+      </article>
+      <article id="rules" class="flow" hidden>
+        <section class="box flow">
+          <h1>一声を三つの操作で書く</h1>
+          <p id="scopeText"></p>
+          <div class="callout">
+            実音には配信のマイクや圧縮、周囲の音も含まれる。一つの録音から、話者固有の性質と録音環境の影響は切り分けきれない。
+          </div>
+        </section>
+        <section class="box flow">
+          <h2 class="c1">発話　どこで伸ばすか</h2>
+          <p>
+            音と長さの列をつなぐと、後ろの列の開始時刻が前の長さだけ動く。空の列を足しても変わらない。読みの区切りは入力した人が決める。
+          </p>
+          <p class="hint" id="gapInfo"></p>
+          <div id="endings" class="table"></div>
+          <p class="hint">
+            母音の長さの中央値。−50 dBFS 以上は各母音でしきい値を超えた10
+            msコマの合計。終端の強さは母音の95%位置と中央との差。区切り方や配信の音量にも影響される。
+          </p>
+          <details>
+            <summary>すべての音の基準時間と件数</summary>
+            <div id="durations" class="table"></div>
+          </details>
+        </section>
+        <section class="box flow">
+          <h2 class="c2">発音　手前の音がどれだけ残るか</h2>
+          <p>
+            調べる帯域の形を x、これから出す音の目標を g として、<code>k × x ＋ (1 − k) × g</code>
+            で次の形を決める。表は各時点で手前の音に掛かる係数。前後の音の組による補正は別に適用する。
+          </p>
+          <div id="carry" class="table"></div>
+          <p class="hint">
+            推定した係数が負なら合成では0に止める。係数は音声モデルの値。喉の残響時間や声の混合率とは解釈できない。
+          </p>
+        </section>
+        <section class="box flow">
+          <h2>「えあうい」と「えうあい」の最後の「い」</h2>
+          <p>
+            真ん中の順番だけを変えて、最後の母音にどれだけ差が残るか。両方とも各音100
+            ms、同じ高さ。音素ごとの強さの変化は残す。
+          </p>
+          <div class="spaced">
+            <label>入れ替える母音　<select id="swapSelect"></select></label
+            ><button id="swapPlay">▶ 2通りを聴く</button>
+          </div>
+          <div class="cava">
+            <canvas id="swapGraph" height="188" aria-label="最後のイの位置ごとのスペクトルの差"></canvas>
+          </div>
+          <div class="inline hint">
+            <span class="c1">● 直前の持ち越しだけ</span><span class="c2">● 前後の組み合わせも使う</span>
+          </div>
+          <p class="hint" id="swapNote"></p>
+          <p class="hint">
+            同じ「い」の5%から95%まで、187.5 Hz〜約8 kHzの指示の差を絶対値で平均。再生は前後の組み合わせ込みの
+            FS01。数式の持ち越しだけで、実際の発声の記憶時間を推定することはできない。
+          </p>
+        </section>
+        <section class="box flow">
+          <h2>どのイ・ウに周期がないか</h2>
+          <div class="table" id="voicing"></div>
+          <p class="hint">
+            二つ以上の区間で観測し、全件で無声化のラベル、音高の採用なし、低域の非周期成分が強いという条件がそろった組だけを、かな入力で試せる。長音とアクセント指定はそのままにする。
+          </p>
+          <div id="voiceCheck" class="hint"></div>
+        </section>
+        <section class="box flow">
+          <h2 class="c3">韻律　どこで高さと強さが動くか</h2>
+          <div id="pitchInfo"></div>
+          <div id="clocks" class="hint"></div>
+          <div class="cava">
+            <canvas id="contour" height="230" aria-label="学習した3種類の韻律曲線"></canvas>
+          </div>
+          <div class="inline hint">
+            <span class="c1">● 全体</span><span class="c2">● 下降例</span><span class="c3">● 上昇例</span>
+          </div>
+          <p class="hint">
+            母音内の局所的な動きは別。自動で「？」に上昇を割り当てるのは実験上の指示。話者の意図は推定していない。
+          </p>
+          <div id="links" class="table"></div>
+          <p class="hint">
+            相関は高さと音量が一緒に動く傾向。いずれかを変えればもう一方が変わる保証はない。連動は初期状態でオフ。
+          </p>
+        </section>
+      </article>
+      <article id="result" class="flow" hidden>
+        <section class="box flow">
+          <h1>学習に使わなかった区間で照合</h1>
+          <p id="scopeReport"></p>
+          <div class="callout">
+            小さいほど実測値に近い。音素名と区切りは機械推定。好み、かわいさ、誰の声に聞こえるか、言葉の伝わり方を採点するものではない。
+          </div>
+          <div class="chips" id="filters"></div>
+          <div id="summary" class="table"></div>
+          <p class="hint">
+            差は規則を使った誤差から比較先の誤差を引いた値。勝・負・同は音ごとの件数。幅は区間単位で再抽出した平均差の中央95%。区間数が少なく、同一配信内の近似。正負がまたがる差にも注意。
+          </p>
+        </section>
+        <section class="box flow">
+          <div class="spaced">
+            <h2>実際に鳴らした波形の比較</h2>
+            <div class="inline">
+              <button data-device="fs01" aria-pressed="true">Genesis　FS01</button
+              ><button data-device="dm02" aria-pressed="false">AKINA　DM02</button>
+            </div>
+          </div>
+          <p class="hint">
+            各音の長さを実測に固定。10ミリ秒ごとに0〜12 kHzを500
+            Hz幅で照合。基本形の波形を比較先とし、発音だけ、韻律だけ、発音と韻律の両方を切り替えた。破裂候補は1.5〜8
+            kHzの立ち上がり。
+          </p>
+          <div id="waveResult" class="table"></div>
+          <h2>長さまで自力で決めたとき</h2>
+          <p class="hint">
+            開始位置だけ合わせた区間ごとの比較。共通部分は短い方の末尾まで。長い方の末尾まで比べるときは足りない側を
+            −100 dB とした。途中の時間合わせは行わない。区間の区切りと音素列は機械推定を使う。
+          </p>
+          <div id="freeResult" class="table"></div>
+          <details id="noiseDetails">
+            <summary>雑音の乱数で結論が変わるか</summary>
+            <p class="hint">
+              各音の長さを固定し、基本形と発音＋韻律の差を乱数の種3個で照合。正負が変わる項目は1回の試行で方向を判断できない。
+            </p>
+            <div class="table" id="seeds"></div>
+          </details>
+        </section>
+        <section class="box flow">
+          <h2>予測が外れた箇所</h2>
+          <div class="spaced">
+            <label>項目　<select id="failType"></select></label
+            ><button id="receipt" class="light">全件の JSON を保存</button>
+          </div>
+          <div class="table" id="failures"></div>
+          <p class="hint">時刻は検証区間の先頭から。別の記録での正しさは未確認。</p>
+        </section>
+      </article>
+    </main>
+    <footer>
+      Genesis　/　研究用の合成音声　·　48 kHz　·　10 ms刻み<br />このファイルには声を再構成できる規則が含まれます。端末内で扱ってください。音素の推定は録音の分析時に使用。配信への接続はありません。
+    </footer>
+    <script id="data" type="application/json">
+      /* MEASUREMENTS */
+    </script>
+    <script type="module">
+      /* BUNDLE */
+    </script>
+  </body>
+</html>

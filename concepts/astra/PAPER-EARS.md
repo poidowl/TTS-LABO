@@ -648,6 +648,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった：** 手で読みを付けた日本語3,000文では、文章を丸ごとかなに変えるより、語ごとの表記・読み・品詞を出してから助詞などをルールで処理する方が、大半のLLMでかな誤りが少なかった。関数名や関西弁の評価ではない。
   - **ラボで何を一つ試す：** 同じDM02で `renderFrame` と「溶鉄」を含む初見台詞を使い、全文かな変換と「原文の区間→かな」が追える変換を比べる。波形を鳴らす前に、単語が消えた件数と残ったが誤読した件数を別に数える。
 
+- **[The role of glottal pulse rate and vocal tract length in the perception of speaker identity](https://doi.org/10.21437/Interspeech.2009-54)**（Gaudrain・Li・Ban・Patterson、2009、[本文・図1](https://etienne.gaudrain.eu/Gaudrain_etal_2009_Interspeech.pdf)）
+  - **何がわかった：** 1人の録音から作った5種の基準声を中心に、音高と声道長を8方向にずらした比較音を用意し、10人に同じ話者が発した可能性を問うた。許容範囲は方向や基準声で異なる。日本語・キャラクターの好み・かわいさの閾値を測った実験ではない。
+  - **ラボで何を一つ試す：** Orbital kawaii：同じdemon台詞・レンダラ・音長で音程と強さの曲線を別々に交換し、基準点と各方向の試聴で「同じキャラに聞こえるか」「まだかわいいか」を別判定する。二つの曲線を同時に変える抑揚スライダーは一変数の試験に使わない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

@@ -10,19 +10,22 @@ import json
 import os
 import re
 import subprocess
+import sys
 import unicodedata
 from pathlib import Path
 
 import numpy as np
 import pykakasi
 import vosk
+from scipy.signal import resample_poly
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "algebra"))
 from audit import digest
 from io_local import fresh, read, save
 from learn import phrases
 from replay.readback import distance, unify
 from report import load
 from review import ROOT, signal
-from scipy.signal import resample_poly
 
 
 def simplify(text, reader):

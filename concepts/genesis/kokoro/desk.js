@@ -40,6 +40,7 @@
     cancel: "中止",
     feel: "気持ちを変える",
     ending: "語尾を指定",
+    delivery: "節の言い方",
   };
   const digits = (n, d = 2) => Number(n.toFixed(d)).toString();
   function elem(tag, cls = "", label) {
@@ -181,9 +182,12 @@
     }
   }
   function endings() {
-    return [...$("tilts").querySelectorAll("select")].flatMap((node, group) =>
-      node.value === "" ? [] : [{ type: "ending", group, slope: Number(node.value) }],
-    );
+    return [...$("tilts").querySelectorAll("select")].flatMap((node) => {
+      const group = +node.dataset.group,
+        key = node.dataset.axis;
+      if (node.value === "") return [];
+      return [{ type: key === "slope" ? "ending" : "delivery", group, [key]: Number(node.value) }];
+    });
   }
   function phrases(check) {
     const labels = [];
@@ -195,21 +199,31 @@
     }
     $("tilts").replaceChildren(
       ...labels.map((clause, i) => {
-        const l = elem("label", "control"),
-          select = elem("select");
-        for (const [n, v] of [
-          ["自動", ""],
-          ["下げる", -1],
-          ["少し下げる", -0.5],
-          ["足さない", 0],
-          ["少し上げる", 0.5],
-          ["上げる", 1],
-        ])
-          select.add(new Option(n, String(v)));
-        select.onchange = () => guard(redraw);
-        l.append(elem("span", "", i + 1 + "　" + clause), select);
-        l.title = clause;
-        return l;
+        const f = elem("fieldset", "phrase");
+        f.append(elem("legend", "", i + 1 + "　" + clause));
+        for (const [axis, name] of [
+          ["height", "高さ"],
+          ["level", "強さ"],
+          ["slope", "語尾の傾き"],
+        ]) {
+          const l = elem("label", "control"),
+            select = elem("select");
+          select.dataset.axis = axis;
+          select.dataset.group = i;
+          for (const [n, v] of [
+            ["自動", ""],
+            ["下げる", -1],
+            ["少し下げる", -0.5],
+            ["足さない", 0],
+            ["少し上げる", 0.5],
+            ["上げる", 1],
+          ])
+            select.add(new Option(n, String(v)));
+          select.onchange = () => guard(redraw);
+          l.append(elem("span", "", name), select);
+          f.append(l);
+        }
+        return f;
       }),
     );
   }
@@ -218,8 +232,7 @@
     const names = check.names;
     const valid = names.map((n, i) => (n !== "っ" ? i : null)).filter((i) => i !== null);
     if (!valid.length) throw Error("読み方を確認してください");
-    const centre = Math.floor(names.length / 2);
-    const near = valid.reduce((a, b) => (Math.abs(a - centre) <= Math.abs(b - centre) ? a : b));
+    const near = voice.middle(names);
     const sel = $("focus");
     sel.replaceChildren(new Option("全体", ""));
     for (const i of valid) sel.add(new Option(i + 1 + "　" + names[i], i));
@@ -296,6 +309,14 @@
   }
   function entry(t) {
     const { event: e, action: a } = t;
+    if (e.type === "delivery")
+      return (
+        "第" +
+        (e.group + 1) +
+        "節" +
+        (e.height === undefined ? "" : "　高さ " + (e.height ?? "自動")) +
+        (e.level === undefined ? "" : "　強さ " + (e.level ?? "自動"))
+      );
     if (e.type === "ending") return "第" + (e.group + 1) + "節の傾き " + (e.slope ?? "自動");
     if (e.type === "wait") return e.ms + " ms";
     if (e.type === "try" && a !== "say") return "→ " + status[a];
@@ -636,7 +657,7 @@
     const p = elem(
       "p",
       "panel",
-      "高さの中心 " +
+      "自動値　高さの中心 " +
         digits(requested.height, 4) +
         " 半音　語尾と出だしの差の自動値 " +
         digits(requested.slope, 4) +
@@ -649,6 +670,18 @@
     for (const [g, x] of Object.entries(m.endings))
       p.append(
         elem("div", "", "第" + (Number(g) + 1) + "節は傾きを " + digits(x * units.slope, 4) + " 半音に指定"),
+      );
+    for (const [g, x] of Object.entries(m.delivery))
+      p.append(
+        elem(
+          "div",
+          "",
+          "第" +
+            (+g + 1) +
+            "節の指定" +
+            (x.height == null ? "" : "　高さ " + digits(x.height * units.height, 4) + " 半音") +
+            (x.level == null ? "" : "　強さ " + digits(x.level * units.level, 4) + " dB"),
+        ),
       );
     const l = elem("div", "row history");
     l.append(
@@ -669,8 +702,8 @@
     buttons.append(
       button("この条件から一手ずつ", () => {
         const script = structuredClone(events);
-        if (script.at(-1).type === "probe") script.pop();
-        if (script.at(-1).type === "try") script.pop();
+        // Reopen the state immediately before this particular vocalisation.
+        script.pop();
         steps = script;
         usingExample = true;
         switchTab("act");
@@ -861,12 +894,25 @@
     layout();
   }
   function apply(t) {
-    const old = text;
+    const old = {
+      text,
+      focus: focus(),
+      steps,
+      usingExample,
+      directions: [...$("tilts").querySelectorAll("select")].map((n) => n.value),
+    };
     try {
       setText(t);
       redraw();
     } catch (e) {
-      setText(old);
+      setText(old.text, old.focus);
+      steps = old.steps;
+      usingExample = old.usingExample;
+      $("tilts")
+        .querySelectorAll("select")
+        .forEach((n, i) => {
+          n.value = old.directions[i];
+        });
       redraw();
       throw e;
     }

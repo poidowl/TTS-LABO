@@ -4,7 +4,7 @@ import { dirname, basename, resolve, join } from "node:path";
 import { createHash } from "node:crypto";
 import { session, four, trace, sequence, volume, routes } from "./stories.mjs";
 import { decision } from "./mind.mjs";
-import { synth } from "./voice.mjs";
+import { synth, middle } from "./voice.mjs";
 
 const hash = (b) => createHash("sha256").update(b).digest("hex");
 function checkPath(dest) {
@@ -45,7 +45,7 @@ export function execute([rules, scales, kind, input, dest, mask = "UP", ...rest]
   if (demo) {
     const start = { type: "result", text: input, expected: 0, won: true };
     const first = api.sequence([start, { type: "probe" }]).log.at(-1).output;
-    const focus = Math.floor(first.names.length / 2);
+    const focus = middle(first.names);
     log = four(api, start, unit.longMs, focus);
   } else {
     const events = JSON.parse(readFileSync(input, "utf8"));

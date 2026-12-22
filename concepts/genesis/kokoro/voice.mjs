@@ -36,6 +36,13 @@ function mark(events) {
   return names;
 }
 
+// Default focus for a demonstration. A small tsu has no vowel to stress.
+export function middle(names) {
+  const valid = names.map((n, i) => (n === "っ" ? null : i)).filter((i) => i !== null);
+  if (!valid.length) throw Error("まとまりに母音か「ん」が必要です");
+  const centre = Math.floor(names.length / 2);
+  return valid.reduce((a, b) => (Math.abs(a - centre) <= Math.abs(b - centre) ? a : b));
+}
 function sample(a, b, f, t) {
   const x = sat(t * (b - a) - 0.5, 0, b - a - 1);
   const i = Math.floor(x),
@@ -120,6 +127,8 @@ export function direct(s, model, units, mask = "UP", memoryOnly = false) {
   }
   const endings = Object.entries(s.endings ?? {});
   for (const [g] of endings) if (!groups.has(+g)) throw Error("語尾を指定した節がありません");
+  for (const g of Object.keys(s.delivery ?? {}))
+    if (!groups.has(+g)) throw Error("高さか強さを指定した節がありません");
   const shape = mask.includes("P");
   let changed = 0,
     largest = 0;
@@ -137,7 +146,12 @@ export function direct(s, model, units, mask = "UP", memoryOnly = false) {
     e.emphasis = shape && d.focus && nucleus(e);
     const tilt = s.endings?.[e.group];
     const localSlope = tilt === undefined ? slope : tilt * units.slope;
+    const local = s.delivery?.[e.group] ?? {};
+    const localHeight = local.height == null ? height : local.height * units.height;
+    const localGain = local.level == null ? gain : local.level * units.level;
     e.slope = shape ? localSlope : 0;
+    e.height = shape ? localHeight : 0;
+    e.level = shape ? localGain : 0;
     let peak = 0;
     const bodyMoves = [0, 0, 0, 0, 0, 0];
     for (let i = 0; i < n; i++) {
@@ -159,8 +173,8 @@ export function direct(s, model, units, mask = "UP", memoryOnly = false) {
         }
       }
       const bump = e.emphasis && nucleus(e) ? (c.repair || 1) * Math.sin(Math.PI * u) ** 2 : 0;
-      const shift = shape ? contour(t, height, localSlope, bow) + units.height * bump : 0;
-      const db = shape ? gain + units.level * bump : 0;
+      const shift = shape ? contour(t, localHeight, localSlope, bow) + units.height * bump : 0;
+      const db = shape ? localGain + units.level * bump : 0;
       const hz = p.hz * 2 ** (shift / 12);
       if (!Number.isFinite(hz) || hz < 70 || hz > 850 || !Number.isFinite(db))
         throw Error("指定した声が表現範囲を外れました");
@@ -183,6 +197,7 @@ export function direct(s, model, units, mask = "UP", memoryOnly = false) {
       controls: c,
       requested: { height, gain, slope, bow },
       endings: s.endings ?? {},
+      delivery: s.delivery ?? {},
       limits,
       changed,
       largest,

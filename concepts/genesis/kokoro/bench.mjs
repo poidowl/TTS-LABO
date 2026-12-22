@@ -4,7 +4,7 @@ import { performance } from "node:perf_hooks";
 import { readFileSync } from "node:fs";
 import { load } from "./run.mjs";
 import { session } from "./stories.mjs";
-import { direct, synth } from "./voice.mjs";
+import { direct, synth, middle } from "./voice.mjs";
 import { decision, run, drives } from "./mind.mjs";
 import { generate } from "../algebra/desk-engine.mjs";
 
@@ -14,7 +14,7 @@ const api = session(model, unit);
 const begin = { type: "begin", text: kana, want: 1, arousal: 1, valence: 1 };
 const prefix = [begin, { type: "try" }, { type: "wait", ms: unit.longMs }];
 const first = api.sequence(prefix);
-const events = [...prefix, { type: "ask", focus: Math.floor(first.log[1].output.names.length / 2) }];
+const events = [...prefix, { type: "ask", focus: middle(first.log[1].output.names) }];
 const { state } = api.sequence(events);
 const expected = direct(state, model, unit);
 const stub = () => ({ spans: first.log[1].output.spans });

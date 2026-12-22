@@ -7,12 +7,15 @@ as a second reference. Hold a whole phone out of fitting, so smoothing a
 
 import argparse
 import os
+import sys
 from pathlib import Path
 
 import numpy as np
+from remainder import audit as decompose
+from scale import sample
 from scipy.optimize import lsq_linear
 
-from scale import coordinates, sample
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "algebra"))
 from algebra import UNVOICED
 from audit import digest, fingerprint
 from compose import control
@@ -131,11 +134,36 @@ def curves(source, model, units):
         y = measured[:, 0] - base[:, 0]
         lot = drop_one(basis(SPLITS, units), y, np.ones(13), np.arange(13))
         if lot is not None:
-            logs.append(dict(group=row["group"], difference=coordinates(measured - base), **lot))
+            evidence = decompose(measured - base)
+            difference = evidence["code"]["wide"]
+            normal = {k: difference[k] / units[k] if units[k] else None for k in difference}
+            logs.append(
+                dict(
+                    group=row["group"],
+                    difference=difference,
+                    normal=normal,
+                    original=measured.tolist(),
+                    evidence=evidence,
+                    **lot,
+                )
+            )
+
+    def evidence(key, op):
+        return op(np.asarray([r["evidence"][key] for r in logs]), axis=0).tolist() if logs else None
+
     return dict(
         eligible=len(rows),
         phrases=len(runs),
         falling_relative_to_pooled=sum(bool(q["difference"]["slope"] < 0) for q in logs),
+        lower_and_louder=sum(
+            bool(q["difference"]["height"] < 0 < q["difference"]["level"]) for q in logs
+        ),
+        higher_and_softer=sum(
+            bool(q["difference"]["height"] > 0 > q["difference"]["level"]) for q in logs
+        ),
+        fine_mean_abs=evidence("fine_mean_abs", np.mean),
+        fine_max=evidence("fine_max", np.max),
+        reconstructed_max=evidence("reconstructed_max", np.max),
         summary=summarise(logs),
         groups=logs,
     )
@@ -181,6 +209,7 @@ def inspect(study, scales, out):
         study=lock,
         scales=digest(scales),
         code=digest(__file__),
+        decomposition=digest(Path(__file__).with_name("remainder.py")),
         repeat=repeats(study),
         sets={},
     )

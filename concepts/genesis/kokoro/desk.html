@@ -796,6 +796,32 @@
       .controls label {
         min-width: 0;
       }
+      #tilts {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 370px), 1fr));
+        gap: 12px;
+        margin-top: 12px;
+      }
+      #tilts .phrase {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 106px), 1fr));
+        gap: 8px;
+        border: 1px solid var(--edge);
+        border-radius: 12px;
+        min-width: 0;
+        padding: 10px;
+        margin: 0;
+      }
+      #tilts .phrase legend {
+        font-weight: bold;
+        max-width: 100%;
+        overflow-wrap: anywhere;
+      }
+      #tilts .phrase select {
+        min-width: 0;
+        width: 100%;
+        max-width: 100%;
+      }
       #endings label span {
         display: block;
         text-overflow: ellipsis;
@@ -982,10 +1008,10 @@
           </p>
         </details>
         <details id="endings">
-          <summary>節ごとに語尾を指定する</summary>
+          <summary>節ごとに高さ・強さ・語尾を指定する</summary>
           <div class="controls" id="tilts"></div>
           <p class="small">
-            「自動」は返事を待つ度合いで傾きを決める。「下げる」「上げる」は、この節に足す傾きだけを指定する。気持ちと次の判断はそのまま。高さと強さがオンのときに効く。
+            「自動」は気持ちから決める。例えば「あのね、できた！」で後半だけ高さを下げ、強さを上げられる。「足さない」なら台詞の元の動きを保つ。局所の強調と中央の膨らみは別に効く。気持ちと次の判断はそのまま。上の「高さと強さ」で切り替える。
           </p>
         </details>
       </div>

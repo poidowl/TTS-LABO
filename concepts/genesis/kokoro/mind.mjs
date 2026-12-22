@@ -47,6 +47,7 @@ export function fresh() {
     last: "",
     focus: null,
     endings: {},
+    delivery: {},
     stage: "idle",
     busy: false,
     tries: 0,
@@ -117,6 +118,7 @@ function change(s, e, c) {
         ...s,
         stage: "ready",
         endings: {},
+        delivery: {},
         text: e.text,
         want: bounded(e.want ?? 1),
         doubt: bounded(e.doubt ?? 0),
@@ -138,6 +140,23 @@ function change(s, e, c) {
       if (e.slope === null) delete endings[group];
       else endings[group] = bounded(e.slope, -1, 1);
       return { ...s, endings };
+    }
+    // A phrase can be lower yet louder, independently of the reason for
+    // speaking. Directions survive a preview and expire with a delivery.
+    case "delivery": {
+      fields(e, ["type", "group", "height", "level"]);
+      const dims = ["height", "level"].filter((k) => Object.hasOwn(e, k));
+      if (!s.text || !dims.length) throw Error("台詞と高さか強さの指定が必要です");
+      const group = integer(e.group, 0, 359);
+      const delivery = { ...s.delivery },
+        here = { ...delivery[group] };
+      for (const k of dims) {
+        if (e[k] === null) delete here[k];
+        else here[k] = bounded(e[k], -1, 1);
+      }
+      if (Object.keys(here).length) delivery[group] = here;
+      else delete delivery[group];
+      return { ...s, delivery };
     }
     case "feel": {
       fields(e, ["type", "arousal", "valence", "doubt"]);
@@ -180,6 +199,7 @@ function change(s, e, c) {
         ...s,
         stage: e.type === "ack" ? "settled" : "cancelled",
         endings: {},
+        delivery: {},
         want: 0,
         doubt: 0,
         due: 0,
@@ -219,6 +239,7 @@ function commit(s, spans, c) {
     echo: 1,
     stage: "await",
     endings: {},
+    delivery: {},
     tries: s.tries + 1,
     turn: s.turn + 1,
     repair: 0,

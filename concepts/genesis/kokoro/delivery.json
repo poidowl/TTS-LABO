@@ -1,0 +1,43 @@
+[
+  {
+    "type": "begin",
+    "text": "あのね、できた！",
+    "want": 0
+  },
+  {
+    "type": "delivery",
+    "group": 1,
+    "height": 0,
+    "level": 0
+  },
+  {
+    "type": "probe"
+  },
+  {
+    "type": "delivery",
+    "group": 1,
+    "height": -1,
+    "level": 0
+  },
+  {
+    "type": "probe"
+  },
+  {
+    "type": "delivery",
+    "group": 1,
+    "height": 0,
+    "level": 1
+  },
+  {
+    "type": "probe"
+  },
+  {
+    "type": "delivery",
+    "group": 1,
+    "height": -1,
+    "level": 1
+  },
+  {
+    "type": "probe"
+  }
+]

@@ -15,7 +15,7 @@ import {
   clock,
 } from "../concepts/genesis/kokoro/mind.mjs";
 import { samplePort, solvePort, readPort, twins } from "../concepts/genesis/kokoro/observe.mjs";
-import { contour, direct, perform, synth, timebase } from "../concepts/genesis/kokoro/voice.mjs";
+import { contour, middle, direct, perform, synth, timebase } from "../concepts/genesis/kokoro/voice.mjs";
 import { session, four, sequence, peak, volume, trace } from "../concepts/genesis/kokoro/stories.mjs";
 import { execute } from "../concepts/genesis/kokoro/run.mjs";
 import { encode8, encode132, generate } from "../concepts/genesis/algebra/desk-engine.mjs";
@@ -387,4 +387,42 @@ test("A one-use ending acts only on its own phrase and leaves the nine coordinat
   assert.throws(() => state(b, { ...edge, slope: -2 }));
   assert.throws(() => api.sequence([b, { ...edge, group: 2 }, go]));
   assert.throws(() => api.sequence([{ ...b, text: "きった", focus: 1 }, go]));
+});
+test("Direction overrides express lower and louder in one clause without rewriting the speaker", () => {
+  const line = { ...begin, text: "できた、できた！", want: 0, arousal: 0, valence: 0 };
+  const direction = { type: "delivery", group: 1, height: -1, level: 1 };
+  const ref = state(line),
+    chosen = state(line, direction);
+  assert.deepEqual(drives(ref), drives(chosen));
+  assert.deepEqual(
+    state(line, { type: "delivery", group: 1, height: -1 }, { type: "delivery", group: 1, level: 1 }),
+    chosen,
+  );
+  assert.deepEqual(state(line, direction, { ...direction, height: null, level: null }), ref);
+  assert.deepEqual(api.sequence([line, direction, go]).state, api.sequence([line, go]).state);
+  assert.deepEqual(api.sequence([line, direction, probe]).state, chosen);
+  const a = api.plan(ref),
+    b = api.plan(chosen);
+  assert.deepEqual(a.spans, b.spans);
+  for (const e of a.events)
+    for (let i = e.lo; i < e.hi; i++) {
+      const x = a.frames[i],
+        y = b.frames[i];
+      if (e.group !== 1) assert.deepEqual(x, y);
+      else {
+        tol(12 * Math.log2(y.hz / x.hz), -unit.height);
+        tol(y.row[140] - x.row[140], unit.level);
+        assert.deepEqual(x.row.slice(0, 140), y.row.slice(0, 140));
+      }
+    }
+  assert.deepEqual(direct(chosen, rules, unit, "U").frames, a.frames);
+  assert.throws(() => state(line, { ...direction, level: 1.01 }));
+  assert.throws(() => state(line, { type: "delivery", group: 0 }));
+  assert.throws(() => api.sequence([line, { ...direction, group: 2 }, go]));
+  assert.deepEqual(state(line, direction, { type: "cancel" }).delivery, {});
+});
+test("The comparison focus never lands on an unpronounceable geminate stop", () => {
+  assert.equal(middle(["き", "っ", "た"]), 0);
+  assert.equal(middle(["き", "っ", "て", "よ"]), 2);
+  assert.throws(() => middle(["っ"]));
 });

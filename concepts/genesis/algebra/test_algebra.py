@@ -753,5 +753,66 @@ class PitchBounds(unittest.TestCase):
         subprocess.run(["node", "--check"], input=script, text=True, check=True)
 
 
+class ArticulationReplayTests(unittest.TestCase):
+    def test_subsets_reproduce_the_two_endpoints_without_mutating_tables(self):
+        from replay.factors import subset
+
+        d = example()
+        model = fit(d)
+        before = json.dumps(model, sort_keys=True)
+        for mask, option in ((0, ""), (15, "A")):
+            original = control(model, layout(phrases(d["events"]), model)[0], option)
+            reduced = control(subset(model, mask), layout(phrases(d["events"]), model)[0], "A")
+            for k in ("rows", "pitch", "rest"):
+                np.testing.assert_allclose(original[k], reduced[k], atol=1e-12, rtol=0.0)
+        self.assertEqual(json.dumps(model, sort_keys=True), before)
+        with self.assertRaises(ValueError):
+            subset(model, 16)
+
+    def test_joint_effect_is_shared_and_each_metric_keeps_its_sign(self):
+        from replay.factors import attribution
+
+        # Two rules contribute only together. Their joint effect must be counted once.
+        errors = [20 + 4 * (i & 1) + 6 * ((i & 3) == 3) - 2 * bool(i & 8) for i in range(16)]
+        self.assertEqual(attribution(errors), [7.0, 3.0, 0.0, -2.0])
+        for invalid in (errors[:-1], [np.nan] + errors[1:]):
+            with self.assertRaises(ValueError):
+                attribution(invalid)
+
+    def test_edit_only_the_encoded_rows_next_to_the_release(self):
+        import struct
+
+        from replay.contacts import edits, rows
+
+        hdr = b"FS01" + struct.pack("<III", 48000, 4800, 10)
+        full = hdr + bytes(1320)
+        other = np.zeros((10, 132), dtype="u1")
+        other[[0, 1, 5, 9]] = 13
+        stops = [dict(lo=2, hi=5)]
+        takes = edits(full, hdr + other.tobytes(), stops)
+        for name, idx in [("before", [1]), ("after", [5]), ("both", [1, 5])]:
+            self.assertEqual(np.flatnonzero(rows(takes[name]).any(axis=1)).tolist(), idx)
+            np.testing.assert_array_equal(rows(takes[name])[2:5], rows(full)[2:5])
+        with self.assertRaises(ValueError):
+            edits(full, hdr + other.tobytes(), stops + [dict(lo=6, hi=9)])
+        other[3, 1] = 42
+        with self.assertRaises(ValueError):
+            edits(full, hdr + other.tobytes(), stops)
+        with self.assertRaises(ValueError):
+            rows(full[:-1])
+
+    def test_interior_meter_excludes_both_overlap_regions(self):
+        from replay.contacts import interior
+
+        wave = np.zeros(4 * 480)
+        baseline = interior(wave)
+        wave[:240] = wave[-240:] = 0.8
+        np.testing.assert_array_equal(interior(wave), baseline)
+        wave[960] = 0.5
+        np.testing.assert_array_equal(interior(wave) > baseline, [False, True, False])
+        with self.assertRaises(ValueError):
+            interior(wave[:-1])
+
+
 if __name__ == "__main__":
     unittest.main()

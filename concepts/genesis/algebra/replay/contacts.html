@@ -1,0 +1,68 @@
+<!-- PANELS -->
+<article>
+  <section>
+    <div class="flex spread">
+      <h1>子音の一つ前を替える</h1>
+      <span class="signal">Genesis　/　FS01</span>
+    </div>
+    <p>
+      子音の譜面を固定。母音などの端を強めたり弱めたりする規則を、選んだ側の10
+      msだけ外す。音が重なる境目で、破裂のどこまで変わるか。
+    </p>
+    <div class="picker">
+      <button id="prev" aria-label="前の子音">←</button
+      ><select id="pick" aria-label="録音内の子音"></select
+      ><button id="next" aria-label="次の子音">→</button>
+    </div>
+    <div id="peers" class="flex"></div>
+    <div id="playerRow" class="plays"></div>
+    <div class="flex spread">
+      <b id="epoch"></b><button id="sequence">▶ 録音 → 発音規則すべて → 直前だけ外す</button>
+    </div>
+    <p class="note" id="scope"></p>
+    <figure>
+      <figcaption>
+        <b>破裂音の高域　1.5〜8 kHz</b><span class="a">● 配信の録音</span
+        ><span class="b">● 発音規則すべて</span><span class="c">● 直前だけ外す</span>
+      </figcaption>
+      <canvas id="plot" aria-label="録音と合成の高域レベル比較"></canvas>
+      <p id="explain" class="note"></p>
+    </figure>
+    <div class="bounds" id="numbers"></div>
+    <div class="flex spread">
+      <div class="flex" id="meter"></div>
+      <div class="flex" id="seeds"></div>
+    </div>
+    <p class="note">
+      音声は乱数種108で固定。下の表とグラフでは乱数種を選べる。高さと時間割、子音の譜面は共通。立ち上がりは隣り合う高域レベルの最大の増分。時刻はその増分が現れた測定行の位置。
+    </p>
+    <div class="wrap" id="experiment"></div>
+    <p id="support"></p>
+    <details>
+      <summary>何バイト一致したか確認する</summary>
+      <p id="equal"></p>
+      <pre id="digest"></pre>
+    </details>
+  </section>
+  <section>
+    <h2>発音規則のどれが効いたか</h2>
+    <p>
+      学習済みの四つの規則の組み合わせを16通り、同じ推定音素と長さで実際に鳴らした。下は選択した音を含む検証区間全体の誤差。小さいほど録音に近い。
+    </p>
+    <div class="flex spread">
+      <label>合成方法<select id="route"></select></label><label>比べる誤差<select id="aim"></select></label>
+    </div>
+    <div class="bounds" id="totals"></div>
+    <div class="wrap" id="impact"></div>
+    <p class="note">
+      単独は各音の基本形に一つを足した差。最後は残り三つに足した差。順序平均では24通りの組み込み順で誤差の変化を平均する。四つを合計すると全体の差になる。計算時は同じ規則の順序を保ったまま有効にする集合だけを替える。負が改善。
+    </p>
+    <details>
+      <summary>組み合わせを16通りとも見る</summary>
+      <div class="wrap" id="matrix"></div>
+    </details>
+    <p class="note">
+      録音に明瞭な立ち上がりがあり、学習側に破裂の規則がある音を選んだ。後から内訳を調べた探索で、別の話者への一般化や聞きやすさは未確認。周波数の輪郭は各時点で帯域平均を引いた値。時間変化は各帯域で隣り合う行の差。
+    </p>
+  </section>
+</article>

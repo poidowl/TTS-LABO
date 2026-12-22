@@ -1,5 +1,7 @@
 # AKINA
 
+**[かなと演技指定から声を作る。発話・発音・韻律の譜面](neon/UAP.md)**
+
 **[Neon · 配信音を分解し、DM02 と FS01 の譜面だけで再合成する](neon/README.md)**
 
 **[0.12 · Kana to FS01 / かなから発声動作を書く](v12/README.md)**

@@ -676,6 +676,14 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった：** 48種の合成した非言語発声に周期の乱れなどを加え、900人に聴いてもらったところ、主に不快な感情に聞こえる方向に働いた。文脈が与えられると同じ音でも快・不快の解釈が変わり得る。日本語の台詞やかわいさの実験ではない。
   - **ラボで何を一つ試す：** 同一WAVの「そうなんや。」に成功／失敗の短い状況説明を添えて評定を比べ、音だけを聴いた評定と区別する。音を変えずに解釈が変わった分を心理モデルの音響表現の成功に数えない。
 
+- **[Cross-Language Study of Vocal Correlates of Affective States](https://doi.org/10.21437/Interspeech.2008-96)**（Yanushevskaya・Ní Chasaide・Gobl、2008、[本文 §2–4・図1](https://www.isca-archive.org/interspeech_2008/yanushevskaya08_interspeech.pdf)）
+  - **何がわかった：** 4言語の聞き手計82人（日本語21人）が、同じスウェーデン語の短い発話をフォルマント合成した15条件を評価。オランダ語で憤慨と結び付いた高く変動の大きい音程曲線は、日本語群では親しさにも結び付いた。声質だけの条件にも一部F0差があり、話者の録音を元にした合成で、日本語台詞・かわいさ・心理状態の正解を測ったわけではない。
+  - **ラボで何を一つ試す：** ぬくみの同じ「そうなんや。」で、声質・長さ・平均の有声音程・全体音量を揃え、音程曲線の変動幅だけを変えて「親しみ」と「怒り」を別々に尋ねる。英語圏の感情ラベルを日本語の正解にしない。
+
+- **[Expressing Speaker’s Intentions through Sentence-Final Intonations for Japanese Conversational Speech Synthesis](https://doi.org/10.21437/Interspeech.2012-153)**（Iwata・Kobayashi、2012、[本文 §3・表2](https://www.isca-archive.org/interspeech_2012/iwata12_interspeech.pdf)）
+  - **何がわかった：** 日本語6文の末尾母音のF0曲線を交換して9人に意図を評定してもらうと、同じ下降系でも、3文合計の確信／疑いの回答数がC1では18／2、C2では4／15だった。複数回答可、録音を用いて作ったHMM合成の試験で、同じ平均F0・同じ端点に揃えた比較や関西弁の検証ではない。
+  - **ラボで何を一つ試す：** Kokoroで同一の「ほんと？」の末尾母音だけを操作し、平均F0と時間を揃えて下降の途中の曲がり方を変える。聞き手に「確信」「疑い」「単なる質問」を複数回答可で問う。doubt変数の数値をそのまま聴感の正解にしない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

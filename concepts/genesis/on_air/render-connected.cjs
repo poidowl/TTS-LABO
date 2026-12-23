@@ -4,13 +4,13 @@ const fs = require('node:fs')
 const decode = require('./sparkless-connected.cjs')
 const { restore } = require('./sieve.cjs')
 
-function render(code, model) {
+function render(code, model, fricativeFrames) {
   if (code.length < 148 || code.toString('ascii', 0, 4) !== 'FS01' ||
       code.readUInt32LE(4) !== 48000 || code.length !== 16 + 132 * code.readUInt32LE(12) ||
       Math.ceil(code.readUInt32LE(8) / 480) !== code.readUInt32LE(12)) {
     throw Error('invalid station FS01')
   }
-  const pcm = decode(model ? restore(code, model) : code, { restartAfterRest: true, connectHarmonics: true })
+  const pcm = decode(model ? restore(code, model) : code, { restartAfterRest: true, connectHarmonics: true, fricativeFrames })
   if (pcm.length !== code.readUInt32LE(8) || !pcm.every(Number.isFinite)) throw Error('invalid render')
   return pcm
 }

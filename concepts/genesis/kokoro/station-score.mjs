@@ -131,7 +131,43 @@ function align(expected, score, U) {
   return { marks, gaps };
 }
 
-export function planLine(request, { model, unit }) {
+// The pooled phone includes voicing carried in from a preceding vowel. At a
+// known silent boundary use the same phone's friction, on the same clock.
+// The 7 samples of A.targets run from 5% to 95% in 15-point steps.
+function friction(score, A) {
+  const fricativeFrames = new Set();
+  for (const e of score.events) {
+    const { symbol, prev, lo, hi } = e;
+    const initialSh = prev === "#" && symbol === "sh";
+    if (!initialSh && !(prev === "#" && symbol === "s") && !(prev === "cl" && symbol === "sh")) continue;
+    if (symbol !== e.requested || !(A.pairs?.[prev + "|" + symbol] > 0)) continue;
+    const target = A.targets[symbol];
+    // Require an aperiodic centre in this voice. Never borrow another phone.
+    if (!target[3].slice(129, 134).every((x) => x >= 0.9999)) continue;
+    for (let i = lo; i < hi; i++) {
+      const p = (i - lo + 0.5) / (hi - lo);
+      // The onset fit is exploratory. Initial sh starts
+      // at full friction. The other two contexts keep a rising edge. Rejoin
+      // the ordinary phone trajectory at its midpoint without a time cut.
+      const phase = p >= 0.5 ? p : initialSh ? 0.5 : Math.min(p + 0.2, 0.5);
+      const x = Math.min(6, Math.max(0, (phase - 0.05) / 0.15));
+      const j = Math.min(5, Math.floor(x));
+      const frame = score.frames[i], row = frame.row.slice();
+      for (let k = 0; k < 129; k++) {
+        const a = target[j][k];
+        row[k] = a + (target[j + 1][k] - a) * (x - j);
+      }
+      // Reallocate the existing power budget to the residual before encoding.
+      // Preserve height, level and the phase advance into the vowel.
+      row.fill(1, 129, 134);
+      score.frames[i] = { ...frame, row };
+      fricativeFrames.add(i);
+    }
+  }
+  return fricativeFrames;
+}
+
+export function planLine(request, { model, unit }, format = "fs01") {
   fields(request, ["text", "moras", "direction"]);
   const { text, moras, direction = {} } = request;
   const expected = source(text, moras);
@@ -147,11 +183,12 @@ export function planLine(request, { model, unit }) {
     text.replaceAll("…", "。"), { model, unit }, { station: true }, { ...direction, focus },
   );
   if (!score.events.some((e) => isCore(e) && e.spelling !== "cl")) throw Error("No vocal nucleus");
-  return { expected, score, state };
+  const fricativeFrames = format === "fs01" ? friction(score, model.A) : undefined;
+  return { expected, score, state, fricativeFrames };
 }
 
 export function compileLine(request, voice, format = "fs01") {
-  const { expected, score, state } = planLine(request, voice);
+  const { expected, score, state, fricativeFrames } = planLine(request, voice, format);
   const { marks, gaps } = align(expected, score, voice.model.U);
   if (format === "dm02") {
     const { bytes: dm02, audit } = encode8(score.frames);
@@ -159,5 +196,5 @@ export function compileLine(request, voice, format = "fs01") {
   }
   if (format !== "fs01") throw Error("Unknown station format");
   const fs01 = Buffer.from(encode132(score.frames));
-  return { fs01, marks, gaps, score, state };
+  return { fs01, marks, gaps, score, state, fricativeFrames };
 }

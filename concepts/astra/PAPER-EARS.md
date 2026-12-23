@@ -743,6 +743,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった：** 声優コースの学生が4種類の役を演じた音声を分析。キャラの違いは全体の音高と帯域別の周期音／雑音比（HNR）に表れ、息や力み、声を伴う吸気は役を問わず台詞の出だし・終わりにも局所的に現れた。プロと学生では役ごとの全体的分布が似る一方、局所変化の頻度には差があった。好みやかわいさの測定ではない。
   - **ラボで何を一つ試す：** AKINA/DM02のキャラを固定し、息の量の時間配分だけを「全体に均等」と「語尾に集中」の2条件にする。実際の音高・総尺・音量を照合し、キャラの同一性と演技らしさを別に聞く。キャラの恒常的な声質と一瞬の演技を別に扱う手掛かり。
 
+- **[Is Natural Always Appropriate? Investigating Naturalness and Appropriateness Across Different Domains for TTS Evaluation](https://doi.org/10.21437/Interspeech.2026-3392)**（Woszczyk・Triantafyllopoulos・Miniota・Székely・Schuller、2026年、[本文 §2–4・表2・図3–4](https://www.isca-archive.org/interspeech_2026/woszczyk26_interspeech.pdf)、[著者試聴ページ](https://researcht81.github.io/unconvincing-human/)）
+  - **何がわかった：** 英語母語話者150人が5種のニューラルTTSと参照音声の30文を役割別に評定。人間らしさと適役度の順位相関はアニメキャラでρ=.082、アシスタントで−.444、演技で+.471（表2）。アニメキャラの適役度と発話速度の変動は+.43、朗読では−.32（図3）。UTMOSと俳優向け適役度は−.59（図4）。評価者間の一致は低く、因果・日本語・DSP・かわいさの測定ではない。
+  - **ラボで何を一つ試す：** 司会・漫才の同じ台詞と声レシピで、総尺と音量を揃え、発話中の局所的な速さの変化だけを変えた2版を順不同に聴く。役に合うか、人間らしさ、聞き取れた内容、好みを別欄にする。ASR値や汎用的な自然さ評価で試聴する声を自動選択しない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

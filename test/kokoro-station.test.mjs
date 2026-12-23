@@ -391,3 +391,45 @@ test("mixed question marks preserve the station clock and original UTF-8 spans",
     assert.notDeepEqual(mixed[format], line("！", format)[format]);
   }
 });
+
+test("FS01 removes false voicing only at supported fricative boundaries and keeps the station clock", () => {
+  const m = structuredClone(model);
+  for (let j = 0; j < 3; j++) m.A.targets.sh[j].fill(0.35, 129, 134);
+  const req = { text: "さし、しっしあっさ、た", moras: [..."サシシッシアッサタ"] };
+  const old = renderLine(req, { model: m, unit });
+  const dm = renderLine(req, { model: m, unit }, undefined, "dm02");
+  m.A.pairs = { "#|s": 1, "#|sh": 1, "cl|sh": 1, "cl|s": 1, "a|sh": 1 };
+  const v = { model: m, unit };
+  const snapshot = structuredClone(m);
+  const line = renderLine(req, v);
+  const ranges = [0, 2, 4].map((idx) => line.marks[idx]);
+  const inside = (i) => ranges.some(({ start, cEnd }) => i >= start && i < cEnd);
+  assert.deepEqual(line.marks, old.marks);
+  assert.deepEqual(line.score.events, compileLine(req, v, "dm02").score.events);
+  assert.deepEqual(renderLine(req, v, undefined, "dm02").pcm, dm.pcm);
+  assert.notDeepEqual(line.pcm, old.pcm);
+  for (let i = 0; i < line.score.frames.length; i++) {
+    const at = 16 + 132 * i;
+    assert.equal(line.fricativeFrames.has(i), inside(i));
+    if (inside(i)) {
+      const frame = line.score.frames[i], original = old.score.frames[i];
+      assert.equal(frame.hz, original.hz);
+      assert.deepEqual(frame.row.slice(134), original.row.slice(134));
+      assert.ok(line.fs01.subarray(at, at + 96).every((x) => !x));
+      assert.ok(line.fs01.subarray(at + 96, at + 132).some(Boolean));
+    } else {
+      assert.deepEqual(line.fs01.subarray(at, at + 132), old.fs01.subarray(at, at + 132));
+    }
+  }
+  for (const { start } of ranges) {
+    const offset = 16 + 132 * start;
+    assert.ok(old.fs01.subarray(offset, offset + 96).some(Boolean));
+  }
+  const p = proof(req.text, v);
+  assert.equal(p.before_fs01, p.fs01);
+  assert.equal(p.before_pcm_f32, p.pcm_f32);
+  assert.equal(p.fs01, line.fs01.toString("base64"));
+  assert.deepEqual(m, snapshot);
+  m.A.targets.sh[3][129] = 0.4;
+  assert.equal(compileLine(req, v).fricativeFrames.size, 0);
+});

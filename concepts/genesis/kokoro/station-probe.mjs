@@ -21,12 +21,12 @@ export function proof(reading, voice, sieve, format = "fs01") {
   if (typeof reading !== "string" || reading.length > 360) throw Error("Invalid reading");
   const moras = toKatakana(reading).match(/[ァ-ヶ][ャュョァィゥェォ]?|ー/gu) ?? [];
   const request = { text: reading, moras };
-  const before = planLine(request, voice);
+  const before = planLine(request, voice, format);
   // The independent comparison exercises the research player with taps
   // against the actual station path. Both start from the unsliced reading.
   const dm = format === "dm02" ? encode8(before.score.frames) : null;
   const original = dm ? dm.bytes : Buffer.from(encode132(before.score.frames));
-  const unmarked = dm ? instrument(dm, { announcer: true }).full : render(original, sieve);
+  const unmarked = dm ? instrument(dm, { announcer: true }).full : render(original, sieve, before.fricativeFrames);
   const marked = renderLine(request, voice, sieve, format);
   const actual = marked.score.names.flatMap((s) => s.match(/[^ー]+|ー/gu));
   return {

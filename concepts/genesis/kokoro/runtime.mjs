@@ -25,7 +25,8 @@ export function renderLine(request, voice, sieve, format = "fs01") {
   const line = compileLine(request, voice, format);
   // The normal listener and this low-memory render share the same DM02
   // decoder and seed. Only the listener needs seven intermediate tracks.
-  const pcm = line.dm02 ? decodeDm02(line.dm02, { seed: DEFAULT_SEED, announcer: true }) : render(line.fs01, sieve);
+  const pcm = line.dm02 ? decodeDm02(line.dm02, { seed: DEFAULT_SEED, announcer: true })
+    : render(line.fs01, sieve, line.fricativeFrames);
   if (!(pcm instanceof Float32Array) || pcm.length !== 480 * line.score.frames.length)
     throw Error("Bad PCM length");
   let min = Infinity,

@@ -360,6 +360,7 @@ function decodeFs01Sparkless(buf, options = {}) {
     atomsOnly = false,
     fricativeGuard = true,
     plosiveGuard = true,
+    fricativeFrames,
     restartAfterRest = true,
     connectHarmonics = false,
     interiorBreathSwingDb = null,
@@ -516,7 +517,7 @@ function decodeFs01Sparkless(buf, options = {}) {
             s = s * cStep + c * sStep;
             c = nc;
           }
-        } else if (plosiveGuard) {
+        } else if (plosiveGuard && !fricativeFrames?.has(i)) {
           // 2) Causal plosive attack-shaping guard on sharp unvoiced bursts (/p, t, k/) after silence
           const curResRms = Math.sqrt(curResPow);
           if (prevResRms < 0.0025 && curResRms > 0.008 && curResRms > prevResRms * 5.0) {

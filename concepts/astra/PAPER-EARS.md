@@ -791,6 +791,14 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった：** LF周期音・ガウス雑音・声道フィルタ・放射特性を別々にモデル化。息漏れの変換と1オクターブ下降の変換に有用だった一方、過渡音の扱いには制約。録音分析・再合成、HMM TTSでも聴取評価しており、ゼロ学習の独立した全文TTSとは異なる。
   - **ラボで何を一つ試す：** 四天王の雑音を減らした版と、周期音と声道の応答に合わせ時間配分だけ変えた版で、子音保持と別の声に聞こえる感じを比較する。
 
+- **[Naturalness Judgement of Prosodic Variation of Japanese Utterances with Prosody Modified Stimuli](https://doi.org/10.21437/Interspeech.2012-200)**（Tsurutani・Ishihara、2012、[本文](https://www.isca-archive.org/interspeech_2012/tsurutani12_interspeech.pdf)）
+  - **何がわかった：** 日本語母語話者45人が、バイリンガル話者による短文5つを STRAIGHT で時間・音高の誤り別にモーフィングした音を評定。時間の誤りが音高だけの誤りより自然さを損ねた。一話者の模倣音声、短い朗読文であり、関西弁の合成声一般の結論ではない。
+  - **ラボで何を一つ試す：** 同じ声・読みの司会台詞で、音素の境界を一つだけ動かす版と音高だけ変える版を作る。時間変更で句の音高・音量曲線まで変わらないよう、曲線を音素と一緒に移し、実際の出力を測る。
+
+- **[Acoustic Sources of Accent in Second Language Japanese Speech](https://doi.org/10.1177/0023830918773118)**（Idemaru・Wei・Gubbins、2019、公開要旨確認）
+  - **何がわかった：** 英語・中国語を母語とする日本語学習者各16人と母語話者10人が短文6つを模倣発話し、日本語母語話者10人が評定。音高アクセントとイントネーションの高低パターンが両学習者群の評定をよく予測した。観察研究で、時間と音高の因果比較ではない。
+  - **ラボで何を一つ試す：** 同じ司会の声・モーラ尺・休止を固定して語の高低と句の抑揚を比較する。関西の意図したアクセントを使い、言葉の自然さとキャラクターの声質を別に聴く。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

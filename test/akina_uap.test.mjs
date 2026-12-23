@@ -219,3 +219,20 @@ test("station overlap keeps all five noise tracks independent of pitch, includin
   }
   assert.deepEqual(a.out.slice(0, 20 * 480), decodeDm02(score(240, 360), options).slice(0, 20 * 480));
 });
+
+test("a question after an exclamation selects rise without adding a pause", () => {
+  const table = structuredClone(model);
+  // Artificial ascending knots distinguish the two modes in this fixture only.
+  table.P.modes.rise = { knots: table.P.modes.pooled.knots.map(([p, d], i) => [p + i / 12, d]) };
+  const plan = (punctuation, options) => generate("きいて" + punctuation + "できた！", table, options);
+  const question = plan("？");
+  assert.equal(question.events.find(e => e.group === 0).mode, "rise");
+  assert.equal(question.events.find(e => e.group === 1).mode, "pooled");
+  for (const marks of ["！？", "?!", "!!?", "！?！", "。！？"]) {
+    assert.deepEqual(plan(marks).events, question.events, marks);
+    assert.deepEqual(encode8(plan(marks).frames).bytes, encode8(question.frames).bytes, marks);
+  }
+  assert.equal(plan("！！").events.find(e => e.group === 0).mode, "pooled");
+  assert.equal(plan("！？", { direction: "pooled" }).events.find(e => e.group === 0).mode, "pooled");
+  assert.deepEqual(generate("きいて！？", model).events, generate("きいて！", model).events);
+});

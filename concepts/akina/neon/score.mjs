@@ -79,8 +79,8 @@ export function encode8(frames) {
   return { bytes, score: extract(bytes), audit, rows };
 }
 
-export function instrument(dm) {
-  return render(dm.bytes);
+export function instrument(dm, options) {
+  return render(dm.bytes, DEFAULT_SEED, undefined, options);
 }
 
 // With no acting instruction a phrase uses only U/A/P. An explicit MIND
@@ -184,12 +184,12 @@ export function compile(text, voice) {
   return compileScore(text, voice).bytes;
 }
 
-export function render(bytes, seed = DEFAULT_SEED, length) {
+export function render(bytes, seed = DEFAULT_SEED, length, { announcer = false } = {}) {
   const rows = inspectScore(bytes);
   const n = length ?? rows.length * DM02_HOP;
   if (!Number.isInteger(n) || Math.ceil(n / DM02_HOP) !== rows.length ||
       !Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw Error("Length or seed");
-  const { out, stems, clipSamples, preClipPeak } = separateDm02(bytes, { seed });
+  const { out, stems, clipSamples, preClipPeak } = separateDm02(bytes, { seed, announcer });
   const tracks = Object.fromEntries(STEMS.map(k => [k, stems[k].subarray(0, n)]));
   const three = new Float64Array(n), four = new Float64Array(n);
   for (const [i, key] of STEMS.entries()) {

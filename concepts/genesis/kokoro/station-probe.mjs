@@ -26,7 +26,7 @@ export function proof(reading, voice, sieve, format = "fs01") {
   // against the actual station path. Both start from the unsliced reading.
   const dm = format === "dm02" ? encode8(before.score.frames) : null;
   const original = dm ? dm.bytes : Buffer.from(encode132(before.score.frames));
-  const unmarked = dm ? instrument(dm).full : render(original, sieve);
+  const unmarked = dm ? instrument(dm, { announcer: true }).full : render(original, sieve);
   const marked = renderLine(request, voice, sieve, format);
   const actual = marked.score.names.flatMap((s) => s.match(/[^ー]+|ー/gu));
   return {

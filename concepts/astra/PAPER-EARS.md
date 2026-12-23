@@ -815,6 +815,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった：** 日本語母語話者15人が4話者・120合成音を東京方言のアクセント自然さで評価。誤りの少ない順に並ぶ割合は耳の集約評定92.5%、一般的なMOS予測器7.5〜17.5%、専用ニューラルPASQA 85.0%。絶対値の誤差や他方言・声質・かわいさを保証しない。
   - **ラボで何を一つ試す：** 同じ話者・読み・尺・声質でアクセントの山の位置のみをずらした3条件を作り、関西弁として自然かを耳で比較する。総合点やASRを出荷可否には使わない。[著者実装](https://github.com/lycorp-jp/PASQA)は別枠の評価用。
 
+- **[An Evaluation Framework for Text-to-Speech Voice Reconstruction](https://doi.org/10.21437/Interspeech.2026-2600)**（Sanchezほか、Interspeech 2026、[本文](https://www.isca-archive.org/interspeech_2026/sanchez26_interspeech.pdf) §3–6・図1）
+  - **何がわかった：** 英語母語の発話障害のある193話者を17のニューラルTTSで再構成し、明瞭さを46人、話者特徴を保った再構成を別の47人が4択の最良・最悪選択で評価。明瞭さではStyleTTS2、再構成ではIndexTTS2が首位で、同じ尺度ではなかった。日本語・かわいさ・DSPの成績ではない。
+  - **ラボで何を一つ試す：** Genesisの同じ手本・未学習台詞で、40文版と112文版の規則表による声を条件名なしで並べ、聞き取れたか、手本らしいか、また聴きたいかを別々に判断する。生成にかかった時間も別に記録し、ASRを聴感の代用・本番の許可条件にしない。[著者の公開例](https://minixc.github.io/sap/)。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

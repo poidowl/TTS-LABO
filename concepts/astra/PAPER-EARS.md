@@ -819,6 +819,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった：** 英語母語の発話障害のある193話者を17のニューラルTTSで再構成し、明瞭さを46人、話者特徴を保った再構成を別の47人が4択の最良・最悪選択で評価。明瞭さではStyleTTS2、再構成ではIndexTTS2が首位で、同じ尺度ではなかった。日本語・かわいさ・DSPの成績ではない。
   - **ラボで何を一つ試す：** Genesisの同じ手本・未学習台詞で、40文版と112文版の規則表による声を条件名なしで並べ、聞き取れたか、手本らしいか、また聴きたいかを別々に判断する。生成にかかった時間も別に記録し、ASRを聴感の代用・本番の許可条件にしない。[著者の公開例](https://minixc.github.io/sap/)。
 
+- **[Formulation of the Process of Coarticulation in Terms of Formant Frequencies and Its Application to Automatic Speech Recognition](https://doi.org/10.20697/jasj.34.3_177)**（佐藤・藤崎、1978年、公開要旨）
+  - **何がわかった：** 前後の母音の共鳴目標から連続した変化を2次線形系でモデル化し、男性3人・母音連鎖445発話で限定条件の音素認識98.7%。一般的ASRやかわいさは未評価。
+  - **ラボで何を一つ試す：** 肉声の「いえ」「あい」の響きから、既知の母音目標と照合して境界を推定し、正解の時間区切りとの誤差を測る。
+
+- **[Speech Coding and Synthesis Using Parametric Curves](https://sweet.ua.pt/lmtj/lmtj/JesusCawley1997/JesusCawley1997.pdf)**（Jesus・Cawley、Eurospeech 1997、本文§2–4）
+  - **何がわかった：** 英語男性1人の239文から12次LSPの時間変化を抽出し、隣接2音ごとに時間を正規化して三次ベジェ曲線を適合。摩擦・破裂など急変には単純な一曲線で不十分、自然な連続発話の完成は未実証。
+  - **ラボで何を一つ試す：** 現行Genesis A.effectsの7点×141座標のうち滑らかな帯域だけを曲線係数に置換し、同じ初見台詞で容量と実耳の差を比べる。破裂音は別扱い。
+
+- **[Modeling Coarticulation in Continuous Speech](https://www.isca-archive.org/interspeech_2014/bush14_interspeech.pdf)**（Bush・Kain、Interspeech 2014、本文§2）
+  - **何がわかった：** 直前・現在・直後の音響目標の加重和で、F1–4と帯域幅B1–4の連続軌跡を表現。二話者の音声でモデル出力の明瞭度を検査。日本語のかわいさやGenesisの補正表そのものを示したわけではない。
+  - **ラボで何を一つ試す：** A.effectsを前後別に入／切し、音素境界の響きの変化を耳で比較。基本音素の鳴り方が固定されるかも確認する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

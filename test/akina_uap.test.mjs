@@ -123,3 +123,18 @@ test("one AKINA CLI compiles, plays and replays saved rows with no private input
   assert.throws(() => run("compile", "score", "missing", "rules", "units"));
   assert.equal(existsSync(join(folder, "missing")), false);
 });
+
+test("compound kana keep their onset and nucleus together before holds and closures", async () => {
+  const { kanaToMoras } = await import("../concepts/akina/neon/resolver.mjs");
+  for (const [pair, phones] of [
+    ["キェ", ["k", "y", "e"]], ["ヂュ", ["j", "u"]], ["クァ", ["k", "w", "a"]],
+    ["グォ", ["g", "w", "o"]], ["スィ", ["s", "i"]], ["ズィ", ["z", "i"]],
+  ]) {
+    const run = kanaToMoras(pair + "ーッ");
+    assert.equal(run.length, 2);
+    assert.deepEqual(run[0].syms, phones);
+    assert.equal(run[0].long, true);
+    assert.equal(run[1].type, "sokuon");
+  }
+  assert.equal(kanaToMoras("スイ").length, 2);
+});

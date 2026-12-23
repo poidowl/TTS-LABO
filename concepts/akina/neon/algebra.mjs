@@ -93,7 +93,7 @@ function split(text, stationTargets) {
       if (last) {
         parts.push({ run, bound: c });
         run = [];
-      } else if (parts.length && "!?。.".includes(c) && !"!?".includes(parts.at(-1).bound))
+      } else if (parts.length && (c === "?" || ("!。.".includes(c) && !"!?".includes(parts.at(-1).bound))))
         parts.at(-1).bound = c;
       continue;
     }

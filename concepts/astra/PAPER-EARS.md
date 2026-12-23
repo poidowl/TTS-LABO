@@ -851,6 +851,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった：** 英語LibriTTSのニューラル再合成では、HuBERT第6層の連続特徴は話者照合EER 1.3%、音高軌跡相関0.94と声の情報も保持。ASR教師あり256コード表現ではEER 46.6%（50%が偶然水準）、相関0.33、差分単語誤り率2.7%。内容と声の分離には教師の種類と情報量の双方が関係する。人間の主観的なかわいさや日本語は未評価。
   - **ラボで何を一つ試す：** 同一のカナ・アクセント・台詞を固定し、異なる許諾済み発声規則表だけを交換して、読みの一致と耳で感じる声の同一性を別々に比較する。Genesisはこのニューラル再合成とは異なる。
 
+- **[Disentangling Pitch and Creak for Speaker Identity Preservation in Speech Synthesis](https://arxiv.org/abs/2602.14686)**（Rautenberg ら、2026-02-16、[本文 Table 1–2・Fig. 3](https://arxiv.org/html/2602.14686v1)、[著者の音声デモ](https://groups.uni-paderborn.de/nt/icassp_2026_creak_manipulation/norm_flow.html)）
+  - 何がわかった：英語 LibriTTS-R の2,456話者を使ったニューラル YourTTS の実験では、軋み声（creak）の操作に音高が連動する偏りを学習時の音高調整で弱めると、生成4,000発話の音高変化の傾きが −47.04 から −2.63 に減り、HNR・CPP などの変化は残り、機械による話者照合も改善した。今回の同一性評価は機械照合であり、日本語・かわいさ・人の耳での同一性の証明ではない。
+  - ラボで何を一つ試す：同じ譜・規則表・音高のまま軋み成分のみを変えた二音を聴き、同じキャラクターの声として聞こえるかを確認する。クリアでない音の原因と軋み声は同一視しない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

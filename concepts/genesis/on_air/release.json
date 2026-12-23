@@ -27,11 +27,14 @@
     "concepts/genesis/on_air/test.cjs",
     "test/kokoro-fixture.mjs",
     "test/kokoro.test.mjs",
-    "test/kokoro-station.test.mjs"
+    "test/kokoro-station.test.mjs",
+    "concepts/genesis/kokoro/performance.mjs",
+    "test/dm02-independent-noise.test.mjs"
   ],
   "tests": [
     "test/kokoro.test.mjs",
     "concepts/genesis/on_air/test.cjs",
-    "test/kokoro-station.test.mjs"
+    "test/kokoro-station.test.mjs",
+    "test/dm02-independent-noise.test.mjs"
   ]
 }

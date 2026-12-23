@@ -6,6 +6,7 @@ import { encode8, instrument } from "../../akina/neon/score.mjs";
 import { encode132 } from "../algebra/desk-engine.mjs";
 import render from "../on_air/render.cjs";
 import { loadPrivate, mainEntry, renderLine } from "./runtime.mjs";
+import { performanceVoice } from "./performance.mjs";
 import { planLine } from "./station-score.mjs";
 
 const toKatakana = (s) => s.replace(/[ぁ-ゖ]/gu, (c) => String.fromCharCode(c.charCodeAt(0) + 96));
@@ -21,7 +22,7 @@ export function proof(reading, voice, sieve, format = "fs01") {
   if (typeof reading !== "string" || reading.length > 360) throw Error("Invalid reading");
   const moras = toKatakana(reading).match(/[ァ-ヶ][ャュョァィゥェォ]?|ー/gu) ?? [];
   const request = { text: reading, moras };
-  const before = planLine(request, voice);
+  const before = planLine(request, format === "dm02" ? performanceVoice() : voice);
   // The independent comparison exercises the research player with taps
   // against the actual station path. Both start from the unsliced reading.
   const dm = format === "dm02" ? encode8(before.score.frames) : null;
@@ -46,7 +47,7 @@ if (process.argv[1] && mainEntry(import.meta.url, process.argv[1])) {
     if (process.argv.length !== (dm ? 3 : 2)) throw Error();
     const sieve = !dm && existsSync("model.json") ? JSON.parse(readFileSync("model.json", "utf8")) : undefined;
     if (sieve !== undefined && (!sieve || typeof sieve !== "object")) throw Error();
-    process.stdout.write(JSON.stringify(proof(reading, loadPrivate(process.env), sieve, dm ? "dm02" : "fs01")));
+    process.stdout.write(JSON.stringify(proof(reading, loadPrivate(process.env, dm ? "dm02" : "fs01"), sieve, dm ? "dm02" : "fs01")));
   } catch {
     process.exitCode = 1;
     process.stderr.write("Private station clock probe failed\n");

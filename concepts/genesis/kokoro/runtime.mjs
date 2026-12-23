@@ -3,6 +3,7 @@
 import { realpathSync, readFileSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createHash } from "node:crypto";
 import { endianness } from "node:os";
 import { loadVoice } from "../../akina/neon/voice.mjs";
 import { decodeDm02 } from "../../akina/neon/codec.mjs";
@@ -10,11 +11,18 @@ import { DEFAULT_SEED } from "../../akina/neon/score.mjs";
 import { compileLine } from "./station-score.mjs";
 import render from "../on_air/render.cjs";
 
-export function loadPrivate(env) {
+export function loadPrivate(env, format = "fs01") {
   const { KOKORO_DIR: dir, KOKORO_LAWS_SHA256: laws, KOKORO_UNITS_SHA256: units } = env;
   const pin = (v) => typeof v === "string" && /^[0-9a-f]{64}$/.test(v);
   if (!dir || !isAbsolute(dir) || !pin(laws) || !pin(units))
     throw Error("Invalid private voice configuration");
+  if (format === "dm02") {
+    // Keep the launcher integrity contract. Never parse acoustic controls.
+    const digest = name => createHash("sha256").update(readFileSync(join(dir, name))).digest("hex");
+    if (digest("voice.laws.json") !== laws || digest("units.json") !== units)
+      throw Error("Unexpected private voice version");
+    return null;
+  }
   const voice = loadVoice(join(dir, "voice.laws.json"), join(dir, "units.json"));
   if (voice.modelHash !== laws || voice.unitsHash !== units) throw Error("Unexpected private voice version");
   return voice;
@@ -63,7 +71,7 @@ async function main(args) {
     }
     const request = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks)));
     code = "voice";
-    const voice = loadPrivate(process.env);
+    const voice = loadPrivate(process.env, args[0] === "--dm02" ? "dm02" : "fs01");
     code = "sieve";
     const dm = args.length === 1 && args[0] === "--dm02";
     let sieve;

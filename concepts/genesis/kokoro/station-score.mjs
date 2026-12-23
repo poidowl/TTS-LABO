@@ -1,5 +1,6 @@
 // The station, not the dialogue simulator, owns the text, channel and floor.
 // Every mark comes from the same directed phone run as the sound.
+import { readNotes } from "./reading.mjs";
 import { encode132 } from "../algebra/desk-engine.mjs";
 import { planUtterance, encode8 } from "../../akina/neon/score.mjs";
 
@@ -179,11 +180,18 @@ export function planLine(request, { model, unit }, format = "fs01") {
     check(Number.isInteger(direction.focus) && m && !["ッ", "ー"].includes(m.name));
     focus = m.part;
   }
+  // An explicit profile is bound to the approved private laws. Never
+  // mutate the loaded model or accept notes via a station request.
+  const annotated = Object.hasOwn(model, "moraPlan");
+  if (annotated) {
+    check(format === "fs01");
+    model = { ...model, moraNotes: readNotes(text, moras, model.moraPlan) };
+  }
   const { score, state } = planUtterance(
     text.replaceAll("…", "。"), { model, unit }, { station: true }, { ...direction, focus },
   );
   if (!score.events.some((e) => isCore(e) && e.spelling !== "cl")) throw Error("No vocal nucleus");
-  const fricativeFrames = format === "fs01" ? friction(score, model.A) : undefined;
+  const fricativeFrames = format === "fs01" && !annotated ? friction(score, model.A) : undefined;
   return { expected, score, state, fricativeFrames };
 }
 

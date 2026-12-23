@@ -831,6 +831,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった：** 直前・現在・直後の音響目標の加重和で、F1–4と帯域幅B1–4の連続軌跡を表現。二話者の音声でモデル出力の明瞭度を検査。日本語のかわいさやGenesisの補正表そのものを示したわけではない。
   - **ラボで何を一つ試す：** A.effectsを前後別に入／切し、音素境界の響きの変化を耳で比較。基本音素の鳴り方が固定されるかも確認する。
 
+- **[DDSP: Differentiable Digital Signal Processing](https://arxiv.org/abs/2001.04643)**（Engelほか、ICLR 2020、[著者デモ](https://magenta.withgoogle.com/ddsp)）
+  - **何がわかった：** ニューラル推論で合成指示を作り、倍音加算・フィルター付き雑音を微分可能なDSPで鳴らす。音高や音量の操作、楽器音色の移植を実証。ゼロニューラルTTSではない。
+  - **ラボで何を一つ試す：** FS01の倍音と残差の指示を書き換えた際、発声機構の同じ部分だけが変わるか隔離した比較を行う。Genesisは指示も規則表を使う点を区別する。
+
+- **[RT-VC: Real-Time Zero-Shot Voice Conversion with Speech Articulatory Coding](https://arxiv.org/abs/2506.10289)**（2025年6月、公開要旨）
+  - **何がわかった：** 発話の調音特徴による声質変換とDDSPを組み合わせ、CPU遅延61.4 msを報告（著者の比較で13.3%短縮）。元の発話が必要な声質変換で、文字から規則だけで喋るGenesisや同一機材での速度比較ではない。
+  - **ラボで何を一つ試す：** 同じ短い初見文の波形生成時間と、手本から新しい規則を作る時間を別に測り、方式間で同じ時間指標なのかを区別する。
+
+- **[sprocket: Open-Source Voice Conversion Software](https://www.isca-archive.org/odyssey_2018/kobayashi18_odyssey.html)**（Kobayashi・Toda、Odyssey 2018、[本文](https://www.isca-archive.org/odyssey_2018/kobayashi18_odyssey.pdf) §3・[実装](https://github.com/k2kobayashi/sprocket)）
+  - **何がわかった：** WORLDとガウス混合モデルによるニューラル不要の声質変換を実装し、2018年の国際比較の基準方式とした。通常は二話者が同じ台詞を話した対応データおよび変換元の音声が必要。TTSではない。
+  - **ラボで何を一つ試す：** 許諾を確認した同じ短文を使い、声質変換とGenesisの文字からの合成を分けて耳で比較する。声の似方と手法に必要な入力を混同しない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

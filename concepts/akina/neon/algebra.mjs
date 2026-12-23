@@ -120,7 +120,7 @@ function split(text, stationTargets) {
   if (!parts.length || moras.length) throw Error("かなを入力してください");
   return parts;
 }
-function plan(text, { U, A, P }, options, speed, direction, variants, fixed, station) {
+function plan(text, { U, A, P, moraNotes }, options, speed, direction, variants, fixed, station) {
   if (!(speed >= 0.5 && speed <= 2) || !["auto", "level", "pooled", "rise", "fall"].includes(direction))
     throw Error("速度か抑揚指定が範囲外です");
   if (!/^(U?A?P?)$/.test(options)) throw Error("操作は U A P の順で指定してください");
@@ -134,6 +134,8 @@ function plan(text, { U, A, P }, options, speed, direction, variants, fixed, sta
   }
   const pause = (hops) => append({ symbol: "_", group: -1 }, hops);
   pause(8);
+  let moraIndex = 0;
+  const core = (s) => vowel(s) || s === "cl" || s === "N";
   parts.forEach(({ run, bound }, group) => {
     let mode = direction === "auto" ? (bound === "?" ? "rise" : "pooled") : direction;
     if (!options.includes("P")) mode = "level";
@@ -155,6 +157,20 @@ function plan(text, { U, A, P }, options, speed, direction, variants, fixed, sta
       e.variant = key;
       if (variants && !e.acc && !e.long && A.variants[key].enabled) e.requested = e.requested.toUpperCase();
     });
+    if (moraNotes) {
+      for (const e of run) {
+        const note = moraNotes[moraIndex];
+        if (!note) throw Error("Missing mora");
+        e.note = note;
+        if (!core(e.spelling)) continue;
+        if (e.spelling === note.v.toLowerCase() && ["I", "U"].includes(note.v) && A.targets[note.v])
+          e.requested = note.v;
+        // A lengthening u after o can be read as o. Keep the written mora.
+        if (e.spelling === "u" && note.v === "o" && e.kana === "う" && moraNotes[moraIndex - 1]?.v === "o")
+          e.requested = "o";
+        moraIndex += 1 + e.long;
+      }
+    }
     const phones = run.map((e) => proxy(e.requested, A));
     run.forEach((e, i) => {
       const symbol = phones[i],
@@ -174,6 +190,13 @@ function plan(text, { U, A, P }, options, speed, direction, variants, fixed, sta
       const t =
         clamp(centre * Math.exp(duration_keys.reduce((v, k) => v + U.effects[k].offset, 0)), 2, 40) +
         e.long * centre;
+      // Holds retain the existing cumulative clock. A split glide should
+      // never consume a whole compound consonant's duration twice.
+      let hops = t;
+      if (e.note && !e.long) {
+        if (core(e.spelling)) hops = e.note.t;
+        else if (e.note.vc === symbol) hops = e.note.pre;
+      }
       const src = run[i - 1]?.requested ?? "#";
       const dst = run[i + 1]?.requested ?? "#";
       append(
@@ -190,7 +213,7 @@ function plan(text, { U, A, P }, options, speed, direction, variants, fixed, sta
           nextPair: A.pairs[e.requested + "|" + dst] || 0,
           support: A.counts[symbol],
         },
-        fixed || Math.max(2, even(t / speed)),
+        fixed || Math.max(2, even(hops / speed)),
       );
     });
     if (group < parts.length - 1) {
@@ -201,6 +224,7 @@ function plan(text, { U, A, P }, options, speed, direction, variants, fixed, sta
   });
   pause(12);
   if (now > 3000) throw Error("30秒以内に収まるように読みを短くしてください");
+  if (moraNotes && moraIndex !== moraNotes.length) throw Error("Incompatible reading");
   return timeline;
 }
 function articulation(e, A, previous, useA) {
@@ -322,5 +346,28 @@ export function generate(
     }
     start = end;
   }
+  if (model.moraNotes) applyPitch(events, frames);
   return { events, frames };
+}
+
+// Each vowel predicts three positions. Never join a pitch contour across
+// silence or draw a new one when the group has no voiced vowel.
+function applyPitch(events, frames) {
+  for (let start = 0; start < events.length;) {
+    const group = events[start].group;
+    let end = start + 1;
+    while (end < events.length && events[end].group === group) end++;
+    if (group >= 0) {
+      const notes = events.slice(start, end).filter(e => vowel(e.spelling) && !["I", "U"].includes(e.requested));
+      const knots = notes.flatMap(e => e.note.p.map((p, j) => [e.lo + (0.15 + 0.35 * j) * (e.hi - e.lo), p]));
+      let k = 0;
+      for (let j = events[start].lo; knots.length && j < events[end - 1].hi; j++) {
+        const at = j + 0.5;
+        while (k + 1 < knots.length && at > knots[k + 1][0]) k++;
+        const [a, x] = knots[k], [b, y] = knots[k + 1] || [a + 1, x];
+        frames[j].hz = 220 * 2 ** (lerp(x, y, clamp((at - a) / (b - a), 0, 1)) / 12);
+      }
+    }
+    start = end;
+  }
 }

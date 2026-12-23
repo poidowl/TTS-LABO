@@ -807,6 +807,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった：** 16kHzのニューラル声質変換で鋸歯状発振器の位相折り返しに PolyBLEP を適用し、折り返し雑音を低減する設計。補正を外すと予測MOSは2.9→2.6、F0相関は77.2→77.1（100倍表示）だった。予測MOSは人の聴取実験ではない。これはFS01の独立部分音の10ms境界とは別の機構。
   - **ラボで何を一つ試す：** 同一の人工発声指示でサンプルレートだけ変え、折り返す周波数成分が移動するか隔離して比較する。10msの接続由来の周期性と区別し、人の耳の判断とは別に記録する。
 
+- **[Sub-band Cepstral Analysis of Speaker-Specific Information: A Case Study of Japanese Word /saN/](https://doi.org/10.21437/Interspeech.2026-303)**（Ishihara・Clermont・Zhang、Interspeech 2026、[本文](https://www.isca-archive.org/interspeech_2026/ishihara26_interspeech.pdf)、図2・§4.1確認）
+  - **何がわかった：** 日本語男性306人の「さん」を機械で話者照合。/s/ では1–2 kHz付近が特に有用で、6.5 kHz付近にも情報があった。/a/ は5–6 kHz、/N/ は1 kHz付近が有用。女性の声や人の耳による話者らしさ・明瞭性・好みは未検証。
+  - **ラボで何を一つ試す：** FS01の同一の「さ」の発声指示・尺・音量を固定し、/s/ の1–2 kHz帯だけの相対的な強さを変えた版を試聴。「サ」と聞こえるか、同じキャラに聞こえるかを別々に記録する。声の同一性を守りながら摩擦音の配分を変えるための仮説で、帯域を強めれば改善するという処方ではない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

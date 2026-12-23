@@ -843,6 +843,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった：** WORLDとガウス混合モデルによるニューラル不要の声質変換を実装し、2018年の国際比較の基準方式とした。通常は二話者が同じ台詞を話した対応データおよび変換元の音声が必要。TTSではない。
   - **ラボで何を一つ試す：** 許諾を確認した同じ短文を使い、声質変換とGenesisの文字からの合成を分けて耳で比較する。声の似方と手法に必要な入力を混同しない。
 
+- **[ARIS: Low-Resource Glass-Box Neural Source–Filter Synthesis for Phonetic Stimulus Manipulation](https://arxiv.org/abs/2609.29923)**（Ding・Xu、2026年9月24日、[本文 Table 3](https://arxiv.org/html/2609.29923v1#S4.SS4)・[著者試聴](https://n1r.github.io/ARIS_nsf/)）
+  - **何がわかった：** 中国語文1時間のモデルで共鳴周波数の教師損失を外すと、予測自然さUTMOSは3.04→3.14だが、F2/F3操作誤差（中央値RMSE95）は37.8→359.6 / 110.1→658.7 Hz。音の評価点が上がっても指定値どおりに鳴るとは限らない。録音からニューラル推定しDSPで再合成する方式であって、Genesisの規則表による初見文TTSとは異なる。日本語やかわいさは未評価。
+  - **ラボで何を一つ試す：** 同一の譜・声で共鳴帯域だけを一段階変え、指定した変化と実出力のずれを測る。聴感評価と操作の忠実性を別々に記録する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

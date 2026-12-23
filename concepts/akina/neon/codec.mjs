@@ -250,15 +250,22 @@ function solveLf(RdIn) {
   const NS = 64;
   let amSq = 0;
   let exhAmSq = 0;
+  let cloudSq = 0, airSq = 0;
   for (let i = 0; i < NS; i++) {
     const u = evalLfUg((i + 0.5) / NS, lf);
     const m = LF_AM_BASE + (1.0 - LF_AM_BASE) * u * u;
     amSq += m * m;
     const em = 0.50 + 0.50 * u;
     exhAmSq += em * em;
+    cloudSq += (0.86 + 0.20 * u) ** 2;
+    airSq += (0.48 + 0.96 * u) ** 2;
   }
   lf.amRms = Math.sqrt(amSq / NS);
   lf.exhAmRms = Math.sqrt(exhAmSq / NS);
+  // Keep the old mean-square excitation for this LF shape. The new
+  // envelopes redistribute power within a cycle without removing noise.
+  lf.cloudRms = Math.sqrt(cloudSq / NS);
+  lf.airRms = Math.sqrt(airSq / NS);
 
   // Exact analytical Fourier cosine harmonic amplitudes A_k (sum 0.5 * A_k^2 = 1.0)
   const expATe = Math.exp(alpha * Te);
@@ -1322,6 +1329,8 @@ function renderDm02(buf, options, separate) {
     return 4;
   };
   const unvRunIdx = new Int32Array(nRows);
+  const announcer = options.announcer === true && hop === DM02_HOP && sr === DM02_SR;
+  const steadyNoise = announcer ? new Uint8Array(nRows) : null;
   const releaseBurst = new Float64Array(nRows);
   const releasePlace = new Float64Array(nRows);
   const releaseIsAlvNas = new Uint8Array(nRows);
@@ -1339,6 +1348,12 @@ function renderDm02(buf, options, separate) {
           sb = sa + 1;
           while (sb < b && unvMannerOf(rawCon[sb], rawPlc[sb]) === m) sb++;
           const uLen = sb - sa;
+          // Keep the onset, release and changes of manner at their original levels.
+          // Leave plosives and both halves of the first affricate burst alone.
+          if (steadyNoise && m !== 4) {
+            const first = sa + (m === 3 ? 2 : 1);
+            if (first < sb - 1) steadyNoise.fill(1, first, sb - 1);
+          }
           if (m === 4) {
             // Plosive stop burst: smooth local aerodynamic decay (WTW-guarded across full unvoiced run!) + cool /t/ ceiling
             const maxDrv = rawPlc[sa] >= 0.58 ? -45.0 : -38.0;
@@ -1852,6 +1867,7 @@ function renderDm02(buf, options, separate) {
   let cycDtScale = 1.0;
   let curLf = getLfCached(0.92);
   let airSlow = 0;
+  let flowPeak = 0;
 
   // Slew-smoothed physiological vocal-tract parameters (click-proof on chaos bytes!)
   let tractInit = false;
@@ -1948,6 +1964,7 @@ function renderDm02(buf, options, separate) {
         const RdInit = computeModalRd(sDrv, sF1, sNas, sCon);
         const relInit = clamp((-37.5 - sDrv) / 12.5, 0.0, 1.0);
         curLf = getLfCached(RdInit + 0.95 * relInit);
+        flowPeak = curLf.Tp;
         cycGain = 1.0;
         cycDtScale = 1.0;
         tractInit = true;
@@ -2078,13 +2095,23 @@ function renderDm02(buf, options, separate) {
         airSlow = 0.9990 * airSlow + 0.04471 * gauss();
         const slowMod = clamp(1.0 + 0.22 * airSlow, 0.55, 1.55);
         const cloudGain = isOnset ? cloudLinB * uEnv : isRelease ? cloudLinA * uEnv : cloudLinA + (cloudLinB - cloudLinA) * uFrame;
-        const cloudMod = (0.86 + 0.20 * ug) * 1.10;
+        // The upper branches bypass the tract. Imposing raw flow on them
+        // makes high-band energy peak before the resonant body. Use the
+        // existing oscillator, smoothing Tp changes across the next cycle.
+        // The two power envelopes have unit mean and never close. These
+        // delays and depths are empirical for this pair of filters.
+        const phase = announcer ? TWO_PI * (tau - mix(flowPeak, curLf.Tp, tau)) : 0;
+        const cloudMod = announcer
+          ? 1.10 * curLf.cloudRms * Math.sqrt(1 + Math.cos(phase - TWO_PI * 5 / 12) / 2)
+          : (0.86 + 0.20 * ug) * 1.10;
         const periodic = -0.52 * eLF * (1.0 + shimCur) * perScale * invCloudPer;
         const noise = 0.86 * gauss() * cloudMod * slowMod * invCloudNoiRms;
         const cloudExc = (periodic + noise) * cloudGain;
         const cloudOut = stepAirChain(cloudCh, cloudExc);
 
-        const airMod = slowMod * (0.48 + 0.96 * ug) * 1.11;
+        const airMod = announcer
+          ? slowMod * curLf.airRms * Math.sqrt(1 + Math.cos(phase - TWO_PI / 3) / 3) * 1.11
+          : slowMod * (0.48 + 0.96 * ug) * 1.11;
         const airGain = isOnset ? airLinB * uEnv : isRelease ? airLinA * uEnv : airLinA + (airLinB - airLinA) * uFrame;
         const airOut = stepAirChain(airCh, gauss() * airMod * airGain);
 
@@ -2133,6 +2160,7 @@ function renderDm02(buf, options, separate) {
           cycDtScale = 1.0 / (1.0 + alt * 0.004 * creakGate);
           const RdModal = computeModalRd(drvInst, f1Inst, nasInst, conInst);
           const RdCyc = clamp(RdModal + 0.95 * relax + (-alt) * 0.02 * creakGate, 0.68, 2.15);
+          flowPeak = curLf.Tp;
           curLf = getLfCached(RdCyc);
 
           const jitScale = (1.0 + 0.25 * jawInst + 0.20 * softInst) * (1.0 - 0.30 * nasInst) * (1.0 + 0.85 * edgeInst);
@@ -2236,6 +2264,15 @@ function renderDm02(buf, options, separate) {
         const trimSibRight = isAntSib && i + 1 < nRows && fVoiced[i + 1] === 1;
         for (let s = 0; s < DM02_WIN; s++) {
           let w = HANN_960[s];
+          if (steadyNoise) {
+            // Independent phases add in power. Flatten the 100 Hz ripple of the
+            // two squared Hann windows at their original mean power. Interpolate
+            // both neighbours' weights to ease in/out with zero endpoint slope.
+            const other = 1 - w;
+            const j = s < hop ? i - 1 : i + 1;
+            const blend = w * steadyNoise[i] + other * (steadyNoise[j] ?? 0);
+            w *= Math.sqrt(1 + blend * (W2 / hop / (w * w + other * other) - 1));
+          }
           if (trimSibLeft && s < hop) {
             const uL = (hop - s) / 144.0;
             w *= uL >= 1.0 ? 0.0 : 0.5 + 0.5 * Math.cos(Math.PI * uL);

@@ -12,7 +12,7 @@ import { compileLine } from "../concepts/genesis/kokoro/station-score.mjs";
 import { loadPrivate, renderLine } from "../concepts/genesis/kokoro/runtime.mjs";
 import { perform, direct } from "../concepts/genesis/kokoro/voice.mjs";
 import { proof } from "../concepts/genesis/kokoro/station-probe.mjs";
-import render from "../concepts/genesis/on_air/render.cjs";
+import render from "../concepts/genesis/on_air/render-connected.cjs";
 
 const model = structuredClone(rules);
 for (const [s, like] of [
@@ -192,7 +192,7 @@ test("KKR1 stdin through Float32LE stdout matches station CLI sample for sample,
     );
     const body = b.subarray(12 + 24 * 7);
     assert.equal(body.length, 4 * 480 * line.score.frames.length);
-    const file = fileURLToPath(new URL("../concepts/genesis/on_air/render.cjs", import.meta.url));
+    const file = fileURLToPath(new URL("../concepts/genesis/on_air/render-connected.cjs", import.meta.url));
     const raw = spawnSync(process.execPath, [file, ...(selected ? ["model.json"] : [])], {
       input: line.fs01,
       cwd: dir,

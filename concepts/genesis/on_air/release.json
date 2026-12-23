@@ -22,6 +22,8 @@
     "concepts/akina/neon/codec.mjs",
     "concepts/akina/neon/resolver.mjs",
     "concepts/genesis/on_air/render.cjs",
+    "concepts/genesis/on_air/render-connected.cjs",
+    "concepts/genesis/on_air/sparkless-connected.cjs",
     "concepts/genesis/on_air/sieve.cjs",
     "concepts/genesis/on_air/sparkless.cjs",
     "concepts/genesis/on_air/test.cjs",

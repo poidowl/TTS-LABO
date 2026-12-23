@@ -8,7 +8,7 @@ import { loadVoice } from "../../akina/neon/voice.mjs";
 import { decodeDm02 } from "../../akina/neon/codec.mjs";
 import { DEFAULT_SEED } from "../../akina/neon/score.mjs";
 import { compileLine } from "./station-score.mjs";
-import render from "../on_air/render.cjs";
+import render from "../on_air/render-connected.cjs";
 
 export function loadPrivate(env) {
   const { KOKORO_DIR: dir, KOKORO_LAWS_SHA256: laws, KOKORO_UNITS_SHA256: units } = env;

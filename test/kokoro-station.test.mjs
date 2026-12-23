@@ -302,7 +302,7 @@ test("A linked local voice directory cannot cause a successful exit with empty s
 
 test("a directed line uses one AKINA plan for DM02, motion, captions and the real station packet", async (t) => {
   const { env, cli } = fixture(t);
-  const { compile, extract, render: listen } = await import("../concepts/akina/neon/score.mjs");
+  const { compile, extract, instrument, render: listen } = await import("../concepts/akina/neon/score.mjs");
   const turn = { ...read, direction: { want: 0.5, valence: -0.5, focus: 6 } };
   const line = renderLine(turn, loadPrivate(env), undefined, "dm02");
   assert.ok(!("fs01" in line));
@@ -311,7 +311,8 @@ test("a directed line uses one AKINA plan for DM02, motion, captions and the rea
   const text = ["AKINA NEON 1", "UAP", "MIND want=.5 valence=-.5 focus=4", "SAY " + read.text];
   const expected = compile(text.join("\n"), voice);
   assert.deepEqual(line.dm02, expected);
-  assert.deepEqual(line.pcm, listen(expected).full);
+  assert.deepEqual(line.pcm, instrument({ bytes: expected }, { announcer: true }).full);
+  assert.notDeepEqual(line.pcm, listen(expected).full);
   assert.notDeepEqual(line.dm02, compileLine(read, voice, "dm02").dm02);
   const result = cli(JSON.stringify(turn), ["--dm02"]);
   assert.equal(result.status, 0);

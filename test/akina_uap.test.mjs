@@ -138,3 +138,85 @@ test("compound kana keep their onset and nucleus together before holds and closu
   }
   assert.equal(kanaToMoras("スイ").length, 2);
 });
+
+function squaredPulse(x, period) {
+  let re = 0, im = 0, power = 0;
+  for (let i = 0; i < x.length; i++) {
+    const theta = 2 * Math.PI * i / period, p = x[i] ** 2;
+    re += p * Math.cos(theta);
+    im += p * Math.sin(theta);
+    power += p;
+  }
+  assert.ok(power > 0);
+  return { depth: 2 * Math.hypot(re, im) / power, power };
+}
+
+test("station overlap removes a hop clock in sustained frication, preserving short attacks", async () => {
+  const { DM02_HOP, buildDm02FromGestures, decodeDm02, separateDm02 } =
+    await import("../concepts/akina/neon/codec.mjs");
+  const station = { announcer: true };
+  for (const sym of ["p", "k", "t", "s", "sh", "ts", "h"]) {
+    for (const ms of ["p", "k", "t"].includes(sym) ? [10, 20, 100] : [10, 20]) {
+      const dm = buildDm02FromGestures([{ sym, ms }]);
+      assert.deepEqual(decodeDm02(dm), decodeDm02(dm, station));
+    }
+  }
+  for (const sym of ["s", "h", "sh", "ts"]) {
+    const dm = buildDm02FromGestures([{ sym, ms: 1000 }]);
+    const pulse = options => {
+      const x = separateDm02(dm, options).stems.unv_ola;
+      return squaredPulse(x.subarray(6 * DM02_HOP, x.length - 6 * DM02_HOP), DM02_HOP);
+    };
+    const before = pulse({}), after = pulse(station);
+    assert.ok(before.depth > 0.2 && after.depth < 0.1, sym);
+    assert.ok(Math.abs(10 * Math.log10(after.power / before.power)) < 0.2, sym);
+  }
+});
+
+test("announcer retains the actual voice, release, timing and seven-track reconstruction", async () => {
+  const { buildDm02FromGestures, decodeDm02 } = await import("../concepts/akina/neon/codec.mjs");
+  const { instrument } = await import("../concepts/akina/neon/score.mjs");
+  const bytes = buildDm02FromGestures("sh i d o sil k a z u h i ch i".split(" ").map(sym => ({ sym, ms: 80 })));
+  const before = instrument({ bytes }), after = instrument({ bytes }, { announcer: true });
+  assert.deepEqual(after.rows, before.rows);
+  assert.deepEqual(after.full, decodeDm02(bytes, { announcer: true }));
+  assert.deepEqual(before.full, decodeDm02(bytes));
+  assert.equal(after.audit.clipSamples, 0);
+  assert.ok(after.audit.maxErrorAfterLimiter < 1e-7);
+  for (const path of ["vt_per", "vt_breath", "cloud_per", "vfric_rel"]) {
+    assert.deepEqual(after.tracks[path], before.tracks[path], path);
+    assert.ok(before.tracks[path].some(x => x !== 0), path);
+  }
+  for (const path of ["air_noi", "cloud_noi", "unv_ola"]) {
+    const a = before.tracks[path], b = after.tracks[path];
+    assert.notDeepEqual(a, b);
+    const energy = x => x.reduce((s, y) => s + y * y, 0);
+    assert.ok(Math.abs(10 * Math.log10(energy(b) / energy(a))) < 0.5, path);
+  }
+});
+
+test("voiced air loses excess modulation without losing the high band", async () => {
+  const { buildDm02FromGestures, separateDm02 } = await import("../concepts/akina/neon/codec.mjs");
+  // Find a power pulsation without trusting a pitch estimate. Skip transitions.
+  function depth(x) {
+    let total = 0, n = 0;
+    for (let j = 4800; j + 1920 < x.length - 4800; j += 1920) {
+      const z = x.subarray(j, j + 1920);
+      let peak = 0;
+      for (let f = 200; f <= 425; f += 12.5)
+        peak = Math.max(peak, squaredPulse(z, 48000 / f).depth);
+      total += peak;
+      n++;
+    }
+    return total / n;
+  }
+  for (const sym of ["a", "i", "u", "e", "o"]) {
+    const dm = buildDm02FromGestures([{ sym, ms: 520 }]);
+    const a = separateDm02(dm).stems.air_noi;
+    const b = separateDm02(dm, { announcer: true }).stems.air_noi;
+    const change = 10 * Math.log10(squaredPulse(b, 480).power / squaredPulse(a, 480).power);
+    assert.ok(Math.abs(change) < 0.25, sym);
+    const after = depth(b);
+    assert.ok(after > 0.2 && after < 0.6 * depth(a), sym);
+  }
+});

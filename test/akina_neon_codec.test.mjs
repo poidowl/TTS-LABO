@@ -10,22 +10,21 @@ const score = buildDm02FromGestures(gestures);
 const seed = 2916;
 
 test("S14 taps preserve each path, including the room floor, release and OLA", () => {
-  // Independent controls from Neon's 32bb2e4 instrumented decoder, driven by
-  // the synthetic gestures above. Their purpose is to detect track swaps or
-  // lost filter tails even when the sum happens to be right.
+  // Snapshot after splitting the noise clock from the periodic source.
+  // The old S14 reference at 95de50f includes pitch-synchronous noise.
   const energy = {
-    vt_per: 19.03814848900251,
-    vt_breath: 0.10605308632721393,
-    cloud_per: 0.007912222609136663,
-    cloud_noi: 0.023116343013315773,
-    air_noi: 0.007301828746383458,
-    vfric_rel: 0.04533592084444329,
-    unv_ola: 0.23685714231044752,
+    vt_per: 19.071843134584594,
+    vt_breath: 0.2754141088029109,
+    cloud_per: 0.008431078711763546,
+    cloud_noi: 0.015009000661276478,
+    air_noi: 0.005721116280349352,
+    vfric_rel: 0.062322881469481194,
+    unv_ola: 0.24596813985519272,
   };
   const { out, stems, preClipPeak, clipSamples } = separateDm02(score, { seed });
   assert.deepEqual(out, decodeDm02(score, { seed }));
   assert.equal(out.length, 42240);
-  assert.ok(Math.abs(preClipPeak - 0.11375080794095993) < 1e-7);
+  assert.ok(Math.abs(preClipPeak - 0.1099910093506456) < 1e-7);
   assert.equal(clipSamples, 0);
   assert.deepEqual(Object.keys(stems), Object.keys(energy));
   const sum = new Float64Array(out.length);

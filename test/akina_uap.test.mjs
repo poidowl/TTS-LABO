@@ -183,11 +183,12 @@ test("announcer retains the actual voice, release, timing and seven-track recons
   assert.deepEqual(before.full, decodeDm02(bytes));
   assert.equal(after.audit.clipSamples, 0);
   assert.ok(after.audit.maxErrorAfterLimiter < 1e-7);
-  for (const path of ["vt_per", "vt_breath", "cloud_per", "vfric_rel"]) {
+  for (const path of ["vt_per", "vt_breath", "cloud_per", "vfric_rel", "air_noi", "cloud_noi"]) {
     assert.deepEqual(after.tracks[path], before.tracks[path], path);
     assert.ok(before.tracks[path].some(x => x !== 0), path);
   }
-  for (const path of ["air_noi", "cloud_noi", "unv_ola"]) {
+  {
+    const path = "unv_ola";
     const a = before.tracks[path], b = after.tracks[path];
     assert.notDeepEqual(a, b);
     const energy = x => x.reduce((s, y) => s + y * y, 0);
@@ -195,28 +196,26 @@ test("announcer retains the actual voice, release, timing and seven-track recons
   }
 });
 
-test("voiced air loses excess modulation without losing the high band", async () => {
-  const { buildDm02FromGestures, separateDm02 } = await import("../concepts/akina/neon/codec.mjs");
-  // Find a power pulsation without trusting a pitch estimate. Skip transitions.
-  function depth(x) {
-    let total = 0, n = 0;
-    for (let j = 4800; j + 1920 < x.length - 4800; j += 1920) {
-      const z = x.subarray(j, j + 1920);
-      let peak = 0;
-      for (let f = 200; f <= 425; f += 12.5)
-        peak = Math.max(peak, squaredPulse(z, 48000 / f).depth);
-      total += peak;
-      n++;
-    }
-    return total / n;
+test("station overlap keeps all five noise tracks independent of pitch, including after a rest", async () => {
+  const { buildDm02Bytes, separateDm02, decodeDm02 } = await import("../concepts/akina/neon/codec.mjs");
+  const options = { seed: 3, announcer: true };
+  const row = { driveDb: -30, f1: 650, f2: 1500, f3: 3200, nasal: 0, constr: 0.4, place: 0.8 };
+  function score(first, last) {
+    return buildDm02Bytes([
+      ...Array(18).fill({ ...row, f0: first }),
+      ...Array(6).fill({ ...row, f0: first, driveDb: -45 }),
+      ...Array(14).fill({ ...row, f0: 0, constr: 0.65 }),
+      ...Array(24).fill({ f0: 0, driveDb: -96 }),
+      ...Array(24).fill({ ...row, f0: last }),
+    ]);
   }
-  for (const sym of ["a", "i", "u", "e", "o"]) {
-    const dm = buildDm02FromGestures([{ sym, ms: 520 }]);
-    const a = separateDm02(dm).stems.air_noi;
-    const b = separateDm02(dm, { announcer: true }).stems.air_noi;
-    const change = 10 * Math.log10(squaredPulse(b, 480).power / squaredPulse(a, 480).power);
-    assert.ok(Math.abs(change) < 0.25, sym);
-    const after = depth(b);
-    assert.ok(after > 0.2 && after < 0.6 * depth(a), sym);
+  const a = separateDm02(score(240, 240), options);
+  const b = separateDm02(score(360, 360), options);
+  assert.notDeepEqual(a.stems.vt_per, b.stems.vt_per);
+  for (const name of ["vt_breath", "cloud_noi", "air_noi", "vfric_rel", "unv_ola"]) {
+    const track = a.stems[name];
+    assert.ok(track.some(x => x !== 0), name);
+    assert.equal(track.findIndex((x, i) => !Number.isFinite(x) || x !== b.stems[name][i]), -1, name);
   }
+  assert.deepEqual(a.out.slice(0, 20 * 480), decodeDm02(score(240, 360), options).slice(0, 20 * 480));
 });

@@ -859,6 +859,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：量子化の前後に特定の適応フィルタを使うと、追加ビットなしで波形コーデックの誤差を耳に目立ちにくい周波数へ移せる。G.726 の16 kbpsでは23人×16音源のA/B評価で66.8%が改善側、10人のMUSHRAでは32 kbpsの改善版が通常40 kbpsに近づいた。波形圧縮の結果であり、Genesisの発声規則表や日本語のかわいさで同じ効果を実証したものではない。
   - ラボで何を一つ試す：同じ規則表を同じビット数で量子化し、均一誤差の割当と、響きが変わりやすい帯域を優先する割当の二つをFS01で鳴らして耳で比べる。規則表の量子化に応用できるかは仮説。
 
+- **[Dominant role of temporal–prosodic cues in sentence-level voice discrimination: Insights from interpretable machine learning](https://doi.org/10.21437/SpeechProsody.2026-123)**（Xu・Jiang・Dellwo、Speech Prosody 2026、[本文 §2–4、Fig.1–2](https://www.isca-archive.org/speechprosody_2026/xu26_speechprosody.pdf)）
+  - 何がわかった：普通話160話者の無意味語・無意味文576組を252人が同一話者か判定（1人除外）。聴取判断を予測する5種類の分類器の平均正答率は語内66%、文内80%、文で学習し語で検査49%、逆方向62%。文では発話速度や声の周期性の変動の寄与が増した。分類器の重要度であり、速度単独の因果実験、日本語・かわいさの評価ではない。
+  - ラボで何を一つ試す：同じ発声規則表・同じ読みと音高で、発話速度だけを変えた初見文を2つ鳴らし、短い語と文とで同じ声に聞こえるかを耳で比較する。声色と喋りの同一性を分ける参考。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

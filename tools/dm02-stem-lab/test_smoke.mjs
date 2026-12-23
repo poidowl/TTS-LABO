@@ -194,6 +194,49 @@ async function gunzipToFloat32(gzB64) {
   return f32;
 }
 
+async function checkMixer(js, keys) {
+  assert.ok(!js.includes("createWaveShaper("), "Play and save must use the same linear mix");
+  assert.ok(js.includes("masterGainNode.gain.value = mixGain()"));
+  assert.ok(js.includes("masterGainNode.gain.setTargetAtTime(mixGain()"));
+  const a = js.indexOf("function effectiveOn(key)");
+  const b = js.indexOf("function refreshNativeAudio()");
+  assert.ok(a >= 0 && b > a);
+  // Only the template's pure mixer functions. Never evaluate the payload.
+  const mixer = Function("STEM_ORDER", "decodedStems", "enabled", "listenGain", `
+    const N = 4, SR = 48000, EXPORT_GAIN = 1, soloed = {};
+    ${js.slice(a, b)}
+    const maxListenGain = sharedCeiling(decodedStems);
+    return {gain: mixGain(), wav: makeWavBlob(), stats: computeMixStats()};
+  `);
+  const tracks = Object.fromEntries(keys.map(k => [k, new Float32Array(4)]));
+  // At x2, crossing 0.9 used to make the saved waveform jump backwards.
+  tracks[keys[0]].set([.44995, .45005, -.44995, -.45005]);
+  const one = {[keys[0]]: true};
+  const plain = mixer(keys, tracks, one, 2);
+  const samples = Buffer.from(await plain.wav.arrayBuffer());
+  assert.equal(plain.gain, 2);
+  assert.ok(samples.readInt16LE(44) < samples.readInt16LE(46));
+  assert.ok(samples.readInt16LE(48) > samples.readInt16LE(50));
+  assert.equal(plain.stats.rmsDb, mixer(keys, tracks, one, .25).stats.rmsDb);
+  // Cancellation in the full mix can conceal a peak in a subset.
+  tracks[keys[1]].set([.8, -.8, .6, .7]);
+  tracks[keys[2]].set([-.8, .8, -.6, -.7]);
+  let gain, peak = 0;
+  for (let mask = 0; mask < (1 << keys.length); ++mask) {
+    const on = Object.fromEntries(keys.map((k, i) => [k, mask & (1 << i)]));
+    const mix = mixer(keys, tracks, on, 2);
+    gain ??= mix.gain;
+    assert.equal(mix.gain, gain);
+    const wav = Buffer.from(await mix.wav.arrayBuffer());
+    for (let i = 0; i < 4; ++i) {
+      const value = keys.reduce((v, k) => v + (on[k] ? tracks[k][i] : 0), 0) * gain;
+      assert.ok(Math.abs(wav.readInt16LE(44 + 2*i) - value*32768) <= .50001);
+      peak = Math.max(peak, Math.abs(value));
+    }
+  }
+  assert.ok(Math.abs(peak - .999) < 1e-6);
+}
+
 async function verifyRunOutputs(dir, { expectUnv, expectRelVtInj, expectFullSha = null }) {
   for (const w of EXPECTED_WAVS) {
     assert.ok(fs.existsSync(path.join(dir, w)), `Missing WAV: ${w}`);
@@ -222,6 +265,7 @@ async function verifyRunOutputs(dir, { expectUnv, expectRelVtInj, expectFullSha 
 
   const scriptMatch = html.match(/<script>([\s\S]*?)<\/script>/);
   assert.ok(scriptMatch, "Inline <script> not found");
+  await checkMixer(scriptMatch[1], payload.stemOrder);
   const jsCheckPath = path.join(dir, "inline_check.js");
   fs.writeFileSync(jsCheckPath, scriptMatch[1], "utf8");
   execFileSync(process.execPath, ["--check", jsCheckPath], { stdio: "inherit" });

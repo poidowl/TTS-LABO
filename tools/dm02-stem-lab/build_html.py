@@ -393,7 +393,7 @@ html = f"""<!DOCTYPE html>
     <!-- Exact verification note -->
     <footer class="footer">
       <span id="exactFooter">加算誤差: 計算中...</span>
-      <span>注意: ×{double_gain_label} 残差拡大時はピーク保護用ソフトリミッタを経由します（WAV保存はクリップ防止）。</span>
+      <span>Web Audio と WAV は同じ固定倍率。過大な倍率は全組み合わせ共通の上限に調整します。切り替え時は短いフェードがあります。</span>
     </footer>
   </div>
 
@@ -433,7 +433,7 @@ let audioCtx = null;
 let decodedStems = null;
 let stemGainNodes = {{}};
 let masterGainNode = null;
-let limiterNode = null;
+let maxListenGain = Infinity;
 let activeSources = [];
 let isPlaying = false;
 let playStartCtxTime = 0;
@@ -468,16 +468,38 @@ function effectiveOn(key) {{
   return anySolo ? soloed[key] : enabled[key];
 }}
 
+// At each sample the loudest subset is either all positive or all
+// negative tracks. One ceiling covers every ON/OFF and SOLO combination,
+// including intermediates during the short gain ramps. Never normalize a
+// solo, a frame or a single sample independently of the other conditions.
+function sharedCeiling(stems) {{
+  let bound = 0;
+  for (let i = 0; i < N; ++i) {{
+    let positive = 0, negative = 0;
+    for (const k of STEM_ORDER) {{
+      const v = stems[k][i];
+      if (v >= 0) positive += v;
+      else negative -= v;
+    }}
+    bound = Math.max(bound, positive, negative);
+  }}
+  return bound > 0 ? 0.999 / bound : Infinity;
+}}
+
+function mixGain() {{
+  return Math.fround(Math.min(listenGain, maxListenGain));
+}}
+
 function computeMixStats() {{
   if (!decodedStems) return {{ rmsDb: -120, peak: 0 }};
   const activeKeys = STEM_ORDER.filter(effectiveOn);
   if (!activeKeys.length) return {{ rmsDb: -200, peak: 0 }};
   let sq = 0, pk = 0;
-  const scale = listenGain;
+  const scale = mixGain();
   for (let i = 0; i < N; i++) {{
     let v = 0;
     for (let j = 0; j < activeKeys.length; j++) v += decodedStems[activeKeys[j]][i];
-    const s = (v * scale) / EXPORT_GAIN;
+    const s = v / EXPORT_GAIN;
     sq += s * s;
     const a = Math.abs(v * scale);
     if (a > pk) pk = a;
@@ -487,6 +509,7 @@ function computeMixStats() {{
 
 function makeWavBlob() {{
   const activeKeys = STEM_ORDER.filter(effectiveOn);
+  const scale = mixGain();
   const buf = new ArrayBuffer(44 + N * 2);
   const dv = new DataView(buf);
   const writeStr = (off, s) => {{ for (let i = 0; i < s.length; i++) dv.setUint8(off + i, s.charCodeAt(i)); }};
@@ -506,9 +529,8 @@ function makeWavBlob() {{
   for (let i = 0; i < N; i++) {{
     let v = 0;
     for (let j = 0; j < activeKeys.length; j++) v += decodedStems[activeKeys[j]][i];
-    v *= listenGain;
-    if (listenGain > 1.0 && Math.abs(v) > 0.9) v = Math.tanh(v);
-    const q = Math.max(-32767, Math.min(32767, Math.round(v * 32767)));
+    // Embedded tracks were decoded as int16 / 32768. Quantize only once.
+    const q = Math.max(-32768, Math.min(32767, Math.round(v * scale * 32768)));
     dv.setInt16(44 + i * 2, q, true);
   }}
   return new Blob([buf], {{ type: "audio/wav" }});
@@ -523,7 +545,7 @@ function refreshNativeAudio() {{
   el.src = currentBlobUrl;
   const dl = document.getElementById("downloadWav");
   dl.href = currentBlobUrl;
-  const mult = (listenGain * EXPORT_GAIN).toFixed(2).replace(/\\.?0+$/, "");
+  const mult = (mixGain() * EXPORT_GAIN).toFixed(4).replace(/\\.?0+$/, "");
   dl.download = `dm02_${{activePresetId || "custom"}}_x${{mult}}.wav`;
 }}
 
@@ -535,7 +557,7 @@ function applyMixerGains() {{
         stemGainNodes[k].gain.setTargetAtTime(effectiveOn(k) ? 1.0 : 0.0, now, 0.004);
       }}
     }}
-    if (masterGainNode) masterGainNode.gain.setTargetAtTime(listenGain, now, 0.006);
+    if (masterGainNode) masterGainNode.gain.setTargetAtTime(mixGain(), now, 0.006);
   }}
   updateUi();
   refreshNativeAudio();
@@ -555,17 +577,8 @@ function ensureAudioCtx() {{
     const Ctx = window.AudioContext || window.webkitAudioContext;
     audioCtx = new Ctx({{ sampleRate: SR }});
     masterGainNode = audioCtx.createGain();
-    masterGainNode.gain.value = listenGain;
-    limiterNode = audioCtx.createWaveShaper();
-    const curve = new Float32Array(2049);
-    for (let i = 0; i <= 2048; i++) {{
-      const x = (i / 1024 - 1) * 1.5;
-      curve[i] = Math.abs(x) <= 0.92 ? x : Math.sign(x) * (0.92 + 0.075 * Math.tanh((Math.abs(x) - 0.92) / 0.075));
-    }}
-    limiterNode.curve = curve;
-    limiterNode.oversample = "2x";
-    masterGainNode.connect(limiterNode);
-    limiterNode.connect(audioCtx.destination);
+    masterGainNode.gain.value = mixGain();
+    masterGainNode.connect(audioCtx.destination);
     for (const k of STEM_ORDER) {{
       const g = audioCtx.createGain();
       g.gain.value = effectiveOn(k) ? 1.0 : 0.0;
@@ -686,7 +699,8 @@ function updateUi() {{
 
   const st = computeMixStats();
   document.getElementById("mixStatsReadout").textContent =
-    `選択中RMS: ${{st.rmsDb.toFixed(1)}} dB (原音基準) · 試聴peak: ${{st.peak.toFixed(3)}}`;
+    `選択中RMS: ${{st.rmsDb.toFixed(1)}} dB (原音基準) · 試聴peak: ${{st.peak.toFixed(3)}} · 実倍率 ×${{(mixGain() * EXPORT_GAIN).toFixed(3)}}` +
+    (listenGain > maxListenGain ? "（比較用共通上限）" : "");
 
   document.querySelectorAll(".gain-btn").forEach((btn) => {{
     const g = Number(btn.dataset.gain);
@@ -807,6 +821,7 @@ async function init() {{
       map[k] = await gunzipToFloat32(PAYLOAD.stems[k].gzB64);
     }}
     decodedStems = map;
+    maxListenGain = sharedCeiling(map);
     let pk = 0;
     for (let i = 0; i < N; i++) {{
       let s = 0;

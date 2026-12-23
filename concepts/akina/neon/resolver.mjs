@@ -49,12 +49,12 @@ const KANJI_RULES = (
 const VOWELS = new Set(["a", "i", "u", "e", "o", "N"]);
 const UNVOICED_STOPS = new Set(["k", "t", "p", "ch", "ts"]);
 const FRICATIVES = new Set(["s", "sh", "f", "h"]);
-export const VOICELESS = new Set(["k", "t", "p", "ch", "ts", "s", "sh", "f", "h"]);
+const VOICELESS = new Set(["k", "t", "p", "ch", "ts", "s", "sh", "f", "h"]);
 const LABIALS = new Set(["p", "b", "m"]);
 const CORONALS = new Set(["t", "d", "n", "r", "ts", "ch", "j", "z", "s", "sh"]);
 const CASE_PARTICLES = new Set(["が", "を", "に", "で", "と", "も", "の"]);
 const NON_PARTICLE_NEXT = new Set(["ん", "ー", "っ", "が", "を", "に", "へ", "の"]);
-export const CONS_MS = Object.freeze({
+const CONS_MS = Object.freeze({
   k:55,t:50,p:35,ch:65,ts:65,s:135,sh:130,f:85,h:80,
   r:20,m:45,n:40,N:80,g:35,d:30,b:30,z:45,j:50,v:40,y:25,w:25,
 });
@@ -153,7 +153,7 @@ function buildClauseAps(items) {
   return cleanAps;
 }
 
-export function buildApPitchNodes(ap, apPeak, totM, isLastAp, cl) {
+function buildApPitchNodes(ap, apPeak, totM, isLastAp, cl) {
   const M = ap.length, pNode = new Array(M + 1), accIdx = ap.findIndex((m) => m.acc);
   if (accIdx === 0) {
     pNode[0] = apPeak + 6; pNode[1] = apPeak - 8;

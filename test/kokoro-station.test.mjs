@@ -309,8 +309,7 @@ test("a directed line uses one AKINA plan for DM02, motion, captions and the rea
   assert.deepEqual(compile(extract(line.dm02)), line.dm02);
   // After a held vowel the sixth station index is the fourth phrase index.
   const text = ["AKINA NEON 1", "UAP", "MIND want=.5 valence=-.5 focus=4", "SAY " + read.text];
-  const { performanceVoice } = await import("../concepts/genesis/kokoro/performance.mjs");
-  const expected = compile(text.join("\n"), performanceVoice());
+  const expected = compile(text.join("\n"), voice);
   assert.deepEqual(line.dm02, expected);
   assert.deepEqual(line.pcm, listen(expected).full);
   assert.notDeepEqual(line.dm02, compileLine(read, voice, "dm02").dm02);
@@ -333,7 +332,7 @@ test("a directed line uses one AKINA plan for DM02, motion, captions and the rea
   for (const [input, args] of [
     [undefined, ["--dm02", "--sieve", "model.json"]],
     [JSON.stringify({ ...read, moras: ["ア"] }), ["--dm02"]],
-    [JSON.stringify({ text: "あふぁい", moras: ["ア", "フ", "イ"] }), ["--dm02"]],
+    [JSON.stringify({ text: "あふぁい", moras: ["ア", "ファ", "イ"] }), ["--dm02"]],
   ]) {
     const bad = cli(input, args);
     assert.equal(bad.status, 1);
@@ -350,7 +349,7 @@ test("station loanword pairs share one onset and preserve exact phones and byte 
   }
   const v = { model: table, unit };
   for (const [row, onsets, vowels] of [
-    ["キギニヒミリビピ", ["k y", "g y", "n y", "h y", "m y", "r y", "b y", "p y"], [["ェ", "e"]]],
+    ["キギニヒミリビピ", ["ky", "g y", "n y", "h y", "m y", "r y", "b y", "p y"], [["ェ", "e"]]],
     ["ヂ", ["j"], [["ャ", "a"], ["ュ", "u"], ["ェ", "e"], ["ョ", "o"]]],
     ["クグ", ["k w", "g w"], [["ァ", "a"], ["ィ", "i"], ["ェ", "e"], ["ォ", "o"]]],
     ["スズ", ["s", "z"], [["ィ", "i"]]],
@@ -370,9 +369,6 @@ test("station loanword pairs share one onset and preserve exact phones and byte 
   }
   const input = { text: "くぁ", moras: ["クァ"] };
   assert.throws(() => compileLine({ ...input, moras: ["ク", "ァ"] }, v, "dm02"));
-  const before = renderLine(input, v, undefined, "dm02");
-  const forbidden = new Proxy({}, {get(){ throw Error("accessed fitted controls"); }});
-  const after = renderLine(input, forbidden, undefined, "dm02");
-  assert.deepEqual(after.dm02, before.dm02);
-  assert.deepEqual(after.pcm, before.pcm);
+  delete table.A.targets.w;
+  assert.throws(() => compileLine(input, v, "dm02"));
 });

@@ -1,6 +1,5 @@
 // The station, not the dialogue simulator, owns the text, channel and floor.
 // Every mark comes from the same directed phone run as the sound.
-import { performanceVoice } from "./performance.mjs";
 import { encode132 } from "../algebra/desk-engine.mjs";
 import { planUtterance, encode8 } from "../../akina/neon/score.mjs";
 
@@ -152,7 +151,6 @@ export function planLine(request, { model, unit }) {
 }
 
 export function compileLine(request, voice, format = "fs01") {
-  if (format === "dm02") voice = performanceVoice();
   const { expected, score, state } = planLine(request, voice);
   const { marks, gaps } = align(expected, score, voice.model.U);
   if (format === "dm02") {

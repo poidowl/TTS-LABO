@@ -124,7 +124,7 @@ function plan(text, { U, A, P }, options, speed, direction, variants, fixed, sta
   if (!(speed >= 0.5 && speed <= 2) || !["auto", "level", "pooled", "rise", "fall"].includes(direction))
     throw Error("速度か抑揚指定が範囲外です");
   if (!/^(U?A?P?)$/.test(options)) throw Error("操作は U A P の順で指定してください");
-  const parts = split(text, station || A.symbolic ? A.targets : null),
+  const parts = split(text, station ? A.targets : null),
     timeline = [];
   let now = 0;
   function append(q, hops) {
@@ -301,11 +301,6 @@ export function generate(
     while (end < events.length && events[end].group === e0.group) end++;
     const begin = e0.lo,
       size = events[end - 1].hi - begin;
-    if (model.performance) {
-      frames.push(...model.performance(events.slice(start,end)));
-      start=end;
-      continue;
-    }
     let previous = null;
     for (const e of events.slice(start, end)) {
       const { rows, tail } = articulation(e, A, previous, options.includes("A"));

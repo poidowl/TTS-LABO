@@ -1057,12 +1057,6 @@ export function buildDm02FromGestures(events, options = {}) {
   return buildDm02Bytes(rows, DM02_SR, DM02_HOP);
 }
 
-function pctArr(arr, q) {
-  if (!arr.length) return 0;
-  const s = arr.slice().sort((a, b) => a - b);
-  return s[clamp(Math.floor((s.length - 1) * q), 0, s.length - 1)];
-}
-
 /**
  * Decode DM02 (`8 B / 10 ms`) strictly through `demon`'s locked physical vocal instrument!
  *
@@ -1113,7 +1107,6 @@ function renderDm02(buf, options, separate) {
   const conArr = new Float64Array(nRows);
   const plcArr = new Float64Array(nRows);
 
-  const voicedF0St = [];
   for (let i = 0; i < nRows; i++) {
     const r = rows[i];
     fVoiced[i] = r.f0 > 0 && r.driveDb > DM02_DRIVE_MIN + 1 ? 1 : 0;
@@ -1126,9 +1119,6 @@ function renderDm02(buf, options, separate) {
     nasArr[i] = r.nasal;
     conArr[i] = r.constr;
     plcArr[i] = r.place;
-    if (fVoiced[i]) {
-      voicedF0St.push(12 * Math.log2(r.f0 / 285));
-    }
   }
 
   // F7 + M1 Advisory #1: Classify airtight voiceless stop closures on raw silent spans <= 12 rows (<= 120 ms)
@@ -1150,10 +1140,6 @@ function renderDm02(buf, options, separate) {
     }
     a = b;
   }
-
-  // Monotone-pitch rescue gate ONLY (preserved verbatim for FLAT285 / { flat: true }; zero drive globals!)
-  const f0SpreadSt = pctArr(voicedF0St, 0.85) - pctArr(voicedF0St, 0.15);
-  const flatPitchAmt = clamp((1.6 - f0SpreadSt) / 1.2, 0, 1);
 
   // Snapshot unmodified input arrays BEFORE Pass 1A smoothing/coarticulation
   const rawDrive = Float64Array.from(fDrive);
@@ -1462,8 +1448,6 @@ function renderDm02(buf, options, separate) {
       for (let i = a; i < b; i++) spanIsSynth[i] = 1;
     }
 
-    // F9 universal microprosody weight (1 - flatPitchAmt)
-    const mpScale = 1.0 - flatPitchAmt;
     const prevStopLift =
       a > 0 && fUnvoiced[a - 1] === 1
         ? (rawCon[a - 1] >= 0.70 ? 1.0 : rawCon[a - 1] >= 0.50 ? 0.45 : 0.0)
@@ -1507,14 +1491,8 @@ function renderDm02(buf, options, separate) {
         releaseIsAlvNas[i] = 1;
       }
 
-      // 4) Preserved monotone-pitch rescue (FLAT285 / { flat: true })
-      if (flatPitchAmt > 0.05) {
-        const targetHz = mix(326.0, 258.0, Math.pow(u, 0.95)) + (nasArr[i] > 0.5 && u < 0.25 ? 10.0 * (1 - u / 0.25) : 0);
-        fF0[i] = clampDemonBodyF0(mix(fF0[i], targetHz, flatPitchAmt));
-      }
-
-      // 5) F9 Universal laryngeal microprosody (voiced obstruent dip & post-voiceless-stop onset lift)
-      if (mpScale > 0.05) {
+      // 4) F9 Universal laryngeal microprosody (voiced obstruent dip & post-voiceless-stop onset lift)
+      {
         let df0 = 0.0;
         const obsW =
           clamp((rawCon[i] - 0.18) / 0.16, 0.0, 1.0) *
@@ -1526,7 +1504,7 @@ function renderDm02(buf, options, separate) {
           df0 += 9.5 * prevStopLift * Math.exp(-j / 2.8);
         }
         if (Math.abs(df0) > 1e-4) {
-          fF0[i] = clampDemonBodyF0(fF0[i] + mpScale * df0);
+          fF0[i] = clampDemonBodyF0(fF0[i] + df0);
         }
       }
     }

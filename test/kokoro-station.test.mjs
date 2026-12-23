@@ -372,3 +372,13 @@ test("station loanword pairs share one onset and preserve exact phones and byte 
   delete table.A.targets.w;
   assert.throws(() => compileLine(input, v, "dm02"));
 });
+
+test("a remote phrase cannot retune a completed DM02 vowel", async () => {
+  const { buildDm02Bytes, decodeDm02 } = await import("../concepts/akina/neon/codec.mjs");
+  const vowel = f0 => Array(24).fill({ f0, driveDb: -28, f1: 600, f2: 1500, f3: 3000, nasal: 0, constr: 0, place: 0.5 });
+  const play = (first, last) => decodeDm02(buildDm02Bytes([
+    ...vowel(first), ...Array(24).fill({ f0: 0, driveDb: -96 }), ...vowel(last),
+  ]), { seed: 7 }).slice(0, 480 * 20);
+  assert.deepEqual(play(260, 260), play(260, 380));
+  assert.notDeepEqual(play(260, 260), play(320, 320));
+});

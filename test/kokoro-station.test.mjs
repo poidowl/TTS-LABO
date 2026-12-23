@@ -373,3 +373,21 @@ test("station loanword pairs share one onset and preserve exact phones and byte 
   delete table.A.targets.w;
   assert.throws(() => compileLine(input, v, "dm02"));
 });
+
+test("mixed question marks preserve the station clock and original UTF-8 spans", () => {
+  const table = structuredClone(model);
+  table.P.modes.rise = { knots: table.P.modes.pooled.knots.map(([p, d], i) => [p + i / 12, d]) };
+  const line = (punct, format) => renderLine(
+    { text: "えっ" + punct + "きいて", moras: ["エ", "ッ", "キ", "イ", "テ"] },
+    { model: table, unit }, undefined, format,
+  );
+  for (const format of ["dm02", "fs01"]) {
+    const ref = line("？", format);
+    const mixed = line("！？", format);
+    assert.deepEqual(mixed[format], ref[format]);
+    assert.deepEqual(mixed.pcm, ref.pcm);
+    assert.deepEqual(spans(mixed), spans(ref).map(([a, b, ...ticks], i) =>
+      i < 2 ? [a, b, ...ticks] : [a + 3, b + 3, ...ticks]));
+    assert.notDeepEqual(mixed[format], line("！", format)[format]);
+  }
+});

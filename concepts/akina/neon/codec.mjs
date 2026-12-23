@@ -12,11 +12,11 @@
  *   Instead of encoding arbitrary 69-D spectra (which lets clumsy resolvers write non-demon
  *   chest buzz, dark /e/, vertical trenches, and smears sharp formant bells via global PCA),
  *   DM02 hardwires `demon`'s measured physical vocal instrument directly into the decoder:
- *     - Fixed effort/jaw-coupled exact Newton-solved Fant (1995) LF glottal derivative & Ug(tau) flow
+ *     - Fixed effort/jaw-coupled exact Newton-solved Fant (1995) LF glottal derivative
  *     - Fixed 5-pole DF2T cascade vocal tract (F1..F5 + trachea/nasal/piriform zeros)
  *     - Fixed upper anatomy: `F4` (~4.2 kHz angel bell), `F5` (~4.88 kHz), Fant higher-pole
  *       correction, and `demon`'s invariant `7.25 kHz` piriform fossa canyon + `8.5–15 kHz` studio air
- *     - Pitch-synchronous glottal open-phase aspiration (voice + air fused in every glottal cycle)
+ *     - Aspiration on a separate noise clock
  *     - Built-in local articulatory inertia & laryngeal aerodynamics (zero utterance-global drive switches)
  *
  *   Each 8-byte row (`10 ms`) exposes ONLY physiological gestures inside `demon`'s anatomy:
@@ -174,11 +174,10 @@ export function softClipC1(v, threshold = 0.85, headroom = 0.10) {
 }
 
 // ---------------------------------------------------------------------------
-// F1: Exact Fant (1995) LF Glottal Flow Derivative E(tau) & Flow Ug(tau)
+// F1: Exact Fant (1995) LF Glottal Flow Derivative E(tau)
 //     Standard acoustic negative-GCI polarity: E(Te) = -1.0 before RMS norm
 // ---------------------------------------------------------------------------
 const LF_MAX_H = 64;
-const LF_AM_BASE = 0.70; // Calibrated chink floor for U_g^2 aspiration AM (centers G4 cleanly inside [0.16, 0.28])
 const LF_CACHE = new Map();
 
 function solveLf(RdIn) {
@@ -226,7 +225,6 @@ function solveLf(RdIn) {
 
   const E0 = -1.0 / (Math.exp(alpha * Te) * se);
   const a2w2 = alpha * alpha + wg * wg;
-  const UgMax = (E0 * wg * (Math.exp(alpha * Tp) + 1.0)) / a2w2;
   const exp2 = Math.exp(2.0 * alpha * Te);
   const t1 = Math.abs(alpha) < 1e-6 ? Te : (exp2 - 1.0) / (2.0 * alpha);
   const t2 =
@@ -236,36 +234,12 @@ function solveLf(RdIn) {
   const Pret = invEpsTa * invEpsTa * ((1.0 - eD * eD) / (2.0 * eps) - (2.0 * eD * (1.0 - eD)) / eps + D * eD * eD);
   const Erms = Math.sqrt(Math.max(1e-18, Pop + Pret));
   const invErms = 1.0 / Erms;
-  const invUgMax = 1.0 / Math.max(1e-12, UgMax);
 
   const lf = {
-    Rd, Tp, Te, Ta, D, wg, eps, eD, invEpsTa, alpha, E0, a2w2, Erms, invErms, invUgMax,
-    amRms: 0.44,
-    exhAmRms: 0.65,
+    Rd, Tp, Te, Ta, D, wg, eps, eD, invEpsTa, alpha, E0, a2w2, Erms, invErms,
     harmAmp: new Float64Array(LF_MAX_H + 1),
     harmDb: new Float64Array(LF_MAX_H + 1),
   };
-
-  // Exact RMS of flow-squared aspiration AM & linear-flow F6 exhale AM envelopes
-  const NS = 64;
-  let amSq = 0;
-  let exhAmSq = 0;
-  let cloudSq = 0, airSq = 0;
-  for (let i = 0; i < NS; i++) {
-    const u = evalLfUg((i + 0.5) / NS, lf);
-    const m = LF_AM_BASE + (1.0 - LF_AM_BASE) * u * u;
-    amSq += m * m;
-    const em = 0.50 + 0.50 * u;
-    exhAmSq += em * em;
-    cloudSq += (0.86 + 0.20 * u) ** 2;
-    airSq += (0.48 + 0.96 * u) ** 2;
-  }
-  lf.amRms = Math.sqrt(amSq / NS);
-  lf.exhAmRms = Math.sqrt(exhAmSq / NS);
-  // Keep the old mean-square excitation for this LF shape. The new
-  // envelopes redistribute power within a cycle without removing noise.
-  lf.cloudRms = Math.sqrt(cloudSq / NS);
-  lf.airRms = Math.sqrt(airSq / NS);
 
   // Exact analytical Fourier cosine harmonic amplitudes A_k (sum 0.5 * A_k^2 = 1.0)
   const expATe = Math.exp(alpha * Te);
@@ -317,16 +291,6 @@ function evalLfE(tau, lf) {
     return lf.E0 * Math.exp(lf.alpha * tau) * Math.sin(lf.wg * tau) * lf.invErms;
   }
   return -lf.invEpsTa * (Math.exp(-lf.eps * (tau - lf.Te)) - lf.eD) * lf.invErms;
-}
-
-function evalLfUg(tau, lf) {
-  if (tau <= lf.Te) {
-    const wt = lf.wg * tau;
-    const u = (lf.E0 / lf.a2w2) * (Math.exp(lf.alpha * tau) * (lf.alpha * Math.sin(wt) - lf.wg * Math.cos(wt)) + lf.wg);
-    return clamp(u * lf.invUgMax, 0.0, 1.0);
-  }
-  const u = lf.invEpsTa * ((Math.exp(-lf.eps * (tau - lf.Te)) - lf.eD) / lf.eps - (1.0 - tau) * lf.eD);
-  return clamp(u * lf.invUgMax, 0.0, 1.0);
 }
 
 function evalLfHarmDbCont(lf, kReal) {
@@ -617,7 +581,7 @@ function evalChainMag2(ch, freq, sr = DM02_SR) {
 }
 
 // ---------------------------------------------------------------------------
-// F4: Coherent Supraglottal 5.26-6.30 kHz Cloud Chain (LF + U_g^2 Noise)
+// F4: Coherent Supraglottal 5.26-6.30 kHz Cloud Chain (LF + independent noise)
 //     + 6th-Order 9.95-12.35 kHz Anterior Studio Angel Air (ZERO 7.2-8.5 kHz Canyon Leak!)
 //     + Synchronized Analytical Voiced High-Band PSD for evalDemonBodyVoicedAirPsdDb / encodeDm02
 // ---------------------------------------------------------------------------
@@ -1064,12 +1028,6 @@ export function buildDm02FromGestures(events, options = {}) {
   return buildDm02Bytes(rows, DM02_SR, DM02_HOP);
 }
 
-function pctArr(arr, q) {
-  if (!arr.length) return 0;
-  const s = arr.slice().sort((a, b) => a - b);
-  return s[clamp(Math.floor((s.length - 1) * q), 0, s.length - 1)];
-}
-
 /**
  * Decode DM02 (`8 B / 10 ms`) strictly through `demon`'s locked physical vocal instrument!
  *
@@ -1080,7 +1038,7 @@ function pctArr(arr, q) {
  *     spin-down tail (strictly exempting airtight stop closures), and span-seeded 15-20 Hz edge F0 flutter
  *   - Universal laryngeal microprosody (voiced obstruent F0 dip & post-voiceless-stop F0 onset lift)
  * Pass 2: Analytical Parseval gain calibration of shared 48 kHz DF2T cascade + F6 exhale + per-frame cloud
- * Pass 3: Coherent 48 kHz LF glottal derivative + flow-modulated aspiration + F6 creak/exhale +
+ * Pass 3: Coherent 48 kHz LF glottal derivative + independent aspiration + F6 creak/exhale +
  *         5-pole cascade vocal tract + cloud/angel air + place-tracking release bursts + voiced fricatives
  *         + wire-compatible 5-manner unvoiced consonant engine
  * Pass 4: Continuous velvet room floor / airtight stop occlusion -> 20 Hz DC blocker -> C^1 soft clipper
@@ -1120,7 +1078,6 @@ function renderDm02(buf, options, separate) {
   const conArr = new Float64Array(nRows);
   const plcArr = new Float64Array(nRows);
 
-  const voicedF0St = [];
   for (let i = 0; i < nRows; i++) {
     const r = rows[i];
     fVoiced[i] = r.f0 > 0 && r.driveDb > DM02_DRIVE_MIN + 1 ? 1 : 0;
@@ -1133,9 +1090,6 @@ function renderDm02(buf, options, separate) {
     nasArr[i] = r.nasal;
     conArr[i] = r.constr;
     plcArr[i] = r.place;
-    if (fVoiced[i]) {
-      voicedF0St.push(12 * Math.log2(r.f0 / 285));
-    }
   }
 
   // F7 + M1 Advisory #1: Classify airtight voiceless stop closures on raw silent spans <= 12 rows (<= 120 ms)
@@ -1157,10 +1111,6 @@ function renderDm02(buf, options, separate) {
     }
     a = b;
   }
-
-  // Monotone-pitch rescue gate ONLY (preserved verbatim for FLAT285 / { flat: true }; zero drive globals!)
-  const f0SpreadSt = pctArr(voicedF0St, 0.85) - pctArr(voicedF0St, 0.15);
-  const flatPitchAmt = clamp((1.6 - f0SpreadSt) / 1.2, 0, 1);
 
   // Snapshot unmodified input arrays BEFORE Pass 1A smoothing/coarticulation
   const rawDrive = Float64Array.from(fDrive);
@@ -1329,8 +1279,7 @@ function renderDm02(buf, options, separate) {
     return 4;
   };
   const unvRunIdx = new Int32Array(nRows);
-  const announcer = options.announcer === true && hop === DM02_HOP && sr === DM02_SR;
-  const steadyNoise = announcer ? new Uint8Array(nRows) : null;
+  const steadyNoise = options.announcer === true && sr === DM02_SR && hop === DM02_HOP ? new Uint8Array(nRows) : null;
   const releaseBurst = new Float64Array(nRows);
   const releasePlace = new Float64Array(nRows);
   const releaseIsAlvNas = new Uint8Array(nRows);
@@ -1477,8 +1426,6 @@ function renderDm02(buf, options, separate) {
       for (let i = a; i < b; i++) spanIsSynth[i] = 1;
     }
 
-    // F9 universal microprosody weight (1 - flatPitchAmt)
-    const mpScale = 1.0 - flatPitchAmt;
     const prevStopLift =
       a > 0 && fUnvoiced[a - 1] === 1
         ? (rawCon[a - 1] >= 0.70 ? 1.0 : rawCon[a - 1] >= 0.50 ? 0.45 : 0.0)
@@ -1522,14 +1469,8 @@ function renderDm02(buf, options, separate) {
         releaseIsAlvNas[i] = 1;
       }
 
-      // 4) Preserved monotone-pitch rescue (FLAT285 / { flat: true })
-      if (flatPitchAmt > 0.05) {
-        const targetHz = mix(326.0, 258.0, Math.pow(u, 0.95)) + (nasArr[i] > 0.5 && u < 0.25 ? 10.0 * (1 - u / 0.25) : 0);
-        fF0[i] = clampDemonBodyF0(mix(fF0[i], targetHz, flatPitchAmt));
-      }
-
-      // 5) F9 Universal laryngeal microprosody (voiced obstruent dip & post-voiceless-stop onset lift)
-      if (mpScale > 0.05) {
+      // 4) F9 Universal laryngeal microprosody (voiced obstruent dip & post-voiceless-stop onset lift)
+      {
         let df0 = 0.0;
         const obsW =
           clamp((rawCon[i] - 0.18) / 0.16, 0.0, 1.0) *
@@ -1541,7 +1482,7 @@ function renderDm02(buf, options, separate) {
           df0 += 9.5 * prevStopLift * Math.exp(-j / 2.8);
         }
         if (Math.abs(df0) > 1e-4) {
-          fF0[i] = clampDemonBodyF0(fF0[i] + mpScale * df0);
+          fF0[i] = clampDemonBodyF0(fF0[i] + df0);
         }
       }
     }
@@ -1762,7 +1703,10 @@ function renderDm02(buf, options, separate) {
       frameExcGain[i] = drvLin / Math.sqrt(Math.max(powSum, 1e-18));
       frameCloudInvPerRms[i] = clamp(1.0 / Math.sqrt(Math.max(cloudPerPow, 1e-18)), cloudInvMin, cloudInvMax);
       // Exact analytical F6 breathy exhale Parseval integral: sum_b w_exh[b] * |H_VT(f_b)|^2
-      if (relaxF > 1e-4) {
+      // Normalize the noise source against a continuous band, without
+      // sampling harmonic peaks or boosting the first harmonic.
+      setIdentity(normCh.glH1);
+      {
         let exhPow = 0;
         for (let b = 1; b < exhMaxBin; b++) {
           exhPow += exhPsdBin[b] * evalChainMag2(normCh, (b * sr) / FFT_N, sr);
@@ -1773,15 +1717,17 @@ function renderDm02(buf, options, separate) {
   }
 
   // -------------------------------------------------------------------------
-  // Pass 3: Coherent 48 kHz LF Glottal Source (F1) + Flow-Modulated Aspiration
+  // Pass 3: Coherent 48 kHz LF Glottal Source (F1) + Independent Aspiration
   //         (F3) + F6 Creak/Exhale -> Shared DF2T Cascade Vocal Tract (F2)
   //         + Coherent 5.26-6.30 kHz Cloud & 9.95-12.35 kHz Angel Air (F4)
   //         + Place-Tracking Release Bursts & Voiced Fricatives (F11)
   //         + 5-Manner Unvoiced Consonant Engine (F10)
   // -------------------------------------------------------------------------
-  const gauss = () => {
-    const u1 = Math.max(1e-9, rng());
-    const u2 = rng();
+  // Cycle count must not advance any noise stream.
+  const cycleRng = makeRng(baseSeed ^ 0x85ebca6b);
+  const gauss = (draw = rng) => {
+    const u1 = Math.max(1e-9, draw());
+    const u2 = draw();
     return Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(TWO_PI * u2);
   };
 
@@ -1800,7 +1746,9 @@ function renderDm02(buf, options, separate) {
     vfric_rel: new Float64Array(totalSamples),
     unv_ola: new Float64Array(totalSamples),
   } : null;
-  const tracts = separate ? [vt, makeTractChain(sr), makeTractChain(sr)] : [vt];
+  const breath = makeTractChain(sr);
+  breath.stages = breath.stages.filter(stage => stage !== breath.glH1);
+  const tracts = [vt, breath];
   const cloudPeriodic = separate && makeCloudChain(sr);
   const cloudNoise = separate && makeCloudChain(sr);
   const invCloudNoiRms = 1.0 / CLOUD_NOI_RMS;
@@ -1867,7 +1815,6 @@ function renderDm02(buf, options, separate) {
   let cycDtScale = 1.0;
   let curLf = getLfCached(0.92);
   let airSlow = 0;
-  let flowPeak = 0;
 
   // Slew-smoothed physiological vocal-tract parameters (click-proof on chaos bytes!)
   let tractInit = false;
@@ -1964,7 +1911,6 @@ function renderDm02(buf, options, separate) {
         const RdInit = computeModalRd(sDrv, sF1, sNas, sCon);
         const relInit = clamp((-37.5 - sDrv) / 12.5, 0.0, 1.0);
         curLf = getLfCached(RdInit + 0.95 * relInit);
-        flowPeak = curLf.Tp;
         cycGain = 1.0;
         cycDtScale = 1.0;
         tractInit = true;
@@ -2043,11 +1989,11 @@ function renderDm02(buf, options, separate) {
         const dTau = dPhi * cycDtScale * (1.0 + jitCur) * invTwoPi;
         const tau = phi1 * invTwoPi;
 
-        // 2x midpoint sub-sample anti-aliased Fant LF derivative E(tau) & exact flow Ug(tau)
+        // 2x midpoint sub-sample anti-aliased Fant LF derivative E(tau)
         let tM = tau - 0.25 * dTau; if (tM < 0.0) tM += 1.0;
         let tP = tau + 0.25 * dTau; if (tP >= 1.0) tP -= 1.0;
         const eLF = 0.5 * (evalLfE(tM, curLf) + evalLfE(tP, curLf));
-        const ug = evalLfUg(tau, curLf);
+
 
         // Smooth excitation envelope
         const eg = isOnset ? egB * uEnv : isRelease ? egA * uEnv : egA + (egB - egA) * uFrame;
@@ -2060,26 +2006,25 @@ function renderDm02(buf, options, separate) {
         // Periodic glottal derivative excitation
         const ePer = eLF * (1.0 + shimCur) * cycGain * perScale * eg;
 
-        // F3: Vowel-independent flow-modulated glottal-chink aspiration (U_g^2 AM) through shared cascade H_VT(z)
-        const flowMod = (LF_AM_BASE + (1.0 - LF_AM_BASE) * ug * ug) / curLf.amRms;
-        const wAsp = gauss() * flowMod;
+        // F3: Aspiration through a separate tract without first-harmonic emphasis
+        const exg = isOnset ? exgB * uEnv : isRelease ? exgA * uEnv : exgA + (exgB - exgA) * uFrame;
+        const wAsp = gauss();
         const aspHpY = aspHpG * (wAsp - aspHpX1) + aspHpA1 * aspHpY1;
         aspHpX1 = wAsp;
         aspHpY1 = aspHpY;
         aspLpY1 += aAspLp * (aspHpY - aspLpY1);
         const aspRatio = (0.226 + 0.012 * jawInst + 0.145 * softInst + 0.015 * conInst) * clamp(1.0 - 0.78 * nasInst, 0.16, 1.0) * clamp(1.0 - 1.35 * relax, 0.0, 1.0);
-        const nAsp = aspLpY1 * invAspRms * aspRatio * perScale * eg;
+        const nAsp = aspLpY1 * invAspRms * aspRatio * perScale * exg;
 
         // Low-band glottal airflow breath (< 900 Hz, pre-cascade -> G10 HIR 0-1k in [25.5, 30.0] dB)
-        loAspY1 = loAspG * (gauss() * (0.45 + 0.95 * ug)) + loAspA * loAspY1;
+        loAspY1 = loAspG * gauss() + loAspA * loAspY1;
         const loRatio = (0.086 + 0.020 * softInst) * (1.0 - 0.45 * nasInst) * (1.0 - 0.80 * relax);
-        const nLo = loAspY1 * loRatio * perScale * eg;
+        const nLo = loAspY1 * loRatio * perScale * exg;
 
         // F6: Phrase-final 380-820 Hz breathy F1/F2 exhale (4th-order LPF -> steep HF darkening!)
         let nExh = 0.0;
         if (exhMix > 1e-4) {
-          const exg = isOnset ? exgB * uEnv : isRelease ? exgA * uEnv : exgA + (exgB - exgA) * uFrame;
-          const wExh = gauss() * (0.50 + 0.50 * ug) / curLf.exhAmRms;
+          const wExh = gauss();
           const ehpY = exhHpG * (wExh - exhHpX1) + exhHpA1 * exhHpY1;
           exhHpX1 = wExh;
           exhHpY1 = ehpY;
@@ -2088,30 +2033,21 @@ function renderDm02(buf, options, separate) {
           nExh = elpY * invExhRms * Math.sqrt(exhMix) * (0.94 + 0.06 * r2 * r2) * exg;
         }
 
-        // Shared 5-pole 48 kHz DF2T cascade vocal tract H_VT(z)
-        const vtOut = stepTractChain(vt, ePer + nAsp + nLo + nExh);
+        // Separate periodic and breath filter memories
+        const vtPeriodic = stepTractChain(vt, ePer);
+        const vtNoise = stepTractChain(breath, nAsp + nLo + nExh);
+        const vtOut = vtPeriodic + vtNoise;
 
         // F4: Coherent supraglottal 5.26-6.30 kHz cloud + 6th-order 8.95-10.85 kHz anterior organic angel air
         airSlow = 0.9990 * airSlow + 0.04471 * gauss();
         const slowMod = clamp(1.0 + 0.22 * airSlow, 0.55, 1.55);
         const cloudGain = isOnset ? cloudLinB * uEnv : isRelease ? cloudLinA * uEnv : cloudLinA + (cloudLinB - cloudLinA) * uFrame;
-        // The upper branches bypass the tract. Imposing raw flow on them
-        // makes high-band energy peak before the resonant body. Use the
-        // existing oscillator, smoothing Tp changes across the next cycle.
-        // The two power envelopes have unit mean and never close. These
-        // delays and depths are empirical for this pair of filters.
-        const phase = announcer ? TWO_PI * (tau - mix(flowPeak, curLf.Tp, tau)) : 0;
-        const cloudMod = announcer
-          ? 1.10 * curLf.cloudRms * Math.sqrt(1 + Math.cos(phase - TWO_PI * 5 / 12) / 2)
-          : (0.86 + 0.20 * ug) * 1.10;
         const periodic = -0.52 * eLF * (1.0 + shimCur) * perScale * invCloudPer;
-        const noise = 0.86 * gauss() * cloudMod * slowMod * invCloudNoiRms;
+        const noise = 0.86 * gauss() * slowMod * invCloudNoiRms;
         const cloudExc = (periodic + noise) * cloudGain;
         const cloudOut = stepAirChain(cloudCh, cloudExc);
 
-        const airMod = announcer
-          ? slowMod * curLf.airRms * Math.sqrt(1 + Math.cos(phase - TWO_PI / 3) / 3) * 1.11
-          : slowMod * (0.48 + 0.96 * ug) * 1.11;
+        const airMod = slowMod;
         const airGain = isOnset ? airLinB * uEnv : isRelease ? airLinA * uEnv : airLinA + (airLinB - airLinA) * uFrame;
         const airOut = stepAirChain(airCh, gauss() * airMod * airGain);
 
@@ -2127,21 +2063,21 @@ function renderDm02(buf, options, separate) {
           }
         }
 
-        // F11 Voiced sibilant fricative (/z, j/) & coronal stop (/d/) flow-modulated turbulence
+        // F11 Voiced sibilant fricative (/z, j/) & coronal stop (/d/) independent turbulence
         let vFricOut = 0.0;
         if (vFricAmt > 0.005) {
-          const vfIn = gauss() * (0.60 + 0.80 * ug) * 0.88;
+          const vfIn = gauss();
           vFricOut = stepBiquad(vFricBp2, stepBiquad(vFricBp1, vfIn)) * invVfRms * vFricAmt * dbToLin(drvInst - 13.2);
         } else if (vAlvAmt > 0.005) {
-          const vfIn = gauss() * (0.65 + 0.70 * ug) * 0.88;
+          const vfIn = gauss();
           vFricOut = stepBiquad(vFricBp2, stepBiquad(vFricBp1, vfIn)) * invVfRms * vAlvAmt * dbToLin(drvInst - 16.5);
         }
 
         out[baseIdx + s] += vtOut + cloudOut + airOut + relOut + vFricOut;
         if (stems) {
           const at = baseIdx + s;
-          stems.vt_per[at] = stepTractChain(tracts[1], ePer);
-          stems.vt_breath[at] = stepTractChain(tracts[2], nAsp + nLo + nExh);
+          stems.vt_per[at] = vtPeriodic;
+          stems.vt_breath[at] = vtNoise;
           stems.cloud_per[at] = stepAirChain(cloudPeriodic, periodic * cloudGain);
           stems.cloud_noi[at] = stepAirChain(cloudNoise, noise * cloudGain);
           stems.air_noi[at] = airOut;
@@ -2160,13 +2096,12 @@ function renderDm02(buf, options, separate) {
           cycDtScale = 1.0 / (1.0 + alt * 0.004 * creakGate);
           const RdModal = computeModalRd(drvInst, f1Inst, nasInst, conInst);
           const RdCyc = clamp(RdModal + 0.95 * relax + (-alt) * 0.02 * creakGate, 0.68, 2.15);
-          flowPeak = curLf.Tp;
           curLf = getLfCached(RdCyc);
 
           const jitScale = (1.0 + 0.25 * jawInst + 0.20 * softInst) * (1.0 - 0.30 * nasInst) * (1.0 + 0.85 * edgeInst);
           const shimScale = (1.0 + 0.25 * jawInst + 0.20 * softInst) * (1.0 - 0.30 * nasInst) * (1.0 - 0.25 * edgeInst);
-          jitTgt = clamp(0.25 * jitTgt + 0.893 * 0.0038 * jitScale * gauss(), -0.026, 0.026);
-          shimTgt = clamp(0.62 * shimTgt + 0.785 * 0.028 * shimScale * gauss(), -0.10, 0.10);
+          jitTgt = clamp(0.25 * jitTgt + 0.893 * 0.0038 * jitScale * gauss(cycleRng), -0.026, 0.026);
+          shimTgt = clamp(0.62 * shimTgt + 0.785 * 0.028 * shimScale * gauss(cycleRng), -0.10, 0.10);
         }
       }
     } else {
@@ -2178,15 +2113,16 @@ function renderDm02(buf, options, separate) {
       tractInit = false;
       for (let s = 0; s < hop; s++) {
         const airTail = stepAirChain(airCh, 0.0);
+        const periodicTail = stepTractChain(vt, 0), breathTail = stepTractChain(breath, 0);
         out[baseIdx + s] +=
-          stepTractChain(vt, 0.0) +
+          periodicTail + breathTail +
           stepAirChain(cloudCh, 0.0) +
           airTail +
           stepBiquad(vFricBp2, stepBiquad(vFricBp1, 0.0)) * 0.0;
         if (stems) {
           const at = baseIdx + s;
-          stems.vt_per[at] = stepTractChain(tracts[1], 0);
-          stems.vt_breath[at] = stepTractChain(tracts[2], 0);
+          stems.vt_per[at] = periodicTail;
+          stems.vt_breath[at] = breathTail;
           stems.cloud_per[at] = stepAirChain(cloudPeriodic, 0);
           stems.cloud_noi[at] = stepAirChain(cloudNoise, 0);
           stems.air_noi[at] = airTail;

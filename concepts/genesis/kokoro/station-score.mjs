@@ -97,7 +97,8 @@ function align(expected, score, U) {
     if (!isCore(e)) {
       check(e.hi - e.lo === e.baseHi - e.baseLo);
       if (lead) {
-        check(e.spelling === "y" && lead.hi === e.lo && lead.group === e.group);
+        const labial = e.spelling === "w" && ["k", "g"].includes(lead.spelling) && /^[クグ][ァィェォ]$/u.test(m.name);
+        check((e.spelling === "y" || labial) && lead.hi === e.lo && lead.group === e.group);
         lead = { lo: lead.lo, hi: e.hi, group: lead.group };
       } else lead = e;
       continue;

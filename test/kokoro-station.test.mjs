@@ -340,3 +340,35 @@ test("a directed line uses one AKINA plan for DM02, motion, captions and the rea
     assert.match(bad.stderr.toString(), /^Kokoro rejected: (sieve|render)\n$/);
   }
 });
+
+test("station loanword pairs share one onset and preserve exact phones and byte spans", () => {
+  const table = structuredClone(model);
+  table.A.memory.glide = table.A.memory.stop;
+  for (const symbol of ["g", "n", "m", "r", "b", "p", "j", "z", "w", "y"]) {
+    for (const bag of [table.U.centres, table.A.targets, table.A.counts]) bag[symbol] = bag.d;
+  }
+  const v = { model: table, unit };
+  for (const [row, onsets, vowels] of [
+    ["キギニヒミリビピ", ["ky", "g y", "n y", "h y", "m y", "r y", "b y", "p y"], [["ェ", "e"]]],
+    ["ヂ", ["j"], [["ャ", "a"], ["ュ", "u"], ["ェ", "e"], ["ョ", "o"]]],
+    ["クグ", ["k w", "g w"], [["ァ", "a"], ["ィ", "i"], ["ェ", "e"], ["ォ", "o"]]],
+    ["スズ", ["s", "z"], [["ィ", "i"]]],
+  ]) {
+    for (const [i, head] of [...row].entries()) for (const [tail, vowel] of vowels) {
+      const pair = head + tail;
+      const input = { text: "あっ、" + pair + "ー", moras: ["ア", "ッ", pair, "ー"] };
+      const line = compileLine(input, v, "dm02");
+      assert.deepEqual(line.marks.map(m => m.name), input.moras);
+      const m = line.marks[2];
+      assert.deepEqual([m.from, m.to, m.end], [9, 15, line.marks[3].start]);
+      const phones = line.score.events.filter(e => e.group === 1);
+      assert.deepEqual(phones.map(e => e.symbol), [...onsets[i].split(" "), vowel]);
+      assert.equal(m.start, phones[0].lo);
+      assert.equal(m.cEnd, phones.at(-1).lo);
+    }
+  }
+  const input = { text: "くぁ", moras: ["クァ"] };
+  assert.throws(() => compileLine({ ...input, moras: ["ク", "ァ"] }, v, "dm02"));
+  delete table.A.targets.w;
+  assert.throws(() => compileLine(input, v, "dm02"));
+});

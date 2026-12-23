@@ -759,6 +759,38 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった：** 2声のスペクトル包絡を単純補間すると離れた共鳴が二つに分かれることがある。声道断面積の対数を補間してから包絡に戻す方式では共鳴が連続的に移る例を示した。日本語の孤立五母音、話者5人・聞き手3人の試験で自然さの平均評定差は小さく、優位性やTTS全体の線形性は未確立。
   - **ラボで何を一つ試す：** 二つの母音の間を「響きのスペクトル包絡で補間」と「声道断面積の対数で補間」で比較し、音源と補間の進み方を固定。共鳴の移動／分裂を測り、聞こえ方は別に比較する。声の演算をどの座標で定義するかの対照実験。
 
+- **[An Overview of Nitech HMM-based Speech Synthesis System for Blizzard Challenge 2005](https://doi.org/10.21437/Interspeech.2005-76)**（Zen・Toda、2005、[本文](https://www.isca-archive.org/interspeech_2005/zen05_interspeech.pdf)）
+  - **何がわかった：** STRAIGHTで音響表現を改良し、非ニューラルのHMM/HSMMとパラメータ生成規則を統合した全文TTSは声モデル2MB未満、実時間の約0.3倍で合成したと報告。録音で統計学習しており、STRAIGHT単独の成果や録音不要の手書き規則ではない。同系統の実用エンジン：[HTS](https://hts.sp.nitech.ac.jp/)・[Open JTalk](https://open-jtalk.sourceforge.net/)。
+  - **ラボで何を一つ試す：** DM02の譜面生成側と演奏器を別計測して、初見文で必要な音色データの容量、生成速度、声の印象を比較する。声モデル容量と辞書やエンジン容量は別。
+
+- **[Speaker interpolation for HMM-based speech synthesis system](https://doi.org/10.1250/ast.21.199)**（吉村ら、2000、公開要旨確認）
+  - **何がわかった：** 複数の録音学習済み話者モデルを確率的な尺度に基づき補間し、未学習の声色で文章を合成。聴取試験で補間率に応じた声色の段階的な変化を確認。物理的な声帯の座標の証明や、聞いたことのない声の完全な再現ではない。
+  - **ラボで何を一つ試す：** 二つの許諾済み／自作声レシピから、同じ文章で中間の声を3点作り、声色の順序が耳でも保たれるか調べる。kawaiiの評価は別。
+
+- **[Modeling Consonant-Vowel Coarticulation for Articulatory Speech Synthesis](https://doi.org/10.1371/journal.pone.0060603)**（Birkholz、2013、本文確認）
+  - **何がわかった：** 三つの角母音 /a,i,u/ に接する子音の実測・音響調整済み声道形状を重み付きで混ぜ、7子音×8長母音の独語音節を合成。20人の聴取実験の子音認識平均82.4%。他言語や全文自然さの結果ではない。
+  - **ラボで何を一つ試す：** A発音代数の異なる母音文脈間で形状を補間する版と、固定子音表を使う版を同じ音高・尺で比較し、子音識別と声質を別採点。
+
+- **[Intelligibility and naturalness of articulatory synthesis with VocalTractLab compared to established speech synthesis technologies](https://www.isca-archive.org/ssw_2021/krug21_ssw.html)**（Krug・Stone・Birkholz、2021、[本文 §3–4](https://www.isca-archive.org/ssw_2021/krug21_ssw.pdf)）
+  - **何がわかった：** 独語15文を4種類のASR、50人の自然さ評定で比較。完全自動VTL-TTSは1.51/5、Googleニューラルは4.53/5。録音の音高と音素尺を移したVTL再合成は自動版より自然さが高かったがASRでは悪化。NISQAと人の評定の相関は0.28。ASRは人の好みの代替ではない。
+  - **ラボで何を一つ試す：** 同じDM02音声規則で自動的な音素時間と耳で選んだ時間を比べ、字幕一致・自然さ・キャラの声を別記録。
+
+- **[WORLD: A Vocoder-Based High-Quality Speech Synthesis System for Real-Time Applications](https://www.jstage.jst.go.jp/article/transinf/E99.D/7/E99.D_2015EDP7457/_article/-char/en)**（Morise・Yokomori・Ozawa、2016、公開要旨・[開発元資料](https://www.isc.meiji.ac.jp/~mmorise/world/english/)確認）
+  - **何がわかった：** 音高・包絡・非周期性の分析合成を高速化して実時間用途へ発展。開発元はUTAUの歌声合成、CeVIOの分析の一部に利用と説明する。録音から未知文の発声規則を作るTTS全体とは別。
+  - **ラボで何を一つ試す：** 同一の譜面に対しDM02と別レンダラの音高・包絡・非周期性を比較し、対応づけで失う情報と処理時間を分けて測る。
+
+- **[LPCNet: Improving Neural Speech Synthesis Through Linear Prediction](https://arxiv.org/abs/1810.11846)**（Valin・Skoglund、2019、著者論文）
+  - **何がわかった：** 声道の響きを線形予測に任せ、予測残差の生成にニューラルを使う分担で、同等サイズのWaveRNNより高品質、3 GFLOPS未満の合成を報告。全DSPの成果ではない。数学的分解によるモデル小型化の実例。
+  - **ラボで何を一つ試す：** DM02の再現誤差がどの音響成分に集中するかを同一の発声指示から測る。説明可能な部分と残差を区別し、ニューラル使用やASR最適化を前提にしない。
+
+- **[Perceptual equivalence of the Liljencrants–Fant and linear-filter glottal flow models](https://doi.org/10.1121/10.0005879)**（Perrotin・Feugère・d'Alessandro、2021、[本文](https://asa.scitation.org/doi/pdf/10.1121/10.0005879)）
+  - **何がわかった：** 声質制御Rdの6水準×3声門音源モデルで18人が同異判断。二つの線形フィルタ版はRdが同じと似て聞こえ、従来LF版とはRdの対応をずらすと似た。波形の差はある。母音・音源単体の結果で、全文やかわいさの等価性は未証明。
+  - **ラボで何を一つ試す：** AKINAと別レンダラで音高・声道を固定し、声帯波形の一軸を動かした等価点を耳で探す。数値が違っても同じ声質に聞こえる写像の候補を作る。
+
+- **[Mixed source model and its adapted vocal tract filter estimate for voice transformation and synthesis](https://doi.org/10.1016/j.specom.2012.08.010)**（2013、公開要旨・著者の結果概要確認）
+  - **何がわかった：** LF周期音・ガウス雑音・声道フィルタ・放射特性を別々にモデル化。息漏れの変換と1オクターブ下降の変換に有用だった一方、過渡音の扱いには制約。録音分析・再合成、HMM TTSでも聴取評価しており、ゼロ学習の独立した全文TTSとは異なる。
+  - **ラボで何を一つ試す：** 四天王の雑音を減らした版と、周期音と声道の応答に合わせ時間配分だけ変えた版で、子音保持と別の声に聞こえる感じを比較する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

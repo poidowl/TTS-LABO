@@ -1,5 +1,9 @@
 # 防衛公開・技術開示書 / Defensive Publication & Technical Disclosure: TTS-LABO (`KOE1` / `koe-meta` / `Astra` / `Differential Mirror`)
 
+> **[第二次技術開示 / Second disclosure · 2026-12-24 JST](#disclosure-20261224)**　FS01 · Sparkless · AKINA · Genesis · VOICE RULER
+>
+> 冒頭の公開日・対象版は開示1〜7に適用する。 / The original date and base revision below apply to disclosures 1–7.
+
 - **文書種別 / Document Type**: 公知化を目的とする防衛公開技術文書 / Defensive Publication for Prior-Art Dedication
 - **公開日 / Publication Date**: 2026-12-12
 - **発明者・公開者 / Author & Discloser**: 山本 泰弘 / Yasuhiro Yamamoto (`poidowl`)
@@ -191,3 +195,122 @@ To prevent third-party surrounding or improvement patents ("design-around" claim
 リポジトリ内のソースコードは同梱のライセンスファイル（`LICENSE`）に従って提供される。本技術開示書に記載された技術思想・アルゴリズム・データ構造の公開は、第三者による排他的特許権の取得を阻止するための公知化措置である。
 
 The source code in this repository is licensed under the accompanying `LICENSE` file. The publication of the technical concepts, data structures, and algorithms in this disclosure dedicates their prior-art status to the public domain of technical knowledge to preclude exclusive patent appropriation by third parties.
+
+---
+
+<a name="disclosure-20261224"></a>
+
+## 6. 第二次技術開示 / Second technical disclosure
+
+**追補日 / Supplement date · 2026-12-24 JST · FS01 / Sparkless / AKINA / Genesis / VOICE RULER**
+
+発声を時間配分、発音、韻律に分けて記述し、新しい文に適用する。同じ発声計画から部分音と残差の列、または発声動作の列を生成し、規則の変更が出力に及ぼす影響を調べる方法を開示する。
+
+開示8〜11は下記の公開実装に基づく。開示12は実験方法の提案である。日付はこの追補の記載日であり、[初版の開示1〜7](https://github.com/poidowl/TTS-LABO/blob/fe079814e8531967130f1551f2868cd3ecb6d1b9/DEFENSIVE_PUBLICATION.md) の日付を追補には適用しない。
+
+One utterance plan feeds two encoders. A controlled edit to the same plan reveals which acoustic distinctions survive each encoding. Disclosures 8–11 describe the following public source snapshots. Disclosure 12 proposes an experiment. The date above applies to this supplement only. The final example runs without a recording.
+
+| 参照版 / Source snapshot | 対象 / Scope |
+|---|---|
+| [Genesis `a264de6`](https://github.com/poidowl/TTS-LABO/tree/a264de677bb226bf77b7af615de0a1b6ab633851) | 規則の推定、発声計画、二つの出力、分析実験。ここで使う AKINA は [固定表](https://github.com/poidowl/TTS-LABO/blob/a264de677bb226bf77b7af615de0a1b6ab633851/tools/akina.lock.json) に記録した版。 / Fitting, planning, two encoders and analysis with the pinned AKINA modules. |
+| [AKINA `a8a6dd6`](https://github.com/poidowl/TTS-LABO/tree/a8a6dd62fa61e2d09a39095ace9bfebd1fe90357) | つなぎの操作実験、拍を指定する試験。 / Join interventions and explicit mora timing tests. |
+
+### 開示8　独立部分音と帯域残差を持つ FS01 / Partial and residual representation
+
+48 kHz モノラルの音を 480 標本ごとに一行置く。先頭16バイトは ASCII `FS01`、続いて標本化周波数、標本数 `N`、行数 `R = ceil(N/480)` を各32ビットのリトルエンディアンで格納する。`N > 0` とし、受け手は次の行幅 `W` を選び、総バイト数 `16 + R × W` を照合する。識別子だけでは両者を区別できない。
+
+| 実装 / Implementation | W | 部分音 / Partials | 残差 / Residual | 行データ / Payload |
+|---|---:|---:|---:|---:|
+| [独立ピーク分析 / Peak analysis](https://github.com/poidowl/TTS-LABO/blob/a264de677bb226bf77b7af615de0a1b6ab633851/neon/fs01/fs01_codec.mjs) | 52 B | 10 × 4 B | 12 × 1 B | 41.6 kbit/s |
+| [Genesis 計画からの符号化 / Plan encoder](https://github.com/poidowl/TTS-LABO/blob/a264de677bb226bf77b7af615de0a1b6ab633851/concepts/genesis/algebra/desk-engine.mjs) | 132 B | 24 × 4 B | 36 × 1 B | 105.6 kbit/s |
+
+各部分音は周波数を 0.25 Hz 単位の符号なし16ビット、振幅と窓中心の位相を各8ビットで持つ。位相の単位は 1/256 周。振幅および残差帯域の実効値は符号 `q = 0` でゼロ、他は `10^((q−210)/40)` に戻す。上記 JS 実装で残差帯域数を `B` とすると境界は `400 × 30^(i/B) − 200` Hz、`i = 0…B`。
+
+- **録音からの52バイト化**　960標本の Hann 窓を使い、2048点 FFT のピーク近傍を補間する。量子化した周波数で複素振幅を測り、振幅と位相も量子化する。復号器と同じ量子化後の正弦波を作業信号から引き、次のピークを探す。残りを960点 FFT で帯域別に集計する。共通の基音を仮定せず、非整数比の部分音も書ける。
+- **計画からの132バイト化**　高さ `f` とスペクトル包絡から、12 kHz 未満の整数倍の位置で周期成分を作る。補間した非周期性を二乗し、その比率を残差へ、残りを周期成分へ配分する。残差の集計では `24.5 f` を超える周波数を全て残差に回す。両者の合計電力を指示レベルに合わせてから量子化する。隣接する高さ `f₀,f₁` から位相を `0.005 × (f₀+f₁)` 周進め、各倍音に最小位相応答を加える。休止行で積分をリセットする。
+
+Both layouts use a 16-byte header and 10 ms rows. Check the payload length against the selected width. The 52-byte encoder subtracts each quantized sinusoid before fitting the next peak. The 132-byte encoder integrates a planned pitch, adds minimum-phase offsets and allocates a common power budget across partials and residual bands. Neither layout stores a separate fundamental-frequency field. A planner or decoder can still use a pitch estimate.
+
+### 開示9　Sparkless の残差変調と部分音の接続 / Residual modulation and partial continuity
+
+[132バイト版の復号器](https://github.com/poidowl/TTS-LABO/blob/a264de677bb226bf77b7af615de0a1b6ab633851/concepts/genesis/on_air/sparkless.cjs) は、周期成分に Hann 窓、乱数位相から逆変換した残差に平方根 Hann 窓を掛け、960標本を480標本ずつずらして重ねる。次の二つの処理を区別する。
+
+1. **残差の周期変調**　低域の候補を、整数倍付近の支持、半周波数付近の成分、直前の候補からの跳躍で評価する。選んだ部分音の振幅が 0.006、部分音総電力に占める比率が 0.06 をともに超えた行で、残差に `(1−d)+d((1+cos θ)/2)²` の包絡を掛ける。`θ` はその部分音の位相。深さ `d` を平滑化し、包絡を一周期の実効値で正規化する。[比較用の再生経路](https://github.com/poidowl/TTS-LABO/blob/a264de677bb226bf77b7af615de0a1b6ab633851/concepts/genesis/kokoro/voice.mjs) は `glottalDepth=0` でこの変調を止める。
+2. **隣接行の接続**　[接続版](https://github.com/poidowl/TTS-LABO/blob/a264de677bb226bf77b7af615de0a1b6ab633851/concepts/genesis/on_air/sparkless-connected.cjs) は先頭部分音が両行で 70〜850 Hz、周波数比が大きい方を分子にして √2 以下であることを求める。第 `h` 部分音では、周波数符号と「先頭の周波数符号 × `h`」の差の絶対値が両行で `(h+1)/2` 以下か調べる。隣接する周波数 `a,b` と位相 `φ₀,φ₁` に対し、`δ = wrap(φ₁−φ₀−2π × 0.01 × (a+b)/2)` を主値に戻す。`|δ| < π/2` のときだけ、振幅と位相の補正を三次エルミート補間し、周波数の積分に補正を加える。先頭の接続が成立しなければ行間全体を、他の部分音が外れればその部分音を、窓による重ね合わせに戻す。
+
+Sparkless can modulate the residual with a cycle-normalized envelope derived from a selected low partial. Separately, the connected decoder checks each harmonic against frequency quantization error and the wrapped phase error left after trapezoidal integration. Valid links use cubic Hermite interpolation. A failed first link disables interpolation across that boundary. Switching off residual modulation leaves the planner's pitch intact.
+
+### 開示10　Genesis による規則の抽出と AKINA による発声計画 / Rule extraction and compilation
+
+**解く課題**　ある読み方を別の文に移すとき、録音の時系列をそのまま使うと、音の長さや前後関係が元の文に固定される。そこで、音素内の相対時刻と句内の相対時刻を別々に取り、長さ・音の形・抑揚を別の表に集約する。新しい文の時間軸は合成時に組み立てる。
+
+**入力と観測**　[録音からの分析](https://github.com/poidowl/TTS-LABO/blob/a264de677bb226bf77b7af615de0a1b6ab633851/concepts/genesis/algebra/measure.py) では、単一話者の48 kHz音声から日本語 HuBERT CTC で音素ラベルを推定し、必要に応じて Julius の強制アラインメントを併用する。WORLD で高さ、スペクトル包絡、非周期性を測る。高さの学習には、WORLD と別の推定器がともに正の周波数を返し、差が0.75半音以内、後者の相関値が0.7以上、レベルが −55 dB 以上の行を用いる。外れた行の高さは欠測扱いにする。分析に用いた認識モデルは合成時には要らない。
+
+[学習器](https://github.com/poidowl/TTS-LABO/blob/a264de677bb226bf77b7af615de0a1b6ab633851/concepts/genesis/algebra/learn.py) が求めた次の規則を、[計画器](https://github.com/poidowl/TTS-LABO/blob/a264de677bb226bf77b7af615de0a1b6ab633851/concepts/akina/neon/algebra.mjs) が新しいかな列に適用する。
+
+| 規則 | 記録する量 | 次の発話への適用 |
+|---|---|---|
+| U 発話 | 音素ごとの長さの重み付き中央値 `c` と、前後の音や句内位置による対数長の補正 `b` | 基本長を `clamp(c × exp(Σb), 2, 40)` 行とし、長音・速度を反映する。休止は別に配置する。 |
+| A 発音 | 各音素の長さを1とし、`0.05 + 0.15j`（`j = 0…6`）の7点で、包絡、非周期性、調音に対応する値、強さを集約する | 包絡に前音終端を引き継ぐ。文脈別補正を加え、破裂などの短い動作には固有の時刻を使う。 |
+| P 韻律 | 句を13点にそろえ、高さを220 Hz基準の半音、強さの変化を dB で記録する。句の長さにかかわらず各句を一票とする | 句の進行に合わせて曲線を補間し、局所的な抑揚を加える。半音値 `s` を `220 × 2^(s/12)` Hz に戻す。 |
+
+**音のつながりの推定例**　ある音素の包絡の代表値を `T`、先行音素の代表的な終端を `E`、観測を `Y` とする。7点の各点で、`u = E−T` と `v = Y−T` を作る。同じ発音群の `n` 例について、包絡の周波数添字2〜85で `r = Σw⟨u,v⟩ / max(Σw⟨u,u⟩, 10⁻¹²)` を求める。`w` は観測の信頼度。傾き `r` と件数を残し、適用する割合は `k = clamp(r,0,1) × n/(n+6)` とする。合成時には新しい文で実際に計画した直前の終端を `E′` とし、`kE′+(1−k)T` を次の音の包絡に使う。音高や全体音量はこの式では混ぜない。
+
+**拍の時刻を別に指定する方式**　[時刻付き音声の学習器](https://github.com/poidowl/TTS-LABO/blob/a264de677bb226bf77b7af615de0a1b6ab633851/concepts/genesis/kokoro/mora-kit/fit_mora.py) は、24 kHz モノラル PCM16、読み、音素ごとの標本数を受け取れる。累積標本数を240で割って偶数丸めし、境界を10 ms単位にそろえる。音素、隣接音、アクセント核からの距離、句端などを説明変数とし、対数継続長と母音内15%、50%、85%の高さを別々に回帰する。残差の大きい例の重みを下げ、正則化付き最小二乗を4回解く。特徴名と係数を `moraPlan` に保存する。[拍の推論](https://github.com/poidowl/TTS-LABO/blob/a264de677bb226bf77b7af615de0a1b6ab633851/concepts/genesis/kokoro/accent.mjs) で子音・核の長さを復元し、休止をまたがずに高さを補間する。参照版の[局用入口](https://github.com/poidowl/TTS-LABO/blob/a264de677bb226bf77b7af615de0a1b6ab633851/concepts/genesis/kokoro/station-score.mjs) でこの表を受けるのは FS01 経路である。
+
+Genesis learns durations on a phone clock, acoustic trajectories at seven normalized phone positions and pitch/level curves at thirteen phrase positions. To estimate carry-over, regress the observed spectral deviation on the preceding endpoint minus the target. Retain the raw slope, clamp it to [0,1] and shrink it by `n/(n+6)`. During synthesis AKINA substitutes the preceding endpoint of the new utterance. A separate alignment-based procedure fits named coefficients for log duration and three within-vowel pitches. It requires phoneme timings. The recording-only analysis path can use neural recognition during preparation.
+
+### 開示11　一つの計画の二経路への変換と成分の再検査 / Dual encoding and component checks
+
+[AKINA の譜面](https://github.com/poidowl/TTS-LABO/blob/a264de677bb226bf77b7af615de0a1b6ab633851/concepts/akina/neon/UAP.md) では `SAY` に読みを与え、時間配分、発音、韻律を指定する。`MIND` は話し方への演技指示である。計画器は各音素の開始行と終了行、音の代用、適用した補正を記録する。各10 ms行は休止、または高さと141個の値を持つ。この値は相対スペクトル包絡129点、非周期性5点、共鳴周波数3点と鼻音化・狭め・位置、全体レベル1点からなる。
+
+同じ計画を一度作り、次のどちらにも直接変換できる。
+
+- **FS01**　開示8の132バイト方式で、包絡、非周期性、高さ、レベルを部分音と残差に変換する。
+- **DM02**　[変換器](https://github.com/poidowl/TTS-LABO/blob/a264de677bb226bf77b7af615de0a1b6ab633851/concepts/akina/neon/score.mjs) は低域の非周期性が0.5未満の発声行で高さを215〜420 Hzに収め、無声では周波数をゼロにする。休止と微小レベルを別に処理する。[8バイトの行](https://github.com/poidowl/TTS-LABO/blob/a264de677bb226bf77b7af615de0a1b6ab633851/concepts/akina/neon/codec.mjs) に周波数16ビット、強さ・三つの共鳴周波数・鼻音化を各8ビット、位置と狭めを各4ビットで格納する。量子化前に範囲制限、無声化、微小レベル判定の行番号を残す。`ROW` への逆変換で再現できるのは符号化した行までである。
+
+**合成器の経路を調べる**　DM02 の再生中、リミッター直前で声道周期音・声道息・高域周期音の3系統と、高域雑音2系統・有声摩擦と解放・無声成分の4系統を取り出す。全系統の和を同じリミッターに通し、通常出力との最大絶対差を検査する。別の検査では、[各群を手掛かりにした分解](https://github.com/poidowl/TTS-LABO/blob/a264de677bb226bf77b7af615de0a1b6ab633851/concepts/akina/neon/layers.mjs) を行う。40 msの正弦窓、10 ms刻み、2048点 FFT で二群の電力 `P₃,P₄` を求め、`m = P₄/(P₃+P₄)` とする。両方ゼロなら `m = 0`。同じ時刻の[独立部分音からの再生音](https://github.com/poidowl/TTS-LABO/blob/a264de677bb226bf77b7af615de0a1b6ab633851/concepts/akina/neon/partials.mjs) の複素スペクトル `X` を `mX` と `(1−m)X` に分け、各々を逆変換する。窓の二乗和が2となるので各マスクに1/2を掛ける。両出力を残す。和の一致は音源の生理的な分離や、片方を消してもよいことを保証しない。
+
+AKINA compiles the same 10 ms plan to either a 132-byte FS01 spectral row or an 8-byte DM02 gesture row. It records bounds decisions before packing. Seven pre-limiter taps permit a reconstruction check. The power ratio of two groups of taps also supplies complementary masks for an independently synthesized carrier, retaining the carrier's phase. Both components remain available for comparison. Recovering the packed gesture rows does not recover the original utterance plan.
+
+### 開示12　VOICE RULER　発声規則を入れ替えて測る方法 / Proposed rule-transfer experiment
+
+**提案段階。** 同じ話者が同じ台詞を二通りの話し方で読んだとき、聴き手が感じる違いを、時間配分、響き、韻律、相互作用に分けて検査する。音響量と聴取結果を照合し、滑舌や好みの指標として使える条件を調べる。
+
+1. **分割**　話者の同意範囲内で、通常の読みと意図的に変えた読みを対応付ける。同じ台詞の全テイクを同じ側に置き、規則抽出用と未使用の評価用に先に分ける。録音条件、読み、音素境界の由来、規則の版を記録する。
+2. **入れ替え**　両条件から U・A・P を個別に求める。未使用の同一文で、各表をどちらから取るかの全8通りを合成する。最初は追加の連動補正を切り、レンダラ、乱数種、再生ゲインを固定する。音素内と句内の相対位置で表を引く。共通の音素がない箇所や代用を要した箇所は区別して記録する。
+3. **単独効果と組合せ**　例えば U を固定し、A・P の選択を各0または1とする。各条件で測った量を `y₀₀, y₁₀, y₀₁, y₁₁` とし、`(y₁₁−y₀₁)−(y₁₀−y₀₀)` で、P の選択が A の効果をどれだけ変えるか調べる。連動補正を有効にした実験は別に行う。[AKINA で時間指示と音量配分の干渉を測る実装](https://github.com/poidowl/TTS-LABO/blob/a8a6dd62fa61e2d09a39095ace9bfebd1fe90357/concepts/akina/v12/ALGEBRA.md) が、二因子の比較例である。
+4. **照合**　例えば指定子音の区間で上側帯域と下側帯域の電力比を測り、別に、条件を伏せて聞き手が書き取った子音の混同行列を作る。好みは順序を入れ替えた一対比較で別に記録する。音響指標の変化が聞き取りや好みに対応しない例も残す。
+
+**移植の実施案**　提供者と適用先の双方が認めた範囲で、同じ音素・文脈・相対時刻に対応する値を選ぶ。提供者の二通りの読みを `x₀, x₁`、適用先の基準を `z` とし、対数長、相対包絡の dB、半音を別々に `z + α(x₁−x₀)` に置き換える。例えば `α = 0, 0.5, 1` で比べる。対応する観測がなければ `z` を保つ。置き換えた項目と符号化時に範囲制限を受けた箇所を記録し、適用先で効果が残るか調べる。
+
+VOICE RULER is a proposed protocol. Split paired recordings by sentence before fitting. Select timing, articulation and prosody independently from two styles to render eight versions of a held-out reading under matched conditions. Estimate interactions by differences of differences. Report acoustic measurements, blinded transcription errors and paired preference separately. Test transfer by applying context-matched deviations to another consenting speaker's baseline, varying the transfer strength and logging missing observations and clipped controls. No universal score of intelligibility or appeal is asserted.
+
+### 参考　公開コードだけでの追試 / Reproducible example
+
+[Genesis `a264de6` の公開テスト用データ](https://github.com/poidowl/TTS-LABO/blob/a264de677bb226bf77b7af615de0a1b6ab633851/test/kokoro-fixture.mjs) を使う。リポジトリの当該版のルートから Node.js 24 で実行する。先頭を1と数えた第14行の包絡の一点だけを3 dB上げる。添字32は `32 × 93.75 = 3000` Hz に対応する。
+
+```sh
+node --input-type=module <<'JS'
+import {rules as model, unit} from './test/kokoro-fixture.mjs'
+import {planUtterance, encode8, compile, extract} from './concepts/akina/neon/score.mjs'
+import {encode132} from './concepts/genesis/algebra/desk-engine.mjs'
+const {score:{frames:a}} = planUtterance('きいて、できた！', {model, unit})
+const b = structuredClone(a)
+b[13].row[32] += 3
+const diff = (x,y) => x.reduce((n,v,i) => n + (v !== y[i]), 0)
+const dm = encode8(a).bytes
+console.log(a.length, diff(dm, encode8(b).bytes),
+            diff(encode132(a), encode132(b)), dm.equals(compile(extract(dm))))
+JS
+```
+
+参照版での出力は `119 0 7 true`。順に計画の行数、DM02の差分バイト数、FS01の差分バイト数、DM02を行譜に展開して再コンパイルしたときのバイト一致を表す。この一点は DM02 の変換器が読まないため、異なる二計画から同じ符号ができる。音質や話者の類似度を判定する試験ではない。
+
+Run the example at the pinned Genesis revision using Node.js 24. The output lists row count, changed DM02 bytes, changed FS01 bytes and exact DM02 row round-trip equality. Only the spectral encoder retains this particular edit. The fixture is synthetic.
+
+### 公開の範囲 / Scope
+
+公開対象は上記の方法と参照先の公開コードである。録音、話者別の規則表、個人の測定結果を含まない。コードのライセンスから、声や音声素材を再配布できるとは限らない。先行技術としての評価は具体的な開示内容、公開時期、対象の請求項などによって異なる。
+
+This supplement describes methods and links to public code. It supplies no recordings, speaker-specific rule tables or individual measurements. The code license does not confer rights to third-party voices. The effect as prior art depends on the disclosed details, timing and claims at issue.

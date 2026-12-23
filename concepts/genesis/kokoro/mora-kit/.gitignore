@@ -1,0 +1,8 @@
+# Keep local inputs, generated pairs and compiled programs out of this directory's commits.
+*
+!.gitignore
+!README.md
+!check.py
+!fit_mora.py
+!reading.c
+!test_fit_mora.py

@@ -4,7 +4,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { endianness } from "node:os";
 import { encode8, instrument } from "../../akina/neon/score.mjs";
 import { encode132 } from "../algebra/desk-engine.mjs";
-import render from "../on_air/render.cjs";
+import render from "../on_air/render-connected.cjs";
 import { loadPrivate, mainEntry, renderLine } from "./runtime.mjs";
 import { planLine } from "./station-score.mjs";
 

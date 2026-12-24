@@ -704,7 +704,7 @@ function transitionLaws(lawA, lawB, weightsB, dbShift = 0) {
 }
 
 // Build a 7x141 law for a Catalan phone strictly from model.A.targets.
-function buildCatalanLaw(requested, symbol, A, isCoda = false, isPostVocalic = false) {
+function buildCatalanLaw(requested, symbol, A, isCoda = false, isPostVocalic = false, nextReq = "#") {
   const get = (k) => A.targets[k] ?? A.targets[proxyPhone(k, A)];
   switch (requested) {
     case "@": { // Central Catalan unstressed schwa /ə/: blend speaker's own central vowels + gentle F1 centralization
@@ -728,8 +728,12 @@ function buildCatalanLaw(requested, symbol, A, isCoda = false, isPostVocalic = f
     }
     case "l": // Onset lateral /l/: lower F2 of speaker's own /r/ into alveolar lateral resonance
       return warpLaw(get("r"), [0, 280, 2060, 2800], [0, 340, 1320, 2800], -0.4);
-    case "lc": // Coda dark velarized [ɫ]: further retract F2 of speaker's own /r/
-      return warpLaw(get("r"), [0, 280, 2060, 2800], [0, 370, 920, 2800], -0.5);
+    case "lc": { // Coda dark velarized [ɫ]: retract F2 of /r/, blending same-speaker ca_lc in F2 band before non-vowels
+      const baseLc = warpLaw(get("r"), [0, 280, 2060, 2800], [0, 370, 920, 2800], -0.5);
+      const lcOwn = A.targets["ca_lc"];
+      if (!lcOwn || isVowelSym(nextReq)) return baseLc;
+      return baseLc.map((row, i) => row.map((v, j) => (j >= 11 && j <= 30) ? 0.70 * v + 0.30 * lcOwn[i][j] : v));
+    }
     case "w": { // Rounded Catalan glide [w]: post-vocalic blends rounded back /u/ in <2.8kHz only, keeping speaker >=2.8kHz
       const uBack = warpLaw(get("u"), [0, 280, 2063, 2800], [0, 280, 1250, 2800], 0.5);
       const wOwn = get("w");
@@ -915,7 +919,7 @@ export function planCatalanParts(parts, model, { direct = false, options = "UAP"
       const s = e.symbol;
       const kind = phoneFamily(s);
       const n = e.hi - e.lo;
-      const law = direct ? A.targets[s].map((row) => row.slice()) : buildCatalanLaw(e.requested, s, A, Boolean(e.isCoda), Boolean(e.isPostVocalic));
+      const law = direct ? A.targets[s].map((row) => row.slice()) : buildCatalanLaw(e.requested, s, A, Boolean(e.isCoda), Boolean(e.isPostVocalic), groupEvents[groupEvents.indexOf(e) + 1]?.requested ?? "#");
 
       if (options.includes("A")) {
         if (previous) {

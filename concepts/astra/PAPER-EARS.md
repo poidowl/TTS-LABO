@@ -867,6 +867,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：英語電話応答120発話・市販ニューラルTTS6系統各8声を654人が対比較。人間役者との比較で合成音が選ばれる割合は人間らしさ19%、話したい相手36%、最も好まれた系統49%。UTMOS・UTMOSv2・NISQAのいずれも好みを予測せず、同一系統でも声ごとの差が大きかった。電話帯域・米英語の結果であり、日本語・かわいさは未評価。音響特徴との関連は因果ではない。
   - ラボで何を一つ試す：同一台詞の二つの声を順序を入れ替えて比較し、「人間に近い」と「配信でまた聴きたい」を別の問いにする。認識率や自然さの数値を好みの代理にしない。
 
+- **[A Set of Phonetic and Phonological Rules for Mexican Spanish Revisited, Updated, Enhanced and Implemented](https://rcs.cic.ipn.mx/2014_83/A%20Set%20of%20Phonetic%20and%20Phonological%20Rules%20for%20Mexican%20Spanish%20Revisited%2C%20Updated%2C%20Enhanced%20and%20Implemented.pdf)**（Hernández-Mena・Martínez-Gómez・Herrera-Camacho、2014、本文 §4、[2026-09-03公開 UNAM-G2P 0.1.0](https://pypi.org/project/UNAM-G2P/0.1.0/)）
+  - 何がわかった：メキシコ中部スペイン語の文字→音素変換では、曖昧なxや辞書の異読を除いて従来のTRANSCRÍBEMEXとT22関数の出力が99.2%一致した。細かな音声記号の74例もT50で再現。現在のApache-2.0のUNAM-G2Pは音節と強勢も扱うが、2014年の比較は読みの一致であって聴感・波形・2026年版の精度ではない。
+  - ラボで何を一つ試す：スペイン語Genesisの読みと強勢を、同じ文についてUNAM-G2PのIPA・音節と突合する。スペインや他方言と混同せず、音色・発声規則表・レンダラの性能とは別に扱う。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

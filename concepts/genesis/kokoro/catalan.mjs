@@ -911,7 +911,8 @@ export function planCatalanParts(parts, model, { direct = false, options = "UAP"
       if (options.includes("A")) {
         if (previous) {
           const prevKind = phoneFamily(e.prev);
-          const memScale = kind === "vow" && (prevKind === "fric" || prevKind === "stop") ? 0.45 : 1.0;
+          const rAfterB = e.requested === "r" && e.prev === "b";
+          const memScale = rAfterB ? 0.25 : (kind === "vow" && (prevKind === "fric" || prevKind === "stop") ? 0.45 : 1.0);
           const k = A.memory[kind].k;
           for (let i = 0; i < 7; i++) {
             const ki = k[i] * memScale;

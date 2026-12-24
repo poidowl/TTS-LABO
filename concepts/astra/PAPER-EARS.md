@@ -891,6 +891,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：最大8個の時刻・音高の制御点からなる曲線を最大6本、一つの表現軸に配置。線形補間で曲線を作り、JSONをUnityのJUCE実行系に渡す。エディタも実行系も発音処理を共有し、セット名と軸値を維持すればコード変更不要。公開コード・試聴は未確認で、TTS・話者の似せ方・知覚上の効果は検証していない。
   - ラボで何を一つ試す：Genesisの同一規則表・レンダラで同じ台詞の強調度の中間だけ補間し、試聴用と配信用が同じ譜であることを確認する。Orbital kawaiiの類例として、声色でなく時間曲線の連続的操作がどこまで有効か耳で判断する。
 
+- **[LaFresCat: A studio-quality Catalan multi-accent speech dataset for text-to-speech synthesis](https://doi.org/10.1016/j.csl.2026.101945)**（Peiró-Lilja ほか、Computer Speech & Language 100、2026年10月、本文 §3.1・4.1.3・5.2–5.3、図6・8–9）
+  - 何がわかった：カタルーニャ語4方言・男女各1人、計8人・3.5時間の録音。4名の専門家が同じ80発話の生声とニューラルMatxa-TTS＋Vocosを聞いた方言同定で、生声88%、合成33%。合成では母音の差が中央方言寄りになる傾向。音素は方言別のルールベースeSpeak-NG（公式へ統合）で与えているため、入力音素を区別しても音の実現を保証しない。言語同定や日本語話者・かわいさは測っていない。
+  - ラボで何を一つ試す：[4CatAc](https://huggingface.co/datasets/projecte-aina/4catac)（160文×4方言の専門家による音声記号列、CC BY 4.0）で現行globalの読みと中央方言の音素列を比較する。読みを固定した後、FS01で無強勢の /ə/ と /a/ のF1/F2が区別されるかを確認する。ネイティブ比較用の[LaFresCat録音](https://huggingface.co/datasets/projecte-aina/LaFrescat)はCC BY-NC 4.0であり、公開規則表・商用利用への転用を前提にしない。試聴未実施。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

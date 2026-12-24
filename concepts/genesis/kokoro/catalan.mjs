@@ -614,12 +614,12 @@ function oralPower(f, [f1, f2, f3], air, nose, lateral) {
 
 function turbulencePower(f, p, voice, f2) {
   let [center, width, second] = FRICTION[p];
-  if (p === "k" || p === "g") center = clamp(center + (f2 - 1750) * 0.85, 1150, 3200);
+  if (p === "k" || p === "g") center = clamp(center + (f2 - 1750) * 0.75, 1500, 3200);
   const hiss = peak(f, center, width) + 0.30 * peak(f, second, width * 0.72);
   const pressure = p === "b" || p === "p" ? 310 : 1400;
   const noise = (hiss * f * f) / (f * f + pressure * pressure);
   if (!voice) return noise;
-  const buzz = STOPS.has(p) ? 2.0 : 4.5;
+  const buzz = STOPS.has(p) ? 2.0 : 7.0;
   return noise + buzz * (peak(f, 250, 170) + 0.055 * peak(f, 960, 230));
 }
 
@@ -767,7 +767,7 @@ function phoneExcitation(ev, prev, next, i, n, f, periodic) {
     const dip = -10.5 * Math.sin(Math.PI * t) ** 2;
     return { level: -24 + dip, ap: periodic, nose: 0, power: (x) => oralPower(x, f, false, 0, false) };
   }
-  let nose = p === "ny" ? 0.62 : NASALS.has(p) ? 1 : 0;
+  let nose = p === "ny" ? 0.82 : NASALS.has(p) ? 1 : 0;
   let level = nose ? -28.5 : APPROX.has(p) ? -25.5 : -21.5;
   if (IS_VOWEL(p)) {
     if (next && NASALS.has(next.phone)) nose += 0.38 * ease(1 - (n - i - 0.5) / 4.5);
@@ -817,8 +817,9 @@ function generateParts(parts, model, { options = "UAP", speed = 1, direction = "
       let dur = BASE_DUR[p] ?? 6;
       if (IS_VOWEL(p)) {
         if (e.acc) dur *= 1.28;
-        else if (p === "@") dur *= 0.85;
-        else dur *= 0.92;
+        else if (i === 0) dur *= 1.10;
+        else if (p === "@") dur *= 0.80;
+        else dur *= 0.90;
         if (i >= nRun - 2) dur *= 1.18; // phrase-final lengthening
       } else if (e.isCoda) {
         dur *= p === "lc" ? 1.05 : 0.9;
@@ -857,7 +858,7 @@ function generateParts(parts, model, { options = "UAP", speed = 1, direction = "
         const age = i + 0.5, left = n - age;
         const f = trajectory(ev, prev, next, age, left);
         const { level, ap, power, nose = 0 } = phoneExcitation(ev, prev, next, i, n, f, spk.periodic);
-        const attack = !prev ? (IS_VOWEL(ev.phone) ? 12 * ease(1 - age / 1.4) : 24 * ease(1 - age / 2.0)) : 0;
+        const attack = !prev ? (IS_VOWEL(ev.phone) ? 6 * ease(1 - age / 1.0) : 20 * ease(1 - age / 1.8)) : 0;
         const fade = STOPS.has(ev.phone) ? 1.5 : 3.0;
         const decay = !next ? 30 * ease(1 - left / fade) : 0;
 
@@ -867,9 +868,9 @@ function generateParts(parts, model, { options = "UAP", speed = 1, direction = "
         let dbMod = 0;
         if (options.includes("P")) {
           if (ev.acc) {
-            pitch += 1.65 * Math.sin(Math.PI * x);
+            pitch += 1.85 * Math.sin(Math.PI * x);
             dbMod += 1.6;
-          } else if (ev.phone === "@") {
+          } else if (ev.phone === "@" && prev) {
             dbMod -= 1.6;
           }
         }

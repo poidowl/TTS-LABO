@@ -899,6 +899,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：スコットランド・豪州英語の4話者について、母地域の47人が同内容の参照・合成200組を評価。話者と訛りを別々に採点しても順位相関0.71、耳で違った箇所を単語内で指定すると全体評価と順位が変わる場合があり、客観的7距離と区間の違和感との相関は最大0.22。[評価コード](https://github.com/jzmzhong/segmental_accent_evaluation)・[著者デモ](https://jzmzhong.github.io/Segmental-Accent-Evaluation/results.html)公開。対象はニューラルTTS・調音ベース音声変換、英語地域差であり、カタルーニャ語・Genesis・かわいさの結果ではない。
   - ラボで何を一つ試す：カタランつむぎの同じ台詞で規則表・レンダラを固定し、1箇所だけ発音計画を変える。聞き慣れた人にはつむぎらしさ、カタラー話者には発音の違いの位置を別々に尋ねる。全体の話者類似度やASRで局所の問題を見落とさない。
 
+- **[Listenability of Synthetic Speech: On the Effect of Linguistic Registers in Text-to-Speech Input](https://doi.org/10.21437/Interspeech.2026-894)**（Hjuler・Tran・Sitbon、Interspeech 2026、[本文 §3–5・Table 4](https://www.isca-archive.org/interspeech_2026/hjuler26_interspeech.pdf)、[著者の刺激・分析資料](https://github.com/MajaHjuler/TTS_Listenability)）
+  - 何がわかった：豪州英語のGoogle TTSを用い47人（英語第一言語30人）に4話題×4種類の文章を聴かせた。ラジオ会話の文字起こしでは主観的努力62.9/100、GPT-4o miniによる説明文では25.2、Wikipedia由来では28.7–28.9。後者3条件間は有意差なし。会話文字起こしは平均155語、その他55–75語で、複数の声・ポーズ調整にも差があるため、文体だけの因果効果や関西弁漫才・かわいさの優劣は示さない。
+  - ラボで何を一つ試す：ぬくみの同じ情報を、長さと声・規則表・レンダラをそろえた説明文と会話調で読み、どちらが楽に聞き続けられるかを耳で比較する。自然な文体・聞き取れること・聞き疲れを別々に評価し、配信の台詞に新規制約は加えない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

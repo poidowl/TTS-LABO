@@ -35,7 +35,7 @@ const CLITICS = new Set([
   "amb", "per", "pel", "pels", "des", "com", "i", "o", "que", "si",
   "em", "et", "es", "ens", "us", "m", "t", "s", "hi", "ho",
   "li", "me", "te", "se", "ne", "lo", "los", "nos", "vos",
-  "he", "has", "ha", "hem", "heu", "han",
+  "he", "ha", "hem", "heu", "han",
   "va", "vas", "vam", "vau", "van",
 ]);
 
@@ -727,7 +727,7 @@ function buildCatalanLaw(requested, symbol, A, isCoda = false, isPostVocalic = f
     case "w": { // Rounded Catalan glide [w]: post-vocalic blends rounded back /u/ in <2.8kHz only, keeping speaker >=2.8kHz
       const uBack = warpLaw(get("u"), [0, 280, 2063, 2800], [0, 280, 1250, 2800], 0.5);
       const wOwn = get("w");
-      const wbLo = isPostVocalic ? 0.45 : 0.08;
+      const wbLo = isPostVocalic ? 0.62 : 0.08;
       const wbHi = 0.08;
       const out = array(7, () => new Array(141).fill(0));
       for (let i = 0; i < 7; i++) {
@@ -850,7 +850,7 @@ function generateParts(parts, model, { options = "UAP", speed = 0.80, direction 
       if (e.requested === "rr") scale *= 1.45;
       if (run[i-1]?.requested === "rr" && e.requested === "@") scale *= 0.78;
       if (e.requested === "w") {
-        if (i > 0 && isVowelSym(run[i - 1].requested)) scale *= 0.80;
+        if (i > 0 && isVowelSym(run[i - 1].requested)) scale *= (i === run.length - 1 ? 0.80 : 0.65);
         else if (i + 1 < run.length && isVowelSym(run[i + 1].requested) && run[i + 1].acc) scale *= 0.58;
       }
       if (totalPh <= 22 && e.requested !== "f" && e.requested !== "z" && e.requested !== "w") scale *= 1.25;

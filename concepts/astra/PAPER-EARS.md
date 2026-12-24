@@ -911,6 +911,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：事前学習で見ていない音素を追加するニューラルCFS2＋HiFi-GANの実験。英語の破裂音・前舌母音を意図的に抜いた合成データ、および英語VCTK→日本語JSUT（日本語固有20音素、評価100文）で、100～2000発話の同量学習を比較。追加音素の認識誤り率はゼロからの学習が同等以上、事前学習は主に自然さの自動指標UTMOSに有利。人の耳・DSP・同一話者の言語移植を評価した研究ではない。
   - ラボで何を一つ試す：Genesisの同じ声で特定の無声化モーラ連結だけを学習例から除いた表と、その連結の例だけを追加した表を比較し、未学習の文でその音が聞き取れるか、声らしさが保たれるかを別々に耳で確認する。全体の自然さやASR点を未観測音の発声能力と同一視しない。
 
+- **[Universal Speech Content Factorization](https://doi.org/10.21437/Interspeech.2026-198)**（Xinyuanら、Johns Hopkins大学、Interspeech 2026、[本文 §3–4・表3–5](https://www.isca-archive.org/interspeech_2026/xinyuan26_interspeech.pdf)、[コード](https://github.com/HSTEHSTEHSTE/uscf)・[著者試聴](https://hstehstehste.github.io/Projects/uscf.github.io/index.html)）
+  - 何がわかった：WavLM特徴を線形変換で発音内容と話者に分ける研究。TIMIT同音素の話者照合EERは21.77%→36.40%（識別しにくくなった）、音素EERは11.56%→11.43%。音声変換の追加話者データ10秒で話者類似度0.524、40秒で0.564、4秒で0.42。ランク50～100では比較的安定、20では悪化。ニューラル特徴・合成器を使う方式で、DSPや多言語のGenesisの12係数が十分だという証拠ではない。
+  - ラボで何を一つ試す：同じ声・未学習文の規則を、言語に共通化する成分と個別の音素・文脈を残す成分に分け、保持する情報量だけ増減する。音の聞き取りと話者らしさを別々に耳で比較する。低次元化を分離成功と同一視しない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

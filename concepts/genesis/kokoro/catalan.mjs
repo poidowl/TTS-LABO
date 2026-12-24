@@ -951,7 +951,9 @@ export function planCatalanParts(parts, model, { direct = false, options = "UAP"
       // Apply speaker's measured stop release (skip on lenited B/D/G approximants).
       if (options.includes("A") && usesStop(A, e)) {
         const base = A.stops[s];
-        const loc = A.stops[s + "|" + e.post];
+        const nextStopEv = groupEvents[groupEvents.indexOf(e) + 1];
+        const stopPair = (e.post === "r" && (e.wordEnd || nextStopEv?.requested !== "r")) ? null : (s + "|" + e.post);
+        const loc = stopPair ? A.stops[stopPair] : null;
         const w = loc ? loc.mass / (loc.mass + 4) : 0;
         const stop = loc ? base.law.map((v, i) => v.map((a, j) => (1 - w) * a + w * loc.law[i][j])) : base.law;
         const r = Math.max(1, n - base.to);

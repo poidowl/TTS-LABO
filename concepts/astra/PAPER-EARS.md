@@ -995,6 +995,14 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：HLsynの規則ベースフォルマント合成で作ったドイツ語2語を20人が評価。発声速度4.5→9.5音素/秒で、平均印象年齢は女性声59.3→42.9歳、男性声62.9→46.0歳。声門の隙間も影響したがF0単独の主効果は有意でなかった。単語・合成条件が限られ、別言語や若いキャラクター声の結果は未確認。
   - ラボで何を一つ試す：同じ声・高さ・響きで発話時間規則だけを変えて印象年齢を比較し、音程だけを動かした対照条件と分ける。
 
+- **[corpusgen: An Open-Source Toolkit for Phoneme-Coverage-Optimized Speech Corpus Design Across Languages](https://www.isca-archive.org/interspeech_2026/syed26_interspeech.html)**（Syedら、Florida Tech・Daffodil・Deakin、Interspeech 2026、[本文 §2–4](https://www.isca-archive.org/interspeech_2026/syed26_interspeech.pdf)、[実装 Apache-2.0](https://github.com/jemsbhai/corpusgen)）
+  - 何がわかった：音素・2音・3音の網羅を評価し、例文候補から少数の文で不足音を埋める集合被覆・整数計画等6手法を統合。eSpeak-NGで100以上の言語の音素化、40言語で試験したと報告。文の生成には任意のLLMも使えるが、合成器自体ではなく、本文にはGenesisの声質を実測した結果はない。
+  - ラボで何を一つ試す：Genesisの既存音素列を基準として、あいえるたんの385種類の隣接ペアの不足・低頻度ペアを拾う例文を、追加録音時間当たりの新規ペア数で選ぶ。G2Pの音素定義の一致と韻律・耳の評価は別途確認する。
+
+- **[Entropy-based sentence selection for speech synthesis using phonetic and prosodic contexts](https://doi.org/10.21437/Interspeech.2015-692)**（Noseら、Interspeech 2015、[本文 §2–4・図1–5](https://www.isca-archive.org/interspeech_2015/nose15_interspeech.pdf)）
+  - 何がわかった：日本語案内対話の8439発話（ガイド話者の音声）から93文を検証に分離。音素2連・特殊3連、アクセント句長/型、文長を同時に均衡させる例文選択でHMM合成のスペクトルとF0の再現誤差が概ね改善、5000モーラでのアクセント分布はランダム40000モーラに近かった。時間誤差は明確な優位がなく、主観評価・短時間Genesis学習の効果は未検証。
+  - ラボで何を一つ試す：同一教師・同じ録音秒数で隣接ペアだけを最適化した例文集と、アクセント句の長さ・型も含めた例文集を比べる。少数データでの喋りの癖と響きを別々に聴く。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

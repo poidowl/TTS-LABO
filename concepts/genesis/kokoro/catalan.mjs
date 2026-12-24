@@ -187,10 +187,13 @@ export function syllabifyCatalanWord(rawWord) {
     const onsetSegs = [];
     for (let j = a - 1; j >= 0 && segs[j].kind === "C"; j--) onsetSegs.unshift(segs[j]);
     const onset = onsetSegs.map((s) => s.c).join("");
+    const C = segs[b + 1];
+    const nextIsV = C && C.kind === "V";
     let hiatus = false;
     if (A.diaeresis || B.diaeresis || A.accented || B.accented) hiatus = true;
     else if (A.v === B.v) hiatus = true;
-    else if ("iu".includes(A.v) && !"iu".includes(B.v)) hiatus = !RISING_ONSETS.has(onset);
+    else if ("iu".includes(B.v) && nextIsV) hiatus = true; // ve-uen, no-ia, fe-ia, di-uen -> onset glide of next syllable
+    else if ("iu".includes(A.v) && !"iu".includes(B.v)) hiatus = a > 0 && !(a > 0 && cur.length === 1 && segs[a - 1]?.kind === "V"); // hiatus except word-initial iogurt or after hiatus (ve-uen)
     else if (!"iu".includes(A.v) && !"iu".includes(B.v)) hiatus = true;
     if (hiatus) { nuclei.push(cur); cur = [b]; } else cur.push(b);
   }
@@ -217,7 +220,7 @@ export function syllabifyCatalanWord(rawWord) {
   if (stressIndex === -1) {
     if (syllables.length === 1) {
       stressIndex = CLITICS.has(w) ? -1 : 0;
-    } else if (w.endsWith("ment") && w.length > 5) {
+    } else if (w.endsWith("ment") && w.length > 6 && !/(oment|ement|iment|ument)$/.test(w)) {
       stressIndex = syllables.length - 1;
       const root = syllabifyCatalanWord(w.slice(0, -4));
       if (root.stressIndex >= 0 && root.stressIndex < stressIndex) extraStress = root.stressIndex;
@@ -233,7 +236,7 @@ export function syllabifyCatalanWord(rawWord) {
       const penult = !endsInFallingDiphthong && (isV(last) || (last === "s" && isV(letters.at(-2) ?? "")) || weakEnIn);
       stressIndex = penult ? syllables.length - 2 : syllables.length - 1;
     }
-  } else if (w.endsWith("ment") && w.length > 5 && stressIndex < syllables.length - 1) {
+  } else if (w.endsWith("ment") && w.length > 6 && !/(oment|ement|iment|ument)$/.test(w) && stressIndex < syllables.length - 1) {
     extraStress = stressIndex;
     stressIndex = syllables.length - 1;
   }
@@ -347,7 +350,7 @@ function wordToCatalanPhones(word, nextSound, prevSound = null) {
     }
 
     // Voiced plosive lenition /b d g/ -> [β ð ɣ] after vowel or liquid (not after pause; /d/ not after /l/).
-    if (!t.coda && (t.c === "b" || t.c === "d" || t.c === "g") && nextIsVowelOrGlide) {
+    if (!t.coda && (t.c === "b" || t.c === "d" || t.c === "g") && nextIsVowelOrGlide && (prev || CLITICS.has(clean))) {
       const pType = prev ? (prev.vowel || prev.glide ? "V" : prev.c) : prevSound;
       if (pType === "V" || pType === "r" || pType === "rr" || (pType === "l" && t.c !== "d")) {
         t.c = t.c === "b" ? "B" : t.c === "d" ? "D" : "G";
@@ -560,7 +563,7 @@ const VOICED_OBS = new Set(["b", "d", "g", "z", "zh", "jj", "dz"]);
 const BASE_DUR = {
   i: 8, e: 8, E: 9, a: 9, O: 9, o: 8, u: 8, "@": 6,
   p: 6, b: 5, t: 6, d: 5, k: 6, g: 5,
-  B: 4, D: 4, G: 4,
+  B: 5, D: 4, G: 5,
   f: 7, s: 8, z: 7, sh: 8, zh: 7, ch: 8, jj: 7, ts: 8, dz: 7, h: 6,
   m: 6, n: 6, ny: 7, N: 6,
   l: 6, lc: 7, ll: 7, r: 3, rr: 9, y: 5, w: 5,
@@ -580,7 +583,7 @@ const FRICTION = {
   k:  [2000, 1100, 3800, -29],
   g:  [1800, 1050, 3500, -31],
   ch: [3400, 2000, 5600, -29],
-  jj: [3100, 1950, 5100, -28],
+  jj: [3050, 1900, 5000, -26.5],
   ts: [5800, 2500, 4200, -29],
   dz: [5400, 2500, 4000, -29],
 };
@@ -611,7 +614,7 @@ function oralPower(f, [f1, f2, f3], air, nose, lateral) {
 
 function turbulencePower(f, p, voice, f2) {
   let [center, width, second] = FRICTION[p];
-  if (p === "k" || p === "g") center += (f2 - 1820) * 0.8;
+  if (p === "k" || p === "g") center = clamp(center + (f2 - 1750) * 0.85, 1150, 3200);
   const hiss = peak(f, center, width) + 0.30 * peak(f, second, width * 0.72);
   const pressure = p === "b" || p === "p" ? 310 : 1400;
   const noise = (hiss * f * f) / (f * f + pressure * pressure);
@@ -684,7 +687,7 @@ function locusOf(ev, vowelF) {
   if (p === "h") return vowelF;
   if (p === "k" || p === "g" || p === "G" || p === "N") {
     const front = ease((vowelF[1] - 900) / 1450);
-    return [310, 1380 + 920 * front, 2240 + 280 * front];
+    return [310, 1080 + 1180 * front, 2240 + 280 * front];
   }
   return CAT_CONSONANTS[p] ?? vowelF;
 }
@@ -761,7 +764,7 @@ function phoneExcitation(ev, prev, next, i, n, f, periodic) {
   }
   // Lenited voiced approximants [β ð ɣ]: continuous voiced constriction (-6 dB dip).
   if (p === "B" || p === "D" || p === "G") {
-    const dip = -6.5 * Math.sin(Math.PI * t) ** 2;
+    const dip = -10.5 * Math.sin(Math.PI * t) ** 2;
     return { level: -24 + dip, ap: periodic, nose: 0, power: (x) => oralPower(x, f, false, 0, false) };
   }
   let nose = p === "ny" ? 0.62 : NASALS.has(p) ? 1 : 0;
@@ -785,7 +788,7 @@ function catalanPhrasePitch(basePitch, bound, u) {
     return basePitch + (u < 0.75 ? mix(0.8, -0.4, u / 0.75) : mix(-0.4, 1.3, ease((u - 0.75) / 0.25)));
   }
   // Declarative: natural Catalan declination.
-  return basePitch + mix(1.1, -2.0, u);
+  return basePitch + mix(0.7, -1.9, u);
 }
 
 function generateParts(parts, model, { options = "UAP", speed = 1, direction = "auto", offset = 0, contrast = 1, gain = 0 } = {}) {
@@ -864,7 +867,7 @@ function generateParts(parts, model, { options = "UAP", speed = 1, direction = "
         let dbMod = 0;
         if (options.includes("P")) {
           if (ev.acc) {
-            pitch += 2.2 * Math.sin(Math.PI * x);
+            pitch += 1.65 * Math.sin(Math.PI * x);
             dbMod += 1.6;
           } else if (ev.phone === "@") {
             dbMod -= 1.6;

@@ -95,6 +95,9 @@ test("Carbonell & Llisterri (1992) rules: devoicing, fricative vs plosive sandhi
   assert.deepEqual(flatPhones("d'acord"), ["d", "@", "k", "O", "r", "t"]);
   assert.deepEqual(flatPhones("s'ha"), ["s", "@"]);
   assert.deepEqual(flatPhones("donar-me"), ["d", "u", "n", "A", "m", "@"]);
+  assert.deepEqual(flatPhones("veuen"), ["b", "E", "w", "@", "n"]);
+  assert.deepEqual(flatPhones("moment"), ["m", "u", "m", "E", "n"]);
+  assert.deepEqual(flatPhones("viatger"), ["b", "i", "@", "jj", "E"]);
 });
 
 test("Catalan phrase boundaries", () => {
@@ -102,7 +105,7 @@ test("Catalan phrase boundaries", () => {
   assert.deepEqual(parts.map((p) => p.bound), [",", ".", "?"]);
   assert.deepEqual(
     parts[0].run.map((e) => (e.acc ? e.requested.toUpperCase() : e.requested)),
-    ["b", "O", "n", "d", "y", "A"],
+    ["b", "O", "n", "d", "I", "@"],
   );
 });
 

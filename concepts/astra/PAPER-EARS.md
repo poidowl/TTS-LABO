@@ -927,6 +927,14 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：マオリ語の流暢な女性話者7人、強勢母音524例。前後の破裂音 /p t k/ の文脈によってF1・F2が有意に変わり、特に母音の前後方向の響きに影響が見られた。予備的な音響研究で、聞き取りや日本語・カタラーでの効果は未検証。
   - ラボで何を一つ試す：同じ母音・声・高さで、隣の破裂音だけを替えた例を用意し、学習表の母音のF2時間変化を子音文脈別の規則と一律の規則で比較する。言語に共通する調音の効果と個別言語の実測差を区別する。
 
+- **[VoiceQualityGUI: A Tool for Word-Level Voice Quality Modifications](https://www.isca-archive.org/interspeech_2026/lameris26b_interspeech.pdf)**（Lameris・Villamil・Ward、Interspeech 2026、本文2ページ・図1–2）
+  - 何がわかった：既存音声から高さの基準を整え、単語を選択して息っぽさ・きしみ・鼻への響きの3つを局所的に変える試聴GUI。時間付きの操作値も保存する。英語約17時間20分でFreeVCを調整したニューラル音声変換で、30秒以上の対象音声と時間付き文字列が必要。日本語やかわいさでの聴取成績は報告していない。
+  - ラボで何を一つ試す：AKINAの同じ発声計画で一語だけ息成分を段階的に変え、台詞の印象や聞きやすさが変わるかを保存した数値と耳で往復する。文全体の声質を一律に変更しない。
+
+- **[Vocal Tract Disparity and Potential Implications for Speaker Recognition](https://doi.org/10.21437/Interspeech.2026-2627)**（Danner・Vyshnevetska・Friedrichs・Moran、Interspeech 2026、[本文 §2–4・図3](https://www.isca-archive.org/interspeech_2026/danner26_interspeech.pdf)）
+  - 何がわかった：成人73人の安静時MRIと、そのうち32人の5母音の動画MRIを解析。声道の大きさを調整して形のばらつきを調べると、全母音をまとめた調音形状の個人差は男性群が有意に大きかった（p=0.006）が、安静時・各母音単独では有意差なし。本人識別の聴取・話者認識の成績との直接対応は未検証。
+  - ラボで何を一つ試す：同じ読み・高さ・時間で、話者の母音ごとの響きの差を一律尺度で圧縮する場合と残す場合を比較する。別人の声と聞き分けられるかを耳で判断し、平均声道寸法を個人らしさと同一視しない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

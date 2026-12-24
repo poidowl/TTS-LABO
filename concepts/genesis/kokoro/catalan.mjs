@@ -855,10 +855,12 @@ export function planCatalanParts(parts, model, { direct = false, options = "UAP"
         if (i >= run.length - 2) scale *= 1.15;
       }
       if (e.requested === "rr") scale *= (run[i + 1]?.acc ? 1.45 : 1.22);
+      if (e.requested === "ll" && i > 0 && run[i - 1].wordEnd && run[i - 1].requested === "n" && run[i + 1]?.requested === "@") scale *= 1.25;
+      if (e.requested === "@" && i > 1 && run[i - 1].requested === "ll" && run[i - 2].wordEnd && run[i - 2].requested === "n") scale *= 1.25;
       if (run[i-1]?.requested === "rr" && e.requested === "@") scale *= 0.78;
       if (e.requested === "w") {
         const nextIsSameWordV = !e.wordEnd && i + 1 < run.length && isVowelSym(run[i + 1].requested);
-        if (i > 0 && isVowelSym(run[i - 1].requested) && !nextIsSameWordV) scale *= (i === run.length - 1 ? 0.80 : 0.65);
+        if (i > 0 && isVowelSym(run[i - 1].requested) && !nextIsSameWordV) scale *= (e.wordEnd ? 1.45 : (i === run.length - 1 ? 0.80 : 0.65));
         else if (i + 1 < run.length && isVowelSym(run[i + 1].requested) && run[i + 1].acc) scale *= 0.58;
       }
       if (totalPh <= 22 && e.requested !== "f" && e.requested !== "z" && e.requested !== "w") scale *= 1.25;
@@ -911,8 +913,12 @@ export function planCatalanParts(parts, model, { direct = false, options = "UAP"
       if (options.includes("A")) {
         if (previous) {
           const prevKind = phoneFamily(e.prev);
+          const prevEv = groupEvents[groupEvents.indexOf(e) - 1];
+          const nextEv = groupEvents[groupEvents.indexOf(e) + 1];
           const rAfterB = e.requested === "r" && e.prev === "b";
-          const memScale = rAfterB ? 0.25 : (kind === "vow" && (prevKind === "fric" || prevKind === "stop") ? 0.45 : 1.0);
+          const wOffEnd = e.requested === "w" && e.wordEnd && e.isPostVocalic;
+          const llAtN = e.requested === "ll" && prevEv?.wordEnd && prevEv.requested === "n" && nextEv?.requested === "@";
+          const memScale = (rAfterB || llAtN) ? 0.25 : (wOffEnd ? 0.45 : (kind === "vow" && (prevKind === "fric" || prevKind === "stop") ? 0.45 : 1.0));
           const k = A.memory[kind].k;
           for (let i = 0; i < 7; i++) {
             const ki = k[i] * memScale;

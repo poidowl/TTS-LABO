@@ -794,6 +794,10 @@ function generateParts(parts, model, { options = "UAP", speed = 0.90, direction 
         if (e.acc) scale *= 1.20;
         else if (e.requested !== "@") scale *= 0.88;
         if (i >= run.length - 2) scale *= 1.15;
+      } else if (e.requested === "rr" && run[i + 1]?.requested === "@" && !run[i + 1]?.acc) {
+        scale *= 0.86;
+      } else if (e.requested === "w" && i === run.length - 1 && (run[i - 1]?.requested === "o" || run[i - 1]?.requested === "O")) {
+        scale *= 0.82;
       }
       const hops = baseT * scale;
       append(

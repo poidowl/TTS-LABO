@@ -49,7 +49,7 @@ test("Catalan vowel reduction: unstressed a/e -> @ (schwa), unstressed o -> u, o
 test("Catalan consonants: ç ny ll l·l ix/x tx tg/tj ig g/j s/z qu/gü, dark lc, lenition B/D/G", () => {
   assert.deepEqual(flatPhones("cançó"), ["k", "@", "n", "s", "O"]);
   assert.deepEqual(flatPhones("any"), ["A", "ny"]);
-  assert.deepEqual(flatPhones("lluna"), ["ll", "U", "n", "@"]);
+  assert.deepEqual(flatPhones("lluna"), ["ll", "y", "U", "n", "@"]);
   assert.deepEqual(flatPhones("treball"), ["t", "r", "@", "B", "A", "ll"]);
   assert.deepEqual(flatPhones("col·legi"), ["k", "u", "lc", "l", "E", "zh", "i"]);
   assert.deepEqual(flatPhones("caixa"), ["k", "A", "sh", "@"]);
@@ -73,7 +73,7 @@ test("Catalan consonants: ç ny ll l·l ix/x tx tg/tj ig g/j s/z qu/gü, dark lc
 test("Carbonell & Llisterri (1992) rules: devoicing, fricative vs plosive sandhi, final -r/-rs, cluster drop, clitics", () => {
   assert.deepEqual(flatPhones("fred"), ["f", "r", "E", "t"]);
   assert.deepEqual(flatPhones("verd"), ["b", "E", "r", "t"]);
-  assert.deepEqual(flatPhones("llarg"), ["ll", "A", "r", "k"]);
+  assert.deepEqual(flatPhones("llarg"), ["ll", "y", "A", "r", "k"]);
   assert.deepEqual(flatPhones("sóc"), ["s", "O", "k"]);
   assert.deepEqual(flatPhones("sóc la"), ["s", "O", "g", "l", "@"]);
   // Fricatives voice before a vowel, plosives stay voiceless before a vowel

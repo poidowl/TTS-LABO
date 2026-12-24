@@ -56,7 +56,7 @@ const X_KS = new Set([
 // Common words with open stressed /ɛ/ or /ɔ/ not marked by a grave accent.
 const OPEN_E_WORDS = new Set([
   "terra", "cel", "mel", "pell", "fel", "gel", "vel", "set", "setze", "verd", "verda", "verds", "fred", "freda", "freds",
-  "temps", "vent", "cent", "dent", "gent", "ment", "lent", "lenta", "nen", "nena", "nens", "nenes",
+  "temps", "vent", "cent", "dent", "gent", "ment", "lent", "lenta", "tren", "trens", "nen", "nena", "nens", "nenes",
   "vella", "vell", "vells", "bell", "bella", "hivern", "obert", "oberta", "cert", "certa",
   "aquest", "aquesta", "aquests", "aquestes", "aquell", "aquella", "aquells", "aquelles",
   "metge", "peu", "deu", "veu", "treu", "seva", "meva", "teva", "guerra", "festa",
@@ -364,8 +364,14 @@ function pushPhone(out, requested, raw, durScale, { acc = false, isCoda = false 
 function emitConsonant(out, t, ctx) {
   const c = t.c, raw = t.raw, isCoda = Boolean(t.coda);
   switch (c) {
-    case "ny": pushPhone(out, "ny", raw, 1.0, { isCoda }); return;
-    case "ll": pushPhone(out, "ll", raw, 1.0, { isCoda }); return;
+    case "ny":
+      pushPhone(out, "ny", raw, isCoda ? 1.0 : 0.85, { isCoda });
+      if (ctx.nextVowel) pushPhone(out, "y", raw, 0.52, { isCoda: false });
+      return;
+    case "ll":
+      pushPhone(out, "ll", raw, isCoda ? 1.0 : 0.88, { isCoda });
+      if (ctx.nextVowel && "auoO@".includes(ctx.nextVowel)) pushPhone(out, "y", raw, 0.45, { isCoda: false });
+      return;
     case "l":  pushPhone(out, isCoda ? "lc" : "l", raw, 1.0, { isCoda }); return;
     case "r":  pushPhone(out, "r", raw, 1.0, { isCoda }); return;
     case "rr": pushPhone(out, "rr", raw, 1.0, { isCoda }); return;
@@ -452,7 +458,8 @@ export function catalanToParts(text) {
         } else {
           const nx = phones[i + 1];
           const nextC = nx?.c ?? (i === phones.length - 1 ? (next === "V" ? null : next) : null);
-          emitConsonant(run, t, { nextC });
+          const nextVowel = nx?.vowel ? (nx.stressed ? nx.vowel : (nx.vowel === "a" || nx.vowel === "e" ? "@" : nx.vowel === "o" ? "u" : nx.vowel)) : (i === phones.length - 1 && next === "V" ? "a" : null);
+          emitConsonant(run, t, { nextC, nextVowel });
           prevSound = t.c;
         }
       });
@@ -508,14 +515,14 @@ const blend3 = (a, b, w) => [mix(a[0], b[0], w), mix(a[1], b[1], w), mix(a[2], b
 
 // Nominal (tract = 1.0) Central Catalan vowel formants [F1, F2, F3] in Hz.
 const CAT_VOWELS = {
-  i:   [285, 2380, 3050],
-  e:   [395, 2120, 2760],
-  E:   [565, 1870, 2650], // open-mid /ɛ/
-  a:   [770, 1340, 2580],
-  O:   [575,  960, 2500], // open-mid /ɔ/
-  o:   [415,  830, 2460],
-  u:   [315,  750, 2400], // rounded back /u/
-  "@": [520, 1510, 2600], // Central Catalan schwa /ə/
+  i:   [280, 2440, 3080],
+  e:   [430, 2060, 2750],
+  E:   [590, 1830, 2650], // open-mid /ɛ/
+  a:   [780, 1330, 2580],
+  O:   [600, 1020, 2510], // open-mid /ɔ/
+  o:   [455,  880, 2460],
+  u:   [315,  760, 2380], // rounded back /u/
+  "@": [525, 1490, 2600], // Central Catalan schwa /ə/
 };
 
 // Nominal consonant formant loci [F1, F2, F3] in Hz.
@@ -545,7 +552,7 @@ const CAT_CONSONANTS = {
 const IS_VOWEL = (p) => Object.hasOwn(CAT_VOWELS, p);
 const NASALS = new Set(["m", "n", "ny", "N"]);
 const APPROX = new Set(["l", "lc", "ll", "r", "rr", "y", "w", "B", "D", "G"]);
-const LATERALS = new Set(["l", "lc", "ll"]);
+const LATERALS = new Set(["l", "lc"]);
 const STOPS = new Set(["p", "b", "t", "d", "k", "g", "ch", "jj", "ts", "dz"]);
 const VOICED_OBS = new Set(["b", "d", "g", "z", "zh", "jj", "dz"]);
 
@@ -556,7 +563,7 @@ const BASE_DUR = {
   B: 4, D: 4, G: 4,
   f: 7, s: 8, z: 7, sh: 8, zh: 7, ch: 8, jj: 7, ts: 8, dz: 7, h: 6,
   m: 6, n: 6, ny: 7, N: 6,
-  l: 6, lc: 7, ll: 7, r: 3, rr: 8, y: 5, w: 5,
+  l: 6, lc: 7, ll: 7, r: 3, rr: 9, y: 5, w: 5,
 };
 
 // Turbulence parameters [centerHz, widthHz, secondHz, levelDb].
@@ -609,7 +616,7 @@ function turbulencePower(f, p, voice, f2) {
   const pressure = p === "b" || p === "p" ? 310 : 1400;
   const noise = (hiss * f * f) / (f * f + pressure * pressure);
   if (!voice) return noise;
-  const buzz = STOPS.has(p) ? 2.5 : 12;
+  const buzz = STOPS.has(p) ? 2.0 : 4.5;
   return noise + buzz * (peak(f, 250, 170) + 0.055 * peak(f, 960, 230));
 }
 
@@ -714,28 +721,23 @@ const UNVOICED_AP = [1, 1, 1, 1, 1];
 function stopExcitation(p, n, i, ev, next, f, periodic) {
   const affricate = p === "ch" || p === "jj" || p === "ts" || p === "dz";
   const voice = VOICED_OBS.has(p);
-  // Catalan voiceless plosives /p t k/ are UNASPIRATED (Carbonell & Llisterri 1992 p. 55): short 1-hop release.
-  const tail = affricate ? Math.max(2, Math.round((voice ? 0.55 : 0.58) * n)) : 1;
-  const release = Math.max(0, n - 1 - Math.max(1, tail));
+  // Catalan voiceless plosives /p t k/ are UNASPIRATED (Carbonell & Llisterri 1992 p. 55): release at final hop.
+  const tail = affricate ? Math.max(2, Math.round((voice ? 0.56 : 0.60) * n)) : 0;
+  const release = Math.max(0, n - 1 - tail);
   if (i < release) {
     const level = voice ? -36 - (6 * i) / Math.max(1, release) : -74;
     return { level, ap: voice ? periodic : UNVOICED_AP, power: (x) => peak(x, 180, 130) ** 2 };
   }
   if (i === release) {
-    const level = FRICTION[p][3] - (ev.isCoda ? 2 : 0);
+    const level = FRICTION[p][3] - (ev.isCoda ? 1.5 : 0);
     return { level, ap: voice ? MIXED_AP : UNVOICED_AP, power: (x) => turbulencePower(x, p, voice, f[1]) };
   }
-  if (affricate) {
-    const fric = p === "ts" ? "s" : p === "dz" ? "z" : p === "jj" ? "zh" : "sh";
-    return {
-      level: FRICTION[fric][3] + (voice ? 2 : -1),
-      ap: voice ? MIXED_AP : UNVOICED_AP,
-      power: (x) => turbulencePower(x, fric, voice, f[1]),
-    };
-  }
-  // Brief unaspirated transition into next segment.
-  const shape = !next || next.phone === "_" ? f : blend3(f, targetFormants(next), 0.75);
-  return { level: -42, ap: UNVOICED_AP, power: (x) => oralPower(x, shape, true, 0, false) };
+  const fric = p === "ts" ? "s" : p === "dz" ? "z" : p === "jj" ? "zh" : "sh";
+  return {
+    level: FRICTION[fric][3] + (voice ? 1.5 : -0.5),
+    ap: voice ? [0.28, 0.98, 1, 1, 1] : UNVOICED_AP,
+    power: (x) => turbulencePower(x, fric, voice, f[1]),
+  };
 }
 
 function phoneExcitation(ev, prev, next, i, n, f, periodic) {
@@ -750,19 +752,19 @@ function phoneExcitation(ev, prev, next, i, n, f, periodic) {
   }
   // Alveolar tap /ɾ/ and multi-tap trill /r/: rapid ballistic amplitude dips.
   if (p === "r") {
-    const dip = -9 * Math.sin(Math.PI * t) ** 2;
+    const dip = -14 * Math.sin(Math.PI * t) ** 2;
     return { level: -24 + dip, ap: periodic, nose: 0, power: (x) => oralPower(x, f, false, 0, false) };
   }
   if (p === "rr") {
-    const dip = -11 * Math.sin(3 * Math.PI * t) ** 2;
-    return { level: -24 + dip, ap: periodic, nose: 0, power: (x) => oralPower(x, f, false, 0, false) };
+    const dip = -20 * Math.sin(3 * Math.PI * t) ** 2;
+    return { level: -23.5 + dip, ap: periodic, nose: 0, power: (x) => oralPower(x, f, false, 0, false) };
   }
   // Lenited voiced approximants [β ð ɣ]: continuous voiced constriction (-6 dB dip).
   if (p === "B" || p === "D" || p === "G") {
     const dip = -6.5 * Math.sin(Math.PI * t) ** 2;
     return { level: -24 + dip, ap: periodic, nose: 0, power: (x) => oralPower(x, f, false, 0, false) };
   }
-  let nose = NASALS.has(p) ? 1 : 0;
+  let nose = p === "ny" ? 0.62 : NASALS.has(p) ? 1 : 0;
   let level = nose ? -28.5 : APPROX.has(p) ? -25.5 : -21.5;
   if (IS_VOWEL(p)) {
     if (next && NASALS.has(next.phone)) nose += 0.38 * ease(1 - (n - i - 0.5) / 4.5);
@@ -852,7 +854,7 @@ function generateParts(parts, model, { options = "UAP", speed = 1, direction = "
         const age = i + 0.5, left = n - age;
         const f = trajectory(ev, prev, next, age, left);
         const { level, ap, power, nose = 0 } = phoneExcitation(ev, prev, next, i, n, f, spk.periodic);
-        const attack = !prev ? 24 * ease(1 - age / 2.0) : 0;
+        const attack = !prev ? (IS_VOWEL(ev.phone) ? 12 * ease(1 - age / 1.4) : 24 * ease(1 - age / 2.0)) : 0;
         const fade = STOPS.has(ev.phone) ? 1.5 : 3.0;
         const decay = !next ? 30 * ease(1 - left / fade) : 0;
 

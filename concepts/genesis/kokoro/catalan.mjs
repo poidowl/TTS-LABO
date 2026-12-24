@@ -750,7 +750,10 @@ function buildCatalanLaw(requested, symbol, A, isCoda = false, isPostVocalic = f
     }
     case "ny": { // Palatal nasal /ɲ/: onset uses speaker's own ny; coda ("any") blends n+ny to avoid Japanese vocalic offglide
       if ((A.counts?.ny?.n ?? 0) >= 8 && A.targets.ny) {
-        if (isCoda) return transitionLaws(get("n"), A.targets.ny, [0.20, 0.45, 0.65, 0.75, 0.65, 0.45, 0.30], 0);
+        if (isCoda) {
+          const tr = transitionLaws(get("n"), A.targets.ny, [0.20, 0.45, 0.65, 0.75, 0.65, 0.45, 0.30], 0);
+          return tr.map((row, i) => row.map((v, j) => (j >= 30 && j < 129) ? A.targets.ny[i][j] : v));
+        }
         return A.targets.ny.map((r) => r.slice());
       }
       return transitionLaws(get("n"), get("y"), [0.08, 0.14, 0.24, 0.42, 0.62, 0.76, 0.82], 0);
@@ -788,7 +791,7 @@ function buildCatalanLaw(requested, symbol, A, isCoda = false, isPostVocalic = f
 const CAT_DUR_SCALE = {
   "@": 0.80, E: 1.10, O: 1.10, u: 1.22, t: 1.08,
   r: 0.65, rr: 2.15, l: 1.15, lc: 1.30, ll: 1.05, ny: 0.95, w: 1.22,
-  B: 0.85, D: 0.85, G: 1.00,
+  B: 0.85, D: 0.85, G: 1.00, N: 0.78,
   f: 0.95, s: 0.95, sh: 0.95, z: 1.05, zh: 1.05, jj: 0.95, dz: 1.00,
 };
 
@@ -856,9 +859,11 @@ function generateParts(parts, model, { options = "UAP", speed = 0.80, direction 
       if (totalPh <= 22 && e.requested !== "f" && e.requested !== "z" && e.requested !== "w") scale *= 1.25;
       if (e.isCoda && run[i+1]?.requested === "m" && e.requested === "m") scale *= 1.30;
       const hops = baseT * scale;
+      let finalHops = Math.max(2, even(hops / speed));
+      if ((e.requested === "o" || e.requested === "O") && i === run.length - 1 && finalHops > 18) finalHops = 18;
       append(
         { ...e, spelling: e.requested, symbol, prev, post, group, mode, bound, keys, isPostVocalic: i > 0 && isVowelSym(run[i - 1].requested) },
-        Math.max(2, even(hops / speed)),
+        finalHops,
       );
     });
     if (group < parts.length - 1) {

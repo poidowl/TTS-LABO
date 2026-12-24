@@ -9,7 +9,8 @@ function invalidate() {
   player.removeAttribute('src')
   player.load()
   el('time').textContent = el('hash').textContent = '—'
-  el('voice').textContent = file.files[0]?.name || '公開テスト用の人工規則表'
+  el('voice').textContent = file.files[0]?.name || 'tokiko · Neon 由来の規則表'
+  el('about').hidden = Boolean(file.files[0])
   el('message').textContent = '合成後にプレーヤーで再生できます。'
 }
 file.onchange = el('kana').oninput = invalidate
@@ -23,7 +24,7 @@ go.onclick = async () => {
   try {
     if (!/^[ぁ-ゖァ-ヶー、。,.!?・\s]+$/u.test(text)) throw Error('読みをひらがなかカタカナで入力してください。')
     const bytes = file.files[0] ? await file.files[0].arrayBuffer()
-      : new TextEncoder().encode(JSON.stringify(artificialRules()))
+      : new TextEncoder().encode(tokikoJSON)
     const hash = await crypto.subtle.digest('SHA-256', bytes)
     if (request !== version) return
     el('hash').textContent = Array.from(new Uint8Array(hash), b=>b.toString(16).padStart(2,'0')).join('')

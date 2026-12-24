@@ -26,7 +26,6 @@ const sections = [
   read(desk+'desk-buffer.js'),
   'const decode = (() => {', part(onAir+'sparkless-connected.cjs','function sparklessV2','module.exports'), 'return sparklessV2() })()',
   part(onAir+'render-connected.cjs','function render','if (require.main'),
-  'const rules = (() => {', part('test/kokoro-fixture.mjs','// Tiny artificial','export { rules'), 'return rules })()',
-  'return { generate, encode132, friction, render, Buffer, rules, KANA_MAP, revision: "'+revision+'", renderer: "'+renderer+'" } })()'
+  'return { generate, encode132, friction, render, Buffer, KANA_MAP, revision: "'+revision+'", renderer: "'+renderer+'" } })()'
 ]
 writeFileSync(new URL('engine.js',import.meta.url), sections.join('\n')+'\n')

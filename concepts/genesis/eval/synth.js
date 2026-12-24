@@ -1,19 +1,3 @@
-// Expand only the public test fixture. Never fill in a user's own table.
-function artificialRules() {
-  const model = structuredClone(Genesis.rules)
-  const { A, U } = model
-  A.memory.glide = A.memory.other
-  for (const phone of new Set(Object.values(Genesis.KANA_MAP).flat())) {
-    if (A.targets[phone]) continue
-    const like = ({ u:'a', o:'e', m:'N', n:'N', y:'i', w:'a', p:'t' })[phone]
-      || (['f','s','h','ch','ts'].includes(phone) ? 'sh' : 'd')
-    A.targets[phone] = A.targets[like]
-    A.counts[phone] = A.counts[like]
-    U.centres[phone] = U.centres[like]
-  }
-  return model
-}
-
 function synth(text, model) {
   if (model?.moraPlan || model?.moraNotes) throw Error('専用の読み解析を必要とする規則表には対応していません。')
   const score = Genesis.generate(text, model, {station:true})

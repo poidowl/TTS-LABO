@@ -19,12 +19,12 @@ output{display:block;margin:.7em 0}dl{border-top:1px solid #bdcbc6;padding-top:1
 <p>かなを入力して、合成した声を何度でも聴けます。入力と規則表はこの端末だけで処理します。</p>
 <label for="kana">読みをかなで入力</label>
 <textarea id="kana" rows="2" maxlength="360" spellcheck="false" autocomplete="off">ゆきがふってきた。</textarea>
-<div id="voice">公開テスト用の人工規則表</div>
-<p>人工表では複数の音に同じ値を使います。動作確認用で、実際の話者の声質やかわいさは評価できません。</p>
+<div id="voice">tokiko · Neon 由来の規則表</div>
+<p id="about">公式tokikoのNeonで合成した41文から、Genesisが発声規則を抽出しました。ここで聴けるのはその規則で作る声です。demonやつむぎの声質は評価できません。</p>
 <details><summary>手元の規則表を使う</summary>
 <label for="file">U/A/P v1・10 ms の JSON（専用読み解析なし）</label>
 <input type="file" id="file" accept=".json,application/json">
-<button id="reset">人工表に戻す</button></details>
+<button id="reset">tokiko に戻す</button></details>
 <button id="go">合成する</button>
 <output id="message" aria-live="polite">合成後にプレーヤーで再生できます。</output>
 <audio id="player" controls preload="auto" aria-label="合成音声"></audio>
@@ -34,8 +34,10 @@ output{display:block;margin:.7em 0}dl{border-top:1px solid #bdcbc6;padding-top:1
 <dt>FS01 レンダラ最終変更 SHA</dt><dd id="renderer"></dd>
 <dt>Genesis ソース SHA</dt><dd id="revision"></dd>
 </dl>
+<small><a href="TOKIKO-LICENSE.txt">tokiko · MIT © 2026 poidowl</a>　<a href="https://github.com/poidowl/TTS-LABO/tree/main/concepts/genesis/eval" rel="noreferrer">作成手順と入力文</a></small>
 </main>
 <script src="engine.js"></script>
 <script src="synth.js"></script>
+<script src="tokiko.js"></script>
 <script src="ui.js"></script>
 </html>

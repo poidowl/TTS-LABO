@@ -798,7 +798,40 @@ const CAT_DUR_SCALE = {
   f: 0.95, s: 0.95, sh: 0.95, z: 1.05, zh: 1.05, jj: 0.95, dz: 1.00,
 };
 
-export function planCatalanParts(parts, model, { direct = false, options = "UAP", speed = 0.80, direction = "auto", offset = 0, contrast = 1, gain = 0, link = true } = {}) {
+// A high /s/ can lose most of its energy at an 8 kHz playback cutoff.
+// Anchor the warp once per voice to avoid moving peaks between adjacent hops.
+// 5.4 kHz is an experimental mapping point, not a target for every speaker.
+function sibilantAnchor(A) {
+  const centre = A.targets.s?.[3];
+  if (!centre) return null;
+  let sum = 0, moment = 0;
+  for (let k = 32; k <= 128; k++) {
+    const power = 10 ** (centre[k] / 10);
+    sum += power;
+    moment += power * k * BIN_HZ;
+  }
+  const hz = moment / sum;
+  return hz > 8000 && hz < 12000 ? hz : null;
+}
+
+function focusSibilant(row, anchor) {
+  const band = row.slice(0, 129);
+  let before = 0, after = 0;
+  // Inverse piecewise-linear map, fixed below 1.5 kHz and at Nyquist.
+  for (let k = 17; k < 128; k++) {
+    const f = k * BIN_HZ;
+    const src = (f <= 5400
+      ? lerp(1500, anchor, (f - 1500) / (5400 - 1500))
+      : lerp(anchor, 12000, (f - 5400) / (12000 - 5400))) / BIN_HZ;
+    row[k] = lerp(band[Math.floor(src)], band[Math.ceil(src)], src % 1);
+    before += 10 ** (band[k] / 10);
+    after += 10 ** (row[k] / 10);
+  }
+  const correction = 10 * Math.log10(before / after);
+  for (let k = 17; k < 128; k++) row[k] += correction;
+}
+
+export function planCatalanParts(parts, model, { direct = false, clarity = false, options = "UAP", speed = 0.80, direction = "auto", offset = 0, contrast = 1, gain = 0, link = true } = {}) {
   if (model?.version !== 1 || model.hop_ms !== 10 || !model.U || !model.A || !model.P)
     throw Error("Expected v1 and 10 ms per hop");
   if (!(speed >= 0.5 && speed <= 2) || !["auto", "level", "pooled", "rise", "fall"].includes(direction))
@@ -807,6 +840,8 @@ export function planCatalanParts(parts, model, { direct = false, options = "UAP"
   if (!(offset >= -12 && offset <= 12 && gain >= -30 && gain <= 6 && contrast >= 0 && contrast <= 2))
     throw Error("音高・音量・抑揚の指定範囲外");
   const { U, A, P } = model;
+  if (clarity && direct) throw Error("Clarity requires FS01 with a proxy voice");
+  const sAnchor = clarity ? sibilantAnchor(A) : null;
   const useLink = Boolean(link && options.includes("AP") && P.link);
   if (useLink) gain += P.link.slope * offset;
 
@@ -966,8 +1001,9 @@ export function planCatalanParts(parts, model, { direct = false, options = "UAP"
       }
 
       // Single alveolar tap [ɾ] amplitude dip on speaker's own r target (distinguishes tap /r/ from lateral /l/).
-      if (e.requested === "r" && n >= 3) {
-        const mid = Math.floor(n / 2);
+      if (e.requested === "r" && (n >= 3 || (clarity && n === 2))) {
+        // In 20 ms, leave the second hop for the release into the vowel.
+        const mid = n === 2 ? 0 : Math.floor(n / 2);
         const postCons = e.prev !== "#" && !isVowelSym(e.prev);
         rows[mid][140] -= postCons ? 7.5 : 4.0;
       }
@@ -1028,6 +1064,9 @@ export function planCatalanParts(parts, model, { direct = false, options = "UAP"
           }
         }
       }
+      if (sAnchor && e.requested === "s") {
+        for (const row of rows) focusSibilant(row, sAnchor);
+      }
       rows.forEach((row, i) => frames.push({ row, hz: 220 * 2 ** (st[i] / 12) }));
     }
     {
@@ -1047,11 +1086,12 @@ export function planCatalanParts(parts, model, { direct = false, options = "UAP"
 /**
  * Synthesize Catalan text with a loaded Genesis voice model ({ model }) into 48 kHz mono PCM16 WAV.
  */
-export function synthesizeCatalan(text, voice, { format = "fs01", speed = 0.80, options = "UAP", direction = "auto", gain = 0 } = {}) {
+export function synthesizeCatalan(text, voice, { format = "fs01", clarity = false, speed = 0.80, options = "UAP", direction = "auto", gain = 0 } = {}) {
   const model = voice?.model ?? voice;
   if (!model || model.version !== 1) throw Error("Expected a Genesis v1 voice.laws.json model");
   const parts = catalanToParts(text);
-  const score = planCatalanParts(parts, model, { options, speed, direction, gain });
+  if (clarity && format !== "fs01") throw Error("Clarity requires FS01");
+  const score = planCatalanParts(parts, model, { options, speed, direction, gain, clarity });
   let pcm;
   if (format === "dm02") {
     const { bytes } = encode8(score.frames);
@@ -1108,6 +1148,7 @@ function parseCli(argv) {
     else if (a === "--out") opts.out = argv[++i];
     else if (a === "--format") opts.format = argv[++i];
     else if (a === "--speed") opts.speed = Number(argv[++i]);
+    else if (a === "--clarity") opts.clarity = true;
     else if (a === "--print-phones") opts.printPhones = true;
     else throw Error("Unknown argument: " + a);
   }
@@ -1136,7 +1177,7 @@ function main(argv) {
   if (!opts.out) throw Error("Specify --out /path/outside/git/out.wav");
   const outPath = checkOutsideGit(opts.out);
   const model = JSON.parse(readFileSync(rulesPath, "utf8"));
-  const res = synthesizeCatalan(opts.text, model, { format: opts.format, speed: opts.speed });
+  const res = synthesizeCatalan(opts.text, model, { format: opts.format, speed: opts.speed, clarity: opts.clarity });
   writeFileSync(outPath, res.wavBytes, { mode: 0o600 });
   console.log(
     JSON.stringify({

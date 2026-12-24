@@ -291,3 +291,12 @@ node concepts/genesis/kokoro/catalan.mjs --pair /path/to/private/pair --text "Bo
 - 子音・同化: 無声破裂音 `/p t k/` は無気音。有声破裂音 `/b d g/` は母音・流音の後（語中・機能語、`l` 後の `d` を除く）で接近音 `[β ð ɣ]`（`B D G`）に弱化。語末阻害音の無声化と逆行同化（摩擦音は後続母音の前でも有声化、破裂音は母音の前で無声のまま）。暗い `l`（語頭 `l` より閉音節 `lc` を強く軟口蓋化）、硬口蓋側面音 `ll`（`/ʎ/`）、硬口蓋鼻音 `ny`（`/ɲ/`）、有声摩擦音 `z`・`zh`（`/ʒ/`）、破擦音 `ch`・`jj`（`/dʒ/`）・`ts`・`dz`、弾き音 `r`・ふるえ音 `rr`。多音節語の語末 `-r`/`-rs` 脱落（`parlar`, `carrers`；`futur`・単音節 `mar` 等は保持）、語末の鼻音/側面音+破裂音脱落（`pont`, `molt`, `moment`）、前置詞 `amb`（子音前 `[əm]`、母音前 `[əmb]`）。
 - 韻律: 話者の `P.base` を基準にしたカタルーニャ語用の平叙・継続（`,`）・疑問（`?`）抑揚曲線と強勢ピークを用いる。
 - 方言差、語彙ごとの開母音 `ɛ/ɔ` 例外、外来語、聴感上の自然さは完全には検証していない。
+
+### FS01 で子音の輪郭を比較する
+
+同じ文、同じ規則表、同じ速度で上記コマンドに `--clarity` を付け、出力先だけ別名にすると比較できる。JavaScript では `synthesizeCatalan(text, model, { clarity: true })`。既定は無効。DM02 と直接音素指定には適用しない。
+
+- 弾き音 [ɾ] が 20 ms のときも既存の閉鎖を最初の 10 ms に記す。後半で開放し、次の母音を遅らせない。ふるえ音は対象外。
+- [s] の話者表の中央時点で 3–12 kHz のパワー重心が 8 kHz を超える場合、そこを 5.4 kHz に写す折れ線で包絡を移す。1.5 kHz 以下と 12 kHz を固定し、間のビンのパワー合計を各フレームで保存する。変換前後で符号化後の音圧まで一致する保証はない。
+
+[バルセロナ大学の中央方言の摩擦音](https://sonsdelcatala.ub.edu/so/fricativa-alveolar-sorda-central) と[弾き音](https://sonsdelcatala.ub.edu/so/bategant-alveolar-sonora-central)を比較に使った。8 kHz は 16 kHz 再生系での上限で、5.4 kHz は試験用の写像位置。声の自然さも言語全体の正解も示さない。合成音での不変条件は `node --test test/genesis-catalan-clarity.test.mjs` で検証する。

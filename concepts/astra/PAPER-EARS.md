@@ -983,6 +983,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：豪州のワルピリ語女性14人（25～50歳）の録音、母音間子音から抽出した初期5081例を分類。子音自身の特徴のみから隣接母音中央のフォルマント情報を加えると、子音分類のマクロF1はCV 0.654→0.702、VC 0.647→0.681。モデルでの分類であり、人の聞き取り実験やカタラーでの効果は未検証。
   - ラボで何を一つ試す：誤認される子音を変えず、その前後の母音中央まで届く響きの変化だけを規則表で変えて聴き比べる。接続境界の数msだけでなく、母音自体に子音の手掛かりが残るか調べる。
 
+- **[Estimation de l'âge d'un locuteur par des auditeurs humains et un système de détection : comparaison et analyse acoustique](https://doi.org/10.21437/JEP.2026-76)**（Millotら、Inria・Sorbonne Nouvelle、JEP 2026、[本文 §2–4・表3](https://www.isca-archive.org/jep_2026/millot26_jep.pdf)）
+  - 何がわかった：VoxCeleb2の未学習535話者の録音でニューラル年齢推定の平均絶対誤差6.8歳。89人が32組の3秒音声を比較。人と機械の成績にはともにF0とH1−A3（音源の傾きの手掛かり）が関連、人の成績にはF1と発話速度も関連した。相関的分析で、聴取の一部は偶然水準に近く、若年・高齢の資料不足と録音品質に制約。
+  - ラボで何を一つ試す：話者名を隠したGenesis規則表から高さ・響き・息・時間の指標を読ませ、若く聞こえる順序を予測させる。同じ声の試聴での順位と比較し、実年齢の推定とは区別する。
+
+- **[On the Production and Perception of a Single Speaker's Gender](https://doi.org/10.21437/Interspeech.2025-2372)**（Netzorgら、UC Berkeley・KTH、Interspeech 2025、[本文 §3–4・表2](https://www.isca-archive.org/interspeech_2025/netzorg25_interspeech.pdf)、[著者データ・試聴](https://berkeley-speech-group.github.io/DisentangledSourceFilterDataset/)）
+  - 何がわかった：一人の声の専門家が高さ・響き・声の厚さの25設定を発声、英語の2文を計660人が評価。声の性別印象のランダムフォレスト予測では響き（フォルマント間隔）の重要度が平均F0の3.13倍。自然さ、本物らしさはこれらの少数指標では平均値予測を実質的に超えなかった。同一話者の実験で、個人の性自認や別言語の声質を決めつけられない。
+  - ラボで何を一つ試す：F0を固定し、Genesis規則の母音フォルマント間隔だけを段階的に変更。LLMの女性的・男性的な聞こえ方の予測と人の評定を比較し、自然さやかわいさは別の問いにする。
+
+- **[Testing the relevance of speech rate, pitch and a glottal Chink for the perception of age in synthesized speech using formant synthesis](https://doi.org/10.21437/Interspeech.2007-697)**（Winkler、TU Berlin、Interspeech 2007、[本文 §2–3・表3–4](https://www.isca-archive.org/interspeech_2007/winkler07_interspeech.pdf)）
+  - 何がわかった：HLsynの規則ベースフォルマント合成で作ったドイツ語2語を20人が評価。発声速度4.5→9.5音素/秒で、平均印象年齢は女性声59.3→42.9歳、男性声62.9→46.0歳。声門の隙間も影響したがF0単独の主効果は有意でなかった。単語・合成条件が限られ、別言語や若いキャラクター声の結果は未確認。
+  - ラボで何を一つ試す：同じ声・高さ・響きで発話時間規則だけを変えて印象年齢を比較し、音程だけを動かした対照条件と分ける。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

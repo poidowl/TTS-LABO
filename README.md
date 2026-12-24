@@ -3,6 +3,10 @@
 **声をどこまで削っても、同じひと言に聞こえる？**  
 **How much of a voice can you leave out before the ear notices?**
 
+**▶ [Genesis — One voice, three languages / 一つの声で3言語を聴く](https://poidowl.github.io/TTS-LABO/concepts/genesis/three/)**
+
+日本語33文・計135.73秒から発声規則を抽出し、同じ声で日本語・スペイン語・カタルーニャ語をニューラル推論なしで合成。 / One voice, distilled from 33 Japanese utterances (135.73 seconds in total), synthesizes Japanese, Spanish and Catalan without neural inference.
+
 **▶ [ラインダンスをブラウザで聴く / Play Line Dance](https://poidowl.github.io/TTS-LABO/linedance/)**
 
 声はふたつ、レンダラはひとつ。録音を流さず、同じ再生コードがふたりの `.koe` を鳴らします。 / Two voices, one renderer. The same playback code renders both voices from `.koe`, without recordings.

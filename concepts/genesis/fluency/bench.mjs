@@ -1,4 +1,4 @@
-// Public, hand-authored voices. node concepts/genesis/fluency/bench.mjs [--rows]
+// Public, hand-authored voices. node concepts/genesis/fluency/bench.mjs [--rows] [--motion]
 import { compare, summary } from "./compare.mjs";
 const samples = {
   ja: ["おかえり", "よかった", "ただいま", "きっと、だいじょうぶ？", "おはようございます", "ありがとうございます",
@@ -16,12 +16,25 @@ const unseen = {
 };
 for (const [set, group] of Object.entries({development:samples,additional:unseen})) {
   for (const [lang, lines] of Object.entries(group)) {
-    const rows = lines.map(text => summary(compare(text,{lang})));
+    const rows = lines.map(text => {
+      const takes = compare(text,{lang});
+      const row = summary(takes);
+      if (process.argv.includes("--motion")) {
+        for (const key of ["v","a","j"]) {
+          const tracks = Object.values(takes).map(t => t.measured.trajectory);
+          const common = tracks[0].map((_,i)=>i).filter(i=>tracks.every(t=>Number.isFinite(t[i][key])));
+          row[key] = { count:common.length, rms:tracks.map(t=>common.length ?
+            Math.sqrt(common.reduce((s,i)=>s+t[i][key]**2,0)/common.length) : null) };
+        }
+      }
+      return row;
+    });
     if (process.argv.includes("--rows")) for (const row of rows) console.log(JSON.stringify({set,...row}));
     const totals = { set, lang, lines:lines.length, order:["original","retimed","guarded"] };
     for (const key of ["margins","revised","vetoed"]) totals[key] = rows.reduce((n,r) => n+r[key],0);
-    for (const key of ["flux","vane"]) {
-      const entries = rows.filter(r => r[key].count).map(r => r[key].means);
+    const metrics = process.argv.includes("--motion") ? ["flux","vane","v","a","j"] : ["flux","vane"];
+    for (const key of metrics) {
+      const entries = rows.filter(r => r[key].count).map(r => r[key].means ?? r[key].rms);
       const lower = i => entries.filter(v => v[2] < v[i]).length;
       const higher = i => entries.filter(v => v[2] > v[i]).length;
       totals[key] = {

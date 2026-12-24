@@ -1,0 +1,105 @@
+<!doctype html><html lang="ja"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Genesis ｜ 速く動いても、本は落ちない？</title>
+<style>
+*{box-sizing:border-box}body{background:#f4f4ee;color:#192f38;font:16px/1.65 system-ui,sans-serif;margin:0}main{max-width:960px;margin:auto;padding:25px 16px 60px}
+h1{font-size:clamp(23px,4vw,34px);line-height:1.35;margin:8px 0}h2{font-size:20px;margin:0 0 7px}
+p{margin:8px 0 14px}small,footer{font-size:14px;color:#50616a}section{background:white;padding:18px 22px;border:1px solid #d9dfdd;border-radius:16px;margin:18px 0}
+b,a{color:#006654}header{letter-spacing:.15em;font:700 14px monospace;border-bottom:1px solid #b5c6c1;padding-bottom:10px}button,select{background:#fff;border:1px solid #adbfba;color:inherit;font:inherit;border-radius:8px;padding:5px 9px;max-width:100%}
+button{cursor:pointer}button[aria-pressed=true]{color:white;background:#15323b}canvas{width:100%;display:block;touch-action:pan-y;cursor:crosshair}#tracks{height:404px}#scatter{height:270px}input{width:100%;accent-color:#057a67;margin:0}
+.flex{display:flex;align-items:center;flex-wrap:wrap;gap:8px;justify-content:space-between}
+.legend{font-weight:650;font-size:15px;display:flex;gap:18px}.old{color:#505ca9}.new{color:#007565}
+#read,#choice{font-variant-numeric:tabular-nums;font-size:15px;min-height:1.9em;overflow-wrap:anywhere}#read{font-weight:700}#raw{font:13px/1.6 monospace;white-space:pre-wrap;overflow-wrap:anywhere}summary{cursor:pointer;color:#485961}
+.counts{display:flex;gap:12px;flex-wrap:wrap}.counts div{flex:1;min-width:80px;background:#f1f4ef;padding:12px;border-radius:10px;line-height:1.35;font-size:14px}.counts strong{display:block;font-size:24px;color:#17354a}footer a{margin-right:12px}
+@media(max-width:580px){main{padding:16px 9px 40px}section{padding:13px 10px}.counts{gap:5px}.counts div{padding:8px;font-size:13px}.counts strong{font-size:20px}.legend{font-size:14px}#tracks{height:380px}h2{font-size:18px}}
+</style>
+<main><header>GENESIS　／　ASTRA　　·　　音響研究</header>
+<h1>速く動いても、本は落ちない？</h1>
+<p>ベーンで数えるのは、響きの変化がいくつの独立した方向に広がるか。流暢さを人がどう評価したかと、合成音で何が動いたかを分けて見る。</p>
+<section><h2>同じ人が、近い速さで読んだとき</h2>
+<p>専門家が英語の朗読を採点。評価用の125人について、同じ人で毎秒の台本語数の差が10％以内の全5,948組を比較した。</p>
+<div class="counts"><div><strong>1,594</strong>加速度が小さい方が高得点</div><div><strong>2,776</strong>同点</div><div><strong>1,578</strong>加速度が大きい方が高得点</div></div>
+<p>点差は平均で <b>＋0.006点</b>。10点満点で、話者単位の95％区間は −0.031〜＋0.045点。文は異なり、同じ録音を複数組で使う。加速度の大小だけで優劣を決める根拠は弱い。</p>
+<small>事前に決めた別の検証でも、速さ、間、音量、響きの移動、次元とその速度に加速度を加えると、採点の平均絶対誤差は 0.75978 → 0.76195 点。小さいほど採点に近い。</small></section>
+<section><h2>声が動く瞬間を、同じ時刻で追う</h2>
+<div class="flex"><div id="tabs"></div><div class="legend"><span class="old">🍎 変更前</span><span class="new">🎺 ベーンあり</span></div></div>
+<p id="read"></p>
+<canvas id="tracks" aria-label="実効次元、速度、加速度、加速度の変化を同じ時間軸で重ねる"></canvas>
+<input type="range" min="0" step="1" value="0" aria-label="発話の時刻">
+<small>線を触るか、つまみで移動。上が正、下が負。実効次元だけは下端がゼロ。空白は測定外。各段で両方の線に共通の縮尺を使う。</small>
+<details><summary>選んだ時刻の値を丸めずに見る</summary><div id="raw"></div></details></section>
+<section><h2>合成した40文での変化</h2>
+<p>右に行くほど速く動き、下に行くほど加速度が小さくなる。右下の薄緑に入ったのは <b>18文</b>。これは音響上の組み合わせで、流暢さの得点はない。</p>
+<canvas id="scatter" aria-label="速度と加速度の大きさの変化率"></canvas>
+<div class="flex"><select id="pick" aria-label="台詞を選択"></select><div class="legend"><span class="new">● 日本語</span><span class="old">◆ 英語</span></div></div>
+<div id="choice"></div><small>点を選ぶと、その台詞の変化率が出る。🍎を基準にした🎺の二乗平均平方根の変化率。両言語とも公開の手書き規則を使用。</small></section>
+<footer>時間の単位は30 ms。10 ms 刻みで、24帯域のスペクトルの動きから実効次元を求める。文ごとの人の採点から、個々の音の良否は判定できない。<br>
+<a href="https://www.openslr.org/101/">SpeechOcean762 ／ CC BY 4.0</a>
+<a href="https://github.com/poidowl/TTS-LABO/tree/Astra/concepts/genesis/fluency/study">検証手順とコード</a></footer>
+</main>
+<script>
+const {examples,changes}=/*DATA*/;
+/*FUNCTION*/
+const $=id=>document.getElementById(id),slider=document.querySelector("input"),colors=["#505ca9","#007565"];
+const labels=["実効次元","速度","加速度","加速度の変化"];
+function ctx(id){
+ const el=$(id),w=el.clientWidth,h=el.clientHeight,k=devicePixelRatio||1;
+ el.width=w*k;el.height=h*k;
+ const g=el.getContext('2d');g.scale(k,k);g.font='13px system-ui';return [g,w,h]
+}
+let active=0,series=[],points=[];
+function tracks(){
+ const i=+slider.value, ex=examples[active], [c,w,h]=ctx('tracks'),n=series[0].length;
+ const X=t=>8+(w-16)*t/(n-1);
+ const f=ex.phones.find(([start,end])=>start<=i && i<end);
+ $('read').textContent=i*10+' ms　'+(!f||f[2]==='_'||f[2]==='SIL'?'休み':f[2])+'　／　'+ex.text;
+ const raw=[];
+ ['d','v','a','j'].forEach((k,r)=>{
+  const y=r*(h/4),bot=y+h/4-8,top=y+25,mid=r?(top+bot)/2:bot;
+  const m=Math.max(.01,...series.flatMap(s=>s.map(z=>Math.abs(z[k])))),Y=v=>mid-v*(mid-top)/m;
+  c.fillStyle='#eef2ee';c.fillRect(0,top,w,bot-top);
+  c.fillStyle='#b2c3bf';c.fillRect(0,mid,w,1);c.fillStyle='#21363d';c.fillText(labels[r],3,y+18);
+  raw.push(labels[r]);
+  series.forEach((s,j)=>{
+   c.globalAlpha=j?1:.68;c.strokeStyle=c.fillStyle=colors[j];c.lineWidth=j?1.8:3.3;
+   let line=false;c.beginPath();
+   s.forEach((z,t)=>{if(z[k]===null){line=false;return}if(line)c.lineTo(X(t),Y(z[k]));else c.moveTo(X(t),Y(z[k]));line=true});
+   c.stroke();c.globalAlpha=1;const v=s[i][k];
+   if(v!==null){c.beginPath();c.arc(X(i),Y(v),j?3:5,0,2*Math.PI);c.fill()}
+   c.fillText((j?'🎺 ':'🍎 ')+(v===null?'—':v.toFixed(4)),w-174+86*j,y+18);
+   raw.push((j?'🎺 ':'🍎 ')+(v??'測定外'));
+  });
+ });
+ c.fillStyle='#9a5829';c.fillRect(X(i),0,1,h);$('raw').textContent=raw.join('\n');
+}
+function set(index){
+ active=index;series=examples[index].tracks.map(kinematics);
+ slider.max=series[0].length-1;
+ const gaps=series[0].map((z,t)=>z.a===null||series[1][t].a===null?-1:Math.abs(z.a-series[1][t].a));
+ slider.value=gaps.indexOf(Math.max(...gaps));
+ Array.from($('tabs').children).forEach((b,i)=>b.setAttribute("aria-pressed",String(i===index)));
+ tracks();
+}
+examples.forEach((x,i)=>{const b=document.createElement('button');b.textContent=i?'Way home':'おかえり';b.onclick=()=>set(i);$('tabs').append(b)});
+$('tracks').onpointerdown=e=>{slider.value=Math.round((e.offsetX-8)/($('tracks').clientWidth-16)*slider.max);tracks()};
+slider.oninput=tracks;
+changes.forEach(([t],i)=>$('pick').add(new Option(t,i)));
+function scatter(){
+ const [c,w,h]=ctx("scatter"), chosen=+$('pick').value;
+ const range=k=>[Math.min(0,...changes.map(r=>r[k]))-1,Math.max(0,...changes.map(r=>r[k]))+1];
+ const [xl,xr]=range(2),[yb,yt]=range(3), X=t=>15+(t-xl)*(w-30)/(xr-xl),Y=t=>h-30-(t-yb)*(h-65)/(yt-yb);
+ c.fillStyle='#e4f4e9';c.fillRect(X(0),Y(0),w-X(0),h-24-Y(0));c.fillStyle='#768890';c.fillRect(X(0),28,1,h-47);c.fillRect(0,Y(0),w,1);
+ c.fillStyle='#364d58';c.fillText('加速度の大きさ ↑',6,16);c.fillText('速度の大きさ →',w-115,h-3);c.fillText('0',X(0)-10,Y(0)-4);
+ points=changes.map(([t,l,x,y],i)=>{
+  c.fillStyle=colors[+(l==='ja')];c.beginPath();const a=X(x),b=Y(y);
+  if(l==='ja')c.arc(a,b,4,0,2*Math.PI);else{c.moveTo(a,b-5);c.lineTo(a+5,b);c.lineTo(a,b+5);c.lineTo(a-5,b);c.closePath()}
+  c.fill();return[a,b]
+ });
+ c.strokeStyle='#a9522d';c.lineWidth=2;c.beginPath();c.arc(...points[chosen],8,0,2*Math.PI);c.stroke();
+ const val=v=>(v>0?'+':'')+v.toFixed(3)+'%';
+ $('choice').textContent='速度　'+val(changes[chosen][2])+'　　加速度　'+val(changes[chosen][3]);
+}
+$('scatter').onpointerdown=e=>{const ds=points.map(([x,y])=>Math.hypot(x-e.offsetX,y-e.offsetY));$('pick').value=ds.indexOf(Math.min(...ds));scatter()};
+$('pick').onchange=scatter;
+set(0);scatter();window.onresize=()=>{tracks();scatter()};
+</script></html>

@@ -8,7 +8,7 @@ export function compare(text, options = {}) {
   const { frames, trace } = source;
   const render = (plan) => {
     const take = renderScore(plan);
-    return { ...take, measured:witness(take.audio, trace.events) };
+    return { ...take, measured:witness(take.audio, trace.events, { kinematics:true }) };
   };
   const run = guard => {
     const changed = balance(frames, trace.events, { guard });

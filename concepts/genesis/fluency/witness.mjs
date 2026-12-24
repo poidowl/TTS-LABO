@@ -41,7 +41,26 @@ function dimension(steps, levels, start, floor) {
   return trace ** 2 / Math.max(sum, 1e-10);
 }
 
-export function witness(audio, events = []) {
+// One sample per 10 ms frame. Derivatives use 30 ms as the unit of time.
+export function kinematics(dimensions) {
+  return Array.from(dimensions, (d, t) => {
+    const point = { d: Number.isFinite(d) ? d : null, v: null, a: null, j: null };
+    if (point.d === null) return point;
+    // Check every intervening frame, including those between stencil taps.
+    for (let r = 1; r <= 6; r++) {
+      const left = dimensions[t-r], right = dimensions[t+r];
+      if (!Number.isFinite(left) || !Number.isFinite(right)) break;
+      if (r === 3) {
+        point.v = (right - left) / 2;
+        point.a = right - 2*d + left;
+      }
+      if (r === 6) point.j = (right - 2*dimensions[t+3] + 2*dimensions[t-3] - left) / 2;
+    }
+    return point;
+  });
+}
+
+export function witness(audio, events = [], { kinematics: includeKinematics = false } = {}) {
   const n = Math.floor(audio.length / hop);
   const bands = Array.from({ length: n + 1 }, (_, i) => spectrum(audio, i * hop));
   const levels = bands.map(normalize);
@@ -69,5 +88,12 @@ export function witness(audio, events = []) {
     };
     boundaries.push({ at, flux: peak("flux"), vane: peak("vane") });
   }
-  return { hops, boundaries };
+  const report = { hops, boundaries };
+  if (includeKinematics) {
+    // A window starting at j is centered at frame j+6. A zero Gram trace
+    // means there was no direction to measure, even above the level floor.
+    const aligned = levels.map((_, t) => d[t-6] > 0 ? d[t-6] : null);
+    report.trajectory = kinematics(aligned);
+  }
+  return report;
 }

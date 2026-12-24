@@ -314,7 +314,7 @@ function wordToCatalanPhones(word, nextSound, prevSound = null, { keepFinalR = f
   }
 
   // Final -r and plural -rs deletion in polysyllables.
-  if (syllables.length > 1 && !keepFinalR && !KEEP_FINAL_R.has(clean)) {
+  if ((syllables.length > 1 || clean === "dir" || clean === "fer") && !keepFinalR && !KEEP_FINAL_R.has(clean)) {
     const last = exp.at(-1);
     const prev = exp.at(-2);
     if (last?.c === "r") last.drop = true;
@@ -365,7 +365,12 @@ function wordToCatalanPhones(word, nextSound, prevSound = null, { keepFinalR = f
         if (FRICATIVES.has(t.c) && VOICE[t.c]) t.c = VOICE[t.c];
         else if (PLOSIVES.has(t.c) && DEVOICE[t.c]) t.c = DEVOICE[t.c];
       } else if (nextC && nextC !== "V" && VOICED.has(nextC) && VOICE[t.c]) {
-        t.c = VOICE[t.c];
+        const isSonorant = "mnlrywh".includes(nextC[0]) || nextC === "ny" || nextC === "ll" || nextC === "rr";
+        if ((t.c === "k" && isSonorant) || (t.c === "t" && (nextC === "l" || nextC === "ll"))) {
+          if (DEVOICE[t.c]) t.c = DEVOICE[t.c];
+        } else {
+          t.c = VOICE[t.c];
+        }
       } else if ((wordFinal && (!nextC || VOICELESS.has(nextC))) || (nextC && VOICELESS.has(nextC))) {
         if (DEVOICE[t.c]) t.c = DEVOICE[t.c];
       }
@@ -773,8 +778,8 @@ function buildCatalanLaw(requested, symbol, A, isCoda = false, isPostVocalic = f
       return get("b").map((r) => { const c = r.slice(); c[140] += 1.5; return c; });
     case "D": // Lenited dental approximant [ð]: speaker's own /d/ softened (no stop closure)
       return get("d").map((r) => { const c = r.slice(); c[140] += 1.5; return c; });
-    case "G": // Lenited velar approximant [ɣ]: speaker's own /g/ softened (no stop closure)
-      return get("g").map((r) => { const c = r.slice(); c[140] += 1.5; return c; });
+    case "G": // Lenited velar approximant [ɣ]: speaker's own /g/ with velar constriction dip
+      return get("g").map((r, idx) => { const c = r.slice(); c[140] += (idx >= 1 && idx <= 4) ? -3.0 : 0.0; return c; });
     default:
       return A.targets[symbol].map((row) => row.slice());
   }
@@ -783,7 +788,7 @@ function buildCatalanLaw(requested, symbol, A, isCoda = false, isPostVocalic = f
 const CAT_DUR_SCALE = {
   "@": 0.80, E: 1.10, O: 1.10, u: 1.22, t: 1.08,
   r: 0.65, rr: 2.15, l: 1.15, lc: 1.30, ll: 1.05, ny: 0.95, w: 1.22,
-  B: 0.85, D: 0.85, G: 0.85,
+  B: 0.85, D: 0.85, G: 1.00,
   f: 0.95, s: 0.95, sh: 0.95, z: 1.05, zh: 1.05, jj: 0.95, dz: 1.00,
 };
 
@@ -845,7 +850,10 @@ export function planCatalanParts(parts, model, { direct = false, options = "UAP"
       }
       if (e.requested === "rr") scale *= 1.45;
       if (run[i-1]?.requested === "rr" && e.requested === "@") scale *= 0.78;
-      if (e.requested === "w" && i > 0 && isVowelSym(run[i - 1].requested)) scale *= 0.80;
+      if (e.requested === "w") {
+        if (i > 0 && isVowelSym(run[i - 1].requested)) scale *= 0.80;
+        else if (i + 1 < run.length && isVowelSym(run[i + 1].requested) && run[i + 1].acc) scale *= 0.58;
+      }
       if (totalPh <= 22 && e.requested !== "f" && e.requested !== "z" && e.requested !== "w") scale *= 1.25;
       if (e.isCoda && run[i+1]?.requested === "m" && e.requested === "m") scale *= 1.30;
       const hops = baseT * scale;
@@ -944,7 +952,8 @@ export function planCatalanParts(parts, model, { direct = false, options = "UAP"
       // Single alveolar tap [ɾ] amplitude dip on speaker's own r target (distinguishes tap /r/ from lateral /l/).
       if (e.requested === "r" && n >= 3) {
         const mid = Math.floor(n / 2);
-        rows[mid][140] -= 4.0;
+        const postCons = e.prev !== "#" && !isVowelSym(e.prev);
+        rows[mid][140] -= postCons ? 7.5 : 4.0;
       }
 
       // Rolled trill /r/ modulation on speaker's own r target.

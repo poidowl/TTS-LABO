@@ -915,6 +915,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：WavLM特徴を線形変換で発音内容と話者に分ける研究。TIMIT同音素の話者照合EERは21.77%→36.40%（識別しにくくなった）、音素EERは11.56%→11.43%。音声変換の追加話者データ10秒で話者類似度0.524、40秒で0.564、4秒で0.42。ランク50～100では比較的安定、20では悪化。ニューラル特徴・合成器を使う方式で、DSPや多言語のGenesisの12係数が十分だという証拠ではない。
   - ラボで何を一つ試す：同じ声・未学習文の規則を、言語に共通化する成分と個別の音素・文脈を残す成分に分け、保持する情報量だけ増減する。音の聞き取りと話者らしさを別々に耳で比較する。低次元化を分離成功と同一視しない。
 
+- **[Assessing the Impact of Noise and Speech Enhancement on the Intelligibility of Speech Codecs](https://doi.org/10.21437/Interspeech.2026-1459)**（Behringerら、Fraunhofer IIS、Interspeech 2026、[本文 §2–3・表2](https://www.isca-archive.org/interspeech_2026/behringer26_interspeech.pdf)）
+  - 何がわかった：英語48文・4話者、160人の聴取者・7670件の有効回答。雑音下の伝統型2方式とニューラル4方式を比較。低SNRで伝統型が有利だがビットレートは異なる。聞き取り95%以上でも聴取努力に有意差。Whisper baseの人の書き取りとのPearson相関は条件平均0.973、個別音声0.679、large-v3はそれぞれ0.941、0.762。音声伝送の研究であり、FS01・日本語TTS・かわいさへの直接的結論ではない。
+  - ラボで何を一つ試す：同じ入力をFS01等の経路で鳴らし、聞き取れた言葉に加えて「無理せず聴けるか」を別欄で比較する。ASRとの相関が条件平均で高くても、一つの短い発話の実耳評価を置換しない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

@@ -954,7 +954,7 @@ function generateParts(parts, model, { options = "UAP", speed = 0.80, direction 
       if (options.includes("A") && usesStop(A, e)) {
         const base = A.stops[s];
         const nextStopEv = groupEvents[groupEvents.indexOf(e) + 1];
-        const stopPair = (e.post === "r" && (e.wordEnd || nextStopEv?.requested !== "r")) ? null : (s + "|" + e.post);
+        const stopPair = (e.post === "r" && (e.wordEnd || nextStopEv?.requested !== "r")) ? null : (e.requested === "p" && (e.post === "i" || e.post === "e") && A.stops["p|a"]) ? "p|a" : (s + "|" + e.post);
         const loc = stopPair ? A.stops[stopPair] : null;
         const w = loc ? loc.mass / (loc.mass + 4) : 0;
         const stop = loc ? base.law.map((v, i) => v.map((a, j) => (1 - w) * a + w * loc.law[i][j])) : base.law;

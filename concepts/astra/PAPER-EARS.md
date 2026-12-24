@@ -879,6 +879,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：広東語・英語のバイリンガル女性10名の録音を聴いた40名（各220比較）の既存データと、ニューラル話者特徴量18モデルを比較。同一話者でも言語をまたぐと声の類似判断が下がり、特徴量と耳の順位相関は0.34–0.57。高低・共鳴・倍音と息の手掛かりの重みも言語で異なる。相関は因果ではなく日本語・カタルーニャ語・合成音・かわいさは未評価。
   - ラボで何を一つ試す：同じ話者の規則表で日本語とスペイン語を鳴らし、声色の同一性を言語内・言語間の同じ長さのペアで盲検比較。話者特徴量の点数を耳や発音の良さの代用にしない。
 
+- **[An Acoustic Landmark Database of the English Lexicon via Articulatory Synthesis](https://doi.org/10.21437/Interspeech.2026-1374)**（Cámaraほか、Interspeech 2026、[本文 §3–6](https://www.isca-archive.org/interspeech_2026/camara26_interspeech.pdf)、[著者試聴・可視化](https://mateocamara.com/lexi-challenging-words/)、[実装](https://github.com/MateoCamara/pink-trombone-demos/tree/8ba99fd55dc3200c64471b5075b5c12033334099)）
+  - 何がわかった：Pink Tromboneの物理声道を英語読み・音素から発声指示へつなぎ、閉鎖・開放・摩擦などの時刻、指示、波形を対にした合成データ。F0と音素長を固定し、男女2条件。論文の語数・48 kHzと[公開MITデータカード](https://huggingface.co/datasets/mcamara/all-words-in-english-with-pink-trombone)の247,222行・44.1 kHzに差があるため、同一版とは断定しない。指示時刻は人の聴覚上の境界の正解ではない。
+  - ラボで何を一つ試す：Genesisの同一譜で破裂音の閉鎖と開放の指示時刻を記録し、FS01/DM02それぞれの実波形の変化時刻を並べる。発声指示と出音のずれを可視化する。Pink Tromboneの音色・人体モデルを採用する必要はなく、自然さ・かわいさは別の聴取課題。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

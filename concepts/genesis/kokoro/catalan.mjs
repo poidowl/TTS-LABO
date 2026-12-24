@@ -681,7 +681,7 @@ function transitionLaws(lawA, lawB, weightsB, dbShift = 0) {
 }
 
 // Build a 7x141 law for a Catalan phone strictly from model.A.targets.
-function buildCatalanLaw(requested, symbol, A, isCoda = false) {
+function buildCatalanLaw(requested, symbol, A, isCoda = false, isPostVocalic = false) {
   const get = (k) => A.targets[k] ?? A.targets[proxyPhone(k, A)];
   switch (requested) {
     case "@": { // Central Catalan unstressed schwa /ə/: blend speaker's own central vowels + gentle F1 centralization
@@ -701,9 +701,21 @@ function buildCatalanLaw(requested, symbol, A, isCoda = false) {
       return warpLaw(get("r"), [0, 280, 2060, 2800], [0, 340, 1320, 2800], -0.4);
     case "lc": // Coda dark velarized [ɫ]: further retract F2 of speaker's own /r/
       return warpLaw(get("r"), [0, 280, 2060, 2800], [0, 370, 920, 2800], -0.5);
-    case "w": { // Rounded Catalan glide [w]: blend speaker's own /w/ with rounded back /u/
-      const uBack = warpLaw(get("u"), [0, 280, 2063, 2900], [0, 280, 1250, 2900], 0.5);
-      return transitionLaws(get("w"), uBack, [0.08, 0.08, 0.08, 0.08, 0.08, 0.08, 0.08], 0);
+    case "w": { // Rounded Catalan glide [w]: post-vocalic blends rounded back /u/ in <2.8kHz only, keeping speaker >=2.8kHz
+      const uBack = warpLaw(get("u"), [0, 280, 2063, 2800], [0, 280, 1250, 2800], 0.5);
+      const wOwn = get("w");
+      const wbLo = isPostVocalic ? 0.45 : 0.08;
+      const wbHi = 0.08;
+      const out = array(7, () => new Array(141).fill(0));
+      for (let i = 0; i < 7; i++) {
+        for (let j = 0; j < 141; j++) {
+          const wb = (j < 30 || j >= 129) ? wbLo : wbHi;
+          let v = (1 - wb) * wOwn[i][j] + wb * uBack[i][j];
+          if (j >= 129 && j < 134) v = clamp(v, 0, 1);
+          out[i][j] = v;
+        }
+      }
+      return out;
     }
     case "ll": { // Palatal lateral /ʎ/: use speaker's own ry when well-populated, else warped l->y
       const ryCount = A.counts?.ry?.n ?? 0;
@@ -720,9 +732,9 @@ function buildCatalanLaw(requested, symbol, A, isCoda = false) {
       }
       return transitionLaws(get("n"), get("y"), [0.08, 0.14, 0.24, 0.42, 0.62, 0.76, 0.82], 0);
     }
-    case "f": { // Labiodental [f]: speaker's own /f/ + 25% speaker /s/ for clean high-band air
-      const law = blendLaws(A, [["f", 0.72], ["s", 0.28]], 9.5);
-      for (const r of law) r[129] = 1.0;
+    case "f": { // Labiodental [f]: speaker's own /f/ + slight /s/, upper-band matched to JA /f/
+      const law = blendLaws(A, [["f", 0.95], ["s", 0.05]], 9.5);
+      for (const r of law) { for (let j = 30; j < 126; j++) r[j] -= 1.5; for (let j = 126; j < 129; j++) r[j] -= 6.5; r[129] = 1.0; }
       return law;
     }
     case "z": // Speaker's own /z/, ensure glottal voicing in low band (0-1 kHz)
@@ -757,7 +769,7 @@ const CAT_DUR_SCALE = {
   f: 0.95, s: 0.95, sh: 0.95, z: 1.05, zh: 1.05, jj: 0.95, dz: 1.00,
 };
 
-function generateParts(parts, model, { options = "UAP", speed = 0.90, direction = "auto", offset = 0, contrast = 1, gain = 0, link = true } = {}) {
+function generateParts(parts, model, { options = "UAP", speed = 0.80, direction = "auto", offset = 0, contrast = 1, gain = 0, link = true } = {}) {
   if (model?.version !== 1 || model.hop_ms !== 10 || !model.U || !model.A || !model.P)
     throw Error("Expected v1 and 10 ms per hop");
   if (!(speed >= 0.5 && speed <= 2) || !["auto", "level", "pooled", "rise", "fall"].includes(direction))
@@ -778,6 +790,7 @@ function generateParts(parts, model, { options = "UAP", speed = 0.90, direction 
   };
   const pause = (hops) => append({ symbol: "_", group: -1 }, hops);
   pause(8);
+  const totalPh = parts.reduce((v, p) => v + p.run.length, 0);
 
   parts.forEach(({ run, bound = "" }, group) => {
     let mode = direction === "auto" ? (bound === "?" ? "rise" : "pooled") : direction;
@@ -811,10 +824,14 @@ function generateParts(parts, model, { options = "UAP", speed = 0.90, direction 
         else if (e.requested !== "@") scale *= 0.88;
         if (i >= run.length - 2) scale *= 1.15;
       }
-      if (e.requested === "rr" || (run[i-1]?.requested === "rr" && e.requested === "@") || (run[i-2]?.requested === "rr")) scale *= 1.6;
+      if (e.requested === "rr") scale *= 1.45;
+      if (run[i-1]?.requested === "rr" && e.requested === "@") scale *= 0.78;
+      if (e.requested === "w" && i > 0 && isVowelSym(run[i - 1].requested)) scale *= 0.80;
+      if (totalPh <= 22 && e.requested !== "f" && e.requested !== "z" && e.requested !== "w") scale *= 1.25;
+      if (e.isCoda && run[i+1]?.requested === "m" && e.requested === "m") scale *= 1.30;
       const hops = baseT * scale;
       append(
-        { ...e, spelling: e.requested, symbol, prev, post, group, mode, bound, keys },
+        { ...e, spelling: e.requested, symbol, prev, post, group, mode, bound, keys, isPostVocalic: i > 0 && isVowelSym(run[i - 1].requested) },
         Math.max(2, even(hops / speed)),
       );
     });
@@ -853,7 +870,7 @@ function generateParts(parts, model, { options = "UAP", speed = 0.90, direction 
       const s = e.symbol;
       const kind = phoneFamily(s);
       const n = e.hi - e.lo;
-      const law = buildCatalanLaw(e.requested, s, A, Boolean(e.isCoda));
+      const law = buildCatalanLaw(e.requested, s, A, Boolean(e.isCoda), Boolean(e.isPostVocalic));
 
       if (options.includes("A")) {
         if (previous) {
@@ -942,7 +959,7 @@ function generateParts(parts, model, { options = "UAP", speed = 0.90, direction 
           } else if (bound === "," || bound === ";") {
             if (u > 0.78) pitch += 1.5 * ((u - 0.78) / 0.22);
           } else if (bound === "!") {
-            pitch += 0.7 * (1 - u);
+            pitch += 0.15 * (1 - u);
           } else if (u > 0.80) {
             pitch -= 1.4 * ((u - 0.80) / 0.20);
           }
@@ -986,7 +1003,7 @@ function generateParts(parts, model, { options = "UAP", speed = 0.90, direction 
 /**
  * Synthesize Catalan text with a loaded Genesis voice model ({ model }) into 48 kHz mono PCM16 WAV.
  */
-export function synthesizeCatalan(text, voice, { format = "fs01", speed = 0.90, options = "UAP", direction = "auto", gain = 0 } = {}) {
+export function synthesizeCatalan(text, voice, { format = "fs01", speed = 0.80, options = "UAP", direction = "auto", gain = 0 } = {}) {
   const model = voice?.model ?? voice;
   if (!model || model.version !== 1) throw Error("Expected a Genesis v1 voice.laws.json model");
   const parts = catalanToParts(text);

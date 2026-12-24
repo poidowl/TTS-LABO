@@ -59,7 +59,7 @@ const OPEN_E_WORDS = new Set([
   "temps", "vent", "cent", "dent", "gent", "ment", "lent", "lenta", "tren", "trens", "nen", "nena", "nens", "nenes",
   "vella", "vell", "vells", "bell", "bella", "hivern", "obert", "oberta", "cert", "certa",
   "aquest", "aquesta", "aquests", "aquestes", "aquell", "aquella", "aquells", "aquelles",
-  "metge", "peu", "deu", "veu", "treu", "seva", "meva", "teva", "guerra", "festa",
+  "metge", "peu", "deu", "veu", "veuen", "treu", "seva", "meva", "teva", "guerra", "festa",
   "projecte", "objecte", "correcte", "perfecte", "directe", "exemple", "sempre", "febre",
 ]);
 const OPEN_O_WORDS = new Set([
@@ -68,13 +68,14 @@ const OPEN_O_WORDS = new Set([
   "bon", "bona", "bons", "bones", "dona", "dones", "home", "homes", "poble", "pobles", "escola", "roda", "rosa", "cosa", "coses",
   "nota", "porta", "hora", "hores", "fora", "aleshores", "volta", "molta", "ploure", "moure", "coure", "còrrer",
   "cotxe", "cotxes", "roig", "roja", "boig", "boja", "noi", "noia", "nois", "noies", "oli", "ull", "ulls", "full", "fulls",
-  "sofà", "fosc", "fosca", "bosc", "boscos", "costa", "nostra", "vostra", "pot", "pots", "vol", "vols", "dorm", "dorms",
-  "troba", "prova", "jove", "joves", "pobre", "pobra", "doble", "noble", "sobte", "dotze", "onze",
+  "sofà", "fosc", "fosca", "bosc", "boscos", "costa", "acosta", "dijous", "nostra", "vostra", "pot", "pots", "vol", "vols", "dorm", "dorms",
+  "troba", "prova", "jove", "joves", "pobre", "pobra", "doble", "noble", "sobte",
 ]);
 
 const ONSET_CLUSTERS = new Set([
   "pr", "br", "tr", "dr", "kr", "gr", "fr",
   "pl", "bl", "kl", "gl", "fl",
+  "kw", "gw",
 ]);
 
 function tokenize(word) {
@@ -259,7 +260,7 @@ const FRICATIVES = new Set(["s", "sh", "f", "z", "zh"]);
 const DEVOICE = { b: "p", d: "t", g: "k", z: "s", zh: "sh", jj: "ch", dz: "ts" };
 const VOICE = { p: "b", t: "d", k: "g", s: "z", sh: "zh", ch: "jj", ts: "dz" };
 
-function wordToCatalanPhones(word, nextSound, prevSound = null) {
+function wordToCatalanPhones(word, nextSound, prevSound = null, { keepFinalR = false } = {}) {
   const { syllables, stressIndex, extraStress, word: clean } = syllabifyCatalanWord(word);
   const out = [];
 
@@ -313,7 +314,7 @@ function wordToCatalanPhones(word, nextSound, prevSound = null) {
   }
 
   // Final -r and plural -rs deletion in polysyllables.
-  if (syllables.length > 1 && !KEEP_FINAL_R.has(clean)) {
+  if (syllables.length > 1 && !keepFinalR && !KEEP_FINAL_R.has(clean)) {
     const last = exp.at(-1);
     const prev = exp.at(-2);
     if (last?.c === "r") last.drop = true;
@@ -333,6 +334,10 @@ function wordToCatalanPhones(word, nextSound, prevSound = null) {
     } else if (last?.c === "ts" && (prev?.c === "n" || prev?.c === "l")) {
       last.c = "s";
     } else if (exp.length >= 3 && last?.c === "s" && (prev?.c === "t" || prev?.c === "d") && (prev2?.c === "n" || prev2?.c === "l")) {
+      prev.drop = true;
+    } else if ((last?.c === "p" || last?.c === "b") && prev?.c === "m") {
+      last.drop = true;
+    } else if (exp.length >= 3 && last?.c === "s" && (prev?.c === "p" || prev?.c === "b") && prev2?.c === "m") {
       prev.drop = true;
     } else if (nextSound !== "V" && clean === "fort" && last?.c === "t" && prev?.c === "r") {
       last.drop = true;
@@ -435,7 +440,7 @@ function emitVowel(out, t) {
 }
 
 function firstSoundOf(wd) {
-  if (typeof wd !== "string") return wd.bare;
+  if (typeof wd !== "string") return wd.bare ? wd.bare[0] : firstSoundOf(wd.word);
   const { phones } = wordToCatalanPhones(wd, null);
   const t = phones[0];
   if (!t) return null;
@@ -459,13 +464,22 @@ export function catalanToParts(text) {
     const run = [];
     let prevSound = null;
     words.forEach((wd, k) => {
-      if (typeof wd !== "string") {
-        pushPhone(run, wd.bare === "l" ? "l" : wd.bare, wd.bare, 0.9, { isCoda: false });
-        prevSound = wd.bare;
+      const next = k + 1 < words.length ? firstSoundOf(words[k + 1]) : null;
+      if (typeof wd !== "string" && wd.bare) {
+        const isEnc = Boolean(wd.enclitic);
+        for (let ci = 0; ci < wd.bare.length; ci++) {
+          let ch = wd.bare[ci];
+          if (isEnc && ch === "l") ch = "lc";
+          if (isEnc && ch === "s" && ci === wd.bare.length - 1 && (next === "V" || (next && VOICED.has(next)))) ch = "z";
+          pushPhone(run, ch, ch, isEnc ? 0.95 : 0.9, { isCoda: isEnc });
+          prevSound = ch === "lc" ? "l" : ch;
+        }
+        if (run.length) run[run.length - 1].wordEnd = true;
         return;
       }
-      const next = k + 1 < words.length ? firstSoundOf(words[k + 1]) : null;
-      const { phones } = wordToCatalanPhones(wd, next, prevSound);
+      const wStr = typeof wd === "string" ? wd : wd.word;
+      const keepFinalR = typeof wd === "string" ? false : Boolean(wd.keepFinalR);
+      const { phones } = wordToCatalanPhones(wStr, next, prevSound, { keepFinalR });
       phones.forEach((t, i) => {
         if (t.vowel) {
           emitVowel(run, t);
@@ -523,20 +537,24 @@ export function catalanToParts(text) {
     const pieces = tok.toLowerCase().split(/[']/);
     pieces.forEach((piece, pi) => {
       const following = (pieces[pi + 1] ?? "").replace(/^h+/, "");
-      for (const sub of piece.split(/-/)) {
+      const subs = piece.split(/-/);
+      subs.forEach((sub, si) => {
         const letters = sub.replace(/[^a-zàèéíòóúïüç·]/g, "");
-        if (!letters) continue;
+        if (!letters) return;
         if (![...letters].some(isV)) {
-          if (letters === "l" || letters === "n" || (pi + 1 < pieces.length && isV(following[0] ?? ""))) {
+          if (pi > 0) {
+            words.push({ bare: letters, enclitic: true });
+          } else if (letters === "l" || letters === "n" || (pi + 1 < pieces.length && isV(following[0] ?? ""))) {
             words.push({ bare: letters });
           } else {
             words.push(letters + "e");
           }
-          continue;
+          return;
         }
         if (words.length >= 6 && (letters === "i" || letters === "però")) flush(",");
-        words.push(letters);
-      }
+        const keepFinalR = si + 1 < subs.length && letters.endsWith("r");
+        words.push(keepFinalR ? { word: letters, keepFinalR: true } : letters);
+      });
     });
   }
   flush("");

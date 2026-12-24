@@ -951,6 +951,14 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：動画から口の詳細な形を入力する代わりに、声が出ているか・休止かの2値時系列を条件として用いる吹替音声合成。著者は同期精度と自然な韻律・意味に沿う間を両立したと報告し、推論時にその条件を省ける設計も提案。数値・言語・対象話者・詳細な合成経路は要旨からは未確定。
   - ラボで何を一つ試す：既存の舞台の呼吸・口パク時刻に対し、同じ台詞の休止境界だけを指定する場合と指定しない場合で音声を比較する。発声時間の一致と口形の一致や自然さは別に確認する。
 
+- **[Voice parameter shifts and the perception of emotion in Irish synthetic utterances](https://doi.org/10.21437/SpeechProsody.2026-180)**（Giovannini・Wang・Ní Chasaide・Gobl、Trinity College Dublin、Speech Prosody 2026、[本文 §2–3・図3](https://www.isca-archive.org/speechprosody_2026/giovannini26_speechprosody.pdf)）
+  - 何がわかった：アイルランド語ケリー方言のTTS男性声1文に、同一話者の感情発声から抽出したF0・音源強度Ee・声門波形Rdの調整をLFモデルで適用。全体・強勢母音のみ・両者の3条件（幸福・悲哀には速度、幸福にはフォルマントの追加変化あり）を習熟度の異なる31人が評価。両者併用で感情認識53～94%、全体変更のみでも幸福100%、悲哀94%。個々の感情と活性度には混同もあり、基礎TTSまで非ニューラルとは限らず日本語・かわいさは未検証。
+  - ラボで何を一つ試す：同一のGenesis声で、全体の韻律を固定して強勢母音部分の音源波形規則だけを弱・強で調整し、台詞の感情変化と声らしさを耳で別々に評価する。
+
+- **[The Dawn of Psychoacoustic Reverse Correlation: A Data-Driven Methodology for Determining Fine Grained Perceptual Cues of Speech Clarity](https://doi.org/10.21437/Clarity.2025-12)**（Tuttosí・Yeung・Wang・Aucouturier・Lim、Clarity 2025、[本文 §2–3](https://www.isca-archive.org/clarity_2025/tuttosi25_clarity.pdf)）
+  - 何がわかった：フランス語母語の英語学習者75人と英語母語50人に、Matcha-TTSで語・前文の時間を逆方向に変えた4句×11条件の母音聞き分け試験。前者では緊張母音の語を1.6倍伸ばす条件で正答率17ポイント以上改善、弛緩母音では伸ばして最大37ポイント低下。母語者の元の正答はほぼ100%。英語4語の結果で、聴覚障害・日本語・カタラーへの一般化は未確認。
+  - ラボで何を一つ試す：発声全体を遅くするのではなく、聞き取り損ねた音の前後を含む相対時間比のみを変えて聴く。長くすれば必ず聞こえるとは仮定しない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

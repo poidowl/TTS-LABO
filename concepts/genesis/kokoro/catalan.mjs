@@ -152,8 +152,16 @@ function tokenize(word) {
       continue;
     }
     if (ch === "ç") { C("s", "ç"); continue; }
-    if (ch === "g") { C("eèéií".includes(nx || "_") ? "zh" : "g", "g"); continue; }
-    if (ch === "j") { C("zh", "j"); continue; }
+    if (ch === "g") {
+      const afterN = segs.length > 0 && segs[segs.length - 1].c === "n";
+      C("eèéií".includes(nx || "_") ? (afterN ? "jj" : "zh") : "g", "g");
+      continue;
+    }
+    if (ch === "j") {
+      const afterN = segs.length > 0 && segs[segs.length - 1].c === "n";
+      C(afterN ? "jj" : "zh", "j");
+      continue;
+    }
     if (ch === "z") { C("z", "z"); continue; }
     if (ch === "y") {
       if (isV(nx)) C("y", "y");
@@ -466,8 +474,28 @@ export function catalanToParts(text) {
           prevSound = t.c;
         }
       });
+      if (run.length) run[run.length - 1].wordEnd = true;
     });
-    parts.push({ run, bound });
+    // Cross-word Central Catalan connected-speech rules (Carbonell & Llisterri 1992):
+    // Coalesce adjacent unstressed @+@ ("he anat", "va haver", "que el", "era el") and
+    // degeminate identical cross-word sonorants/fricatives ("Bon Nadal", "hem menjat", "com més").
+    const merged = [];
+    for (let i = 0; i < run.length; i++) {
+      const cur = run[i];
+      const nx = run[i + 1];
+      if (cur.wordEnd && nx) {
+        if (cur.requested === "@" && !cur.acc && nx.requested === "@" && !nx.acc) {
+          nx.durScale = Math.max(nx.durScale ?? 1, 1.15);
+          continue;
+        }
+        if (cur.requested === nx.requested && ["n", "m", "s", "l", "lc", "f"].includes(cur.requested)) {
+          nx.durScale = Math.max(nx.durScale ?? 1, 1.25);
+          continue;
+        }
+      }
+      merged.push(cur);
+    }
+    parts.push({ run: merged, bound });
     words = [];
   };
   for (const m of normalized.matchAll(WORD_RE)) {
@@ -644,14 +672,14 @@ function buildCatalanLaw(requested, symbol, A) {
   const get = (k) => A.targets[k] ?? A.targets[proxyPhone(k, A)];
   switch (requested) {
     case "@": // Central Catalan unstressed schwa /ə/: centralize speaker's own /a/
-      return warpLaw(get("a"), [0, 300, 1125, 1970, 3400], [0, 300, 740, 1660, 3400], -2.8);
+      return warpLaw(get("a"), [0, 300, 1125, 1970, 3400], [0, 300, 700, 1650, 3400], -3.0);
     case "E": // Stressed open-mid /ɛ/: open speaker's own /e/
       return warpLaw(get("e"), [0, 280, 845, 2625, 3400], [0, 280, 960, 2220, 3400], 0.5);
     case "O": // Stressed open-mid /ɔ/: open speaker's own /o/
       return warpLaw(get("o"), [0, 280, 1030, 2200, 3400], [0, 280, 1160, 1950, 3400], 0.4);
     case "u": { // Catalan rounded back /u/: 50% gently-rounded speaker /u/ (high F1) + 50% darkened speaker /o/
-      const uBack = warpLaw(get("u"), [0, 280, 2063, 3656], [0, 280, 1250, 3656], 0);
-      const oHigh = warpLaw(get("o"), [0, 250, 1030, 2400, 3400], [0, 250, 740, 2050, 3400], -1.8);
+      const uBack = warpLaw(get("u"), [0, 280, 2063, 3656], [0, 280, 1250, 3656], 1.2);
+      const oHigh = warpLaw(get("o"), [0, 250, 1030, 2400, 3400], [0, 250, 740, 2050, 3400], -0.8);
       return transitionLaws(uBack, oHigh, [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5], 0);
     }
     case "l": // Onset lateral /l/: lower F2 of speaker's own /r/ into alveolar lateral resonance
@@ -673,19 +701,19 @@ function buildCatalanLaw(requested, symbol, A) {
       return transitionLaws(get("n"), get("y"), [0.08, 0.14, 0.24, 0.42, 0.62, 0.76, 0.82], 0);
     }
     case "f": { // Labiodental [f]: speaker's own /f/ + 25% speaker /s/ for clean high-band air
-      const law = blendLaws(A, [["f", 0.75], ["s", 0.25]], 7.5);
+      const law = blendLaws(A, [["f", 0.72], ["s", 0.28]], 9.5);
       for (const r of law) r[129] = 1.0;
       return law;
     }
     case "z": // Speaker's own /z/, ensure glottal voicing in low band (0-1 kHz)
-      return get("z").map((r) => { const c = r.slice(); c[129] = Math.min(c[129], 0.18); c[140] += 4.5; return c; });
+      return get("z").map((r) => { const c = r.slice(); c[129] = Math.min(c[129], 0.15); c[140] += 5.0; return c; });
     case "zh": { // Voiced postalveolar /ʒ/: speaker's own /sh/ + /z/ with low-band voicing
-      const law = blendLaws(A, [["sh", 0.55], ["z", 0.45]], 3.0);
-      for (const r of law) r[129] = Math.min(r[129], 0.18);
+      const law = blendLaws(A, [["sh", 0.55], ["z", 0.45]], 3.5);
+      for (const r of law) r[129] = Math.min(r[129], 0.15);
       return law;
     }
     case "jj": // Voiced postalveolar affricate /dʒ/: speaker's own /j/ with low-band voicing
-      return get("j").map((r) => { const c = r.slice(); c[129] = Math.min(c[129], 0.22); c[140] += 4.0; return c; });
+      return get("j").map((r) => { const c = r.slice(); c[129] = Math.min(c[129], 0.18); c[140] += 4.5; return c; });
     case "dz": { // Voiced alveolar affricate /dz/
       const law = blendLaws(A, [["z", 0.55], ["ts", 0.45]], 3.5);
       for (const r of law) r[129] = Math.min(r[129], 0.22);
@@ -703,8 +731,8 @@ function buildCatalanLaw(requested, symbol, A) {
 }
 
 const CAT_DUR_SCALE = {
-  "@": 0.68, E: 1.08, O: 1.08, u: 1.15,
-  r: 0.72, rr: 2.15, l: 1.15, lc: 1.30, ll: 1.05, ny: 1.05,
+  "@": 0.72, E: 1.08, O: 1.08, u: 1.22, t: 1.08,
+  r: 0.72, rr: 2.15, l: 1.15, lc: 1.30, ll: 1.05, ny: 0.95, w: 1.22,
   B: 0.85, D: 0.85, G: 0.85,
   f: 0.95, s: 0.95, sh: 0.95, z: 1.05, zh: 1.05, jj: 0.95, dz: 1.00,
 };
@@ -808,9 +836,13 @@ function generateParts(parts, model, { options = "UAP", speed = 1, direction = "
 
       if (options.includes("A")) {
         if (previous) {
+          const prevKind = phoneFamily(e.prev);
+          const memScale = kind === "vow" && (prevKind === "fric" || prevKind === "stop") ? 0.45 : 1.0;
           const k = A.memory[kind].k;
-          for (let i = 0; i < 7; i++)
-            for (let j = 0; j < 129; j++) law[i][j] = k[i] * previous[j] + (1 - k[i]) * law[i][j];
+          for (let i = 0; i < 7; i++) {
+            const ki = k[i] * memScale;
+            for (let j = 0; j < 129; j++) law[i][j] = ki * previous[j] + (1 - ki) * law[i][j];
+          }
         }
         const isCluster = !isVowelSym(e.requested) && !isVowelSym(e.post) && e.post !== "#";
         const effWeight = e.requested === s && !isCluster ? 0.85 : 0.45;
@@ -848,8 +880,8 @@ function generateParts(parts, model, { options = "UAP", speed = 1, direction = "
 
       // Affricate closure dip on speaker's own ch/jj/ts/dz targets.
       if ((e.requested === "ch" || e.requested === "jj" || e.requested === "ts" || e.requested === "dz") && n >= 5) {
-        rows[0][140] -= 10;
-        rows[1][140] -= 6;
+        rows[0][140] -= 12;
+        rows[1][140] -= 7;
       }
 
       // Rolled trill /r/ modulation on speaker's own r target.
@@ -871,7 +903,7 @@ function generateParts(parts, model, { options = "UAP", speed = 1, direction = "
         const u = (pos - begin) / size;
         const [modePitch, modeDb] = sampleGrid(P.modes[e.mode].knots, CURVE_GRID, u);
 
-        let pitch = P.base[0] + 0.30 * (modePitch - P.base[0]);
+        let pitch = P.base[0] + 0.18 * (modePitch - P.base[0]);
         if (options.includes("P")) {
           pitch += 0.9 - 1.7 * u;
           for (const sc of stressCenters) {

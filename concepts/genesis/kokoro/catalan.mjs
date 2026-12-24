@@ -709,7 +709,10 @@ function buildCatalanLaw(requested, symbol, A, isCoda = false, isPostVocalic = f
   switch (requested) {
     case "@": { // Central Catalan unstressed schwa /ə/: blend speaker's own central vowels + gentle F1 centralization
       const mix = blendLaws(A, [["a", 0.45], ["e", 0.25], ["o", 0.20], ["u", 0.10]], -2.6);
-      return warpLaw(mix, [0, 300, 980, 1920, 2800], [0, 300, 655, 1600, 2800], 0);
+      const baseAt = warpLaw(mix, [0, 300, 980, 1920, 2800], [0, 300, 655, 1600, 2800], 0);
+      const qOwn = A.targets["ca_@"];
+      if (!qOwn) return baseAt;
+      return baseAt.map((row, i) => row.map((v, j) => (j >= 11 && j <= 30) ? 0.70 * v + 0.30 * qOwn[i][j] : v));
     }
     case "E": // Stressed open-mid /ɛ/: open speaker's own /e/
       return warpLaw(get("e"), [0, 280, 845, 2625, 2800], [0, 280, 1030, 2150, 2800], 0.6);

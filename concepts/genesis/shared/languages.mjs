@@ -34,14 +34,15 @@ export function reference(lang, key) {
   });
 }
 
-export function plan(lang, text = samples[lang]) {
+export function plan(lang, text = samples[lang], { dialect } = {}) {
   if (!languages.includes(lang)) throw Error("Unsupported output language");
+  if (dialect !== undefined && lang !== "ca") throw Error("A dialect requires Catalan (ca)");
   let score;
   if (lang === "ja") score = generate(text, japanese);
   else if (lang === "en") {
     score = planEnglish(text, {pitch: 220});
     score.frames = articulate(score.events);
-  } else score = romancePlan(lang, text);
+  } else score = romancePlan(lang, text, { dialect });
   const events = score.events.map(e => ({
     phone: e.group === -1 || e.phone === "SIL" ? "SIL"
       : lang === "en" ? e.phone + (e.stress ?? "") : e.requested,
@@ -52,6 +53,6 @@ export function plan(lang, text = samples[lang]) {
       events.at(-1).hi !== score.frames.length || events.some((e,i) =>
         !e.phone || e.lo !== (events[i-1]?.hi ?? 0) || e.hi <= e.lo))
     throw Error("Expected contiguous, labelled speech events");
-  return { lang, events, frames: score.frames,
+  return { lang, ...(score.dialect && { dialect: score.dialect }), events, frames: score.frames,
     guesses: (score.words ?? []).filter(w => w.source === "guess").map(w => w.word) };
 }

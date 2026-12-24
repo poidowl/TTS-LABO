@@ -33,7 +33,7 @@ PHONES = {
     "ja": SPANISH | set("I U z j sh ts v cl ky gy ny hy by py my ry kw gw dy ty fy".split()),
     "en": english.PHONES - {"SIL"},
     "es": SPANISH | {"l", "ny", "x"},
-    "ca": SPANISH | set("@ E O ny ll l lc rr sh zh jj dz ts z B D G".split()),
+    "ca": SPANISH | set("@ E O ny ll l lc rr sh zh jj dz ts z v B D G".split()),
 }
 VOWELS = set("aeiou@EO") | {v + s for v in english.VOWELS for s in "012"}
 

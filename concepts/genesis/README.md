@@ -16,7 +16,7 @@ Start with every available aid. Keep the source of each choice inspectable.
 | [日本語](algebra/README.md) | かなと拍から発声を計画 | 手元の Genesis 規則表 |
 | [English](english/README.md) | 米語の39音素と音節の強勢から発声を計画 | 内蔵の音響規則で合成可能。英語用の規則表 `en-1` は任意 |
 | [Español](kokoro/README.md#スペイン語ラテンアメリカ式-seseoの合成) | ラテンアメリカ式の読みを既存の音素に近似 | 手元の Genesis 規則表の組。音素列の表示だけなら不要 |
-| [Català](kokoro/README.md#カタルーニャ語中央カタルーニャ語の合成) | 中央カタルーニャ語の強勢と母音弱化を既存の音素に近似 | 手元の Genesis 規則表の組。音素列の表示だけなら不要 |
+| [Català](kokoro/CATALAN-DIALECTS.md) | 中央を既定に、5地域の読み・子音・疑問文の抑揚を選択 | 手元の Genesis 規則表の組。音素列の表示だけなら不要 |
 
 4言語とも FS01 で鳴らせます。英語の規則表は音素と強勢ごとに響きを記録するため、日本語・スペイン語・カタルーニャ語用の表とは交換できません。
 

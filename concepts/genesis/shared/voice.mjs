@@ -31,15 +31,16 @@ export function exampleSpeaker() {
   return fitSpeaker(["ja","en","es","ca"].map(artificial));
 }
 
-export function speak(lang,text,profile) {
-  const score = plan(lang,text);
+export function speak(lang,text,profile,{dialect}={}) {
+  const score = plan(lang,text,{dialect});
   const frames = project(score.frames,profile);
   const pcm = render(Buffer.from(encode132(frames)));
   const {bytes,clipped} = wav(pcm);
   const peak = pcm.reduce((m,x) => Math.max(m,Math.abs(x)),0);
   if (!(peak > 0) || clipped) throw Error("Silent or clipped output");
   const sample_rows = score.events.map(e => [e.phone, (e.hi-e.lo)*480]);
-  return {bytes, trace:{lang, sample_rows, events:score.events, guesses:score.guesses,
+  return {bytes, trace:{lang, ...(score.dialect && {dialect:score.dialect}),
+    sample_rows, events:score.events, guesses:score.guesses,
     sampleRate:48000, frames:frames.length, peak, clipped, baseHz:profile.baseHz,
     usedFallback:profile.baseHz === null}};
 }

@@ -1,4 +1,4 @@
-// Catalan (Central Catalan, Barcelona standard) G2P & speaker-adapted articulatory synthesizer for Genesis.
+// Catalan (Central Catalan by default, regional profiles in catalan-dialects.mjs) G2P & speaker-adapted articulatory synthesizer for Genesis.
 // Phonology follows Carbonell & Llisterri (1992) "Catalan", Illustrations of the IPA, JIPA 22(1-2):53-56:
 //   - 7 stressed vowels /i e ɛ a ɔ o u/; unstressed /a e ɛ/ -> [ə], /o ɔ/ -> [u]
 //   - Voiced plosives /b d g/ -> approximants [β ð ɣ] after vowel or liquid (not after pause; /d/ not after /l/)
@@ -18,6 +18,8 @@ import { decodeDm02 } from "../../akina/neon/codec.mjs";
 import { DEFAULT_SEED, encode8 } from "../../akina/neon/score.mjs";
 import { encode132 } from "../algebra/desk-engine.mjs";
 import render from "../on_air/render-connected.cjs";
+import { applyDialect, resolveCatalanDialect, CATALAN_DIALECTS } from "./catalan-dialects.mjs";
+import { polarContour } from "./catalan-intonation.mjs";
 
 const VOWELS = new Set(["a", "e", "i", "o", "u", "à", "è", "é", "í", "ò", "ó", "ú", "ï", "ü"]);
 const ACCENTED = new Set(["à", "è", "é", "í", "ò", "ó", "ú"]);
@@ -254,19 +256,20 @@ export function syllabifyCatalanWord(rawWord) {
 }
 
 const VOICELESS = new Set(["p", "t", "k", "f", "s", "sh", "ch", "ts", "ks"]);
-const VOICED = new Set(["b", "d", "g", "z", "zh", "jj", "dz", "m", "n", "ny", "l", "ll", "r", "rr", "y", "w"]);
+const VOICED = new Set(["v", "b", "d", "g", "z", "zh", "jj", "dz", "m", "n", "ny", "l", "ll", "r", "rr", "y", "w"]);
 const PLOSIVES = new Set(["p", "t", "k", "b", "d", "g"]);
-const FRICATIVES = new Set(["s", "sh", "f", "z", "zh"]);
-const DEVOICE = { b: "p", d: "t", g: "k", z: "s", zh: "sh", jj: "ch", dz: "ts" };
+const FRICATIVES = new Set(["v", "s", "sh", "f", "z", "zh"]);
+const DEVOICE = { v: "f", b: "p", d: "t", g: "k", z: "s", zh: "sh", jj: "ch", dz: "ts" };
 const VOICE = { p: "b", t: "d", k: "g", s: "z", sh: "zh", ch: "jj", ts: "dz" };
 
-function wordToCatalanPhones(word, nextSound, prevSound = null, { keepFinalR = false } = {}) {
+function wordToCatalanPhones(word, nextSound, prevSound = null, { keepFinalR = false, dialect } = {}) {
   const { syllables, stressIndex, extraStress, word: clean } = syllabifyCatalanWord(word);
   const out = [];
 
   if (clean === "amb") {
     const phones = [{ vowel: "a", raw: "a", stressed: false, open: false, syl: 0 }, { c: "m", raw: "m", coda: true, syl: 0 }];
     if (nextSound === "V") phones.push({ c: "b", raw: "b", coda: true, syl: 0 });
+    applyDialect(phones, clean, dialect);
     return { phones, syllables: 1, stressIndex: -1 };
   }
 
@@ -314,7 +317,7 @@ function wordToCatalanPhones(word, nextSound, prevSound = null, { keepFinalR = f
   }
 
   // Final -r and plural -rs deletion in polysyllables.
-  if ((syllables.length > 1 || clean === "dir" || clean === "fer") && !keepFinalR && !KEEP_FINAL_R.has(clean)) {
+  if ((syllables.length > 1 || clean === "dir" || clean === "fer") && dialect !== "valencia" && !keepFinalR && !KEEP_FINAL_R.has(clean)) {
     const last = exp.at(-1);
     const prev = exp.at(-2);
     if (last?.c === "r") last.drop = true;
@@ -324,7 +327,7 @@ function wordToCatalanPhones(word, nextSound, prevSound = null, { keepFinalR = f
   // Final nasal/lateral + stop cluster simplification in Central Catalan (also before a vowel and before plural -s):
   // endormiscant a [ənduɾmisˈkan ə], pont [pɔn], molt [moɫ], alts [aɫs], moment [muˈmen], fort [fɔr].
   // Exceptions keeping -t before a vowel (per eSpeak-NG ca_rules .L25): sant, cent, vint.
-  if (exp.length >= 2) {
+  if (exp.length >= 2 && dialect !== "valencia" && dialect !== "balear") {
     const last = exp.at(-1);
     const prev = exp.at(-2);
     const prev2 = exp.at(-3);
@@ -345,6 +348,7 @@ function wordToCatalanPhones(word, nextSound, prevSound = null, { keepFinalR = f
   }
 
   const kept = exp.filter((t) => !t.drop);
+  applyDialect(kept, clean, dialect);
 
   for (let i = 0; i < kept.length; i++) {
     const t = kept[i];
@@ -408,6 +412,7 @@ function emitConsonant(out, t, ctx) {
     case "jj": pushPhone(out, "jj", raw, 1.0, { isCoda }); return;
     case "dz": pushPhone(out, "dz", raw, 1.0, { isCoda }); return;
     case "ts": pushPhone(out, "ts", raw, 1.0, { isCoda }); return;
+    case "v":  pushPhone(out, "v", raw, 1.0, { isCoda }); return;
     case "z":  pushPhone(out, "z", raw, 1.0, { isCoda }); return;
     case "ch": pushPhone(out, "ch", raw, 1.0, { isCoda }); return;
     case "B":
@@ -441,12 +446,12 @@ function emitVowel(out, t) {
     if (sym === "e" && t.open) sym = "E";
     else if (sym === "o" && t.open) sym = "O";
   }
-  pushPhone(out, sym, t.raw, 1.0, { acc: t.stressed, isCoda: false });
+  pushPhone(out, t.regional ?? sym, t.raw, 1.0, { acc: t.stressed, isCoda: false });
 }
 
-function firstSoundOf(wd) {
-  if (typeof wd !== "string") return wd.bare ? wd.bare[0] : firstSoundOf(wd.word);
-  const { phones } = wordToCatalanPhones(wd, null);
+function firstSoundOf(wd, dialect) {
+  if (typeof wd !== "string") return wd.bare ? wd.bare[0] : firstSoundOf(wd.word, dialect);
+  const { phones } = wordToCatalanPhones(wd, null, null, { dialect });
   const t = phones[0];
   if (!t) return null;
   if (t.vowel) return "V";
@@ -459,7 +464,8 @@ const WORD_RE = /[a-zàèéíòóúïüç]+(?:[·'-][a-zàèéíòóúïüç]*)*
 /**
  * Convert Catalan text into Genesis algebra parts: [{ run: [...], bound }].
  */
-export function catalanToParts(text) {
+export function catalanToParts(text, { dialect: requestedDialect } = {}) {
+  const dialect = resolveCatalanDialect(requestedDialect);
   if (typeof text !== "string" || !text.trim()) throw Error("Catalan text is required");
   const normalized = text.normalize("NFC").replace(/[’‘]/g, "'").replace(/ŀ/g, "l·").trim();
   const parts = [];
@@ -469,7 +475,7 @@ export function catalanToParts(text) {
     const run = [];
     let prevSound = null;
     words.forEach((wd, k) => {
-      const next = k + 1 < words.length ? firstSoundOf(words[k + 1]) : null;
+      const next = k + 1 < words.length ? firstSoundOf(words[k + 1], dialect) : null;
       if (typeof wd !== "string" && wd.bare) {
         const isEnc = Boolean(wd.enclitic);
         for (let ci = 0; ci < wd.bare.length; ci++) {
@@ -484,7 +490,7 @@ export function catalanToParts(text) {
       }
       const wStr = typeof wd === "string" ? wd : wd.word;
       const keepFinalR = typeof wd === "string" ? false : Boolean(wd.keepFinalR);
-      const { phones } = wordToCatalanPhones(wStr, next, prevSound, { keepFinalR });
+      const { phones } = wordToCatalanPhones(wStr, next, prevSound, { keepFinalR, dialect });
       phones.forEach((t, i) => {
         if (t.vowel) {
           emitVowel(run, t);
@@ -527,7 +533,15 @@ export function catalanToParts(text) {
       }
       merged.push(cur);
     }
-    parts.push({ run: merged, bound });
+    const part = { run: merged, bound };
+    if (dialect !== "central") {
+      part.dialect = dialect;
+      // Heuristic only. Do not apply the yes/no model to overt wh-questions.
+      const first = words.slice(0, 3).map(w => typeof w === "string" ? w : w.word ?? w.bare);
+      const start = /^(a|de|des|en|per|amb|cap)$/.test(first[0]) ? 1 : 0;
+      part.polar = bound === "?" && !/^(què|qui|quin[ase]*|com|on|quan|quant[ase]*|perquè)$/.test(first[start]);
+    }
+    parts.push(part);
     words = [];
   };
   for (const m of normalized.matchAll(WORD_RE)) {
@@ -606,7 +620,7 @@ const phoneFamily = (s) =>
       ? "nasal"
       : isp(s, "k p t ky py ty kw")
         ? "stop"
-        : isp(s, "s sh h hy f fy ch ts")
+        : isp(s, "s sh h hy f v fy ch ts")
           ? "fric"
           : isp(s, "I U cl")
             ? "silent"
@@ -620,7 +634,7 @@ const CAT_BASE_SYMBOL = {
   "@": "a", E: "e", O: "o",
   l: "r", lc: "r", ll: "ry", ny: "ny",
   rr: "r", zh: "z", jj: "j", dz: "z",
-  B: "b", D: "d", G: "g",
+  B: "b", D: "d", G: "g", v: "f",
 };
 
 const PHONE_ALIAS = {
@@ -761,6 +775,16 @@ function buildCatalanLaw(requested, symbol, A, isCoda = false, isPostVocalic = f
       }
       return transitionLaws(get("n"), get("y"), [0.08, 0.14, 0.24, 0.42, 0.62, 0.76, 0.82], 0);
     }
+    case "v": {
+      if (A.targets.v) return A.targets.v.map(row => row.slice());
+      // Use labiodental noise above the voicing band. Avoid a /b/ closure.
+      const friction = get("f");
+      return get("z").map((row, i) => row.map((v, k) => {
+        if (k >= 129) return v;
+        const mix = clamp((k * BIN_HZ - 1000) / 1000, 0, 1);
+        return lerp(v, friction[i][k], mix);
+      }));
+    }
     case "f": { // Labiodental [f]: speaker's own /f/ + slight /s/, upper-band matched to JA /f/
       const law = blendLaws(A, [["f", 0.95], ["s", 0.05]], 9.5);
       for (const r of law) { for (let j = 30; j < 126; j++) r[j] -= 1.5; for (let j = 126; j < 129; j++) r[j] -= 6.5; r[129] = 1.0; }
@@ -885,6 +909,8 @@ export function planCatalanParts(parts, model, { direct = false, clarity = false
         (e.long ?? 0) * centre;
       let scale = (e.durScale ?? 1) * (CAT_DUR_SCALE[e.requested] ?? 1);
       if (isVowelSym(e.requested)) {
+        // A stressed Balearic schwa does not take the duration cut of an unstressed one.
+        if (e.acc && e.requested === "@") scale /= CAT_DUR_SCALE["@"];
         if (e.acc) scale *= 1.20;
         else if (e.requested !== "@") scale *= 0.88;
         if (i >= run.length - 2) scale *= 1.15;
@@ -932,6 +958,9 @@ export function planCatalanParts(parts, model, { direct = false, clarity = false
     const groupEvents = events.slice(start, end);
     const bound = e0.bound ?? "";
 
+    const part = parts[e0.group];
+    const polar = bound === "?" && part.polar && direction === "auto" && options.includes("P")
+      ? polarContour(part.dialect, groupEvents) : null;
     const stressCenters = [];
     for (const ev of groupEvents) {
       if (ev.acc && isVowelSym(ev.requested)) stressCenters.push(0.5 * (ev.lo + ev.hi));
@@ -980,7 +1009,7 @@ export function planCatalanParts(parts, model, { direct = false, clarity = false
       const rows = array(n, (i) => sampleGrid(law, PHASE_GRID, (i + 0.5) / n));
 
       // Apply speaker's measured stop release (skip on lenited B/D/G approximants).
-      if (options.includes("A") && A.stops[s] && e.requested !== "B" && e.requested !== "D" && e.requested !== "G") {
+      if (options.includes("A") && A.stops[s] && e.requested !== "v" && e.requested !== "B" && e.requested !== "D" && e.requested !== "G") {
         const base = A.stops[s];
         const loc = A.stops[s + "|" + e.post];
         const w = loc ? loc.mass / (loc.mass + 4) : 0;
@@ -1035,7 +1064,8 @@ export function planCatalanParts(parts, model, { direct = false, clarity = false
             pitch += 2.0 * Math.exp(-0.5 * d * d);
           }
           if (bound === "?") {
-            if (pos > lastStress) pitch += 3.6 * clamp((pos - lastStress) / Math.max(8, begin + size - lastStress), 0, 1);
+            if (polar) pitch += polar(pos);
+            else if (pos > lastStress) pitch += 3.6 * clamp((pos - lastStress) / Math.max(8, begin + size - lastStress), 0, 1);
           } else if (bound === "," || bound === ";") {
             if (u > 0.78) pitch += 1.5 * ((u - 0.78) / 0.22);
           } else if (bound === "!") {
@@ -1048,6 +1078,7 @@ export function planCatalanParts(parts, model, { direct = false, clarity = false
         }
         st.push(contrast * pitch + (1 - contrast) * P.base[0] + offset);
         const stressDb = e.acc && isVowelSym(e.requested) ? 1.3 : 0;
+        if (e.acc && e.requested === "@") row[140] += 2.6; // Undo schwa reduction in either inventory.
         row[140] += modeDb * 0.5 * contrast + (1 - contrast) * P.base[1] + stressDb + gain;
       });
 
@@ -1086,10 +1117,10 @@ export function planCatalanParts(parts, model, { direct = false, clarity = false
 /**
  * Synthesize Catalan text with a loaded Genesis voice model ({ model }) into 48 kHz mono PCM16 WAV.
  */
-export function synthesizeCatalan(text, voice, { format = "fs01", clarity = false, speed = 0.80, options = "UAP", direction = "auto", gain = 0 } = {}) {
+export function synthesizeCatalan(text, voice, { dialect, format = "fs01", clarity = false, speed = 0.80, options = "UAP", direction = "auto", gain = 0 } = {}) {
   const model = voice?.model ?? voice;
   if (!model || model.version !== 1) throw Error("Expected a Genesis v1 voice.laws.json model");
-  const parts = catalanToParts(text);
+  const parts = catalanToParts(text, { dialect });
   if (clarity && format !== "fs01") throw Error("Clarity requires FS01");
   const score = planCatalanParts(parts, model, { options, speed, direction, gain, clarity });
   let pcm;
@@ -1148,6 +1179,10 @@ function parseCli(argv) {
     else if (a === "--out") opts.out = argv[++i];
     else if (a === "--format") opts.format = argv[++i];
     else if (a === "--speed") opts.speed = Number(argv[++i]);
+    else if (a === "--dialect") {
+      if (!argv[i + 1]) throw Error("Expected --dialect " + CATALAN_DIALECTS.join("|"));
+      opts.dialect = resolveCatalanDialect(argv[++i]);
+    }
     else if (a === "--clarity") opts.clarity = true;
     else if (a === "--print-phones") opts.printPhones = true;
     else throw Error("Unknown argument: " + a);
@@ -1160,12 +1195,13 @@ function main(argv) {
   if (!opts.text) {
     throw Error('Usage: node concepts/genesis/kokoro/catalan.mjs --pair DIR --text "Bon dia!" --out /path/outside/git/out.wav');
   }
-  const parts = catalanToParts(opts.text);
+  const parts = catalanToParts(opts.text, { dialect: opts.dialect });
   if (opts.printPhones) {
     console.log(
       JSON.stringify(
         parts.map((p) => ({
           bound: p.bound,
+          ...(opts.dialect && { dialect: opts.dialect, segments: p.run.map(e => ({ phone: e.requested, stress: e.acc })) }),
           phones: p.run.map((e) => (e.acc ? e.requested.toUpperCase() : e.requested)),
         })),
       ),
@@ -1177,11 +1213,12 @@ function main(argv) {
   if (!opts.out) throw Error("Specify --out /path/outside/git/out.wav");
   const outPath = checkOutsideGit(opts.out);
   const model = JSON.parse(readFileSync(rulesPath, "utf8"));
-  const res = synthesizeCatalan(opts.text, model, { format: opts.format, speed: opts.speed, clarity: opts.clarity });
+  const res = synthesizeCatalan(opts.text, model, { format: opts.format, speed: opts.speed, clarity: opts.clarity, dialect: opts.dialect });
   writeFileSync(outPath, res.wavBytes, { mode: 0o600 });
   console.log(
     JSON.stringify({
       out: outPath,
+      dialect: opts.dialect,
       format: opts.format,
       duration_sec: Number(res.durationSec.toFixed(3)),
       peak_dbfs: Number(res.peakDbfs.toFixed(2)),

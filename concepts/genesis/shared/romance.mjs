@@ -27,7 +27,7 @@ const centres = {
   ca: {
     a: 10, e: 9, E: 10, i: 8, o: 9, O: 10, u: 7, "@": 8,
     p: 7, t: 6, k: 7, b: 6, d: 5, g: 6, B: 6, D: 6, G: 6,
-    f: 8, s: 9, sh: 9, ch: 8, z: 7, zh: 7, jj: 8, dz: 8, ts: 8,
+    f: 8, v: 7, s: 9, sh: 9, ch: 8, z: 7, zh: 7, jj: 8, dz: 8, ts: 8,
     m: 6, n: 6, N: 6, ny: 8, w: 5, y: 5, h: 6, l: 6, lc: 6, ll: 7, r: 4, rr: 3,
   },
 };
@@ -51,7 +51,7 @@ function consonant(phone, isCoda = false) {
 function consonants() {
   const names = {
     p: "P", t: "T", k: "K", b: "B", d: "D", g: "G", s: "S", z: "Z",
-    m: "M", n: "N", N: "NG", w: "W", y: "Y", l: "L", f: "F", h: "HH",
+    m: "M", n: "N", N: "NG", w: "W", y: "Y", l: "L", f: "F", v: "V", h: "HH",
     sh: "SH", zh: "ZH", jj: "JH", ch: "CH",
   };
   const c = Object.fromEntries(Object.entries(names).map(([k, name]) => [k, consonant(name)]));
@@ -102,14 +102,19 @@ function inventory(lang) {
 }
 
 const references = { es: inventory("es"), ca: inventory("ca") };
-export function romancePlan(lang, text) {
+export function romancePlan(lang, text, { dialect } = {}) {
+  if (dialect !== undefined && lang !== "ca") throw Error("A dialect requires Catalan (ca)");
   const line = text.normalize("NFC");
   if ((lang === "es" && /[^a-záéíóúüñ\s,.;:!?¿¡—–-]/iu.test(line)) ||
       (lang === "ca" && /[^a-zàèéíòóúïüçŀ·'’‘\s,.;:!?…()«»"—–-]/iu.test(line)))
     throw Error("Unsupported character. Write numbers out and use one language per line.");
   if (lang === "es")
     return planSpanishParts(spanishToParts(text, { native: true }), references.es, { direct: true });
-  if (lang === "ca")
-    return planCatalanParts(catalanToParts(text), references.ca, { direct: true });
+  if (lang === "ca") {
+    const parts = catalanToParts(text, { dialect });
+    const score = planCatalanParts(parts, references.ca, { direct: true });
+    if (parts[0]?.dialect) score.dialect = parts[0].dialect;
+    return score;
+  }
   throw Error("Expected es or ca");
 }

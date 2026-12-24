@@ -279,6 +279,8 @@ node concepts/genesis/kokoro/spanish.mjs --pair /path/to/private/pair --text "¡
 
 ## カタルーニャ語（中央カタルーニャ語）の合成
 
+既定は中央方言。ほかの5地域もこの入口で `--dialect` を指定する。[6方言の指定・聞き比べ・出典](CATALAN-DIALECTS.md) を参照。
+
 [catalan.mjs](catalan.mjs) は Carbonell & Llisterri (1992) *Catalan*（Illustrations of the IPA, JIPA 22(1-2):53-56）の中央カタルーニャ語（バルセロナ標準）音韻規則に基づく G2P と、読み込んだ Genesis 規則表（`voice.laws.json`）の話者特性（基本周波数 `P.base`・声道長スケール・スペクトル傾き・非周期性）へ適応させた調音フォルマント合成を組み合わせ、FS01（または `--format dm02`）で 48 kHz モノラル WAV を生成する。出力先は Git 管理外に限定される。
 
 ```sh

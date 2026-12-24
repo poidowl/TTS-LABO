@@ -21,6 +21,8 @@ node "$g/cli.mjs" --voice "$work/four/voice.json" --lang ca --text 'Bon Nadal i 
 `--neutral` は各言語の設計値を鳴らす。音量の自動正規化は行わず、クリップや無音はエラーにする。
 英語の読みの推測は各言語のJSONの `guesses`、声域不明時の220 Hz代用は `usedFallback` で確認する。
 
+カタルーニャ語は `--lang ca --dialect balear` などで読みと疑問文の抑揚を変更できる。[6方言の選び方と出典](../kokoro/CATALAN-DIALECTS.md) を参照。
+
 ## 抽出元は発話先と独立
 
 | 言語 | 取り込める表 | 発話先の計画 |

@@ -485,7 +485,7 @@ export function catalanToParts(text) {
       const nx = run[i + 1];
       if (cur.wordEnd && nx) {
         if (cur.requested === "@" && !cur.acc && nx.requested === "@" && !nx.acc) {
-          nx.durScale = Math.max(nx.durScale ?? 1, 1.15);
+          nx.durScale = Math.max(nx.durScale ?? 1, 1.35);
           continue;
         }
         if (cur.requested === nx.requested && ["n", "m", "s", "l", "lc", "f"].includes(cur.requested)) {
@@ -668,7 +668,7 @@ function transitionLaws(lawA, lawB, weightsB, dbShift = 0) {
 }
 
 // Build a 7x141 law for a Catalan phone strictly from model.A.targets.
-function buildCatalanLaw(requested, symbol, A) {
+function buildCatalanLaw(requested, symbol, A, isCoda = false) {
   const get = (k) => A.targets[k] ?? A.targets[proxyPhone(k, A)];
   switch (requested) {
     case "@": // Central Catalan unstressed schwa /ə/: centralize speaker's own /a/
@@ -694,8 +694,9 @@ function buildCatalanLaw(requested, symbol, A) {
       const baseL = warpLaw(get("r"), [0, 280, 2060, 3400], [0, 340, 1320, 3400], 0);
       return transitionLaws(baseL, get("y"), [0.15, 0.25, 0.40, 0.58, 0.72, 0.80, 0.82], 0);
     }
-    case "ny": { // Palatal nasal /ɲ/: use speaker's own ny directly when present
+    case "ny": { // Palatal nasal /ɲ/: onset uses speaker's own ny; coda ("any") blends n+ny to avoid Japanese vocalic offglide
       if ((A.counts?.ny?.n ?? 0) >= 8 && A.targets.ny) {
+        if (isCoda) return blendLaws(A, [["n", 0.62], ["ny", 0.38]], 0);
         return A.targets.ny.map((r) => r.slice());
       }
       return transitionLaws(get("n"), get("y"), [0.08, 0.14, 0.24, 0.42, 0.62, 0.76, 0.82], 0);
@@ -832,7 +833,7 @@ function generateParts(parts, model, { options = "UAP", speed = 1, direction = "
       const s = e.symbol;
       const kind = phoneFamily(s);
       const n = e.hi - e.lo;
-      const law = buildCatalanLaw(e.requested, s, A);
+      const law = buildCatalanLaw(e.requested, s, A, Boolean(e.isCoda));
 
       if (options.includes("A")) {
         if (previous) {
@@ -903,12 +904,12 @@ function generateParts(parts, model, { options = "UAP", speed = 1, direction = "
         const u = (pos - begin) / size;
         const [modePitch, modeDb] = sampleGrid(P.modes[e.mode].knots, CURVE_GRID, u);
 
-        let pitch = P.base[0] + 0.18 * (modePitch - P.base[0]);
+        let pitch = P.base[0] + 0.12 * (modePitch - P.base[0]);
         if (options.includes("P")) {
           pitch += 0.9 - 1.7 * u;
           for (const sc of stressCenters) {
             const d = (pos - sc) / 9.5;
-            pitch += 1.85 * Math.exp(-0.5 * d * d);
+            pitch += 2.0 * Math.exp(-0.5 * d * d);
           }
           if (bound === "?") {
             if (pos > lastStress) pitch += 3.6 * clamp((pos - lastStress) / Math.max(8, begin + size - lastStress), 0, 1);

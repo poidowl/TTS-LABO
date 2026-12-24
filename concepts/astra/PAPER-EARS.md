@@ -935,6 +935,14 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：成人73人の安静時MRIと、そのうち32人の5母音の動画MRIを解析。声道の大きさを調整して形のばらつきを調べると、全母音をまとめた調音形状の個人差は男性群が有意に大きかった（p=0.006）が、安静時・各母音単独では有意差なし。本人識別の聴取・話者認識の成績との直接対応は未検証。
   - ラボで何を一つ試す：同じ読み・高さ・時間で、話者の母音ごとの響きの差を一律尺度で圧縮する場合と残す場合を比較する。別人の声と聞き分けられるかを耳で判断し、平均声道寸法を個人らしさと同一視しない。
 
+- **[CrossAccent-TTS: Cross-Lingual Accent-Intensity Controllable Text-to-Speech via Disentangled Speaker and Accent Representations](https://doi.org/10.21437/Interspeech.2026-1744)**（Annamdevulaら、Sony Research India、Interspeech 2026、[本文 §4・表1–2](https://www.isca-archive.org/interspeech_2026/annamdevula26_interspeech.pdf)・[著者デモ](https://research.sri-media-analysis.com/interspeech26-cross-accent-tts/)）
+  - 何がわかった：話者の特徴と外国語訛りを分け、訛りの強さを0・0.3・0.6・1で段階的に変えるニューラルTTS（Qwen2.5＋Neucodec）。インド諸語の実験でXTTS v2に比べ元の訛り残存指標0.284→0.203、目標訛り類似度0.284→0.371、話者自動類似度0.832→0.842。20人の聴取者が目標訛りを評価。カタラー・日本語・DSP方式での結果ではない。
+  - ラボで何を一つ試す：同じ話者規則・カタラー文の言語用音素連結だけを段階的に移植して、元の声らしさと目標言語らしさを別々に判定する。話者情報を丸ごと平均化しない。
+
+- **[Multilingual Multi-Speaker Unit Vocoders: A Systematic Analysis of Discrete Speech Representations](https://www.isca-archive.org/interspeech_2026/kothari26_interspeech.html)**（Kothari・Gangwar・Arigala・Umesh、Interspeech 2026、[本文 §3–4・表2–3](https://www.isca-archive.org/interspeech_2026/kothari26_interspeech.pdf)）
+  - 何がわかった：ベンガル語・ヒンディー語・タミル語・テルグ語、各16人の未学習話者でニューラルData2Vec-AQC＋BigVGANを比較。話者を指定しない場合、500→10000クラスタでベンガル語WER60.42%→25.13%に改善する一方、話者類似度0.16～0.21程度で声が混ざる。話者条件を追加すると10000クラスタで0.67～0.77。自動指標による研究で、耳・DSPでの再現性・日本語に直接一般化できない。
+  - ラボで何を一つ試す：同じ発声計画の言語別音素の統合粒度だけを変え、別の音が同じ規則へ潰れる箇所を特定する。言語音の識別と元話者らしさを別の指標として評価する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

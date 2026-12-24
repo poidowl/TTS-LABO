@@ -302,3 +302,33 @@ node concepts/genesis/kokoro/catalan.mjs --pair /path/to/private/pair --text "Bo
 - [s] の話者表の中央時点で 3–12 kHz のパワー重心が 8 kHz を超える場合、そこを 5.4 kHz に写す折れ線で包絡を移す。1.5 kHz 以下と 12 kHz を固定し、間のビンのパワー合計を各フレームで保存する。変換前後で符号化後の音圧まで一致する保証はない。
 
 [バルセロナ大学の中央方言の摩擦音](https://sonsdelcatala.ub.edu/so/fricativa-alveolar-sorda-central) と[弾き音](https://sonsdelcatala.ub.edu/so/bategant-alveolar-sonora-central)を比較に使った。8 kHz は 16 kHz 再生系での上限で、5.4 kHz は試験用の写像位置。声の自然さも言語全体の正解も示さない。合成音での不変条件は `node --test test/genesis-catalan-clarity.test.mjs` で検証する。
+
+### 規則表の不足を調べる
+
+発音の計画と、話者表で実際に検索した音を分けて見る。既存の `--print-phones` に `--pair` または `--rules` を添えると、各句の `rules` に検索結果が付く。`--out` を省けば音声は書き出さない。規則表を渡さない場合は従来の読みだけを表示する。
+
+```sh
+ca=concepts/genesis/kokoro/catalan.mjs
+base=/private/base/voice.laws.json
+node "$ca" --rules "$base" --text 'Sara parla. Sis peres.' --print-phones
+```
+
+- `phone` と `next` が要求した音。`target` は話者表で代用に使う音。`lookup` は代用後の二音。たとえば `r → @` と `l → @` がどちらも `r|a` を引く場合がある。表の検索先が共通でも、母音や側音の変形処理は異なる。
+- `basePairObserved` は元表の `A.pairs` に検索先の実例があるかを示す。追加した破裂規則はここに数えない。`timing` と `articulation` は前後の音に固有の時間・調音補正のキー。`hops` は計画の長さで、1単位は10 ms。音の種類や句位置に共通の補正は一覧から省いている。
+- `stop` が `["p"]` なら一般の破裂だけ、`["p","p|e"]` なら後続母音に応じた規則も使う。破裂を作る位置は一般規則が決める。次の母音へ移るときの調音補正は別の規則。
+
+#### 元の規則表を残して一つだけ補う
+
+同一話者・同一スタイルの追加発話から別に作った v1 表を使う。表だけから話者の同一性を確認する機能はない。次の例は後ろに母音が続く破裂音を扱う。Python の環境は [Genesis の分析手順](../algebra/README.md) を参照。
+
+```sh
+work=$(mktemp -d)
+python3 concepts/genesis/algebra/run.py add-stop "$base" /private/extra/voice.laws.json 'p|e' "$work/trial"
+text='La Maria porta sis peres a casa.'
+node "$ca" --rules "$base" --speed 0.90 --text "$text" --print-phones --out "$work/before.wav"
+node "$ca" --rules "$work/trial/voice.laws.json" --speed 0.90 --text "$text" --print-phones --out "$work/after.wav"
+```
+
+`add-stop` は [既存の学習器](../algebra/articulation.py) が複数の発話箇所から得た `A.stops` の一項だけを新しい表へ加える。一般規則がない場合、項目がすでにある場合、出力先が既存または Git 内の場合は止まる。`source.json` にキーと入出力の SHA-256 を保存する。出力は `--rules` 専用。元の表に紐付く `units.json` は流用しない。全ファイルを手元に保管する。
+
+この比較では発音辞書、発話速度、抑揚とレンダラを固定し、`--clarity` は外す。追加した規則は代用先が一致する全箇所に効く。単語境界での /sp/ や /ɾl/ の規則まで増えたことにはならない。同じ連続音を含む別文と、含まない対照文の両方で比較する。

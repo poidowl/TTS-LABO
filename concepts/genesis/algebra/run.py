@@ -1,6 +1,7 @@
 """Offline Genesis laboratory. See README.md for the private working layout."""
 
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -80,6 +81,11 @@ def main(argv=None):
             job.add_argument(
                 "--holdout", type=float, required=True, help="First test time in seconds"
             )
+    extend = sub.add_parser("add-stop", help="Fill a missing stop context from the same speaker")
+    extend.add_argument("laws", type=Path)
+    extend.add_argument("extra", type=Path, help="Same speaker and style, additional observations")
+    extend.add_argument("key", help="One stop and following vowel, e.g. 'p|e'")
+    extend.add_argument("out", type=Path, help="New private directory outside Git")
     say = sub.add_parser("say")
     say.add_argument("laws", type=Path)
     say.add_argument("reading")
@@ -120,6 +126,20 @@ def main(argv=None):
         from io_local import private
 
         result = verify(args, private(args.study))
+    elif args.command == "add-stop":
+        from articulation import add_stop_context
+
+        base, extra = args.laws.read_bytes(), args.extra.read_bytes()
+        updated = add_stop_context(json.loads(base), json.loads(extra), args.key)
+        root = fresh(args.out)
+        dest = root / "voice.laws.json"
+        save(dest, updated)
+        save(root / "source.json", dict(
+            key=args.key, base=hashlib.sha256(base).hexdigest(),
+            extra=hashlib.sha256(extra).hexdigest(),
+            output=hashlib.sha256(dest.read_bytes()).hexdigest(),
+        ))
+        result = dict(added=args.key)
     elif args.command == "say":
         result = write_take(
             fresh(args.out),

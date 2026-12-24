@@ -3,7 +3,7 @@
 from collections import defaultdict
 
 import numpy as np
-from algebra import AP_INDEX, LEVEL, PHASES, STOPS, VOWELS, family
+from algebra import AP_INDEX, LANES, LEVEL, PHASES, STOPS, VOWELS, family
 from learn import interp, median, prototype
 
 
@@ -50,6 +50,35 @@ def learn_stops(events, d):
         t = int(median([e["to"] for e in items], w))
         result[k] = dict(n=len(w), mass=sum(w), to=t, law=prototype(items).tolist())
     return result
+
+
+def add_stop_context(base, extra, key):
+    """Fill one absent release law. Keep the base speaker's clock and general stop."""
+    s, _, vowel = key.partition("|")
+    if s not in STOPS or vowel not in VOWELS:
+        raise ValueError("Expected a stop and a vowel, e.g. p|e")
+    for table in (base, extra):
+        if table.get("version") != 1 or table.get("hop_ms") != 10:
+            raise ValueError("Expected a Genesis v1 table on a 10 ms clock")
+    stops = base["A"]["stops"]
+    if key in stops:
+        raise ValueError("Refusing to replace an existing stop context")
+    if s not in stops or vowel not in base["A"]["targets"] or s not in base["A"]["targets"]:
+        raise ValueError("Base table lacks the general stop or the speaker targets")
+    law = extra["A"]["stops"].get(key)
+    if not law or type(law.get("n")) is not int or law["n"] < 2:
+        raise ValueError("Missing repeated observations of the requested release")
+    mass = law.get("mass")
+    if type(mass) not in (int, float) or not 0 < mass <= law["n"]:
+        raise ValueError("Invalid stop evidence mass")
+    grid = np.asarray(law.get("law"))
+    if (grid.shape != (len(PHASES), LANES) or grid.dtype.kind not in "iuf"
+            or not np.isfinite(grid).all()):
+        raise ValueError("Expected a finite stop law on the Genesis phase grid")
+    if type(law.get("to")) is not int or law["to"] < 1:
+        raise ValueError("Invalid stop release position")
+    entry = {k: law[k] for k in ("n", "mass", "to", "law")}
+    return {**base, "A": {**base["A"], "stops": {**stops, key: entry}}}
 
 
 def apply_stop(ctrl, e, stops):

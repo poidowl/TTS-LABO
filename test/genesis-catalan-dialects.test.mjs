@@ -120,3 +120,36 @@ test("the pair CLI preserves phonemic quality and stress separately and replays 
   const expected = synthesizeCatalan(text, model, { dialect: "balear", speed: 0.9 });
   assert.deepEqual(readFileSync(out), Buffer.from(expected.wavBytes));
 });
+
+test("pair report exposes proxy contacts and missing releases without rendering audio", t => {
+  const dir = mkdtempSync(join(tmpdir(), "ca-report-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const model = demoModel(), rules = join(dir, "voice.laws.json");
+  const pe = { ...structuredClone(model.A.stops.p), n: 3, mass: 3 };
+  delete model.A.stops["p|e"];
+  model.U.effects["before|r|a"] = { offset: -0.2 };
+  model.A.pairs["r|a"] = 3;
+  function report() {
+    writeFileSync(rules, JSON.stringify(model));
+    const res = spawnSync(process.execPath, [
+      "concepts/genesis/kokoro/catalan.mjs", "--rules", rules,
+      "--text", "Sara. Sis peres.", "--print-phones",
+    ], { encoding: "utf8" });
+    assert.equal(res.status, 0, res.stderr);
+    assert.doesNotMatch(res.stdout, /"law"|"mass"|"offset"|"delta"/);
+    return JSON.parse(res.stdout);
+  }
+  const [first, second] = report();
+  const tap = first.rules.find(e => e.phone === "r");
+  assert.equal(tap.next, "@");
+  assert.equal(tap.lookup, "r|a");
+  assert.equal(tap.basePairObserved, true);
+  assert.ok(tap.timing.includes("before|r|a"));
+  const release = part => part.rules.find(e => e.phone === "p");
+  assert.deepEqual(release(second).stop, ["p"]);
+  model.A.stops["p|e"] = pe;
+  const updated = release(report()[1]);
+  assert.deepEqual(updated.stop, ["p", "p|e"]);
+  assert.equal(updated.hops, release(second).hops);
+  assert.equal(updated.basePairObserved, false);
+});

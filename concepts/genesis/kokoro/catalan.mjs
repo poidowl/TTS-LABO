@@ -855,6 +855,10 @@ function focusSibilant(row, anchor) {
   for (let k = 17; k < 128; k++) row[k] += correction;
 }
 
+function usesStop(A, event) {
+  return A.stops[event.symbol] && !["v", "B", "D", "G"].includes(event.requested);
+}
+
 export function planCatalanParts(parts, model, { direct = false, clarity = false, options = "UAP", speed = 0.80, direction = "auto", offset = 0, contrast = 1, gain = 0, link = true } = {}) {
   if (model?.version !== 1 || model.hop_ms !== 10 || !model.U || !model.A || !model.P)
     throw Error("Expected v1 and 10 ms per hop");
@@ -1009,7 +1013,7 @@ export function planCatalanParts(parts, model, { direct = false, clarity = false
       const rows = array(n, (i) => sampleGrid(law, PHASE_GRID, (i + 0.5) / n));
 
       // Apply speaker's measured stop release (skip on lenited B/D/G approximants).
-      if (options.includes("A") && A.stops[s] && e.requested !== "v" && e.requested !== "B" && e.requested !== "D" && e.requested !== "G") {
+      if (options.includes("A") && usesStop(A, e)) {
         const base = A.stops[s];
         const loc = A.stops[s + "|" + e.post];
         const w = loc ? loc.mass / (loc.mass + 4) : 0;
@@ -1190,29 +1194,51 @@ function parseCli(argv) {
   return opts;
 }
 
+// Report the existing plan. Never include fitted coefficients in the trace.
+function phoneReport(parts, model, opts) {
+  const report = parts.map(p => ({
+    bound: p.bound,
+    ...(opts.dialect && { dialect: opts.dialect, segments: p.run.map(e => ({ phone: e.requested, stress: e.acc })) }),
+    phones: p.run.map(e => e.acc ? e.requested.toUpperCase() : e.requested),
+  }));
+  if (!model) return report;
+  const { A, U } = model;
+  const { events } = planCatalanParts(parts, model, opts);
+  for (const e of events) {
+    if (e.group < 0) continue;
+    const pair = e.symbol + "|" + e.post;
+    const contact = e.keys.slice(3);
+    const stop = usesStop(A, e)
+      ? (A.stops[pair] ? [e.symbol, pair] : [e.symbol]) : [];
+    const rules = report[e.group].rules ??= [];
+    rules.push({
+      phone: e.requested, target: e.symbol, hops: e.hi - e.lo,
+      next: parts[e.group].run[rules.length + 1]?.requested ?? "#",
+      lookup: pair,
+      basePairObserved: A.pairs?.[pair] > 0,
+      timing: contact.filter(k => U.effects[k]),
+      articulation: contact.filter(k => A.effects[k]),
+      stop,
+    });
+  }
+  return report;
+}
+
 function main(argv) {
   const opts = parseCli(argv);
   if (!opts.text) {
     throw Error('Usage: node concepts/genesis/kokoro/catalan.mjs --pair DIR --text "Bon dia!" --out /path/outside/git/out.wav');
   }
-  const parts = catalanToParts(opts.text, { dialect: opts.dialect });
-  if (opts.printPhones) {
-    console.log(
-      JSON.stringify(
-        parts.map((p) => ({
-          bound: p.bound,
-          ...(opts.dialect && { dialect: opts.dialect, segments: p.run.map(e => ({ phone: e.requested, stress: e.acc })) }),
-          phones: p.run.map((e) => (e.acc ? e.requested.toUpperCase() : e.requested)),
-        })),
-      ),
-    );
-    if (!opts.pair && !opts.rules) return;
-  }
   const rulesPath = opts.rules ?? (opts.pair ? join(opts.pair, "voice.laws.json") : null);
+  const model = rulesPath ? JSON.parse(readFileSync(rulesPath, "utf8")) : null;
+  if (opts.printPhones) {
+    const parts = catalanToParts(opts.text, opts);
+    console.log(JSON.stringify(phoneReport(parts, model, opts)));
+    if (!rulesPath || !opts.out) return;
+  }
   if (!rulesPath) throw Error("Specify --pair DIR or --rules voice.laws.json");
   if (!opts.out) throw Error("Specify --out /path/outside/git/out.wav");
   const outPath = checkOutsideGit(opts.out);
-  const model = JSON.parse(readFileSync(rulesPath, "utf8"));
   const res = synthesizeCatalan(opts.text, model, { format: opts.format, speed: opts.speed, clarity: opts.clarity, dialect: opts.dialect });
   writeFileSync(outPath, res.wavBytes, { mode: 0o600 });
   console.log(

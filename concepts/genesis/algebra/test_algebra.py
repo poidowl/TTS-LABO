@@ -12,12 +12,12 @@ from unittest.mock import patch
 import numpy as np
 from algebra import ENV, LEVEL, Affine, Prosody, Span, Utterance, reading
 from align import align, reconcile
-from articulation import apply_stop, stop_peak
+from articulation import add_stop_context, apply_stop, stop_peak
 from audit import digest, fingerprint, verify
 from compose import compile_reading, control, plan
 from evaluate import comparison, evaluate
 from findings import clock_checks, landmarks
-from io_local import HERE, fresh, load_wav, private, put_wav, save
+from io_local import HERE, fresh, load_wav, private, put_wav, read, save
 from labels import Annotator, anchors, correspond
 from learn import fit, phrases
 from listening import bands, layout
@@ -222,6 +222,52 @@ class Study(unittest.TestCase):
             compile_reading("すき", m, options="U", variants=True)
         with self.assertRaises(ValueError):
             compile_reading("い", m, options="A", link=True)
+
+    def test_add_missing_stop_only(self):
+        from run import main
+
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            base, extra, out = root / "base.json", root / "extra.json", root / "study"
+            m = json.loads(json.dumps(self.model))
+            original = m["A"]["stops"].pop("k|i")
+            save(base, m)
+            save(extra, self.model)
+            inputs = [p.read_bytes() for p in (base, extra)]
+            args = ["add-stop", str(base), str(extra), "k|i", str(out)]
+            with patch("builtins.print"):
+                main(args)
+            target = out / "voice.laws.json"
+            self.assertEqual(read(target), self.model)
+            self.assertEqual(read(target)["A"]["stops"]["k|i"], original)
+            self.assertEqual(read(out / "source.json"), dict(
+                key="k|i", base=digest(base), extra=digest(extra), output=digest(target)
+            ))
+            self.assertFalse((out / "units.json").exists())
+            with self.assertRaises(FileExistsError):
+                main(args)
+            self.assertEqual(inputs, [p.read_bytes() for p in (base, extra)])
+            self.assertEqual(read(target), self.model)
+
+    def test_stop_context_requires_matching_clock_and_evidence(self):
+        base = json.loads(json.dumps(self.model))
+        with self.assertRaises(ValueError):
+            add_stop_context(base, self.model, "k|i")
+        base["A"]["stops"].pop("k|i")
+        before = json.dumps(base)
+        for bad in ("k", "k|n", "k|u", "p|i", "k|i|a"):
+            with self.subTest(key=bad), self.assertRaises(ValueError):
+                add_stop_context(base, self.model, bad)
+        with self.assertRaises(ValueError):
+            add_stop_context(base, dict(self.model, hop_ms=20), "k|i")
+        for change in (dict(n=1), dict(mass=0), dict(to=0), dict(law=[[0]]),
+                       dict(law=[[float("nan")] * 141] * 7)):
+            extra = json.loads(json.dumps(self.model))
+            extra["A"]["stops"]["k|i"].update(change)
+            with self.assertRaises(ValueError):
+                add_stop_context(base, extra, "k|i")
+        add_stop_context(base, self.model, "k|i")
+        self.assertEqual(json.dumps(base), before)
 
     def test_stop_time_does_not_stretch(self):
         s = self.model["A"]["stops"]

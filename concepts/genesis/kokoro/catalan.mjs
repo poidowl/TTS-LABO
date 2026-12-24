@@ -716,7 +716,7 @@ function buildCatalanLaw(requested, symbol, A, isCoda = false, isPostVocalic = f
     case "O": { // Stressed open-mid /ɔ/: warped /o/, high-band >=6.1kHz blended with speaker /a/
       const oW = warpLaw(get("o"), [0, 280, 1030, 2200, 2800], [0, 280, 1160, 1950, 2800], 0.4);
       const aOwn = get("a");
-      return oW.map((row, i) => row.map((v, j) => (j >= 65 && j < 125) ? 0.55 * v + 0.45 * aOwn[i][j] : v));
+      return oW.map((row, i) => row.map((v, j) => (j >= 65 && j < 125) ? 0.45 * v + 0.55 * aOwn[i][j] : v));
     }
     case "u": { // Catalan rounded back /u/: 50% gently-rounded speaker /u/ (high F1) + 50% darkened speaker /o/
       const uBack = warpLaw(get("u"), [0, 280, 2063, 2900], [0, 280, 1250, 2900], 1.2);
@@ -854,7 +854,7 @@ export function planCatalanParts(parts, model, { direct = false, options = "UAP"
         else if (e.requested !== "@") scale *= 0.88;
         if (i >= run.length - 2) scale *= 1.15;
       }
-      if (e.requested === "rr") scale *= 1.45;
+      if (e.requested === "rr") scale *= (run[i + 1]?.acc ? 1.45 : 1.22);
       if (run[i-1]?.requested === "rr" && e.requested === "@") scale *= 0.78;
       if (e.requested === "w") {
         if (i > 0 && isVowelSym(run[i - 1].requested)) scale *= (i === run.length - 1 ? 0.80 : 0.65);

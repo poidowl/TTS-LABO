@@ -943,6 +943,14 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：ベンガル語・ヒンディー語・タミル語・テルグ語、各16人の未学習話者でニューラルData2Vec-AQC＋BigVGANを比較。話者を指定しない場合、500→10000クラスタでベンガル語WER60.42%→25.13%に改善する一方、話者類似度0.16～0.21程度で声が混ざる。話者条件を追加すると10000クラスタで0.67～0.77。自動指標による研究で、耳・DSPでの再現性・日本語に直接一般化できない。
   - ラボで何を一つ試す：同じ発声計画の言語別音素の統合粒度だけを変え、別の音が同じ規則へ潰れる箇所を特定する。言語音の識別と元話者らしさを別の指標として評価する。
 
+- **[A Large-Scale Dataset of Listener Impressions of Emotional TTS](https://doi.org/10.21437/Interspeech.2026-1521)**（Cooperら、NICT・A*STAR・名古屋大学、Interspeech 2026、[本文 §2–5](https://www.isca-archive.org/interspeech_2026/cooper26_interspeech.pdf)）
+  - 何がわかった：英語の自然音声と13合成方式から5感情・18,208音声、米国英語母語話者262人の評価。目標感情を隠して分類を答え、その後ラベルを開示して感情一致度を測る。音質の自動予測と人による方式順位の相関0.80、LLM判定の感情一致度順位は0.84だが感情によって変動。方式間で声・文が揃わない条件もあり、個別順位や日本語のかわいさを保証しない。
+  - ラボで何を一つ試す：同じ声・文・高さで語尾の間だけを変え、最初にどんな感情に聞こえたか、次に意図した演技と一致したかを聞く。かわいさや音質とは別の評価欄にする。
+
+- **[Not Quite My Tempo: Voice Activity-aware Speech Synthesis for Lip-Synchronous Dubbing](https://doi.org/10.21437/Interspeech.2026-1407)**（Pérez-González-de-Martosら、Interspeech 2026、[公開要旨](https://www.isca-archive.org/interspeech_2026/perezgonzalezdemartos26_interspeech.html)、本文未確認）
+  - 何がわかった：動画から口の詳細な形を入力する代わりに、声が出ているか・休止かの2値時系列を条件として用いる吹替音声合成。著者は同期精度と自然な韻律・意味に沿う間を両立したと報告し、推論時にその条件を省ける設計も提案。数値・言語・対象話者・詳細な合成経路は要旨からは未確定。
+  - ラボで何を一つ試す：既存の舞台の呼吸・口パク時刻に対し、同じ台詞の休止境界だけを指定する場合と指定しない場合で音声を比較する。発声時間の一致と口形の一致や自然さは別に確認する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

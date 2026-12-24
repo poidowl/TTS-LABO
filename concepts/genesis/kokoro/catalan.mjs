@@ -703,7 +703,7 @@ function buildCatalanLaw(requested, symbol, A, isCoda = false) {
       return warpLaw(get("r"), [0, 280, 2060, 2800], [0, 370, 920, 2800], -0.5);
     case "w": { // Rounded Catalan glide [w]: blend speaker's own /w/ with rounded back /u/
       const uBack = warpLaw(get("u"), [0, 280, 2063, 2900], [0, 280, 1250, 2900], 0.5);
-      return transitionLaws(get("w"), uBack, [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5], 0);
+      return transitionLaws(get("w"), uBack, [0.08, 0.08, 0.08, 0.08, 0.08, 0.08, 0.08], 0);
     }
     case "ll": { // Palatal lateral /ʎ/: use speaker's own ry when well-populated, else warped l->y
       const ryCount = A.counts?.ry?.n ?? 0;
@@ -811,6 +811,7 @@ function generateParts(parts, model, { options = "UAP", speed = 0.90, direction 
         else if (e.requested !== "@") scale *= 0.88;
         if (i >= run.length - 2) scale *= 1.15;
       }
+      if (e.requested === "rr" || (run[i-1]?.requested === "rr" && e.requested === "@") || (run[i-2]?.requested === "rr")) scale *= 1.6;
       const hops = baseT * scale;
       append(
         { ...e, spelling: e.requested, symbol, prev, post, group, mode, bound, keys },

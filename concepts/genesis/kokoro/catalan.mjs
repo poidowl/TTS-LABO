@@ -673,8 +673,8 @@ function buildCatalanLaw(requested, symbol, A, isCoda = false) {
   const get = (k) => A.targets[k] ?? A.targets[proxyPhone(k, A)];
   switch (requested) {
     case "@": { // Central Catalan unstressed schwa /ə/: blend speaker's own central vowels + gentle F1 centralization
-      const mix = blendLaws(A, [["a", 0.55], ["e", 0.20], ["o", 0.25]], -2.7);
-      return warpLaw(mix, [0, 300, 1020, 1950, 2800], [0, 300, 690, 1650, 2800], 0);
+      const mix = blendLaws(A, [["a", 0.45], ["e", 0.25], ["o", 0.20], ["u", 0.10]], -2.6);
+      return warpLaw(mix, [0, 300, 980, 1920, 2800], [0, 300, 655, 1600, 2800], 0);
     }
     case "E": // Stressed open-mid /ɛ/: open speaker's own /e/
       return warpLaw(get("e"), [0, 280, 845, 2625, 2800], [0, 280, 960, 2220, 2800], 0.5);
@@ -688,7 +688,11 @@ function buildCatalanLaw(requested, symbol, A, isCoda = false) {
     case "l": // Onset lateral /l/: lower F2 of speaker's own /r/ into alveolar lateral resonance
       return warpLaw(get("r"), [0, 280, 2060, 2800], [0, 340, 1320, 2800], -0.4);
     case "lc": // Coda dark velarized [ɫ]: further retract F2 of speaker's own /r/
-      return warpLaw(get("r"), [0, 280, 2060, 2800], [0, 370, 980, 2800], -1.2);
+      return warpLaw(get("r"), [0, 280, 2060, 2800], [0, 370, 920, 2800], -0.5);
+    case "w": { // Rounded Catalan glide [w]: blend speaker's own /w/ with rounded back /u/
+      const uBack = warpLaw(get("u"), [0, 280, 2063, 2900], [0, 280, 1250, 2900], 0.5);
+      return transitionLaws(get("w"), uBack, [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5], 0);
+    }
     case "ll": { // Palatal lateral /ʎ/: use speaker's own ry when well-populated, else warped l->y
       const ryCount = A.counts?.ry?.n ?? 0;
       if (ryCount >= 8 && A.targets.ry) {
@@ -712,7 +716,7 @@ function buildCatalanLaw(requested, symbol, A, isCoda = false) {
     case "z": // Speaker's own /z/, ensure glottal voicing in low band (0-1 kHz)
       return get("z").map((r) => { const c = r.slice(); c[129] = Math.min(c[129], 0.15); c[140] += 5.0; return c; });
     case "zh": { // Voiced postalveolar /ʒ/: speaker's own /sh/ + /z/ with low-band voicing
-      const law = blendLaws(A, [["sh", 0.55], ["z", 0.45]], 3.5);
+      const law = blendLaws(A, [["sh", 0.55], ["z", 0.45]], 4.5);
       for (const r of law) r[129] = Math.min(r[129], 0.15);
       return law;
     }
@@ -736,7 +740,7 @@ function buildCatalanLaw(requested, symbol, A, isCoda = false) {
 
 const CAT_DUR_SCALE = {
   "@": 0.80, E: 1.10, O: 1.10, u: 1.22, t: 1.08,
-  r: 0.72, rr: 2.15, l: 1.15, lc: 1.30, ll: 1.05, ny: 0.95, w: 1.22,
+  r: 0.65, rr: 2.15, l: 1.15, lc: 1.30, ll: 1.05, ny: 0.95, w: 1.22,
   B: 0.85, D: 0.85, G: 0.85,
   f: 0.95, s: 0.95, sh: 0.95, z: 1.05, zh: 1.05, jj: 0.95, dz: 1.00,
 };
@@ -794,10 +798,6 @@ function generateParts(parts, model, { options = "UAP", speed = 0.90, direction 
         if (e.acc) scale *= 1.20;
         else if (e.requested !== "@") scale *= 0.88;
         if (i >= run.length - 2) scale *= 1.15;
-      } else if (e.requested === "rr" && run[i + 1]?.requested === "@" && !run[i + 1]?.acc) {
-        scale *= 0.86;
-      } else if (e.requested === "w" && i === run.length - 1 && (run[i - 1]?.requested === "o" || run[i - 1]?.requested === "O")) {
-        scale *= 0.82;
       }
       const hops = baseT * scale;
       append(
@@ -853,7 +853,7 @@ function generateParts(parts, model, { options = "UAP", speed = 0.90, direction 
           }
         }
         const isCluster = !isVowelSym(e.requested) && !isVowelSym(e.post) && e.post !== "#";
-        const effWeight = e.requested === s && !isCluster ? 1.0 : 0.52;
+        const effWeight = e.requested === s && !isCluster ? 1.0 : 0.55;
         for (const key of e.keys.slice(1)) {
           if (!A.effects[key]) continue;
           const { delta } = A.effects[key];
@@ -919,7 +919,7 @@ function generateParts(parts, model, { options = "UAP", speed = 0.90, direction 
 
         let pitch = P.base[0] + 0.12 * (modePitch - P.base[0]);
         if (options.includes("P")) {
-          pitch += 0.35 - 1.7 * u;
+          pitch += 0.25 - 1.7 * u;
           for (const sc of stressCenters) {
             const d = (pos - sc) / 9.5;
             pitch += 2.0 * Math.exp(-0.5 * d * d);
@@ -937,7 +937,7 @@ function generateParts(parts, model, { options = "UAP", speed = 0.90, direction 
           if (isVowelSym(e.requested) && z) pitch += sampleGrid(z.st, PHASE_GRID, x);
         }
         st.push(contrast * pitch + (1 - contrast) * P.base[0] + offset);
-        const stressDb = e.acc && isVowelSym(e.requested) ? 1.0 : 0;
+        const stressDb = e.acc && isVowelSym(e.requested) ? 1.3 : 0;
         row[140] += modeDb * 0.5 * contrast + (1 - contrast) * P.base[1] + stressDb + gain;
       });
 

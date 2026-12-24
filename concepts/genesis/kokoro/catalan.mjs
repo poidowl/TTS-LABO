@@ -757,7 +757,7 @@ const CAT_DUR_SCALE = {
   f: 0.95, s: 0.95, sh: 0.95, z: 1.05, zh: 1.05, jj: 0.95, dz: 1.00,
 };
 
-function generateParts(parts, model, { options = "UAP", speed = 0.90, direction = "auto", offset = 0, contrast = 1, gain = 0, link = true } = {}) {
+export function planCatalanParts(parts, model, { direct = false, options = "UAP", speed = 0.90, direction = "auto", offset = 0, contrast = 1, gain = 0, link = true } = {}) {
   if (model?.version !== 1 || model.hop_ms !== 10 || !model.U || !model.A || !model.P)
     throw Error("Expected v1 and 10 ms per hop");
   if (!(speed >= 0.5 && speed <= 2) || !["auto", "level", "pooled", "rise", "fall"].includes(direction))
@@ -786,7 +786,8 @@ function generateParts(parts, model, { options = "UAP", speed = 0.90, direction 
       if (direction !== "auto") throw Error("この抑揚の実例が足りません");
       mode = "pooled";
     }
-    const phones = run.map((e) => proxyPhone(e.requested, A));
+    // In a complete language inventory, duration and articulation share the native key.
+    const phones = run.map((e) => direct ? e.requested : proxyPhone(e.requested, A));
     run.forEach((e, i) => {
       const symbol = phones[i];
       const prev = phones[i - 1] ?? "#";
@@ -853,7 +854,7 @@ function generateParts(parts, model, { options = "UAP", speed = 0.90, direction 
       const s = e.symbol;
       const kind = phoneFamily(s);
       const n = e.hi - e.lo;
-      const law = buildCatalanLaw(e.requested, s, A, Boolean(e.isCoda));
+      const law = direct ? A.targets[s].map((row) => row.slice()) : buildCatalanLaw(e.requested, s, A, Boolean(e.isCoda));
 
       if (options.includes("A")) {
         if (previous) {
@@ -990,7 +991,7 @@ export function synthesizeCatalan(text, voice, { format = "fs01", speed = 0.90, 
   const model = voice?.model ?? voice;
   if (!model || model.version !== 1) throw Error("Expected a Genesis v1 voice.laws.json model");
   const parts = catalanToParts(text);
-  const score = generateParts(parts, model, { options, speed, direction, gain });
+  const score = planCatalanParts(parts, model, { options, speed, direction, gain });
   let pcm;
   if (format === "dm02") {
     const { bytes } = encode8(score.frames);

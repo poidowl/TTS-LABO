@@ -7,6 +7,10 @@ Start with every available aid. Keep the source of each choice inspectable.
 
 ## Languages
 
+[4言語で話者と発話先を分ける研究経路](shared/README.md) では、抽出元と発話先を独立に選べます。公開コードだけで4言語のWAVを生成でき、声の響きがどこまで移るかを測れます。
+
+### 従来の経路
+
 | 言語 | 発音の組み立て | WAV に必要なもの |
 | --- | --- | --- |
 | [日本語](algebra/README.md) | かなと拍から発声を計画 | 手元の Genesis 規則表 |

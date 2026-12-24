@@ -232,9 +232,13 @@ function pushTrill(out, raw) {
   for (let k = 0; k < 3; k++) out.push({ requested: "r", kana: raw, long: 0, acc: false, durScale: 0.55 });
 }
 
-function emitConsonant(out, tok, { isCoda, isWordInitial, prevConsVal, nextConsVal }) {
+function emitConsonant(out, tok, { native, isCoda, isWordInitial, prevConsVal, nextConsVal }) {
   const v = tok.val;
   const raw = tok.raw;
+  if (native && ["l", "ny", "x"].includes(v)) {
+    out.push({ requested: v, kana: raw, long: 0, acc: false, durScale: isCoda ? 0.8 : 1 });
+    return;
+  }
   if (v === "rr") {
     pushTrill(out, raw);
     return;
@@ -271,7 +275,7 @@ function emitConsonant(out, tok, { isCoda, isWordInitial, prevConsVal, nextConsV
   }
   if (v === "n" && isCoda) {
     // Place assimilation for coda /n/.
-    let sym = "N";
+    let sym = native && !["k", "g", "x"].includes(nextConsVal) ? "n" : "N";
     if (nextConsVal === "p" || nextConsVal === "b" || nextConsVal === "m") sym = "m";
     else if (nextConsVal && ["t", "d", "s", "r", "l", "ch", "n"].includes(nextConsVal)) sym = "n";
     out.push({ requested: sym, kana: raw, long: 0, acc: false, durScale: 0.75 });
@@ -322,7 +326,7 @@ function emitNucleus(out, vowels, stressed) {
   });
 }
 
-function wordToPhones(word) {
+function wordToPhones(word, native) {
   const { syllables, stressIndex } = syllabifySpanishWord(word);
   const phones = [];
   let prevConsVal = null;
@@ -335,6 +339,7 @@ function wordToPhones(word) {
       const tok = syl.onset[i];
       const nextConsVal = syl.onset[i + 1]?.val ?? null;
       emitConsonant(phones, tok, {
+        native,
         isCoda: false,
         isWordInitial: s === 0 && i === 0,
         prevConsVal,
@@ -350,6 +355,7 @@ function wordToPhones(word) {
       const tok = syl.coda[i];
       const nextConsVal = syl.coda[i + 1]?.val ?? syllables[s + 1]?.onset[0]?.val ?? null;
       emitConsonant(phones, tok, {
+        native,
         isCoda: true,
         isWordInitial: false,
         prevConsVal,
@@ -364,7 +370,7 @@ function wordToPhones(word) {
 /**
  * Convert Spanish text into Genesis algebra parts: [{ run: [...], bound }].
  */
-export function spanishToParts(text) {
+export function spanishToParts(text, { native = false } = {}) {
   if (typeof text !== "string" || !text.trim()) throw Error("Spanish text is required");
   const normalized = text.normalize("NFC").trim();
   // Split into word tokens and punctuation boundaries.
@@ -376,7 +382,7 @@ export function spanishToParts(text) {
   for (const m of normalized.matchAll(regex)) {
     const [, word, punct] = m;
     if (word) {
-      run.push(...wordToPhones(word));
+      run.push(...wordToPhones(word, native));
     } else if (punct) {
       if (punct === "¿") {
         pendingQuestion = true;
@@ -445,7 +451,7 @@ function proxyPhone(s, A) {
   throw Error("実例も代用先もない音です  " + s);
 }
 
-function generateParts(parts, model, { options = "UAP", speed = 1, direction = "auto", offset = 0, contrast = 1, gain = 0, link = false } = {}) {
+export function planSpanishParts(parts, model, { direct = false, options = "UAP", speed = 1, direction = "auto", offset = 0, contrast = 1, gain = 0, link = false } = {}) {
   if (model?.version !== 1 || model.hop_ms !== 10 || !model.U || !model.A || !model.P)
     throw Error("Expected v1 and 10 ms per hop");
   if (!(speed >= 0.5 && speed <= 2) || !["auto", "level", "pooled", "rise", "fall"].includes(direction))
@@ -473,7 +479,8 @@ function generateParts(parts, model, { options = "UAP", speed = 1, direction = "
       if (direction !== "auto") throw Error("この抑揚の実例が足りません");
       mode = "pooled";
     }
-    const phones = run.map((e) => proxyPhone(e.requested, A));
+    // In a complete language inventory, duration and articulation share the native key.
+    const phones = run.map((e) => direct ? e.requested : proxyPhone(e.requested, A));
     run.forEach((e, i) => {
       const symbol = phones[i], prev = phones[i - 1] ?? "#", post = phones[i + 1] ?? "#";
       const zone = phones.length === 1 ? "solo" : !i ? "start" : i === phones.length - 1 ? "end" : "middle";
@@ -587,7 +594,7 @@ export function synthesizeSpanish(text, voice, { format = "fs01", speed = 1, opt
   if (!model || model.version !== 1) throw Error("Expected a Genesis v1 voice.laws.json model");
   const parts = spanishToParts(text);
   // Do not use Japanese OpenJTalk moraNotes for Spanish.
-  const score = generateParts(parts, model, { options, speed, direction, gain });
+  const score = planSpanishParts(parts, model, { options, speed, direction, gain });
   let pcm;
   if (format === "dm02") {
     const { bytes } = encode8(score.frames);

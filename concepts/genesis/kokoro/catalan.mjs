@@ -981,7 +981,7 @@ function generateParts(parts, model, { options = "UAP", speed = 0.80, direction 
       if (e.requested === "r" && n >= 3) {
         const mid = Math.floor(n / 2);
         const postCons = e.prev !== "#" && !isVowelSym(e.prev);
-        rows[mid][140] -= postCons ? 7.5 : 4.0;
+        rows[mid][140] -= e.prev === "b" ? 10.5 : (postCons ? 7.5 : 4.0);
       }
 
       // Rolled trill /r/ modulation on speaker's own r target.

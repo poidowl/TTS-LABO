@@ -265,3 +265,14 @@ python3 "$k/test_continuation.py"
 - [Lee ら](https://doi.org/10.1371/journal.pone.0274176) は日本語での焦点知覚とアクセント・場所の関係を調べた。全箇所に同じ山を足す規則は未検証。
 - [Torreira ら](https://doi.org/10.3389/fpsyg.2015.00284) の応答と呼吸の研究、[Houde と Nagarajan](https://doi.org/10.3389/fnhum.2011.00082) の発声制御の考えを参考に、次の判断へ発声時間を返す。モデルの内部で声を聞き分ける処理はない。
 - [重野](https://doi.org/10.4992/jjpsy.74.540) の感情音声の研究は知覚の多次元性の手掛かり。昂りから高さ、結果から山の膨らみへの対応はここで置いた仮説。声の持ち主の気持ちや、聞き手が感じるかわいさをこの音響指標から決定できない。
+
+## スペイン語（ラテンアメリカ式 seseo）の合成
+
+[spanish.mjs](spanish.mjs) はスペイン語の正書法（音節分割・強勢規則・二重母音/母音接続・`c/z/qu/gu/gü/ch/ll/ñ/j/h/rr/y`・閉音節）を既存の Genesis 規則表の音素目録へ写像し、FS01（または `--format dm02`）で 48 kHz モノラル WAV を生成する。出力先は Git 管理外に限定される。
+
+```sh
+node concepts/genesis/kokoro/spanish.mjs --pair /path/to/private/pair --text "¡Feliz Navidad! ¿Cómo estás?" --out /path/outside/git/out.wav
+```
+
+- 音素列だけ確認する場合は `--print-phones` を付ける（規則表は不要）。
+- 日本語にない音の写像: `j` / `g(e,i)` → `h`、`ñ` → `n+y`、`ll` → `y`（yeísmo）、`l` → `r`、ふるえ音 `rr`（語頭 `r` や `l/n/s` 直後の `r` を含む）→ 短い `r` 3連打、強勢母音 → 既存の `acc`（音高持ち上げ）と長め設定、疑問文 `¿...?` → 上昇抑揚（`rise`）。

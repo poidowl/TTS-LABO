@@ -15,6 +15,9 @@ still carry an accent, microphone or room response.
    A vowel token of at least 50 ms can contribute one median register estimate
    after the voiced-support and stability tests in [aligned.py](aligned.py).
    The stored register is the median of qualifying token medians.
+   For each label the fitter takes coordinate medians over tokens,
+   renormalizes mean linear spectral power to one per phase and
+   floors the resulting log power at −80 dB.
 2. Use corresponding vowels in a reference for that source language. The
    default reference is an analytic inventory. The paired experiment instead
    analyzes a neutral rendering of the same events. Its register is set to
@@ -60,7 +63,9 @@ a time. The analyzer reads PCM and the public event grid. It never reads
 the generating coefficients from the trace. A different farewell in the
 destination language is rendered from the planted profile as the comparison
 target. The same planner and renderer generate all conditions. This favors
-the experiment and constrains what it demonstrates.
+the experiment and constrains what it demonstrates. A projects an
+analytic curve into the six coefficients. B sets coefficients directly.
+Both voices are in the model family.
 
 [bands.py](bands.py) compares final PCM at identical times. It uses 40 ms
 Hann windows every 10 ms where target mean square exceeds 1e-5, a 1920-point

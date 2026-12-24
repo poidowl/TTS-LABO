@@ -34,7 +34,7 @@ node "$g/cli.mjs" --voice "$work/four/voice.json" --lang ca --text 'Bon Nadal i 
 新経路は両言語で発音記号を時間と発音の両方のキーに使う。子音には英語の合成器の部品も再利用する。
 日本語の話者表もカナへの変換も経由しない。子音や母音間の移行は近似を含む。
 
-手元の日本語の規則表を試す例。M1 の既存の表もこの入口で読める。必要なのは
+手元の日本語の規則表を試す例。M1 の既存の表を試す場合もこの入口を使う。必要なのは
 `voice.laws.json` の母音の音響目標と任意の `P.base`。発話先の計画はその話者の
 `moraPlan` や `units.json` に依存しない。配信の声をそのまま再生する機能とは異なる。
 
@@ -50,6 +50,7 @@ en-1 には声域がない。未知のまま保持し、他の表に値があれ
 ## 音声から測る
 
 Python 3.12、NumPy、pyworld が必要。後述の往復実験だけ SciPy も使う。
+pyworld をソースからビルドする環境では Python の開発用ヘッダーと C++ コンパイラも必要。
 許可のある録音を24 kHzモノラルPCM16のWAVと、同名のJSONで用意する。
 `sample_rows` の個数はサンプル単位で、無音を含めファイル全体と一致させる。
 例は `{"lang":"ca","sample_rows":[["SIL",720],["ll",1200],["O",2400]]}`。
@@ -66,6 +67,8 @@ node "$g/cli.mjs" --source ca="$work/ca.laws.json" --out "$work/from-ca"
 ```sh
 python3 -m venv "$work/venv"
 . "$work/venv/bin/activate"
+# Linux で GCC を使う場合。macOS は利用可能な C++ コンパイラを使う。
+if [ "$(uname -s)" = Linux ] && command -v g++ >/dev/null; then export CC=gcc CXX=g++; fi
 python3 -m pip install 'setuptools<81' numpy==2.3.5 scipy==1.17.0 pyworld==0.3.5
 node --test test/genesis-shared.test.mjs
 python3 -B -m unittest concepts.genesis.shared.test_aligned

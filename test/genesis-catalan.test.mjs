@@ -49,7 +49,7 @@ test("Catalan vowel reduction: unstressed a/e -> @ (schwa), unstressed o -> u, o
 test("Catalan consonants: ç ny ll l·l ix/x tx tg/tj ig g/j s/z qu/gü, dark lc, lenition B/D/G", () => {
   assert.deepEqual(flatPhones("cançó"), ["k", "@", "n", "s", "O"]);
   assert.deepEqual(flatPhones("any"), ["A", "ny"]);
-  assert.deepEqual(flatPhones("lluna"), ["ll", "y", "U", "n", "@"]);
+  assert.deepEqual(flatPhones("lluna"), ["ll", "U", "n", "@"]);
   assert.deepEqual(flatPhones("treball"), ["t", "r", "@", "B", "A", "ll"]);
   assert.deepEqual(flatPhones("col·legi"), ["k", "u", "lc", "l", "E", "zh", "i"]);
   assert.deepEqual(flatPhones("caixa"), ["k", "A", "sh", "@"]);
@@ -73,7 +73,7 @@ test("Catalan consonants: ç ny ll l·l ix/x tx tg/tj ig g/j s/z qu/gü, dark lc
 test("Carbonell & Llisterri (1992) rules: devoicing, fricative vs plosive sandhi, final -r/-rs, cluster drop, clitics", () => {
   assert.deepEqual(flatPhones("fred"), ["f", "r", "E", "t"]);
   assert.deepEqual(flatPhones("verd"), ["b", "E", "r", "t"]);
-  assert.deepEqual(flatPhones("llarg"), ["ll", "y", "A", "r", "k"]);
+  assert.deepEqual(flatPhones("llarg"), ["ll", "A", "r", "k"]);
   assert.deepEqual(flatPhones("sóc"), ["s", "O", "k"]);
   assert.deepEqual(flatPhones("sóc la"), ["s", "O", "g", "l", "@"]);
   // Fricatives voice before a vowel, plosives stay voiceless before a vowel
@@ -87,6 +87,11 @@ test("Carbonell & Llisterri (1992) rules: devoicing, fricative vs plosive sandhi
   // Final nasal/lateral + stop simplification
   assert.deepEqual(flatPhones("pont"), ["p", "O", "n"]);
   assert.deepEqual(flatPhones("molt"), ["m", "O", "lc"]);
+  assert.deepEqual(flatPhones("endormiscant a"), ["@", "n", "d", "u", "r", "m", "i", "s", "k", "A", "n", "@"]);
+  assert.deepEqual(flatPhones("molt aviat"), ["m", "O", "lc", "@", "B", "i", "A", "t"]);
+  assert.deepEqual(flatPhones("alts"), ["A", "lc", "s"]);
+  assert.deepEqual(flatPhones("muntanyes"), ["m", "u", "n", "t", "A", "ny", "@", "s"]);
+  assert.equal(syllabifyCatalanWord("hivern").stressIndex, 1);
   // amb before consonant vs vowel
   assert.deepEqual(flatPhones("amb pa"), ["@", "m", "p", "A"]);
   assert.deepEqual(flatPhones("amb els"), ["@", "m", "b", "@", "lc", "s"]);

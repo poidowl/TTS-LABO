@@ -241,7 +241,7 @@ export function syllabifyCatalanWord(rawWord) {
         lastSyl.nucleus.length >= 2 &&
         "iu".includes(lastSyl.nucleus.at(-1).v) &&
         (lastSyl.coda.length === 0 || (lastSyl.coda.length === 1 && lastSyl.coda[0].c === "s"));
-      const weakEnIn = last === "n" && "ei".includes(BASE[letters.at(-2)] ?? "");
+      const weakEnIn = last === "n" && "ei".includes(BASE[letters.at(-2)] ?? "_");
       const penult = !endsInFallingDiphthong && (isV(last) || (last === "s" && isV(letters.at(-2) ?? "")) || weakEnIn);
       stressIndex = penult ? syllables.length - 2 : syllables.length - 1;
     }
@@ -320,13 +320,21 @@ function wordToCatalanPhones(word, nextSound, prevSound = null) {
     else if (last?.c === "s" && prev?.c === "r" && clean.endsWith("rs")) prev.drop = true;
   }
 
-  // Final nasal/lateral + stop cluster simplification: pont [pɔn], molt [moɫ], moment [muˈmen], fort [fɔr].
-  if (exp.length >= 2 && nextSound !== "V") {
+  // Final nasal/lateral + stop cluster simplification in Central Catalan (also before a vowel and before plural -s):
+  // endormiscant a [ənduɾmisˈkan ə], pont [pɔn], molt [moɫ], alts [aɫs], moment [muˈmen], fort [fɔr].
+  // Exceptions keeping -t before a vowel (per eSpeak-NG ca_rules .L25): sant, cent, vint.
+  if (exp.length >= 2) {
     const last = exp.at(-1);
     const prev = exp.at(-2);
-    if (last?.c && (last.c === "t" || last.c === "d") && prev?.c && (prev.c === "n" || prev.c === "l")) {
+    const prev2 = exp.at(-3);
+    const keepBeforeV = nextSound === "V" && (clean === "sant" || clean === "cent" || clean === "vint");
+    if (!keepBeforeV && last?.c && (last.c === "t" || last.c === "d") && prev?.c && (prev.c === "n" || prev.c === "l")) {
       last.drop = true;
-    } else if (clean === "fort" && last?.c === "t" && prev?.c === "r") {
+    } else if (last?.c === "ts" && (prev?.c === "n" || prev?.c === "l")) {
+      last.c = "s";
+    } else if (exp.length >= 3 && last?.c === "s" && (prev?.c === "t" || prev?.c === "d") && (prev2?.c === "n" || prev2?.c === "l")) {
+      prev.drop = true;
+    } else if (nextSound !== "V" && clean === "fort" && last?.c === "t" && prev?.c === "r") {
       last.drop = true;
     }
   }
@@ -377,12 +385,10 @@ function emitConsonant(out, t, ctx) {
   const c = t.c, raw = t.raw, isCoda = Boolean(t.coda);
   switch (c) {
     case "ny":
-      pushPhone(out, "ny", raw, isCoda ? 1.15 : 0.85, { isCoda });
-      if (ctx.nextVowel) pushPhone(out, "y", raw, 0.52, { isCoda: false });
+      pushPhone(out, "ny", raw, isCoda ? 1.15 : 1.0, { isCoda });
       return;
     case "ll":
-      pushPhone(out, "ll", raw, isCoda ? 1.0 : 0.88, { isCoda });
-      if (ctx.nextVowel && "auoO@".includes(ctx.nextVowel)) pushPhone(out, "y", raw, 0.45, { isCoda: false });
+      pushPhone(out, "ll", raw, isCoda ? 1.0 : 1.0, { isCoda });
       return;
     case "l":  pushPhone(out, isCoda ? "lc" : "l", raw, 1.0, { isCoda }); return;
     case "r":  pushPhone(out, "r", raw, 1.0, { isCoda }); return;
@@ -486,8 +492,14 @@ export function catalanToParts(text) {
       const nx = run[i + 1];
       if (cur.wordEnd && nx) {
         if (cur.requested === "@" && !cur.acc && nx.requested === "@" && !nx.acc) {
-          nx.durScale = Math.max(nx.durScale ?? 1, 1.85);
-          continue;
+          const prev = merged.at(-1);
+          if (prev && isVowelSym(prev.requested)) {
+            cur.durScale = (cur.durScale ?? 1) * 0.90;
+            nx.durScale = (nx.durScale ?? 1) * 0.95;
+          } else {
+            nx.durScale = Math.max(nx.durScale ?? 1, 1.85);
+            continue;
+          }
         }
         if (cur.requested === nx.requested && ["n", "m", "s", "l", "lc", "f"].includes(cur.requested)) {
           cur.durScale = (cur.durScale ?? 1) * 0.85;

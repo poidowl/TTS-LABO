@@ -903,6 +903,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：豪州英語のGoogle TTSを用い47人（英語第一言語30人）に4話題×4種類の文章を聴かせた。ラジオ会話の文字起こしでは主観的努力62.9/100、GPT-4o miniによる説明文では25.2、Wikipedia由来では28.7–28.9。後者3条件間は有意差なし。会話文字起こしは平均155語、その他55–75語で、複数の声・ポーズ調整にも差があるため、文体だけの因果効果や関西弁漫才・かわいさの優劣は示さない。
   - ラボで何を一つ試す：ぬくみの同じ情報を、長さと声・規則表・レンダラをそろえた説明文と会話調で読み、どちらが楽に聞き続けられるかを耳で比較する。自然な文体・聞き取れること・聞き疲れを別々に評価し、配信の台詞に新規制約は加えない。
 
+- **[Prosodic ABX: A Language-Agnostic Method for Measuring Prosodic Contrast in Speech Representations](https://doi.org/10.21437/Interspeech.2026-478)**（Sun・McIntosh・Choi・Yeo・Saito・Minematsu、Interspeech 2026、[本文 §2–5](https://arxiv.org/html/2604.02102v1)、[補足・試聴](https://prosodyabx.github.io/)、[比較データ](https://huggingface.co/datasets/HaitongSUN/prosodic-abx)）
+  - 何がわかった：カナが同じでアクセントの異なる日本語23組（2–4モーラ、母語話者10人の録音）。母語聴取者18人のABX誤りは9%、自己教師あり音声表現17モデルの最良層でも19%。異なる話者間で高低パターンを判別させる課題で、好み・声の似方・発話全体の自然さの評価ではない。英語の強勢では人とモデルの順位が異なり、言語間の一般化は限定的。
+  - ラボで何を一つ試す：同じカナと同じ規則表・FS01でアクセント位置だけ変えた音を二つ作り、別の声の同じ高低型と比較する。どちらに聞こえるかを耳で確認し、音高幅が広くなったことと正しい位置で上げ下げしたことを区別する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

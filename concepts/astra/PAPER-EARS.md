@@ -919,6 +919,14 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：英語48文・4話者、160人の聴取者・7670件の有効回答。雑音下の伝統型2方式とニューラル4方式を比較。低SNRで伝統型が有利だがビットレートは異なる。聞き取り95%以上でも聴取努力に有意差。Whisper baseの人の書き取りとのPearson相関は条件平均0.973、個別音声0.679、large-v3はそれぞれ0.941、0.762。音声伝送の研究であり、FS01・日本語TTS・かわいさへの直接的結論ではない。
   - ラボで何を一つ試す：同じ入力をFS01等の経路で鳴らし、聞き取れた言葉に加えて「無理せず聴けるか」を別欄で比較する。ASRとの相関が条件平均で高くても、一つの短い発話の実耳評価を置換しない。
 
+- **[How Speaker Normalization Procedures Influence the Computational Modelling of Non-native Vowel Perception: Implications for the L2LP model](https://doi.org/10.21437/Interspeech.2026-1574)**（Lee・Yazawa・Whang・Escudero、Interspeech 2026、[本文 §3–4・表1](https://www.isca-archive.org/interspeech_2026/lee26l_interspeech.pdf)）
+  - 何がわかった：同じ母音でも、話者ごとの響きの基準を何でそろえるかで外国語の母音の分類が変わる。スペイン語の F1・F2 で学習した同一構造の分類器6種を英語母音10,825例に適用し、既報の英語を知らないペルー・スペイン語話者の知覚と比較。生のHzでは9母音中4種、個人ごとの平均・標準偏差でそろえるLobanov法では7種が最多回答カテゴリと一致（相関0.39→0.75）。ニューラル分類器による知覚モデルで、音声合成やカタラーでの聴取を実証したものではない。
+  - ラボで何を一つ試す：同じ話者の規則表から母音のF1・F2の話者内基準を得て、言語別の母音目標を移した際に、生Hz基準と話者内基準の違いだけを比較する。対象言語の母音の聞き分けと元の声らしさを別に耳で評価し、正規化で音色まで消していないか確認する。
+
+- **[A preliminary exploration of stop-vowel coarticulation in Māori](https://doi.org/10.21437/Interspeech.2026-1456)**（Shieldsら、Interspeech 2026、[公開要旨](https://www.isca-archive.org/interspeech_2026/shields26_interspeech.html)、本文未確認）
+  - 何がわかった：マオリ語の流暢な女性話者7人、強勢母音524例。前後の破裂音 /p t k/ の文脈によってF1・F2が有意に変わり、特に母音の前後方向の響きに影響が見られた。予備的な音響研究で、聞き取りや日本語・カタラーでの効果は未検証。
+  - ラボで何を一つ試す：同じ母音・声・高さで、隣の破裂音だけを替えた例を用意し、学習表の母音のF2時間変化を子音文脈別の規則と一律の規則で比較する。言語に共通する調音の効果と個別言語の実測差を区別する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

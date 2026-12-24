@@ -1,11 +1,11 @@
 {
  "host": "m6",
  "label": "M6 Mac mini",
- "updated": "2026-12-24 12:25:34 JST",
+ "updated": "2026-12-24 12:49:26 JST",
  "reachable_from_m1": true,
  "off_switch": "~/nukumi_autofix/live_runner.off",
  "off": false,
- "checked": "2026-12-24 12:25:29 JST",
+ "checked": "2026-12-24 12:49:19 JST",
  "capabilities": {
   "akina_worktree": {
    "dir": "/Users/p/TTS-LABO-AKINA",
@@ -19,7 +19,7 @@
   "tmpfs_free_gib": null,
   "host": "m6",
   "machine": "M6.local",
-  "checked": "2026-12-24 12:25:29 JST",
+  "checked": "2026-12-24 12:49:21 JST",
   "runner_off": false,
   "voicevox": {
    "url": "http://127.0.0.1:50021",
@@ -33,7 +33,7 @@
   "refs": {
    "LIVE": "d28269f9b2cf398301cc9ca68bb96037f2638941",
    "AKINA": "a8a6dd62fa61e2d09a39095ace9bfebd1fe90357",
-   "Astra": "28fd0138682672bea2635b1f0f7863e0850ed562"
+   "Astra": "6b359604c8243264d5b382f4e9225ada293cb763"
   },
   "actions": [
    "fetch_hf_dataset",

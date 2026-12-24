@@ -27,8 +27,11 @@ function fields(x, allowed) {
 const toward = (x, y, w) => x + (y - x) * w;
 const join = (x, y) => toward(x, 1, y);
 const keep = (t, half) => 2 ** (-t / half);
-const wording = (s) =>
-  s
+// Keep spaces between English words. Capitalization can just be a focus cue.
+const wording = (s, lang) => lang === "en"
+  ? "en:" + s.normalize("NFKC").toLowerCase().replaceAll("’", "'")
+    .replace(/[^a-z0-9']+/gu, " ").trim()
+  : s
     .normalize("NFKC")
     .replace(/[ァ-ヶ]/gu, (c) => String.fromCharCode(c.charCodeAt(0) - 96))
     .replace(/[\s,、。.!?・'’]/gu, "");
@@ -109,8 +112,13 @@ function change(s, e, c) {
       fields(e, ["type", "ms"]);
       return elapse(s, bounded(e.ms, 0, 86_400_000), c, false, true);
     case "begin": {
-      fields(e, ["type", "text", "want", "doubt", "arousal", "valence", "focus"]);
-      if (
+      fields(e, ["type", "text", "want", "doubt", "arousal", "valence", "focus", "lang"]);
+      const lang = e.lang ?? "ja";
+      if (lang !== "ja" && lang !== "en") throw Error("Unknown language");
+      if (lang === "en") {
+        if (typeof e.text !== "string" || e.text.length > 360 || !/[a-z0-9]/i.test(e.text))
+          throw Error("Expected English text");
+      } else if (
         typeof e.text !== "string" ||
         e.text.length > 360 ||
         !/^[ぁ-ゖァ-ヶー\s、。,!?・.'’]+$/u.test(e.text.normalize("NFKC")) ||
@@ -124,6 +132,7 @@ function change(s, e, c) {
         delivery: {},
         intonation: {},
         text: e.text,
+        lang,
         want: bounded(e.want ?? 1),
         doubt: bounded(e.doubt ?? 0),
         arousal: bounded(e.arousal ?? 0),
@@ -282,7 +291,7 @@ function commit(s, spans, c) {
   }
   return {
     ...q,
-    last: wording(s.text),
+    last: wording(s.text, s.lang),
     echo: 1,
     stage: "await",
     endings: {},
@@ -327,7 +336,7 @@ export function run(events, c, plan, initial = fresh()) {
 // Unitless commands. Strengths in semitones, dB and log-duration come
 // separately. The two reductions (familiarity and effort) need not coincide.
 export function drives(s) {
-  const repeat = wording(s.text) === s.last ? s.echo : 0;
+  const repeat = wording(s.text, s.lang) === s.last ? s.echo : 0;
   const reach = s.want * (1 - s.contact);
   const seek = s.want * join(s.doubt, s.due);
   const push = join(s.arousal, reach);

@@ -31,7 +31,7 @@ export function blendScenes(from, to, amount) {
     [key, mix(scenes[from][key], scenes[to][key], amount)]));
 }
 
-function direction(text, scene, overrides) {
+function direction(text, scene, overrides, reply) {
   if (!Object.hasOwn(scenes, scene)) throw Error("Unknown scene " + scene);
   if (!overrides || Array.isArray(overrides) || typeof overrides !== "object") throw Error("Invalid state");
   const args = { ...scenes[scene] };
@@ -42,7 +42,14 @@ function direction(text, scene, overrides) {
   // A known interlocutor is already in reach. The arrival is observed.
   const { expected, value, doubt, load } = args;
   const outcome = appraise({ type: "result", text, expected, won: true, value });
-  const d = drives({ ...fresh(), ...outcome, contact: 1, doubt, load });
+  const speaker = { ...fresh(), ...outcome, contact: 1, doubt, load };
+  if (reply) {
+    if (reply.text !== text) throw Error("Reply text differs from the current intent");
+    speaker.lang = reply.lang;
+    speaker.last = reply.last;
+    for (const key of ["echo", "contact", "repair", "due", "want"]) speaker[key] = unit(reply[key], key);
+  }
+  const d = drives(speaker);
   return { ...args, drives: d };
 }
 
@@ -101,7 +108,13 @@ function gesture(t, turn, d, load) {
     + 5.6 * welcome * lift + 11 * d.slope * answer - 1.3 * load * t;
   const db = 1.2 * d.level + welcome * (1.8 * lift - 2.6 * t)
     - load * (1 + 4 * t) + d.seek * (2.4 * answer - 0.9);
-  return { st, db };
+  // A familiar repetition contracts. An explicit repair can
+  // reverse that tendency without regenerating consonant attacks.
+  const familiar = d.repeat * (1 - d.repair);
+  return {
+    st: st + (3.1 * d.repair - 1.7 * familiar) * lift,
+    db: db + 2.4 * d.repair - 1.9 * familiar,
+  };
 }
 
 export function score(text, options = {}) {
@@ -109,20 +122,22 @@ export function score(text, options = {}) {
   unit(intensity, "intensity");
   if (typeof text !== "string" || !text.trim() || text.length > 180)
     throw Error("台詞を180文字以内で入力してください");
-  const context = direction(text, scene, state);
+  const context = direction(text, scene, state, options.reply);
   const { drives: d, load } = context;
   const base = plan(text, lang, english);
   const speech = base.phones.filter(p => !p.silent);
   if (!speech.length) throw Error("台詞を入力してください");
   const first = speech.find(p => p.vowel), last = speech.findLast(p => p.vowel);
   const welcome = d.push * Math.max(0, d.bow);
+  const emphasis = d.repair + (1 - d.repair) * Math.max(0, d.length);
+  const duration = 0.55 * load + 0.48 * d.repair - 0.19 * d.repeat * (1 - d.repair);
   const delay = Math.round(intensity * (14 * welcome + 26 * d.seek + 13 * load));
   const frames = Array(delay).fill(null);
   const events = [];
   for (const p of base.phones) {
     const n = p.hi - p.lo, lo = frames.length;
-    const stretch = 0.55 * load + (p === first ? 0.43 * welcome : -0.17 * welcome)
-      + (p === last ? 0.8 * welcome + 0.6 * d.length + 0.24 * load : 0);
+    const stretch = duration + (p === first ? 0.43 * welcome : -0.17 * welcome)
+      + (p === last ? 0.8 * welcome + 0.6 * emphasis + 0.24 * load : 0);
     const count = p.vowel && intensity > 0 ? Math.max(2, Math.round(n * (1 + intensity * stretch))) : n;
     for (let j = 0; j < count; j++) frames.push(resample(base.frames, p, j, count));
     events.push({ ...p, lo, hi: frames.length, originalHops: n });

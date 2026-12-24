@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kokoro　返事を待つ声</title>
+<style>
+:root{color-scheme:light;--ink:#182a34;--muted:#536373;--paper:#f7f6f1;--a:#006d67;--b:#aa432a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,"Hiragino Sans",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:920px;width:93%;padding:20px 0 40px;margin:auto}
+header,.row,.tabs,form,.lab,.buttons{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{border-bottom:1px solid #ccd3d4;padding:0 0 14px}
+header b{letter-spacing:.13em;font-size:15px}
+button,input,a{font:inherit;color:inherit}
+button,a{font-weight:620;cursor:pointer;white-space:nowrap}
+button{border-radius:12px;background:white;border:1px solid #bdc7ce;padding:10px 16px}
+button:hover{filter:brightness(.94)}
+button:disabled{opacity:.6;cursor:wait}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #3f76d5;outline-offset:3px}
+button.active,button.main{background:var(--ink);color:white;border-color:transparent}
+.tabs{padding:3px;gap:0;background:#e5e8e9;border-radius:14px}
+.tabs button{font-size:14px;background:transparent;padding:7px 14px;border:none}
+.tabs .active{background:var(--ink)}
+h1{font-size:clamp(25px,4vw,36px);letter-spacing:.03em;margin:19px 0 4px}
+h2{font-size:22px;margin:0}
+p{margin:3px 0 13px;color:var(--muted)}
+form{margin:18px 0}
+input[type=text]{font-size:21px;line-height:1.4;font-weight:620;min-width:0;flex:1;padding:8px 14px;border:1px solid #b8c4c9;border-radius:12px;background:white}
+#msg{color:#9b422e;font-size:14px}
+#msg:empty{display:none}
+.panel{background:white;border:1px solid #d8dede;border-radius:20px;padding:20px 24px;margin-top:14px}
+output{font-size:23px;font-weight:700}
+input[type=range]{accent-color:var(--ink);width:100%;margin:12px 0;cursor:pointer}
+#lines{margin:8px 0 4px}
+.track{padding:13px 0;color:var(--tone)}
+.track+.track{border-top:1px solid #e2e6e7}
+.track strong{font-size:19px}
+.track .row b{font-size:16px}
+.hist{margin:3px 0 8px;display:flex;align-items:center;gap:7px;color:var(--muted);font-size:14px;flex-wrap:wrap}
+.hist i{font-style:normal;display:inline-block;padding:1px 7px;background:#f2f5f5;border-radius:6px}
+.rail{height:14px;position:relative;background:#f0f1f1;border-radius:10px;margin:15px 4px 12px}
+.rail span{display:block;border-radius:12px;background:var(--tone);height:100%;opacity:.68}
+.rail b{position:absolute;border:2px solid var(--ink);border-radius:2px;top:-5px;height:24px}
+.note,small,footer{font-size:14px;color:var(--muted)}
+.panel p{font-size:15px}
+#takeList{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+article{border:1px solid #d7dfe1;border-radius:14px;padding:14px;background:#fcfcfa}
+article.on,.track.on{outline:3px solid #147972;outline-offset:3px}
+h3{margin:0;font-size:17px}
+article button{padding:8px 12px}
+article small{display:block;margin:6px 0 12px}
+a{font-size:14px;text-underline-offset:3px;color:#215f77}
+#held{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#reaction{margin:20px 0 3px}
+.rounds{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:6px 0 14px}
+.rounds span{text-align:center;padding:8px 0;border-radius:9px;background:#e3f4ed;color:#005d4d;font-size:14px}
+.rounds span.retry{background:#ffe8da;color:#923e23}
+.rounds b{display:block}
+#run{margin:5px 0 12px}
+#result{color:var(--ink);margin:8px 0;font-weight:600}
+#result:empty{display:none}
+footer{padding:18px 2px}
+@media(max-width:670px){
+ main{padding-top:12px}header b{font-size:13px;letter-spacing:.06em}
+ button,.tabs button{padding:8px 10px}#takeList,#held{grid-template-columns:1fr}.panel{padding:15px}
+ .row{gap:7px;flex-wrap:wrap}.track strong{font-size:17px}.hist{gap:4px;font-size:13px}
+ .hist i{padding:2px 4px}input[type=text]{font-size:18px}.tabs{gap:2px}form{gap:6px}
+ h2{font-size:19px}.track button{font-size:14px}.track .row b{font-size:15px}
+}
+</style>
+<main>
+<header><b>GENESIS / KOKORO</b>
+<nav class="tabs"><button id="ja" class="active" aria-pressed="true">日本語</button><button id="en" aria-pressed="false">English</button></nav></header>
+<h1>同じひと声。返事を待てる？</h1>
+<p>相手の返事が速い回と遅い回を入れ替えてみます。5回の平均はどちらも1,080 ms、最後は800 msです。</p>
+<form><input id="line" type="text" maxlength="40" required value="おかえり" aria-label="台詞"><button id="apply">反映</button><button type="button" id="stop">■ 停止</button></form>
+<div id="msg" role="status">準備中…</div>
+<div class="panel">
+ <div class="row"><label for="delay"><strong>返事のない時間</strong></label><output id="amount">800 ms</output></div>
+ <input id="delay" type="range" min="0" max="1600" value="800" step="1">
+ <div class="row"><small>色の帯が待つ目安、縦線が今の時点</small><button id="reset">800 ms に戻す</button></div>
+ <div id="lines"></div>
+ <div class="row"><button id="both" class="main">▶ A → B を聴く</button><span class="note" id="match"></span></div>
+ <div id="result" aria-live="polite"></div>
+ <small>最初の声の再生後に指定時間だけ待ち、その時点で一度だけ判断します。呼び直す場合は、さらに声を出すまでの間が入ります。</small>
+</div>
+<div class="panel">
+ <h2>同じ言葉を言い直すとき</h2>
+ <p id="case"></p>
+ <div id="takeList"></div>
+ <div class="row" id="reaction"><button class="main" id="three">▶ 3つを続けて聴く</button><a id="log">判断記録 JSON</a></div>
+ <p id="feedback"></p>
+</div>
+<div class="panel">
+ <h2>次のひとことに残るもの</h2>
+ <p id="story"></p>
+ <div id="held"></div>
+</div>
+<div class="panel">
+<h2>せっかちになると、学べなくなる？</h2>
+<p>「おかえり」に3回続けて300 msで答えた相手が、次から8回、返事にもっと時間をかけたら。どちらの方式も呼び直した回は学習から外します。</p>
+<div class="row"><label for="lag">相手が返事を用意するまで</label><output id="lagValue">1,400 ms</output></div>
+<input id="lag" type="range" min="300" max="4400" step="100" value="1400">
+<button id="run">8回のやりとりを計算する</button>
+<div id="rounds" aria-live="polite"></div>
+<small>各マスの数字は再び呼べるまでの時間、単位は ms。待つ上限は4秒。返事がちょうど間に合えば相手を優先します。</small>
+</div>
+<footer>手書きの声で端末内合成。相手の反応は台本で指定しています。入力した台詞は外に送信しません。日本語はかなで入力してください。</footer>
+</main>
+<script type="module" src="./desk.mjs"></script>
+</html>

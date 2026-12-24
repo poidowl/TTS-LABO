@@ -2,6 +2,8 @@
 
 **[研究案内 / Research map](concepts/astra/RESEARCH.md)** · 形式の見分け方、実験の入口、検証済みの範囲 / Formats, tests and evidence
 
+**[Kokoro 返事を待つ声](concepts/genesis/kokoro/README.md)** · 同じ「おかえり」から、相手の返事の履歴だけで、もう一度呼ぶかどうかが変わる。
+
 **[Genesis ひとこと、四つの場面](concepts/genesis/expression/README.md)** · 同じ「おかえり」と “Welcome home.” に日英共通の演出を付ける。二つの場面を混ぜて一人の声で話せる。
 
 **[Astra · Genesis — 配信音を分解し、譜面だけで再合成する](concepts/astra/GENESIS.md)** · AKINA × Neon の7系統と、基音を推定しない FS01 を同じ時刻で聴き比べる。

@@ -929,7 +929,7 @@ export function planCatalanParts(parts, model, { direct = false, options = "UAP"
           const rAfterB = e.requested === "r" && e.prev === "b";
           const wOffEnd = e.requested === "w" && e.wordEnd && e.isPostVocalic;
           const llAtN = e.requested === "ll" && prevEv?.wordEnd && prevEv.requested === "n" && nextEv?.requested === "@";
-          const memScale = (rAfterB || llAtN) ? 0.25 : (wOffEnd ? 0.45 : (kind === "vow" && (prevKind === "fric" || prevKind === "stop") ? 0.45 : 1.0));
+          const memScale = (rAfterB || llAtN) ? 0.20 : (wOffEnd ? 0.45 : (kind === "vow" && (prevKind === "fric" || prevKind === "stop") ? 0.45 : 1.0));
           const k = A.memory[kind].k;
           for (let i = 0; i < 7; i++) {
             const ki = k[i] * memScale;
@@ -982,7 +982,7 @@ export function planCatalanParts(parts, model, { direct = false, options = "UAP"
       if (e.requested === "r" && n >= 3) {
         const mid = Math.floor(n / 2);
         const postCons = e.prev !== "#" && !isVowelSym(e.prev);
-        rows[mid][140] -= e.prev === "b" ? 10.5 : (postCons ? 7.5 : 4.0);
+        rows[mid][140] -= ["b", "d", "f", "g", "k"].includes(e.prev) ? 10.5 : (postCons ? 7.5 : 4.0);
       }
 
       // Rolled trill /r/ modulation on speaker's own r target.

@@ -331,7 +331,7 @@ function wordToCatalanPhones(word, nextSound, prevSound = null, { keepFinalR = f
     const keepBeforeV = nextSound === "V" && (clean === "sant" || clean === "cent" || clean === "vint");
     if (!keepBeforeV && last?.c && (last.c === "t" || last.c === "d") && prev?.c && (prev.c === "n" || prev.c === "l")) {
       last.drop = true;
-    } else if (last?.c === "ts" && (prev?.c === "n" || prev?.c === "l")) {
+    } else if (last?.c === "ts" && prev?.c === "n") {
       last.c = "s";
     } else if (exp.length >= 3 && last?.c === "s" && (prev?.c === "t" || prev?.c === "d") && (prev2?.c === "n" || prev2?.c === "l")) {
       prev.drop = true;
@@ -713,8 +713,11 @@ function buildCatalanLaw(requested, symbol, A, isCoda = false, isPostVocalic = f
     }
     case "E": // Stressed open-mid /ɛ/: open speaker's own /e/
       return warpLaw(get("e"), [0, 280, 845, 2625, 2800], [0, 280, 1030, 2150, 2800], 0.6);
-    case "O": // Stressed open-mid /ɔ/: open speaker's own /o/
-      return warpLaw(get("o"), [0, 280, 1030, 2200, 2800], [0, 280, 1160, 1950, 2800], 0.4);
+    case "O": { // Stressed open-mid /ɔ/: warped /o/, high-band >=6.1kHz blended with speaker /a/
+      const oW = warpLaw(get("o"), [0, 280, 1030, 2200, 2800], [0, 280, 1160, 1950, 2800], 0.4);
+      const aOwn = get("a");
+      return oW.map((row, i) => row.map((v, j) => (j >= 65 && j < 125) ? 0.55 * v + 0.45 * aOwn[i][j] : v));
+    }
     case "u": { // Catalan rounded back /u/: 50% gently-rounded speaker /u/ (high F1) + 50% darkened speaker /o/
       const uBack = warpLaw(get("u"), [0, 280, 2063, 2900], [0, 280, 1250, 2900], 1.2);
       const oHigh = warpLaw(get("o"), [0, 250, 1030, 2400, 2800], [0, 250, 740, 2050, 2800], -0.8);

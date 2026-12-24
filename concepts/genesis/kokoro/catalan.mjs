@@ -504,294 +504,169 @@ export function catalanToParts(text) {
 }
 
 // ---------------------------------------------------------------------------
-// Speaker-adapted Central Catalan articulatory vocal-tract synthesizer.
-// Computes continuous formant trajectories [F1, F2, F3] and turbulence spectra
-// in FS01's 129-bin log-power space, calibrated to the loaded Genesis voice:
-//   - F0 anchor from model.P.base[0]
-//   - Vocal-tract scale (tract) inferred from speaker's /i, e/ F2 peaks
-//   - Speaker spectral tilt & breathiness profile extracted from model.A.targets
+// Genesis pair-table (U / A / P) score planner for Central Catalan.
+// Every spectral frame is rendered strictly from the loaded Genesis voice's
+// own measured rule table (A.targets, A.memory, A.effects, A.edges, A.stops,
+// U.centres, U.effects, P.base, P.modes, P.inflections, P.link).
+// Catalan phonemes not present as standalone Japanese symbols (schwa /ə/,
+// open-mid /ɛ, ɔ/, dark /ɫ/, palatal /ʎ, ɲ/, voiced /ʒ, dz/, lenited /β, ð, ɣ/)
+// are formed exclusively by blending the speaker's own measured A.targets units.
 // ---------------------------------------------------------------------------
 const clamp = (x, l, h) => Math.min(h, Math.max(l, x));
-const mix = (a, b, w) => a + w * (b - a);
-const ease = (t) => { const u = clamp(t, 0, 1); return u * u * (3 - 2 * u); };
-const blend3 = (a, b, w) => [mix(a[0], b[0], w), mix(a[1], b[1], w), mix(a[2], b[2], w)];
+const even = (x) => (Math.abs(x % 1) === 0.5 ? 2 * Math.round(x / 2) : Math.round(x));
+const array = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+const median = (x) => {
+  const a = x.slice().sort((a, b) => a - b);
+  return (a[Math.floor(a.length / 2)] + a[Math.floor((a.length - 1) / 2)]) / 2;
+};
+const lerp = (a, b, t) => a + t * (b - a);
+const PHASE_GRID = array(7, (i) => 0.05 + 0.15 * i);
+const CURVE_GRID = array(13, (i) => i / 12);
 
-// Nominal (tract = 1.0) Central Catalan vowel formants [F1, F2, F3] in Hz.
-const CAT_VOWELS = {
-  i:   [280, 2440, 3080],
-  e:   [430, 2060, 2750],
-  E:   [590, 1830, 2650], // open-mid /ɛ/
-  a:   [780, 1330, 2580],
-  O:   [600, 1020, 2510], // open-mid /ɔ/
-  o:   [455,  880, 2460],
-  u:   [315,  760, 2380], // rounded back /u/
-  "@": [525, 1490, 2600], // Central Catalan schwa /ə/
+function sampleGrid(x, grid, t) {
+  let i = 0;
+  while (i < grid.length - 2 && grid[i + 1] < t) i++;
+  const u = clamp((t - grid[i]) / (grid[i + 1] - grid[i]), 0, 1);
+  return typeof x[i] === "number" ? lerp(x[i], x[i + 1], u) : x[i].map((v, j) => lerp(v, x[i + 1][j], u));
+}
+
+const CAT_VOWEL_SYMS = new Set(["a", "e", "i", "o", "u", "E", "O", "@"]);
+const isVowelSym = (s) => CAT_VOWEL_SYMS.has(s);
+const isp = (s, v) => v.split(" ").includes(s);
+const phoneFamily = (s) =>
+  isVowelSym(s)
+    ? "vow"
+    : isp(s, "m n N my ny")
+      ? "nasal"
+      : isp(s, "k p t ky py ty kw")
+        ? "stop"
+        : isp(s, "s sh h hy f fy ch ts")
+          ? "fric"
+          : isp(s, "I U cl")
+            ? "silent"
+            : isp(s, "r y w ry")
+              ? "glide"
+              : s === "#"
+                ? "edge"
+                : "other";
+
+// Map a Catalan phone symbol to its closest base symbol in model.A.targets
+// (used for U.centres, A.effects, A.edges, A.stops, P.link lookup).
+const CAT_BASE_SYMBOL = {
+  "@": "e", E: "e", O: "o",
+  l: "r", lc: "r", ll: "ry", ny: "n",
+  rr: "r", zh: "z", jj: "j", dz: "z",
+  B: "b", D: "d", G: "g",
 };
 
-// Nominal consonant formant loci [F1, F2, F3] in Hz.
-const LABIAL = [280, 900, 2420];
-const DENTAL = [310, 1620, 2700];
-const ALVEOLAR = [320, 1780, 2750];
-const POSTALV = [330, 1980, 2600];
-const PALATAL = [275, 2360, 3020];
-const VELAR = [310, 1820, 2380];
-
-const CAT_CONSONANTS = {
-  p: LABIAL, b: LABIAL, B: [330, 980, 2450], f: LABIAL, m: [265, 1020, 2380],
-  t: DENTAL, d: DENTAL, D: [340, 1640, 2680],
-  s: ALVEOLAR, z: ALVEOLAR, ts: ALVEOLAR, dz: ALVEOLAR, n: [270, 1700, 2720],
-  sh: POSTALV, zh: POSTALV, ch: POSTALV, jj: POSTALV,
-  k: VELAR, g: VELAR, G: [340, 1750, 2380], N: [280, 1920, 2360],
-  r: [360, 1650, 2450], rr: [350, 1620, 2420],
-  l:  [360, 1220, 2820], // onset darkish /l/
-  lc: [390,  940, 2780], // coda dark velarized [ɫ]
-  ll: [310, 2320, 3020], // palatal lateral /ʎ/
-  ny: PALATAL,           // palatal nasal /ɲ/
-  y:  [260, 2480, 3100],
-  w:  [275,  720, 2300],
-  h:  [500, 1520, 2650],
+const PHONE_ALIAS = {
+  z: "j", j: "z", f: "h", v: "b", ts: "ch", ch: "sh", b: "d", p: "t", g: "d", d: "g",
+  w: "u", y: "i", N: "n", r: "d", h: "s", m: "n", n: "m", cl: "k", I: "i", U: "u", kw: "k", gw: "g", ry: "r",
 };
 
-const IS_VOWEL = (p) => Object.hasOwn(CAT_VOWELS, p);
-const NASALS = new Set(["m", "n", "ny", "N"]);
-const APPROX = new Set(["l", "lc", "ll", "r", "rr", "y", "w", "B", "D", "G"]);
-const LATERALS = new Set(["l", "lc"]);
-const STOPS = new Set(["p", "b", "t", "d", "k", "g", "ch", "jj", "ts", "dz"]);
-const VOICED_OBS = new Set(["b", "d", "g", "z", "zh", "jj", "dz"]);
+function proxyPhone(s, A) {
+  const mapped = CAT_BASE_SYMBOL[s] ?? s;
+  const q = mapped.length > 1 && mapped.endsWith("y") ? mapped.slice(0, -1) : mapped;
+  for (const key of [s, mapped, q, PHONE_ALIAS[q]]) if (A.targets[key]) return key;
+  throw Error("実例も代用先もない音です  " + s);
+}
 
-// Base durations in 10 ms hops (Central Catalan rhythm).
-const BASE_DUR = {
-  i: 8, e: 8, E: 9, a: 9, O: 9, o: 8, u: 8, "@": 6,
-  p: 6, b: 5, t: 6, d: 5, k: 6, g: 5,
-  B: 5, D: 4, G: 5,
-  f: 7, s: 8, z: 7, sh: 8, zh: 7, ch: 8, jj: 7, ts: 8, dz: 7, h: 6,
-  m: 6, n: 6, ny: 7, N: 6,
-  l: 6, lc: 7, ll: 7, r: 3, rr: 9, y: 5, w: 5,
+// Blend 7x141 target laws from the speaker's own measured A.targets.
+function blendLaws(A, weights, dbShift = 0) {
+  const items = [];
+  let total = 0;
+  for (const [sym, w] of weights) {
+    const key = A.targets[sym] ? sym : proxyPhone(sym, A);
+    items.push([A.targets[key], w]);
+    total += w;
+  }
+  const out = array(7, () => new Array(141).fill(0));
+  for (let i = 0; i < 7; i++) {
+    for (let j = 0; j < 141; j++) {
+      let acc = 0;
+      for (const [law, w] of items) acc += (w / total) * law[i][j];
+      if (j >= 129 && j < 134) acc = clamp(acc, 0, 1);
+      if (j === 140) acc += dbShift;
+      out[i][j] = acc;
+    }
+  }
+  return out;
+}
+
+// Phase-transition law across the 7 knots from one speaker unit into another
+// (used for palatal /ɲ/ = n->y and palatal /ʎ/ = l->y using the speaker's own targets).
+function transitionLaws(lawA, lawB, weightsB) {
+  const out = array(7, () => new Array(141).fill(0));
+  for (let i = 0; i < 7; i++) {
+    const wb = weightsB[i];
+    const wa = 1 - wb;
+    for (let j = 0; j < 141; j++) {
+      let v = wa * lawA[i][j] + wb * lawB[i][j];
+      if (j >= 129 && j < 134) v = clamp(v, 0, 1);
+      out[i][j] = v;
+    }
+  }
+  return out;
+}
+
+// Build a 7x141 law for a Catalan phone strictly from model.A.targets.
+function buildCatalanLaw(requested, symbol, A) {
+  // If the rule table itself already has a dedicated measured unit for this Catalan phone
+  // (e.g., an expanded Tsumugi rule table), use it directly.
+  if (A.targets[requested] && requested !== "ry") {
+    return A.targets[requested].map((row) => row.slice());
+  }
+  switch (requested) {
+    case "@": // Central Catalan unstressed schwa /ə/
+      return blendLaws(A, [["e", 0.42], ["a", 0.33], ["u", 0.25]], -2.5);
+    case "E": // Stressed open-mid /ɛ/
+      return blendLaws(A, [["e", 0.56], ["a", 0.44]], 0.3);
+    case "O": // Stressed open-mid /ɔ/
+      return blendLaws(A, [["o", 0.60], ["a", 0.40]], 0.3);
+    case "l": // Onset lateral /l/
+      return blendLaws(A, [["r", 0.62], ["o", 0.22], ["u", 0.16]], -0.5);
+    case "lc": // Coda dark velarized [ɫ]
+      return blendLaws(A, [["r", 0.38], ["u", 0.36], ["o", 0.26]], -1.5);
+    case "ll": { // Palatal lateral /ʎ/
+      const ryCount = A.counts?.ry?.n ?? 0;
+      const baseL = ryCount >= 5 && A.targets.ry
+        ? A.targets.ry
+        : blendLaws(A, [["r", 0.62], ["o", 0.22], ["u", 0.16]]);
+      const yLaw = A.targets.y ?? A.targets[proxyPhone("y", A)];
+      return transitionLaws(baseL, yLaw, [0.15, 0.25, 0.40, 0.58, 0.72, 0.80, 0.82]);
+    }
+    case "ny": { // Palatal nasal /ɲ/
+      const nLaw = A.targets.n ?? A.targets[proxyPhone("n", A)];
+      const yLaw = A.targets.y ?? A.targets[proxyPhone("y", A)];
+      return transitionLaws(nLaw, yLaw, [0.08, 0.14, 0.24, 0.42, 0.62, 0.76, 0.82]);
+    }
+    case "zh": // Voiced postalveolar fricative /ʒ/
+      return blendLaws(A, [["z", 0.52], ["sh", 0.48]], 0);
+    case "jj": // Voiced postalveolar affricate /dʒ/
+      return A.targets.j ? A.targets.j.map((r) => r.slice()) : blendLaws(A, [["z", 0.55], ["ch", 0.45]]);
+    case "dz": // Voiced alveolar affricate /dz/
+      return blendLaws(A, [["z", 0.58], ["ts", 0.42]], 0);
+    case "B": // Lenited bilabial approximant [β]
+      return blendLaws(A, [["b", 0.62], ["w", 0.38]], -1.5);
+    case "D": // Lenited dental approximant [ð]
+      return blendLaws(A, [["d", 0.60], ["r", 0.40]], -1.5);
+    case "G": // Lenited velar approximant [ɣ]
+      return blendLaws(A, [["g", 0.62], ["w", 0.38]], -1.5);
+    default:
+      return A.targets[symbol].map((row) => row.slice());
+  }
+}
+
+// Catalan rhythm scaling on top of the speaker's U.centres (keeps Tsumugi's natural tempo
+// while introducing Central Catalan stressed/unstressed and tap/trill contrasts).
+const CAT_DUR_SCALE = {
+  "@": 0.68, E: 1.08, O: 1.08,
+  r: 0.75, rr: 2.10, l: 1.15, lc: 1.30, ll: 1.05, ny: 1.25,
+  B: 0.85, D: 0.85, G: 0.85,
+  zh: 1.05, jj: 0.95, dz: 1.00,
 };
 
-// Turbulence parameters [centerHz, widthHz, secondHz, levelDb].
-const FRICTION = {
-  s:  [6500, 2700, 4400, -31],
-  z:  [5800, 2700, 4200, -30],
-  sh: [2950, 1450, 4700, -30],
-  zh: [2850, 1450, 4450, -30],
-  f:  [5600, 5600, 1650, -37],
-  p:  [1150, 1850, 3400, -32],
-  b:  [ 950, 1500, 2800, -34],
-  t:  [4800, 3000, 7200, -30],
-  d:  [4200, 2700, 6500, -32],
-  k:  [2000, 1100, 3800, -29],
-  g:  [1800, 1050, 3500, -31],
-  ch: [3400, 2000, 5600, -29],
-  jj: [3050, 1900, 5000, -26.5],
-  ts: [5800, 2500, 4200, -29],
-  dz: [5400, 2500, 4000, -29],
-};
-
-function peak(f, center, width) {
-  const d = (2 * (f - center)) / width;
-  return 1 / (1 + d * d * (1 + 0.028 * d * d));
-}
-
-function oralPower(f, [f1, f2, f3], air, nose, lateral) {
-  const width = air ? 1.6 : 1;
-  const source = 0.24 / (1 + (f / 285) ** 4);
-  const first = peak(f, f1, width * (90 + 0.04 * f1));
-  const second = peak(f, f2, width * 155) * (f2 > 2200 ? 0.24 : 0.15);
-  const third = peak(f, f3, width * 205) * (f3 < 2100 ? 0.10 : 0.042);
-  const upper =
-    0.005 * peak(f, 3850, 290) +
-    0.0018 * peak(f, 4780, 430) +
-    0.00032 * peak(f, 5920, 740) +
-    0.00008 * peak(f, 7380, 1200);
-  const cavity = (second + third + upper) * (lateral ? 0.45 : 1);
-  const mouth = first + cavity + source;
-  if (air) return mouth * (f / 1550) ** 1.6;
-  if (!nose) return mouth;
-  const hum = peak(f, 265, 125) + 0.44 * source + 0.18 * cavity + 0.048 * peak(f, 1040, 180);
-  return mix(mouth, hum, nose) * (1 - 0.92 * nose * peak(f, f2 * 0.63, 410));
-}
-
-function turbulencePower(f, p, voice, f2) {
-  let [center, width, second] = FRICTION[p];
-  if (p === "k" || p === "g") center = clamp(center + (f2 - 1750) * 0.75, 1500, 3200);
-  const hiss = peak(f, center, width) + 0.30 * peak(f, second, width * 0.72);
-  const pressure = p === "b" || p === "p" ? 310 : 1400;
-  const noise = (hiss * f * f) / (f * f + pressure * pressure);
-  if (!voice) return noise;
-  const buzz = STOPS.has(p) ? 2.0 : 7.0;
-  return noise + buzz * (peak(f, 250, 170) + 0.055 * peak(f, 960, 230));
-}
-
-// Calibrate vocal-tract scale, spectral tilt, and breathiness from the loaded Genesis voice table.
-function calibrateSpeaker(model) {
-  const basePitch = Number.isFinite(model.P?.base?.[0]) ? model.P.base[0] : 0;
-  // Infer vocal-tract scale from F0 (female/high voices have shorter tracts) & /i/ F2 if present.
-  const baseHz = 220 * 2 ** (basePitch / 12);
-  let tract = clamp(0.96 + 0.00055 * (baseHz - 140), 0.92, 1.18);
-  const iTarget = model.A?.targets?.i?.[3];
-  if (iTarget) {
-    let bestBin = 24, bestVal = -1e9;
-    for (let k = 22; k <= 38; k++) {
-      if (iTarget[k] > bestVal) { bestVal = iTarget[k]; bestBin = k; }
-    }
-    const iF2 = bestBin * 93.75;
-    if (iF2 >= 2100 && iF2 <= 3400) {
-      tract = clamp(0.5 * tract + 0.5 * (iF2 / 2500), 0.94, 1.18);
-    }
-  }
-
-  // Extract speaker's average vowel aperiodicity (breathiness) from model.A.targets.
-  const periodic = [0.03, 0.22, 0.58, 0.78, 1.0];
-  const vowelKeys = ["a", "e", "i", "o"].filter((k) => model.A?.targets?.[k]?.[3]);
-  if (vowelKeys.length) {
-    for (let b = 0; b < 5; b++) {
-      const avg = vowelKeys.reduce((acc, k) => acc + clamp(model.A.targets[k][3][129 + b], 0, 1), 0) / vowelKeys.length;
-      // Blend toward speaker's breathiness while keeping low-band harmonic clarity.
-      periodic[b] = b === 0 ? clamp(avg * 0.5, 0.01, 0.08) : clamp(0.45 * periodic[b] + 0.55 * avg, 0.05, 1.0);
-    }
-  }
-
-  // Extract smooth spectral tilt (speaker average vowel minus nominal average vowel, strongly smoothed
-  // over 18 bins so formants stay razor-sharp while timbre/brightness matches the speaker).
-  const tilt = new Float64Array(129);
-  if (vowelKeys.length) {
-    const rawDiff = new Float64Array(129);
-    for (let k = 0; k < 129; k++) {
-      const f = (k * 93.75) / tract;
-      let spk = 0, nom = 0;
-      for (const vk of vowelKeys) {
-        spk += model.A.targets[vk][3][k];
-        nom += 10 * Math.log10(Math.max(1e-12, oralPower(f, CAT_VOWELS[vk], false, 0, false)));
-      }
-      rawDiff[k] = (spk - nom) / vowelKeys.length;
-    }
-    const meanDiff = rawDiff.reduce((a, b) => a + b, 0) / 129;
-    for (let k = 0; k < 129; k++) {
-      let sum = 0, cnt = 0;
-      for (let d = -10; d <= 10; d++) {
-        const j = clamp(k + d, 0, 128);
-        sum += rawDiff[j] - meanDiff;
-        cnt++;
-      }
-      // Apply gentle 0.35x speaker coloration so Tsumugi's bright timbre shines without distorting Catalan formants.
-      tilt[k] = clamp((sum / cnt) * 0.35, -6, 6);
-    }
-  }
-
-  return { basePitch, tract, periodic, tilt };
-}
-
-function locusOf(ev, vowelF) {
-  const p = ev.phone;
-  if (p === "h") return vowelF;
-  if (p === "k" || p === "g" || p === "G" || p === "N") {
-    const front = ease((vowelF[1] - 900) / 1450);
-    return [310, 1080 + 1180 * front, 2240 + 280 * front];
-  }
-  return CAT_CONSONANTS[p] ?? vowelF;
-}
-
-function targetFormants(ev) {
-  return IS_VOWEL(ev.phone) ? CAT_VOWELS[ev.phone] : (CAT_CONSONANTS[ev.phone] ?? CAT_VOWELS["@"]);
-}
-
-function trajectory(ev, prev, next, age, left) {
-  const p = ev.phone;
-  let f = targetFormants(ev);
-  if (p === "h" && next && next.phone !== "_") return targetFormants(next);
-  for (const [nb, dist] of [[prev, age], [next, left]]) {
-    if (!nb || nb.phone === "_") continue;
-    const q = nb.phone;
-    const span = Math.min((age + left) * 0.54, APPROX.has(q) ? 5.5 : 3.8);
-    const w = ease(1 - dist / Math.max(1, span));
-    if (IS_VOWEL(p)) {
-      const pull = IS_VOWEL(q) ? 0.45 : APPROX.has(q) ? 0.72 : 0.50;
-      f = blend3(f, locusOf(nb, f), w * pull);
-    } else if (IS_VOWEL(q)) {
-      const v = targetFormants(nb);
-      f = blend3(locusOf(ev, v), v, w * (APPROX.has(p) ? 0.24 : 0.12));
-    } else if (APPROX.has(p) && (APPROX.has(q) || NASALS.has(q))) {
-      f = blend3(f, targetFormants(nb), w * 0.38);
-    }
-  }
-  return f;
-}
-
-const MIXED_AP = [0.08, 0.96, 1, 1, 1];
-const UNVOICED_AP = [1, 1, 1, 1, 1];
-
-function stopExcitation(p, n, i, ev, next, f, periodic) {
-  const affricate = p === "ch" || p === "jj" || p === "ts" || p === "dz";
-  const voice = VOICED_OBS.has(p);
-  // Catalan voiceless plosives /p t k/ are UNASPIRATED (Carbonell & Llisterri 1992 p. 55): release at final hop.
-  const tail = affricate ? Math.max(2, Math.round((voice ? 0.56 : 0.60) * n)) : 0;
-  const release = Math.max(0, n - 1 - tail);
-  if (i < release) {
-    const level = voice ? -36 - (6 * i) / Math.max(1, release) : -74;
-    return { level, ap: voice ? periodic : UNVOICED_AP, power: (x) => peak(x, 180, 130) ** 2 };
-  }
-  if (i === release) {
-    const level = FRICTION[p][3] - (ev.isCoda ? 1.5 : 0);
-    return { level, ap: voice ? MIXED_AP : UNVOICED_AP, power: (x) => turbulencePower(x, p, voice, f[1]) };
-  }
-  const fric = p === "ts" ? "s" : p === "dz" ? "z" : p === "jj" ? "zh" : "sh";
-  return {
-    level: FRICTION[fric][3] + (voice ? 1.5 : -0.5),
-    ap: voice ? [0.28, 0.98, 1, 1, 1] : UNVOICED_AP,
-    power: (x) => turbulencePower(x, fric, voice, f[1]),
-  };
-}
-
-function phoneExcitation(ev, prev, next, i, n, f, periodic) {
-  const p = ev.phone;
-  const t = (i + 0.5) / n;
-  if (STOPS.has(p)) return stopExcitation(p, n, i, ev, next, f, periodic);
-  if (p === "h") return { level: -38 + 4 * t, ap: UNVOICED_AP, power: (x) => oralPower(x, f, true, 0, false) };
-  if (Object.hasOwn(FRICTION, p)) {
-    const voice = VOICED_OBS.has(p);
-    const level = FRICTION[p][3] - 3.5 * (2 * t - 1) ** 2;
-    return { level, ap: voice ? MIXED_AP : UNVOICED_AP, power: (x) => turbulencePower(x, p, voice, f[1]) };
-  }
-  // Alveolar tap /ɾ/ and multi-tap trill /r/: rapid ballistic amplitude dips.
-  if (p === "r") {
-    const dip = -14 * Math.sin(Math.PI * t) ** 2;
-    return { level: -24 + dip, ap: periodic, nose: 0, power: (x) => oralPower(x, f, false, 0, false) };
-  }
-  if (p === "rr") {
-    const dip = -20 * Math.sin(3 * Math.PI * t) ** 2;
-    return { level: -23.5 + dip, ap: periodic, nose: 0, power: (x) => oralPower(x, f, false, 0, false) };
-  }
-  // Lenited voiced approximants [β ð ɣ]: continuous voiced constriction (-6 dB dip).
-  if (p === "B" || p === "D" || p === "G") {
-    const dip = -10.5 * Math.sin(Math.PI * t) ** 2;
-    return { level: -24 + dip, ap: periodic, nose: 0, power: (x) => oralPower(x, f, false, 0, false) };
-  }
-  let nose = p === "ny" ? 0.82 : NASALS.has(p) ? 1 : 0;
-  let level = nose ? -28.5 : APPROX.has(p) ? -25.5 : -21.5;
-  if (IS_VOWEL(p)) {
-    if (next && NASALS.has(next.phone)) nose += 0.38 * ease(1 - (n - i - 0.5) / 4.5);
-    if (prev && NASALS.has(prev.phone)) nose += 0.24 * ease(1 - (i + 0.5) / 3);
-    level -= 2.2 * ease(1 - (i + 0.5) / 2.8) + 1.8 * t * t;
-    if (next && STOPS.has(next.phone)) level -= 3.5 * ease(1 - (n - i - 0.5) / 2.8);
-  }
-  return { level, ap: periodic, nose, power: (x) => oralPower(x, f, false, nose, LATERALS.has(p)) };
-}
-
-function catalanPhrasePitch(basePitch, bound, u) {
-  if (bound === "?") {
-    // Gentle fall then clear question rise over final 25%.
-    return basePitch + (u < 0.72 ? mix(0.8, -0.6, u / 0.72) : mix(-0.6, 3.6, ease((u - 0.72) / 0.28)));
-  }
-  if (bound === ",") {
-    // Continuation: slight dip then gentle rise.
-    return basePitch + (u < 0.75 ? mix(0.8, -0.4, u / 0.75) : mix(-0.4, 1.3, ease((u - 0.75) / 0.25)));
-  }
-  // Declarative: natural Catalan declination.
-  return basePitch + mix(0.7, -1.9, u);
-}
-
-function generateParts(parts, model, { options = "UAP", speed = 1, direction = "auto", offset = 0, contrast = 1, gain = 0 } = {}) {
+function generateParts(parts, model, { options = "UAP", speed = 1, direction = "auto", offset = 0, contrast = 1, gain = 0, link = true } = {}) {
   if (model?.version !== 1 || model.hop_ms !== 10 || !model.U || !model.A || !model.P)
     throw Error("Expected v1 and 10 ms per hop");
   if (!(speed >= 0.5 && speed <= 2) || !["auto", "level", "pooled", "rise", "fall"].includes(direction))
@@ -799,38 +674,62 @@ function generateParts(parts, model, { options = "UAP", speed = 1, direction = "
   if (!/^(U?A?P?)$/.test(options)) throw Error("操作は U A P の順で指定してください");
   if (!(offset >= -12 && offset <= 12 && gain >= -30 && gain <= 6 && contrast >= 0 && contrast <= 2))
     throw Error("音高・音量・抑揚の指定範囲外");
+  const { U, A, P } = model;
+  const useLink = Boolean(link && options.includes("AP") && P.link);
+  if (useLink) gain += P.link.slope * offset;
 
-  const spk = calibrateSpeaker(model);
   const events = [];
   let now = 0;
   const append = (q, hops) => {
+    if (!Number.isSafeInteger(hops) || hops <= 0) throw Error("Invalid phone duration");
     events.push({ ...q, lo: now, hi: now + hops });
     now += hops;
   };
-  const pause = (hops) => append({ phone: "_", group: -1 }, hops);
+  const pause = (hops) => append({ symbol: "_", group: -1 }, hops);
   pause(8);
 
   parts.forEach(({ run, bound = "" }, group) => {
-    const nRun = run.length;
+    let mode = direction === "auto" ? (bound === "?" ? "rise" : "pooled") : direction;
+    if (!options.includes("P")) mode = "level";
+    if (!P.modes[mode]) {
+      if (direction !== "auto") throw Error("この抑揚の実例が足りません");
+      mode = "pooled";
+    }
+    const phones = run.map((e) => proxyPhone(e.requested, A));
     run.forEach((e, i) => {
-      const p = e.requested;
-      let dur = BASE_DUR[p] ?? 6;
-      if (IS_VOWEL(p)) {
-        if (e.acc) dur *= 1.28;
-        else if (i === 0) dur *= 1.10;
-        else if (p === "@") dur *= 0.80;
-        else dur *= 0.90;
-        if (i >= nRun - 2) dur *= 1.18; // phrase-final lengthening
-      } else if (e.isCoda) {
-        dur *= p === "lc" ? 1.05 : 0.9;
+      const symbol = phones[i];
+      const prev = phones[i - 1] ?? "#";
+      const post = phones[i + 1] ?? "#";
+      const zone = phones.length === 1 ? "solo" : !i ? "start" : i === phones.length - 1 ? "end" : "middle";
+      const keys = [
+        "zone|" + phoneFamily(symbol) + "|" + zone,
+        "left|" + phoneFamily(symbol) + "|" + phoneFamily(prev),
+        "right|" + phoneFamily(symbol) + "|" + phoneFamily(post),
+        "after|" + symbol + "|" + prev,
+        "before|" + symbol + "|" + post,
+      ];
+      const durationKeys = options.includes("U") ? keys.filter((k) => U.effects[k]) : [];
+      const centre = U.centres[symbol];
+      if (!Number.isFinite(centre) || centre <= 0) throw Error("Missing duration for " + symbol);
+      const baseT =
+        clamp(centre * Math.exp(durationKeys.reduce((v, k) => v + U.effects[k].offset, 0)), 2, 40) +
+        (e.long ?? 0) * centre;
+      let scale = (e.durScale ?? 1) * (CAT_DUR_SCALE[e.requested] ?? 1);
+      if (isVowelSym(e.requested)) {
+        if (e.acc) scale *= 1.18;
+        else if (e.requested !== "@") scale *= 0.90;
+        if (i >= run.length - 2) scale *= 1.14; // phrase-final lengthening
       }
-      dur *= e.durScale ?? 1;
-      const hops = Math.max(2, Math.round(dur / speed));
-      append({ ...e, phone: p, group, bound }, hops);
+      const hops = baseT * scale;
+      append(
+        { ...e, spelling: e.requested, symbol, prev, post, group, mode, bound, keys },
+        Math.max(2, even(hops / speed)),
+      );
     });
     if (group < parts.length - 1) {
       const end = "。.!?".includes(bound);
-      pause(Math.max(4, Math.round((end ? 36 : 16) / speed)));
+      const gap = options.includes("U") ? U[end ? "long" : "short"] : end ? 55 : 20;
+      pause(Math.max(1, even((gap * (end ? 0.85 : 0.70)) / speed)));
     }
   });
   pause(12);
@@ -846,51 +745,127 @@ function generateParts(parts, model, { options = "UAP", speed = 1, direction = "
     }
     let end = start + 1;
     while (end < events.length && events[end].group === e0.group) end++;
-    const begin = e0.lo, size = events[end - 1].hi - begin;
-    const bound = direction === "rise" ? "?" : direction === "level" ? "" : e0.bound;
+    const begin = e0.lo;
+    const size = events[end - 1].hi - begin;
+    const groupEvents = events.slice(start, end);
+    const bound = e0.bound ?? "";
 
-    for (let idx = start; idx < end; idx++) {
-      const ev = events[idx];
-      const prev = idx > start ? events[idx - 1] : null;
-      const next = idx + 1 < end ? events[idx + 1] : null;
-      const n = ev.hi - ev.lo;
-      for (let i = 0; i < n; i++) {
-        const age = i + 0.5, left = n - age;
-        const f = trajectory(ev, prev, next, age, left);
-        const { level, ap, power, nose = 0 } = phoneExcitation(ev, prev, next, i, n, f, spk.periodic);
-        const attack = !prev ? (IS_VOWEL(ev.phone) ? 6 * ease(1 - age / 1.0) : 20 * ease(1 - age / 1.8)) : 0;
-        const fade = STOPS.has(ev.phone) ? 1.5 : 3.0;
-        const decay = !next ? 30 * ease(1 - left / fade) : 0;
+    // Identify stressed-vowel centers in this phrase for smooth Catalan pitch accents.
+    const stressCenters = [];
+    for (const ev of groupEvents) {
+      if (ev.acc && isVowelSym(ev.requested)) stressCenters.push(0.5 * (ev.lo + ev.hi));
+    }
+    const lastStress = stressCenters.length ? stressCenters[stressCenters.length - 1] : begin + size * 0.7;
 
-        const u = (ev.lo + age - begin) / size;
-        let pitch = options.includes("P") ? catalanPhrasePitch(spk.basePitch, bound, u) : spk.basePitch;
-        const x = age / n;
-        let dbMod = 0;
+    let previous = null;
+    for (const e of groupEvents) {
+      const s = e.symbol;
+      const kind = phoneFamily(s);
+      const n = e.hi - e.lo;
+      const law = buildCatalanLaw(e.requested, s, A);
+
+      if (options.includes("A")) {
+        if (previous) {
+          const k = A.memory[kind].k;
+          for (let i = 0; i < 7; i++)
+            for (let j = 0; j < 129; j++) law[i][j] = k[i] * previous[j] + (1 - k[i]) * law[i][j];
+        }
+        // Apply speaker's contextual A.effects (gentler on blended Catalan units to preserve contrast).
+        const effWeight = e.requested === s ? 1.0 : 0.65;
+        for (const key of e.keys.slice(1)) {
+          if (!A.effects[key]) continue;
+          const { delta } = A.effects[key];
+          for (let i = 0; i < 7; i++)
+            for (let j = 0; j < 141; j++) law[i][j] += effWeight * delta[i][j];
+        }
+        const mid = law[3][140];
+        for (const [pr, t] of [[kind, 12], [s, 5]]) {
+          const v = A.edges[pr + "|" + phoneFamily(e.post)];
+          if (!v) continue;
+          const w = v.mass / (v.mass + t);
+          for (let i = 0; i < 7; i++) law[i][140] = (1 - w) * law[i][140] + w * (mid + v.shape[i]);
+        }
+      }
+
+      const rows = array(n, (i) => sampleGrid(law, PHASE_GRID, (i + 0.5) / n));
+
+      // Apply speaker's measured stop release (skip on lenited B/D/G approximants).
+      if (options.includes("A") && A.stops[s] && e.requested !== "B" && e.requested !== "D" && e.requested !== "G") {
+        const base = A.stops[s];
+        const loc = A.stops[s + "|" + e.post];
+        const w = loc ? loc.mass / (loc.mass + 4) : 0;
+        const stop = loc ? base.law.map((v, i) => v.map((a, j) => (1 - w) * a + w * loc.law[i][j])) : base.law;
+        const r = Math.max(1, n - base.to);
+        const u = Math.max(r + 4, n - 1);
+        const knots = [r - 2, r - 1, r, r + 1, r + 2, 0.5 * (r + 2 + u), u];
+        for (let j = 0; j < n; j++) {
+          if (j < r - 2) rows[j][140] = Math.min(rows[j][140], stop[0][140]);
+          else rows[j] = sampleGrid(stop, knots, j);
+        }
+      }
+
+      // Rolled trill /r/ modulation on Tsumugi's own r target (3 alveolar taps).
+      if (e.requested === "rr" && n >= 6) {
+        const taps = n >= 9 ? 3 : 2;
+        for (let j = 0; j < n; j++) {
+          const ph = ((j + 0.5) / n) * taps;
+          const frac = ph - Math.floor(ph);
+          if (frac > 0.25 && frac < 0.62) rows[j][140] -= 13;
+        }
+      }
+
+      previous = law.at(-1);
+
+      const st = [];
+      rows.forEach((row, i) => {
+        const x = (i + 0.5) / rows.length;
+        const pos = e.lo + i + 0.5;
+        const u = (pos - begin) / size;
+        const [modePitch, modeDb] = sampleGrid(P.modes[e.mode].knots, CURVE_GRID, u);
+
+        // Anchor pitch on Tsumugi's P.base[0], blending gently with her mode curve
+        // and adding Central Catalan stress-accent hills + boundary tunes.
+        let pitch = P.base[0] + 0.35 * (modePitch - P.base[0]);
         if (options.includes("P")) {
-          if (ev.acc) {
-            pitch += 1.85 * Math.sin(Math.PI * x);
-            dbMod += 1.6;
-          } else if (ev.phone === "@" && prev) {
-            dbMod -= 1.6;
+          // Gentle declarative declination across phrase
+          pitch += 0.9 - 1.7 * u;
+          // Stress accent peaks
+          for (const sc of stressCenters) {
+            const d = (pos - sc) / 9.5;
+            pitch += 1.85 * Math.exp(-0.5 * d * d);
+          }
+          // Boundary intonation (?, !, ,/;)
+          if (bound === "?") {
+            if (pos > lastStress) pitch += 3.6 * clamp((pos - lastStress) / Math.max(8, begin + size - lastStress), 0, 1);
+          } else if (bound === "," || bound === ";") {
+            if (u > 0.78) pitch += 1.5 * ((u - 0.78) / 0.22);
+          } else if (bound === "!") {
+            pitch += 0.7 * (1 - u);
+          } else if (u > 0.80) {
+            pitch -= 1.4 * ((u - 0.80) / 0.20);
+          }
+          const z = P.inflections[phoneFamily(e.prev)];
+          if (isVowelSym(e.requested) && z) pitch += sampleGrid(z.st, PHASE_GRID, x);
+        }
+        st.push(contrast * pitch + (1 - contrast) * P.base[0] + offset);
+        const stressDb = e.acc && isVowelSym(e.requested) ? 1.0 : 0;
+        row[140] += modeDb * 0.5 * contrast + (1 - contrast) * P.base[1] + stressDb + gain;
+      });
+
+      if (useLink && P.link?.by_phone[e.symbol]) {
+        const m = P.link;
+        const info = m.by_phone[e.symbol];
+        const x = [median(st), median(rows.map((q) => q[140]))].map((v, i) =>
+          clamp(v - info.centre[i], m.limits[0][i], m.limits[1][i]),
+        );
+        for (const row of rows) {
+          for (let j = 0; j < 134; j++) {
+            row[j] += x[0] * m.beta[0][j] + x[1] * m.beta[1][j];
+            if (j >= 129) row[j] = clamp(row[j], 0, 1);
           }
         }
-        const st = contrast * pitch + (1 - contrast) * spk.basePitch + offset;
-        const hz = clamp(220 * 2 ** (st / 12), 75, 800);
-
-        const row = new Array(141);
-        for (let k = 0; k < 129; k++) {
-          row[k] = 10 * Math.log10(Math.max(1e-12, power((k * 93.75) / spk.tract))) + spk.tilt[k];
-        }
-        for (let b = 0; b < 5; b++) row[129 + b] = ap[b];
-        row[134] = f[0] * spk.tract;
-        row[135] = f[1] * spk.tract;
-        row[136] = f[2] * spk.tract;
-        row[137] = nose;
-        row[138] = STOPS.has(ev.phone) ? 1 : IS_VOWEL(ev.phone) ? 0 : APPROX.has(ev.phone) ? 0.4 : 0.8;
-        row[139] = Math.min(1, f[1] / 2750);
-        row[140] = level + dbMod + gain - attack - decay;
-        frames.push({ row, hz });
       }
+      rows.forEach((row, i) => frames.push({ row, hz: 220 * 2 ** (st[i] / 12) }));
     }
     start = end;
   }

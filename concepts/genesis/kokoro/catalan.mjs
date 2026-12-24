@@ -968,6 +968,15 @@ function generateParts(parts, model, { options = "UAP", speed = 0.90, direction 
       }
       rows.forEach((row, i) => frames.push({ row, hz: 220 * 2 ** (st[i] / 12) }));
     }
+    {
+      const gi = [];
+      for (let j = frames.length - 1; j >= 0 && frames[j] !== null; j--) gi.push(j);
+      const hv = gi.map((j) => frames[j].hz).sort((a, b) => a - b);
+      if (hv.length > 2) {
+        const hm = hv[Math.floor(hv.length / 2)];
+        for (const j of gi) frames[j].hz = hm * Math.pow(frames[j].hz / hm, 2.3);
+      }
+    }
     start = end;
   }
   return { events, frames };

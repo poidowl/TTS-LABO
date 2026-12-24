@@ -14,7 +14,7 @@ try {
   if (v.help) {
     console.log('node concepts/genesis/english/cli.mjs "Hello, world." --wav hello.wav\n' +
       'Use - for stdin. Optional --fs01 file.koe --trace plan.json --dict cmudict.dict --strict\n' +
-      '--pitch 165 --range 1 --speed 1 --tract 1 --laws speaker.laws.json\n' +
+      '--pitch 165 --range 1 --speed 1 --tract 1 --laws speaker.laws.json (en-1 or U/A/P v1)\n' +
       '--style plain|conversational|lively|reflective --ending auto|rise|fall|level|fall-rise\n' +
       '--focus auto|none|N --phrasing auto|punctuation --pause N=MS (repeatable, 1-based words)\n' +
       'No output paths prints the score on stdout. Existing files are never overwritten.');

@@ -975,6 +975,14 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：普通話母語の正常聴力10人、男性1話者の文から最初の3フォルマントを追う正弦波音声を作成。広帯域条件の単語認識は全3本97.2%、F3除去85.7%、F1除去50.7%、F2除去31.4%。ただし4帯域の人工内耳模擬ではF1の影響が最大になる。録音由来の正弦波音声・少人数の知覚実験で、自然さや声色・他言語を評価していない。
   - ラボで何を一つ試す：明瞭でない母音のF1・F2の時間軌跡を別々に変え、その他の響き・韻律を固定して聞き取りと話者らしさを比較する。F3が不要とは結論しない。
 
+- **[Cross-linguistic word-medial stop lenition: A Functional PCA approach](https://doi.org/10.21437/Interspeech.2026-1786)**（Lee・Sonderegger・Clayards、McGill University、Interspeech 2026、[本文 §2–4・図2–3](https://www.isca-archive.org/interspeech_2026/lee26p_interspeech.pdf)）
+  - 何がわかった：英語・スペイン語など9言語の母音間子音147万例を10ms単位の強度曲線で比較。有声破裂音は9言語中8言語で語中の方が短く、強度の落ち込みも浅い。スペイン語では語中で強度変化は弱くなるが長さは有意に変わらない。言語別の傾向であり、カタラー・日本語や聴取改善は直接検証していない。
+  - ラボで何を一つ試す：同じ声・発音列で語中と語頭の破裂音の強度包絡だけを分け、長さは固定して聴き比べる。子音を一律強めることが明瞭化になるとは限らない。
+
+- **[Vowel Allophony Improves Maximum-Likelihood Classification of Warlpiri Consonants](https://doi.org/10.21437/Interspeech.2026-3107)**（Cram・McGahay・Sundara、UCLA、Interspeech 2026、[本文 §2–4・表1–2](https://www.isca-archive.org/interspeech_2026/cram26_interspeech.pdf)）
+  - 何がわかった：豪州のワルピリ語女性14人（25～50歳）の録音、母音間子音から抽出した初期5081例を分類。子音自身の特徴のみから隣接母音中央のフォルマント情報を加えると、子音分類のマクロF1はCV 0.654→0.702、VC 0.647→0.681。モデルでの分類であり、人の聞き取り実験やカタラーでの効果は未検証。
+  - ラボで何を一つ試す：誤認される子音を変えず、その前後の母音中央まで届く響きの変化だけを規則表で変えて聴き比べる。接続境界の数msだけでなく、母音自体に子音の手掛かりが残るか調べる。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

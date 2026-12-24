@@ -59,7 +59,7 @@ const OPEN_E_WORDS = new Set([
   "temps", "vent", "cent", "dent", "gent", "ment", "lent", "lenta", "tren", "trens", "nen", "nena", "nens", "nenes",
   "vella", "vell", "vells", "bell", "bella", "hivern", "obert", "oberta", "cert", "certa",
   "aquest", "aquesta", "aquests", "aquestes", "aquell", "aquella", "aquells", "aquelles",
-  "metge", "peu", "deu", "veu", "veuen", "treu", "seva", "meva", "teva", "guerra", "festa",
+  "metge", "col·legi", "peu", "deu", "veu", "veuen", "treu", "seva", "meva", "teva", "guerra", "festa",
   "projecte", "objecte", "correcte", "perfecte", "directe", "exemple", "sempre", "febre",
 ]);
 const OPEN_O_WORDS = new Set([
@@ -69,7 +69,7 @@ const OPEN_O_WORDS = new Set([
   "nota", "porta", "hora", "hores", "fora", "aleshores", "volta", "molta", "ploure", "moure", "coure", "còrrer",
   "cotxe", "cotxes", "roig", "roja", "boig", "boja", "noi", "noia", "nois", "noies", "oli", "ull", "ulls", "full", "fulls",
   "sofà", "fosc", "fosca", "bosc", "boscos", "costa", "acosta", "dijous", "nostra", "vostra", "pot", "pots", "vol", "vols", "dorm", "dorms",
-  "troba", "prova", "jove", "joves", "pobre", "pobra", "doble", "noble", "sobte",
+  "troba", "prova", "jove", "joves", "pobre", "pobra", "doble", "noble",
 ]);
 
 const ONSET_CLUSTERS = new Set([
@@ -353,7 +353,7 @@ function wordToCatalanPhones(word, nextSound, prevSound = null, { keepFinalR = f
     const prev = kept[i - 1];
     const wordFinal = i === kept.length - 1;
     const nextC = next?.c ?? (wordFinal ? nextSound : null);
-    const nextIsVowelOrGlide = next ? Boolean(next.vowel || next.glide) : nextSound === "V";
+    const nextIsVowelOrGlide = next ? Boolean(next.vowel || next.glide || next.c === "w" || next.c === "y") : nextSound === "V";
 
     if (t.c === "s" && prev && (prev.vowel || prev.glide) && next && (next.vowel || next.glide) && t.raw !== "ss" && t.raw !== "c" && t.raw !== "ç") {
       t.c = "z";
@@ -856,7 +856,8 @@ function generateParts(parts, model, { options = "UAP", speed = 0.80, direction 
       if (e.requested === "rr") scale *= (run[i + 1]?.acc ? 1.45 : 1.22);
       if (run[i-1]?.requested === "rr" && e.requested === "@") scale *= 0.78;
       if (e.requested === "w") {
-        if (i > 0 && isVowelSym(run[i - 1].requested)) scale *= (i === run.length - 1 ? 0.80 : 0.65);
+        const nextIsSameWordV = !e.wordEnd && i + 1 < run.length && isVowelSym(run[i + 1].requested);
+        if (i > 0 && isVowelSym(run[i - 1].requested) && !nextIsSameWordV) scale *= (i === run.length - 1 ? 0.80 : 0.65);
         else if (i + 1 < run.length && isVowelSym(run[i + 1].requested) && run[i + 1].acc) scale *= 0.58;
       }
       if (totalPh <= 22 && e.requested !== "f" && e.requested !== "z" && e.requested !== "w") scale *= 1.25;
@@ -865,7 +866,7 @@ function generateParts(parts, model, { options = "UAP", speed = 0.80, direction 
       let finalHops = Math.max(2, even(hops / speed));
       if ((e.requested === "o" || e.requested === "O") && i === run.length - 1 && finalHops > 18) finalHops = 18;
       append(
-        { ...e, spelling: e.requested, symbol, prev, post, group, mode, bound, keys, isPostVocalic: i > 0 && isVowelSym(run[i - 1].requested) },
+        { ...e, spelling: e.requested, symbol, prev, post, group, mode, bound, keys, isPostVocalic: i > 0 && isVowelSym(run[i - 1].requested) && !(!e.wordEnd && i + 1 < run.length && isVowelSym(run[i + 1].requested)) },
         finalHops,
       );
     });

@@ -644,13 +644,16 @@ function buildCatalanLaw(requested, symbol, A) {
   const get = (k) => A.targets[k] ?? A.targets[proxyPhone(k, A)];
   switch (requested) {
     case "@": // Central Catalan unstressed schwa /ə/: centralize speaker's own /a/
-      return warpLaw(get("a"), [0, 300, 1125, 1970, 3400], [0, 300, 720, 1650, 3400], -3.0);
+      return warpLaw(get("a"), [0, 300, 1125, 1970, 3400], [0, 300, 740, 1660, 3400], -2.8);
     case "E": // Stressed open-mid /ɛ/: open speaker's own /e/
       return warpLaw(get("e"), [0, 280, 845, 2625, 3400], [0, 280, 960, 2220, 3400], 0.5);
     case "O": // Stressed open-mid /ɔ/: open speaker's own /o/
       return warpLaw(get("o"), [0, 280, 1030, 2200, 3400], [0, 280, 1160, 1950, 3400], 0.4);
-    case "u": // Catalan rounded back /u/: round speaker's own /o/ upward (not Japanese unrounded [ɯ])
-      return warpLaw(get("o"), [0, 250, 1030, 2400, 3400], [0, 250, 780, 2100, 3400], -1.8);
+    case "u": { // Catalan rounded back /u/: 50% gently-rounded speaker /u/ (high F1) + 50% darkened speaker /o/
+      const uBack = warpLaw(get("u"), [0, 280, 2063, 3656], [0, 280, 1250, 3656], 0);
+      const oHigh = warpLaw(get("o"), [0, 250, 1030, 2400, 3400], [0, 250, 740, 2050, 3400], -1.8);
+      return transitionLaws(uBack, oHigh, [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5], 0);
+    }
     case "l": // Onset lateral /l/: lower F2 of speaker's own /r/ into alveolar lateral resonance
       return warpLaw(get("r"), [0, 280, 2060, 3400], [0, 340, 1320, 3400], -0.4);
     case "lc": // Coda dark velarized [ɫ]: further retract F2 of speaker's own /r/
@@ -669,8 +672,11 @@ function buildCatalanLaw(requested, symbol, A) {
       }
       return transitionLaws(get("n"), get("y"), [0.08, 0.14, 0.24, 0.42, 0.62, 0.76, 0.82], 0);
     }
-    case "f": // Speaker's own /f/, lifted to Catalan labiodental audibility
-      return get("f").map((r) => { const c = r.slice(); c[140] += 8.0; return c; });
+    case "f": { // Labiodental [f]: speaker's own /f/ + 25% speaker /s/ for clean high-band air
+      const law = blendLaws(A, [["f", 0.75], ["s", 0.25]], 7.5);
+      for (const r of law) r[129] = 1.0;
+      return law;
+    }
     case "z": // Speaker's own /z/, ensure glottal voicing in low band (0-1 kHz)
       return get("z").map((r) => { const c = r.slice(); c[129] = Math.min(c[129], 0.18); c[140] += 4.5; return c; });
     case "zh": { // Voiced postalveolar /ʒ/: speaker's own /sh/ + /z/ with low-band voicing
@@ -685,20 +691,20 @@ function buildCatalanLaw(requested, symbol, A) {
       for (const r of law) r[129] = Math.min(r[129], 0.22);
       return law;
     }
-    case "B": // Lenited bilabial approximant [β]
-      return blendLaws(A, [["b", 0.60], ["w", 0.40]], 1.5);
-    case "D": // Lenited dental approximant [ð]
-      return blendLaws(A, [["d", 0.55], ["r", 0.45]], 1.5);
-    case "G": // Lenited velar approximant [ɣ]
-      return blendLaws(A, [["g", 0.60], ["w", 0.40]], 1.5);
+    case "B": // Lenited bilabial approximant [β]: speaker's own /b/ softened (no stop closure)
+      return get("b").map((r) => { const c = r.slice(); c[140] += 1.5; return c; });
+    case "D": // Lenited dental approximant [ð]: speaker's own /d/ softened (no stop closure)
+      return get("d").map((r) => { const c = r.slice(); c[140] += 1.5; return c; });
+    case "G": // Lenited velar approximant [ɣ]: speaker's own /g/ softened (no stop closure)
+      return get("g").map((r) => { const c = r.slice(); c[140] += 1.5; return c; });
     default:
       return A.targets[symbol].map((row) => row.slice());
   }
 }
 
 const CAT_DUR_SCALE = {
-  "@": 0.68, E: 1.08, O: 1.08, u: 1.05,
-  r: 0.72, rr: 2.15, l: 1.15, lc: 1.30, ll: 1.05, ny: 1.10,
+  "@": 0.68, E: 1.08, O: 1.08, u: 1.15,
+  r: 0.72, rr: 2.15, l: 1.15, lc: 1.30, ll: 1.05, ny: 1.05,
   B: 0.85, D: 0.85, G: 0.85,
   f: 0.95, s: 0.95, sh: 0.95, z: 1.05, zh: 1.05, jj: 0.95, dz: 1.00,
 };
@@ -806,7 +812,6 @@ function generateParts(parts, model, { options = "UAP", speed = 1, direction = "
           for (let i = 0; i < 7; i++)
             for (let j = 0; j < 129; j++) law[i][j] = k[i] * previous[j] + (1 - k[i]) * law[i][j];
         }
-        // Keep contextual A.effects gentle on warped/Catalan units and C-C clusters
         const isCluster = !isVowelSym(e.requested) && !isVowelSym(e.post) && e.post !== "#";
         const effWeight = e.requested === s && !isCluster ? 0.85 : 0.45;
         for (const key of e.keys.slice(1)) {
@@ -841,6 +846,12 @@ function generateParts(parts, model, { options = "UAP", speed = 1, direction = "
         }
       }
 
+      // Affricate closure dip on speaker's own ch/jj/ts/dz targets.
+      if ((e.requested === "ch" || e.requested === "jj" || e.requested === "ts" || e.requested === "dz") && n >= 5) {
+        rows[0][140] -= 10;
+        rows[1][140] -= 6;
+      }
+
       // Rolled trill /r/ modulation on speaker's own r target.
       if (e.requested === "rr" && n >= 6) {
         const taps = n >= 9 ? 3 : 2;
@@ -860,7 +871,7 @@ function generateParts(parts, model, { options = "UAP", speed = 1, direction = "
         const u = (pos - begin) / size;
         const [modePitch, modeDb] = sampleGrid(P.modes[e.mode].knots, CURVE_GRID, u);
 
-        let pitch = P.base[0] + 0.35 * (modePitch - P.base[0]);
+        let pitch = P.base[0] + 0.30 * (modePitch - P.base[0]);
         if (options.includes("P")) {
           pitch += 0.9 - 1.7 * u;
           for (const sc of stressCenters) {

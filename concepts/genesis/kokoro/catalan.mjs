@@ -689,7 +689,7 @@ function buildCatalanLaw(requested, symbol, A, isCoda = false) {
       return warpLaw(mix, [0, 300, 980, 1920, 2800], [0, 300, 655, 1600, 2800], 0);
     }
     case "E": // Stressed open-mid /ɛ/: open speaker's own /e/
-      return warpLaw(get("e"), [0, 280, 845, 2625, 2800], [0, 280, 960, 2220, 2800], 0.5);
+      return warpLaw(get("e"), [0, 280, 845, 2625, 2800], [0, 280, 1030, 2150, 2800], 0.6);
     case "O": // Stressed open-mid /ɔ/: open speaker's own /o/
       return warpLaw(get("o"), [0, 280, 1030, 2200, 2800], [0, 280, 1160, 1950, 2800], 0.4);
     case "u": { // Catalan rounded back /u/: 50% gently-rounded speaker /u/ (high F1) + 50% darkened speaker /o/

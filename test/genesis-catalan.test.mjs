@@ -5,7 +5,7 @@ import { syllabifyCatalanWord, catalanToParts, synthesizeCatalan } from "../conc
 const flatPhones = (text) =>
   catalanToParts(text).flatMap((p) => p.run.map((e) => (e.acc ? e.requested.toUpperCase() : e.requested)));
 
-test("Catalan stress: written accents, default penultimate/final rules, clitics", () => {
+test("Catalan stress: written accents, default rules, falling diphthongs, -ment, clitics", () => {
   assert.equal(syllabifyCatalanWord("català").stressIndex, 2);
   assert.equal(syllabifyCatalanWord("telèfon").stressIndex, 1);
   assert.equal(syllabifyCatalanWord("música").stressIndex, 0);
@@ -18,61 +18,83 @@ test("Catalan stress: written accents, default penultimate/final rules, clitics"
   assert.equal(syllabifyCatalanWord("amic").stressIndex, 1);
   assert.equal(syllabifyCatalanWord("algun").stressIndex, 1);
   assert.equal(syllabifyCatalanWord("parlar").stressIndex, 1);
+  // falling diphthongs at word end -> oxytone (final stress)
+  assert.equal(syllabifyCatalanWord("avui").stressIndex, 1);
+  assert.equal(syllabifyCatalanWord("estiu").stressIndex, 1);
+  assert.equal(syllabifyCatalanWord("palau").stressIndex, 1);
+  // silent h hiatus
+  assert.equal(syllabifyCatalanWord("ahir").syllables.length, 2);
+  assert.equal(syllabifyCatalanWord("ahir").stressIndex, 1);
+  // -ment double stress
+  const ment = syllabifyCatalanWord("ràpidament");
+  assert.equal(ment.extraStress, 0);
+  assert.equal(ment.stressIndex, 3);
   // clitics unstressed
   assert.equal(syllabifyCatalanWord("la").stressIndex, -1);
   assert.equal(syllabifyCatalanWord("de").stressIndex, -1);
+  assert.equal(syllabifyCatalanWord("he").stressIndex, -1);
+  assert.equal(syllabifyCatalanWord("va").stressIndex, -1);
   assert.equal(syllabifyCatalanWord("pa").stressIndex, 0);
 });
 
-test("Catalan vowel reduction: unstressed a/e -> e (schwa), unstressed o -> u", () => {
-  assert.deepEqual(flatPhones("casa"), ["k", "A", "z", "e"]);
-  assert.deepEqual(flatPhones("català"), ["k", "e", "t", "e", "r", "A"]);
-  assert.deepEqual(flatPhones("xocolata"), ["sh", "u", "k", "u", "r", "A", "t", "e"]);
-  assert.deepEqual(flatPhones("número"), ["n", "U", "m", "e", "r", "u"]);
-  assert.deepEqual(flatPhones("telèfon"), ["t", "e", "r", "E", "f", "u", "N"]);
+test("Catalan vowel reduction: unstressed a/e -> @ (schwa), unstressed o -> u, open E/O", () => {
+  assert.deepEqual(flatPhones("casa"), ["k", "A", "z", "@"]);
+  assert.deepEqual(flatPhones("català"), ["k", "@", "t", "@", "l", "A"]);
+  assert.deepEqual(flatPhones("xocolata"), ["sh", "u", "k", "u", "l", "A", "t", "@"]);
+  assert.deepEqual(flatPhones("número"), ["n", "U", "m", "@", "r", "u"]);
+  assert.deepEqual(flatPhones("telèfon"), ["t", "@", "l", "E", "f", "u", "n"]);
+  assert.deepEqual(flatPhones("avui"), ["@", "B", "U", "y"]);
 });
 
-test("Catalan consonants: ç ny ll l·l ix/x tx tg/tj ig g/j s/z qu/gü", () => {
-  assert.deepEqual(flatPhones("cançó"), ["k", "e", "n", "s", "O"]);
-  assert.deepEqual(flatPhones("any"), ["A", "n", "y"]);
-  assert.deepEqual(flatPhones("lluna"), ["ry", "U", "n", "e"]);
-  assert.deepEqual(flatPhones("treball"), ["t", "r", "e", "b", "A", "ry"]);
-  assert.deepEqual(flatPhones("col·legi"), ["k", "u", "r", "r", "E", "j", "i"]);
-  assert.deepEqual(flatPhones("caixa"), ["k", "A", "sh", "e"]);
+test("Catalan consonants: ç ny ll l·l ix/x tx tg/tj ig g/j s/z qu/gü, dark lc, lenition B/D/G", () => {
+  assert.deepEqual(flatPhones("cançó"), ["k", "@", "n", "s", "O"]);
+  assert.deepEqual(flatPhones("any"), ["A", "ny"]);
+  assert.deepEqual(flatPhones("lluna"), ["ll", "U", "n", "@"]);
+  assert.deepEqual(flatPhones("treball"), ["t", "r", "@", "B", "A", "ll"]);
+  assert.deepEqual(flatPhones("col·legi"), ["k", "u", "lc", "l", "E", "zh", "i"]);
+  assert.deepEqual(flatPhones("caixa"), ["k", "A", "sh", "@"]);
   assert.deepEqual(flatPhones("peix"), ["p", "E", "sh"]);
-  assert.deepEqual(flatPhones("examen"), ["e", "g", "z", "A", "m", "e", "N"]);
+  assert.deepEqual(flatPhones("examen"), ["@", "g", "z", "A", "m", "@", "n"]);
   assert.deepEqual(flatPhones("taxi"), ["t", "A", "k", "s", "i"]);
-  assert.deepEqual(flatPhones("cotxe"), ["k", "O", "ch", "e"]);
-  assert.deepEqual(flatPhones("platja"), ["p", "r", "A", "j", "e"]);
-  assert.deepEqual(flatPhones("metge"), ["m", "E", "j", "e"]);
+  assert.deepEqual(flatPhones("cotxe"), ["k", "O", "ch", "@"]);
+  assert.deepEqual(flatPhones("platja"), ["p", "l", "A", "jj", "@"]);
+  assert.deepEqual(flatPhones("metge"), ["m", "E", "jj", "@"]);
   assert.deepEqual(flatPhones("vaig"), ["b", "A", "ch"]);
   assert.deepEqual(flatPhones("mig"), ["m", "I", "ch"]);
-  assert.deepEqual(flatPhones("gent"), ["j", "E", "n", "t"]);
-  assert.deepEqual(flatPhones("girafa"), ["j", "i", "r", "A", "f", "e"]);
-  assert.deepEqual(flatPhones("setze"), ["s", "E", "d", "z", "e"]);
+  assert.deepEqual(flatPhones("gent"), ["zh", "E", "n"]);
+  assert.deepEqual(flatPhones("girafa"), ["zh", "i", "r", "A", "f", "@"]);
+  assert.deepEqual(flatPhones("setze"), ["s", "E", "dz", "@"]);
   assert.deepEqual(flatPhones("què"), ["k", "E"]);
-  assert.deepEqual(flatPhones("quatre"), ["k", "w", "A", "t", "r", "e"]);
+  assert.deepEqual(flatPhones("quatre"), ["k", "w", "A", "t", "r", "@"]);
   assert.deepEqual(flatPhones("pingüí"), ["p", "i", "N", "g", "w", "I"]);
-  assert.deepEqual(flatPhones("aquest"), ["e", "k", "E", "s", "t"]);
+  assert.deepEqual(flatPhones("aquest"), ["@", "k", "E", "s", "t"]);
 });
 
-test("Catalan final devoicing, voicing assimilation, final -r, diphthongs, clitics", () => {
+test("Carbonell & Llisterri (1992) rules: devoicing, fricative vs plosive sandhi, final -r/-rs, cluster drop, clitics", () => {
   assert.deepEqual(flatPhones("fred"), ["f", "r", "E", "t"]);
   assert.deepEqual(flatPhones("verd"), ["b", "E", "r", "t"]);
-  assert.deepEqual(flatPhones("llarg"), ["ry", "A", "r", "k"]);
+  assert.deepEqual(flatPhones("llarg"), ["ll", "A", "r", "k"]);
   assert.deepEqual(flatPhones("sóc"), ["s", "O", "k"]);
-  assert.deepEqual(flatPhones("molt bé"), ["m", "O", "r", "d", "b", "E"]);
-  assert.deepEqual(flatPhones("sóc la"), ["s", "O", "g", "r", "e"]);
-  assert.deepEqual(flatPhones("els amics"), ["e", "r", "z", "e", "m", "I", "k", "s"]);
-  assert.deepEqual(flatPhones("parlar"), ["p", "e", "r", "r", "A"]);
+  assert.deepEqual(flatPhones("sóc la"), ["s", "O", "g", "l", "@"]);
+  // Fricatives voice before a vowel, plosives stay voiceless before a vowel
+  assert.deepEqual(flatPhones("els amics"), ["@", "lc", "z", "@", "m", "I", "k", "s"]);
+  assert.deepEqual(flatPhones("cap a"), ["k", "A", "p", "@"]);
+  // Final -r and plural -rs dropped in polysyllables; kept in monosyllables/exceptions
+  assert.deepEqual(flatPhones("parlar"), ["p", "@", "r", "l", "A"]);
+  assert.deepEqual(flatPhones("carrers"), ["k", "@", "rr", "E", "s"]);
   assert.deepEqual(flatPhones("mar"), ["m", "A", "r"]);
-  assert.deepEqual(flatPhones("cuina"), ["k", "U", "y", "n", "e"]);
-  assert.deepEqual(flatPhones("escriure"), ["e", "s", "k", "r", "I", "w", "r", "e"]);
-  assert.deepEqual(flatPhones("dia"), ["d", "y", "A"]);
-  assert.deepEqual(flatPhones("veïna"), ["b", "e", "I", "n", "e"]);
-  assert.deepEqual(flatPhones("l'any"), ["r", "A", "n", "y"]);
-  assert.deepEqual(flatPhones("d'acord"), ["d", "e", "k", "O", "r", "t"]);
-  assert.deepEqual(flatPhones("donar-me"), ["d", "u", "n", "A", "m", "e"]);
+  assert.deepEqual(flatPhones("futur"), ["f", "u", "t", "U", "r"]);
+  // Final nasal/lateral + stop simplification
+  assert.deepEqual(flatPhones("pont"), ["p", "O", "n"]);
+  assert.deepEqual(flatPhones("molt"), ["m", "O", "lc"]);
+  // amb before consonant vs vowel
+  assert.deepEqual(flatPhones("amb pa"), ["@", "m", "p", "A"]);
+  assert.deepEqual(flatPhones("amb els"), ["@", "m", "b", "@", "lc", "s"]);
+  // Apostrophe clitics including silent h
+  assert.deepEqual(flatPhones("l'any"), ["l", "A", "ny"]);
+  assert.deepEqual(flatPhones("d'acord"), ["d", "@", "k", "O", "r", "t"]);
+  assert.deepEqual(flatPhones("s'ha"), ["s", "@"]);
+  assert.deepEqual(flatPhones("donar-me"), ["d", "u", "n", "A", "m", "@"]);
 });
 
 test("Catalan phrase boundaries", () => {

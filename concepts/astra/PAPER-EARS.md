@@ -967,6 +967,14 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：中央カタラーの日常使用者5人・4文×6回を舌の超音波・摩擦音スペクトルで同時計測。/ʃ#s/ は二音の中間または途中から中間へ連続移行し話者差がある一方、/s#ʃ/ は音響上後続の /ʃ/ に同化しやすく、前者の摩擦区間が長い。聴取評価・日本語の摩擦音との直接比較は行っていない。
   - ラボで何を一つ試す：同じ声・母音で /s#ʃ/ と /ʃ#s/ の音源スペクトルのつなぎだけを対称・非対称で比べる。前後関係を反転すれば同じ規則を逆向きに使えるとは限らない。
 
+- **[Automatic Assessment of L2 Speech Intelligibility: Segmental Error Ranking](https://doi.org/10.21437/Interspeech.2026-2522)**（Pludra・Krysińska・Jekiel、Interspeech 2026、[本文 §2–5・表3](https://www.isca-archive.org/interspeech_2026/pludra26_interspeech.pdf)）
+  - 何がわかった：複数母語の英語学習者の録音600本を120人が5段階評価（各録音5人）。音素誤り・置換率からのAdaBoost回帰は評価との相関0.74、ASRのWER基準は0.67。/z/・/s/ や /ɛ/・/ə/ 等の誤りが重要とされた。ただし自動音素認識に依存する相関的分析で、語内位置・韻律の影響を未評価、英語以外に順位を転用できない。
+  - ラボで何を一つ試す：カタラーの母語話者に原文なしで意味を書き取ってもらい、意味が逆転・変化する音素の誤りを優先して直す。訛りの消去やASR言語判定の最大化とは分ける。
+
+- **[Relative Importance of Formants to the Intelligibility of Vocoded Speech in Cochlear Implant Simulation](https://doi.org/10.21437/Interspeech.2026-143)**（Cai・Ding・Wang・Chen、Interspeech 2026、[本文 §2–4・図2](https://www.isca-archive.org/interspeech_2026/cai26_interspeech.pdf)）
+  - 何がわかった：普通話母語の正常聴力10人、男性1話者の文から最初の3フォルマントを追う正弦波音声を作成。広帯域条件の単語認識は全3本97.2%、F3除去85.7%、F1除去50.7%、F2除去31.4%。ただし4帯域の人工内耳模擬ではF1の影響が最大になる。録音由来の正弦波音声・少人数の知覚実験で、自然さや声色・他言語を評価していない。
+  - ラボで何を一つ試す：明瞭でない母音のF1・F2の時間軌跡を別々に変え、その他の響き・韻律を固定して聞き取りと話者らしさを比較する。F3が不要とは結論しない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

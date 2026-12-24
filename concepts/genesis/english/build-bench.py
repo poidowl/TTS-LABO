@@ -1,0 +1,27 @@
+"""Bundle the offline speech bench using a pinned CMUdict checkout and esbuild."""
+import argparse
+import base64
+from hashlib import sha256
+from pathlib import Path
+import gzip
+import html
+import subprocess
+
+here = Path(__file__).resolve().parent
+parser = argparse.ArgumentParser()
+parser.add_argument("cmudict", type=Path)
+parser.add_argument("output", type=Path)
+args = parser.parse_args()
+data = (args.cmudict / "cmudict.dict").read_bytes()
+if sha256(data).hexdigest() != "81917843c7f44ce2b094ac63873c2c7a4cf802040792c455ba3ca406891c3d22":
+    parser.error("Use cmusphinx/cmudict revision 74790861f652b15e4ac49015a90074ad62a27690.")
+licenses = [here.parents[2] / "LICENSE", args.cmudict / "LICENSE"]
+notice = "\n".join(p.read_text(encoding="utf-8") for p in licenses)
+code = subprocess.check_output(["esbuild", "bench.mjs", "--platform=browser", "--format=iife",
+                                "--minify", "--bundle"], cwd=here).decode()
+page = (here / "bench.html").read_text(encoding="utf-8")
+page = page.replace("@@LICENSE@@", html.escape(notice))
+page = page.replace("@@DICT@@", base64.b64encode(gzip.compress(data, mtime=0)).decode())
+page = page.replace("@@BUNDLE@@", code.replace("</script", r"<\/script"))
+with args.output.open("x", encoding="utf-8") as f:
+    f.write(page)

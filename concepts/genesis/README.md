@@ -5,6 +5,26 @@ TTS-LABO is the audio section of Project Genesis, part of 文心局.
 Can the presenter deliver a new script using speech gestures collected from other lines?
 Start with every available aid. Keep the source of each choice inspectable.
 
+## Languages
+
+| 言語 | 発音の組み立て | WAV に必要なもの |
+| --- | --- | --- |
+| [日本語](algebra/README.md) | かなと拍から発声を計画 | 手元の Genesis 規則表 |
+| [English](english/README.md) | 米語の39音素と音節の強勢から発声を計画 | 内蔵の音響規則で合成可能。英語用の規則表 `en-1` は任意 |
+| [Español](kokoro/README.md#スペイン語ラテンアメリカ式-seseoの合成) | ラテンアメリカ式の読みを既存の音素に近似 | 手元の Genesis 規則表の組。音素列の表示だけなら不要 |
+| [Català](kokoro/README.md#カタルーニャ語中央カタルーニャ語の合成) | 中央カタルーニャ語の強勢と母音弱化を既存の音素に近似 | 手元の Genesis 規則表の組。音素列の表示だけなら不要 |
+
+4言語とも FS01 で鳴らせます。英語の規則表は音素と強勢ごとに響きを記録するため、日本語・スペイン語・カタルーニャ語用の表とは交換できません。
+
+リポジトリのルートで、話者データを用意せずに英語の音声と、スペイン語・カタルーニャ語の音素列を試せます。
+
+```sh
+out=$(mktemp -d)
+node concepts/genesis/english/cli.mjs "Hello, world." --wav "$out/hello.wav"
+node concepts/genesis/kokoro/spanish.mjs --text "¡Feliz Navidad! ¿Cómo estás?" --print-phones
+node concepts/genesis/kokoro/catalan.mjs --text "Bon Nadal i feliç any nou!" --print-phones
+```
+
 ## Offline research
 
 [発話・発音・韻律の代数](algebra/README.md) takes a private recording to editable rules and generates new kana through Genesis FS01/132 and AKINA NEON/DM02. It runs separately from the presenter and MAXI.

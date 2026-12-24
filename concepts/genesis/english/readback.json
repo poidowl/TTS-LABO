@@ -1,0 +1,42 @@
+[
+  {
+    "prompt": "Our train leaves at seven in the morning.",
+    "heard": "Our train leaves at seven in the morning.",
+    "match": true
+  },
+  {
+    "prompt": "Did you bring the blue notebook?",
+    "heard": "Did you bring the blue notebook?",
+    "match": true
+  },
+  {
+    "prompt": "There is a small bird outside my window.",
+    "heard": "There is a small bird outside my window",
+    "match": true
+  },
+  {
+    "prompt": "Please close the door before you leave.",
+    "heard": "Please close the door before you leave.",
+    "match": true
+  },
+  {
+    "prompt": "I would like a glass of cold water.",
+    "heard": "I would like a glass of gold water.",
+    "match": false
+  },
+  {
+    "prompt": "She found a silver key under the table.",
+    "heard": "She found the silver key under the table.",
+    "match": false
+  },
+  {
+    "prompt": "We watched the stars above the mountains.",
+    "heard": "We watch the stars above the mountains.",
+    "match": false
+  },
+  {
+    "prompt": "My brother bought a new bicycle yesterday.",
+    "heard": "My brother bought a new bicycle yesterday.",
+    "match": true
+  }
+]

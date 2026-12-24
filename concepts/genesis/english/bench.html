@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Genesis English · 発声実験室</title>
+<style>
+:root{color-scheme:dark;--ink:#eef6f7;--teal:#68e9cd;--muted:#a4b4c4;--line:#304357;--bg:#0d1520;--pane:#142131;--warm:#ffc884}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:16px/1.55 system-ui,sans-serif;color:var(--ink)}
+main{max-width:1000px;width:93%;margin:32px auto}header,.row,.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{margin:0 0 24px}header>div{display:flex;gap:14px;align-items:center}h1{font-size:clamp(24px,4vw,34px);letter-spacing:-1.2px;margin:0;font-weight:680}
+h1 span{color:var(--teal);font-weight:420}svg{color:var(--teal)}small,.note,label{color:var(--muted);font-size:14px}
+h2{font-size:17px;margin:0}button,.save,textarea{font:inherit;color:inherit}
+button,.save{border:1px solid var(--line);background:#1b2b3e;padding:9px 15px;border-radius:9px;cursor:pointer;text-decoration:none;transition:background .15s}
+button:hover,.save:hover,button:focus-visible{border-color:var(--teal);background:#203749}button:disabled{cursor:wait;opacity:.56}textarea{border:1px solid #435970;background:#101b29;border-radius:9px;display:block;width:100%;min-height:115px;font-size:22px;resize:vertical;line-height:1.4;padding:13px;margin:10px 0 14px}
+textarea:focus{outline:2px solid var(--teal)}section{border:1px solid var(--line);border-radius:16px;background:var(--pane);padding:20px;margin:16px 0}
+#go{background:var(--teal);color:#082e2a;font-weight:740;min-width:130px}.bar{justify-content:start}.bar small{margin-left:auto}
+.ranges{display:grid;grid-template-columns:1fr 1fr 1fr;gap:30px;margin:17px 0}label b{font:14px ui-monospace,monospace;color:var(--ink);float:right}
+input[type=range]{width:100%;accent-color:var(--teal);display:block;margin:9px 0;cursor:pointer}input[type=checkbox]{accent-color:var(--teal)}
+canvas{width:100%;height:85px;display:block;cursor:pointer}.track{position:relative;margin:13px 0 10px;background:#0b1724;border-radius:7px;overflow:hidden}#needle{position:absolute;top:0;bottom:0;border-left:2px solid var(--warm);pointer-events:none}
+#score{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}.word{text-align:left;padding:7px 11px}.word b{font-size:17px;display:block}.word .code{font:14px ui-monospace,monospace;color:#cad9e7}.word em{font-weight:700;color:var(--teal);font-style:normal}.word.on{background:#354853;border-color:var(--warm)}.word.on b{color:var(--warm)}
+#hint{color:var(--warm);font-size:15px;margin:6px 0}.tabs{display:flex;gap:7px;flex-wrap:wrap}.tabs button{font-size:14px}.tabs button:hover{background:#233d4a}
+#samples{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:15px}#samples button{text-align:left;padding:14px;display:flex;flex-direction:column;justify-content:start;gap:5px}
+#samples b{font-size:17px;line-height:1.4;font-weight:550}#samples small{font-size:14px}#samples .diff small{color:var(--warm)}
+#samples button::before{content:'▶  ' attr(data-n);font:600 12px/1.5 ui-monospace,monospace;color:var(--teal)}
+#status{color:var(--teal);font-variant-numeric:tabular-nums}#time{font:14px ui-monospace,monospace}
+details{padding:10px 0;font-size:14px;color:var(--muted)}summary{cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere}a{color:var(--teal)}[hidden]{display:none!important}
+@media(max-width:650px){main{margin:15px auto}section{padding:13px}.ranges{gap:13px;grid-template-columns:1fr 1fr}.ranges label:last-child{grid-column:1/-1}#samples{grid-template-columns:1fr}textarea{font-size:19px}.bar small{margin:0}header{margin-bottom:12px}.save,button{padding:8px 11px}#go{min-width:95px}}
+</style>
+<main>
+<header><div><svg width="43" height="43" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M4 22v5m8-14v21m8-29v38m8-27v16m8-23v29m8-18v8"/></svg><h1>Genesis <span>English</span></h1></div><small>文心局　/　FS01　·　48 kHz　·　オフライン</small></header>
+<section>
+<div class="row"><h2><label for="text" style="font:inherit;color:inherit">話す英文</label></h2><label><input type="checkbox" id="cmu"> CMUdict を優先</label></div>
+<textarea id="text" maxlength="600" lang="en" spellcheck="false">Hello, world. This is Genesis. Nice to meet you. We speak English.</textarea>
+<div class="tabs" id="presets"></div>
+<div class="ranges">
+<label>速さ <b id="rateVal"></b><input id="rate" type="range" min="0.65" max="1.5" step="0.05" value="1"></label>
+<label>声の高さ <b id="pitchVal"></b><input id="pitch" type="range" min="110" max="300" step="5" value="165"></label>
+<label>抑揚 <b id="rangeVal"></b><input id="range" type="range" min="0" max="1.6" step="0.1" value="1"></label>
+</div>
+<div class="bar"><button id="go">▶ 再生</button><button id="reset">初期値</button><a id="save" download="Genesis-English.wav" class="save" hidden>WAV 保存</a><small id="status" role="status"></small></div>
+<div id="hint" role="alert"></div>
+<div class="track"><canvas id="wave" aria-label="合成した声の波形"></canvas><i id="needle"></i></div>
+<div class="row"><h2>発音と強勢</h2><span id="time"></span></div><div id="score"></div>
+<div class="note">水色が第1強勢。母音につく 2 は第2強勢、0 は弱音節。単語を押すと、その区間を聞けます。</div>
+</section>
+<section>
+<div class="row"><h2>初見の8文を聞く</h2><small>Whisper base.en　全単語一致 5 / 8 文</small></div>
+<p class="note">押すとテスト時の辞書と設定で合成します。下段は事前に記録した認識結果です。大文字・小文字と句読点を除いて比較しました。</p>
+<div id="samples"></div></section>
+<details><summary>仕組み・辞書・ライセンス</summary>
+<p>米語の発音記号と強勢から時間、声の高さ、共鳴、摩擦を計算し、FS01 を Sparkless で再生します。録音や音声モデルは同梱していません。入力は端末内で処理します。手書き辞書にない読みは CMUdict から補います。両方にない語では近似規則を使い、推定した単語を表示します。</p>
+<p>CMUdict · Carnegie Mellon University · 7479086<br>出典 https://github.com/cmusphinx/cmudict</p><pre>@@LICENSE@@</pre></details>
+</main>
+<script id="lex" type="text/plain">@@DICT@@</script>
+<script>@@BUNDLE@@</script>
+</html>

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Genesis　声の歩き方</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#152e32;--soft:#4e6363;--line:#ced9d2;--accent:#00695c;--paper:#f5f4ed}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.6 system-ui,"Hiragino Sans",sans-serif}
+main{width:min(950px,94%);margin:auto;padding:24px 0 40px}
+header,.row,form,.tools,nav,.foot{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header,.row,.foot{justify-content:space-between}
+header{border-bottom:1px solid #abbfb7;padding-bottom:14px}
+.brand{letter-spacing:.17em;font:700 14px ui-monospace,monospace}
+header svg{vertical-align:middle;margin-right:10px}
+button,input,select,a{font:inherit;color:inherit;border-radius:9px}
+button,select,a{background:white;padding:8px 13px;border:1px solid #bacac3;cursor:pointer;white-space:nowrap;text-decoration:none;font-weight:650}
+button:hover,a:hover{filter:brightness(.94)}
+button:disabled{cursor:wait;opacity:.6}
+:focus-visible{outline:3px solid #2667d5;outline-offset:2px}
+nav{gap:2px;background:#e3e8e2;padding:3px;border-radius:10px}
+nav button{background:none;border:0;font-size:14px;padding:5px 15px}
+[aria-pressed=true],.solid{background:var(--ink);color:white}
+h1{font-size:clamp(26px,4.5vw,36px);margin:17px 0 4px;letter-spacing:.05em}
+p{color:var(--soft);margin:4px 0 14px}
+form{margin-top:17px}
+input{background:white;font-weight:600;padding:10px 12px;border:1px solid #b3c5bd;width:100%;flex:1;min-width:250px;font-size:18px}
+.tools{gap:6px;margin:10px 0 15px}
+.tools button, .foot a, .foot button{font-size:14px;padding:6px 10px}
+#status{font-size:14px;min-height:1.6em;margin:8px 0;font-weight:600}
+#status.error{color:#a02d1b}
+section{background:white;border:1px solid var(--line);border-radius:18px;overflow:hidden}
+#cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+article{border:1px solid var(--line);background:white;padding:14px;border-radius:15px}
+article button{width:100%;color:white;background:var(--tone);border:0;font-size:18px}
+article.on{box-shadow:0 0 0 3px var(--tone)}
+article .foot{margin:10px 0 0;font-size:14px;color:var(--soft)}
+article a{color:var(--tone)}
+.actions{margin:13px 0 17px}
+.actions .row{justify-content:start}
+#stop{color:#75371e}
+section .row{padding:14px 17px 0}
+h2{font-size:17px;margin:0}
+small,summary,output{font-size:14px;color:var(--soft)}
+#plot{width:100%;display:block;height:165px;touch-action:pan-y;cursor:crosshair}
+input[type=range]{width:100%;height:18px;min-width:0;display:block;margin:0;accent-color:var(--accent);padding:0}
+#marker{font-variant-numeric:tabular-nums;font-weight:650}
+.metrics{padding:7px 17px 12px;line-height:1.75}
+#values{font-size:14px;font-variant-numeric:tabular-nums;display:flex;gap:16px;flex-wrap:wrap}
+#values span{font-weight:650}
+summary{cursor:pointer;font-weight:700}
+details{padding:10px 0}
+details p,footer{font-size:14px;margin:10px 0}
+details article{margin-top:10px}
+footer{color:var(--soft)}
+[hidden]{display:none!important}
+@media(max-width:675px){main{padding-top:13px}form{gap:7px}input[type=text]{flex-basis:100%;font-size:16px}select{flex:1}#cards{gap:8px}article{padding:8px}article button{font-size:15px;padding:12px 3px}article .foot{gap:2px;font-size:13px}.foot a{padding:4px 6px}.actions .row{gap:5px}.actions button{padding:8px;font-size:14px}.brand{font-size:12px}nav button{padding:5px 8px}section .row,.metrics{padding-left:11px;padding-right:11px}#values{gap:5px}#values span{display:block;flex-basis:100%}}
+</style>
+<main>
+<header><div class="brand"><svg width="32" height="28" viewBox="0 0 32 28" aria-hidden="true"><path fill="#087464" d="M2 2h28v4H2z"/><path d="M2 21h5l4-9 5 12 5-14 4 11h5" fill="none" stroke="#142e32" stroke-width="2.5" stroke-linejoin="round"/></svg>GENESIS / ASTRA</div>
+<nav aria-label="言語"><button id="ja" aria-pressed="true">日本語</button><button id="en" aria-pressed="false">English</button></nav></header>
+<h1>声の歩き方</h1>
+<p>音の長さ、高さ、強さは同じ指示のまま。母音の響きが移るタイミングだけを比べます。</p>
+<form id="form"><input type="text" id="line" maxlength="64" aria-label="台詞" required><select id="scene" aria-label="場面"><option value="daily">いつもどおり</option><option value="reunion">再会</option><option value="suspicion">問いかけ</option><option value="sleepy">寝ぼけて</option></select><button id="apply" class="solid">反映</button></form>
+<div class="tools" id="examples"></div>
+<div id="status" role="status">準備中…</div>
+<div id="result" hidden>
+<div id="cards"></div>
+<div class="row actions"><div class="row"><button id="pair" class="solid">▶ 🍎 → 🎺 同じ文を続けて</button><button id="stop">■ 停止</button></div><small id="length"></small></div>
+<section>
+<div class="row"><h2>鳴った音を測る</h2><select id="metric" aria-label="測定項目"><option value="vane">ベーンの変化幅</option><option value="flux">響きの移動量</option></select></div>
+<canvas id="plot" aria-label="変更前とベーンありの音響変化を共通の時間軸で表示"></canvas>
+<div class="metrics">
+<input type="range" aria-label="測定位置" id="pos" value="0" min="0" max="1">
+<output id="marker"></output><div id="values"></div>
+<small id="caption"></small>
+</div>
+</section>
+<details id="extra"><summary>🦍 ベーンの条件を外すとどうなる？</summary><div id="third"></div>
+<p id="why"></p>
+<p>母音の端で、響きが急に折れ曲がらない進み方を探します。🎺 は譜面上の実効次元の振れ幅が増える候補も除きます。🦍 はその条件だけを外します。子音、休み、母音の中央は三つとも共通です。</p></details>
+<div class="foot"><small>色の薄い縦帯は🎺で響きのタイミングを変えた区間。線の空白は計測対象外です。</small><a id="json" download="Genesis-steps.json">調整記録と測定値を保存</a></div>
+</div>
+<footer>手書きの実験用音声を端末内で合成します。数値は聴きやすさや好みを採点するものではありません。</footer>
+</main>
+<script type="module" src="./desk.mjs"></script>
+</html>

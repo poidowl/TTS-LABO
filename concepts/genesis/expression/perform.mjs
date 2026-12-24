@@ -7,6 +7,7 @@ import { articulate } from "../english/instrument.mjs";
 import { useEnglishLaws } from "../english/laws.mjs";
 import { planEnglish } from "../english/prosody.mjs";
 import { japaneseModel } from "./japanese.mjs";
+import { balance } from "../fluency/balance.mjs";
 import { encode132 } from "../algebra/fs01.mjs";
 import sparkless from "../on_air/sparkless.cjs";
 
@@ -120,6 +121,7 @@ function gesture(t, turn, d, load) {
 export function score(text, options = {}) {
   const { lang = "ja", scene = "daily", intensity = 1, state = {}, english = {} } = options;
   unit(intensity, "intensity");
+  if (options.fluent !== undefined && typeof options.fluent !== "boolean") throw Error("Expected boolean fluent");
   if (typeof text !== "string" || !text.trim() || text.length > 180)
     throw Error("台詞を180文字以内で入力してください");
   const context = direction(text, scene, state, options.reply);
@@ -165,15 +167,23 @@ export function score(text, options = {}) {
     pitchHz: frames.map(f => f?.hz ?? null),
     levelDb: frames.map(f => f?.row[140] ?? null),
   };
+  if (options.fluent) {
+    const adjusted = balance(frames, events);
+    trace.fluency = adjusted.joins;
+    return { trace, frames: adjusted.frames };
+  }
   return { trace, frames };
 }
 
-export function perform(text, options) {
-  const { frames, trace } = score(text, options);
+export function renderScore({ frames, trace }) {
   const fs01 = encode132(frames);
   const audio = sparkless(fs01, { glottalDepth: 0, plosiveGuard: false, residualScale: 1 });
   let peak = 0;
   for (const x of audio) peak = Math.max(peak, Math.abs(x));
   if (!(peak > 0 && peak < 1)) throw Error("Invalid output level " + peak);
   return { audio, fs01, trace: { ...trace, peak, sampleRate: 48000, samples: audio.length } };
+}
+
+export function perform(text, options) {
+  return renderScore(score(text, options));
 }

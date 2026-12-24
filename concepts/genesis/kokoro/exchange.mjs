@@ -21,15 +21,16 @@ export function learnTempo(previousMs, observedMs, rate = 0.5) {
   return bound(2 ** ((1 - rate) * Math.log2(previousMs) + rate * Math.log2(sample)));
 }
 
-export function session({ history = [], rate = 0.5, backoff = true } = {}) {
+export function session({ history = [], rate = 0.5, backoff = true, fluent = false } = {}) {
   between(rate, 0, 1);
+  if (typeof fluent !== "boolean") throw Error("Expected boolean fluent");
   if (typeof backoff !== "boolean") throw Error("Expected boolean backoff");
   if (!Array.isArray(history) || history.length > 10000) throw Error("Invalid history");
   const responseMs = history.reduce((last, ms) => learnTempo(last, ms, rate), 800);
   return {
     mind: { ...fresh(), contact: 1 },
     scene: "daily", sleep: 0, rate, responseMs, observations: history.length,
-    backoff, floorMs: 0, timeMs: 0, quietMs: 0, interrupted: false, retry: false, calledAgain: false,
+    backoff, fluent, floorMs: 0, timeMs: 0, quietMs: 0, interrupted: false, retry: false, calledAgain: false,
   };
 }
 
@@ -61,7 +62,7 @@ function voice(x, s) {
     // effort can independently require a rest in mind.decision().
     load: x.sleep + (1 - x.sleep) * s.load,
   };
-  const take = perform(s.text, { lang:s.lang, scene:x.scene, state, reply:s });
+  const take = perform(s.text, { lang:s.lang, scene:x.scene, state, reply:s, fluent:x.fluent });
   const parts = spans(take.trace);
   return { ...take, spans:parts };
 }

@@ -4,8 +4,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
 
-const kokoro = process.argv[3] === "--kokoro";
-const dir = fileURLToPath(new URL(kokoro ? "../kokoro/" : ".", import.meta.url));
+const target = process.argv[3];
+const dir = fileURLToPath(new URL(target === "--kokoro" ? "../kokoro/" : target === "--fluency" ? "../fluency/" : ".", import.meta.url));
 const bundle = execFileSync(process.env.ESBUILD ?? "esbuild", [
   "desk.mjs", "--bundle", "--platform=browser", "--target=es2023", "--format=iife", "--minify",
 ], { cwd: dir });

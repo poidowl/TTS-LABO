@@ -959,6 +959,14 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：フランス語母語の英語学習者75人と英語母語50人に、Matcha-TTSで語・前文の時間を逆方向に変えた4句×11条件の母音聞き分け試験。前者では緊張母音の語を1.6倍伸ばす条件で正答率17ポイント以上改善、弛緩母音では伸ばして最大37ポイント低下。母語者の元の正答はほぼ100%。英語4語の結果で、聴覚障害・日本語・カタラーへの一般化は未確認。
   - ラボで何を一つ試す：発声全体を遅くするのではなく、聞き取り損ねた音の前後を含む相対時間比のみを変えて聴く。長くすれば必ず聞こえるとは仮定しない。
 
+- **[La lateral palatal /ʎ/ i el ieisme en català central. Un estudi sociofonètic](https://doi.org/10.2436/20.2504.01.240)**（Sílvia Rovira López、Universitat de Barcelona、Treballs de Sociolingüística Catalana 36、2026、[本文 pp.159–181、§5–6及び図5–6](https://publicacions.iec.cat/repository/pdf/00000548/00000003.pdf#page=161)）
+  - 何がわかった：中央カタラーのMaresmeでカタラー母語話者30人（12～75歳）に92語を発音させ、側音 /ʎ/ が /j/ 系に置き換わる割合を調査。12～18歳群85%、55～75歳群1%、カタラー使用頻度低群82%・高群2%。語頭で置換が増え、語末では少ない傾向。同一人物の語ごとの揺れも観察。地域・少人数の産出調査で、標準発音の一律変更や聞き取り改善を示すものではない。
+  - ラボで何を一つ試す：標準の /ʎ/ は温存し、lluna等の語頭だけ /j/ を許す別の発音設定で比較する。カタラーらしさ・若い口調と元の声らしさを耳で別々に評価し、無条件で全llを置換しない。
+
+- **[Dynamic blending and assimilation in Catalan lingual fricative sequences. An ultrasound and acoustic study](https://doi.org/10.1017/S002510032400001X)**（Daniel Recasens、Universitat Autònoma de Barcelona、JIPA 54、2024、[本文 §2–3](https://www.cambridge.org/core/journals/journal-of-the-international-phonetic-association/article/dynamic-blending-and-assimilation-in-catalan-lingual-fricative-sequences-an-ultrasound-and-acoustic-study/71B845C359E13C735DBD4F84268C752F)）
+  - 何がわかった：中央カタラーの日常使用者5人・4文×6回を舌の超音波・摩擦音スペクトルで同時計測。/ʃ#s/ は二音の中間または途中から中間へ連続移行し話者差がある一方、/s#ʃ/ は音響上後続の /ʃ/ に同化しやすく、前者の摩擦区間が長い。聴取評価・日本語の摩擦音との直接比較は行っていない。
+  - ラボで何を一つ試す：同じ声・母音で /s#ʃ/ と /ʃ#s/ の音源スペクトルのつなぎだけを対称・非対称で比べる。前後関係を反転すれば同じ規則を逆向きに使えるとは限らない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

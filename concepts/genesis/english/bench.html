@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Genesis English · 発声実験室</title>
+<title>Genesis English · 言い方を聴き比べる</title>
 <style>
 :root{color-scheme:dark;--ink:#eef6f7;--teal:#68e9cd;--muted:#a4b4c4;--line:#304357;--bg:#0d1520;--pane:#142131;--warm:#ffc884}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);font:16px/1.55 system-ui,sans-serif;color:var(--ink)}
@@ -24,30 +24,70 @@ canvas{width:100%;height:85px;display:block;cursor:pointer}.track{position:relat
 #status{color:var(--teal);font-variant-numeric:tabular-nums}#time{font:14px ui-monospace,monospace}
 details{padding:10px 0;font-size:14px;color:var(--muted)}summary{cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere}a{color:var(--teal)}[hidden]{display:none!important}
 @media(max-width:650px){main{margin:15px auto}section{padding:13px}.ranges{gap:13px;grid-template-columns:1fr 1fr}.ranges label:last-child{grid-column:1/-1}#samples{grid-template-columns:1fr}textarea{font-size:19px}.bar small{margin:0}header{margin-bottom:12px}.save,button{padding:8px 11px}#go{min-width:95px}}
+select{max-width:100%;min-width:0;padding:9px;color:var(--ink);background:#101b29;font:inherit;border:1px solid #435970;border-radius:8px;display:block;width:100%}
+.direct{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:12px 0}
+.direct label{min-width:0}select{margin-top:4px}
+#choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+#choices button{padding:13px 15px;text-align:left;font-size:clamp(16px,2.2vw,21px);line-height:1.35;background:#101b29}
+#choices button small{display:block;color:#bbcdde;margin-bottom:6px}
+#choices button:hover,#choices button[aria-pressed=true]{background:#153831;border-color:var(--teal)}
+#choices b,.word.focus b{color:var(--warm)}
+#choices em{font-style:normal;color:var(--teal);padding-right:5px}
+.tabs button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#0d1520}
+#cuts{color:var(--warm);overflow-wrap:anywhere;font-size:15px}
+#score button{overflow-wrap:anywhere;max-width:100%}.word.focus{border-color:var(--warm)}
+#choices button:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#presets{margin-bottom:12px}#demos{margin-top:10px}
+textarea{min-height:66px}.track{margin-bottom:5px}canvas{height:104px}
+#direct-panel{margin-top:12px}#reset{padding-inline:12px}
+#time{font-size:13px}.transport{margin:15px 0 10px}#samples{margin-bottom:12px}
+@media(max-width:650px){.direct{grid-template-columns:1fr 1fr;gap:9px}#choices{grid-template-columns:1fr}
+#choices button{padding:10px 12px}#choices button small{margin-bottom:3px}#choices button b{font-size:17px}
+#choices{gap:7px}h2{font-size:16px}#demos{gap:6px}.tabs button{padding:7px 10px}
+header>div{gap:10px}header svg{width:30px;height:35px}header{gap:3px}
+#status{width:100%;text-align:left}section{margin:10px 0}#go{min-width:90px}
+}
 </style>
 <main>
 <header><div><svg width="43" height="43" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M4 22v5m8-14v21m8-29v38m8-27v16m8-23v29m8-18v8"/></svg><h1>Genesis <span>English</span></h1></div><small>文心局　/　FS01　·　48 kHz　·　オフライン</small></header>
 <section>
-<div class="row"><h2><label for="text" style="font:inherit;color:inherit">話す英文</label></h2><label><input type="checkbox" id="cmu"> CMUdict を優先</label></div>
-<textarea id="text" maxlength="600" lang="en" spellcheck="false">Hello, world. This is Genesis. Nice to meet you. We speak English.</textarea>
+<div class="row"><h2>同じ一文、どこを変える？</h2><small>下のカードを押すとその場で合成</small></div>
+<div class="tabs" id="demos"></div>
+<div id="choices"></div>
+</section>
+<section id="direct-panel">
+<div class="row"><h2><label for="text" style="font:inherit;color:inherit">好きな英文で試す</label></h2><label><select id="cmu" aria-label="発音辞書"><option value="starter">内蔵辞書だけ</option><option value="extra">内蔵辞書 ＋ CMUdict 補完</option><option value="full">CMUdict 優先</option></select></label></div>
+<textarea id="text" rows="2" maxlength="600" lang="en" spellcheck="false">I wanted the blue one.</textarea>
 <div class="tabs" id="presets"></div>
+<div class="direct">
+<label>話し方<select id="style"><option value="plain">従来の読み</option><option selected value="conversational">会話調</option><option value="lively">弾ませる</option><option value="reflective">じっくり</option></select></label>
+<label>立てる単語<select id="focus"></select></label>
+<label>文末<select id="ending"><option value="auto">句読点に従う</option><option value="fall">下げる ↘</option><option value="rise">上げる ↗</option><option value="level">水平に保つ →</option><option value="fall-rise">下げて上げる ↘↗</option></select></label>
+<label>間の入れ方<select id="phrasing"><option value="auto">語順からも推定</option><option value="punctuation">句読点だけ</option></select></label>
+<label>追加の間<select id="breakAt"></select></label>
+<label>指定した間の長さ<select id="gap"><option value="100">100 ms</option><option value="250" selected>250 ms</option><option value="500">500 ms</option><option value="800">800 ms</option></select></label>
+</div>
+<div class="bar transport"><button id="go">▶ 再生</button><button id="reset">従来の読みへ</button><a id="save" download="Genesis-English.wav" class="save" hidden>WAV 保存</a><small id="status" role="status"></small></div>
+<div id="hint" role="alert"></div>
+<div class="track"><canvas id="wave" aria-label="合成波形と母音の音高指示"></canvas><i id="needle"></i></div>
+<div class="row"><small>水色は波形、金色は母音の音高指示</small><span id="time"></span></div>
+<div id="cuts"></div>
+<details><summary>速さ・声の高さ・抑揚を調整</summary>
 <div class="ranges">
 <label>速さ <b id="rateVal"></b><input id="rate" type="range" min="0.65" max="1.5" step="0.05" value="1"></label>
 <label>声の高さ <b id="pitchVal"></b><input id="pitch" type="range" min="110" max="300" step="5" value="165"></label>
 <label>抑揚 <b id="rangeVal"></b><input id="range" type="range" min="0" max="1.6" step="0.1" value="1"></label>
 </div>
-<div class="bar"><button id="go">▶ 再生</button><button id="reset">初期値</button><a id="save" download="Genesis-English.wav" class="save" hidden>WAV 保存</a><small id="status" role="status"></small></div>
-<div id="hint" role="alert"></div>
-<div class="track"><canvas id="wave" aria-label="合成した声の波形"></canvas><i id="needle"></i></div>
-<div class="row"><h2>発音と強勢</h2><span id="time"></span></div><div id="score"></div>
-<div class="note">水色が第1強勢。母音につく 2 は第2強勢、0 は弱音節。単語を押すと、その区間を聞けます。</div>
+</details>
+<h2>発音と強勢</h2><div id="score"></div>
+<div class="note">金色の語を強調。水色の音素は第1強勢、2 は第2強勢、0 は無強勢。単語を押すとその区間を再生。</div>
 </section>
 <section>
-<div class="row"><h2>初見の8文を聞く</h2><small>Whisper base.en　全単語一致 5 / 8 文</small></div>
-<p class="note">押すとテスト時の辞書と設定で合成します。下段は事前に記録した認識結果です。大文字・小文字と句読点を除いて比較しました。</p>
+<div class="row"><h2>従来の読みで8文を聞く</h2><small>Whisper base.en　全単語一致 5 / 8 文</small></div>
+<p class="note">以前のテストと同じ辞書・設定で合成します。下段は事前に記録した認識結果です。大文字・小文字と句読点を除いて比較しました。</p>
 <div id="samples"></div></section>
 <details><summary>仕組み・辞書・ライセンス</summary>
-<p>米語の発音記号と強勢から時間、声の高さ、共鳴、摩擦を計算し、FS01 を Sparkless で再生します。録音や音声モデルは同梱していません。入力は端末内で処理します。手書き辞書にない読みは CMUdict から補います。両方にない語では近似規則を使い、推定した単語を表示します。</p>
+<p>米語の発音記号と強勢から時間、声の高さ、共鳴、摩擦を計算し、FS01 を Sparkless で再生します。録音や音声モデルは同梱していません。入力は端末内で処理します。強調の比較は内蔵辞書だけで読みます。ほかの比較は CMUdict を優先します。自由入力で内蔵辞書にない語も補いたいときは「内蔵辞書 ＋ CMUdict 補完」を選んでください。読みを推定した語には印を付けます。</p>
 <p>CMUdict · Carnegie Mellon University · 7479086<br>出典 https://github.com/cmusphinx/cmudict</p><pre>@@LICENSE@@</pre></details>
 </main>
 <script id="lex" type="text/plain">@@DICT@@</script>

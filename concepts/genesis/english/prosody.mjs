@@ -1,6 +1,8 @@
 // General American timing and intonation. Durations are authored hypotheses
 // in 10 ms FS01 rows. No silent vowel may be inferred between consonants.
 import { readEnglish } from "./words.mjs";
+import { delivery, nucleus, timing, terminal, intonate } from "./delivery.mjs";
+import { planBreaks } from "./phrasing.mjs";
 
 const ticks = {
   AA:15, AE:15, AH:12, AO:15, AW:17, AY:17, EH:12, ER:15, EY:16,
@@ -15,7 +17,6 @@ const weak = new Set("a an the and or at of for to on from as that is are was we
 // Prefer the longest licensed English onset when splitting medial consonants.
 const onsets = new Set(("P R|B R|T R|D R|K R|G R|F R|TH R|SH R|P L|B L|K L|G L|F L|S L|S M|S N|S P|S K|S T|S W|K W|G W|T W|D W|TH W|S K W|S T R|S P R|S K R|S P L|S K L|P Y|B Y|M Y|F Y|V Y|HH Y|K Y|G Y|S K Y").split("|"));
 const breaks = {",":17,";":24,":":20,"—":19,"–":19,".":33,"!":32,"?":34,"\n":42};
-const ease = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2*x);
 
 function syllabify(phones) {
   const pp = phones.map(key => {
@@ -59,33 +60,6 @@ function length(parts, index, reduced, final) {
   return n;
 }
 
-// Phrase declination, smooth accent peaks, and a terminal rise or fall
-// share one continuous clock. No phase reset between two phones.
-function intonate(events, punctuation, baseHz, range) {
-  const first = events[0].lo, last = events.at(-1).hi;
-  const nuclei = events.filter(e => e.stress !== null);
-  const end = nuclei.at(-1)?.hi ?? last;
-  const accents = nuclei.filter(e => e.stress && !e.reduced);
-  const peaks = accents.map(e => ({
-    at: e.lo + 0.44 * (e.hi - e.lo), width: Math.max(6, 0.64 * (e.hi - e.lo)),
-    st: (e.stress === 2 ? 1.35 : 2.45) + (e === accents.at(-1) ? 0.65 : 0),
-  }));
-  const tail = punctuation === "?" ? 5.3 : /[,;:—–]/.test(punctuation) ? 2.15 : -2.8;
-  const width = Math.min(19, Math.max(6,(end - first) * 0.56));
-  for (const e of events) {
-    e.hz = Array.from({length:e.hi-e.lo},(_,j) => {
-      const t = e.lo + j + 0.5;
-      let accent = 0;
-      for (const p of peaks) {
-        if (p.at > t + 60) break;
-        if (p.at >= t - 60) accent = Math.max(accent, p.st * Math.exp(-0.5 * ((t - p.at) / p.width)**2));
-      }
-      const st = 0.6 - 2.6 * (t-first)/(last-first) + accent + tail * ease((t-end+width)/width);
-      return baseHz * 2**(st * range / 12);
-    });
-  }
-}
-
 export function planEnglish(text, options = {}) {
   const { speed = 1, pitch = 165, range = 1 } = options;
   if (typeof text !== "string" || !text.trim() || text.length > 1500)
@@ -94,7 +68,15 @@ export function planEnglish(text, options = {}) {
     if (!Number.isFinite(v) || v < lo || v > hi) throw RangeError(key + " outside " + lo + "–" + hi);
   const words = readEnglish(text, options);
   if (!words.length) throw Error("No English words");
-  const events = [];
+  const d = delivery(words,options);
+  const parts = words.map(w=>syllabify(w.phones));
+  const neutralMs = parts.map((pp,i)=>{
+    const reduced = !words[i].after && weak.has(words[i].word.toLowerCase());
+    return pp.reduce((ms,_,j)=>ms+10*Math.round(length(pp,j,reduced,false)),0);
+  });
+  const pauses = d.phrasing==="auto" ? planBreaks(words,neutralMs) : new Map();
+  for (const [index,pause] of d.manual) pauses.set(index,pause);
+  const events = [], phrases = [];
   let cursor = 0, begin = 0;
   function append(e,n) {
     events.push({...e,lo:cursor,hi:cursor+n});
@@ -104,20 +86,36 @@ export function planEnglish(text, options = {}) {
   function silence(n) { append({phone:"SIL",wordIndex:-1},n); begin=events.length; }
   silence(8);
   for (const [wordIndex,w] of words.entries()) {
-    const final = Boolean(w.after) || wordIndex === words.length-1;
-    const reduced = !final && weak.has(w.word.toLowerCase());
-    const parts = syllabify(w.phones);
+    const pause=pauses.get(wordIndex);
+    const last=wordIndex===words.length-1;
+    const final=Boolean(w.after || pause || last);
+    const pp=parts[wordIndex];
+    const highlight = d.marked.has(wordIndex) ? nucleus(pp) : null;
+    if (d.marked.has(wordIndex) && !highlight) throw Error("Focus word has no vowel");
+    const reduced = !highlight && !final && weak.has(w.word.toLowerCase());
     w.lo = cursor;
-    for (const [i,p] of parts.entries()) {
-      const n = Math.max(3, Math.round(length(parts,i,reduced,final) / speed));
-      const db = p.stress === null ? 0 : (p.stress===1 ? 1 : p.stress===2 ? 0 : -2.8) - (reduced ? 2 : 0);
-      append({...p, wordIndex, reduced, db}, n);
+    if (highlight) w.focus=true;
+    for (const [i,p] of pp.entries()) {
+      const emphasis=p===highlight;
+      const duration=length(pp,i,reduced,final)*timing(p,emphasis,reduced,final,d);
+      const n = Math.max(3, Math.round(duration/speed));
+      const gain=(p.stress===1 ? 1 : p.stress===2 ? 0 : -2.8) - (reduced ? 2 : 0);
+      const db=p.stress===null ? 0 : emphasis ? 3.8+d.gain : gain+(p.stress && !reduced ? d.gain : 0);
+      append({...p,wordIndex,reduced,db,...(emphasis ? {emphasis:true} : {})},n);
     }
     w.hi = cursor;
     if (final) {
-      intonate(events.slice(begin),w.after,pitch,range);
-      silence(wordIndex === words.length-1 ? 14 : Math.round((breaks[w.after] ?? 16)/speed));
+      const phrase=events.slice(begin);
+      const kind=terminal(d,w.after,last,pause && !w.after);
+      intonate(phrase,kind,pitch,range,d);
+      // Explicit pauses are wall-clock values. Automatic and punctuation
+      // pauses follow delivery and rate. The 140 ms tail is render padding.
+      const gap=last ? 14 : d.manual.has(wordIndex) ? pause.ms/10 :
+        Math.max(1,Math.round((pause ? pause.ms/10 : breaks[w.after] ?? 16)*d.pause/speed));
+      phrases.push({first:phrase[0].wordIndex,last:wordIndex,ending:kind,
+        pauseMs:last ? 0 : gap*10,reason:last ? "end" : pause?.reason ?? "punctuation"});
+      silence(gap);
     }
   }
-  return {words, events};
+  return {words, events, phrases, style:d.style};
 }

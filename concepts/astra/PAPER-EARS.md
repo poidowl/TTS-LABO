@@ -1137,6 +1137,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：北米英語のheed/hidをF1/F2 7段階×長さ7段階×F0曲線2種類の98条件で再合成。募集60人のうちスペクトル差への感度を示した30人を分析。上昇下降曲線では単純下降より母音のスペクトル差への依存が弱まり、長さとF0曲線の二要因交互作用は有意でない。長い音ほどスペクトル効果が弱まる傾向（長さ上位でp=.005）。他言語・話者・自然な文全般への一般化は未確認。
   - ラボで何を一つ試す：同じ音素の響きと長さを固定したままF0曲線だけ2種類にして、母音の聞こえが変わるか母語話者で調べる。発声表の分離可能性を評価し、フォルマントを差別化すれば常に明瞭化するとは仮定しない。
 
+- **[Building Tailored Speech Recognizers for Japanese Speaking Assessment](https://doi.org/10.21437/Interspeech.2026-1672)**（Kubo・Sproat・Taguchi・Jones、Sakana AI、Interspeech 2026、[本文 §2–5・表1–3](https://www.isca-archive.org/interspeech_2026/kubo26_interspeech.pdf)）
+  - 何がわかった：日本語自発話CSJの発音・アクセント注釈付き約45時間、学習23683文を核に、文字・F0クラス・音素のニューラル認識と辞書の候補列融合を組み合わせる。アクセント誤り込みモーラ誤り率のCSJ 3評価セット平均12.3→7.1%。通常のWhisperは正解に最も近い辞書候補を選ぶ有利な比較でも24.3/19.7/16.5%。一方、単一話者朗読JSUTではWhisper 6.8%、提案の文字認識単独モデルとの融合8.6%、Whisper文字候補との融合6.4%。普通のASRは言い誤りを正規化しやすい。ニューラル認識研究でMIMI実装の性能は未検証。
+  - ラボで何を一つ試す：音素の実測候補と原文・辞書の期待候補を別々に保存し、融合の前後で誤読検出率を確認。音の誤りを文字推定で隠さないよう、MIMIの既存の保留・候補一覧も維持する。F0だけで言葉の認識を決めない。
+
+- **[Speech rate and syllable structure effects on the perception of Mandarin medial /j/ by native and Japanese listeners](https://doi.org/10.21437/SpeechProsody.2026-157)**（Niu・Lee、香港教育大学、Speech Prosody 2026、[本文 §2–3・図2–4](https://www.isca-archive.org/speechprosody_2026/niu26_speechprosody.pdf)）
+  - 何がわかった：中国語母語・日本語母語の中級／初級各10人、北京語女性1話者のmiao/mian/mia/yao各3話速×10区間切り出し。計10800評定で聞ける区間を長くするほど/i/らしさ評定が増え、遅い方は速い方より平均0.42点高い（5段階）。中国語母語＞中級＞初級、miaoがyaoより高い。各条件1録音の切り出しで、音素正答率やカタラーの/w/の持続時間は直接測っていない。
+  - ラボで何を一つ試す：半母音への移行部分を短い区間から順に広げ、どの時点で聞こえるかを記録。音素の長さとは別に、周囲との響きの移行を確認する。カタラーは対象方言の母語話者・独立資料を用い、中国語の結果をそのまま移さない。
+
+- **[Speaking rate normalization across different talkers in the perception of Japanese stop and vowel length contrasts](https://doi.org/10.21437/SpeechProsody.2020-13)**（Kato・Kawahara・Idemaru、Speech Prosody 2020、[本文 §1–3・図1–2](https://www.isca-archive.org/speechprosody_2020/kato20_speechprosody.pdf)、旧研究）
+  - 何がわかった：日本語母語15人、標準語2話者、前置句を0.625・1・1.6倍長、無意味語の/k–kk/と/e–ee/を60–140msの5段階で操作し、120刺激を聴取。前置句が速いと同じ目標音を促音・長母音と答える率が高く、前置句と目標の話者が違っても速い対遅い差は残った。連続する会話の実測ではなく、英語圏在住の若い参加者・接合刺激に限定。
+  - ラボで何を一つ試す：漫才の同一発話の直前に、相方の速い台詞／遅い台詞を置いた聴き比べを隔離環境で作る。目標のWAVを同一に保ち、促音・長音の聞き違いだけ比較する。話者の合成速度や本番の間を勝手に変えない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

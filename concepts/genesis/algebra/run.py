@@ -70,7 +70,12 @@ def main(argv=None):
         job = sub.add_parser(cmd)
         job.add_argument("wav", type=Path)
         job.add_argument("study", type=Path)
-        job.add_argument("--model", required=True, type=Path, help="Local CTC model directory")
+        ear_group = job.add_mutually_exclusive_group(required=True)
+        ear_group.add_argument("--model", type=Path, help="Local CTC model directory")
+        ear_group.add_argument("--mimi-bank", type=Path, help="Local pure-DSP MIMI bank directory")
+        job.add_argument(
+            "--mimi-rules", type=Path, help="Optional reference voice.laws.json for MIMI diagnostics"
+        )
         job.add_argument("--julius", type=Path)
         job.add_argument("--hmm", type=Path)
         if cmd == "fit":

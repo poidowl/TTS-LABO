@@ -93,6 +93,8 @@ python3 run.py desk "$study/voice.laws.json" "$work/desk" \
 python3 page.py "$study" "$wav" "$work/listen" --group 0
 ```
 
+> **選択式の MIMI 経路（`onnxruntime` 不要）**: `--model "$work/ctc"` の代わりに `--mimi-bank "$work/bank"`（任意の `--mimi-rules` 併用可、`--julius/--hmm` とは排他）を指定すると、HuBERT CTC を使わずに音素推定と境界決定を [mimi_phones](../mimi_phones/README.md) へ切り替えられます。後段の音響測定は従来どおり `pyworld` と Node `bridge.mjs` を使用し、保留区間と未登録音素/ペアの提案は `train/mimi.withheld.json` と `mimi.proposals.json` に分離記録します。
+
 ## 誤差を読む
 
 - [分析](measure.py) は区間を切ってから個別に実行する。音量処理の有無で CTC を二回動かし、両方の候補と確率列を保存する。発火間隔が270 ms以上の所で仮に区切る。音素の時刻は [境界推定](align.py) の結果で、台本や口の動きの正解を表さない。ラベル外にも声が残りうる。

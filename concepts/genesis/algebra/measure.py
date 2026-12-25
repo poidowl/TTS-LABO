@@ -24,19 +24,44 @@ def rms_db(x):
     return 10 * np.log10(np.maximum(1e-12, np.mean(x.reshape(-1, 480) ** 2, axis=1)))
 
 
-def annotate(x, out, model, julius, hmm):
+def annotate(x, out, model, julius, hmm, mimi_bank=None, mimi_rules=None):
     """Do not let CTC padding, F0 history or windowing cross a split."""
+    import sys
+
     import pyworld as pw
     from scipy.signal import resample_poly
 
-    analyser = Annotator(model)
     mono = resample_poly(x, 1, 3)
-    labels, raw, norm = analyser.estimate(mono)
-    save(out / "phones.labels.json", labels)
-    np.savez_compressed(out / "phones.ctc.npz", logp=raw, normalized=norm)
-    rough = align(mono, labels, julius, hmm)
-    events = reconcile(rough, rms_db(x))
-    save(out / "events.json", events)
+    if mimi_bank is not None:
+        genesis_dir = str(Path(__file__).resolve().parents[1])
+        if genesis_dir not in sys.path:
+            sys.path.insert(0, genesis_dir)
+        from mimi_phones.bank import load_bank
+        from mimi_phones.search import analyze_waveform
+
+        bank = load_bank(mimi_bank)
+        ref_rules = read(mimi_rules) if mimi_rules is not None else None
+        ev_doc = analyze_waveform(
+            x,
+            48000,
+            bank,
+            mode="free",
+            rules=ref_rules,
+            recording_id=out.name,
+            origin_sample=0,
+        )
+        events = ev_doc.pop("genesis_events")
+        save(out / "mimi.evidence.json", ev_doc)
+        save(out / "mimi.withheld.json", ev_doc["genesis_bridge"]["summary"])
+        save(out / "events.json", events)
+    else:
+        analyser = Annotator(model)
+        labels, raw, norm = analyser.estimate(mono)
+        save(out / "phones.labels.json", labels)
+        np.savez_compressed(out / "phones.ctc.npz", logp=raw, normalized=norm)
+        rough = align(mono, labels, julius, hmm)
+        events = reconcile(rough, rms_db(x))
+        save(out / "events.json", events)
     score = json.loads(bridge("measure", wav_bytes(x)))
     save(out / "voice.dm.json", score)
     f, t = pw.dio(mono, 16000, frame_period=10.0, f0_floor=85.0, f0_ceil=680.0)
@@ -91,11 +116,11 @@ def observe(x, events, score, f, sp, ap):
     )
 
 
-def archive(source, start, stop, out, model, julius, hmm):
+def archive(source, start, stop, out, model, julius, hmm, mimi_bank=None, mimi_rules=None):
     x = load_wav(source, start, stop)
     if len(x) % 480:
         raise ValueError("Use whole 10 ms intervals")
-    a = annotate(x, out, model, julius, hmm)
+    a = annotate(x, out, model, julius, hmm, mimi_bank=mimi_bank, mimi_rules=mimi_rules)
     np.savez_compressed(out / "frames.study.npz", **{k: v for k, v in a.items() if k != "events"})
     save(
         out / "interval.json",
@@ -104,7 +129,8 @@ def archive(source, start, stop, out, model, julius, hmm):
             end=round(start * 48000) + len(x),
             sr=48000,
             pcm16_sha256=hashlib.sha256(np.rint(x * 32768).astype("<i2")).hexdigest(),
-            aligned=bool(julius),
+            ear="mimi" if mimi_bank is not None else "ctc",
+            aligned=True if mimi_bank is not None else bool(julius),
             ctc=len(a["events"]),
         ),
     )

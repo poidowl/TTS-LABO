@@ -1027,6 +1027,14 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：舌・唇・顎の推定軌跡を明示的に持つニューラルTTS（33Mパラメータ、ボコーダ等を除く）。英語 bird の舌先・舌体の挙上を平坦化すると、r音で生じるF3の低下が消えた。別話者の音源と声道フィルタを組み合わせたときもF0は主に音源側、共鳴はフィルタ側に従う。英語LibriTTSのclean条件でWER 5.53%、20人の自然さ評定3.76/5。ニューラル推論を必要とし、音声から読める規則を抽出してDSPだけで読むGenesisとは別方式。方言変更例の聞き取りや声の同一性を人が評価した結果は未確認。
   - ラボで何を一つ試す：同じ話者規則を固定し、対象言語の /r/ を鳴らすときだけ共鳴推移を変更、母音・音高・時間を固定して聞き取りと話者らしさを別々に比較する。
 
+- **[Phonetic Error Analysis of Raw Waveform Acoustic Models](https://doi.org/10.21437/Interspeech.2026-798)**（Loweimiら、Edinburgh・Cisco・SLAI/CUHK-SZ・King's College London、Interspeech 2026、[本文 §5.1–5.3・表4–5](https://www.isca-archive.org/interspeech_2026/loweimi26b_interspeech.pdf)）
+  - 何がわかった：英語TIMITの音素認識を音の種類ごとに分解。時間方向の文脈を扱うニューラル層を足すと、二重母音・摩擦音・半母音の誤り率低下は著者集計で相対28%・19%・18%、母音は約10%。WSJによる事前学習の効果も子音約30%、母音＋二重母音約10%。破裂音と摩擦音、母音と半母音等の混同は複数方式で残る。英語の認識器の結果で、人の聴感やカタラー合成の実証ではない。
+  - ラボで何を一つ試す：Genesisの予定音素とヒントなし音素認識を時間で対応させ、脱落・置換・挿入を分類別に集計する。例えば /w/ 前後の偏りが見つかったら教師・合成の遷移軌跡を比較し、単語ASRだけでは実際の発音を断定しない。
+
+- **[Dialect Bias in Speech Recognition Across 10 Spanish and French Varieties](https://doi.org/10.21437/Interspeech.2026-458)**（Nietoら、Stanford・Google、Interspeech 2026、[本文 §4–5・表2–4](https://www.isca-archive.org/interspeech_2026/nieto26_interspeech.pdf)）
+  - 何がわかった：スペイン語とフランス語の10地域変種・129話者・約20時間の会話で7種のASRを比較。Whisperはチリの活用語尾をアルゼンチン等の形に置換することがあり、正しい語尾の確率が1%以下となる例も多かった。話者を分けた追加学習ではWhisper large-v3の音響側を固定してもWERは西4.77→4.29%、仏5.49→5.27%；文字生成側固定では4.44%、5.51%。この条件では文字生成側の影響が大きいが、カタラー・個々の話者・全音素への一般化は未実証。
+  - ラボで何を一つ試す：対象方言の母語話者が録音した同一文とGenesisの音声を、同一ASR・同一設定で原文ヒントなしに認識させる。教師の方にも起きる方言固有の置換は別欄にし、規則表の誤りと決めつけない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

@@ -1044,6 +1044,15 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - ラボで何を一つ試す：鼻音前の母音の響き・息の規則を語内と語境界で別々に集計し、境界だけで遷移を変化させる。教師音と合成音の時間軌跡を比較してから聴取し、言語共通の発声特徴と言語ごとの規則を分ける。
 
 
+- **[Language-independent acoustic cloning of HTS voices](https://doi.org/10.1016/j.csl.2018.12.006)**（Magariños・Erro・Banga、2019、Computer Speech & Language 55、168–186、[出版社の要旨・本文抜粋](https://www.sciencedirect.com/science/article/abs/pii/S0885230818301876)）
+  - 何がわかった：学習済みの2つのHTS音声モデルの状態を対応づけ、目的言語の構造を残して別話者の音響分布を移植。スペイン語40話者のバスク語・カタラー・英語・ガリシア語への移植を話者識別で評価し、聴取比較も実施した。音響・時間・分散まで移植する拡張版は狭い移植版に対する有意な選好を得なかったが、KLD方式との比較では著者方式が優位。移植時の追加録音は不要でも対象言語の学習済み音声モデルは必要で、Genesisの読める音素間規則とは別方式。全文・カタラー母語話者の人数・言葉の聞き取り精度は未確認。
+  - ラボで何を一つ試す：同一つむぎ話者表で、カタラーの発音規則に時間だけを追加する条件と、響き・息まで変更する条件を分け、意味の伝達とつむぎらしさを別々に聞く。既存の多言語統計合成の先行例として比較する。
+
+- **[Non-Native Text-to-Speech Preserving Speaker Individuality Based on Partial Correction of Prosodic and Phonetic Characteristics](https://doi.org/10.1587/transinf.2016EDP7231)**（Oshimaら、2016、IEICE Trans. Inf. & Syst. E99-D、3132–3139、[出版社の要旨](https://www.jstage.jst.go.jp/article/transinf/E99.D/12/E99.D_2016EDP7231/_article/-char/en)、[著者側PDF](https://ahcweb01.naist.jp/papers/journal/2016/201612_IEICETrans_Oshima_1/201612_IEICETrans_Oshima_1.paper.pdf)）
+  - 何がわかった：日本語母語話者が実際に英語を読んだ音声を用いるHSMM合成。英語母語話者由来の発話時間・音量の補正で、話者らしさの評定を保ちつつ自然さが改善する結果を報告。母語の異なる英語・日本語各6人の聴取比較も行った。無声子音のスペクトル補正も検討し、聞き取りを別の書き取り試験で確認した。日本語だけから英語を生成する研究ではなく、スペイン語・カタラーへの一般化、全条件の効果量は未確認。
+  - ラボで何を一つ試す：同一つむぎ話者表・台詞・音素・F0・波形合成法で対象言語の強勢の時間配分だけ変え、最初に意味を聞き取れるか、その後に話者らしさが残るかを別々に確かめる。
+
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

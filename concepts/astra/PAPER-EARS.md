@@ -1011,6 +1011,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：英語の音素ごとに通常長・最短長を持ち、強勢や句の位置などで伸縮するKlatt式を実際の放送音声から再調整。3959音節で予測と実測の全体比平均100.2%でも標準偏差19.18%が残り、局所的な速さの変動を別に扱う必要があった。単一の朗読素材中心の途中報告で、数値の他言語適用は未検証。
   - ラボで何を一つ試す：Genesis規則の予測尺と教師音声の実尺を3音節単位で比べ、音素固有の長さと局所話速を別々に可視化する。合成後の波形尺が計画と一致することも独立に検証する。
 
+- **[Word Lengthening as a Function of Utterance Position: A Multi-Corpus Study](https://doi.org/10.21437/Interspeech.2026-1379)**（Cámara・Blanco・Godino・Choi・Shattuck-Hufnagel、UPM・MIT、Interspeech 2026、[本文 §3–7・表1–3](https://www.isca-archive.org/interspeech_2026/camara26b_interspeech.pdf)、[補足資料](https://mateocamara.com/word-lengthening/)）
+  - 何がわかった：英語・スペイン語の4コーパス（39,470話者交替直前語、206,268中間語）で、同じ話者・同じ収録内の同じ単語9,018組でも交替直前の語が平均79.9 ms長かった（77.1%が正方向）。複数音節語では差が語末音節に集中し、相づちのみでは差が小さい（平均22 ms）。観察研究であり、聴取実験、因果効果、日本語・カタラーへの一般化は未検証。
+  - ラボで何を一つ試す：同一話者表・同一台詞で、文末だから一律に伸ばす条件と、話者交替の直前だけ末尾音節を伸ばす条件を比較。相づちと続けて話す文末を別扱いにし、実際の無音時間や合成待ちとは混同しない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

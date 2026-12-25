@@ -1053,6 +1053,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - ラボで何を一つ試す：同一つむぎ話者表・台詞・音素・F0・波形合成法で対象言語の強勢の時間配分だけ変え、最初に意味を聞き取れるか、その後に話者らしさが残るかを別々に確かめる。
 
 
+- **[Phonetically Grounded Vowel Space Metrics for Evaluating Synthetic Speech During TTS Model Training](https://doi.org/10.21437/Interspeech.2026-1579)**（Udawattaら、Interspeech 2026、2520–2525、[全文](https://www.isca-archive.org/interspeech_2026/udawatta26_interspeech.pdf)、[著者実装](https://github.com/pasindu-ud/vowel-space-metrics/tree/interspeech-2026) は論文記載・コード未確認）
+  - 何がわかった：米国英語Tacotron 2をニュージーランド英語／インド英語に別々に適応し、各8学習時点と各23人の英語聴取者で検証。母音のF1・F2の中央値ではなく時間中央のフレームの平均を用いた3隅の母音多角形について、重なり面積は訛り近さの平均評定と r=0.72／0.79、平行移動・回転・拡大縮小で合わせた形状の残差は r=-0.79／-0.79（いずれも p<0.05）。8時点の集約相関であり、話者横断の妥当性・子音・音素間遷移・聞き取り・かわいさは未検証。ニュージーランド英語では指標上の最良点が3千段階で、その後学習を続けても改善し続けない。
+  - ラボで何を一つ試す：同じつむぎの話者規則で、中央カタラーと西部カタラーそれぞれ授業用ネイティブ資料の母音位置に対して、絶対F1/F2差と形状だけの差を分けて描く。三角形の面積だけでは /e/–/ɛ/、/o/–/ɔ/、弱母音の区別は落ち得るため母音ごとの位置も併記し、子音・明瞭性は耳で別に確かめる。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

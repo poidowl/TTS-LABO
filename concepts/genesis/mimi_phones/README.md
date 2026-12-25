@@ -89,3 +89,17 @@ Genesis 接続試験（`pyworld` あり、`onnxruntime` なし）:
 ```sh
 python3 -B -m unittest -v concepts/genesis/algebra/test_mimi_algebra.py
 ```
+
+## 3話者の単独耳と多数決を比較
+
+`concepts/genesis` から、話者別の時刻付き学習マニフェスト3本と、未学習の第4話者・台詞の評価マニフェストを指定します。WAV とレポートは Git 管理外に置きます。出力には既存ファイルと異なるパスを指定します。
+
+```sh
+python3 -B -m mimi_phones.compare_ears \
+  --train "$work/train-a.jsonl" "$work/train-b.jsonl" "$work/train-c.jsonl" \
+  --heldout "$work/heldout.jsonl" --out "$work/ear-comparison.json"
+```
+
+各耳は同じ評価 WAV を `free` で処理します。採点では参照音素の中央サンプルに重なる `known` 区間を1票とし、同じ音素が2票以上あれば採用します。休止ラベル `sil`、`pau`、`sp` を除いた参照音素を共通分母にし、保留も含めます。この指標は中央時点の一致率です。境界の精度や挿入音は別の指標で評価します。
+
+標準出力は各耳・多数決の正解、誤り、保留と一致率、票割れ（保留と採用が混在する場合を含む）、3耳が同じ音素に誤った件数を集計します。ローカルの JSON には各箇所と3票も記録します。

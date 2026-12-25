@@ -1125,6 +1125,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：既存の合成音声聴取データはGoogle TTSの男女各4発話、ドイツ語、5雑音×6空間配置の240刺激を正常聴力23人が評定。ニューラル音素事後分布ベースPHOBIとHASA-Net+による聴取努力予測は全条件の相関が0.96と0.94だが、雑音を固定すると各0.62–0.91、0.43–0.75に下がる。全条件での高い相関だけでは微差の評価能力は保証されず、静かな環境での声質・kawaiiやGenesisは未検証。
   - ラボで何を一つ試す：同じ声・同じ原文・同じ雑音条件で、人の「聞くのに力が要るか」と書き取り正答を別々に計測し、全条件を混ぜた相関と同条件内の順位を区別する。ASRの点や音素確信度を人の好みの代替にしない。
 
+- **[Iterate to Differentiate: Enhancing Discriminability and Reliability in Zero-Shot TTS Evaluation](https://doi.org/10.21437/Interspeech.2026-2414)**（Shenら、南京大学・Xiaomi、Interspeech 2026、[本文 §3・§5.2・図4・表4](https://www.isca-archive.org/interspeech_2026/shen26d_interspeech.pdf)、[著者デモ](https://ssf-1103.github.io/I2D-Bench/)）
+  - 何がわかった：11種のニューラルTTSで、生成音声を次の参照音声へ入れ替えながら同一目標文を10回合成。中国語2020発話、英語2915発話、感情300発話、人手評定は中国語100話者各1例で各音5–6人。初回の人の自然さ順位とUTMOSv2のモデル順位相関は初回0.1182、10回平均0.4636、約5回でも同程度。文と音声の不整合も増幅される耐久試験で、初回の音質を直接保証せず、非ニューラルの検証ではない。
+  - ラボで何を一つ試す：同じ発話セット・同じ抽出器で、Genesis生成音声を次世代の教師にして規則表を再抽出し、初代から5代までの規則差・音素／声色の変化を記録。無変換の固定規則表を対照に置き、初代の聴感と世代間劣化を別評価する。繰り返しが安定するだけで声が良いとは判定しない。
+
+- **[The False Resonance: A Critical Examination of Emotion Embedding Similarity for Speech Generation Evaluation](https://doi.org/10.21437/Interspeech.2026-39)**（Tsaiら、Interspeech 2026、[本文 §3–4・表1・図1](https://www.isca-archive.org/interspeech_2026/tsai26_interspeech.pdf)）
+  - 何がわかった：英・中・露の6音声コーパスで感情の類似度指標emotion2vec等を検査。同じ文章を別感情で発話した音が紛れ込む条件で、元のemotion2vecはCREMA-Dの感情選択正答率3.38%。研究者5人のうち4人以上一致した合成音の400組ではemotion2vec+各版の人間一致率52.25–65.00%。感情分類精度と感情の類似性評価は別物。kawaiiに対しては未測定。
+  - ラボで何を一つ試す：原文と話者を同じにした音質違い、および原文だけ違う同じ声質の組を分けて、声らしさ／感情／kawaiiの混同を調べる。単一の埋め込み類似度で好みを決めず、人の選好と照合する。
+
+- **[Effects of F0-based Prosodic Prominence on the Perception of the English Tense-Lax Vowel Contrast](https://doi.org/10.21437/SpeechProsody.2026-90)**（Cho・Kang・Schertz、トロント大学、Speech Prosody 2026、[本文 §2–4・表1・図3](https://www.isca-archive.org/speechprosody_2026/cho26_speechprosody.pdf)）
+  - 何がわかった：北米英語のheed/hidをF1/F2 7段階×長さ7段階×F0曲線2種類の98条件で再合成。募集60人のうちスペクトル差への感度を示した30人を分析。上昇下降曲線では単純下降より母音のスペクトル差への依存が弱まり、長さとF0曲線の二要因交互作用は有意でない。長い音ほどスペクトル効果が弱まる傾向（長さ上位でp=.005）。他言語・話者・自然な文全般への一般化は未確認。
+  - ラボで何を一つ試す：同じ音素の響きと長さを固定したままF0曲線だけ2種類にして、母音の聞こえが変わるか母語話者で調べる。発声表の分離可能性を評価し、フォルマントを差別化すれば常に明瞭化するとは仮定しない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

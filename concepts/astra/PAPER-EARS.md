@@ -1019,6 +1019,14 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：録音の10msごとに基音・有声性・5帯域の息/雑音比・共鳴/反共鳴・音量をニューラルで推定。28数値から元音の位相を使わずDSPで再合成した192発話ではPESQ 2.12、STOI 0.903、母音F1–F3平均絶対誤差67Hz（Praat 77.2Hz）。スペクトルの各点誤差だけではピークがぼけるため、帯域内の周期成分比とピーク対谷の差も学習目標にした。元発話の再合成であり、新しい台詞を学習規則で読むGenesis型TTSではない。健康成人朗読中心、声門波形・jitter/shimmerは分離できず、耳では未確認。
   - ラボで何を一つ試す：同じ音素間A規則で、平均スペクトル誤差だけでなくピークと谷の差も教師音と比較し、谷を埋めてしまう平滑化が「ぼやけ」に関係するか一変数の聴き比べで確認する。
 
+- **[Disentangling sociophonetic and physiological variation in /s/ acoustics across 12 languages](https://doi.org/10.21437/Interspeech.2026-2975)**（Lipari・Sonderegger・Clayards、McGill、Interspeech 2026、[本文 §2–4・表1](https://www.isca-archive.org/interspeech_2026/lipari26_interspeech.pdf)、[データ・コード](https://osf.io/m58e3/)）
+  - 何がわかった：12言語1,386話者（日本語137人、スペイン語97人）の朗読から語頭 /s/ 128,949個を解析。母音F1–F3の間隔から推定した声道長が短いほど、ほとんどの言語で /s/ のスペクトルピークが高い。一方、声道長で調整した性別の効果は言語差があり、日本語では有意でなかった。推定声道長も発声で変化し得るため、数値から実際の性別・年齢やかわいさを断定する研究ではない。
+  - ラボで何を一つ試す：母音の共鳴間隔を固定し、/s/ のピーク周波数だけを動かす比較を作り、声の印象がどう変わるかを確認する。規則表からの印象推定には言語別の基準と不確実性を添える。
+
+- **[Articulatory Source-Filter TTS: Physically Grounded Control through Vocal Tract Kinematics](https://arxiv.org/abs/2610.00735)**（Bandekar・Watanabe・Ghosh、IISc・CMU、2026年9月30日プレプリント、[本文 §VI・表V〜VII](https://arxiv.org/html/2610.00735v1)、[著者試聴・本文記載、接続未確認](https://coding-phoenix-12.github.io/ArticulatorySFTTS/)）
+  - 何がわかった：舌・唇・顎の推定軌跡を明示的に持つニューラルTTS（33Mパラメータ、ボコーダ等を除く）。英語 bird の舌先・舌体の挙上を平坦化すると、r音で生じるF3の低下が消えた。別話者の音源と声道フィルタを組み合わせたときもF0は主に音源側、共鳴はフィルタ側に従う。英語LibriTTSのclean条件でWER 5.53%、20人の自然さ評定3.76/5。ニューラル推論を必要とし、音声から読める規則を抽出してDSPだけで読むGenesisとは別方式。方言変更例の聞き取りや声の同一性を人が評価した結果は未確認。
+  - ラボで何を一つ試す：同じ話者規則を固定し、対象言語の /r/ を鳴らすときだけ共鳴推移を変更、母音・音高・時間を固定して聞き取りと話者らしさを別々に比較する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

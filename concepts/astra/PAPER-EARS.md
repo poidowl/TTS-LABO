@@ -1105,6 +1105,14 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：米国英語の朗読1作品（31疑問文、Wh型22・Yes/No型9）とKokoro・FastSpeech 2を比較。論文表1の上昇F0分類率はWh型で朗読31.6%、Kokoro61.9%、Yes/No型で77.8%、66.7%。11問を英語母語話者3人が分担評価した自然さは朗読4.227、Kokoro3.546、FastSpeech 2 1.909（5段階）。判定器は人手の一致した16問中13問で一致と報告。ただし方法節に傾きの符号と上昇/下降の記述不整合があり、数値は論文報告値で再現未確認。作品・話者・言語が限られ、全疑問文に語尾上昇を強制する根拠ではない。
   - ラボで何を一つ試す：英語のYes/No・Wh・平叙文を別セットにし、句末の高さと実際に聞こえた質問/断定を記録。カタラーは母語話者の転写を独立に用意し、音素の明瞭性と質問らしさを別々に評価する。
 
+- **[Exploring Active Sampling Strategies for Pairwise Comparisons in Speech Synthesis Evaluation](https://doi.org/10.21437/Interspeech.2026-446)**（Valentini-Botinhao・Aldana Blanco・Wells・Pine・Richmond、Interspeech 2026、[本文 §3–5・図5–6](https://www.isca-archive.org/interspeech_2026/valentinibotinhao26_interspeech.pdf)）
+  - 何がわかった：自然声と旧・新TTSの計10方式、90英文、米国英語母語の有効参加者AB54人／BWS57人。既収集の評定を復元抽出して比較方式を評価、4択の最良・最悪（BWS）と次に情報を得やすい組を選ぶASAPが同時間の二択ABより多くの差と高い順位相関を得た。1問平均16.9秒対36.6秒、著者は20分×10人のBWS+ASAPが20分×40人のABに相当と推定。新規のリアルタイム試験ではなく、旧世代を含む特定データの再抽出であるため、微差や1人の好みへの適用は未検証。
+  - ラボで何を一つ試す：同じ話者・同じ原文で4種類の規則表/一変数違いの音を匿名で提示し、最も好き・最も好まないを選ぶ（判別不能も記録）。次の比較は未比較または不確かな組に絞り、聴取回数と選択の再現性を測る。自然さ・明瞭さ・kawaiiを別の質問にする。
+
+- **[Two Lessons Learned from the SGILE project: Efficient Building and Evaluation of TTS Voices](https://www.isca-archive.org/interspeech_2026/pine26_interspeech.html)**（Pine・Richmond、Interspeech 2026、[Show & Tell本文](https://www.isca-archive.org/interspeech_2026/pine26_interspeech.pdf)）
+  - 何がわかった：先住民言語向けのニューラルEveryVoiceのデモで、4候補のうち最良・最悪を選んで5組の順序関係が得られる方式を公開展示。モデルの学習素材量を伏せ、評価後に聴き手に明かす。実験成績を新規報告した論文ではなく、評価手順の実例。
+  - ラボで何を一つ試す：Genesisの初見文デモで、素材量や方式名を聞く前に伏せ、聴き比べ終了後に教師音声の量・言語・読み取り可能な規則を開示する。学習量と音質の関係を説明する際は、前の印象がラベルで変わらないようにする。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

@@ -1,11 +1,11 @@
 {
  "host": "galleria",
  "label": "GALLERIA（PC）",
- "updated": "2026-12-25 18:31:52 JST",
+ "updated": "2026-12-25 18:59:35 JST",
  "reachable_from_m1": false,
  "off_switch": "~/nukumi_autofix/live_runner.off",
  "off": false,
- "checked": "2026-12-25 18:31:52 JST",
+ "checked": "2026-12-25 18:59:35 JST",
  "capabilities": {
   "akina_worktree": {
    "dir": "/home/p/TTS-LABO-AKINA",

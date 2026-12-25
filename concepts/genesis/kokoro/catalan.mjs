@@ -10,6 +10,7 @@
 //   - Falling diphthongs at word end are oxytone (avui [əˈβuj], estiu, palau); -ment adverbs double-stressed
 //   - Speaker-adapted articulatory tract renders 141-dim FS01/DM02 frames calibrated to the loaded Genesis voice table
 //     (inherits speaker F0, vocal-tract scale, spectral tilt, and breathiness from voice.laws.json).
+import { warpLaw } from "./warp-law.mjs";
 import { existsSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -587,7 +588,6 @@ const median = (x) => {
 const lerp = (a, b, t) => a + t * (b - a);
 const PHASE_GRID = array(7, (i) => 0.05 + 0.15 * i);
 const CURVE_GRID = array(13, (i) => i / 12);
-const BIN_HZ = 93.75; // 24000 Hz / 256 = 93.75 Hz per FS01 spectral bin
 
 function sampleGrid(x, grid, t) {
   let i = 0;
@@ -634,37 +634,6 @@ function proxyPhone(s, A) {
   const q = mapped.length > 1 && mapped.endsWith("y") ? mapped.slice(0, -1) : mapped;
   for (const key of [s, mapped, q, PHONE_ALIAS[q]]) if (A.targets[key]) return key;
   throw Error("実例も代用先もない音です  " + s);
-}
-
-// Piecewise-linear frequency-axis warp of a speaker's own 7x141 A.targets law.
-// Maps output frequency anchors dstHz back to input frequency anchors srcHz,
-// leaving bins above the highest anchor (>= 3400 Hz) and aperiodicity untouched
-// so the speaker's upper-tract timbre and voice identity stay intact.
-function warpLaw(srcLaw, srcHz, dstHz, dbShift = 0) {
-  const mapBin = new Float64Array(129);
-  for (let k = 0; k < 129; k++) {
-    const f = k * BIN_HZ;
-    if (f <= dstHz[0] || f >= dstHz[dstHz.length - 1]) {
-      mapBin[k] = k;
-    } else {
-      let idx = 0;
-      while (idx < dstHz.length - 2 && dstHz[idx + 1] < f) idx++;
-      const t = (f - dstHz[idx]) / Math.max(1, dstHz[idx + 1] - dstHz[idx]);
-      const sf = lerp(srcHz[idx], srcHz[idx + 1], t);
-      mapBin[k] = clamp(sf / BIN_HZ, 0, 128);
-    }
-  }
-  return srcLaw.map((row) => {
-    const out = row.slice();
-    for (let k = 0; k < 129; k++) {
-      const b = mapBin[k];
-      const b0 = Math.floor(b);
-      const b1 = Math.min(128, b0 + 1);
-      out[k] = lerp(row[b0], row[b1], b - b0);
-    }
-    out[140] += dbShift;
-    return out;
-  });
 }
 
 function blendLaws(A, weights, dbShift = 0) {

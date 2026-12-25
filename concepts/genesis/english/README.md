@@ -107,3 +107,21 @@ WORLD で音素と強勢ごとにスペクトル包絡129点と非周期性5点�
 - You are coming home. は上昇、下降、水平の3通りで単語が一致しました。
 
 この検査は小規模な認識比較です。対比や気持ちが聞き手に伝わったか、流暢になったかは未評価です。
+
+## Shared voice experiment / 共通話者表による比較候補
+
+`--laws` または `speakEnglish(text, { laws })` に Genesis v1 (10 ms) を渡す。
+辞書の追加例は英語の発音だけを指定する。話者ごとの英語学習は不要。
+
+```sh
+d=$(mktemp -d)
+printf 'SNOWING  S N OW1 IH0 NG\n' > "$d/extra.dict"
+node concepts/genesis/english/cli.mjs "Look, it's snowing." --strict \
+  --dict "$d/extra.dict" --laws "$VOICE_LAWS" --trace "$d/trace.json" --wav "$d/english.wav"
+```
+
+- 英語の辞書・音節・強勢・弱形・句切り・相対時間・抑揚・子音は既存の英語計画を使う。日本語の moraPlan は参照しない。
+- U の五母音の長さの中央値を 90 ms 基準の速度に、P.base[0] を 220 Hz 基準の半音から高さに変換し、英語の設定範囲に収める。明示した speed と pitch が優先。
+- A の五母音の7時点を補間。英語の動く F1/F2 と各母音の対数周波数距離から重みを求め、カタルーニャ語と共有する warpLaw で声道の響きを移す。低域は英語のスペクトルを一部残し、高域と非周期性は話者表から取る。FS01 の connected 経路で出力。
+- 英語母音はすべて近似。英語子音は話者から観測していないため英語の内蔵規則で生成。由来は events[].voiceSource に残る。母音の欠けた表はエラー。英語話者としての同一性や発音の正確さは未評価。
+- 表なしと en-1 は従来経路のまま。この実験は言語固有の情報をすべて分離した表形式を定義するものではない。

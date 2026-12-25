@@ -1113,6 +1113,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：先住民言語向けのニューラルEveryVoiceのデモで、4候補のうち最良・最悪を選んで5組の順序関係が得られる方式を公開展示。モデルの学習素材量を伏せ、評価後に聴き手に明かす。実験成績を新規報告した論文ではなく、評価手順の実例。
   - ラボで何を一つ試す：Genesisの初見文デモで、素材量や方式名を聞く前に伏せ、聴き比べ終了後に教師音声の量・言語・読み取り可能な規則を開示する。学習量と音質の関係を説明する際は、前の印象がラベルで変わらないようにする。
 
+- **[Beyond F0: Voice-Quality Bundles as Prominence Cues in German](https://doi.org/10.21437/SpeechProsody.2026-13)**（Ulbrich・Krantz・Repp・Seeliger、ケルン大学、Speech Prosody 2026、[本文 §2–4・表1](https://www.isca-archive.org/speechprosody_2026/ulbrich26_speechprosody.pdf)）
+  - 何がわかった：標準ドイツ語49人、疑問文490例（高い核アクセント189／低い301）で、強調位置の高いF0はHNR・H1*–H2*が高く、CPPs・H1*–A3*は低い（有意）、jitter・shimmerは有意差なし。核アクセント後の341例ではHNRのみ有意で、方向も逆だった。同じ「高い音」でも文中の役割によって声質との組み合わせが異なる。発話の観測研究で、聞き手の強調知覚や生理的原因は未検証。
+  - ラボで何を一つ試す：同じ話者・同じ音素・同じ音高曲線で、強調箇所の響きまたは息の成分を一つだけ変える。F0が同じでも強調感が変わるか、アクセントのある部分とその後を分けて聴く。ドイツ語の観測をそのまま関西弁・カタラーへ移植しない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

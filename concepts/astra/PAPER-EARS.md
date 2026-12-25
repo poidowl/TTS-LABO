@@ -1117,6 +1117,14 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：標準ドイツ語49人、疑問文490例（高い核アクセント189／低い301）で、強調位置の高いF0はHNR・H1*–H2*が高く、CPPs・H1*–A3*は低い（有意）、jitter・shimmerは有意差なし。核アクセント後の341例ではHNRのみ有意で、方向も逆だった。同じ「高い音」でも文中の役割によって声質との組み合わせが異なる。発話の観測研究で、聞き手の強調知覚や生理的原因は未検証。
   - ラボで何を一つ試す：同じ話者・同じ音素・同じ音高曲線で、強調箇所の響きまたは息の成分を一つだけ変える。F0が同じでも強調感が変わるか、アクセントのある部分とその後を分けて聴く。ドイツ語の観測をそのまま関西弁・カタラーへ移植しない。
 
+- **[Time–Frequency Weighted Losses for Phoneme Reconstruction in DNN-Based Speech Enhancement](https://doi.org/10.21437/Interspeech.2026-3416)**（Monir・Magron・Serizel、Interspeech 2026、[本文 §3–4・表2・図3](https://www.isca-archive.org/interspeech_2026/monir26_interspeech.pdf)、[実装](https://github.com/Nasseredd/fw-se-loss)）
+  - 何がわかった：英語LibriSpeech由来の10話者、白色雑音と発話型雑音（SIR −8〜8 dB）の4マイク音声強調で、音声の存在と雑音競合に加えてスペクトル変化を重視する損失を評価。Wav2Vec2で測った子音正答率は白色雑音34.0→36.1%、発話型雑音43.6→45.5%、白色雑音下の破裂音は0 dB以上で基準より有意に改善。ただし低SIRでは基準が優位な条件があり、発話型雑音でSTOIは0.63→0.61に低下。ニューラル雑音除去の実験で聴取試験ではない。
+  - ラボで何を一つ試す：MIMIの既存の帯域別onset fluxで、予定音素中央と実測の急変ピークを区別し、同じ保留破裂音の候補順位を別集計する。雑音除去の学習損失を移植せず、音量・平均誤差・発話正答率を一つの指標にしない。
+
+- **[Deep learning-based predictions of perceived listening effort and intelligibility across enhanced, synthetic, natural, and binaural speech](https://doi.org/10.21437/Interspeech.2026-1891)**（Hoffner・Schoon・Huber・Rennies・Meyer、Interspeech 2026、[本文 §2.3.3・3.3・図2](https://www.isca-archive.org/interspeech_2026/hoffner26_interspeech.pdf)）
+  - 何がわかった：既存の合成音声聴取データはGoogle TTSの男女各4発話、ドイツ語、5雑音×6空間配置の240刺激を正常聴力23人が評定。ニューラル音素事後分布ベースPHOBIとHASA-Net+による聴取努力予測は全条件の相関が0.96と0.94だが、雑音を固定すると各0.62–0.91、0.43–0.75に下がる。全条件での高い相関だけでは微差の評価能力は保証されず、静かな環境での声質・kawaiiやGenesisは未検証。
+  - ラボで何を一つ試す：同じ声・同じ原文・同じ雑音条件で、人の「聞くのに力が要るか」と書き取り正答を別々に計測し、全条件を混ぜた相関と同条件内の順位を区別する。ASRの点や音素確信度を人の好みの代替にしない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

@@ -1205,6 +1205,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：JVS日本語100話者、語間候補164,323から長い休止200ms以上13,814、F0変化で1,161、音量条件も加え250の強い候補。PU学習の順位はクラス事前率変更でもρ=.89–.97だが、聴覚監査3人・高低各60箇所では区切り認定46.7%対3.3%（保留を非区切り扱い）。句読点一致率は聴覚正解率ではなく、厳格な機械条件でも高候補の過半数が区切りと認定されなかった。
   - ラボで何を一つ試す：同じ司会音声の間を、休止・F0変化・音量変化で独立に記録し、強い候補の中の反例を残す。語境界の知覚と送出システム上の待ち時間は別問題。本番の間を自動変更する根拠にしない。
 
+- **[Perceptual Trade-offs Across Segmental and Suprasegmental Levels: Comparing Ganong Patterns in Mandarin Consonants and Lexical Tones](https://doi.org/10.21437/Interspeech.2026-576)**（Liら、Interspeech 2026、[本文 §2–3](https://www.isca-archive.org/interspeech_2026/li26f_interspeech.pdf)）
+  - 何がわかった：普通話母語57人、女性話者の録音から声調・有気/無気子音の16段階刺激を作成。音響の区別が明瞭な聴者ほど実在語への偏りが小さい（声調ρ=−.537、子音ρ=−.466、各p<.001）。個人内の声調と子音の敏感さ・語彙偏り同士は有意相関なし。人間の結果であってASRの因果検証ではない。
+  - ラボで何を一つ試す：MIMIや聴取試験で、同じ音響パラメータ系列を実在語になる環境と無意味語になる環境で比較する。音響による識別と語彙補完を別の得点にし、語彙で正しく補えたことを音素の明瞭化と誤認しない。
+
+- **[L2 Speakers Accommodate Differently to AI and Human Voices Across Phonetic Features](https://doi.org/10.21437/Interspeech.2026-2605)**（Gan・Pellegrino、Interspeech 2026、[本文 §2–4・表2](https://www.isca-archive.org/interspeech_2026/gan26_interspeech.pdf)）
+  - 何がわかった：普通話母語の英語学習者女性28人、女性の人声1種とAzure TTS 1種で50文の復唱（分析3,945クリップ）。有声開始時間VOTは人声への接近が強い（p=.008）が、/i/–/ɪ/の長さ比と強度リズムは合成声への接近が強い（各p<.001）。母音F1/F2距離と時間リズムは差が有意でない。話者数・言語・モデルが限定され、学習成果や声の好みではない。
+  - ラボで何を一つ試す：Genesisの教師と生成音で同文比較する際、子音VOT、母音長の相対比、強度リズムを別々に測る。教師が合成音声だから全特徴が悪い／良いとは結論しない。復唱実験の結果をそのまま蒸留の性能に転用しない。
+
+- **[Readability Does Not Predict Speech Recognition Errors: Contrasting Human and Machine Perception](https://doi.org/10.21437/Interspeech.2026-2439)**（Ramondaら、Interspeech 2026、[本文 §2–3](https://www.isca-archive.org/interspeech_2026/ramonda26_interspeech.pdf)）
+  - 何がわかった：英語CLEAR 4,718テキストをTTSで統制し、自然音声LibriSpeech 6,983ファイルも検証。文章の難易度指標とWERの相関はWhisper Tiny/Mediumでr≤.03、Tinyの0dB雑音でも.06、自然音声で−.02。一方、読者による文章の易しさ評定とは負の相関が残る（r=−.35〜−.19）。新規の人間聴取試験ではなく、文章理解・音素識別が等しいことも示さない。
+  - ラボで何を一つ試す：同じ声・読みの条件で易しい文と複雑な文のASR成績を別に測り、人間には転記だけでなく意味理解も尋ねる。WERを意味伝達・明瞭度・かわいさの代用にしない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

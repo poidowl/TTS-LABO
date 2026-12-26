@@ -1,0 +1,34 @@
+{
+  "schema": "genesis.vessel.v1",
+  "name": "hidamari_quickstart",
+  "description": "陽だまり — warm, clear, natural first-voice vessel (0 B recordings)",
+  "S": {
+    "lambda": 1.09,
+    "dAlpha": -0.18,
+    "c0": 0,
+    "cavityCos": [0.32, -0.24, 0.42, 0.22],
+    "cavitySin": [-0.2, 0.35, 0.14, -0.08],
+    "sigmaScale": [1.05, 1.08, 1.18, 1.28, 1.36],
+    "depthScale": 0.96
+  },
+  "P": {
+    "pitchRangeScale": 1.12,
+    "pitchMeanSt": 3.2,
+    "slopeSt": -0.25,
+    "bowSt": 0.45,
+    "endingSt": -0.25,
+    "levelShiftDb": 0,
+    "endingFeatherDb": -0.8
+  },
+  "U": {
+    "logSpeed": 0.03,
+    "vowelTilt": 0.06,
+    "pauseScale": 0.04,
+    "finalLengthening": 0.06
+  },
+  "A": {
+    "coarticulationLogit": 0.22,
+    "releaseGainDb": -0.8,
+    "endingBreathLogit": 0.3
+  }
+}

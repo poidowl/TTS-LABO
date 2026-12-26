@@ -30,7 +30,8 @@ import {
   renderSparkless132,
 } from "../operators/index.mjs";
 import { kanaToMoras } from "../../akina/neon/resolver.mjs";
-import { evaluateMimi01, measureCrossBandLink1D } from "../../../src/index.mjs";
+import { evaluateMimi01 } from "../../../src/mimi_audit.mjs";
+import { measureCrossBandLink1D } from "../../../src/cross_band_link.mjs";
 import { LawBook, defineDomain } from "./core.mjs";
 
 const clamp = (x, lo, hi) => (x < lo ? lo : x > hi ? hi : x);

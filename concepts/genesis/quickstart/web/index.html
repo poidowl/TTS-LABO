@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Genesis Quickstart Studio — Offline (0 Recordings · 0 Neural Weights)</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --border: #d8dee6;
+      --fg: #18202c;
+      --muted: #556275;
+      --accent: #2563eb;
+      --accent-fg: #ffffff;
+      --ok: #15803d;
+      --warn: #b45309;
+      --bad: #b91c1c;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f131a;
+        --card: #171d26;
+        --border: #2a3444;
+        --fg: #e7edf5;
+        --muted: #98a6ba;
+        --accent: #60a5fa;
+        --accent-fg: #0b1018;
+        --ok: #4ade80;
+        --warn: #fbbf24;
+        --bad: #f87171;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      background: var(--bg);
+      color: var(--fg);
+    }
+    .wrap { max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+    h1 { margin: 0; font-size: 20px; }
+    h2 { margin: 0 0 8px 0; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+    .sub { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; min-width: 0; }
+    .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
+    .col-5 { grid-column: span 5; }
+    .col-7 { grid-column: span 7; }
+    .col-12 { grid-column: span 12; }
+    @media (max-width: 820px) { .col-5, .col-7 { grid-column: span 12; } }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button {
+      font-size: 12px; font-weight: 600; padding: 8px 13px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--fg); cursor: pointer;
+    }
+    button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+    button:hover { opacity: 0.9; }
+    input[type="text"], select, textarea {
+      width: 100%; font-size: 13px; padding: 8px 10px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--fg); font-family: ui-monospace, monospace;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+    label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .badge { font-size: 12px; font-family: ui-monospace, monospace; color: var(--ok); }
+    .rule-item {
+      display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px;
+      border: 1px solid var(--border); border-radius: 8px; background: var(--bg); margin-bottom: 8px; font-size: 12px;
+    }
+    .rule-item input[type="checkbox"] { margin-top: 3px; accent-color: var(--accent); }
+    canvas { width: 100%; height: 190px; display: block; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; }
+    pre { margin: 0; font-size: 12px; max-height: 220px; overflow: auto; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <div class="sub mono">Genesis Quickstart · 100% Offline · Zero CDN · Zero Recordings · Zero Neural Weights</div>
+        <h1>Genesis 即発声スタジオ（Operators × VesselOp × LawBook）</h1>
+        <p class="sub">ダウンロードしてそのままブラウザで開くだけ。約 600 B の「器」と約 2 KB の「規則」で 48 kHz 発声・聴き比べ・JSON 書き出しができます。</p>
+      </div>
+      <div class="row">
+        <button id="btn-play" class="primary">▶ Genesis 発声 (Vessel × LawBook)</button>
+        <button id="btn-play-flat">▶ 0規則ロボット比較</button>
+        <button id="btn-stop">■ 停止</button>
+      </div>
+    </header>
+
+    <section class="card">
+      <div class="row" style="justify-content: space-between; margin-bottom: 8px;">
+        <h2 style="margin: 0;">1. 入力テキスト（かな・定番の漢字はそのまま発声）</h2>
+        <span id="status" class="badge">待機中 · 48 kHz WebAudio</span>
+      </div>
+      <input id="text-input" type="text" value="この声は録音からではなく規則表をもとに発声されています" />
+      <div class="row" style="margin-top: 8px;">
+        <button class="preset-btn" data-text="この声は録音からではなく規則表をもとに発声されています">定番デモ文</button>
+        <button class="preset-btn" data-text="こんにちは、じぇねしすです！">あいさつ</button>
+        <button class="preset-btn" data-text="あきなのこえ、きこえる？">疑問文（語尾上昇）</button>
+        <button class="preset-btn" data-text="さくらがさく、かぜがふく。">さくらがさく</button>
+        <span id="reading-preview" class="sub mono"></span>
+      </div>
+    </section>
+
+    <div class="grid">
+      <section class="card col-5">
+        <h2>2. 個性のうつわ（genesis.vessel.v1 · 測地線ブレンド）</h2>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+          <div>
+            <label for="vessel-a">器 A</label>
+            <select id="vessel-a"></select>
+          </div>
+          <div>
+            <label for="vessel-b">器 B（ブレンド先）</label>
+            <select id="vessel-b"></select>
+          </div>
+        </div>
+        <div style="margin-top: 10px;">
+          <label for="blend-slider">測地線ブレンド比 t: <span id="blend-val" class="mono">0.00</span></label>
+          <input id="blend-slider" type="range" min="0" max="1" step="0.05" value="0" />
+        </div>
+        <div style="margin-top: 12px;">
+          <canvas id="canvas-contour"></canvas>
+        </div>
+        <div class="row" style="margin-top: 10px;">
+          <button id="btn-dl-wav">WAV 保存</button>
+          <button id="btn-dl-vessel">.vessel.json 保存</button>
+          <button id="btn-dl-laws">.lawbook.json 保存</button>
+        </div>
+      </section>
+
+      <section class="card col-7">
+        <h2>3. 規則（genesis.lawbook.v1 · 個別 ON/OFF ＆ 式編集）</h2>
+        <div id="rules-list"></div>
+      </section>
+
+      <section class="card col-12">
+        <div class="row" style="justify-content: space-between; margin-bottom: 8px;">
+          <h2 style="margin: 0;">4. 出力 JSON プレビュー（録音データ 0 B / 生波形配列なし）</h2>
+          <div class="row">
+            <button id="btn-show-laws">LawBook JSON</button>
+            <button id="btn-show-vessel">Vessel JSON</button>
+          </div>
+        </div>
+        <pre id="json-preview"></pre>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+      const clamp = (x, lo, hi) => (x < lo ? lo : x > hi ? hi : x);
+      const lerp = (a, b, t) => a + (b - a) * t;
+
+      const VESSELS = {
+        hidamari_quickstart: {
+          label: "陽だまり (標準・明瞭)",
+          lambda: 1.09, dAlpha: -0.18, pitchMeanSt: 3.2, pitchRangeScale: 1.12,
+          logSpeed: 0.03, coart: 0.22, breath: 0.14,
+        },
+        akina_mc: {
+          label: "明菜・局アナ (端正)",
+          lambda: 1.04, dAlpha: -0.10, pitchMeanSt: 2.2, pitchRangeScale: 0.92,
+          logSpeed: 0.06, coart: -0.25, breath: 0.08,
+        },
+        suzume_bright: {
+          label: "雀・軽快 (明るい)",
+          lambda: 1.16, dAlpha: -0.24, pitchMeanSt: 4.8, pitchRangeScale: 1.32,
+          logSpeed: 0.16, coart: -0.15, breath: 0.10,
+        },
+        yorukaze: {
+          label: "夜風 (深夜便・吐息)",
+          lambda: 0.94, dAlpha: 0.28, pitchMeanSt: -2.4, pitchRangeScale: 0.76,
+          logSpeed: -0.16, coart: 0.55, breath: 0.26,
+        },
+        haku_baritone: {
+          label: "珀・バリトン (低音)",
+          lambda: 0.82, dAlpha: 0.32, pitchMeanSt: -9.8, pitchRangeScale: 0.85,
+          logSpeed: -0.06, coart: -0.30, breath: 0.06,
+        },
+        neutral: {
+          label: "中立 (基準)",
+          lambda: 1.00, dAlpha: 0.00, pitchMeanSt: 0.0, pitchRangeScale: 1.00,
+          logSpeed: 0.00, coart: 0.00, breath: 0.05,
+        },
+      };
+
+      const RULES = [
+        { id: "law_01_phrase_arch", gen: "pitch_st", when: "isNucleus > 0", expr: "2.35 * arch - 1.95 * tau", enabled: true },
+        { id: "law_02_question_rise", gen: "pitch_st", when: "isPhraseFinal > 0 && isQuestion > 0", expr: "4.8", enabled: true },
+        { id: "law_03_subglottal_effort", gen: "level_db", when: "isNucleus > 0", expr: "1.45 * arch - 2.6 * tail", enabled: true },
+        { id: "law_04_obstruent_tame", gen: "level_db", when: "isObstruent > 0", expr: "-1.5", enabled: true },
+        { id: "law_05_obstruent_pace", gen: "log_dur", when: "isObstruent > 0", expr: "-0.12", enabled: true },
+        { id: "law_06_final_lengthen", gen: "log_dur", when: "isPhraseFinal > 0", expr: "0.16", enabled: true },
+        { id: "law_07_sentence_pause", gen: "log_dur", when: "isLongPause > 0", expr: "0.24", enabled: true },
+        { id: "law_08_coartic_flow", gen: "coartic_logit", when: "isNucleus > 0", expr: "0.42", enabled: true },
+        { id: "law_09_exhale_tail", gen: "breath_mix", when: "isPhraseFinal > 0", expr: "0.12 * tail", enabled: true },
+      ];
+
+      const WORDS = [
+        ["この声は録音からではなく規則表をもとに発声されています", "このこえわ、ろくおんからでわなく、きそくひょうおもとに、はっせいされています"],
+        ["録音", "ろくおん"], ["規則表", "きそくひょう"], ["規則", "きそく"], ["発声", "はっせい"],
+        ["声", "こえ"], ["こんにちは", "こんにちわ"], ["さくら", "さくら"],
+      ];
+      const KANA_MAP = {
+        "あ": ["a"], "い": ["i"], "う": ["u"], "え": ["e"], "お": ["o"],
+        "か": ["k", "a"], "き": ["k", "i"], "く": ["k", "u"], "け": ["k", "e"], "こ": ["k", "o"],
+        "さ": ["s", "a"], "し": ["sh", "i"], "す": ["s", "u"], "せ": ["s", "e"], "そ": ["s", "o"],
+        "た": ["t", "a"], "ち": ["ch", "i"], "つ": ["ts", "u"], "て": ["t", "e"], "と": ["t", "o"],
+        "な": ["n", "a"], "に": ["n", "i"], "ぬ": ["n", "u"], "ね": ["n", "e"], "の": ["n", "o"],
+        "は": ["h", "a"], "ひ": ["h", "i"], "ふ": ["f", "u"], "へ": ["h", "e"], "ほ": ["h", "o"],
+        "ま": ["m", "a"], "み": ["m", "i"], "む": ["m", "u"], "め": ["m", "e"], "も": ["m", "o"],
+        "や": ["y", "a"], "ゆ": ["y", "u"], "よ": ["y", "o"],
+        "ら": ["r", "a"], "り": ["r", "i"], "る": ["r", "u"], "れ": ["r", "e"], "ろ": ["r", "o"],
+        "わ": ["w", "a"], "を": ["o"], "ん": ["N"],
+        "が": ["g", "a"], "ぎ": ["g", "i"], "ぐ": ["g", "u"], "げ": ["g", "e"], "ご": ["g", "o"],
+        "ざ": ["z", "a"], "じ": ["j", "i"], "ず": ["z", "u"], "ぜ": ["z", "e"], "ぞ": ["z", "o"],
+        "だ": ["d", "a"], "で": ["d", "e"], "ど": ["d", "o"],
+        "ば": ["b", "a"], "び": ["b", "i"], "ぶ": ["b", "u"], "べ": ["b", "e"], "ぼ": ["b", "o"],
+        "ぱ": ["p", "a"], "ぴ": ["p", "i"], "ぷ": ["p", "u"], "ぺ": ["p", "e"], "ぽ": ["p", "o"],
+      };
+      const FORMANTS = {
+        a: [780, 1280, 2600], i: [300, 2250, 3100], u: [340, 1180, 2400], e: [500, 1900, 2700], o: [490, 920, 2500],
+        N: [280, 1150, 2400], n: [280, 1450, 2500], m: [260, 1100, 2300], r: [420, 1400, 2450], y: [320, 2100, 2900],
+        w: [340, 820, 2300], k: [1800, 2600, 3800], g: [1500, 2300, 3500], s: [4200, 5600, 7200], sh: [2900, 4100, 5800],
+        z: [3600, 5000, 6600], j: [2600, 3800, 5400], t: [2400, 3400, 4800], d: [1900, 2800, 4200], ch: [2700, 3900, 5400],
+        ts: [3800, 5200, 6800], h: [1200, 2100, 3400], f: [1600, 2800, 4600], b: [700, 1400, 2400], p: [1100, 1900, 3100],
+      };
+
+      // Safe zero-eval recursive-descent AST
+      function evalExpr(expr, ctx) {
+        const toks = [];
+        let i = 0;
+        const s = String(expr || "0");
+        while (i < s.length) {
+          const c = s[i];
+          if (/\s/.test(c)) { i++; continue; }
+          if ("+-*/(),".includes(c)) { toks.push(c); i++; continue; }
+          if (/[0-9.]/.test(c)) {
+            let j = i; while (j < s.length && /[0-9.]/.test(s[j])) j++;
+            toks.push(Number(s.slice(i, j))); i = j; continue;
+          }
+          if (/[a-zA-Z_]/.test(c)) {
+            let j = i; while (j < s.length && /[a-zA-Z0-9_]/.test(s[j])) j++;
+            toks.push(s.slice(i, j)); i = j; continue;
+          }
+          throw new Error("Bad char: " + c);
+        }
+        let p = 0;
+        const add = () => {
+          let v = mul();
+          while (toks[p] === "+" || toks[p] === "-") { const op = toks[p++]; const r = mul(); v = op === "+" ? v + r : v - r; }
+          return v;
+        };
+        const mul = () => {
+          let v = uni();
+          while (toks[p] === "*" || toks[p] === "/") { const op = toks[p++]; const r = uni(); v = op === "*" ? v * r : v / (r || 1); }
+          return v;
+        };
+        const uni = () => toks[p] === "-" ? (p++, -uni()) : prim();
+        const prim = () => {
+          const t = toks[p++];
+          if (typeof t === "number") return t;
+          if (t === "(") { const v = add(); p++; return v; }
+          if (typeof t === "string") return Number(ctx[t] ?? 0);
+          return 0;
+        };
+        const val = add();
+        return Number.isFinite(val) ? val : 0;
+      }
+
+      function testPred(when, ctx) {
+        const w = String(when || "true").trim();
+        if (w === "true") return true;
+        return w.split("&&").every((clause) => {
+          const m = clause.trim().match(/^([a-zA-Z_]+)\s*(>=|<=|>|<|==)\s*([0-9.-]+)$/);
+          if (!m) return false;
+          const a = Number(ctx[m[1]] ?? 0), b = Number(m[3]);
+          if (m[2] === ">") return a > b;
+          if (m[2] === ">=") return a >= b;
+          if (m[2] === "<") return a < b;
+          if (m[2] === "<=") return a <= b;
+          return Math.abs(a - b) < 1e-9;
+        });
+      }
+
+      function toReading(raw) {
+        let s = String(raw || "").trim().replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+        for (const [w, r] of WORDS) s = s.split(w).join(r);
+        s = s.replace(/！/g, "!").replace(/？/g, "?");
+        return s.replace(/は([、。,.!?]|$)/g, "わ$1");
+      }
+
+      function parseSegs(text) {
+        const reading = toReading(text);
+        const phrases = [];
+        let cur = [];
+        for (let i = 0; i < reading.length; i++) {
+          const ch = reading[i];
+          if ("、。！？,.!? ".includes(ch)) {
+            if (cur.length) { phrases.push({ run: cur, bound: ch }); cur = []; }
+            else if (phrases.length && "?!。.".includes(ch)) phrases[phrases.length - 1].bound = ch;
+            continue;
+          }
+          if (ch === "ー") { if (cur.length) cur[cur.length - 1].long = true; continue; }
+          if (ch === "っ") { cur.push({ m: "っ", syms: ["cl"] }); continue; }
+          cur.push({ m: ch, syms: KANA_MAP[ch] || ["a"] });
+        }
+        if (cur.length) phrases.push({ run: cur, bound: "" });
+        const out = [];
+        phrases.forEach(({ run, bound }, pIdx) => {
+          const isQ = bound === "?" || bound === "？" ? 1 : 0;
+          run.forEach((m, idx) => {
+            const tau = (idx + 0.5) / Math.max(1, run.length);
+            const tail = tau > 0.68 ? ((tau - 0.68) / 0.32) ** 2 : 0;
+            const sym = m.syms[m.syms.length - 1];
+            const onset = m.syms.length > 1 ? m.syms[0] : null;
+            out.push({
+              mora: m.m,
+              sym,
+              long: !!m.long,
+              features: {
+                tau,
+                arch: Math.sin(Math.PI * tau),
+                tail,
+                isNucleus: "aiueoN".includes(sym) ? 1 : 0,
+                isObstruent: (onset && "kstchfsh".includes(onset)) || sym === "cl" ? 1 : 0,
+                isPhraseFinal: idx === run.length - 1 ? 1 : 0,
+                isQuestion: isQ,
+                isPause: 0,
+                isLongPause: 0,
+              },
+            });
+          });
+          if (pIdx < phrases.length - 1) {
+            out.push({ mora: bound || "、", sym: "pau", features: { tau: 0, arch: 0, tail: 0, isNucleus: 0, isObstruent: 0, isPhraseFinal: 0, isQuestion: 0, isPause: 1, isLongPause: "。！？.!?".includes(bound) ? 1 : 0 } });
+          }
+        });
+        return { reading, segs: out };
+      }
+
+      function currentVessel() {
+        const a = VESSELS[document.getElementById("vessel-a").value];
+        const b = VESSELS[document.getElementById("vessel-b").value];
+        const t = Number(document.getElementById("blend-slider").value);
+        return {
+          name: t === 0 ? document.getElementById("vessel-a").value : `${document.getElementById("vessel-a").value}:${(1 - t).toFixed(2)}+${document.getElementById("vessel-b").value}:${t.toFixed(2)}`,
+          lambda: Math.exp(lerp(Math.log(a.lambda), Math.log(b.lambda), t)),
+          dAlpha: lerp(a.dAlpha, b.dAlpha, t),
+          pitchMeanSt: lerp(a.pitchMeanSt, b.pitchMeanSt, t),
+          pitchRangeScale: Math.exp(lerp(Math.log(a.pitchRangeScale), Math.log(b.pitchRangeScale), t)),
+          logSpeed: lerp(a.logSpeed, b.logSpeed, t),
+          coart: lerp(a.coart, b.coart, t),
+          breath: lerp(a.breath, b.breath, t),
+        };
+      }
+
+      function evalOp(seg, useLaws) {
+        const op = { dSt: 0, dDb: 0, dLogDur: 0, dCoart: 0, breath: 0 };
+        if (!useLaws) return op;
+        for (const r of RULES) {
+          if (!r.enabled) continue;
+          if (!testPred(r.when, seg.features)) continue;
+          const v = evalExpr(r.expr, seg.features);
+          if (r.gen === "pitch_st") op.dSt += v;
+          else if (r.gen === "level_db") op.dDb += v;
+          else if (r.gen === "log_dur") op.dLogDur += v;
+          else if (r.gen === "coartic_logit") op.dCoart += v;
+          else if (r.gen === "breath_mix") op.breath = 1 - (1 - op.breath) * (1 - clamp(v, 0, 0.85));
+        }
+        return op;
+      }
+
+      let audioCtx = null;
+      let activeSrc = null;
+      let lastWav = null;
+      let jsonMode = "laws";
+
+      function synthWav(text, useLaws) {
+        const sr = 48000;
+        const { segs } = parseSegs(text);
+        const v = useLaws ? currentVessel() : VESSELS.neutral;
+        const chunks = segs.map((sg) => {
+          const op = evalOp(sg, useLaws);
+          const baseDur = sg.features.isPause ? (sg.features.isLongPause ? 0.24 : 0.14) : (sg.long ? 0.18 : 0.105);
+          const dur = clamp(baseDur * Math.exp(op.dLogDur - v.logSpeed), 0.04, 0.42);
+          return { sg, op, n: Math.floor(dur * sr) };
+        });
+        const total = chunks.reduce((s, c) => s + c.n, 0) + Math.floor(sr * 0.06);
+        const pcm = new Float32Array(total);
+        let cur = 0, phase = 0, seed = 108;
+        let prevF = [500, 1500, 2600];
+        const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2147483648 - 1; };
+        for (const { sg, op, n } of chunks) {
+          const fT = FORMANTS[sg.sym] || [500, 1500, 2600];
+          const f0 = 240 * 2 ** ((v.pitchMeanSt + op.dSt * v.pitchRangeScale) / 12);
+          const gain = sg.features.isPause ? 0 : 10 ** (clamp(op.dDb, -16, 8) / 20) * 0.24;
+          const br = clamp(1 - (1 - op.breath) * (1 - (useLaws ? v.breath : 0.02)), 0, 0.85);
+          const isObs = sg.features.isObstruent > 0;
+          let y1a = 0, y1b = 0, y2a = 0, y2b = 0, y3a = 0, y3b = 0;
+          for (let i = 0; i < n; i++) {
+            const p = i / Math.max(1, n - 1);
+            const env = sg.features.isPause ? 0 : Math.sin(Math.PI * Math.min(1, p * 4)) * (p > 0.72 ? (1 - p) / 0.28 : 1);
+            const blend = Math.exp(-p * (5 - 3.2 * clamp(0.15 + op.dCoart + v.coart, 0, 1)));
+            const F1 = lerp(fT[0], prevF[0], blend) / v.lambda;
+            const F2 = lerp(fT[1], prevF[1], blend) / v.lambda;
+            const F3 = lerp(fT[2], prevF[2], blend) / v.lambda;
+            phase += f0 / sr; if (phase >= 1) phase -= 1;
+            const noise = rnd();
+            const glot = Math.sin(2 * Math.PI * phase) + 0.48 * Math.sin(4 * Math.PI * phase) + 0.26 * Math.sin(6 * Math.PI * phase) + 0.14 * Math.sin(8 * Math.PI * phase);
+            const src = (1 - br) * glot + br * noise * 1.4 + (isObs && p < 0.28 ? noise * 0.75 * (1 - p / 0.28) : 0);
+            const r1 = Math.exp(-Math.PI * 105 / sr), c1 = 2 * r1 * Math.cos(2 * Math.PI * clamp(F1, 180, 4000) / sr);
+            const r2 = Math.exp(-Math.PI * 145 / sr), c2 = 2 * r2 * Math.cos(2 * Math.PI * clamp(F2, 500, 6000) / sr);
+            const r3 = Math.exp(-Math.PI * 210 / sr), c3 = 2 * r3 * Math.cos(2 * Math.PI * clamp(F3, 1200, 8000) / sr);
+            const z1 = 0.08 * src + c1 * y1a - r1 * r1 * y1b; y1b = y1a; y1a = z1;
+            const z2 = 0.06 * src + c2 * y2a - r2 * r2 * y2b; y2b = y2a; y2a = z2;
+            const z3 = 0.03 * src + c3 * y3a - r3 * r3 * y3b; y3b = y3a; y3a = z3;
+            pcm[cur + i] = Math.tanh((z1 + z2 + z3) * gain * env * 12);
+          }
+          if (!sg.features.isPause) prevF = fT;
+          cur += n;
+        }
+        lastWav = pcm;
+        return pcm;
+      }
+
+      function encodeWavBytes(samples, sr = 48000) {
+        const buf = new ArrayBuffer(44 + samples.length * 2);
+        const dv = new DataView(buf);
+        const str = (off, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(off + i, s.charCodeAt(i)); };
+        str(0, "RIFF"); dv.setUint32(4, 36 + samples.length * 2, true); str(8, "WAVE"); str(12, "fmt ");
+        dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+        dv.setUint32(24, sr, true); dv.setUint32(28, sr * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
+        str(36, "data"); dv.setUint32(40, samples.length * 2, true);
+        for (let i = 0; i < samples.length; i++) dv.setInt16(44 + i * 2, Math.round(clamp(samples[i], -1, 1) * 32767), true);
+        return new Uint8Array(buf);
+      }
+
+      function play(useLaws) {
+        if (activeSrc) { try { activeSrc.stop(); } catch (_) {} activeSrc = null; }
+        const text = document.getElementById("text-input").value;
+        const pcm = synthWav(text, useLaws);
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 48000 });
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const buf = audioCtx.createBuffer(1, pcm.length, 48000);
+        buf.getChannelData(0).set(pcm);
+        const src = audioCtx.createBufferSource();
+        src.buffer = buf; src.connect(audioCtx.destination); src.start(); activeSrc = src;
+        document.getElementById("status").textContent = useLaws ? `再生中: Vessel × LawBook (${(pcm.length / 48000).toFixed(2)}s)` : `再生中: 0規則ロボット (${(pcm.length / 48000).toFixed(2)}s)`;
+      }
+
+      function drawContour() {
+        const c = document.getElementById("canvas-contour");
+        const r = c.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        c.width = Math.max(100, Math.round(r.width * dpr));
+        c.height = Math.max(80, Math.round(r.height * dpr));
+        const ctx = c.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const cs = getComputedStyle(document.documentElement);
+        const fg = cs.getPropertyValue("--fg").trim();
+        const muted = cs.getPropertyValue("--muted").trim();
+        const accent = cs.getPropertyValue("--accent").trim();
+        const border = cs.getPropertyValue("--border").trim();
+
+        const { reading, segs } = parseSegs(document.getElementById("text-input").value);
+        document.getElementById("reading-preview").textContent = `読み: ${reading}`;
+        const v = currentVessel();
+        ctx.clearRect(0, 0, r.width, r.height);
+        const mid = r.height * 0.52;
+        ctx.strokeStyle = border; ctx.beginPath(); ctx.moveTo(32, mid); ctx.lineTo(r.width - 12, mid); ctx.stroke();
+        ctx.strokeStyle = accent; ctx.lineWidth = 2.5; ctx.beginPath();
+        const step = (r.width - 48) / Math.max(1, segs.length);
+        segs.forEach((sg, i) => {
+          const op = evalOp(sg, true);
+          const y = mid - clamp((op.dSt * v.pitchRangeScale) / 6.5, -1, 1) * (r.height * 0.36);
+          const x = 36 + (i + 0.5) * step;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+        ctx.fillStyle = muted; ctx.font = "12px monospace";
+        ctx.fillText("+6st", 2, 16); ctx.fillText("0st", 6, mid + 4); ctx.fillText("-6st", 2, r.height - 10);
+        ctx.fillStyle = fg;
+        if (segs.length <= 26) segs.forEach((sg, i) => ctx.fillText(sg.mora, 30 + (i + 0.5) * step, r.height - 8));
+      }
+
+      function renderJson() {
+        const el = document.getElementById("json-preview");
+        if (jsonMode === "laws") {
+          el.textContent = JSON.stringify({
+            schema: "genesis.lawbook.v1",
+            domain: "vocal_operators",
+            rules: RULES.filter((r) => r.enabled).map(({ id, gen, when, expr }) => ({ id, generator: gen, when, expr })),
+          }, null, 2);
+        } else {
+          const v = currentVessel();
+          el.textContent = JSON.stringify({
+            schema: "genesis.vessel.v1",
+            name: v.name,
+            S: { lambda: Number(v.lambda.toFixed(4)), dAlpha: Number(v.dAlpha.toFixed(4)) },
+            P: { pitchMeanSt: Number(v.pitchMeanSt.toFixed(3)), pitchRangeScale: Number(v.pitchRangeScale.toFixed(4)) },
+            U: { logSpeed: Number(v.logSpeed.toFixed(4)) },
+            A: { coarticulationLogit: Number(v.coart.toFixed(4)), endingBreathLogit: Number(v.breath.toFixed(4)) },
+          }, null, 2);
+        }
+      }
+
+      function renderRules() {
+        const host = document.getElementById("rules-list");
+        host.innerHTML = RULES.map((r, i) => `
+          <div class="rule-item">
+            <input type="checkbox" data-i="${i}" ${r.enabled ? "checked" : ""} />
+            <div style="flex:1; min-width:0;">
+              <div class="mono"><strong>${r.id}</strong> · ${r.gen} <span style="color:var(--muted)">when (${r.when})</span></div>
+              <input type="text" data-expr="${i}" value="${r.expr}" style="margin-top:4px; padding:4px 8px; font-size:12px;" />
+            </div>
+          </div>
+        `).join("");
+        host.querySelectorAll("input[type='checkbox']").forEach((cb) => cb.addEventListener("change", (e) => {
+          RULES[Number(e.target.dataset.i)].enabled = e.target.checked;
+          drawContour(); renderJson();
+        }));
+        host.querySelectorAll("input[data-expr]").forEach((inp) => inp.addEventListener("input", (e) => {
+          RULES[Number(e.target.dataset.expr)].expr = e.target.value;
+          drawContour(); renderJson();
+        }));
+      }
+
+      const selA = document.getElementById("vessel-a");
+      const selB = document.getElementById("vessel-b");
+      Object.entries(VESSELS).forEach(([k, v]) => {
+        selA.add(new Option(v.label, k));
+        selB.add(new Option(v.label, k));
+      });
+      selA.value = "hidamari_quickstart";
+      selB.value = "suzume_bright";
+
+      document.getElementById("btn-play").addEventListener("click", () => play(true));
+      document.getElementById("btn-play-flat").addEventListener("click", () => play(false));
+      document.getElementById("btn-stop").addEventListener("click", () => { if (activeSrc) { try { activeSrc.stop(); } catch (_) {} activeSrc = null; } });
+      document.getElementById("text-input").addEventListener("input", () => { drawContour(); });
+      document.querySelectorAll(".preset-btn").forEach((b) => b.addEventListener("click", () => {
+        document.getElementById("text-input").value = b.dataset.text;
+        drawContour();
+      }));
+      selA.addEventListener("change", () => { drawContour(); renderJson(); });
+      selB.addEventListener("change", () => { drawContour(); renderJson(); });
+      document.getElementById("blend-slider").addEventListener("input", (e) => {
+        document.getElementById("blend-val").textContent = Number(e.target.value).toFixed(2);
+        drawContour(); renderJson();
+      });
+      document.getElementById("btn-show-laws").addEventListener("click", () => { jsonMode = "laws"; renderJson(); });
+      document.getElementById("btn-show-vessel").addEventListener("click", () => { jsonMode = "vessel"; renderJson(); });
+      const dl = (name, blob) => { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); URL.revokeObjectURL(a.href); };
+      document.getElementById("btn-dl-wav").addEventListener("click", () => {
+        const pcm = lastWav || synthWav(document.getElementById("text-input").value, true);
+        dl("genesis-quickstart.wav", new Blob([encodeWavBytes(pcm, 48000)], { type: "audio/wav" }));
+      });
+      document.getElementById("btn-dl-laws").addEventListener("click", () => { jsonMode = "laws"; renderJson(); dl("default.lawbook.json", new Blob([document.getElementById("json-preview").textContent], { type: "application/json" })); });
+      document.getElementById("btn-dl-vessel").addEventListener("click", () => { jsonMode = "vessel"; renderJson(); dl("custom.vessel.json", new Blob([document.getElementById("json-preview").textContent], { type: "application/json" })); });
+      window.addEventListener("resize", drawContour);
+
+      renderRules();
+      renderJson();
+      drawContour();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+{
+  "schema": "genesis.lawbook.v1",
+  "domain": "vocal_operators",
+  "description": "Zero-recording symbolic vocal laws for instant-speak Genesis (prosody, effort coupling, timing, coarticulation, exhale tail).",
+  "metadata": {
+    "preset": "default",
+    "recordingsBytes": 0,
+    "neuralWeightsBytes": 0
+  },
+  "rules": [
+    {
+      "id": "law_01_phrase_arch",
+      "generator": "pitch_st",
+      "when": "isNucleus > 0",
+      "expr": "2.35 * arch - 1.95 * tau",
+      "hypothesis": "Natural respiratory phrase pitch arch and gentle declination",
+      "source": "quickstart"
+    },
+    {
+      "id": "law_02_question_rise",
+      "generator": "pitch_st",
+      "when": "isPhraseFinal > 0 && isQuestion > 0",
+      "expr": "4.8",
+      "hypothesis": "Interrogative phrase-final pitch rise",
+      "source": "quickstart"
+    },
+    {
+      "id": "law_03_subglottal_effort",
+      "generator": "level_db",
+      "when": "isNucleus > 0",
+      "expr": "1.45 * arch - 2.6 * tail",
+      "hypothesis": "Subglottal effort-pitch coupling and soft phrase-final feathering",
+      "source": "quickstart"
+    },
+    {
+      "id": "law_04_obstruent_tame",
+      "generator": "level_db",
+      "when": "isObstruent > 0",
+      "expr": "-1.5",
+      "hypothesis": "Crisp, non-harsh consonant energy balance",
+      "source": "quickstart"
+    },
+    {
+      "id": "law_05_obstruent_pace",
+      "generator": "log_dur",
+      "when": "isObstruent > 0",
+      "expr": "-0.12",
+      "hypothesis": "Nimble consonant release timing",
+      "source": "quickstart"
+    },
+    {
+      "id": "law_06_final_lengthen",
+      "generator": "log_dur",
+      "when": "isPhraseFinal > 0",
+      "expr": "0.16",
+      "hypothesis": "Natural phrase-final mora lengthening",
+      "source": "quickstart"
+    },
+    {
+      "id": "law_07_sentence_pause",
+      "generator": "log_dur",
+      "when": "isLongPause > 0",
+      "expr": "0.24",
+      "hypothesis": "Comfortable breath pause at sentence boundaries",
+      "source": "quickstart"
+    },
+    {
+      "id": "law_08_coartic_flow",
+      "generator": "coartic_logit",
+      "when": "isNucleus > 0",
+      "expr": "0.42",
+      "hypothesis": "Smooth vowel-to-vowel coarticulation carry",
+      "source": "quickstart"
+    },
+    {
+      "id": "law_09_exhale_tail",
+      "generator": "breath_mix",
+      "when": "isPhraseFinal > 0",
+      "expr": "0.12 * tail",
+      "hypothesis": "Soft glottal relaxation at phrase endings",
+      "source": "quickstart"
+    }
+  ]
+}

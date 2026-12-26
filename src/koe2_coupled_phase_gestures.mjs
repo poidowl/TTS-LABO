@@ -21,7 +21,7 @@
  */
 
 import { tokenizeJapaneseKana, encodeWav16Bit } from "./astra_koe_aris_bridge.mjs";
-import { synthAris22Pole2ZeroDecoder } from "./glassbox_pioneers_2026.mjs";
+import { synthAris22Pole2ZeroDecoder, evalLfPulsePoint } from "./glassbox_pioneers_2026.mjs";
 import { formantsTo44CellAreas } from "./vocaltrax_44_japanese.mjs";
 import { runPowerNormalizedVocalTraxWithProof } from "./formal_dsp_proofs.mjs";
 import { measureHarukoSobrietyAndGap } from "./haruko_gap_audit.mjs";
@@ -818,21 +818,35 @@ function synthVocalTrax44Pcm(frames, sr, hop) {
   let ph = 0.0;
   for (let f = 0; f < frames.length; f++) {
     const F = frames[f];
+    const Fn = frames[Math.min(frames.length - 1, f + 1)];
     areaFrames.push(formantsTo44CellAreas(F.f1, F.f2, F.f3, F.nasalGate));
+    const f0A = F.f0 ?? 250.0, f0B = Fn.f0 ?? f0A;
+    const rdA = F.rd ?? 0.9, rdB = Fn.rd ?? rdA;
+    const gA = F.gain ?? 1.0, gB = Fn.gain ?? gA;
     for (let k = 0; k < hop; k++) {
-      ph += F.f0 / sr;
-      if (ph >= 1.0) ph -= 1.0;
-      // Rosenberg/LF-shaped glottal derivative pulse
-      const te = clamp(0.42 + 0.16 * F.rd, 0.44, 0.84);
-      const pulse = ph < te
-        ? -Math.exp(1.6 * (ph - te)) * Math.sin((Math.PI * ph) / (0.78 * te))
-        : -0.42 * Math.exp(-12.0 * (ph - te));
-      exc[f * hop + k] = pulse * F.gain;
+      const u = hop > 1 ? k / hop : 0.0;
+      const f0 = f0A + (f0B - f0A) * u;
+      const rd = rdA + (rdB - rdA) * u;
+      const gain = gA + (gB - gA) * u;
+      ph += f0 / sr;
+      if (ph >= 1.0) ph -= Math.floor(ph);
+      exc[f * hop + k] = evalLfPulsePoint(rd, ph) * gain;
     }
   }
   const vtRes = runPowerNormalizedVocalTraxWithProof(
     exc,
-    (n) => areaFrames[Math.min(areaFrames.length - 1, Math.floor(n / hop))],
+    (n) => {
+      const pos = Math.min(areaFrames.length - 1, n / hop);
+      const i0 = Math.floor(pos);
+      const i1 = Math.min(areaFrames.length - 1, i0 + 1);
+      if (i0 === i1) return areaFrames[i0];
+      const u = pos - i0;
+      const a0 = areaFrames[i0];
+      const a1 = areaFrames[i1];
+      const out = new Float64Array(a0.length);
+      for (let c = 0; c < a0.length; c++) out[c] = a0[c] + (a1[c] - a0[c]) * u;
+      return out;
+    },
     { numCells: 44 }
   );
   return {

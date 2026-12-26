@@ -38,7 +38,7 @@ function clamp(x, lo, hi) {
 
 /**
  * Canonical Bunshinkyoku (「配信のMacとPC」 + MC) Cast Voice Presets.
- * Aligned 1:1 with `rust/src/lib.rs` (`CastPreset::by_name`) and live `Nice_boat_period` `742b359`
+ * Aligned 1:1 with `concepts/carbon-rust/src/lib.rs` (`CastPreset::by_name`) and live `Nice_boat_period` `742b359`
  * (`mini_bunshinkyoku/src/kuda/solo.rs`: Mac 244 Hz / spread 1.00, PC 162 Hz / spread 0.93) so character
  * timbre and Ultra-Hayakuchi (1.4x–2.0x) ASR intelligibility reinforce rather than fight each other.
  */

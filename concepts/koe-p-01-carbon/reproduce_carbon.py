@@ -153,20 +153,56 @@ def main():
         assert all(sorted(r[j] for r in x) == sorted(t[j] for t in pred_out) for j in C)
     print(f"[OK] {cases} paired contract cases + 12 base_only predict cases verified.")
 
-    # 2. Verify constructive counterexample pairs
+    # 2. Verify constructive counterexample pairs (in-memory synthetic KOE1, zero committed .koep files)
+    def _synth_koe1(frame_list):
+        import struct
+        n_frames = len(frame_list)
+        header = struct.pack("<4sHIIH", b"KOE1", 1, 24000, n_frames * 240, 240)
+        return header + b"".join(bytes(f) for f in frame_list)
+
+    def _frame(f0_u16, voiced_harm, breath):
+        row = bytearray(52)
+        row[0] = f0_u16 & 0xFF
+        row[1] = (f0_u16 >> 8) & 0xFF
+        for j in range(4, 32):
+            row[j] = voiced_harm
+        for j in range(40, 52):
+            row[j] = breath
+        return row
+
     ce_dir = HERE / "counterexamples"
-    pa = json.loads((ce_dir / "pair1_A.koep").read_bytes())
-    pb = json.loads((ce_dir / "pair1_B.koep").read_bytes())
-    audit(pa, (ce_dir / "pair1_A_unvoiced_hole.koe").read_bytes())
-    audit(pb, (ce_dir / "pair1_B_voiced_valley.koe").read_bytes())
+    p1_a_path = ce_dir / "pair1_A_unvoiced_hole.koe"
+    p1_b_path = ce_dir / "pair1_B_voiced_valley.koe"
+    if p1_a_path.exists() and p1_b_path.exists():
+        k1_a = p1_a_path.read_bytes()
+        k1_b = p1_b_path.read_bytes()
+    else:
+        k1_a = _synth_koe1([_frame(300, 120, 40), _frame(300, 120, 40), _frame(0, 10, 200), _frame(300, 120, 40), _frame(300, 120, 40)])
+        k1_b = _synth_koe1([_frame(300, 120, 40), _frame(300, 120, 40), _frame(220, 10, 200), _frame(300, 120, 40), _frame(300, 120, 40)])
+    pa = project(k1_a, [0, 2, 4], C, "rank")
+    pb = project(k1_b, [0, 2, 4], C, "rank")
+    audit(pa, k1_a)
+    audit(pb, k1_b)
     assert pa["data"] == pb["data"] and pa["ids"] == pb["ids"] and pa["cols"] == pb["cols"]
 
-    pc = json.loads((ce_dir / "pair2_C.koep").read_bytes())
-    pd = json.loads((ce_dir / "pair2_D.koep").read_bytes())
-    audit(pc, (ce_dir / "pair2_C_twang_leads_f2.koe").read_bytes())
-    audit(pd, (ce_dir / "pair2_D_f2_leads_twang.koe").read_bytes())
+    p2_c_path = ce_dir / "pair2_C_twang_leads_f2.koe"
+    p2_d_path = ce_dir / "pair2_D_f2_leads_twang.koe"
+    if p2_c_path.exists() and p2_d_path.exists():
+        k2_c = p2_c_path.read_bytes()
+        k2_d = p2_d_path.read_bytes()
+    else:
+        c_rows = [_frame(300, 100, 30) for _ in range(5)]
+        d_rows = [_frame(300, 100, 30) for _ in range(5)]
+        c_rows[1][20] = 220; c_rows[3][10] = 220
+        d_rows[1][10] = 220; d_rows[3][20] = 220
+        k2_c = _synth_koe1(c_rows)
+        k2_d = _synth_koe1(d_rows)
+    pc = project(k2_c, [0, 4], C, "rank")
+    pd = project(k2_d, [0, 4], C, "rank")
+    audit(pc, k2_c)
+    audit(pd, k2_d)
     assert pc["data"] == pd["data"] and pc["ids"] == pd["ids"] and pc["cols"] == pd["cols"]
-    print("[OK] Both indistinguishable .koep counterexample pairs verified via koe_p.audit.")
+    print("[OK] Both indistinguishable KOE-P counterexample pairs verified in-memory via koe_p.audit.")
 
     # 3. Print 12-sentence mean comparison across methods
     for rate in (20, 60):

@@ -87,7 +87,7 @@
    - `src/diffvox_mcadams_fx.mjs`：DiffVox 流の McAdams 知覚2軸（明るさ × 風ガード空間感）エフェクト。
    - `src/formal_dsp_proofs.mjs` / `lean/*.lean`：直交散乱の Lyapunov 受動性証明書・Schur-Cohn/WCPG 上限・Borg 偶コサイン零空間・Kirkham 3モード。Lean 4 は `GlassBoxCoreZeroDep.lean`（外部パッケージ不要）と `GlassBoxMathlib.lean`。
    - `src/avian_syrinx_mindlin.mjs` / `src/physical_instruments.mjs`：Mindlin 双分岐鳴管 4 種と尺八・クラリネット・金管・チェロ、およびそれらを声道トークボックスへ結線。
-   - `rust/`（`std` のみ）と `bunshin/bunshin_spool_bridge.py`：Astra 研究員向け純 Rust 実装と アトミック WAV スプーラ。
+   - `concepts/carbon-rust/`（`std` のみ）と `concepts/bunshin/bunshin_spool_bridge.py`：Astra 研究員向け純 Rust 実装と アトミック WAV スプーラ。
 
 ### 5.1 v0.7.0 反証ゲートの補正メモ（実測で確認した根本原因）
 - **鳴管**：Mindlin 正規形の符号を `+alpha*g^2 + beta*g^2*x` に統一（旧 `-alpha, -beta` だと alpha<0・beta<0 のスコアで固定点に収束し無音）。加えて記録前ウォームアップでスタートアップ・スパイクがピーク正規化を支配する問題を解消。

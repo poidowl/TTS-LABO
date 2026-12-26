@@ -31,7 +31,7 @@
 
 - **左上ノート＋$D(t)$ 表示**: `work/tts_live.jsonl`（本実装の `show` が互換行を同時出力）→ `src/tts_live.rs`
 - **右下実再生スタンプ**: `src/air.rs` の再生開始通知 → `src/build_stamp.rs` の声エンジン版スロット
-- **発話スプール注入**: アトミック `.wav.tmp` → `.wav`（`bunshin/bunshin_spool_bridge.py` と同一規約、比較枠では相槌・食い気味 OFF）
+- **発話スプール注入**: アトミック `.wav.tmp` → `.wav`（`concepts/bunshin/bunshin_spool_bridge.py` と同一規約、比較枠では相槌・食い気味 OFF）
 
 ## 3. 単体実行と納品条件 5項目セルフテスト
 

@@ -46,6 +46,8 @@ import {
   concatSamplesWithPause,
   runKoe3CommonBenchmark,
   formatKoe3CommonScorecardMarkdown,
+  evaluateUnifiedGate,
+  formatUnifiedGateReport,
 } from "./src/index.mjs";
 import { renderLagPng } from "./src/render_lag_png.mjs";
 
@@ -142,6 +144,7 @@ let akinaAuditWav = null;
 let akinaWhisperMode = false;
 let caressWav = null;
 let mimiWav = null;
+let gateWav = null;
 let linkWav = null;
 let flightWav = null;
 let sobrietyWav = null;
@@ -180,6 +183,7 @@ for (let i = 0; i < argv.length; i++) {
   else if (a === "--whisper-mode") akinaWhisperMode = true;
   else if (a === "--caress") caressWav = argv[++i];
   else if (a === "--mimi") mimiWav = argv[++i];
+  else if (a === "--gate") gateWav = argv[++i];
   else if (a === "--link") linkWav = argv[++i];
   else if (a === "--flight") flightWav = argv[++i];
   else if (a === "--sobriety") sobrietyWav = argv[++i];
@@ -346,6 +350,17 @@ if (mimiWav) {
     }
   }
   process.exit(0);
+}
+
+if (gateWav) {
+  const dec = decodeWav(fs.readFileSync(gateWav));
+  const rep = evaluateUnifiedGate(dec.samples, dec.sampleRate);
+  if (jsonOut) {
+    console.log(JSON.stringify({ file: gateWav, ...rep }, null, 2));
+  } else {
+    console.log(formatUnifiedGateReport(rep, path.basename(gateWav)));
+  }
+  process.exit(rep.passed ? 0 : 1);
 }
 
 if (caressWav) {

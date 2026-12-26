@@ -1349,6 +1349,14 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：大学の学生・職員31人が同一の男性3Dキャラの約10秒の映像8種を評価。人声よりコピー合成音は声の好み（p<.001）、表情（p=.002）、理解しやすさ（p<.001）が低かったが、キャラ自体の魅力・信頼性・人間らしさ・外観との適合には有意差なし。この一方式・短時間での結果であり、差がないことの証明ではない。コピー合成は原音の短い残差信号を使うため、未見文を規則だけで鳴らすGenesisと異なる。
   - ラボで試す：オリジナルの同一キャラに通常声とレトロkawaii声をつけ、声単体の聞き取り・好みとキャラの魅力を別々に採点。声の自然さだけでキャラクターへの適性を代用しない。
 
+- **[Étude acoustique comparative du VOT et de la CF0 en mandarin et fuxinois](https://www.isca-archive.org/jep_2026/huo26_jep.html)**（Huo・Vallée・Chen、JEP 2026、[本文 §4–6](https://www.isca-archive.org/jep_2026/huo26_jep.pdf)）
+  - 何がわかった：北京普通話と阜新方言の成人男性各3人のパイロット。冠音の破裂から声帯振動開始までの時間（VOT）は平均、有気／無気で普通話99.51／23.45 ms、阜新86.3／14.5 ms。普通話では4声すべてで差が有意だが、母音開始付近の基本周波数（CF0）の有気／無気差は第4声のみ（0.77半音、p=.03）。他の破裂音の分析は未完、聴取実験はしていない少人数の自然発話研究であり、値は普遍的な規則ではない。
+  - ラボで試す：普通話の同一声調・同一母音で /t/ と /tʰ/ のVOTだけを変えて区別を確認する。単に送気の音量を上げる操作と分離し、声調や方言を一律の補正値にしない。
+
+- **[Mandarin vowels: Intrinsic properties and interaction with tone](https://doi.org/10.21437/SpeechProsody.2026-68)**（McGregor-Smith・Yanushevskaya、Speech Prosody 2026、[本文 §2–4・図2–3](https://www.isca-archive.org/speechprosody_2026/mcgregorsmith26_speechprosody.pdf)）
+  - 何がわかった：普通話母語12人の6母音×4声の1,728録音（定量分析は女性10人）。第1声の平均F0は/a/253 Hz、/u/280 Hz、HNRは/a/19.4 dB、/y/27.2 dB。第3声では/a/より/i/・/u/のHNR低下が小さく、母音と声調の影響は単純加算でなかった。少人数の自然発話の相関であり、合成や母語話者の了解度・好みの因果効果は未検証。
+  - ラボで試す：普通話で声調のF0目標・母音の共鳴を同じに保ったまま、第3声の音源の周期性だけを母音ごとに調整して試聴する。平均HNRを一律に上げるのでなく、母音×声調の条件と話者の違いを規則表に残す。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

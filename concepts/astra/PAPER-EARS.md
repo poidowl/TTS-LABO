@@ -1285,6 +1285,20 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：ニューラル音声変換で話者識別用の固定特徴を生成向けの内部特徴に置き換えると、同じ話者内の母音中央の第一共鳴分布が原音に近づいた（F1分布距離、高母音29.2→24.6、中32.9→29.7、低36.6→31.0）。WERは両方式17%、20人による品質評定は3.65→3.79、別の選択試験で話者類似54対46%。優位の大きさや有意性は個別に評価すべきで、ゼロニューラルTTSの結果ではない。耳では未確認。
   - ラボで試す：先生の同一母音の中央だけを集計し、話者ごとにF1分布を比較する。平均誤差の改善が母音間の違いを潰していないかを確認。境界の音は別に扱う。
 
+### 2026-12-26 夜：抑揚の山と長さを分けて観察する
+
+- **[L1 Swedish transfer of stress and F0 peak alignment in L2 Japanese prosody](https://doi.org/10.21437/SpeechProsody.2026-59)**（Goto・Ota・Ishihara、Speech Prosody 2026、[本文 §2–4・図3・表5](https://www.isca-archive.org/speechprosody_2026/goto26_speechprosody.pdf)）
+  - 何がわかった：スウェーデン語母語の日本語学習者27人と東京方言母語話者14人の二音節語産出を比較。学習者では無アクセント・後ろの音節にアクセントがある語のF0ピークが母語話者より早く（各p<.0001）、最初の音節にアクセントがある語ではピーク位置に有意差なし。最初にアクセントがある語だけで相対的な長さにも母語の影響が出た。人の第二言語産出で、TTSや関西方言の結果ではない。
+  - ラボで試す：同じ高さの幅でも山の時刻が違うと先生らしさが変わるか、アクセント型ごとにピーク位置だけを動かして比較する。音素の長さは固定。
+
+- **[Unified Prosody Restoration Using Diffusion Models for Controllable Text-to-Speech Synthesis](https://doi.org/10.21437/Interspeech.2026-2942)**（Ito・Ohmura・Futami・Sekiya・Kumakura、Interspeech 2026、[本文 §4・表1](https://www.isca-archive.org/interspeech_2026/ito26_interspeech.pdf)）
+  - 何がわかった：日本語感情音声2コーパスで、平均化・平滑化・欠損した抑揚をフレーム単位に戻すニューラル手法を評価。社内4話者31時間の評価で区間平均から復元する条件のF0誤差は決定論Transformer107.2セント→教師あり拡散65.3セント、アクセント記号エラー5.83→4.23%。音素継続長とアクセント記号を与えた測定で、Genesisのような非ニューラル未知文合成の性能を示さない。
+  - ラボで試す：先生のフレーム観測→平均曲線→モーラ別残差の三段階を比較し、平均化で消える山と谷を分離する。学習から独立した文の抑揚を聴き、先生の当該文のF0を直接渡す対照とは分ける。
+
+- **[Intonational cues to prosodic boundary influence perception of contrastive vowel length in Tokyo Japanese](https://doi.org/10.21437/SpeechProsody.2020-12)**（Katsuda・Steffman、Speech Prosody 2020、[本文 §2・図2](https://www.isca-archive.org/speechprosody_2020/katsuda20_speechprosody.pdf)）
+  - 何がわかった：東京方言母語話者を各26人、計52人に分け、短長母音の識別実験を行った。周辺のピッチによって句末と判断させると、同じ母音長でも長音と答える割合が低下（2実験ともp<.01）。音声の時間だけを見ても長短の知覚は決まらない。
+  - ラボで試す：同一のモーラ長の先生・弟子で、語尾のF0だけを変えて長音の聴き分けがどう変わるかを確認。長音誤認を継続長だけで直そうとしない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

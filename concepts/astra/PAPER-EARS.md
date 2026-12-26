@@ -1193,6 +1193,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：仏語母語20人・米英語母語18人、米英語3話者の無意味語を用いたABX。単純な上昇と下降後の上昇を区別する課題で米英語群の正答79%、仏語群は有意に低い（p<.05）。音素だけでなく母語に少ない抑揚の聞き分けも難しくなる例。カタラーの疑問文や日本語話者の能力の数値ではない。
   - ラボで何を一つ試す：疑問・断言を含むカタラーの同じ音素列で、末尾の抑揚だけを変えたABXを母語話者に試してもらう場合の対照にする。日本語話者の耳やASRが同じと判定しても、差がない証拠にはしない。
 
+- **[Minimum Token Thresholds and Stabilisation for Reliable Automatic Vowel Alignment: Empirical Study on TIMIT Vowels and MFA](https://doi.org/10.21437/Interspeech.2026-934)**（Gonzalezら、Interspeech 2026、[本文 §3–5・表1](https://www.isca-archive.org/interspeech_2026/gonzalez26d_interspeech.pdf)）
+  - 何がわかった：米英語TIMITの母音55,000超、MFA 3.0.5の自動境界と人手境界から測った持続時間・F1・F2の分布を比較。39組の母音×特徴中33組でデータ増加に伴う有意改善。安定化は平均で時間約730トークン、F1約1,088、F2約2,335。母音・計測量ごとにばらつき、手動境界との個別一致や日本語MIMIの必要量ではない。
+  - ラボで何を一つ試す：既存教師音声を増分サブセットに分け、同じ音素ペアに対する時間・響きの推定が安定するか別々の曲線で記録する。予定境界と独立確認境界を混同せず、単一の件数目標を全特徴に強制しない。
+
+- **[Duration-Aware Soft Targets for Text-Independent Supervised Phone Segmentation](https://doi.org/10.21437/Interspeech.2026-2568)**（Ramesh・Nani・Kodukula、Interspeech 2026、[本文 §3–4・表1–4](https://www.isca-archive.org/interspeech_2026/ramesh26_interspeech.pdf)）
+  - 何がわかった：BiGRU音素境界検出で教師の一点境界の左右を隣接音素長に応じた幅でなだらかな教師値に変更。TIMIT 5シード平均・20ms許容のR-value 89.50→91.53%、F1 87.72→90.15%、余分なピーク数40%減。Teluguはprecision改善でもR-value低下。特定の平滑化形状が最良とは言えず、音素名の正解率やゼロニューラル実装でもない。
+  - ラボで何を一つ試す：MIMIの一点境界評価とは別に、前後の音の長さを考慮した探索窓を使い、境界近傍の音響ピークの位置を記録する。二つの真境界に同じ予測を重複カウントせず、境界の保留とラベルの誤認を区別する。評価基準は変更前後で固定。
+
+- **[High-Precision Prosodic Boundary Anchors from Acoustic Cues under Weak Supervision](https://doi.org/10.21437/Interspeech.2026-209)**（Liao・Liu、Interspeech 2026、[本文 §2–4・表1–4](https://www.isca-archive.org/interspeech_2026/liao26b_interspeech.pdf)）
+  - 何がわかった：JVS日本語100話者、語間候補164,323から長い休止200ms以上13,814、F0変化で1,161、音量条件も加え250の強い候補。PU学習の順位はクラス事前率変更でもρ=.89–.97だが、聴覚監査3人・高低各60箇所では区切り認定46.7%対3.3%（保留を非区切り扱い）。句読点一致率は聴覚正解率ではなく、厳格な機械条件でも高候補の過半数が区切りと認定されなかった。
+  - ラボで何を一つ試す：同じ司会音声の間を、休止・F0変化・音量変化で独立に記録し、強い候補の中の反例を残す。語境界の知覚と送出システム上の待ち時間は別問題。本番の間を自動変更する根拠にしない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

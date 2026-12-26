@@ -1299,6 +1299,20 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：東京方言母語話者を各26人、計52人に分け、短長母音の識別実験を行った。周辺のピッチによって句末と判断させると、同じ母音長でも長音と答える割合が低下（2実験ともp<.01）。音声の時間だけを見ても長短の知覚は決まらない。
   - ラボで試す：同一のモーラ長の先生・弟子で、語尾のF0だけを変えて長音の聴き分けがどう変わるかを確認。長音誤認を継続長だけで直そうとしない。
 
+### 2026-12-26 夜：英語の声の親しみ・強調・聞き取り
+
+- **[Is there an uncanny valley for speech? Investigating listeners’ evaluations of realistic TTS voices](https://doi.org/10.21437/SpeechProsody.2024-225)**（Rossら、Speech Prosody 2024、[本文 §3–5](https://www.isca-archive.org/speechprosody_2024/ross24_speechprosody.pdf)）
+  - 何がわかった：英語1女性話者のFastPitchと原音を使い、205人が音高変動幅25・50・75・100・200%の声等を評価。100%と200%の心地よさ平均は69.3対69.9/100でほぼ同じ。平坦な声でも好感・親しみの評価は人間らしさの2倍以上。合成条件はすべて人間らしさ平均50未満で、不気味の谷の有無は未判定。かわいさを直接測った研究でもない。
+  - ラボで試す：英語Genesisの同一声で抑揚幅だけを数段階変更し、親しみやかわいさと自然さを別々に採点する。高さを大きく振れば好感が増すと仮定しない。
+
+- **[Would a *human* sound like that?: Acoustic correlates of focus in human and synthetic speech](https://doi.org/10.21437/SpeechProsody.2026-28)**（Sheppard、Speech Prosody 2026、[本文 §2–5](https://www.isca-archive.org/speechprosody_2026/sheppard26_speechprosody.pdf)）
+  - 何がわかった：北米英語話者10人、18文・平叙とYes/No疑問各540録音とParler-TTSの音響比較。人では平叙と疑問の強調語のF0曲線に平均・傾き・曲率の差があり、合成ではこの差を再現できず、文型間で95%の確率で差があった指標は速度のみ。人の産出とニューラル音声の比較であり、聞き取りや好感の評価ではない。
+  - ラボで試す：同じ英文の強調語と文末の規則を平叙／Yes-No疑問で分け、語彙も音素表も同じまま、山・谷の位置が意図を伝えるか聴き比べる。
+
+- **[Optimal Linguistic Complexity for Dialogue System Speech in Noise: Convergent Evidence from Automatic and Human Transcription](https://doi.org/10.21437/Interspeech.2026-2799)**（Marcinek・Beskow・Gustafson、Interspeech 2026、[公開要旨](https://www.isca-archive.org/interspeech_2026/marcinek26b_interspeech.html)、本文未確認）
+  - 何がわかった：要旨によると2種類のTTS、騒音12種、7段階SNRでASR16.8万発話、人15人の試験では、短く切り詰めた表現より9〜16語の文法的な文の誤認が少なく、ASR WER43%減・人の誤り45%減。騒音下の特定条件であり、英語Genesisの最適文長やASR単独の妥当性を示す数値ではない。
+  - ラボで試す：短い語句／自然な一文の両方で同じ最小音素対を発音させ、認識器の文脈補完で誤音が隠れるかを区別する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

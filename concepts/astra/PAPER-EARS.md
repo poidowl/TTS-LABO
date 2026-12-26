@@ -1157,6 +1157,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：歴史資料・正書法の比較。不定詞の語末 -r が弱形代名詞の後接時も無音のため、旧方式では書かず Normes では書く。ラテン語 F- 由来の h は最北部 Bausen・Canejan で実音を持つ例が記述される。音声コーパスの測定や現代話者の頻度調査ではない。
   - ラボで何を一つ試す：将来アラン語を扱う場合は parlar と parlar-la の -r を無音にする規則、および地域別 h の例外を独立の G2P テストとして検証する。カタラーの既存規則をそのまま移さず、現在の地域別資料と照合する。
 
+- **[The interaction between vowel quality and voice quality in English](https://doi.org/10.21437/SpeechProsody.2026-89)**（Dong、Speech Prosody 2026、[本文 §2–4・表2–3](https://www.isca-archive.org/speechprosody_2026/dong26_speechprosody.pdf)）
+  - 何がわかった：米英語母語20人の朗読1,140母音を音響分析・電気声門図で比較。声帯接触率CQをF1・F2から推定できず（p=.51/.67）、/ɑ/ は /æ/ よりCQが0.009高いだけ。舌の後退が必ず強い声門狭窄につながるという予測は支持されなかった。句中境界のきしみが未統制で、他言語・聴覚上のブザー音への一般化は不可。
+  - ラボで何を一つ試す：同一母音・同じ音素間の条件で、響き側の目標だけを動かしたときに声源側の接触率相当の設定を不必要に連動させていないか確認。実測の声源相関がある場合は保持し、声源と響きの分離が耳の改善になるとは先に決めない。
+
+- **[A Corpus-Based Study of Creaky Voice Production in English and Mandarin](https://doi.org/10.21437/Interspeech.2026-3235)**（Li・Yao・Chang、Interspeech 2026、[本文 §2–4・図1–4](https://www.isca-archive.org/interspeech_2026/li26ja_interspeech.pdf)）
+  - 何がわかった：中国大陸の普通話66人・米英語61人の朗読5,874母音、中央70%を測定。両言語で男性群のH1–H2c・HNR35が低く、HNR35男女差は普通話7.26 dB・英語3.61 dB。CPPの性別差は有意でない。録音条件が言語群間で異なり、聴取実験でも個人の属性を判定する研究でもない。
+  - ラボで何を一つ試す：規則表から声を説明するLLMに低F0・HNR・スペクトル傾斜・CPPを別々の特徴として記述させ、同じ声のきしみ量だけを変えた既知条件との対応を盲検で比較。声質の説明と性別・年齢の推定を混ぜない。
+
+- **[Pitch accent or edge tone? Acoustic cue weighting for perception of Low tonal targets in American English](https://doi.org/10.21437/SpeechProsody.2026-3)**（Brugos・Barnes・Lee・Shattuck-Hufnagel・Veilleux、Speech Prosody 2026、[本文 §2–4・図5–7](https://www.isca-archive.org/speechprosody_2026/brugos26_speechprosody.pdf)）
+  - 何がわかった：米英語の一文を再合成、局所持続時間5段階・先行下降F0の5段階・2種類の音質基礎を操作。分析は本文記載32人5,172回答（募集48人・除外18人という別記とは不整合）。低いアクセントの判定に時間の効果が最大、音質等・先行F0も有効で、先行F0だけを頼る聴者もいた。英語一文の課題であり、関西弁のアクセントや話者全般への移植根拠ではない。
+  - ラボで何を一つ試す：同じ低いF0のツッコミ箇所を保ったまま、その前の句のF0下降だけを変える聴き比べ。対象音を固定し、強調の感じ方の変化を調べる。ASR一致率を強調の正しさに置き換えない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

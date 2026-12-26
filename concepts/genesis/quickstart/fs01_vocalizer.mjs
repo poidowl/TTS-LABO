@@ -9,9 +9,11 @@
  *
  * Modes:
  *   - `opts.preShaped = true` (default): for full-discharge distilled `voiceLaws`
- *     frames. Preserves the learned 129-bin spectral density untouched, applies
- *     phrase-boundary micro-feathering (C5_LOCAL_ABRUPT_TAIL = 0, MIMI SOLO = 0),
- *     and writes golden-angle phase dispersion (`H6..H24`) + 42 Hz high-band
+ *     frames. Preserves the learned 129-bin spectral density untouched, keeps
+ *     unvoiced plosive attacks crisp while feathering phrase tails
+ *     (C5_LOCAL_ABRUPT_TAIL = 0, MIMI SOLO = 0), applies a 36-band voicing-aware
+ *     silky breath curve, and writes vowel-coupled low-harmonic minimum phase
+ *     (`H1..H7`) plus golden-angle phase dispersion (`H6..H24`) and 42 Hz high-band
  *     micro-drift (`> 2300 Hz`) into the FS01 atom phase byte (`phQ`).
  *   - `opts.preShaped = false`: fallback shaping for unshaped textbook frames.
  */
@@ -62,6 +64,76 @@ function warpSmileFreq(f, f1Scale, f2Scale) {
   return f / (f1Scale + (f2Scale - f1Scale) * wMid);
 }
 
+// Pure-JS 256-point radix-2 FFT for real-cepstrum vowel-tract minimum phase
+function fft256(re, im, inv) {
+  const N = 256;
+  for (let i = 1, j = 0; i < N; i++) {
+    let bit = N >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) {
+      let t = re[i];
+      re[i] = re[j];
+      re[j] = t;
+      t = im[i];
+      im[i] = im[j];
+      im[j] = t;
+    }
+  }
+  for (let len = 2; len <= N; len <<= 1) {
+    const half = len >> 1;
+    const ang = ((inv ? 1 : -1) * TAU) / len;
+    const wR = Math.cos(ang);
+    const wI = Math.sin(ang);
+    for (let i = 0; i < N; i += len) {
+      let uR = 1.0;
+      let uI = 0.0;
+      for (let j = 0; j < half; j++) {
+        const a = i + j;
+        const b = a + half;
+        const tR = re[b] * uR - im[b] * uI;
+        const tI = re[b] * uI + im[b] * uR;
+        re[b] = re[a] - tR;
+        im[b] = im[a] - tI;
+        re[a] += tR;
+        im[a] += tI;
+        const nr = uR * wR - uI * wI;
+        uI = uR * wI + uI * wR;
+        uR = nr;
+      }
+    }
+  }
+  if (inv) {
+    for (let i = 0; i < N; i++) {
+      re[i] /= N;
+      im[i] /= N;
+    }
+  }
+}
+
+function computeMinPhaseGrid(envRow) {
+  const re = new Float64Array(256);
+  const im = new Float64Array(256);
+  const ln10Div20 = Math.LN10 / 20.0;
+  for (let k = 0; k < N_ENV; k++) {
+    const km = k > 0 ? k - 1 : 0;
+    const kp = k + 1 < N_ENV ? k + 1 : N_ENV - 1;
+    const db = 0.25 * envRow[km] + 0.5 * envRow[k] + 0.25 * envRow[kp];
+    re[k] = db * ln10Div20;
+    if (k > 0 && k < 128) re[256 - k] = re[k];
+  }
+  fft256(re, im, true);
+  im.fill(0.0);
+  for (let n = 1; n < 128; n++) re[n] *= 2.0;
+  for (let n = 20; n < 128; n++) {
+    re[n] *= Math.exp(-0.5 * ((n - 20) / 8.0) ** 2);
+  }
+  re[128] = 0.0;
+  for (let n = 129; n < 256; n++) re[n] = 0.0;
+  fft256(re, im, false);
+  return im.slice(0, N_ENV);
+}
+
 /**
  * Compile Genesis 141-lane `{ row, hz }` frames into a standard 132-byte/row
  * `FS01` binary packet tuned for crisp, natural, buzzer-free `Sparkless v2` synthesis.
@@ -74,6 +146,14 @@ export function compileFramesToFs01_132(frames, vessel = null, opts = {}) {
   let envSm;
   let lvlSm;
   let f0Sm;
+  const isUnv = new Uint8Array(nFrames);
+
+  for (let i = 0; i < nFrames; i++) {
+    const fr = frames[i];
+    if (fr && fr.row[129] > 0.65 && fr.row[130] > 0.65) {
+      isUnv[i] = 1;
+    }
+  }
 
   if (preShaped) {
     envSm = new Array(nFrames);
@@ -113,8 +193,15 @@ export function compileFramesToFs01_132(frames, vessel = null, opts = {}) {
       else if (dNext === 2) lvl -= 5.5;
       else if (dNext === 3) lvl -= 2.5;
       else if (dNext === 4) lvl -= 0.8;
-      if (dPrev === 1) lvl -= 4.5;
-      else if (dPrev === 2) lvl -= 1.5;
+      // Preserve crisp unvoiced plosive/fricative attacks right after pauses
+      if (!isUnv[i]) {
+        if (dPrev === 1) lvl -= 4.5;
+        else if (dPrev === 2) lvl -= 1.5;
+        // VOT anti-smear notch on the first voiced vowel frame following an unvoiced burst
+        if (i > 0 && frames[i - 1] && isUnv[i - 1] && (lvl - frames[i - 1].row[140]) > 20.0) {
+          lvl -= 2.0;
+        }
+      }
       lvlSm[i] = lvl;
     }
   } else {
@@ -211,7 +298,27 @@ export function compileFramesToFs01_132(frames, vessel = null, opts = {}) {
     }
   }
 
-  // Pack standard 132 B/row FS01 packet with golden-angle phase dispersion + micro-drift
+  // Real-cepstrum vowel-tract minimum phase, smoothed across consecutive voiced frames
+  const minPh = new Array(nFrames).fill(null);
+  for (let i = 0; i < nFrames; i++) {
+    if (frames[i] && envSm[i]) {
+      minPh[i] = computeMinPhaseGrid(envSm[i]);
+    }
+  }
+  const minPhSm = minPh.map((p) => (p ? Float64Array.from(p) : null));
+  for (let pass = 0; pass < 2; pass++) {
+    const prev = minPhSm.map((p) => (p ? Float64Array.from(p) : null));
+    for (let i = 1; i + 1 < nFrames; i++) {
+      if (prev[i - 1] && prev[i] && prev[i + 1] && !isUnv[i - 1] && !isUnv[i] && !isUnv[i + 1]) {
+        for (let k = 0; k < N_ENV; k++) {
+          minPhSm[i][k] = 0.25 * prev[i - 1][k] + 0.5 * prev[i][k] + 0.25 * prev[i + 1][k];
+        }
+      }
+    }
+  }
+
+  // Pack standard 132 B/row FS01 packet with vowel-coupled low-harmonic phase,
+  // golden-angle upper dispersion, micro-drift, and 36-band silky breath curve
   const code = new Uint8Array(FS01_HEADER_BYTES + FS01_ROW_BYTES * nFrames);
   const view = new DataView(code.buffer);
   code.set([70, 83, 48, 49]); // "FS01"
@@ -235,12 +342,21 @@ export function compileFramesToFs01_132(frames, vessel = null, opts = {}) {
     if (prevHz > 0.0) angle = (angle + 0.005 * (prevHz + hz)) % 1.0;
     prevHz = hz;
 
+    // 36-band voicing-aware silky breath curve: clean F1/F2/F3 (<4.3 kHz), gentle shimmer, full halo >4.3 kHz
     const aper = fr.row.slice(129, 134).map((q) => clamp(q, 0.0, 1.0));
+    const voiceDeg = clamp(1.0 - aper[0] * 1.35, 0.0, 1.0);
     const share = (f) => {
       const pos = clamp(f / 3000.0, 0.0, 4.0);
       const a = Math.min(3, Math.floor(pos));
       const v = aper[a] + (aper[a + 1] - aper[a]) * (pos - a);
-      return v * v;
+      const raw = v * v;
+      if (voiceDeg <= 0.05) return raw;
+      const hiU = clamp((f - 4300.0) / 2900.0, 0.0, 1.0);
+      const hiS = hiU * hiU * (3.0 - 2.0 * hiU);
+      const midU = clamp((f - 2200.0) / 2100.0, 0.0, 1.0);
+      const midShimmer = 0.0035 * midU * midU * (3.0 - 2.0 * midU);
+      const cleanShare = raw * (0.0004 + midShimmer + (1.0 - 0.0004 - midShimmer) * hiS);
+      return voiceDeg * cleanShare + (1.0 - voiceDeg) * raw;
     };
     const density = (f) => 10.0 ** (0.1 * interp129(envSm[i], f));
 
@@ -266,13 +382,21 @@ export function compileFramesToFs01_132(frames, vessel = null, opts = {}) {
     }
 
     const budget = (10.0 ** (0.1 * lvlSm[i])) / Math.max(1e-16, rawSum);
+    const mpGrid = minPhSm[i];
+    const mpH1 = mpGrid ? interp129(mpGrid, hz) : 0.0;
 
     for (let k = 0; k < FS01_ATOMS; k++) {
       const lvl = qLevel(Math.sqrt(2.0 * hPow[k] * budget));
       if (!lvl) continue;
       const h = k + 1;
       const freq = hz * h;
-      let ph = TAU * angle * h + HARM_DISP_PHASE[h];
+      let vowelPh = 0.0;
+      if (mpGrid && h <= 7) {
+        const wLow = 1.0 - clamp((freq - 1500.0) / 1100.0, 0.0, 1.0);
+        const relMp = interp129(mpGrid, freq) - h * mpH1;
+        vowelPh = 0.24 * wLow * clamp(relMp, -1.1, 1.1);
+      }
+      let ph = TAU * angle * h + HARM_DISP_PHASE[h] + vowelPh;
       if (freq > 2300.0) {
         const depth = clamp((freq - 2300.0) / 2200.0, 0.0, 1.0) * 1.85;
         ph += depth * Math.sin(TAU * DRIFT_RATE[h] * tSec + DRIFT_PH[h]);
@@ -293,15 +417,16 @@ export function compileFramesToFs01_132(frames, vessel = null, opts = {}) {
 
 /**
  * Decode an FS01 (132 B/row) packet strictly through unmodified
- * `concepts/genesis/on_air/sparkless.cjs` with glottal cycle modulation and
- * plosive attack guard enabled, applying clean peak-safe output normalization.
+ * `concepts/genesis/on_air/sparkless.cjs` with glottal cycle modulation enabled
+ * and `plosiveGuard` defaulting to `false` so crisp stop bursts stay intact,
+ * applying clean peak-safe output normalization.
  */
 export function renderFs01Sparkless(fs01Bytes, vessel = null, opts = {}) {
   const depthScale = Number.isFinite(vessel?.depthScale) ? vessel.depthScale : 1.0;
   const seed = Number.isFinite(opts.seed) ? opts.seed : 108;
   const raw = sparkless132(fs01Bytes, {
     glottalDepth: clamp(0.42 * depthScale, 0.0, 0.85),
-    plosiveGuard: true,
+    plosiveGuard: opts.plosiveGuard ?? false,
     residualScale: 0.92,
     seed,
   });

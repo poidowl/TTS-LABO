@@ -7,8 +7,10 @@ import { execFileSync } from "node:child_process";
 
 import {
   DEFAULT_SENTENCE,
+  compileFramesToFs01_132,
   fitLocalVoice,
   listBuiltinVoices,
+  loadDefaultVoiceLaws,
   normalizeQuickstartText,
   packStandaloneGenesis,
   speakGenesis,
@@ -65,14 +67,24 @@ test("1. Full-Discharge 524s orphan runs purely via FS01 + Sparkless v2 and pass
   assert.ok(res.vesselAudit.byteLength < 2048);
   assert.equal(res.metrics.mimiSolo, 0);
   assert.equal(res.metrics.crossBandLink.status, "COHERENT");
-  assert.ok(res.metrics.crossBandLink.diffCosine >= 0.75, `Expected diffCosine >= 0.75, got ${res.metrics.crossBandLink.diffCosine}`);
+  assert.ok(res.metrics.crossBandLink.diffCosine >= 0.80, `Expected diffCosine >= 0.80, got ${res.metrics.crossBandLink.diffCosine}`);
   assert.ok(res.trace.some((t) => t.fired.length > 0));
+
+  const laws = loadDefaultVoiceLaws();
+  const makeVowelSeq = (sym) =>
+    Array.from({ length: 3 }, () => ({ hz: 300.0, row: laws.A.targets[sym][3].slice() }));
+  const fsA = compileFramesToFs01_132(makeVowelSeq("a"), res.vessel, { preShaped: true });
+  const fsI = compileFramesToFs01_132(makeVowelSeq("i"), res.vessel, { preShaped: true });
+  const off1 = 16 + 132;
+  const relH2A = (fsA[off1 + 7] - 2 * fsA[off1 + 3]) & 255;
+  const relH2I = (fsI[off1 + 7] - 2 * fsI[off1 + 3]) & 255;
+  assert.notEqual(relH2A, relH2I, `Expected vowel-coupled H2 relative phase to differ for /a/ vs /i/ (both ${relH2A})`);
 
   const sobriety = measureVowelSobriety(res.wav, res.sampleRate);
   assert.equal(sobriety.status, "SOBER_CRISP", `Expected SOBER_CRISP, got ${sobriety.status}`);
   assert.ok(sobriety.sobrietyScorePct >= 95, `Expected sobriety >= 95%, got ${sobriety.sobrietyScorePct}%`);
   const caress = measureAirCaress1D(res.wav, res.sampleRate);
-  assert.ok(caress.caressScorePct >= 85, `Expected airCaress >= 85%, got ${caress.caressScorePct}%`);
+  assert.ok(caress.caressScorePct >= 88, `Expected airCaress >= 88%, got ${caress.caressScorePct}%`);
   assert.equal(caress.electricClickFlag, false, "Expected electricClickFlag=false");
 
   const gate = evaluateUnifiedGate(res.wav, res.sampleRate);
@@ -249,9 +261,12 @@ test("5. packStandaloneGenesis creates an isolated pure-JS repo with zero WASM, 
     assert.equal(info.humanRecordingSeconds, 0);
     assert.equal(info.mimiSolo, 0);
     assert.equal(info.crossBandLink.status, "COHERENT");
-    assert.ok(info.crossBandLink.diffCosine >= 0.75);
+    assert.ok(info.crossBandLink.diffCosine >= 0.80);
     assert.ok(info.encodedBytes > 1000);
     assert.ok(fs.statSync(outWav).size > 44000);
+
+    const readmeTop = fs.readFileSync(path.join(tmpDir, "README.md"), "utf8").split("\n").slice(0, 25).join("\n");
+    assert.ok(readmeTop.includes("Node.js 20"), "Expected Node.js 20+ notice in top 25 lines of packed README.md");
 
     execFileSync(process.execPath, ["--test", "test/quickstart.test.mjs"], {
       cwd: tmpDir,

@@ -5,8 +5,8 @@
 ## 解決した 3 つの壁
 
 1. **配布と倫理の壁**: 配布するのは純 JS コードと、人間録音 0 秒・純合成由来の `orphan.voicelaws.json`、`orphan.vessel.json`、`hidamari.vessel.json`、`default.lawbook.json` のみ（WASM 0 B、人間録音 0 B、ニューラル重み 0 B）。
-2. **依存の壁**: **WASM / HuBERT / PyWORLD / C++ コンパイラ / 外部音声ダウンロード / `.venv` すべて不要**。Node.js 20+ だけで即座に発声します。
-3. **`Sparkless` 本気駆動**: 40 音素 × 7 位相 × 129 ビン包絡・24 文脈効果・7 破裂リリース則・13 ノット上昇/下降韻律・`P.link` 連動を標準 `FS01`（黄金角位相分散＋句末マイクロフェザー）にコンパイルし、無改造の `concepts/genesis/on_air/sparkless.cjs` で鳴らします（`MIMI SOLO = 0`・`SOBER_CRISP 100%`・`COHERENT 0.81`・`Air-Caress 90%`・`coreVeto = 0`）。
+2. **依存の壁**: **必要なのは Node.js 20 以上だけ（`npm install` 不要）**。**WASM / HuBERT / PyWORLD / C++ コンパイラ / 外部音声ダウンロード / `.venv` すべて不要**で即座に発声します。
+3. **`Sparkless` 本気駆動**: 40 音素 × 7 位相 × 129 ビン包絡・24 文脈効果・7 破裂リリース則・13 ノット上昇/下降韻律・`P.link` 連動を標準 `FS01`（36 帯域シルク息・低次母音追従位相＋黄金角位相分散・無声破裂音アタック／VOT 保護・句末マイクロフェザー）にコンパイルし、無改造の `concepts/genesis/on_air/sparkless.cjs` で鳴らします（`MIMI SOLO = 0`・`SOBER_CRISP 100%`・`COHERENT 0.83`・`Air-Caress 90%`・`coreVeto = 0`）。
 
 ## 使い方
 

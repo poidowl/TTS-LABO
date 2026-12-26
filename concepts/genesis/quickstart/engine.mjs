@@ -51,6 +51,10 @@ import {
   compileFramesToFs01_132,
   renderFs01Sparkless,
 } from "./fs01_vocalizer.mjs";
+import {
+  adaptVoiceLaws,
+  auditVoiceLaws,
+} from "./voicelaws_fit.mjs";
 import { DEFAULT_SENTENCE, normalizeQuickstartText } from "./reading.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -72,6 +76,20 @@ export function loadDefaultVoiceLaws() {
     _cachedDefaultVoiceLaws = JSON.parse(fs.readFileSync(DEFAULT_VOICELAWS_PATH, "utf8"));
   }
   return _cachedDefaultVoiceLaws;
+}
+
+export function resolveQuickstartVoiceLaws(spec = null) {
+  if (!spec || spec === "default" || spec === "orphan") {
+    return loadDefaultVoiceLaws();
+  }
+  const doc = typeof spec === "string"
+    ? JSON.parse(fs.readFileSync(path.resolve(spec), "utf8"))
+    : spec;
+  const audit = auditVoiceLaws(doc);
+  if (!audit.ok) {
+    throw new Error(`VoiceLaws audit failed: ${audit.errors.join("; ")}`);
+  }
+  return doc;
 }
 
 export function loadDefaultLawBook() {
@@ -364,20 +382,23 @@ export function speakGenesis(
   }
 
   const resolvedLaws = lawBook ? resolveQuickstartLawBook(lawBook) : resolveQuickstartLawBook(laws);
+  const activeVoiceLaws = resolveQuickstartVoiceLaws(voiceLaws);
+  const anchorVessel = activeVoiceLaws.meta?.anchorVessel
+    ? VesselOp.fromJSON(activeVoiceLaws.meta.anchorVessel)
+    : loadDefaultVessel();
+  const explicitVoiceGiven = vessel !== null || (voice !== null && voice !== undefined);
   const voiceSpec = vessel ? vessel : (voice !== null && voice !== undefined ? voice : DEFAULT_VESSEL_PATH);
-  const resolvedVessel = resolveQuickstartVessel(voiceSpec);
+  const resolvedVessel = !explicitVoiceGiven && activeVoiceLaws.meta?.anchorVessel
+    ? anchorVessel
+    : resolveQuickstartVessel(voiceSpec);
+
   const lawBookAudit = auditLawBook(resolvedLaws.toJSON());
   const vesselAudit = auditVesselPrivacy(resolvedVessel.toJSON());
   if (!lawBookAudit.ok) throw new Error(`LawBook audit failed: ${lawBookAudit.errors.join("; ")}`);
   if (!vesselAudit.ok) throw new Error(`Vessel privacy audit failed: ${vesselAudit.errors.join("; ")}`);
 
-  const activeVoiceLaws = voiceLaws
-    ? (typeof voiceLaws === "string" ? JSON.parse(fs.readFileSync(path.resolve(voiceLaws), "utf8")) : voiceLaws)
-    : loadDefaultVoiceLaws();
-
-  const orphanBase = loadDefaultVessel();
-  const isExactOrphan = vesselDistance(orphanBase, resolvedVessel).total < 1e-6;
-  const relVessel = isExactOrphan ? VesselOp.neutral() : VesselOp.relative(orphanBase, resolvedVessel);
+  const isExactAnchor = vesselDistance(anchorVessel, resolvedVessel).total < 1e-6;
+  const relVessel = isExactAnchor ? VesselOp.neutral() : VesselOp.relative(anchorVessel, resolvedVessel);
   const speed = clamp(Math.exp(relVessel.logSpeed), 0.55, 1.85);
 
   const isEmptyLaws = resolvedLaws.rules.length === 0;
@@ -441,7 +462,7 @@ export function speakGenesis(
   if (!isDefaultLaws && !isEmptyLaws) {
     frames = applyCustomLawDeltasToFrames(frames, loadDefaultLawBook(), resolvedLaws, lawPlanItems);
   }
-  if (!isExactOrphan) {
+  if (!isExactAnchor) {
     const basePitchSt = activeVoiceLaws.meta?.medianPitchSt ?? 7.376;
     frames = applyRelativeVesselToFrames(frames, relVessel, basePitchSt);
   }
@@ -582,9 +603,11 @@ function resolveClipTranscripts(wavFiles, kanaOption) {
 }
 
 /**
- * Extract a privacy-audited ~700 B `VesselOp` (and optionally a non-parrot
- * `LawBook`) from one or more local WAV files (or directories) with ZERO
- * HuBERT / PyWORLD / Python. Supports progressive continual refinement via `baseVessel`.
+ * Extract or progressively refine a privacy-audited ~700 B `VesselOp`, a
+ * continually adapted `{ U, A, P }` `.voicelaws.json` (via pure-JS HSMM forced
+ * alignment + Empirical Bayes updates, 0 B raw audio stored), and optionally a
+ * non-parrot `LawBook` from one or more local WAV files (or directories) with
+ * ZERO HuBERT / PyWORLD / Python.
  */
 export async function fitLocalVoice(
   wavInput,
@@ -592,6 +615,7 @@ export async function fitLocalVoice(
     kana = null,
     name = "custom_voice",
     baseVessel = null,
+    baseVoiceLaws = null,
     blendWeight = null,
     rounds = 4,
     maxFullEvalsPerRound = 4,
@@ -601,6 +625,7 @@ export async function fitLocalVoice(
   const transcripts = resolveClipTranscripts(wavFiles, kana);
   const clipVessels = [];
   const episodes = [];
+  const clips = [];
   let totalSamples48k = 0;
 
   for (let idx = 0; idx < wavFiles.length; idx++) {
@@ -615,8 +640,9 @@ export async function fitLocalVoice(
     clipVessels.push(extractPersonaVessel(pcm48k, { name: `${name}_clip${idx}` }));
 
     const text = transcripts[idx];
-    if (text) {
-      const reading = normalizeQuickstartText(text);
+    const reading = text ? normalizeQuickstartText(text) : null;
+    clips.push({ pcm48k, reading });
+    if (reading) {
       episodes.push(buildObservationEpisode({ id: `obs${idx}`, kana: reading, pcm: pcm48k }));
     }
   }
@@ -645,9 +671,25 @@ export async function fitLocalVoice(
     throw new Error(`Extracted vessel failed privacy audit: ${vesselAudit.errors.join("; ")}`);
   }
 
+  const priorVoiceLaws = resolveQuickstartVoiceLaws(baseVoiceLaws);
+  const priorAnchorVessel = priorVoiceLaws.meta?.anchorVessel
+    ? VesselOp.fromJSON(priorVoiceLaws.meta.anchorVessel)
+    : loadDefaultVessel();
+  const { voiceLaws, alignmentSummary } = adaptVoiceLaws({
+    baseVoiceLaws: priorVoiceLaws,
+    baseAnchorVessel: priorAnchorVessel,
+    targetVessel: vessel,
+    clips,
+    name,
+  });
+  const voiceLawsAudit = auditVoiceLaws(voiceLaws);
+  if (!voiceLawsAudit.ok) {
+    throw new Error(`Adapted voiceLaws failed audit: ${voiceLawsAudit.errors.join("; ")}`);
+  }
+
   let lawBook = loadDefaultLawBook();
   let lawSource = "default_preset";
-  if (episodes.length > 0) {
+  if (episodes.length > 0 && rounds > 0) {
     let trainEps;
     let holdoutEps;
     if (episodes.length === 1) {
@@ -696,6 +738,9 @@ export async function fitLocalVoice(
     episodeCount: episodes.length,
     vessel,
     vesselAudit,
+    voiceLaws,
+    voiceLawsAudit,
+    alignmentSummary,
     lawBook,
     lawBookAudit,
     lawSource,

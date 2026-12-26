@@ -6,8 +6,10 @@
  *   node genesis.mjs say [text] [--voice orphan|hidamari|blend|vessel.json] [--laws default|file.json]
  *                               [--voicelaws file.json] [--out out/genesis.wav] [--no-play] [--trace] [--json]
  *   node genesis.mjs fit <wav-or-dir...> [--kana <reading1|reading2|...>] [--base <existing.vessel.json>]
- *                                        [--weight 0.5] [--name my_voice] [--rounds 4]
+ *                                        [--base-voicelaws <existing.voicelaws.json>] [--weight 0.5]
+ *                                        [--name my_voice] [--rounds 4]
  *                                        [--out-vessel out/my.vessel.json] [--out-laws out/my.lawbook.json]
+ *                                        [--out-voicelaws out/my.voicelaws.json]
  *   node genesis.mjs discover [--mode ear] [--rounds 4] [--llm-endpoint http://127.0.0.1:11434/v1/chat/completions]
  *                             [--llm-model local] [--out out/discovered.lawbook.json]
  *   node genesis.mjs voices
@@ -21,6 +23,7 @@ import { spawnSync } from "node:child_process";
 import { encodeWav } from "../../../src/wav.mjs";
 import { auditLawBook } from "../discovery/core.mjs";
 import { auditVesselPrivacy } from "../operators/vessel.mjs";
+import { auditVoiceLaws } from "./voicelaws_fit.mjs";
 import { DEFAULT_SENTENCE } from "./reading.mjs";
 import {
   DEFAULT_LAWBOOK_PATH,
@@ -88,14 +91,16 @@ Commands:
     --json                   Print JSON summary
     --no-play                Skip audio playback
 
-  fit <wav-or-dir...>        Extract/refine ~700 B .vessel.json (+ optional .lawbook.json) from 1+ WAVs
+  fit <wav-or-dir...>        Adapt .voicelaws.json ({U,A,P}) + ~700 B .vessel.json (+ .lawbook.json) from 1+ WAVs
     --kana <reading|...>     Optional kana transcript(s) ('|' separated, or sidecar .txt next to each WAV)
     --base <vessel.json>     Optional existing .vessel.json for progressive geodesic refinement
+    --base-voicelaws <path>  Optional existing .voicelaws.json for continual {U,A,P} adaptation (auto-paired with --base)
     --weight <0..1>          Optional refinement blend weight when --base is specified
-    --name <id>              Persona vessel name
-    --rounds <n>             Discovery rounds when transcripts are provided (default: 4)
+    --name <id>              Persona voice name
+    --rounds <n>             Discovery rounds when transcripts are provided (0 skips LawBook search, default: 4)
     --out-vessel <path>      Output vessel JSON (default: out/custom.vessel.json)
     --out-laws <path>        Output lawbook JSON (default: out/custom.lawbook.json)
+    --out-voicelaws <path>   Output adapted voicelaws JSON (default: out/custom.voicelaws.json)
 
   discover                   Run 5-gate Anti-Goodhart law discovery from flat metronome baseline
     --mode <ear>             Discovery mode (default: ear)
@@ -142,14 +147,19 @@ async function main() {
     const isVoiceLaws = doc.version === 1 && doc.hop_ms === 10 && doc.U && doc.A && doc.P;
 
     if (isVoiceLaws) {
-      const humanRec = doc.meta?.humanRecordingSeconds ?? null;
-      const ok = humanRec === 0;
+      const audit = auditVoiceLaws(doc);
       console.log(JSON.stringify({
         schema: doc.meta?.schema ?? "genesis.voicelaws.v1",
         file: target,
         bytes: Buffer.byteLength(raw, "utf8"),
-        audit: { ok, humanRecordingSeconds: humanRec },
-        meta: doc.meta ?? null,
+        audit,
+        meta: doc.meta
+          ? {
+              ...doc.meta,
+              adaptedCounts: doc.meta.adaptedCounts ? Object.keys(doc.meta.adaptedCounts).length : undefined,
+              anchorVessel: doc.meta.anchorVessel ? doc.meta.anchorVessel.name : undefined,
+            }
+          : null,
         summary: {
           phones: Object.keys(doc.A.targets ?? {}).length,
           contextEffects: Object.keys(doc.A.effects ?? {}).length,
@@ -160,7 +170,7 @@ async function main() {
           hasCouplingLink: Boolean(doc.P.link),
         },
       }, null, 2));
-      if (!ok) process.exitCode = 1;
+      if (!audit.ok) process.exitCode = 1;
       return;
     }
     if (!isLawBook && !isVessel) {
@@ -206,22 +216,33 @@ async function main() {
 
   if (cmd === "fit") {
     if (!positional.length) throw new Error("fit expects one or more local WAV file or directory paths");
+    const baseVesselPath = flags.base ? path.resolve(String(flags.base)) : null;
+    let baseVoiceLawsPath = flags["base-voicelaws"] ? path.resolve(String(flags["base-voicelaws"])) : null;
+    if (!baseVoiceLawsPath && baseVesselPath && /\.vessel\.json$/i.test(baseVesselPath)) {
+      const sibling = baseVesselPath.replace(/\.vessel\.json$/i, ".voicelaws.json");
+      if (fs.existsSync(sibling)) baseVoiceLawsPath = sibling;
+    }
+
     const res = await fitLocalVoice(
       positional.map((p) => path.resolve(p)),
       {
         kana: flags.kana ? String(flags.kana) : null,
-        baseVessel: flags.base ? path.resolve(String(flags.base)) : null,
+        baseVessel: baseVesselPath,
+        baseVoiceLaws: baseVoiceLawsPath,
         blendWeight: flags.weight !== undefined ? Number(flags.weight) : null,
         name: String(flags.name ?? "custom_voice"),
-        rounds: Math.max(1, Number(flags.rounds ?? 4)),
+        rounds: Math.max(0, Number(flags.rounds ?? 4)),
       },
     );
     const outVessel = path.resolve(String(flags["out-vessel"] ?? "out/custom.vessel.json"));
     const outLaws = path.resolve(String(flags["out-laws"] ?? "out/custom.lawbook.json"));
+    const outVoiceLaws = path.resolve(String(flags["out-voicelaws"] ?? "out/custom.voicelaws.json"));
     fs.mkdirSync(path.dirname(outVessel), { recursive: true });
     fs.mkdirSync(path.dirname(outLaws), { recursive: true });
+    fs.mkdirSync(path.dirname(outVoiceLaws), { recursive: true });
     fs.writeFileSync(outVessel, JSON.stringify(res.vessel.toJSON(), null, 2) + "\n", "utf8");
     fs.writeFileSync(outLaws, JSON.stringify(res.lawBook.toJSON(), null, 2) + "\n", "utf8");
+    fs.writeFileSync(outVoiceLaws, JSON.stringify(res.voiceLaws) + "\n", "utf8");
     console.log(JSON.stringify({
       clipCount: res.clipCount,
       totalDurationSec: res.totalDurationSec,
@@ -232,9 +253,13 @@ async function main() {
       savedLaws: outLaws,
       lawBookBytes: res.lawBookAudit.byteLength,
       lawBookAuditOk: res.lawBookAudit.ok,
+      savedVoiceLaws: outVoiceLaws,
+      voiceLawsBytes: res.voiceLawsAudit.byteLength,
+      voiceLawsAuditOk: res.voiceLawsAudit.ok,
+      alignment: res.alignmentSummary,
       lawSource: res.lawSource,
       ruleCount: res.lawBook.rules.length,
-      next: `node genesis.mjs say --voice ${outVessel} --laws ${outLaws}`,
+      next: `node genesis.mjs say --voice ${outVessel} --laws ${outLaws} --voicelaws ${outVoiceLaws}`,
     }, null, 2));
     return;
   }
@@ -243,7 +268,7 @@ async function main() {
     const text = positional.length ? positional.join(" ") : DEFAULT_SENTENCE;
     const renderer = String(flags.renderer ?? "fs01").toLowerCase();
     const res = speakGenesis(text, {
-      voice: flags.voice ? String(flags.voice) : DEFAULT_VESSEL_PATH,
+      voice: flags.voice ? String(flags.voice) : (flags.voicelaws ? undefined : DEFAULT_VESSEL_PATH),
       laws: flags.laws ? String(flags.laws) : DEFAULT_LAWBOOK_PATH,
       voiceLaws: flags.voicelaws ? String(flags.voicelaws) : null,
       renderer,

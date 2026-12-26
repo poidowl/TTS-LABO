@@ -17,16 +17,20 @@ node concepts/genesis/quickstart/cli.mjs say
 # 2. 好きな言葉・声のブレンド・因果トレース
 node concepts/genesis/quickstart/cli.mjs say "こんにちは、じぇねしすです！" --voice orphan:0.6+yorukaze:0.4 --trace
 
-# 3. 自分のローカル WAV（1 本 / 複数本 / ディレクトリ）から器と規則を抽出
+# 3. 自分のローカル WAV（1 本 / 複数本 / ディレクトリ）から HuBERT なしで { U, A, P } 規則表と器を適応
 node concepts/genesis/quickstart/cli.mjs fit /path/to/voice1.wav /path/to/voice2.wav --kana "さくらがさく|あさひがひかり" --name my_voice
 
-# 4. 追加 WAV を既存の器に測地線上で段階反映（continual refinement）
+# 4. 追加 WAV を既存の器・規則表に段階反映（continual Bayesian refinement, 生波形 0 B）
 node concepts/genesis/quickstart/cli.mjs fit /path/to/more-wavs/ --base out/custom.vessel.json --name my_voice
 
-# 5. 監査（人間録音 0 秒・生波形ゼロを確認）
-node concepts/genesis/quickstart/cli.mjs inspect concepts/genesis/quickstart/presets/orphan.voicelaws.json
+# 5. 適応済みボイスで発声（--voicelaws 指定時は anchorVessel を自動適用）
+node concepts/genesis/quickstart/cli.mjs say "あたらしいこえお、きいてね。" --voicelaws out/custom.voicelaws.json --laws out/custom.lawbook.json
 
-# 6. 単体配布ディレクトリ（poidowl/genesis 互換）を書き出し
+# 6. 監査（人間録音 0 秒 / 生波形 0 B を確認）
+node concepts/genesis/quickstart/cli.mjs inspect concepts/genesis/quickstart/presets/orphan.voicelaws.json
+node concepts/genesis/quickstart/cli.mjs inspect out/custom.voicelaws.json
+
+# 7. 単体配布ディレクトリ（poidowl/genesis 互換）を書き出し
 node concepts/genesis/quickstart/cli.mjs pack /path/to/standalone-genesis
 ```
 

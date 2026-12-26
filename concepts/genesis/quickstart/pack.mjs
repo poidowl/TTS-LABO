@@ -54,6 +54,7 @@ export const STANDALONE_FILES = Object.freeze([
   "concepts/genesis/discovery/index.mjs",
   // Quickstart unified package (Full-Discharge 524s pure-JS FS01 + Sparkless, default voice: orphan)
   "concepts/genesis/quickstart/fs01_vocalizer.mjs",
+  "concepts/genesis/quickstart/voicelaws_fit.mjs",
   "concepts/genesis/quickstart/reading.mjs",
   "concepts/genesis/quickstart/engine.mjs",
   "concepts/genesis/quickstart/pack.mjs",
@@ -101,7 +102,7 @@ if __name__ == "__main__":
 
 const ROOT_PACKAGE_JSON = {
   name: "genesis-voice",
-  version: "2.3.1-operators",
+  version: "2.4.0-operators",
   description:
     "Instant-speak Genesis: Full-Discharge 524s synthetic U/A/P laws + pure-JS FS01 + Sparkless v2 (0 WASM, 0 human recordings, 0 neural weights, default voice orphan, MIT)",
   type: "module",
@@ -171,16 +172,19 @@ node genesis.mjs say "こんにちは、じぇねしすです！" --voice orphan
 # 内蔵 0 KB 話者プリセット一覧（orphan / hidamari_quickstart / akina_mc / yorukaze / haku_baritone / suzume_bright / neutral）
 node genesis.mjs voices
 
-# 手元のローカル WAV（1 本でも複数本・ディレクトリでも可）から HuBERT/PyWORLD なしで器と規則を抽出
+# 手元のローカル WAV（1 本でも複数本・ディレクトリでも可）から HuBERT/PyWORLD なしで { U, A, P } 規則表・器・韻律法則を抽出
 node genesis.mjs fit /path/to/my-voice.wav --kana "さくらがさく" --name my_voice
 
-# 追加 WAV を食わせて既存の器を測地線上で段階的に洗練
+# 追加 WAV を食わせて既存の器と { U, A, P } 規則表をベイズ段階更新（生波形 0 B）
 node genesis.mjs fit /path/to/more-wavs/ --base out/custom.vessel.json --name my_voice
+
+# 適応済みボイスで発声（--voicelaws 指定時は anchorVessel を自動適用）
+node genesis.mjs say "あたらしいこえお、きいてね。" --voicelaws out/custom.voicelaws.json --laws out/custom.lawbook.json
 
 # 録音ゼロの耳モードで 0 規則から法則を自己発見
 node genesis.mjs discover --mode ear --rounds 4 --out out/discovered.lawbook.json
 
-# 配布ファイルの監査（人間録音 0 秒・生波形ゼロを確認）
+# 配布ファイル・適応済みファイルの監査（人間録音 0 秒 / 生波形 0 B を確認）
 node genesis.mjs inspect presets/orphan.voicelaws.json
 node genesis.mjs inspect presets/orphan.vessel.json
 node genesis.mjs inspect presets/default.lawbook.json
@@ -207,11 +211,17 @@ import { execFileSync } from "node:child_process";
 
 import {
   DEFAULT_SENTENCE,
+  alignTranscriptHsmm,
   fitLocalVoice,
   listBuiltinVoices,
+  loadDefaultVessel,
+  loadDefaultVoiceLaws,
+  observePcm10ms,
+  resolveQuickstartVessel,
   speakGenesis,
+  transportVoiceLawsByVessel,
 } from "../concepts/genesis/quickstart/index.mjs";
-import { vesselDistance } from "../concepts/genesis/operators/index.mjs";
+import { VesselOp, vesselDistance } from "../concepts/genesis/operators/index.mjs";
 import { encodeWav } from "../src/wav.mjs";
 
 const BANNED_B64 = [
@@ -240,7 +250,7 @@ function walkFiles(root) {
   return out;
 }
 
-test("1. Instant zero-setup Genesis speaks via 524s full-discharge FS01 + Sparkless (orphan, MIMI=0, COHERENT>=0.75)", () => {
+test("1. Instant zero-setup Genesis speaks via 524s full-discharge FS01 + Sparkless (orphan, MIMI=0, COHERENT>=0.80)", () => {
   const res = speakGenesis(DEFAULT_SENTENCE);
   assert.equal(res.vessel.name, "orphan");
   assert.equal(res.renderer, "fs01");
@@ -296,7 +306,7 @@ test("3. Vessel geodesic blends execute exclusively on FS01 + Sparkless and reje
   assert.throws(() => speakGenesis("テスト", { renderer: "dm02" }));
 });
 
-test("4. Multi-WAV progressive fit extracts privacy-audited VesselOp and LawBook with zero HuBERT/PyWORLD", async () => {
+test("4. Multi-WAV progressive fit extracts privacy-audited VesselOp, VoiceLaws, and LawBook with zero HuBERT/PyWORLD", async () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "genesis-standalone-fit-"));
   try {
     const k1 = "さくらがさく、かぜがふく。";
@@ -316,17 +326,24 @@ test("4. Multi-WAV progressive fit extracts privacy-audited VesselOp and LawBook
     assert.equal(fitted.clipCount, 2);
     assert.equal(fitted.vesselAudit.ok, true);
     assert.equal(fitted.lawBookAudit.ok, true);
+    assert.equal(fitted.voiceLawsAudit.ok, true);
+    assert.equal(fitted.voiceLaws.meta.rawAudioBytes, 0);
+    assert.ok(fitted.alignmentSummary.alignedClips >= 2);
 
     const refined = await fitLocalVoice(p2, {
       baseVessel: fitted.vessel,
+      baseVoiceLaws: fitted.voiceLaws,
       name: "refined_roundtrip",
+      rounds: 0,
     });
     assert.equal(refined.vesselAudit.ok, true);
+    assert.equal(refined.voiceLawsAudit.ok, true);
     assert.ok(vesselDistance(fitted.vessel, refined.vessel).total < 2.5);
 
-    const replay = speakGenesis("こんにちは", { vessel: refined.vessel, lawBook: fitted.lawBook });
+    const replay = speakGenesis("こんにちは", { voiceLaws: refined.voiceLaws, lawBook: fitted.lawBook });
     assert.equal(replay.renderer, "fs01");
     assert.ok(replay.wav.length > 12000);
+    assert.equal(replay.metrics.mimiSolo, 0);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
@@ -350,7 +367,7 @@ test("5. CLI genesis.mjs say --no-play executes cleanly in isolation", () => {
     assert.equal(info.humanRecordingSeconds, 0);
     assert.equal(info.mimiSolo, 0);
     assert.equal(info.crossBandLink.status, "COHERENT");
-    assert.ok(info.crossBandLink.diffCosine >= 0.75);
+    assert.ok(info.crossBandLink.diffCosine >= 0.80);
     assert.ok(info.encodedBytes > 1000);
     assert.ok(fs.statSync(outWav).size > 44000);
   } finally {
@@ -379,6 +396,118 @@ test("6. Hygiene: zero WASM, zero Crystal leftovers, and zero legacy restricted 
     }
   }
   assert.deepEqual(hits, [], "Unexpected restricted name match in: " + hits.join(", "));
+});
+
+test("7. Monotonic unseen-holdout convergence via zero-HuBERT pure-JS HSMM + Empirical Bayes U/A/P fit", async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "genesis-standalone-converge-"));
+  try {
+    const orphanLaws = loadDefaultVoiceLaws();
+    const orphanVessel = loadDefaultVessel();
+    const targetBaseVessel = resolveQuickstartVessel("haku_baritone");
+    const targetLaws = transportVoiceLawsByVessel(
+      orphanLaws,
+      VesselOp.relative(orphanVessel, targetBaseVessel),
+    );
+    // Add phoneme-specific duration and spectral deviations distinct from global VesselOp
+    for (const sym of ["a", "i", "u", "e", "o"]) {
+      targetLaws.U.centres[sym] = Math.min(30, Math.round(targetLaws.U.centres[sym] * 1.25));
+      for (let p = 0; p < 7; p++) {
+        for (let k = 0; k < 129; k++) {
+          targetLaws.A.targets[sym][p][k] += k < 25 ? 2.5 : k > 60 ? -3.0 : 0.0;
+        }
+      }
+    }
+    targetLaws.meta = {
+      ...targetLaws.meta,
+      anchorVessel: targetBaseVessel.toJSON(),
+    };
+
+    const trainKana = [
+      "さくらのはなびらが、しずかなかわのおもてに、まいおちます。",
+      "あさひがのぼり、やさしいかぜが、もりおわたりはじめました。",
+      "きょうわ、おてんきがいいですね。いっしょにあるきましょう。",
+      "ぬくもりのあるこえが、ほしのよるに、ひびきわたります。",
+    ];
+    const holdoutKana = "こんにちは、じぇねしすです。";
+
+    const wavPaths = [];
+    for (let i = 0; i < trainKana.length; i++) {
+      const s = speakGenesis(trainKana[i], { voiceLaws: targetLaws });
+      const p = path.join(tmpDir, \`t_\${i}.wav\`);
+      fs.writeFileSync(p, encodeWav(s.wav, s.sampleRate));
+      wavPaths.push(p);
+    }
+
+    const refHold = speakGenesis(holdoutKana, { voiceLaws: targetLaws });
+    const refObs = observePcm10ms(refHold.wav);
+    const alRef = alignTranscriptHsmm(holdoutKana, orphanLaws, refObs).aligned.filter((e) => e.group >= 0);
+
+    const holdoutDist = (wav) => {
+      const obs = observePcm10ms(wav);
+      const alGen = alignTranscriptHsmm(holdoutKana, orphanLaws, obs).aligned.filter((e) => e.group >= 0);
+      let sqSpec = 0;
+      let cntSpec = 0;
+      let sqF0 = 0;
+      let cntF0 = 0;
+      for (let m = 0; m < Math.min(alRef.length, alGen.length); m++) {
+        const iR = Math.floor((alRef[m].obsLo + alRef[m].obsHi) / 2);
+        const iG = Math.floor((alGen[m].obsLo + alGen[m].obsHi) / 2);
+        for (let k = 1; k <= 105; k++) {
+          const d = refObs.spec[iR][k] - obs.spec[iG][k];
+          sqSpec += d * d;
+          cntSpec++;
+        }
+        if (Number.isFinite(refObs.pitchSt[iR]) && Number.isFinite(obs.pitchSt[iG])) {
+          const df = refObs.pitchSt[iR] - obs.pitchSt[iG];
+          sqF0 += df * df;
+          cntF0++;
+        }
+      }
+      const specRmse = Math.sqrt(sqSpec / Math.max(1, cntSpec));
+      const f0Rmse = Math.sqrt(sqF0 / Math.max(1, cntF0));
+      return { specRmse, f0Rmse, score: specRmse + f0Rmse };
+    };
+
+    const fit1 = await fitLocalVoice(wavPaths.slice(0, 1), {
+      kana: trainKana.slice(0, 1),
+      name: "fit_1",
+      rounds: 0,
+    });
+    const fit4 = await fitLocalVoice(wavPaths, {
+      kana: trainKana,
+      name: "fit_4",
+      rounds: 0,
+    });
+    const fitStream = await fitLocalVoice(wavPaths.slice(1), {
+      kana: trainKana.slice(1),
+      baseVessel: fit1.vessel,
+      baseVoiceLaws: fit1.voiceLaws,
+      name: "fit_stream",
+      rounds: 0,
+    });
+
+    assert.equal(fit4.voiceLawsAudit.ok, true);
+    assert.equal(fitStream.voiceLawsAudit.ok, true);
+
+    const g0 = speakGenesis(holdoutKana);
+    const g1 = speakGenesis(holdoutKana, { voiceLaws: fit1.voiceLaws });
+    const g4 = speakGenesis(holdoutKana, { voiceLaws: fit4.voiceLaws });
+    const gS = speakGenesis(holdoutKana, { voiceLaws: fitStream.voiceLaws });
+
+    assert.equal(g4.metrics.mimiSolo, 0);
+    assert.equal(gS.metrics.mimiSolo, 0);
+
+    const d0 = holdoutDist(g0.wav);
+    const d1 = holdoutDist(g1.wav);
+    const d4 = holdoutDist(g4.wav);
+    const dS = holdoutDist(gS.wav);
+
+    assert.ok(d1.score < d0.score, \`Expected 1 WAV closer than 0 WAVs (\${d1.score.toFixed(2)} < \${d0.score.toFixed(2)})\`);
+    assert.ok(d4.score < d1.score, \`Expected 4 WAVs closer than 1 WAV (\${d4.score.toFixed(2)} < \${d1.score.toFixed(2)})\`);
+    assert.ok(dS.score < d1.score, \`Expected continual 1->4 WAVs closer than 1 WAV (\${dS.score.toFixed(2)} < \${d1.score.toFixed(2)})\`);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 });
 `;
 

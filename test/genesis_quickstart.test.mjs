@@ -7,15 +7,20 @@ import { execFileSync } from "node:child_process";
 
 import {
   DEFAULT_SENTENCE,
+  alignTranscriptHsmm,
   compileFramesToFs01_132,
   fitLocalVoice,
   listBuiltinVoices,
+  loadDefaultVessel,
   loadDefaultVoiceLaws,
   normalizeQuickstartText,
+  observePcm10ms,
   packStandaloneGenesis,
+  resolveQuickstartVessel,
   speakGenesis,
+  transportVoiceLawsByVessel,
 } from "../concepts/genesis/quickstart/index.mjs";
-import { vesselDistance } from "../concepts/genesis/operators/index.mjs";
+import { VesselOp, vesselDistance } from "../concepts/genesis/operators/index.mjs";
 import { measureVowelSobriety } from "../src/vowel_svd_flight.mjs";
 import { measureAirCaress1D } from "../src/air_caress.mjs";
 import { evaluateUnifiedGate } from "../src/unified_gate.mjs";
@@ -174,6 +179,9 @@ test("4. Multi-WAV progressive fit converges closer than a noisy single clip and
     assert.ok(refFitted.vesselAudit.byteLength < 2048);
     assert.equal(refFitted.lawBookAudit.ok, true);
     assert.ok(refFitted.lawBookAudit.byteLength < 4096);
+    assert.equal(refFitted.voiceLawsAudit.ok, true);
+    assert.equal(refFitted.voiceLaws.meta.rawAudioBytes, 0);
+    assert.ok(refFitted.alignmentSummary.alignedClips >= 3);
 
     const singleNoisy = await fitLocalVoice(noisyPath, { name: "single_noisy" });
     const multiWithOutlier = await fitLocalVoice([...wavPaths, noisyPath], { name: "multi_robust" });
@@ -186,10 +194,13 @@ test("4. Multi-WAV progressive fit converges closer than a noisy single clip and
 
     const refined = await fitLocalVoice(wavPaths[1], {
       baseVessel: singleNoisy.vessel,
+      baseVoiceLaws: singleNoisy.voiceLaws,
       blendWeight: 0.5,
       name: "progressive_refined",
+      rounds: 0,
     });
     assert.equal(refined.vesselAudit.ok, true);
+    assert.equal(refined.voiceLawsAudit.ok, true);
     const dRefined = vesselDistance(refFitted.vessel, refined.vessel).total;
     assert.ok(
       dRefined < dSingle,
@@ -205,9 +216,10 @@ test("4. Multi-WAV progressive fit converges closer than a noisy single clip and
     const dirFit = await fitLocalVoice(sidecarDir, { name: "dir_fit", rounds: 1, maxFullEvalsPerRound: 2 });
     assert.equal(dirFit.clipCount, 2);
     assert.equal(dirFit.episodeCount, 2);
+    assert.equal(dirFit.voiceLawsAudit.ok, true);
 
     const replay = speakGenesis("あたらしいこえお、きいてね。", {
-      vessel: refined.vessel,
+      voiceLaws: refined.voiceLaws,
       lawBook: refFitted.lawBook,
     });
     assert.equal(replay.renderer, "fs01");
@@ -273,6 +285,118 @@ test("5. packStandaloneGenesis creates an isolated pure-JS repo with zero WASM, 
       env: cleanEnv,
       encoding: "utf8",
     });
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("6. Monotonic unseen-holdout convergence via zero-HuBERT pure-JS HSMM + Empirical Bayes U/A/P fit", async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "genesis-quickstart-converge-"));
+  try {
+    const orphanLaws = loadDefaultVoiceLaws();
+    const orphanVessel = loadDefaultVessel();
+    const targetBaseVessel = resolveQuickstartVessel("haku_baritone");
+    const targetLaws = transportVoiceLawsByVessel(
+      orphanLaws,
+      VesselOp.relative(orphanVessel, targetBaseVessel),
+    );
+    // Add phoneme-specific duration and spectral deviations distinct from global VesselOp
+    for (const sym of ["a", "i", "u", "e", "o"]) {
+      targetLaws.U.centres[sym] = Math.min(30, Math.round(targetLaws.U.centres[sym] * 1.25));
+      for (let p = 0; p < 7; p++) {
+        for (let k = 0; k < 129; k++) {
+          targetLaws.A.targets[sym][p][k] += k < 25 ? 2.5 : k > 60 ? -3.0 : 0.0;
+        }
+      }
+    }
+    targetLaws.meta = {
+      ...targetLaws.meta,
+      anchorVessel: targetBaseVessel.toJSON(),
+    };
+
+    const trainKana = [
+      "さくらのはなびらが、しずかなかわのおもてに、まいおちます。",
+      "あさひがのぼり、やさしいかぜが、もりおわたりはじめました。",
+      "きょうわ、おてんきがいいですね。いっしょにあるきましょう。",
+      "ぬくもりのあるこえが、ほしのよるに、ひびきわたります。",
+    ];
+    const holdoutKana = "こんにちは、じぇねしすです。";
+
+    const wavPaths = [];
+    for (let i = 0; i < trainKana.length; i++) {
+      const s = speakGenesis(trainKana[i], { voiceLaws: targetLaws });
+      const p = path.join(tmpDir, `t_${i}.wav`);
+      fs.writeFileSync(p, encodeWav(s.wav, s.sampleRate));
+      wavPaths.push(p);
+    }
+
+    const refHold = speakGenesis(holdoutKana, { voiceLaws: targetLaws });
+    const refObs = observePcm10ms(refHold.wav);
+    const alRef = alignTranscriptHsmm(holdoutKana, orphanLaws, refObs).aligned.filter((e) => e.group >= 0);
+
+    const holdoutDist = (wav) => {
+      const obs = observePcm10ms(wav);
+      const alGen = alignTranscriptHsmm(holdoutKana, orphanLaws, obs).aligned.filter((e) => e.group >= 0);
+      let sqSpec = 0;
+      let cntSpec = 0;
+      let sqF0 = 0;
+      let cntF0 = 0;
+      for (let m = 0; m < Math.min(alRef.length, alGen.length); m++) {
+        const iR = Math.floor((alRef[m].obsLo + alRef[m].obsHi) / 2);
+        const iG = Math.floor((alGen[m].obsLo + alGen[m].obsHi) / 2);
+        for (let k = 1; k <= 105; k++) {
+          const d = refObs.spec[iR][k] - obs.spec[iG][k];
+          sqSpec += d * d;
+          cntSpec++;
+        }
+        if (Number.isFinite(refObs.pitchSt[iR]) && Number.isFinite(obs.pitchSt[iG])) {
+          const df = refObs.pitchSt[iR] - obs.pitchSt[iG];
+          sqF0 += df * df;
+          cntF0++;
+        }
+      }
+      const specRmse = Math.sqrt(sqSpec / Math.max(1, cntSpec));
+      const f0Rmse = Math.sqrt(sqF0 / Math.max(1, cntF0));
+      return { specRmse, f0Rmse, score: specRmse + f0Rmse };
+    };
+
+    const fit1 = await fitLocalVoice(wavPaths.slice(0, 1), {
+      kana: trainKana.slice(0, 1),
+      name: "fit_1",
+      rounds: 0,
+    });
+    const fit4 = await fitLocalVoice(wavPaths, {
+      kana: trainKana,
+      name: "fit_4",
+      rounds: 0,
+    });
+    const fitStream = await fitLocalVoice(wavPaths.slice(1), {
+      kana: trainKana.slice(1),
+      baseVessel: fit1.vessel,
+      baseVoiceLaws: fit1.voiceLaws,
+      name: "fit_stream",
+      rounds: 0,
+    });
+
+    assert.equal(fit4.voiceLawsAudit.ok, true);
+    assert.equal(fitStream.voiceLawsAudit.ok, true);
+
+    const g0 = speakGenesis(holdoutKana);
+    const g1 = speakGenesis(holdoutKana, { voiceLaws: fit1.voiceLaws });
+    const g4 = speakGenesis(holdoutKana, { voiceLaws: fit4.voiceLaws });
+    const gS = speakGenesis(holdoutKana, { voiceLaws: fitStream.voiceLaws });
+
+    assert.equal(g4.metrics.mimiSolo, 0);
+    assert.equal(gS.metrics.mimiSolo, 0);
+
+    const d0 = holdoutDist(g0.wav);
+    const d1 = holdoutDist(g1.wav);
+    const d4 = holdoutDist(g4.wav);
+    const dS = holdoutDist(gS.wav);
+
+    assert.ok(d1.score < d0.score, `Expected 1 WAV closer than 0 WAVs (${d1.score.toFixed(2)} < ${d0.score.toFixed(2)})`);
+    assert.ok(d4.score < d1.score, `Expected 4 WAVs closer than 1 WAV (${d4.score.toFixed(2)} < ${d1.score.toFixed(2)})`);
+    assert.ok(dS.score < d1.score, `Expected continual 1->4 WAVs closer than 1 WAV (${dS.score.toFixed(2)} < ${d1.score.toFixed(2)})`);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

@@ -19,6 +19,7 @@ export {
   loadHidamariVessel,
   resolveQuickstartLawBook,
   resolveQuickstartVessel,
+  resolveQuickstartVoiceLaws,
   listBuiltinVoices,
   speakGenesis,
   fitLocalVoice,
@@ -35,6 +36,14 @@ export {
   compileFramesToFs01_132,
   renderFs01Sparkless,
 } from "./fs01_vocalizer.mjs";
+
+export {
+  observePcm10ms,
+  alignTranscriptHsmm,
+  transportVoiceLawsByVessel,
+  adaptVoiceLaws,
+  auditVoiceLaws,
+} from "./voicelaws_fit.mjs";
 
 export {
   STANDALONE_FILES,

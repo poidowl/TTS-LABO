@@ -1265,6 +1265,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：日本語459人、自声録音の再生と自声を想像したときの7段階印象を比較。再生では不快感+0.490、望ましさ−0.518、不気味さ+0.506だが、自分らしさに有意差なし。音響特徴の探索検証で単独の効果は11,977件中2件、特性との交互作用は59,885件中12件が再現。録音した自声の実験で、合成声やかわいさの普遍的判定ではない。
   - ラボで何を一つ試す：教師声とGenesisをありそうな声の期待や既知のキャラ名を伏せて聴かせ、声らしさと好感を別々に採る。サンプル順を交替し、個人の好みと単一の音響量を同一視しない。
 
+- **[Auditory Contrast Network for Text-Free Prominence Detection](https://doi.org/10.21437/Interspeech.2026-250)**（Shimizu・Zempo、筑波大学、Interspeech 2026、[本文 §3–6・表1–2](https://www.isca-archive.org/interspeech_2026/shimizu26b_interspeech.pdf)）
+  - 何がわかった：英語50話者36,802語で学習し、別の17話者69,714語の人評定で語の目立ち具合を予測。尺・音量相当のMFCC0・MFCC2の変動だけを比較する202パラメータの小型MLP（3モデル平均）はr=.412、wav2vec2（94.6M）r=.409、隣接比較なしr=.371。文脈を前後1語→3語に広げても変わらず、粗いF0特徴追加は+0.001。外部の強制アラインメントによる単語境界・話者別正規化が前提で、音声のみから境界を求める方法ではない。日本語アクセントや人の因果的聴取機構を検証した結果でもない。
+  - ラボで何を一つ試す：既知のGenesis境界を使い、対象語の尺・強さ・響きを前後語との差として記録し、単語単独の特徴からの目立ちやすさ予測と比較する。語の強調を機械的にF0増加だけで決めない。
+
+- **[Exploring the Effect of the Visual Channel in Vocal Expression of Affect in an Irish (Gaelic) Synthetic Voice](https://doi.org/10.21437/Interspeech.2026-1363)**（Giovannini・Wang・Ní Chasaide・Gobl、Interspeech 2026、[公開要旨のみ](https://www.isca-archive.org/interspeech_2026/giovannini26_interspeech.html)、本文未確認）
+  - 何がわかった：アイルランド語合成発話の音源を変えて5種の感情を作り、顔なし・音声と顔が一致・不一致で比較。顔が一致すれば目的感情が強く伝わるという仮説は支持が弱く、不一致時の視覚の影響、高い／低い覚醒度内の感情の区別への視覚の寄与が報告された。標本数や数値、かわいさ・合成方式の詳細は要旨からは確定できない。
+  - ラボで何を一つ試す：同じGenesis音声のまま、司会の表情を中立／感情一致／不一致にした動画と音声のみを聴き比べる。画面による好感と声そのものの感情表現を別々に採る。
+
+- **[ARTI-6: Towards Six-dimensional Articulatory Speech Encoding](https://doi.org/10.1109/ICASSP55912.2026.11461617)**（Leeら、USC、ICASSP 2026、[公開プレプリント本文 §2–4](https://arxiv.org/html/2509.21447v1)、[コード・試聴](https://github.com/lee-jhwn/arti-6)）
+  - 何がわかった：唇・舌先・舌体・軟口蓋・舌根・喉頭の6領域をMRI画素強度で表す。英語1話者54分684発話の逆推定ではWavLM/HuBERTで相関.872、唇・舌に対し軟口蓋・喉頭が難しい。LibriTTS-Rで学習したニューラル波形生成（話者埋め込みも入力）で6次元表現のWER12.5%、CER7.4%、人の自然さMOS3.947/5（17回答、40発話）、80次元メルはWER3.8%、MOS4.447。6数値だけで音を一意に復元する証明ではなく、ゼロニューラルでもない。
+  - ラボで何を一つ試す：Genesis規則表を単純化した際に、唇・舌・鼻・喉頭に対応する情報をどの順で削ると音素誤りや声らしさが変わるか、一要素ずつ確認する。低次元の読みやすさと合成品質の両方を追う。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

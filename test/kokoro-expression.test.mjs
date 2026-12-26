@@ -78,6 +78,37 @@ test("never voice a devoiced or noise-only frame, and skip short nuclei", () => 
 });
 
 const vessel = {schema:"genesis.vessel.v1", coeffs:[0.05, 1, 0, 0, 0, 0.25, 0, 0, 0]};
+const byVowel = Object.fromEntries([..."aiueo"].map((v,j) =>
+  [v, [0, (j+1)/2, ...Array(7).fill(0)]]));
+const vessel2 = {schema:"genesis.vessel.v2", byVowel};
+
+test("vessel v2 requires exactly five bounded responses, even for unused vowels", () => {
+  const {o, ...incomplete} = byVowel;
+  for (const table of [null, [], incomplete, {...incomplete,O:o}, {...byVowel,I:o},
+    {...byVowel,o:o.slice(1)}, {...byVowel,o:[NaN,...o.slice(1)]},
+    {...byVowel,o:[-1,...o.slice(1)]}])
+    assert.throws(() => vesselDb({...vessel2,byVowel:table}),/vessel|spectral/i);
+  assert.throws(() => vesselDb({...vessel2,coeffs:o}));
+  assert.throws(() => vesselDb({...vessel2,schema:vessel.schema}));
+  assert.throws(() => planLine({text:"きた",moras:["キ","タ"],vesselResidual:vessel2}, {model,unit}));
+});
+
+test("vessel v2 selects by realized symbol and shares all v1 guards", () => {
+  const table = vesselDb(vessel2);
+  const {score,state} = plan();
+  const core = score.events.find(e => e.symbol === "i");
+  const other = score.events.find(e => e.symbol === "a");
+  core.note = {v:"i"};
+  other.note = {v:"U"};
+  score.frames[core.lo + 4].row.fill(1,129,134);
+  for (const symbol of "aiueo") {
+    core.symbol = symbol;
+    const expected = structuredClone(score), actual = structuredClone(score);
+    expressVowels(expected,state,unit,vesselDb({...vessel,coeffs:byVowel[symbol]}));
+    expressVowels(actual,state,unit,table);
+    assert.deepEqual(actual,expected);
+  }
+});
 
 test("only annotated private FS01 laws can carry a bounded vessel response", () => {
   const q = { text:"きた", moras:["キ","タ"] };

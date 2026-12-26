@@ -174,7 +174,7 @@ function windows(ref, line) {
     if (e?.symbol !== r.phone || !/^[aiueo]$/.test(e.note?.v)) continue;
     const f = line.score.frames[m.centre];
     if (!f || f.row.slice(129, 134).every(x => x >= 0.9999)) continue;
-    pairs.push({target: shape(ref.pcm, 24000, (r.lo + r.hi) / 2), middle: (m.cEnd + m.end) * 240});
+    pairs.push({vowel: r.phone, target: shape(ref.pcm, 24000, (r.lo + r.hi) / 2), middle: (m.cEnd + m.end) * 240});
   }
   if (!pairs.length) throw Error("No comparable vowel");
   return pairs;
@@ -207,6 +207,62 @@ function audit(a, b) {
 const mse = diffs => mean(diffs.map(d => dot(d,d) / d.length));
 const voiceAt = dir => loadVoice(join(dir, "voice.laws.json"), join(dir, "units.json"));
 
+const vowels = [..."aiueo"];
+const bucket = () => Object.fromEntries(vowels.map(v => [v, []]));
+const withProfile = (voice, vesselResidual) => ({...voice, model:{...voice.model, vesselResidual}});
+
+// Pool within one vowel and one utterance only. Silent or unsupported
+// vowels have the identity response. Never compensate for a missing vowel
+// by borrowing the sign of a neighbouring vowel.
+export function vowelFit(byVowel) {
+  const coeffs = {};
+  for (const v of vowels) coeffs[v] = byVowel[v].length
+    ? fitResidual(byVowel[v]).coeffs : Array(9).fill(0);
+  return {schema:"genesis.vessel.v2", byVowel:coeffs};
+}
+
+function grouped(pairs, line) {
+  const errors = bucket();
+  differences(pairs, line).forEach((delta, i) => errors[pairs[i].vowel].push(delta));
+  return errors;
+}
+
+// The inverse projection is approximate. Reserve every fourth training
+// line to check the actual forward render. No test sentence is used to
+// select a coefficient, a direction, or a threshold.
+export function validatedProfile(profile, evidence) {
+  const byVowel = {};
+  for (const v of vowels) {
+    const votes = evidence[v];
+    const keep = votes.length >= 4 && mean(votes) < 0 && votes.filter(d => d < 0).length > votes.length / 2;
+    byVowel[v] = keep ? profile.byVowel[v] : Array(9).fill(0);
+  }
+  return {schema:"genesis.vessel.v2", byVowel};
+}
+
+function learnVowels(train, requests, voice) {
+  const examples = bucket(), evidence = bucket(), dev = [];
+  let trainingWindows = 0;
+  train.forEach((ref, i) => {
+    const line = renderLine(requests[i], voice);
+    const pairs = windows(ref, line);
+    const errors = grouped(pairs, line);
+    trainingWindows += pairs.length;
+    if (i % 4 === 3) dev.push({i, pairs, errors});
+    else for (const v of vowels) if (errors[v].length) examples[v].push(averageShape(errors[v]));
+    if ((i + 1) % 16 === 0) console.error("Measured readings", i + 1);
+  });
+  const candidate = vowelFit(examples);
+  const trial = withProfile(voice, candidate);
+  for (const {i, pairs, errors} of dev) {
+    const after = grouped(pairs, renderLine(requests[i], trial));
+    for (const v of vowels) if (errors[v].length) evidence[v].push(mse(after[v]) - mse(errors[v]));
+  }
+  const profile = validatedProfile(candidate, evidence);
+  const active = vowels.filter(v => profile.byVowel[v].some(x => x !== 0));
+  return {trainingWindows, development:dev.length, profile, active};
+}
+
 export function run(baseDir, trainDir, testDir, outDir) {
   const voice = voiceAt(baseDir);
   if (voice.model?.moraPlan?.version !== 1 || Object.hasOwn(voice.model, "vesselResidual"))
@@ -216,16 +272,8 @@ export function run(baseDir, trainDir, testDir, outDir) {
   const prepared = [...train, ...test].map(ref => pairedRequest(ref, voice.model.moraPlan));
   if (new Set(prepared.map(req => req.moras.join(""))).size !== prepared.length)
     throw Error("Repeated normalized reading");
-  let trainingWindows = 0;
-  const deltas = train.map((ref, i) => {
-    const line = renderLine(prepared[i], voice);
-    const pairs = windows(ref, line);
-    trainingWindows += pairs.length;
-    if ((i + 1) % 16 === 0) console.error("Measured readings", i + 1);
-    return averageShape(differences(pairs, line));
-  });
-  const profile = fitResidual(deltas);
-  const fitted = {...voice, model: {...voice.model, vesselResidual: profile}};
+  const {trainingWindows, development, profile, active} = learnVowels(train, prepared, voice);
+  const fitted = withProfile(voice, profile);
   let clips = 0, changed = 0;
   const lines = test.map((ref, i) => {
     const req = prepared[train.length + i];
@@ -245,7 +293,7 @@ export function run(baseDir, trainDir, testDir, outDir) {
     if (saved.modelHash !== pins.modelHash || saved.unitsHash !== pins.unitsHash ||
         JSON.stringify(saved.model.vesselResidual) !== JSON.stringify(profile)) throw Error("Output mismatch");
   }
-  return {training:train.length, trainingWindows, holdout:test.length, before, after, wins, changed, clips, ok, lines};
+  return {training:train.length, development, active, trainingWindows, holdout:test.length, before, after, wins, changed, clips, ok, lines};
 }
 
 if (mainEntry(import.meta.url, process.argv[1])) {

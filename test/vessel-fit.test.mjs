@@ -144,3 +144,16 @@ test("spoken spelling follows the ordered teacher nuclei, including pauses and r
   assert.throws(() => spokenReading(ref, notes.slice(1)));
   assert.throws(() => spokenReading(ref, [...notes, {syll:"ア"}]));
 });
+
+test("vowel responses can have opposite signs and require separate forward evidence", async () => {
+  const { vowelFit, validatedProfile } = await import("../concepts/genesis/operators/fit-vessel.mjs");
+  const slope = Array.from({length:20}, (_, i) => Math.log((i + 1) * 0.4));
+  const fit = vowelFit({a:[slope], i:[slope.map(x=>-x)], u:[], e:[slope], o:[slope]});
+  assert.equal(fit.schema, "genesis.vessel.v2");
+  assert.ok(fit.byVowel.a[0] * fit.byVowel.i[0] < 0);
+  const validated = validatedProfile(fit, {
+    a:[-1,-1,-1,1], i:[-1,-1,-1,10], u:[], e:[-9,1,1,1], o:[-1,-1,-1]
+  });
+  assert.deepEqual(validated.byVowel.a,fit.byVowel.a);
+  for(const v of "iueo") assert.deepEqual(validated.byVowel[v], Array(9).fill(0));
+});

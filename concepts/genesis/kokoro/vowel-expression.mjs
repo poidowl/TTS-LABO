@@ -12,14 +12,26 @@ const hopMs = 10;
 
 // The fitted response has its own budget, independent of the acting tilt.
 // Enforce it on the actual FS01 grid, including DC, before touching a frame.
-export function vesselDb(profile) {
-  if (!profile || typeof profile !== "object" || Array.isArray(profile) ||
-      Object.keys(profile).length !== 2 || !Object.hasOwn(profile, "schema") ||
-      !Object.hasOwn(profile, "coeffs") || profile.schema !== "genesis.vessel.v1" ||
-      !Array.isArray(profile.coeffs)) throw Error("Invalid vessel profile");
-  const db = envelope129(profile.coeffs);
+function boundedResponse(coeffs) {
+  if (!Array.isArray(coeffs)) throw Error("Invalid vessel coefficients");
+  const db = envelope129(coeffs);
   if (db.some(x => Math.abs(x) > 3 + 1e-9)) throw RangeError("Vessel response exceeds 3 dB");
   return db;
+}
+
+export function vesselDb(profile) {
+  if (!profile || typeof profile !== "object" || Array.isArray(profile) ||
+      Object.keys(profile).length !== 2 || !Object.hasOwn(profile, "schema"))
+    throw Error("Invalid vessel profile");
+  if (profile.schema === "genesis.vessel.v1" && Object.hasOwn(profile, "coeffs"))
+    return boundedResponse(profile.coeffs);
+  if (profile.schema !== "genesis.vessel.v2" || !Object.hasOwn(profile, "byVowel"))
+    throw Error("Invalid vessel profile");
+  const table = profile.byVowel;
+  if (!table || typeof table !== "object" || Array.isArray(table) ||
+      Object.keys(table).length !== vowels.size || !Object.keys(table).every(v => vowels.has(v)))
+    throw Error("Invalid vessel vowel table");
+  return Object.fromEntries([...vowels].map(v => [v, boundedResponse(table[v])]));
 }
 
 // Read the pinned AKINA clock without committing a turn. For a sounding
@@ -49,7 +61,8 @@ export function expressVowels(score, state, unit, vessel) {
       const amount = Math.max(0, Math.min(1, (1 - middle.load) * accent + intent));
       // Uppercase I/U can fall back to a lowercase symbol when the voice
       // lacks a devoiced target. Keep the reading's voicing decision.
-      const residual = vessel && vowels.has(e.note?.v);
+      const response = vessel instanceof Float64Array ? vessel : vessel?.[e.symbol];
+      const residual = response && vowels.has(e.note?.v);
       if (amount > 0 || residual) {
         for (let i = e.lo + 2; i < e.hi - 2; i++) {
           const f = score.frames[i];
@@ -62,7 +75,7 @@ export function expressVowels(score, state, unit, vessel) {
           for (let k = 0; k < bright.length; k++) row[k] += weight * bright[k];
           if (residual) {
             const scale = edge === 2 ? 0.5 : 1;
-            for (let k = 0; k < bright.length; k++) row[k] += scale * vessel[k];
+            for (let k = 0; k < bright.length; k++) row[k] += scale * response[k];
           }
           score.frames[i] = { ...f, row };
         }

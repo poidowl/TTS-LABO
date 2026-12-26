@@ -24,11 +24,15 @@ export {
 } from "./engine.mjs";
 
 export {
-  ORPHAN_SR,
-  ORPHAN_PROFILE,
-  scoreOrphanKoe1,
-  renderOrphanCrystal48k,
-} from "./orphan_crystal.mjs";
+  FS01_SR,
+  FS01_HOP,
+  FS01_HEADER_BYTES,
+  FS01_ROW_BYTES,
+  FS01_ATOMS,
+  FS01_RES_BANDS,
+  compileFramesToFs01_132,
+  renderFs01Sparkless,
+} from "./fs01_vocalizer.mjs";
 
 export {
   STANDALONE_FILES,

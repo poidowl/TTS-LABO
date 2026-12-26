@@ -1,34 +1,34 @@
 {
   "schema": "genesis.vessel.v1",
   "name": "orphan",
-  "description": "Orphan — crisp crystal first-voice vessel (0 B recordings, 0 B neural weights)",
+  "description": "Orphan — crisp, bright FS01 + Sparkless first-voice vessel (0 B WASM, 0 B recordings, 0 B neural weights)",
   "S": {
-    "lambda": 1.12,
-    "dAlpha": 0.09,
+    "lambda": 1.11,
+    "dAlpha": -0.14,
     "c0": 0,
-    "cavityCos": [-0.32, -1.45, 0.85, -0.4],
-    "cavitySin": [0.15, -0.6, 0.45, -0.25],
-    "sigmaScale": [0.44, 0.44, 0.44, 0.56, 0.56],
+    "cavityCos": [0.36, -0.28, 0.44, 0.16],
+    "cavitySin": [-0.22, 0.38, 0.15, -0.1],
+    "sigmaScale": [0.95, 0.98, 1.08, 1.18, 1.24],
     "depthScale": 1
   },
   "P": {
-    "pitchRangeScale": 1.28,
-    "pitchMeanSt": 2.6,
-    "slopeSt": 0,
-    "bowSt": 0,
-    "endingSt": 1.2,
+    "pitchRangeScale": 1.24,
+    "pitchMeanSt": 3.4,
+    "slopeSt": -0.2,
+    "bowSt": 0.85,
+    "endingSt": 0.95,
     "levelShiftDb": 0,
-    "endingFeatherDb": 0
+    "endingFeatherDb": -1.1
   },
   "U": {
     "logSpeed": 0.04879,
-    "vowelTilt": 0,
-    "pauseScale": 0,
-    "finalLengthening": 0
+    "vowelTilt": 0.08,
+    "pauseScale": 0.02,
+    "finalLengthening": 0.08
   },
   "A": {
-    "coarticulationLogit": 0,
-    "releaseGainDb": 0,
-    "endingBreathLogit": 0
+    "coarticulationLogit": 0.25,
+    "releaseGainDb": -1,
+    "endingBreathLogit": 0.32
   }
 }

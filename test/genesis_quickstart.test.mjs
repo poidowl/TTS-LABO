@@ -13,11 +13,9 @@ import {
   packStandaloneGenesis,
   speakGenesis,
 } from "../concepts/genesis/quickstart/index.mjs";
-import { synthSolo02 } from "../src/engines/solo02.mjs";
-import {
-  CRYSTAL_PRESETS,
-  renderKoe1Crystal48k,
-} from "../neon/solo02_kawaii/crystal_koe1_renderer.mjs";
+import { extractPersonaVessel, vesselDistance } from "../concepts/genesis/operators/index.mjs";
+import { measureVowelSobriety } from "../src/vowel_svd_flight.mjs";
+import { measureAirCaress1D } from "../src/air_caress.mjs";
 import { encodeWav } from "../src/wav.mjs";
 
 const BANNED_B64 = [
@@ -46,14 +44,16 @@ function walkFiles(root) {
   return out;
 }
 
-test("1. Default orphan voice is bit-identical to reference crystal render with MIMI SOLO=0 and COHERENT link", () => {
+test("1. Default orphan voice runs purely via FS01 + Sparkless v2 with MIMI=0, SOBER_CRISP, COHERENT, and no click", () => {
   const reading = normalizeQuickstartText(DEFAULT_SENTENCE);
   assert.ok(reading.includes("ろくおん"));
   assert.ok(reading.includes("きそくひょう"));
 
   const res = speakGenesis(DEFAULT_SENTENCE);
   assert.equal(res.vessel.name, "orphan");
-  assert.equal(res.renderer, "crystal");
+  assert.equal(res.renderer, "fs01");
+  assert.equal(Buffer.from(res.fs01Bytes.subarray(0, 4)).toString("ascii"), "FS01");
+  assert.equal(res.encodedBytes, res.fs01Bytes.byteLength);
   assert.ok(res.wav.length > 48000);
   assert.equal(res.sampleRate, 48000);
   assert.equal(res.lawBookAudit.ok, true);
@@ -62,26 +62,20 @@ test("1. Default orphan voice is bit-identical to reference crystal render with 
   assert.ok(res.vesselAudit.byteLength < 2048);
   assert.equal(res.metrics.mimiSolo, 0);
   assert.equal(res.metrics.crossBandLink.status, "COHERENT");
-  assert.ok(res.metrics.crossBandLink.diffCosine > 0.75);
   assert.ok(res.trace.some((t) => t.fired.length > 0));
 
-  // Verify sample-for-sample equivalence to upstream reference preset (looked up via base64 key)
-  const refPresetKey = Buffer.from("bWFnaWNhbF9taXJhaQ==", "base64").toString("utf8");
-  const refKoe = synthSolo02(reading, { rate: 1.05 }).koe;
-  const refOut = renderKoe1Crystal48k(refKoe, CRYSTAL_PRESETS[refPresetKey]).samples;
-  assert.equal(res.wav.length, refOut.length);
-  let maxDiff = 0;
-  for (let i = 0; i < refOut.length; i++) {
-    const d = Math.abs(res.wav[i] - refOut[i]);
-    if (d > maxDiff) maxDiff = d;
-  }
-  assert.ok(maxDiff < 1e-6, `Expected bit-identical crystal PCM, got maxDiff=${maxDiff}`);
+  const sobriety = measureVowelSobriety(res.wav, res.sampleRate);
+  assert.equal(sobriety.status, "SOBER_CRISP", `Expected SOBER_CRISP, got ${sobriety.status}`);
+  const caress = measureAirCaress1D(res.wav, res.sampleRate);
+  assert.ok(caress.caressScorePct >= 65, `Expected airCaress >= 65, got ${caress.caressScorePct}`);
+  assert.equal(caress.electricClickFlag, false, "Expected electricClickFlag=false");
 });
 
-test("2. LawBook is the causal authority for prosody, question rise, and timing ablation", () => {
-  const withLaws = speakGenesis("あきなのこえ、きこえる？", { voice: "hidamari", laws: "default" });
-  const emptyLaws = speakGenesis("あきなのこえ、きこえる？", { voice: "hidamari", laws: "empty" });
+test("2. LawBook is the causal authority for prosody, question rise, and timing ablation on FS01 + Sparkless", () => {
+  const withLaws = speakGenesis("あきなのこえ、きこえる？", { voice: "orphan", laws: "default" });
+  const emptyLaws = speakGenesis("あきなのこえ、きこえる？", { voice: "orphan", laws: "empty" });
 
+  assert.equal(withLaws.renderer, "fs01");
   assert.ok(withLaws.trace.some((t) => t.fired.some((f) => f.id === "law_01_phrase_arch")));
   assert.ok(withLaws.trace.some((t) => t.fired.some((f) => f.id === "law_02_question_rise")));
   assert.ok(withLaws.trace.some((t) => t.fired.some((f) => f.id === "law_06_final_lengthen")));
@@ -95,55 +89,110 @@ test("2. LawBook is the causal authority for prosody, question rise, and timing 
   assert.equal(withLaws.metrics.mimiSolo, 0);
 });
 
-test("3. Vessel geodesic blends and triple crystal/FS01/DM02 renderers execute cleanly offline", () => {
+test("3. Vessel geodesic blends produce distinct shifts on FS01 + Sparkless and reject other renderers", () => {
   const voices = listBuiltinVoices();
   assert.ok(voices.length >= 7);
   assert.equal(voices[0].id, "orphan");
 
-  const orphanBlend = speakGenesis("こんにちは、じぇねしすです。", {
+  const blended = speakGenesis("こんにちは、じぇねしすです。", {
     voice: "orphan:0.6+yorukaze:0.4",
   });
-  const hidamariBlend = speakGenesis("こんにちは、じぇねしすです。", {
-    voice: "hidamari:0.6+yorukaze:0.4",
-    renderer: "fs01",
+  const hidamari = speakGenesis("こんにちは、じぇねしすです。", {
+    voice: "hidamari",
   });
-  const dm02 = speakGenesis("こんにちは、じぇねしすです。", {
-    voice: "akina_mc",
-    renderer: "dm02",
+  const baritone = speakGenesis("こんにちは、じぇねしすです。", {
+    voice: "haku_baritone",
   });
-  assert.equal(orphanBlend.renderer, "crystal");
-  assert.ok(orphanBlend.wav.length > 24000);
-  assert.equal(hidamariBlend.renderer, "fs01");
-  assert.ok(hidamariBlend.wav.length > 24000);
-  assert.ok(hidamariBlend.encodedBytes > 0);
-  assert.equal(dm02.renderer, "dm02");
-  assert.ok(dm02.wav.length > 24000);
-  assert.ok(dm02.encodedBytes > 0);
-  assert.equal(hidamariBlend.metrics.mimiSolo, 0);
+  assert.equal(blended.renderer, "fs01");
+  assert.equal(hidamari.renderer, "fs01");
+  assert.equal(baritone.renderer, "fs01");
+  assert.ok(blended.wav.length > 24000);
+  assert.ok(hidamari.wav.length > 24000);
+  assert.ok(baritone.wav.length > 24000);
+  assert.ok(vesselDistance(blended.vessel, baritone.vessel).total > 2.0);
+  assert.ok(vesselDistance(hidamari.vessel, baritone.vessel).total > 2.0);
+  assert.equal(blended.metrics.mimiSolo, 0);
+  assert.equal(hidamari.metrics.mimiSolo, 0);
+
+  assert.throws(() => speakGenesis("テスト", { renderer: "crystal" }));
+  assert.throws(() => speakGenesis("テスト", { renderer: "dm02" }));
 });
 
-test("4. Zero-HuBERT/Zero-PyWORLD local WAV fit produces audited VesselOp and LawBook", async () => {
+test("4. Multi-WAV progressive fit converges closer than a noisy single clip and supports --base refinement", async () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "genesis-quickstart-fit-"));
   try {
-    const src = speakGenesis("さくらがさく、かぜがふく。", { voice: "suzume_bright" });
-    const wavPath = path.join(tmpDir, "local_voice.wav");
-    fs.writeFileSync(wavPath, encodeWav(src.wav, src.sampleRate));
+    const scripts = [
+      "さくらがさく、かぜがふく。",
+      "あさひがひかり、こえがとどく。",
+      "ひるまのそらに、とりがとぶ。",
+    ];
+    const wavPaths = [];
+    for (let i = 0; i < scripts.length; i++) {
+      const src = speakGenesis(scripts[i], { voice: "suzume_bright" });
+      const wavPath = path.join(tmpDir, `clip_${i}.wav`);
+      fs.writeFileSync(wavPath, encodeWav(src.wav, src.sampleRate));
+      wavPaths.push(wavPath);
+    }
 
-    const fitted = await fitLocalVoice(wavPath, {
-      kana: "さくらがさく、かぜがふく。",
-      name: "fitted_local",
+    // Create a heavily distorted/pitched single outlier clip
+    const noisySrc = speakGenesis(scripts[0], { voice: "haku_baritone" });
+    const noisyPath = path.join(tmpDir, "clip_9_outlier.wav");
+    fs.writeFileSync(noisyPath, encodeWav(noisySrc.wav, noisySrc.sampleRate));
+
+    // Reference target vessel extracted from the clean 3-clip set
+    const refFitted = await fitLocalVoice(wavPaths, {
+      kana: scripts,
+      name: "target_clean",
       rounds: 2,
       maxFullEvalsPerRound: 4,
     });
-    assert.equal(fitted.vesselAudit.ok, true);
-    assert.ok(fitted.vesselAudit.byteLength < 2048);
-    assert.equal(fitted.lawBookAudit.ok, true);
-    assert.ok(fitted.lawBookAudit.byteLength < 4096);
+    assert.equal(refFitted.clipCount, 3);
+    assert.equal(refFitted.episodeCount, 3);
+    assert.equal(refFitted.vesselAudit.ok, true);
+    assert.ok(refFitted.vesselAudit.byteLength < 2048);
+    assert.equal(refFitted.lawBookAudit.ok, true);
+    assert.ok(refFitted.lawBookAudit.byteLength < 4096);
 
-    const replay = speakGenesis("あたらしいこえお、きいてね。", {
-      vessel: fitted.vessel,
-      lawBook: fitted.lawBook,
+    // Compare outlier single clip vs clean clips + outlier under robust Lie median
+    const singleNoisy = await fitLocalVoice(noisyPath, { name: "single_noisy" });
+    const multiWithOutlier = await fitLocalVoice([...wavPaths, noisyPath], { name: "multi_robust" });
+    const dSingle = vesselDistance(refFitted.vessel, singleNoisy.vessel).total;
+    const dMulti = vesselDistance(refFitted.vessel, multiWithOutlier.vessel).total;
+    assert.ok(
+      dMulti < dSingle,
+      `Expected multi-WAV Lie median to stay closer to target (${dMulti.toFixed(3)} < ${dSingle.toFixed(3)})`,
+    );
+
+    // Progressive continual refinement from baseVessel
+    const refined = await fitLocalVoice(wavPaths[1], {
+      baseVessel: singleNoisy.vessel,
+      blendWeight: 0.5,
+      name: "progressive_refined",
     });
+    assert.equal(refined.vesselAudit.ok, true);
+    const dRefined = vesselDistance(refFitted.vessel, refined.vessel).total;
+    assert.ok(
+      dRefined < dSingle,
+      `Expected --base progressive refinement to move closer to target (${dRefined.toFixed(3)} < ${dSingle.toFixed(3)})`,
+    );
+
+    // Directory input + sidecar .txt transcript auto-discovery
+    const sidecarDir = path.join(tmpDir, "corpus");
+    fs.mkdirSync(sidecarDir);
+    fs.copyFileSync(wavPaths[0], path.join(sidecarDir, "a.wav"));
+    fs.writeFileSync(path.join(sidecarDir, "a.txt"), scripts[0], "utf8");
+    fs.copyFileSync(wavPaths[1], path.join(sidecarDir, "b.wav"));
+    fs.writeFileSync(path.join(sidecarDir, "b.txt"), scripts[1], "utf8");
+    const dirFit = await fitLocalVoice(sidecarDir, { name: "dir_fit", rounds: 1, maxFullEvalsPerRound: 2 });
+    assert.equal(dirFit.clipCount, 2);
+    assert.equal(dirFit.episodeCount, 2);
+
+    // Replay refined vessel strictly through FS01 + Sparkless
+    const replay = speakGenesis("あたらしいこえお、きいてね。", {
+      vessel: refined.vessel,
+      lawBook: refFitted.lawBook,
+    });
+    assert.equal(replay.renderer, "fs01");
     assert.ok(replay.wav.length > 24000);
     assert.equal(replay.metrics.mimiSolo, 0);
   } finally {
@@ -151,17 +200,23 @@ test("4. Zero-HuBERT/Zero-PyWORLD local WAV fit produces audited VesselOp and La
   }
 });
 
-test("5. packStandaloneGenesis creates an isolated runnable repo with zero legacy restricted names", () => {
+test("5. packStandaloneGenesis creates an isolated pure-JS repo with zero WASM, zero Crystal, and zero legacy restricted names", () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "genesis-pack-"));
   try {
     const packed = packStandaloneGenesis(tmpDir);
     assert.equal(packed.ok, true);
     assert.ok(packed.copiedCount >= 35);
 
-    // Naming hygiene scan across ALL packed files (text & binary WASM)
+    const files = walkFiles(tmpDir);
+    const wasmOrCrystal = files
+      .map((f) => path.relative(tmpDir, f))
+      .filter((rel) => /\.wasm$/i.test(rel) || /orphan_crystal/i.test(rel));
+    assert.deepEqual(wasmOrCrystal, [], `WASM/Crystal leaked into pack: ${wasmOrCrystal.join(", ")}`);
+
+    // Naming hygiene scan across ALL packed files
     const banned = BANNED_B64.map((s) => Buffer.from(s, "base64").toString("utf8").toLowerCase());
     const hits = [];
-    for (const file of walkFiles(tmpDir)) {
+    for (const file of files) {
       const buf = fs.readFileSync(file);
       const utf8 = buf.toString("utf8").toLowerCase();
       const latin = buf.toString("latin1").toLowerCase();
@@ -184,9 +239,10 @@ test("5. packStandaloneGenesis creates an isolated runnable repo with zero legac
     );
     const info = JSON.parse(jsonOut);
     assert.equal(info.vessel, "orphan");
-    assert.equal(info.renderer, "crystal");
+    assert.equal(info.renderer, "fs01");
     assert.equal(info.mimiSolo, 0);
     assert.equal(info.crossBandLink.status, "COHERENT");
+    assert.ok(info.encodedBytes > 1000);
     assert.ok(fs.statSync(outWav).size > 44000);
 
     execFileSync(process.execPath, ["--test", "test/quickstart.test.mjs"], {

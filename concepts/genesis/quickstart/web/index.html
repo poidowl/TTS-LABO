@@ -81,12 +81,12 @@
   <div class="wrap">
     <header>
       <div>
-        <div class="sub mono">Genesis Quickstart · 100% Offline · Zero CDN · Zero Recordings · Zero Neural Weights</div>
-        <h1>Genesis 即発声スタジオ（Operators × VesselOp × LawBook）</h1>
-        <p class="sub">ダウンロードしてそのままブラウザで開くだけ。約 600 B の「器」と約 2 KB の「規則」で 48 kHz 発声・聴き比べ・JSON 書き出しができます。</p>
+        <div class="sub mono">Genesis Quickstart · 100% Offline · Pure JS FS01 + Sparkless v2 · Zero WASM · Zero Recordings · Zero Neural Weights</div>
+        <h1>Genesis 即発声スタジオ（FS01 + Sparkless × VesselOp × LawBook）</h1>
+        <p class="sub">ダウンロードしてそのままブラウザで開くだけ。約 760 B の「器」と約 2.5 KB の「規則」で 48 kHz 発声・聴き比べ・JSON 書き出しができます。</p>
       </div>
       <div class="row">
-        <button id="btn-play" class="primary">▶ Genesis 発声 (Vessel × LawBook)</button>
+        <button id="btn-play" class="primary">▶ Genesis 発声 (FS01 + Sparkless)</button>
         <button id="btn-play-flat">▶ 0規則ロボット比較</button>
         <button id="btn-stop">■ 停止</button>
       </div>
@@ -95,7 +95,7 @@
     <section class="card">
       <div class="row" style="justify-content: space-between; margin-bottom: 8px;">
         <h2 style="margin: 0;">1. 入力テキスト（かな・定番の漢字はそのまま発声）</h2>
-        <span id="status" class="badge">待機中 · 48 kHz WebAudio</span>
+        <span id="status" class="badge">FS01 (132 B/10ms) + Sparkless v2 @ 48 kHz</span>
       </div>
       <input id="text-input" type="text" value="この声は録音からではなく規則表をもとに発声されています" />
       <div class="row" style="margin-top: 8px;">
@@ -160,9 +160,9 @@
 
       const VESSELS = {
         orphan: {
-          label: "orphan (既定・クリスタル第一声)",
-          lambda: 1.12, dAlpha: 0.09, pitchMeanSt: 2.6, pitchRangeScale: 1.28,
-          logSpeed: 0.04879, coart: 0.0, breath: 0.08,
+          label: "orphan (既定・FS01 + Sparkless 第一声)",
+          lambda: 1.11, dAlpha: -0.14, pitchMeanSt: 3.4, pitchRangeScale: 1.24,
+          logSpeed: 0.04879, coart: 0.25, breath: 0.14,
         },
         hidamari_quickstart: {
           label: "陽だまり (温かみ・明瞭)",

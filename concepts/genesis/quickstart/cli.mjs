@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 /**
- * Genesis Quickstart CLI — Zero-dependency instant-speak & local discovery.
+ * Genesis Quickstart CLI — 100% pure-JS FS01 + Sparkless instant-speak & progressive fit.
  *
  * Usage:
- *   node genesis.mjs say [text] [--voice hidamari|blend|vessel.json] [--laws default|file.json]
- *                               [--renderer fs01|dm02] [--out out/genesis.wav] [--no-play] [--trace]
- *   node genesis.mjs fit <local.wav> [--kana <reading>] [--name my_voice] [--rounds 4]
- *                                    [--out-vessel out/my.vessel.json] [--out-laws out/my.lawbook.json]
+ *   node genesis.mjs say [text] [--voice orphan|hidamari|blend|vessel.json] [--laws default|file.json]
+ *                               [--out out/genesis.wav] [--no-play] [--trace] [--json]
+ *   node genesis.mjs fit <wav-or-dir...> [--kana <reading1|reading2|...>] [--base <existing.vessel.json>]
+ *                                        [--weight 0.5] [--name my_voice] [--rounds 4]
+ *                                        [--out-vessel out/my.vessel.json] [--out-laws out/my.lawbook.json]
  *   node genesis.mjs discover [--mode ear] [--rounds 4] [--llm-endpoint http://127.0.0.1:11434/v1/chat/completions]
  *                             [--llm-model local] [--out out/discovered.lawbook.json]
  *   node genesis.mjs voices
@@ -31,7 +32,7 @@ import {
 } from "./engine.mjs";
 import { packStandaloneGenesis } from "./pack.mjs";
 
-const CREDIT = "Genesis — Zero recordings / zero neural weights / pure symbolic operators (MIT, poidowl)";
+const CREDIT = "Genesis — FS01 + Sparkless · 0 WASM · 0 recordings · 0 neural weights (MIT, poidowl)";
 
 function parseArgs(argv) {
   const positional = [];
@@ -74,22 +75,24 @@ function tryPlay(wavPath) {
 }
 
 function printHelp() {
-  console.log(`Genesis Quickstart (0 recordings · 0 neural weights · pure JS)
+  console.log(`Genesis Quickstart (FS01 + Sparkless · 0 WASM · 0 recordings · 0 neural weights)
 
 Commands:
-  say [text]                 Speak instantly (default voice: orphan, 48 kHz crystal)
+  say [text]                 Speak instantly via FS01 (132 B/10ms) + Sparkless v2 (default voice: orphan)
     --voice <spec|path>      orphan (default), hidamari, blend (orphan:0.6+yorukaze:0.4), or .vessel.json
     --laws <default|path>    default | empty | path to .lawbook.json
-    --renderer <mode>        auto (default: crystal for orphan, fs01 otherwise) | crystal | fs01 | dm02
+    --renderer fs01          Sole synthesis backend (FS01 + Sparkless v2, 48 kHz)
     --out <path.wav>         Output WAV path (default: out/genesis-quickstart.wav)
     --trace                  Print per-segment causal rule-firing trace
     --json                   Print JSON summary
     --no-play                Skip audio playback
 
-  fit <local.wav>            Extract ~600 B .vessel.json (+ optional .lawbook.json) with zero HuBERT/PyWORLD
-    --kana <reading>         Optional kana transcript to also induce symbolic laws
+  fit <wav-or-dir...>        Extract/refine ~700 B .vessel.json (+ optional .lawbook.json) from 1+ WAVs
+    --kana <reading|...>     Optional kana transcript(s) ('|' separated, or sidecar .txt next to each WAV)
+    --base <vessel.json>     Optional existing .vessel.json for progressive geodesic refinement
+    --weight <0..1>          Optional refinement blend weight when --base is specified
     --name <id>              Persona vessel name
-    --rounds <n>             Discovery rounds when --kana is provided (default: 4)
+    --rounds <n>             Discovery rounds when transcripts are provided (default: 4)
     --out-vessel <path>      Output vessel JSON (default: out/custom.vessel.json)
     --out-laws <path>        Output lawbook JSON (default: out/custom.lawbook.json)
 
@@ -102,7 +105,7 @@ Commands:
 
   voices                     List built-in 0 KB persona vessels
   inspect <file.json>        Run privacy / anti-parrot audit on a .lawbook.json or .vessel.json
-  pack <target-dir>          Export a standalone zero-dependency Genesis repository directory`);
+  pack <target-dir>          Export a standalone zero-dependency pure-JS Genesis repository`);
 }
 
 async function main() {
@@ -176,13 +179,17 @@ async function main() {
   }
 
   if (cmd === "fit") {
-    const wavPath = positional[0];
-    if (!wavPath) throw new Error("fit expects a local WAV file path");
-    const res = await fitLocalVoice(path.resolve(wavPath), {
-      kana: flags.kana ? String(flags.kana) : null,
-      name: String(flags.name ?? "custom_voice"),
-      rounds: Math.max(1, Number(flags.rounds ?? 4)),
-    });
+    if (!positional.length) throw new Error("fit expects one or more local WAV file or directory paths");
+    const res = await fitLocalVoice(
+      positional.map((p) => path.resolve(p)),
+      {
+        kana: flags.kana ? String(flags.kana) : null,
+        baseVessel: flags.base ? path.resolve(String(flags.base)) : null,
+        blendWeight: flags.weight !== undefined ? Number(flags.weight) : null,
+        name: String(flags.name ?? "custom_voice"),
+        rounds: Math.max(1, Number(flags.rounds ?? 4)),
+      },
+    );
     const outVessel = path.resolve(String(flags["out-vessel"] ?? "out/custom.vessel.json"));
     const outLaws = path.resolve(String(flags["out-laws"] ?? "out/custom.lawbook.json"));
     fs.mkdirSync(path.dirname(outVessel), { recursive: true });
@@ -190,6 +197,9 @@ async function main() {
     fs.writeFileSync(outVessel, JSON.stringify(res.vessel.toJSON(), null, 2) + "\n", "utf8");
     fs.writeFileSync(outLaws, JSON.stringify(res.lawBook.toJSON(), null, 2) + "\n", "utf8");
     console.log(JSON.stringify({
+      clipCount: res.clipCount,
+      totalDurationSec: res.totalDurationSec,
+      episodeCount: res.episodeCount,
       savedVessel: outVessel,
       vesselBytes: res.vesselAudit.byteLength,
       vesselAuditOk: res.vesselAudit.ok,
@@ -205,7 +215,7 @@ async function main() {
 
   if (cmd === "say") {
     const text = positional.length ? positional.join(" ") : DEFAULT_SENTENCE;
-    const renderer = String(flags.renderer ?? "auto").toLowerCase();
+    const renderer = String(flags.renderer ?? "fs01").toLowerCase();
     const res = speakGenesis(text, {
       voice: flags.voice ? String(flags.voice) : DEFAULT_VESSEL_PATH,
       laws: flags.laws ? String(flags.laws) : DEFAULT_LAWBOOK_PATH,
@@ -225,6 +235,7 @@ async function main() {
         renderer: res.renderer,
         durationSec: res.durationSec,
         sampleRate: res.sampleRate,
+        encodedBytes: res.encodedBytes,
         vessel: res.vessel.name,
         vesselBytes: res.vesselAudit.byteLength,
         lawBookRules: res.lawBook.rules.length,
@@ -236,7 +247,7 @@ async function main() {
     } else {
       console.log(text);
       console.log(`読み: ${res.reading}`);
-      console.log(`保存: ${outPath} (${res.durationSec.toFixed(2)}s, ${res.sampleRate} Hz, ${res.renderer.toUpperCase()})`);
+      console.log(`保存: ${outPath} (${res.durationSec.toFixed(2)}s, ${res.sampleRate} Hz, FS01+SPARKLESS)`);
       console.log(`器: ${res.vessel.name} (${res.vesselAudit.byteLength} B) | 規則: ${res.lawBook.rules.length} 本 (${res.lawBookAudit.byteLength} B) | MIMI SOLO: ${res.metrics.mimiSolo} | Link: ${res.metrics.crossBandLink.status}`);
       if (flags.trace) {
         console.log("\n因果発火トレース:");

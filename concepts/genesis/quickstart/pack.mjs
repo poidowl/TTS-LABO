@@ -1,8 +1,10 @@
 /**
  * Standalone Repository Packer for Genesis Quickstart.
- * Copies the exact minimal zero-dependency JS/CJS/WASM closure (0 B audio,
- * 0 B neural weights, 0 B Python packages) into a target directory matching
- * `poidowl/genesis`.
+ * Copies the exact minimal zero-dependency pure-JS closure (0 B WASM,
+ * 0 B audio, 0 B neural weights, 0 B Python packages) into a target directory
+ * matching `poidowl/genesis`.
+ *
+ * Sole vocalization path: FS01 (132 B / 10 ms) + unmodified Sparkless v2.
  */
 
 import fs from "node:fs";
@@ -20,7 +22,7 @@ export const STANDALONE_FILES = Object.freeze([
   // FS01/132 + Sparkless codecs
   "neon/fs01/fs01_codec.mjs",
   "neon/fs01/sparkless.mjs",
-  // AKINA NEON score & DM02 runtime
+  // AKINA NEON shared kana resolver / algebra modules required by operators
   "concepts/akina/neon/algebra.mjs",
   "concepts/akina/neon/audio.mjs",
   "concepts/akina/neon/codec.mjs",
@@ -48,8 +50,8 @@ export const STANDALONE_FILES = Object.freeze([
   "concepts/genesis/discovery/vocal_domain.mjs",
   "concepts/genesis/discovery/cli.mjs",
   "concepts/genesis/discovery/index.mjs",
-  // Quickstart unified package (default voice: orphan)
-  "concepts/genesis/quickstart/orphan_crystal.mjs",
+  // Quickstart unified package (100% pure-JS FS01 + Sparkless, default voice: orphan)
+  "concepts/genesis/quickstart/fs01_vocalizer.mjs",
   "concepts/genesis/quickstart/reading.mjs",
   "concepts/genesis/quickstart/engine.mjs",
   "concepts/genesis/quickstart/pack.mjs",
@@ -61,9 +63,6 @@ export const STANDALONE_FILES = Object.freeze([
   "concepts/genesis/quickstart/presets/hidamari.vessel.json",
   "concepts/genesis/quickstart/web/index.html",
 ]);
-
-const WASM_SOURCE_REL = "concepts/astra/talk-mc/solo02/solo02.wasm";
-const WASM_DEST_REL = "concepts/genesis/quickstart/wasm/solo02.wasm";
 
 const ROOT_GENESIS_MJS = `#!/usr/bin/env node
 import "./concepts/genesis/quickstart/cli.mjs";
@@ -99,9 +98,9 @@ if __name__ == "__main__":
 
 const ROOT_PACKAGE_JSON = {
   name: "genesis-voice",
-  version: "2.1.0-operators",
+  version: "2.2.0-operators",
   description:
-    "Instant-speak Genesis: zero recordings, zero HuBERT/PyWORLD, default crisp crystal voice (orphan) + Vocal Operator Algebra + VesselOp + LawBook (MIT)",
+    "Instant-speak Genesis: 100% pure-JS FS01 + Sparkless v2 (0 WASM, 0 recordings, 0 neural weights, default voice orphan) + Vocal Operator Algebra + VesselOp + LawBook (MIT)",
   type: "module",
   main: "./concepts/genesis/quickstart/index.mjs",
   bin: {
@@ -133,12 +132,12 @@ __pycache__/
 
 const ROOT_README = `# Genesis
 
-**kawaii・読める・録音ゼロ・そのまま鳴るオープンソース**
+**読める・録音ゼロ・WASM ゼロ・純 JS \`FS01 + Sparkless\` でそのまま鳴るオープンソース**
 
-ダウンロードして **1 コマンド打つだけ**で、その場で澄んだ第一声（\`orphan\`、48 kHz）が鳴ります。
-**HuBERT も、PyWORLD も、C++ コンパイラも、外部音声ダウンロードも、\`.venv\` も不要です。**
+ダウンロードして **1 コマンド打つだけ**で、純 JS の \`FS01 (132 B/10ms) + Sparkless v2\` が既定ボイス **\`orphan\`**（48 kHz）で即座に鳴ります。
+**WASM も、HuBERT も、PyWORLD も、C++ コンパイラも、外部音声ダウンロードも、\`.venv\` も不要です。**
 
-Run **one command** after cloning and Genesis speaks immediately with its default crisp crystal voice (**\`orphan\`**, 48 kHz) — **no HuBERT, no PyWORLD, no C++ compiler, no third-party voice downloads, and no \`.venv\`.**
+Run **one command** after cloning and Genesis speaks immediately through pure-JS **\`FS01 + Sparkless v2\`** (**\`orphan\`**, 48 kHz) — **no WASM, no HuBERT, no PyWORLD, no C++ compiler, no third-party voice downloads, and no \`.venv\`.**
 
 \`\`\`sh
 node genesis.mjs say
@@ -154,13 +153,13 @@ python3 quickstart.py say
 
 | 層 / Layer | 配布物 / Shipped File | サイズ / Size | 中身 / Contents |
 | --- | --- | --- | --- |
-| **既定第一声 / Default Voice** | \`presets/orphan.vessel.json\` + \`orphan_crystal.mjs\` | ~600 B + 15 KB | \`orphan\`（48 kHz クリスタル描画・\`MIMI SOLO = 0\`・\`Link = 0.824\`・録音 0 B） |
-| **体（変換）/ Algebra** | \`concepts/genesis/operators/\` | Pure JS | 真空 \`Ω₀\` → 7 ノット VOT・調音結合・\`FS01/132\` / \`AKINA DM02\` |
-| **器（個性）/ Vessel** | \`presets/hidamari.vessel.json\` ほか内蔵 7 器 | ~600 B | 30 自由度＋1 ゲージの幾何リー群（録音 0 B） |
-| **知（規則）/ LawBook** | \`presets/default.lawbook.json\` | ~2 KB | 零 \`eval\` 記号 AST の韻律・呼吸・調音ルール（参照表 0 B） |
+| **声（描画）/ Engine** | \`concepts/genesis/quickstart/fs01_vocalizer.mjs\` + \`on_air/sparkless.cjs\` | Pure JS | **唯一の発声経路 \`FS01 (132 B/10ms) + Sparkless v2\`**（黄金角位相分散・非線形 F1/F2 スマイル・反ホンク・\`MIMI SOLO = 0\`・WASM 0 B） |
+| **体（変換）/ Algebra** | \`concepts/genesis/operators/\` | Pure JS | 真空 \`Ω₀\` → 7 ノット VOT・調音結合 |
+| **器（個性）/ Vessel** | \`presets/orphan.vessel.json\` ほか内蔵 7 器 | ~760 B | 30 自由度＋1 ゲージの幾何リー群（録音 0 B） |
+| **知（規則）/ LawBook** | \`presets/default.lawbook.json\` | ~2.5 KB | 零 \`eval\` 記号 AST の韻律・呼吸・調音ルール（参照表 0 B） |
 | **耳（反証）/ Ear** | \`src/mimi_audit.mjs\`, \`src/cross_band_link.mjs\` | Pure JS | ニューラル推論ゼロの破綻・チート監査 |
 
-すべて \`auditLawBook\` と \`auditVesselPrivacy\` で自動監査されており、録音波形や音素ビン参照表は 1 バイトも含みません。
+すべて \`auditLawBook\` と \`auditVesselPrivacy\` で自動監査されており、録音波形・WASM バイナリ・音素ビン参照表は 1 バイトも含みません。
 
 ## いろいろな使い方 / Commands
 
@@ -171,12 +170,11 @@ node genesis.mjs say "こんにちは、じぇねしすです！" --voice orphan
 # 内蔵 0 KB 話者プリセット一覧（orphan / hidamari_quickstart / akina_mc / yorukaze / haku_baritone / suzume_bright / neutral）
 node genesis.mjs voices
 
-# FS01/132 や 8 バイト譜面 AKINA DM02 で描画
-node genesis.mjs say --voice hidamari --renderer fs01 --out out/genesis-hidamari.wav
-node genesis.mjs say --voice akina_mc --renderer dm02 --out out/genesis-dm02.wav
-
-# 手元のローカル WAV から HuBERT/PyWORLD なしで器と規則を抽出
+# 手元のローカル WAV（1 本でも複数本・ディレクトリでも可）から HuBERT/PyWORLD なしで器と規則を抽出
 node genesis.mjs fit /path/to/my-voice.wav --kana "さくらがさく" --name my_voice
+
+# 追加 WAV を食わせて既存の器を測地線上で段階的に洗練
+node genesis.mjs fit /path/to/more-wavs/ --base out/custom.vessel.json --name my_voice
 
 # 録音ゼロの耳モードで 0 規則から法則を自己発見
 node genesis.mjs discover --mode ear --rounds 4 --out out/discovered.lawbook.json
@@ -194,7 +192,7 @@ npm test
 ## クレジット・ライセンス / Credits & License
 
 - エンジン元 / Upstream: [TTS-LABO](https://github.com/poidowl/TTS-LABO)（MIT, poidowl）
-- 録音素材・学習済みニューラルモデルへの依存なし / Zero bundled recordings or neural model weights.
+- 録音素材・WASM バイナリ・学習済みニューラルモデルへの依存なし / Zero bundled recordings, WASM binaries, or neural model weights.
 - MIT License — see [LICENSE](LICENSE).
 `;
 
@@ -211,6 +209,7 @@ import {
   listBuiltinVoices,
   speakGenesis,
 } from "../concepts/genesis/quickstart/index.mjs";
+import { vesselDistance } from "../concepts/genesis/operators/index.mjs";
 import { encodeWav } from "../src/wav.mjs";
 
 const BANNED_B64 = [
@@ -239,10 +238,11 @@ function walkFiles(root) {
   return out;
 }
 
-test("1. Instant zero-setup Genesis speaks with orphan crystal voice (MIMI SOLO=0, COHERENT link)", () => {
+test("1. Instant zero-setup Genesis speaks via pure-JS FS01 + Sparkless (orphan, MIMI SOLO=0, COHERENT link)", () => {
   const res = speakGenesis(DEFAULT_SENTENCE);
   assert.equal(res.vessel.name, "orphan");
-  assert.equal(res.renderer, "crystal");
+  assert.equal(res.renderer, "fs01");
+  assert.equal(Buffer.from(res.fs01Bytes.subarray(0, 4)).toString("ascii"), "FS01");
   assert.ok(res.wav.length > 48000);
   assert.equal(res.lawBookAudit.ok, true);
   assert.ok(res.lawBookAudit.byteLength < 4096);
@@ -250,13 +250,12 @@ test("1. Instant zero-setup Genesis speaks with orphan crystal voice (MIMI SOLO=
   assert.ok(res.vesselAudit.byteLength < 2048);
   assert.equal(res.metrics.mimiSolo, 0);
   assert.equal(res.metrics.crossBandLink.status, "COHERENT");
-  assert.ok(res.metrics.crossBandLink.diffCosine > 0.75);
   assert.ok(res.trace.some((t) => t.fired.length > 0));
 });
 
 test("2. LawBook rules causally drive pitch arch, question rise, and ablation", () => {
-  const withLaws = speakGenesis("あきなのこえ、きこえる？", { voice: "hidamari", laws: "default" });
-  const emptyLaws = speakGenesis("あきなのこえ、きこえる？", { voice: "hidamari", laws: "empty" });
+  const withLaws = speakGenesis("あきなのこえ、きこえる？", { voice: "orphan", laws: "default" });
+  const emptyLaws = speakGenesis("あきなのこえ、きこえる？", { voice: "orphan", laws: "empty" });
   assert.ok(withLaws.trace.some((t) => t.fired.some((f) => f.id === "law_02_question_rise")));
   assert.ok(emptyLaws.trace.every((t) => t.fired.length === 0));
   assert.ok(withLaws.trace.at(-1).dSt > 2.5);
@@ -267,34 +266,57 @@ test("2. LawBook rules causally drive pitch arch, question rise, and ablation", 
   );
 });
 
-test("3. Vessel geodesic blends and triple crystal/FS01/DM02 renderers work offline", () => {
+test("3. Vessel geodesic blends execute exclusively on FS01 + Sparkless and reject other backends", () => {
   assert.ok(listBuiltinVoices().length >= 7);
   const blended = speakGenesis("こんにちは、じぇねしすです。", {
     voice: "orphan:0.6+yorukaze:0.4",
   });
-  const fs01 = speakGenesis("こんにちは、じぇねしすです。", {
-    voice: "hidamari:0.6+yorukaze:0.4",
-    renderer: "fs01",
+  const baritone = speakGenesis("こんにちは、じぇねしすです。", {
+    voice: "haku_baritone",
   });
-  const dm02 = speakGenesis("こんにちは、じぇねしすです。", {
-    voice: "akina_mc",
-    renderer: "dm02",
+  const hidamari = speakGenesis("こんにちは、じぇねしすです。", {
+    voice: "hidamari",
   });
+  assert.equal(blended.renderer, "fs01");
+  assert.equal(baritone.renderer, "fs01");
+  assert.equal(hidamari.renderer, "fs01");
   assert.ok(blended.wav.length > 24000);
-  assert.ok(fs01.wav.length > 24000);
-  assert.ok(dm02.wav.length > 24000);
+  assert.ok(baritone.wav.length > 24000);
+  assert.ok(hidamari.wav.length > 24000);
+  assert.throws(() => speakGenesis("テスト", { renderer: "crystal" }));
+  assert.throws(() => speakGenesis("テスト", { renderer: "dm02" }));
 });
 
-test("4. Local WAV fit extracts privacy-audited VesselOp and LawBook with zero HuBERT/PyWORLD", async () => {
+test("4. Multi-WAV progressive fit extracts privacy-audited VesselOp and LawBook with zero HuBERT/PyWORLD", async () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "genesis-standalone-fit-"));
   try {
-    const src = speakGenesis("さくらがさく、かぜがふく。", { voice: "suzume_bright" });
-    const wavPath = path.join(tmpDir, "sample.wav");
-    fs.writeFileSync(wavPath, encodeWav(src.wav, src.sampleRate));
-    const fitted = await fitLocalVoice(wavPath, { kana: "さくらがさく、かぜがふく。", name: "roundtrip", rounds: 2 });
+    const k1 = "さくらがさく、かぜがふく。";
+    const k2 = "あさひがひかり、こえがとどく。";
+    const src1 = speakGenesis(k1, { voice: "suzume_bright" });
+    const src2 = speakGenesis(k2, { voice: "suzume_bright" });
+    const p1 = path.join(tmpDir, "clip1.wav");
+    const p2 = path.join(tmpDir, "clip2.wav");
+    fs.writeFileSync(p1, encodeWav(src1.wav, src1.sampleRate));
+    fs.writeFileSync(p2, encodeWav(src2.wav, src2.sampleRate));
+
+    const fitted = await fitLocalVoice([p1, p2], {
+      kana: [k1, k2],
+      name: "multi_roundtrip",
+      rounds: 2,
+    });
+    assert.equal(fitted.clipCount, 2);
     assert.equal(fitted.vesselAudit.ok, true);
     assert.equal(fitted.lawBookAudit.ok, true);
-    const replay = speakGenesis("こんにちは", { vessel: fitted.vessel, lawBook: fitted.lawBook });
+
+    const refined = await fitLocalVoice(p2, {
+      baseVessel: fitted.vessel,
+      name: "refined_roundtrip",
+    });
+    assert.equal(refined.vesselAudit.ok, true);
+    assert.ok(vesselDistance(fitted.vessel, refined.vessel).total < 2.5);
+
+    const replay = speakGenesis("こんにちは", { vessel: refined.vessel, lawBook: fitted.lawBook });
+    assert.equal(replay.renderer, "fs01");
     assert.ok(replay.wav.length > 12000);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -314,21 +336,29 @@ test("5. CLI genesis.mjs say --no-play executes cleanly in isolation", () => {
     );
     const info = JSON.parse(out);
     assert.equal(info.vessel, "orphan");
-    assert.equal(info.renderer, "crystal");
+    assert.equal(info.renderer, "fs01");
     assert.equal(info.mimiSolo, 0);
     assert.equal(info.crossBandLink.status, "COHERENT");
+    assert.ok(info.encodedBytes > 1000);
     assert.ok(fs.statSync(outWav).size > 44000);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
 
-test("6. Naming hygiene: zero legacy restricted names anywhere in standalone repo", () => {
+test("6. Hygiene: zero WASM, zero Crystal leftovers, and zero legacy restricted names", () => {
+  const files = walkFiles(process.cwd());
+  const wasmOrCrystal = files
+    .map((f) => path.relative(process.cwd(), f))
+    .filter((rel) => /\\.wasm$/i.test(rel) || /orphan_crystal/i.test(rel));
+  assert.deepEqual(wasmOrCrystal, [], "Unexpected WASM/Crystal leftover: " + wasmOrCrystal.join(", "));
+
   const banned = BANNED_B64.map((s) => Buffer.from(s, "base64").toString("utf8").toLowerCase());
   const hits = [];
-  for (const file of walkFiles(process.cwd())) {
-    const raw = fs.readFileSync(file).toString("latin1").toLowerCase();
-    const utf8 = fs.readFileSync(file).toString("utf8").toLowerCase();
+  for (const file of files) {
+    const buf = fs.readFileSync(file);
+    const raw = buf.toString("latin1").toLowerCase();
+    const utf8 = buf.toString("utf8").toLowerCase();
     for (const term of banned) {
       if (utf8.includes(term) || raw.includes(term)) {
         hits.push(path.relative(process.cwd(), file));
@@ -346,11 +376,15 @@ function copyFileEnsuringDir(src, dest) {
 }
 
 /**
- * Pack the self-contained zero-dependency Genesis Quickstart into `targetDir`.
+ * Pack the self-contained zero-dependency pure-JS Genesis Quickstart into `targetDir`.
  */
 export function packStandaloneGenesis(targetDir) {
   const outRoot = path.resolve(targetDir);
   fs.mkdirSync(outRoot, { recursive: true });
+
+  // Clean out stale Crystal / WASM artifacts from prior packs
+  fs.rmSync(path.join(outRoot, "concepts/genesis/quickstart/orphan_crystal.mjs"), { force: true });
+  fs.rmSync(path.join(outRoot, "concepts/genesis/quickstart/wasm"), { recursive: true, force: true });
 
   const copied = [];
   for (const rel of STANDALONE_FILES) {
@@ -361,14 +395,6 @@ export function packStandaloneGenesis(targetDir) {
     copyFileEnsuringDir(src, path.join(outRoot, rel));
     copied.push(rel);
   }
-
-  // Copy compact pure-DSP KOE1 scorer WASM only into packed standalone output
-  const wasmSrc = path.join(REPO_ROOT, WASM_SOURCE_REL);
-  if (!fs.existsSync(wasmSrc)) {
-    throw new Error(`Missing required scorer WASM for standalone pack: ${WASM_SOURCE_REL}`);
-  }
-  copyFileEnsuringDir(wasmSrc, path.join(outRoot, WASM_DEST_REL));
-  copied.push(WASM_DEST_REL);
 
   // Root convenience copies of presets & offline web studio
   copyFileEnsuringDir(

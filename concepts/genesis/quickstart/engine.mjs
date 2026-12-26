@@ -1,12 +1,14 @@
 /**
- * Unified Instant-Speak Engine combining:
- *   - Default Crisp Crystal Voice (`orphan`: `orphan.vessel.json` + `orphan_crystal.mjs`, rate 1.05, 48 kHz)
+ * Unified Instant-Speak Engine — 100% Pure-JS FS01 (132 B/10ms) + Sparkless v2.
+ *
+ * Sole vocalization pipeline:
+ *   - Default Voice (`orphan`: `presets/orphan.vessel.json`, ~760 B)
  *   - Articulatory Operators (`TrajectoryOp.fromKana` — 7-knot VOT stops, devoicing, coarticulation)
  *   - Symbolic Law Execution (`genesis.lawbook.v1` — explicit causal prosody, timing, effort, breath laws)
- *   - Persona Vessel Lie Group (`genesis.vessel.v1` — ~600 B 30-param cavity/air/rhythm vessel)
- *   - Triple Projections (`crystal` 48 kHz KOE1, `FS01/132 + Sparkless` 48 kHz, or `AKINA DM02` 8-byte score)
+ *   - Persona Vessel Lie Group (`genesis.vessel.v1` — 30-param cavity/air/rhythm vessel)
+ *   - FS01 (132 B/row) golden-angle phase compiler (`fs01_vocalizer.mjs`) -> unmodified `on_air/sparkless.cjs`
  *
- * Zero recordings. Zero HuBERT. Zero PyWORLD. Zero neural weights.
+ * Zero WASM. Zero recordings. Zero HuBERT. Zero PyWORLD. Zero neural weights.
  */
 
 import fs from "node:fs";
@@ -26,10 +28,6 @@ import {
   composeOps,
   extractPersonaVessel,
   logitShift,
-  projectAkinaDm02,
-  projectFs01_132,
-  renderAkinaNeon,
-  renderSparkless132,
   resampleTo48k,
   resolveVessel,
 } from "../operators/index.mjs";
@@ -46,11 +44,9 @@ import {
   parseKanaSegments,
 } from "../discovery/index.mjs";
 import {
-  ORPHAN_PROFILE,
-  parseKoe1Bytes,
-  renderOrphanCrystal48k,
-  scoreOrphanKoe1,
-} from "./orphan_crystal.mjs";
+  compileFramesToFs01_132,
+  renderFs01Sparkless,
+} from "./fs01_vocalizer.mjs";
 import { DEFAULT_SENTENCE, normalizeQuickstartText } from "./reading.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -63,7 +59,6 @@ const clamp = (x, lo, hi) => (x < lo ? lo : x > hi ? hi : x);
 const round5 = (x) => Number(Number(x).toFixed(5));
 
 const _vocalDomain = createVocalLawDomain({ mode: "ear" });
-let _defaultLawSig = null;
 
 export function loadDefaultLawBook() {
   const doc = JSON.parse(fs.readFileSync(DEFAULT_LAWBOOK_PATH, "utf8"));
@@ -78,15 +73,6 @@ export function loadDefaultVessel() {
 export function loadHidamariVessel() {
   const doc = JSON.parse(fs.readFileSync(HIDAMARI_VESSEL_PATH, "utf8"));
   return VesselOp.fromJSON(doc);
-}
-
-function lawBookSignature(lb) {
-  return JSON.stringify(lb.rules.map((r) => [r.id, r.generator, r.when, r.expr]));
-}
-
-function isDefaultLawBook(lb) {
-  if (!_defaultLawSig) _defaultLawSig = lawBookSignature(loadDefaultLawBook());
-  return lawBookSignature(lb) === _defaultLawSig;
 }
 
 export function resolveQuickstartLawBook(spec = DEFAULT_LAWBOOK_PATH) {
@@ -188,78 +174,9 @@ function buildLawFrameOp(vOp) {
   return ops.length ? composeOps(...ops) : FrameOp.identity();
 }
 
-function buildCrystalTraceAndMods(reading, resolvedLaws, nFrames) {
-  const lawPlanItems = parseKanaSegments(reading);
-  const trace = [];
-  const weights = [];
-  const rawMods = [];
-
-  for (const item of lawPlanItems) {
-    if (item.kind === "pause") {
-      const { op: vOp, fired } = resolvedLaws.operatorAt(_vocalDomain, item.features);
-      const baseHops = item.features.isLongPause ? 40 : 18;
-      const hops = Math.round(clamp(baseHops * Math.exp(vOp.dLogDur), 4, 96));
-      trace.push({
-        kind: "pause",
-        symbol: "_",
-        hops,
-        dLogDur: round5(vOp.dLogDur),
-        features: item.features,
-        fired,
-      });
-      weights.push(hops);
-      rawMods.push({ dSt: 0, dDb: 0, dAlpha: 0, breathMix: 0 });
-      continue;
-    }
-    for (const seg of item.segments) {
-      const { op: vOp, fired } = resolvedLaws.operatorAt(_vocalDomain, seg.features);
-      const baseHops = seg.features.isNucleus ? 10 : 6;
-      const hops = Math.round(clamp(baseHops * Math.exp(vOp.dLogDur), 2, 36));
-      trace.push({
-        kind: "seg",
-        symbol: seg.symbol,
-        group: item.group,
-        hops,
-        dSt: round5(vOp.dSt),
-        dDb: round5(vOp.dDb),
-        dLogDur: round5(vOp.dLogDur),
-        dCoartic: round5(vOp.dCoartic),
-        dAlpha: round5(vOp.dAlpha),
-        dLogLam: round5(vOp.dLogLam),
-        breathMix: round5(vOp.breathMix),
-        features: seg.features,
-        fired,
-      });
-      weights.push(hops);
-      rawMods.push({
-        dSt: vOp.dSt,
-        dDb: vOp.dDb,
-        dAlpha: vOp.dAlpha,
-        breathMix: vOp.breathMix,
-      });
-    }
-  }
-
-  const totalW = weights.reduce((s, w) => s + w, 0) || 1;
-  const frameMods = new Array(nFrames);
-  let cursor = 0;
-  for (let i = 0; i < weights.length && cursor < nFrames; i++) {
-    const end = i === weights.length - 1
-      ? nFrames
-      : Math.min(nFrames, Math.round((weights.slice(0, i + 1).reduce((s, w) => s + w, 0) / totalW) * nFrames));
-    for (let f = cursor; f < end; f++) frameMods[f] = rawMods[i];
-    cursor = end;
-  }
-  while (cursor < nFrames) {
-    frameMods[cursor++] = { dSt: 0, dDb: 0, dAlpha: 0, breathMix: 0 };
-  }
-  return { trace, frameMods };
-}
-
 /**
- * Synthesize Japanese text/kana instantaneously using:
- *   - Default (`renderer: "auto"` + `orphan` vessel): crisp 48 kHz `crystal` KOE1 renderer
- *   - Otherwise (`fs01` or `dm02`): `LawBook` x `TrajectoryOp` x `VesselOp`
+ * Synthesize Japanese text/kana instantaneously through the sole pure-JS path:
+ *   `LawBook` x `TrajectoryOp` x `VesselOp` -> `FS01` (132 B/10ms) -> `Sparkless v2` (48 kHz)
  */
 export function speakGenesis(
   text = DEFAULT_SENTENCE,
@@ -268,10 +185,17 @@ export function speakGenesis(
     lawBook = null,
     voice = null,
     vessel = null,
-    renderer = "auto",
+    renderer = "fs01",
     seed = 108,
   } = {},
 ) {
+  const reqRenderer = String(renderer || "fs01").toLowerCase();
+  if (reqRenderer !== "auto" && reqRenderer !== "fs01") {
+    throw new Error(
+      `Genesis vocalization uses exclusively FS01 + Sparkless ('fs01'). Unsupported renderer: '${renderer}'.`,
+    );
+  }
+
   const resolvedLaws = lawBook ? resolveQuickstartLawBook(lawBook) : resolveQuickstartLawBook(laws);
   const voiceSpec = vessel ? vessel : (voice !== null && voice !== undefined ? voice : DEFAULT_VESSEL_PATH);
   const resolvedVessel = resolveQuickstartVessel(voiceSpec);
@@ -281,75 +205,6 @@ export function speakGenesis(
   if (!vesselAudit.ok) throw new Error(`Vessel privacy audit failed: ${vesselAudit.errors.join("; ")}`);
 
   const reading = normalizeQuickstartText(text);
-  const reqRenderer = String(renderer || "auto").toLowerCase();
-  const isOrphanVoice =
-    resolvedVessel.name === "orphan" ||
-    (typeof voice === "string" && voice.includes("orphan"));
-  const chosenRenderer = reqRenderer === "auto"
-    ? (isOrphanVoice ? "crystal" : "fs01")
-    : reqRenderer;
-
-  if (chosenRenderer === "crystal") {
-    const rawRate = Math.exp(resolvedVessel.logSpeed);
-    const rate = Math.abs(rawRate - ORPHAN_PROFILE.recommendedRate) < 1e-3
-      ? ORPHAN_PROFILE.recommendedRate
-      : clamp(rawRate, 0.65, 1.6);
-    const koeBytes = scoreOrphanKoe1(reading, rate);
-    const parsed = parseKoe1Bytes(koeBytes);
-    const { trace, frameMods } = buildCrystalTraceAndMods(reading, resolvedLaws, parsed.nFrames);
-    const isEmptyLaws = resolvedLaws.rules.length === 0;
-    const isStdLaws = isDefaultLawBook(resolvedLaws);
-    const isExactOrphan = resolvedVessel.name === "orphan" && isStdLaws;
-
-    let overrides = {};
-    if (isEmptyLaws) {
-      overrides = {
-        pitchSt: resolvedVessel.pitchMeanSt,
-        iqrScale: resolvedVessel.pitchRangeScale,
-        f2Scale: resolvedVessel.lambda,
-        smileEndSt: 0.0,
-        adductionCoupling: 0.0,
-        hystGainPerSt: 0.0,
-      };
-    } else if (!isExactOrphan) {
-      overrides = {
-        pitchSt: resolvedVessel.pitchMeanSt,
-        iqrScale: resolvedVessel.pitchRangeScale,
-        f2Scale: resolvedVessel.lambda,
-        smileEndSt: Math.max(0.0, resolvedVessel.endingSt),
-        frameMods: isStdLaws ? null : frameMods,
-      };
-    }
-
-    const out = renderOrphanCrystal48k(koeBytes, overrides);
-    const wav = out.samples;
-    const mimi = evaluateMimi01(wav, SR);
-    const link = measureCrossBandLink1D(wav, SR);
-
-    return {
-      text: String(text ?? DEFAULT_SENTENCE),
-      reading,
-      renderer: "crystal",
-      sampleRate: SR,
-      durationSec: round5(wav.length / SR),
-      wav,
-      encodedBytes: koeBytes.byteLength,
-      events: parsed.frames.length,
-      trace,
-      lawBook: resolvedLaws,
-      lawBookAudit,
-      vessel: resolvedVessel,
-      vesselAudit,
-      metrics: {
-        mimiSolo: mimi.rules.SOLO.events.length,
-        crossBandLink: {
-          diffCosine: round5(link.diffCosine),
-          status: link.status,
-        },
-      },
-    };
-  }
-
   const baseTraj = TrajectoryOp.fromKana(reading, { variants: true });
   const lawPlanItems = parseKanaSegments(reading);
   const trace = [];
@@ -417,32 +272,20 @@ export function speakGenesis(
   const fullTraj = lawTraj.through(resolvedVessel);
   const { frames, events } = fullTraj.toGenesisFrames();
 
-  let wav;
-  let encodedBytes;
-  if (chosenRenderer === "dm02") {
-    const dm02 = projectAkinaDm02(frames);
-    const neonOut = renderAkinaNeon(dm02);
-    wav = neonOut.full ?? neonOut;
-    encodedBytes = dm02.bytes?.byteLength ?? dm02.byteLength ?? dm02.length ?? 0;
-  } else if (chosenRenderer === "fs01") {
-    const fs01 = projectFs01_132(frames);
-    wav = renderSparkless132(fs01, { seed });
-    encodedBytes = fs01.byteLength ?? fs01.length ?? 0;
-  } else {
-    throw new Error(`Unsupported renderer '${renderer}'. Use 'auto', 'crystal', 'fs01', or 'dm02'.`);
-  }
-
+  const fs01Bytes = compileFramesToFs01_132(frames, resolvedVessel, { seed });
+  const wav = renderFs01Sparkless(fs01Bytes, resolvedVessel, { seed });
   const mimi = evaluateMimi01(wav, SR);
   const link = measureCrossBandLink1D(wav, SR);
 
   return {
     text: String(text ?? DEFAULT_SENTENCE),
     reading,
-    renderer: chosenRenderer,
+    renderer: "fs01",
     sampleRate: SR,
     durationSec: round5(wav.length / SR),
     wav,
-    encodedBytes,
+    fs01Bytes,
+    encodedBytes: fs01Bytes.byteLength,
     events,
     trace,
     lawBook: resolvedLaws,
@@ -459,27 +302,168 @@ export function speakGenesis(
   };
 }
 
+function collectWavPaths(wavInput) {
+  const inputs = Array.isArray(wavInput) ? wavInput : [wavInput];
+  const files = [];
+  const skipDirs = new Set([".git", "node_modules", ".venv", "__pycache__"]);
+
+  function walk(target) {
+    const full = path.resolve(String(target));
+    if (!fs.existsSync(full)) {
+      throw new Error(`WAV input path does not exist: ${full}`);
+    }
+    const stat = fs.statSync(full);
+    if (stat.isDirectory()) {
+      const entries = fs.readdirSync(full, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
+      for (const ent of entries) {
+        if (skipDirs.has(ent.name)) continue;
+        walk(path.join(full, ent.name));
+      }
+    } else if (/\.wav$/i.test(full)) {
+      files.push(full);
+    }
+  }
+
+  for (const inp of inputs) {
+    walk(inp);
+  }
+  if (!files.length) {
+    throw new Error("No .wav files found in input path(s).");
+  }
+  return files;
+}
+
+function robustMedian(values) {
+  const sorted = values.slice().sort((a, b) => a - b);
+  const n = sorted.length;
+  if (n === 0) return 0.0;
+  const mid = n >> 1;
+  return n % 2 === 1 ? sorted[mid] : 0.5 * (sorted[mid - 1] + sorted[mid]);
+}
+
+function aggregateVesselsLieMedian(vessels, name) {
+  if (vessels.length === 1) {
+    const doc = vessels[0].toJSON();
+    return new VesselOp({
+      ...doc.S,
+      ...doc.P,
+      ...doc.U,
+      ...doc.A,
+      name,
+      description: `Fitted genesis.vessel.v1 from 1 WAV (0 B audio stored)`,
+    });
+  }
+  const med = (fn) => robustMedian(vessels.map(fn));
+  return new VesselOp({
+    lambda: Math.exp(med((v) => Math.log(Math.max(1e-4, v.lambda)))),
+    dAlpha: med((v) => v.dAlpha),
+    c0: med((v) => v.c0),
+    cavityCos: [0, 1, 2, 3].map((i) => med((v) => v.cavityCos[i])),
+    cavitySin: [0, 1, 2, 3].map((i) => med((v) => v.cavitySin[i])),
+    sigmaScale: [0, 1, 2, 3, 4].map((i) => Math.exp(med((v) => Math.log(Math.max(1e-4, v.sigmaScale[i]))))),
+    depthScale: Math.exp(med((v) => Math.log(Math.max(1e-4, v.depthScale)))),
+    pitchRangeScale: Math.exp(med((v) => Math.log(Math.max(1e-4, v.pitchRangeScale)))),
+    pitchMeanSt: med((v) => v.pitchMeanSt),
+    slopeSt: med((v) => v.slopeSt),
+    bowSt: med((v) => v.bowSt),
+    endingSt: med((v) => v.endingSt),
+    levelShiftDb: med((v) => v.levelShiftDb),
+    endingFeatherDb: med((v) => v.endingFeatherDb),
+    logSpeed: med((v) => v.logSpeed),
+    vowelTilt: med((v) => v.vowelTilt),
+    pauseScale: med((v) => v.pauseScale),
+    finalLengthening: med((v) => v.finalLengthening),
+    coarticulationLogit: med((v) => v.coarticulationLogit),
+    releaseGainDb: med((v) => v.releaseGainDb),
+    endingBreathLogit: med((v) => v.endingBreathLogit),
+    name,
+    description: `Robust Lie-coordinate median vessel from ${vessels.length} WAVs (0 B audio stored)`,
+  });
+}
+
+function resolveClipTranscripts(wavFiles, kanaOption) {
+  let explicitList = null;
+  if (Array.isArray(kanaOption)) {
+    explicitList = kanaOption.map((s) => String(s ?? "").trim());
+  } else if (typeof kanaOption === "string" && kanaOption.trim()) {
+    const raw = kanaOption.trim();
+    explicitList = raw.includes("|")
+      ? raw.split("|").map((s) => s.trim())
+      : [raw];
+  }
+  return wavFiles.map((wavPath, idx) => {
+    if (explicitList) {
+      if (explicitList.length === 1 && wavFiles.length === 1) return explicitList[0];
+      if (idx < explicitList.length && explicitList[idx]) return explicitList[idx];
+    }
+    const sidecar = wavPath.replace(/\.wav$/i, ".txt");
+    if (fs.existsSync(sidecar)) {
+      const txt = fs.readFileSync(sidecar, "utf8").trim();
+      if (txt) return txt;
+    }
+    return null;
+  });
+}
+
 /**
- * Extract a privacy-audited ~600 B `VesselOp` (and optionally a non-parrot
- * `LawBook`) directly from a local WAV file with ZERO HuBERT / PyWORLD / Python.
+ * Extract a privacy-audited ~700 B `VesselOp` (and optionally a non-parrot
+ * `LawBook`) from one or more local WAV files (or directories) with ZERO
+ * HuBERT / PyWORLD / Python. Supports progressive continual refinement via `baseVessel`.
  */
 export async function fitLocalVoice(
-  wavPath,
+  wavInput,
   {
     kana = null,
     name = "custom_voice",
+    baseVessel = null,
+    blendWeight = null,
     rounds = 4,
     maxFullEvalsPerRound = 4,
   } = {},
 ) {
-  const rawBytes = fs.readFileSync(path.resolve(wavPath));
-  const decoded = decodeWav(rawBytes);
-  const pcm48k = resampleTo48k(decoded.samples, decoded.sampleRate);
-  if (pcm48k.length < 4800) {
-    throw new Error("Input WAV is too short (need at least 0.1s of audio).");
+  const wavFiles = collectWavPaths(wavInput);
+  const transcripts = resolveClipTranscripts(wavFiles, kana);
+  const clipVessels = [];
+  const episodes = [];
+  let totalSamples48k = 0;
+
+  for (let idx = 0; idx < wavFiles.length; idx++) {
+    const wavPath = wavFiles[idx];
+    const rawBytes = fs.readFileSync(wavPath);
+    const decoded = decodeWav(rawBytes);
+    const pcm48k = resampleTo48k(decoded.samples, decoded.sampleRate);
+    if (pcm48k.length < 4800) {
+      throw new Error(`Input WAV is too short (need at least 0.1s of audio): ${wavPath}`);
+    }
+    totalSamples48k += pcm48k.length;
+    clipVessels.push(extractPersonaVessel(pcm48k, { name: `${name}_clip${idx}` }));
+
+    const text = transcripts[idx];
+    if (text) {
+      const reading = normalizeQuickstartText(text);
+      episodes.push(buildObservationEpisode({ id: `obs${idx}`, kana: reading, pcm: pcm48k }));
+    }
   }
 
-  const vessel = extractPersonaVessel(pcm48k, { name });
+  let vessel = aggregateVesselsLieMedian(clipVessels, name);
+  if (baseVessel !== null && baseVessel !== undefined && baseVessel !== "") {
+    const prev = resolveQuickstartVessel(baseVessel);
+    const defaultW = clamp(clipVessels.length / (clipVessels.length + 1), 0.1, 0.9);
+    const t = blendWeight !== null && blendWeight !== undefined && Number.isFinite(Number(blendWeight))
+      ? clamp(Number(blendWeight), 0.0, 1.0)
+      : defaultW;
+    const morphed = VesselOp.morph(prev, vessel, t);
+    const doc = morphed.toJSON();
+    vessel = new VesselOp({
+      ...doc.S,
+      ...doc.P,
+      ...doc.U,
+      ...doc.A,
+      name,
+      description: `Progressively refined vessel (${prev.name} + ${clipVessels.length} WAVs, t=${t.toFixed(2)}, 0 B audio stored)`,
+    });
+  }
+
   const vesselAudit = auditVesselPrivacy(vessel.toJSON());
   if (!vesselAudit.ok) {
     throw new Error(`Extracted vessel failed privacy audit: ${vesselAudit.errors.join("; ")}`);
@@ -487,26 +471,41 @@ export async function fitLocalVoice(
 
   let lawBook = loadDefaultLawBook();
   let lawSource = "default_preset";
-  if (kana && String(kana).trim()) {
-    const reading = normalizeQuickstartText(kana);
-    const ep = buildObservationEpisode({ id: "obs0", kana: reading, pcm: pcm48k });
+  if (episodes.length > 0) {
+    let trainEps;
+    let holdoutEps;
+    if (episodes.length === 1) {
+      trainEps = [episodes[0]];
+      holdoutEps = [episodes[0]];
+    } else if (episodes.length === 2) {
+      trainEps = [episodes[0]];
+      holdoutEps = [episodes[1]];
+    } else {
+      trainEps = [];
+      holdoutEps = [];
+      episodes.forEach((ep, i) => {
+        if (i % 3 === 2) holdoutEps.push(ep);
+        else trainEps.push(ep);
+      });
+    }
+
     const obsDomain = createVocalLawDomain({ mode: "observation" });
     const engine = new GenesisDiscoveryEngine({
       domain: obsDomain,
       proposer: new AlgebraicProposer({ topK: 4 }),
       mdlWeight: 0.004,
       minGain: 0.01,
-      maxRules: 6,
+      maxRules: Math.min(14, 5 + episodes.length),
     });
     const res = await engine.discover({
-      train: [ep],
-      holdout: [ep],
+      train: trainEps,
+      holdout: holdoutEps,
       rounds,
       maxFullEvalsPerRound,
     });
     if (res.lawBook.rules.length >= 1) {
       lawBook = res.lawBook;
-      lawSource = "observation_discovery";
+      lawSource = episodes.length >= 2 ? "observation_discovery_multi" : "observation_discovery";
     }
   }
   const lawBookAudit = auditLawBook(lawBook.toJSON());
@@ -515,13 +514,16 @@ export async function fitLocalVoice(
   }
 
   return {
+    clipCount: wavFiles.length,
+    totalDurationSec: round5(totalSamples48k / SR),
+    inputDurationSec: round5(totalSamples48k / SR),
+    episodeCount: episodes.length,
     vessel,
     vesselAudit,
     lawBook,
     lawBookAudit,
     lawSource,
     sampleRate: SR,
-    inputDurationSec: round5(pcm48k.length / SR),
   };
 }
 

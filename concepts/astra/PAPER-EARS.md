@@ -1241,6 +1241,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：静止した声道の3D MRIと連続発声中の正中MRIを組み合わせ、変形する声道の有限要素音響計算を行う。オーストラリア英語1話者・短い1発話で、推定共振峰は録音より高めだが時間変化を追った。要旨ではノイズ環境での過剰調音との整合を指摘するが、因果を確定していない。
   - ラボで何を一つ試す：母音中心の響きの絶対誤差とは別に、音素間で共振峰が上がる／下がる軌跡を同じ長さの窓で比較する。MRIに基づく声道推定をGenesisの波形からの逆推定と同一視しない。
 
+- **[A barrier or a booster? Familiarity effects on Mandarin emotion prosody recognition using AI-powered voice cloning](https://doi.org/10.21437/Interspeech.2026-1038)**（Xuら、中国科学院・Macquarie大、Interspeech 2026、[本文 §2–4](https://www.isca-archive.org/interspeech_2026/xu26i_interspeech.pdf)）
+  - 何がわかった：普通話成人17人、感情4種・中立的な14文。Seed-VCによる声変換と自然声の比較では喜・悲・怒で自然声の正答率・反応速度が上回り、恐怖は有意差なし。合成声内では知人の喜びの正答が高く、恐怖の反応は遅い。心拍変動は各比較で有意差なし。知人の自然な感情声は対照に含まれず、特定モデル・小標本の結果。
+  - ラボで何を一つ試す：慣れたキャラクター声と初見の声について、同じ台詞の喜怒などを聴いて感情選択・反応時間・声らしさを分ける。知っている声なら何でも感情を認識しやすいとは言わない。
+
+- **[Intonation Perception in Real and Synthetic Speech across Varying Familiarity Levels: A Pilot Study of Equivalence Assessment](https://doi.org/10.21437/Interspeech.2026-996)**（Zhouら、中国科学院・首都師範大、Interspeech 2026、[本文 §2–3](https://www.isca-archive.org/interspeech_2026/zhou26b_interspeech.pdf)）
+  - 何がわかった：普通話母語17人の話者同異判断。自然声同士91.7%、自然声と声変換音85.1%。自然声では疑問文94.6%・平叙文87.5%（p=.046）だが、声変換を含む対では有意差なし。別の11人による疑問／平叙の認識は平均95%超で天井効果。小規模なニューラルSVCの比較で、イントネーションの普遍的効果ではない。
+  - ラボで何を一つ試す：同じ規則表の平叙・疑問で語末の音程軌跡だけ交換し、疑問文と聞き取れるか／教師声に似ているかを別の質問にする。声らしさを平叙文だけで判定しない。
+
+- **[LibriTTS-VI: A Public Corpus and Novel Methods for Efficient Voice Impression Control](https://doi.org/10.21437/Interspeech.2026-2231)**（Ohmuraら、Sony、Interspeech 2026、[本文 §2–5・表1/2/4/5](https://www.isca-archive.org/interspeech_2026/ohmura26_interspeech.pdf)、[資料・試聴](https://github.com/sony/LibriTTS-VI)）
+  - 何がわかった：英語130話者各1文に4人が10印象を7段階評定（速さはASR由来で別）。評価者間一致Krippendorff αは高低.729、男性女性的印象.888、明暗.433、暖冷.197、平均.470。残りは推定ラベル。ニューラルVITSの話者/印象参照を分ける方法と参照なし方式で、多印象の人評定MSE1.15→1.04→.92（代表1話者）、音質MOSは条件ごとに上下。印象の性別・年齢は実際の属性ではなく、かわいさも独立の尺度にはない。
+  - ラボで何を一つ試す：Genesisの規則表を読むLLMに教師・キャラ名を伏せ、高低・明暗・暖冷の予測と根拠を各々書かせ、同じ音声を人が独立評価する。一致しにくい印象に単一の正解を置かず、教師音の特徴と文章の意味を切り分ける。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

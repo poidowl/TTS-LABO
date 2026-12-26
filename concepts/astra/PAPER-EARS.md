@@ -1169,6 +1169,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：米英語の一文を再合成、局所持続時間5段階・先行下降F0の5段階・2種類の音質基礎を操作。分析は本文記載32人5,172回答（募集48人・除外18人という別記とは不整合）。低いアクセントの判定に時間の効果が最大、音質等・先行F0も有効で、先行F0だけを頼る聴者もいた。英語一文の課題であり、関西弁のアクセントや話者全般への移植根拠ではない。
   - ラボで何を一つ試す：同じ低いF0のツッコミ箇所を保ったまま、その前の句のF0下降だけを変える聴き比べ。対象音を固定し、強調の感じ方の変化を調べる。ASR一致率を強調の正しさに置き換えない。
 
+- **[Uncovering the Impact of G2P Precision on Korean TTS: A Large-Scale Statistical Validation via a Novel Morphological Engine](https://doi.org/10.21437/Interspeech.2026-887)**（You・Moon、Interspeech 2026、[本文 §3–5・図2–5](https://www.isca-archive.org/interspeech_2026/you26_interspeech.pdf)）
+  - 何がわかった：韓国語の形態素情報（Kiwi）と優先順位付き再評価ルールで、1変更後に再走査し連鎖的な音変化を扱う。KSS 3,000文の速度14.98→3.14ms（数値比4.77倍、本文の8倍表現とは不一致）、専門家3名検証925文の完全一致27.2→85.7%。ニューラルVITS 96モデルではASR CER約4.8→4.2%、PESQ/WV-MOS有意差なし。外れ値除外あり、直接の聴取試験・ゼロニューラル合成ではない。
+  - ラボで何を一つ試す：連続する読み変換（語境界の同化など）の適用順序で結果が変わる短い例を固定し、各規則の発火・再適用・停止を記録する。既存の発声表や本番の音を変更せず、G2Pの完全一致率と処理時間を別々に確認する。
+
+- **[SALT: Selective Allophone-Level Tokenization for Korean Text-to-Speech Synthesis](https://doi.org/10.21437/Interspeech.2026-2055)**（Kim・Adams・Jo、Interspeech 2026、[本文 §3–4・表4–6](https://www.isca-archive.org/interspeech_2026/kim26p_interspeech.pdf)）
+  - 何がわかった：単一話者KSS、50テスト文、F5-TTS微調整。12.75hで文字入力CER 4.74%、音素3.74%、全異音タグ6.03%、鼻音の音節末だけ区別するSALT-N 3.30%。1hでもSALT-N 8.19%、全タグ12.21%。韓国語母語27人の自然さ平均は文字2.62、全タグ3.01、N 3.10/5（全タグとの差p=.0523）。学習依存の結果であり、Genesisの直接的な品質証明ではない。
+  - ラボで何を一つ試す：限られた発声表から異音条件を追加する際、全条件分割と対象の音素だけの分割で各条件の観測数・未観測率を比較する。声の規則表を充分細かくしつつ疎になる条件を別途推定し、合成と聴取はその後の独立評価にする。
+
+- **[Scaling Human and G2P Supervision for Robust Phonetic Transcription](https://doi.org/10.21437/Interspeech.2026-3271)**（Metzger・Srivastava・Mukhamedvaleev、Interspeech 2026、[本文 §2–3・図2](https://www.isca-archive.org/interspeech_2026/metzger26_interspeech.pdf)、[著者コード](https://github.com/KoelLabs/ML)）
+  - 何がわかった：英語8コーパス80.06hから処理後55h（学習41h・試験14h）、17方言/アクセント等・1,171話者。ニューラル音素転写で機械G2P 5,300hの事前学習が有用なのは専門家ラベル20–30h未満の条件。全人手ラベルと全G2Pラベルで音素特徴重み付き誤り率3.4%対5.5%。量的境界はこのニューラル英語実験に限られ、MIMIの必要データ量ではない。
+  - ラボで何を一つ試す：MIMIの教師予定音素・実際の音素区間を別ラベルとして保存し、予定ラベルがずれた少数の独立検証例で判定を確かめる。数を増やしたことと実音の正解率向上を分け、保留・誤認もそのまま集計する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

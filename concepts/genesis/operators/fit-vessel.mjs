@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { createHash } from "node:crypto";
 import { loadVoice } from "../../akina/neon/voice.mjs";
 import { fftRadix2 } from "../../live/fs01_d_metric.mjs";
+import { readNotes } from "../kokoro/reading.mjs";
 import { mainEntry, renderLine } from "../kokoro/runtime.mjs";
 import { basis, envelope129 } from "./vessel-envelope.mjs";
 import { readSet, savePair } from "./vessel-data.mjs";
@@ -67,6 +68,53 @@ function shape(pcm, rate, midpoint) {
 function request(text) {
   const kana = text.replace(/[ぁ-ゖ]/gu, c => String.fromCharCode(c.charCodeAt(0) + 96));
   return {text, moras: kana.match(/[ァ-ヶ][ャュョァィゥェォ]?|ー/gu) ?? []};
+}
+
+// A small kana can be a glide or its own mora. The parser and teacher
+// must independently agree on the entire phone sequence. Expand only
+// separately pronounced small kana. Keep punctuation and long marks.
+export function expandReading(text, notes) {
+  const full = {"ャ":"ヤ","ュ":"ユ","ョ":"ヨ","ァ":"ア","ィ":"イ","ゥ":"ウ","ェ":"エ","ォ":"オ"};
+  const kata = text.replace(/[ぁ-ゖ]/gu, c => String.fromCharCode(c.charCodeAt(0) + 96));
+  let i = 0, out = "";
+  for (const c of kata) {
+    if (!/[ァ-ヶー]/u.test(c)) { out += c; continue; }
+    if (Object.hasOwn(full, c) && notes[i-1]?.syll === out.slice(-1) + c) {
+      out += c;
+      continue;
+    }
+    if (Object.hasOwn(full, c) && notes[i]?.syll !== full[c]) throw Error("Ambiguous small kana");
+    out += full[c] ?? c;
+    i++;
+  }
+  if (i !== notes.length) throw Error("Cannot reconcile written and spoken morae");
+  // Preserve the original script. Converting the entire line to katakana
+  // changes some long vowels and particles when it is parsed again.
+  return Array.from(out, (c, j) => c === kata[j] ? text[j] :
+    /[ぁ-ゖ]/u.test(text[j]) ? String.fromCharCode(c.charCodeAt(0) - 96) : c).join("");
+}
+
+function samePhones(notes, rows) {
+  const phones = notes.flatMap(m => m.vc === "-" ? [m.v] : [m.vc, m.v]);
+  const expected = rows.map(r => r.phone).filter(p => p !== "sil" && p !== "pau");
+  return phones.length === expected.length && phones.every((p, i) => p === expected[i]);
+}
+
+export function pairedRequest(ref, plan) {
+  const req = request(ref.text);
+  const nuclei = ref.rows.filter(r => /^(?:[aiueoAIUEON]|cl)$/.test(r.phone));
+  const notes = readNotes(ref.text, nuclei, plan);
+  if (!samePhones(notes, ref.rows)) throw Error("Teacher phone mismatch");
+  if (req.moras.length === notes.length) return req;
+  const expanded = request(expandReading(ref.text, notes));
+  if (samePhones(readNotes(expanded.text, expanded.moras, plan), ref.rows)) return expanded;
+  // Orthography can change segmentation. Try the parser's own spelling
+  // without changing punctuation. Still require exact ordered phone identity.
+  let k = 0;
+  const spoken = request(expanded.text.replace(/[ぁ-ゖァ-ヶ][ゃゅょぁぃぅぇぉャュョァィゥェォ]?|ー/gu, () => notes[k++].syll));
+  if (k !== notes.length || !samePhones(readNotes(spoken.text, spoken.moras, plan), ref.rows))
+    throw Error("Expanded reading changed phones");
+  return spoken;
 }
 
 export function checkSplit(train, test) {
@@ -133,9 +181,12 @@ export function run(baseDir, trainDir, testDir, outDir) {
     throw Error("Expected first pass MoraPlan");
   const train = readSet(trainDir), test = readSet(testDir);
   checkSplit(train, test);
+  const prepared = [...train, ...test].map(ref => pairedRequest(ref, voice.model.moraPlan));
+  if (new Set(prepared.map(req => req.moras.join(""))).size !== prepared.length)
+    throw Error("Repeated normalized reading");
   let trainingWindows = 0;
   const deltas = train.map((ref, i) => {
-    const line = renderLine(request(ref.text), voice);
+    const line = renderLine(prepared[i], voice);
     const pairs = windows(ref, line);
     trainingWindows += pairs.length;
     if ((i + 1) % 16 === 0) console.error("Measured readings", i + 1);
@@ -145,7 +196,7 @@ export function run(baseDir, trainDir, testDir, outDir) {
   const fitted = {...voice, model: {...voice.model, vesselResidual: profile}};
   let clips = 0, changed = 0;
   const lines = test.map((ref, i) => {
-    const req = request(ref.text);
+    const req = prepared[train.length + i];
     const a = renderLine(req, voice), b = renderLine(req, fitted);
     changed += audit(a, b);
     for (const x of b.pcm) if (Math.abs(x) >= 1) clips++;

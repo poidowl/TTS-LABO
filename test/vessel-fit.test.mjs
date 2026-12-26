@@ -125,3 +125,13 @@ test("the holdout excludes repeated readings and repeated PCM independently", ()
   assert.throws(() => checkSplit([a], [{ ...b, pcm: a.pcm.slice() }]));
   assert.throws(() => checkSplit([a], [b, b]));
 });
+
+test("teacher morae separate small kana without splitting a glide or removing its hold", async () => {
+  const { expandReading } = await import("../concepts/genesis/operators/fit-vessel.mjs");
+  const notes = s => s.split("/").map(syll => ({syll}));
+  assert.equal(expandReading("きょー、ねぇー",notes("キョ/オ/ネ/エ/エ")), "きょー、ねえー");
+  assert.equal(expandReading("シュ、フュー",notes("シュ/フ/ユ/ウ")), "シュ、フユー");
+  assert.equal(expandReading("おはよう、きょうもねぇ。",notes("オ/ハ/ヨ/オ/キョ/オ/モ/ネ/エ")), "おはよう、きょうもねえ。");
+  assert.throws(() => expandReading("ねぇ",notes("ネ/ア")));
+  assert.throws(() => expandReading("きょー",notes("キョ")));
+});

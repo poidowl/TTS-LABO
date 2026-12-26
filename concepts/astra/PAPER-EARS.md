@@ -1217,6 +1217,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：英語CLEAR 4,718テキストをTTSで統制し、自然音声LibriSpeech 6,983ファイルも検証。文章の難易度指標とWERの相関はWhisper Tiny/Mediumでr≤.03、Tinyの0dB雑音でも.06、自然音声で−.02。一方、読者による文章の易しさ評定とは負の相関が残る（r=−.35〜−.19）。新規の人間聴取試験ではなく、文章理解・音素識別が等しいことも示さない。
   - ラボで何を一つ試す：同じ声・読みの条件で易しい文と複雑な文のASR成績を別に測り、人間には転記だけでなく意味理解も尋ねる。WERを意味伝達・明瞭度・かわいさの代用にしない。
 
+- **[Are loan sequences different from foreign sequences? A perception study with Japanese listeners on coronal obstruent – high front vowel sequences](https://doi.org/10.21437/Interspeech.2025-502)**（Hamann・Alićehajić、Interspeech 2025、[本文 §2–4](https://www.isca-archive.org/interspeech_2025/hamann25_interspeech.pdf)）
+  - 何がわかった：日本語母語39人（21–63歳）、無意味語を二つ聞いて同異判断するオンラインAX。異なる刺激で外来語定着済み [ti]–[tɕi] は平均98%、未定着の [zi]–[(d)ʑi] も平均90%（40–100%）だが有意差あり（p<.001）。自己申告の英語接触との関連は有意でない。知覚は発音産出や実語の通用度とは別。
+  - ラボで何を一つ試す：外来音のかな表現に頼って一律に日本語音へ置換する前に、同音量・同拍の [ti]/[tɕi]、[zi]/[ʑi] を生成して無意味語AXを比べる。音素順の一致と知覚上の区別を独立に記録する。
+
+- **[The Perception of Korean Stop Coda Consonants by Mandarin Speakers in Taiwan: A Comparative Study of Proficiency Levels](https://doi.org/10.21437/Interspeech.2026-3292)**（Yang・Tu、Interspeech 2026、[本文 §2–4](https://www.isca-archive.org/interspeech_2026/yang26q_interspeech.pdf)）
+  - 何がわかった：台湾普通話母語の韓国語学習者30人（初級17、中級13）、ソウル韓国語2話者の24単音節を4択で判断。開放破裂音を伴わない末尾子音の正解率は /p/>/t/>/k/（各対有意）、/t/ は前の /a,u/ で /k/ との混同が多く、/k/ は /i/ の後で /t/ との混同が多い。前母音により誤りの向きが変化。習熟度の群差は有意でない。
+  - ラボで何を一つ試す：非破裂の語末子音を扱う際、子音だけの破裂ピーク探しではなく先行母音末尾の響きの遷移も検査する。前母音×子音ごとの混同行列を残し、日本語/t/やカタラーの語末へ知覚順位を直接外挿しない。
+
+- **[Pretrained self-supervised speech models can recognize unseen consonants](https://doi.org/10.21437/Interspeech.2026-2848)**（Taguchiら、Interspeech 2026、[本文 §3–5](https://www.isca-archive.org/interspeech_2026/taguchi26_interspeech.pdf)）
+  - 何がわかった：南部アフリカの2言語 G|ui・West !Xoon のクリック子音で7種類のWav2Vec2/HuBERT系を教師付き微調整。言語モデル無しgreedyでクリックの誤認率は非クリック音より有意に低い（p=.016）。英語事前学習HuBERTが最良、大型・多言語化は必ずしも勝たない。全パラメータ微調整を伴い、ゼロショットや発声能力ではない。
+  - ラボで何を一つ試す：MIMIの誤りを音素・調音種ごとに分け、教師事例の少なさと音響手掛かりの明瞭さを区別する。多言語の珍しい音について未知だから誤認すると決めつけず、保留率と新規例での誤認を測る。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

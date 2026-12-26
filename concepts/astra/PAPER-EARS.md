@@ -1277,6 +1277,14 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：唇・舌先・舌体・軟口蓋・舌根・喉頭の6領域をMRI画素強度で表す。英語1話者54分684発話の逆推定ではWavLM/HuBERTで相関.872、唇・舌に対し軟口蓋・喉頭が難しい。LibriTTS-Rで学習したニューラル波形生成（話者埋め込みも入力）で6次元表現のWER12.5%、CER7.4%、人の自然さMOS3.947/5（17回答、40発話）、80次元メルはWER3.8%、MOS4.447。6数値だけで音を一意に復元する証明ではなく、ゼロニューラルでもない。
   - ラボで何を一つ試す：Genesis規則表を単純化した際に、唇・舌・鼻・喉頭に対応する情報をどの順で削ると音素誤りや声らしさが変わるか、一要素ずつ確認する。低次元の読みやすさと合成品質の両方を追う。
 
+- **[ECAPA-TDNN-based Speaker Embedding Framework for Voice Mimicry Assessment](https://doi.org/10.21437/Interspeech.2026-1535)**（Bhasi K.C.・Rajan、インド、Interspeech 2026、[本文 §3–4・表1](https://www.isca-archive.org/interspeech_2026/kc26_interspeech.pdf)）
+  - 何がわかった：マラヤーラム語の俳優20人を5人の物真似芸人が模倣、母語話者15人が似ている度合いを採点。ニューラル識別器が人間評価の1位を当てた割合は、韻律特徴のみ55%、スペクトル特徴のみ50%、両方75%（15/20）。重み探索も同じ小規模データ上であり、別の話者・合成音声への一般化は未確認。
+  - ラボで試す：先生とGenesisの声を、響きだけ更新したもの／抑揚だけ更新したもの／両方で比較し、人間の選んだ順を別々の指標と照合する。ニューラル識別器を合格判定にする根拠ではない。
+
+- **[VOSSA: Voiceprint Optimization for Streaming Speech Architectures](https://doi.org/10.21437/Interspeech.2026-2763)**（Tseng・Quamer・Nasrallah・Gutierrez-Osuna、Interspeech 2026、[本文 §3.2–3.4・表1–2](https://www.isca-archive.org/interspeech_2026/tseng26c_interspeech.pdf)、[著者試聴](https://morris88826.github.io/VOSSA/)）
+  - 何がわかった：ニューラル音声変換で話者識別用の固定特徴を生成向けの内部特徴に置き換えると、同じ話者内の母音中央の第一共鳴分布が原音に近づいた（F1分布距離、高母音29.2→24.6、中32.9→29.7、低36.6→31.0）。WERは両方式17%、20人による品質評定は3.65→3.79、別の選択試験で話者類似54対46%。優位の大きさや有意性は個別に評価すべきで、ゼロニューラルTTSの結果ではない。耳では未確認。
+  - ラボで試す：先生の同一母音の中央だけを集計し、話者ごとにF1分布を比較する。平均誤差の改善が母音間の違いを潰していないかを確認。境界の音は別に扱う。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

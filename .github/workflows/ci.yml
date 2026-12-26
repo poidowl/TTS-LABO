@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main, Carbon, Neon, Astra, Summit]
+  pull_request:
+
+jobs:
+  js-tests:
+    name: Pure-JS Tests, Repo Guard & Unified Gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run Repo Guardrail (leak / clutter / audit contract)
+        run: npm run guard
+
+      - name: Run root tts-lab tests (incl. unified_gate.test.mjs)
+        run: npm test
+
+      - name: Run koe-rgb-lag tests
+        run: npm --prefix koe-rgb-lag test
+
+      - name: Run concepts/koe tests
+        run: npm --prefix concepts/koe test
+
+      - name: Run concepts/koe-script tests
+        run: npm --prefix concepts/koe-script test
+
+      - name: Run concepts/koe-meta tests
+        run: npm --prefix concepts/koe-meta test
+
+      - name: Smoke test Carbon external ASR CER harness (mock backend)
+        run: node tools/carbon-eval/run_asr_cer.mjs --backend mock --out /tmp/carbon-asr-ci.json
+
+  astra-interop:
+    name: Astra Python & JS Interop
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run Astra unit and JS/Python interop tests when present
+        run: |
+          if [ -f concepts/astra/requirements.txt ]; then
+            python -m pip install -r concepts/astra/requirements.txt
+            cd concepts/astra
+            python -m unittest test_astra test_interop
+          else
+            echo "concepts/astra/requirements.txt not present on this branch; skipping Astra interop."
+          fi

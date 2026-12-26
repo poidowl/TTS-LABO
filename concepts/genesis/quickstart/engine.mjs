@@ -13,7 +13,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { generate as akinaGenerate } from "../../akina/neon/algebra.mjs";
+import { generateWithPhonology } from "./phonology.mjs";
 import { decodeWav } from "../../../src/wav.mjs";
 import { evaluateMimi01 } from "../../../src/mimi_audit.mjs";
 import { measureCrossBandLink1D } from "../../../src/cross_band_link.mjs";
@@ -405,7 +405,7 @@ export function speakGenesis(
   const isDefaultLaws = isDefaultLawBook(resolvedLaws);
 
   const reading = normalizeQuickstartText(text);
-  const gen = akinaGenerate(
+  const gen = generateWithPhonology(
     reading,
     activeVoiceLaws,
     isEmptyLaws
@@ -491,6 +491,7 @@ export function speakGenesis(
     vesselAudit,
     metrics: {
       mimiSolo: mimi.rules.SOLO.events.length,
+      revoicedMoraCount: gen.revoicedCount ?? 0,
       crossBandLink: {
         diffCosine: round5(link.diffCosine),
         status: link.status,

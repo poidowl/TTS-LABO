@@ -397,7 +397,50 @@ test("6. Monotonic unseen-holdout convergence via zero-HuBERT pure-JS HSMM + Emp
     assert.ok(d1.score < d0.score, `Expected 1 WAV closer than 0 WAVs (${d1.score.toFixed(2)} < ${d0.score.toFixed(2)})`);
     assert.ok(d4.score < d1.score, `Expected 4 WAVs closer than 1 WAV (${d4.score.toFixed(2)} < ${d1.score.toFixed(2)})`);
     assert.ok(dS.score < d1.score, `Expected continual 1->4 WAVs closer than 1 WAV (${dS.score.toFixed(2)} < ${d1.score.toFixed(2)})`);
+    assert.equal(fit4.voiceLaws.meta.source, "local_wav_adaptation");
+    assert.equal(fit4.voiceLaws.meta.humanRecordingSeconds, undefined);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+});
+
+test("7. Phonological consecutive-devoicing guard, pitch-accent nucleus markers, and expanded kanji reading keep MIMI SOLO=0", () => {
+  const torture = [
+    "ぱぴぷぺぽと、たちつてとと、かきくけこお、かわいくはなします。",
+    "すすきのはらが、ゆうひにてらされて、きんいろにうつくしくかがやきます。",
+    "しゅっせきおとってから、あたらしいぷろじぇくとのはなしおはじめます。",
+    "ぴかぴかのくつおはいて、がっこうのみちお、げんきにはしっていきます。",
+    "せっけんでておあらって、たおるできれいにふいてから、しょくたくにつきます。",
+  ];
+  for (const s of torture) {
+    const res = speakGenesis(s);
+    assert.equal(res.metrics.mimiSolo, 0, `Expected MIMI SOLO=0 on: ${s}`);
+    const nuclei = res.events.filter((e) => e.group >= 0 && "aiueoIUN".includes(e.symbol));
+    for (let i = 1; i < nuclei.length; i++) {
+      if (nuclei[i - 1].group === nuclei[i].group) {
+        const bothDev =
+          (nuclei[i - 1].symbol === "I" || nuclei[i - 1].symbol === "U") &&
+          (nuclei[i].symbol === "I" || nuclei[i].symbol === "U");
+        assert.equal(bothDev, false, `Unexpected consecutive devoicing in ${s} at ${nuclei[i - 1].kana}${nuclei[i].kana}`);
+      }
+    }
+  }
+
+  const accA = speakGenesis("き'くのはな");
+  const accB = speakGenesis("きく'おと");
+  assert.equal(accA.metrics.mimiSolo, 0);
+  assert.equal(accB.metrics.mimiSolo, 0);
+  const kiA = accA.events.find((e) => e.kana === "き" && (e.symbol === "i" || e.symbol === "I"));
+  const kiB = accB.events.find((e) => e.kana === "き" && (e.symbol === "i" || e.symbol === "I"));
+  const kuB = accB.events.find((e) => e.kana === "く" && (e.symbol === "u" || e.symbol === "U"));
+  assert.equal(kiA.symbol, "i");
+  assert.equal(kiA.acc, true);
+  assert.equal(kiB.symbol, "I");
+  assert.equal(kuB.symbol, "u");
+  assert.equal(kuB.acc, true);
+
+  const kanji = speakGenesis("東京の青空は晴れです。人工知能と音声合成の研究開発！");
+  assert.equal(kanji.metrics.mimiSolo, 0);
+  assert.ok(kanji.reading.includes("とうきょう"));
+  assert.ok(kanji.reading.includes("じんこうちのう"));
 });

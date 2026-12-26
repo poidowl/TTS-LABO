@@ -11,7 +11,7 @@
  * Zero HuBERT. Zero PyWORLD. Zero ONNX. Zero Python. Zero raw audio stored.
  */
 
-import { generate as akinaGenerate } from "../../akina/neon/algebra.mjs";
+import { generateWithPhonology } from "./phonology.mjs";
 import {
   CANONICAL_GESTURES,
   FrameOp,
@@ -308,7 +308,7 @@ export function observePcm10ms(pcm48k) {
  * with zero HuBERT or external aligner dependencies.
  */
 export function alignTranscriptHsmm(reading, priorVoiceLaws, obs) {
-  const gen = akinaGenerate(reading, priorVoiceLaws, {
+  const gen = generateWithPhonology(reading, priorVoiceLaws, {
     options: "UAP",
     speed: 1.0,
     direction: "auto",
@@ -883,10 +883,16 @@ export function adaptVoiceLaws({
     }
   }
 
+  const nextMeta = { ...(doc.meta || {}) };
+  delete nextMeta.humanRecordingSeconds;
+  delete nextMeta.syntheticTrainingSeconds;
+  delete nextMeta.sentences;
   doc.meta = {
-    ...(doc.meta || {}),
+    ...nextMeta,
     schema: "genesis.voicelaws.v1",
+    voice: name,
     voiceId: name,
+    source: "local_wav_adaptation",
     bundledPreset: false,
     rawAudioBytes: 0,
     adaptedClipCount: prevClips + clips.length,

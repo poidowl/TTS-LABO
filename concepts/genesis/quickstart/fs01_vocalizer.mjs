@@ -159,6 +159,7 @@ export function compileFramesToFs01_132(frames, vessel = null, opts = {}) {
     envSm = new Array(nFrames);
     lvlSm = new Float64Array(nFrames).fill(-90.0);
     f0Sm = new Float64Array(nFrames);
+    const rawLvl = new Float64Array(nFrames).fill(-90.0);
     let lastHz = 285.0;
 
     for (let i = 0; i < nFrames; i++) {
@@ -172,8 +173,31 @@ export function compileFramesToFs01_132(frames, vessel = null, opts = {}) {
       }
       f0Sm[i] = lastHz;
       envSm[i] = fr.row;
+      rawLvl[i] = fr.row[140];
+    }
 
-      let lvl = fr.row[140];
+    // Physiological whisper-aspiration bridge across burst -> devoiced vowel ([-82, -60] dB)
+    // Stop closures sit at <= -85 dB and remain untouched.
+    for (let i = 1; i < nFrames; i++) {
+      if (!frames[i - 1] || !frames[i] || !isUnv[i - 1] || !isUnv[i]) continue;
+      const pLvl = rawLvl[i - 1];
+      const cLvl = rawLvl[i];
+      if (cLvl > -82.0 && cLvl < -60.0 && pLvl > -72.0 && pLvl - cLvl > 2.4) {
+        const bridged = Math.min(-57.5, pLvl - 2.4);
+        rawLvl[i] = bridged;
+        const prevEnv = envSm[i - 1];
+        const curEnv = envSm[i].slice();
+        for (let k = 28; k < N_ENV; k++) {
+          curEnv[k] = Math.max(curEnv[k], prevEnv[k] - 2.4);
+        }
+        envSm[i] = curEnv;
+      }
+    }
+
+    for (let i = 0; i < nFrames; i++) {
+      const fr = frames[i];
+      if (!fr) continue;
+      let lvl = rawLvl[i];
       // Smooth phrase-edge onset/release into rest frames (eliminates C5_LOCAL_ABRUPT_TAIL)
       let dNext = 99;
       for (let g = 1; g <= 4; g++) {
@@ -198,7 +222,7 @@ export function compileFramesToFs01_132(frames, vessel = null, opts = {}) {
         if (dPrev === 1) lvl -= 4.5;
         else if (dPrev === 2) lvl -= 1.5;
         // VOT anti-smear notch on the first voiced vowel frame following an unvoiced burst
-        if (i > 0 && frames[i - 1] && isUnv[i - 1] && (lvl - frames[i - 1].row[140]) > 20.0) {
+        if (i > 0 && frames[i - 1] && isUnv[i - 1] && (lvl - rawLvl[i - 1]) > 20.0) {
           lvl -= 2.0;
         }
       }

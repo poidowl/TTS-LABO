@@ -46,6 +46,10 @@ export {
 } from "./voicelaws_fit.mjs";
 
 export {
+  generateWithPhonology,
+} from "./phonology.mjs";
+
+export {
   STANDALONE_FILES,
   packStandaloneGenesis,
 } from "./pack.mjs";

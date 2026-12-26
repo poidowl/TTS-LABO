@@ -7,6 +7,8 @@
     "concepts/genesis/kokoro/reading.mjs",
     "concepts/genesis/kokoro/accent.mjs",
     "concepts/genesis/kokoro/station-score.mjs",
+    "concepts/genesis/kokoro/vowel-expression.mjs",
+    "concepts/genesis/operators/algebra.mjs",
     "concepts/genesis/kokoro/mind.mjs",
     "concepts/genesis/kokoro/voice.mjs",
     "concepts/genesis/kokoro/run.mjs",
@@ -33,13 +35,15 @@
     "test/kokoro.test.mjs",
     "test/kokoro-station.test.mjs",
     "test/dm02-independent-noise.test.mjs",
-    "test/kokoro-accent.test.mjs"
+    "test/kokoro-accent.test.mjs",
+    "test/kokoro-expression.test.mjs"
   ],
   "tests": [
     "test/kokoro.test.mjs",
     "concepts/genesis/on_air/test.cjs",
     "test/kokoro-station.test.mjs",
     "test/dm02-independent-noise.test.mjs",
-    "test/kokoro-accent.test.mjs"
+    "test/kokoro-accent.test.mjs",
+    "test/kokoro-expression.test.mjs"
   ]
 }

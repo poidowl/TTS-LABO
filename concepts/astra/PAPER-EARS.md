@@ -1345,6 +1345,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：オランダ語母語の英語学習者70人（各35人）とWhisper large-v3・Wav2Vec2.0・Qwen2.5-Omni-7Bで米語母音2対を二択判別。静かな条件の /ɛ/–/æ/ は未訓練Whisper 93.75%、人83.30%だが、発話スペクトル型雑音条件ではWhisper事後訓練後も最大平均40.62%、6人雑踏で訓練した人80.89%。モデル毎の回答方式・事前事後の集計条件も異なり、英語母語話者や自由書き起こしの比較ではない。
   - ラボで試す：英語版のbed/badなどの最小対を、静音と一定量の発話スペクトル型雑音でそれぞれ試す。ASRと人の差が逆転しうるため認識結果だけで明瞭さを断定しない。
 
+- **[The Influence of Synthetic Voice on the Evaluation of a Virtual Character](https://doi.org/10.21437/Interspeech.2017-325)**（Cabral・Cowan・Zibrek・McDonnell、Interspeech 2017、[本文 §2–6・図2](https://www.isca-archive.org/interspeech_2017/cabral17_interspeech.pdf)：ゲーム声への応用に関連する先行例）
+  - 何がわかった：大学の学生・職員31人が同一の男性3Dキャラの約10秒の映像8種を評価。人声よりコピー合成音は声の好み（p<.001）、表情（p=.002）、理解しやすさ（p<.001）が低かったが、キャラ自体の魅力・信頼性・人間らしさ・外観との適合には有意差なし。この一方式・短時間での結果であり、差がないことの証明ではない。コピー合成は原音の短い残差信号を使うため、未見文を規則だけで鳴らすGenesisと異なる。
+  - ラボで試す：オリジナルの同一キャラに通常声とレトロkawaii声をつけ、声単体の聞き取り・好みとキャラの魅力を別々に採点。声の自然さだけでキャラクターへの適性を代用しない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

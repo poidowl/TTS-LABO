@@ -1323,6 +1323,20 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：英語の合成音声ベンチマークTinyStress-15Kで、Whisper-smallを凍結し文中の強調語と語内強勢の二つの判定ヘッドを学習した。文中の強調語のF1は0.909→0.934、語内強勢は0.920。語内強勢は一次強勢に限定され、人の自然音声では評価されていない。ニューラル識別器の成績であり、発声規則そのものではない。
   - ラボで試す：Genesisの英語規則表で辞書由来の語内強勢と、その文で強調する語の指示を別々に記録し、同一単語を違う文中で発声して強勢の区別が保たれるか確認する。
 
+### 2026-12-27 未明：母語と聴き手の違いを分ける
+
+- **[Étude acoustique du contraste /i:/-/ɪ/ chez 400 apprenants francophones de l’anglais](https://www.isca-archive.org/jep_2026/moreau26_jep.html)**（Moreau・Ferragne、JEP 2026、[本文 §2–4・表2–4](https://www.isca-archive.org/jep_2026/moreau26_jep.pdf)）
+  - 何がわかった：フランス語母語の英語学習者400人の発音で、seat/sit の母音平均は151/107 ms。全語の混合モデルでも持続長差40 ms（p<.0001）だが、F1/F2の分離度Pillai平均0.57（0.001–0.99）と個人差が大きい。同条件の英語母語話者は未測定。長さの差が出ても母音の響きの区別が十分とは限らず、過剰な分離も自然さを保証しない。
+  - ラボで試す：/iː/–/ɪ/について同じ子音の最小対で長さとF1/F2を独立に動かし、認識と聴感を別に記録する。持続長を伸ばすだけでよしとしない。
+
+- **[Human Vocal Attractiveness in British English as Perceived by Chinese University Students](https://doi.org/10.21437/SpeechProsody.2024-192)**（Yang・Xu、Speech Prosody 2024、[本文 §2.1–2.6・表1](https://www.isca-archive.org/speechprosody_2024/yang24b_speechprosody.pdf)）
+  - 何がわかった：VocalTractLab＋Praatで一つの文を162条件に加工し、英国英語母語話者40人と中国語母語の大学生40人が魅力度を評価。両群で息の多い声への好みが見られた一方、平均点や評価者の性別による差もあり、英国群ではF0の高さ・振れ幅の主効果は有意でなかった。恋愛・魅力度の課題で、キャラクターのkawaiiを直接測っておらず、女性声は変換音の品質に制約があった。
+  - ラボで試す：母語・聴取者群ごとに、同じ英語のキャラクター声をブラインドで「また聴きたい」「親しみやすい」など別々に問う。声質、理解度、F0の変更を混ぜない。魅力度の結果をkawaiiの処方箋にしない。
+
+- **[Prosodic features of awe: What makes the voice sound in awe?](https://doi.org/10.21437/SpeechProsody.2026-126)**（Coulombe・Martel-Sauvageau・Monetta・Montembeault、Speech Prosody 2026、[本文 §2–3・図1–2](https://www.isca-archive.org/speechprosody_2026/coulombe26_speechprosody.pdf)）
+  - 何がわかった：ケベック仏語の非俳優31人が同じ一語で6感情を演じた372録音を、専門聴取者5人が評価。畏敬の判別には長さが最も強く関係（β=0.76）、F0変動は正（β=0.13）、F1変動は負（β=-0.14）。音の高さだけでなく、響きの安定性や時刻が感情の印象に関与する相関の結果で、kawaiiやTTSの因果実験ではない。
+  - ラボで試す：同じ短い感嘆詞の長さ、音程のゆれ、母音の響きのゆれを一つずつ変え、表情がどう変わるか聴く。高く広げるだけの抑揚操作と区別する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

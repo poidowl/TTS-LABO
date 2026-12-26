@@ -1373,6 +1373,16 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：アンマンの母語話者15人（男性9・女性6）の語リスト録音で、母音中点のF2は通常／強調環境で /a/ 約1600／1200 Hz、/i/ 1900／1400 Hz、/u/ 1340／930 Hz。語内部の双方向、語境界での選択的な広がりを音韻制約モデルで説明した。都市ヨルダン方言の研究で、標準語に同じ影響範囲があることや聞き取り改善を直接検証したわけではない。
   - ラボで試す：強調音の影響範囲を前後1音素、音節・語全体の別条件にし、同じF1/F2偏移を使ったA/Bで違いを聴く。規則表には影響の向きと遮断条件を分けて残す。
 
+## ヒンディー語・ベンガル語の有気音と耳 / Indo-Aryan aspiration and diagnostic listening
+
+- **[The Four-Way Classification of Stops with Voicing and Aspiration for Non-Native Speech Evaluation](https://doi.org/10.21437/Interspeech.2021-635)**（Chakraborty・Patil・Rao、Interspeech 2021、[本文](https://www.isca-archive.org/interspeech_2021/chakraborty21_interspeech.pdf)）
+  - 何がわかった：ヒンディー語母語話者20人・4800語トークンによる話者別交差検証で、有声／無声×有気／無気の4分類は80.2%、有声有気だけ67.1%。破裂後の時間に加えて母音冒頭の息漏れを特徴化した分類器は、ベンガル語母語話者10人・284語トークンで86.6%。後者は単独語・長母音条件であり難度が異なる。聞き取り全般や合成の自然さの成績ではない。
+  - ラボで試す：有声有気音について、破裂から母音開始までの長さを固定し、母音の最初だけ息漏れの強さを変える。対照として無声有気音を並べ、4分類と母語話者の聞き分けを別々に記録する。
+
+- **[Layer-wise Probing of Whisper's Encoder Representations for Bengali Phone-like Units](https://doi.org/10.21437/Interspeech.2026-2199)**（Thahmid・Sharmin、Interspeech 2026、[本文](https://www.isca-archive.org/interspeech_2026/thahmid26_interspeech.pdf)）
+  - 何がわかった：ベンガル語2000発話、493話者・7669区間、30種類のローマ字由来ラベルを話者分離で分類。Whisper small/medium/large-v3 の最大macro-F1は0.837/0.858/0.860。有気対無気・反り舌対非反り舌の識別を別集計したが、音素境界はMMSによる推定で、ラベルも正規の音素体系ではない。語のASR結果や人間の耳の点数と同じではない。
+  - ラボで試す：ベンガル語の有気・無気、反り舌・非反り舌を音素対別に診断し、MIMIの発声区間特徴と独立に比べる。ASR語誤り率が改善しても音素対の混同が残る場合を報告し、人間の評価も別枠にする。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

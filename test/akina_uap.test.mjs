@@ -127,6 +127,9 @@ test("one AKINA CLI compiles, plays and replays saved rows with no private input
 test("compound kana keep their onset and nucleus together before holds and closures", async () => {
   const { kanaToMoras } = await import("../concepts/akina/neon/resolver.mjs");
   for (const [pair, phones] of [
+    ["テャ", ["t", "y", "a"]], ["テュ", ["t", "y", "u"]], ["テョ", ["t", "y", "o"]],
+    ["デャ", ["d", "y", "a"]], ["デュ", ["d", "y", "u"]], ["デョ", ["d", "y", "o"]],
+    ["イェ", ["y", "e"]],
     ["キェ", ["k", "y", "e"]], ["ヂュ", ["j", "u"]], ["クァ", ["k", "w", "a"]],
     ["グォ", ["g", "w", "o"]], ["スィ", ["s", "i"]], ["ズィ", ["z", "i"]],
   ]) {

@@ -1413,6 +1413,16 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：ドイツ語14人・ハンガリー語15人の女性話者が通常／最速で文中の対象語を発音。ドイツ語の長短比は平均1.58→1.20、ハンガリー語1.80→1.40。ドイツ語の /ʊ/–/uː/ では時間差が縮小したが、両言語で音響的な質の対立も概ね維持された。産出研究で、知覚の必要条件を直接検証していない。
   - ラボで試す：ドイツ語長短母音の長さだけを変えた対とF1/F2の質も変えた対を、通常・早口で別々に試聴。長さ一軸で区別できると仮定しない。
 
+## ハノイ・ベトナム語の声調は音高だけではない / Hanoi Vietnamese tone and phonation
+
+- **[Vietnamese Tones Generation Using F0 and Power Patterns](https://doi.org/10.21437/SpeechProsody.2004-108)**（Do・Takara、Speech Prosody 2004、[本文 §3–4](https://www.isca-archive.org/speechprosody_2004/do04_speechprosody.pdf)）
+  - 何がわかった：北部出身の20代5人が60音節×6条件を聴き、最高・最低成績者を外した3人で集計。録音した平声の半音節由来のケプストラムを固定し、同じ平均F0曲線に音量変化を加えると声調正答は約74→95%。ngã を sắc と聞き違える割合37→0%、nặng を huyền と聞き違える割合63→0%。小標本の選択式音節試験であり、録音ゼロのTTSや未知文全体の成績ではない。
+  - ラボで試す：同じ語・F0・音素長で、ngã の中央と nặng の末尾の声の弱まりだけをオン／オフする。波形と母語話者による声調別の混同行列を確認し、全声調の音程を一律に変えない。
+
+- **[The Interplay of Intonation and Complex Lexical Tones: How Speaker Attitudes Affect the Realization of Glottalization on Vietnamese Sentence-final Particles](https://doi.org/10.21437/Interspeech.2013-758)**（Nguyen・Michaud・Tran・Mac、Interspeech 2013、[本文](https://www.isca-archive.org/interspeech_2013/nguyen13b_interspeech.pdf)）
+  - 何がわかった：ハノイの男性4人の録音・EGGによる予備研究。文末助詞 đã（ngã）と ạ（nặng）では、驚きが平叙より声門の締まりや不規則振動を早める傾向。苛立ちでは語末にも強い締まりが加わる傾向。語彙声調と演技が同じ声質変数を共有しうるが、全語・全話者への一般化や聴取改善を証明していない。
+  - ラボで試す：声調を保持したまま、同じ文末助詞の声門化の開始時点だけをずらした平叙／驚き候補を比較する。発声規則にF0とは別の声門化の時点を持たせ、語義と演技の評価を分ける。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

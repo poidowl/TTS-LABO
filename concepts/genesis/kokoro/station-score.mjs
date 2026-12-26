@@ -1,6 +1,6 @@
 // The station, not the dialogue simulator, owns the text, channel and floor.
 // Every mark comes from the same directed phone run as the sound.
-import { expressVowels } from "./vowel-expression.mjs";
+import { expressVowels, vesselDb } from "./vowel-expression.mjs";
 import { readNotes } from "./reading.mjs";
 import { encode132 } from "../algebra/desk-engine.mjs";
 import { planUtterance, encode8 } from "../../akina/neon/score.mjs";
@@ -184,6 +184,11 @@ export function planLine(request, { model, unit }, format = "fs01") {
   // An explicit profile is bound to the approved private laws. Never
   // mutate the loaded model or accept notes via a station request.
   const annotated = Object.hasOwn(model, "moraPlan");
+  let vessel;
+  if (Object.hasOwn(model, "vesselResidual")) {
+    check(annotated && format === "fs01");
+    vessel = vesselDb(model.vesselResidual);
+  }
   if (annotated) {
     check(format === "fs01");
     model = { ...model, moraNotes: readNotes(text, moras, model.moraPlan) };
@@ -193,7 +198,7 @@ export function planLine(request, { model, unit }, format = "fs01") {
   );
   if (!score.events.some((e) => isCore(e) && e.spelling !== "cl")) throw Error("No vocal nucleus");
   const fricativeFrames = format === "fs01" && !annotated ? friction(score, model.A) : undefined;
-  if (annotated && format === "fs01") expressVowels(score, state, unit);
+  if (annotated && format === "fs01") expressVowels(score, state, unit, vessel);
   return { expected, score, state, fricativeFrames };
 }
 

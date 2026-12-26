@@ -1,0 +1,181 @@
+// Offline residual fit for an already approved, private MoraPlan voice.
+// Only the nine smooth log-frequency coordinates reach the station.
+import { join } from "node:path";
+import { createHash } from "node:crypto";
+import { loadVoice } from "../../akina/neon/voice.mjs";
+import { fftRadix2 } from "../../live/fs01_d_metric.mjs";
+import { mainEntry, renderLine } from "../kokoro/runtime.mjs";
+import { basis, envelope129 } from "./vessel-envelope.mjs";
+import { readSet, savePair } from "./vessel-data.mjs";
+
+const bands = Array.from({length: 20}, (_, i) => 400 * (i + 1));
+const mean = a => a.reduce((s, x) => s + x, 0) / a.length;
+const center = a => { const m = mean(a); return a.map(x => x - m); };
+const columns = Array.from({length: 9}, (_, k) => center(bands.map(hz => basis(hz)[k])));
+const dot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0);
+const averageShape = vectors => bands.map((_, k) => mean(vectors.map(row => row[k])));
+
+// Minimize mean squared band-shape error plus a small ridge on coefficients.
+// One vote per utterance. Subtract the constant component on both sides
+// because the FS01 encoder allocates a fixed frame power budget.
+export function fitResidual(deltas) {
+  if (!Array.isArray(deltas) || !deltas.length ||
+      deltas.some(a => a?.length !== bands.length || !a.every(Number.isFinite))) {
+    throw Error("Expected finite, aligned spectral shapes");
+  }
+  const y = center(averageShape(deltas));
+  const system = columns.map((a, i) => [
+    ...columns.map((b, j) => dot(a, b) + (i === j ? 0.03 * bands.length : 0)),
+    dot(a, y)
+  ]);
+  // Positive definite normal equations, only nine unknowns.
+  for (const [j, pivot] of system.entries()) {
+    const d = pivot[j];
+    if (!(d > 0)) throw Error("Invalid spectral fit");
+    for (let k = j; k < pivot.length; k++) pivot[k] /= d;
+    for (const row of system) if (row !== pivot) {
+      const scale = row[j];
+      for (let k = j; k < row.length; k++) row[k] -= scale * pivot[k];
+    }
+  }
+  const values = system.map(row => row.at(-1));
+  // Scale the entire curve. Never clip individual spectral bins.
+  const peak = Math.max(...envelope129(values).map(Math.abs));
+  return {schema: "genesis.vessel.v1", coeffs: values.map(v => v * (3 / Math.max(3, peak)))};
+}
+
+// Same physical window and FFT bin spacing at 24 and 48 kHz. Use broad
+// bands to compare colour without identifying an F0 or matching phases.
+function shape(pcm, rate, midpoint) {
+  const n = rate === 24000 ? 1024 : 2048;
+  const re = new Float64Array(n), im = new Float64Array(n);
+  const size = rate / 25, pos = Math.round(midpoint) - size / 2;
+  if (pos < 0 || pos + size > pcm.length) throw Error("Window outside recording");
+  for (let i = 0; i < size; i++) re[i] = pcm[pos + i] * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / (size - 1)));
+  fftRadix2(re, im);
+  const power = bands.map(hz => {
+    let sum = 0;
+    for (let i = Math.ceil((hz - 200) * n / rate); i < (hz + 200) * n / rate; i++)
+      sum += re[i] ** 2 + im[i] ** 2;
+    return sum;
+  });
+  const top = Math.max(...power);
+  if (!(top > 0)) throw Error("Silent vowel window");
+  return center(power.map(p => 10 * Math.log10(Math.max(1e-8, p / top))));
+}
+
+function request(text) {
+  const kana = text.replace(/[ぁ-ゖ]/gu, c => String.fromCharCode(c.charCodeAt(0) + 96));
+  return {text, moras: kana.match(/[ァ-ヶ][ャュョァィゥェォ]?|ー/gu) ?? []};
+}
+
+export function checkSplit(train, test) {
+  const seen = new Set(), waves = new Set();
+  if (!train.length || !test.length) throw Error("Empty split");
+  for (const {text, pcm} of [...train, ...test]) {
+    const reading = request(text).moras.join("");
+    const hash = createHash("sha256").update(pcm).digest("hex");
+    if (!reading || seen.has(reading) || waves.has(hash)) throw Error("Repeated item");
+    seen.add(reading);
+    waves.add(hash);
+  }
+}
+
+// Align by mora index, keeping long marks, closures and nasals in the
+// indexing. Exclude a mismatch locally, never shift a later vowel onto it.
+function windows(ref, line) {
+  const nuclei = ref.rows.filter(r => /^(?:[aiueoAIUEON]|cl)$/.test(r.phone));
+  if (line.marks.length !== nuclei.length) throw Error("Mora count mismatch");
+  const pairs = [];
+  for (const [i, r] of nuclei.entries()) {
+    const m = line.marks[i];
+    if (!/^[aiueo]$/.test(r.phone) || r.hi - r.lo < 960 || m.end - m.cEnd < 5) continue;
+    const e = line.score.events.find(e => e.lo <= m.cEnd && m.end <= e.hi);
+    if (e?.symbol !== r.phone || !/^[aiueo]$/.test(e.note?.v)) continue;
+    const f = line.score.frames[m.centre];
+    if (!f || f.row.slice(129, 134).every(x => x >= 0.9999)) continue;
+    pairs.push({target: shape(ref.pcm, 24000, (r.lo + r.hi) / 2), middle: (m.cEnd + m.end) * 240});
+  }
+  if (!pairs.length) throw Error("No comparable vowel");
+  return pairs;
+}
+
+function differences(pairs, line) {
+  return pairs.map(({target, middle}) => {
+    const actual = shape(line.pcm, 48000, middle);
+    return target.map((x, i) => x - actual[i]);
+  });
+}
+
+function audit(a, b) {
+  if (JSON.stringify(a.marks) !== JSON.stringify(b.marks) || a.pcm.length !== b.pcm.length ||
+      !a.fs01.subarray(0, 16).equals(b.fs01.subarray(0, 16))) throw Error("Clock changed");
+  let changed = 0;
+  for (const e of a.score.events) for (let i = e.lo; i < e.hi; i++) {
+    const start = 16 + 132 * i;
+    if (a.fs01.subarray(start, start + 132).equals(b.fs01.subarray(start, start + 132))) continue;
+    const x = a.score.frames[i], y = b.score.frames[i];
+    if (!x || !y || e.group < 0 || !/^[aiueo]$/.test(e.symbol) || !/^[aiueo]$/.test(e.note?.v) ||
+        i < e.lo + 2 || i >= e.hi - 2 || x.row.slice(129, 134).every(q => q >= 0.9999) ||
+        x.hz !== y.hz || x.db !== y.db || x.shift !== y.shift ||
+        x.row.slice(129).some((v, j) => v !== y.row[129 + j])) throw Error("Protected parameter changed");
+    changed++;
+  }
+  return changed;
+}
+
+const mse = diffs => mean(diffs.map(d => dot(d,d) / d.length));
+const voiceAt = dir => loadVoice(join(dir, "voice.laws.json"), join(dir, "units.json"));
+
+export function run(baseDir, trainDir, testDir, outDir) {
+  const voice = voiceAt(baseDir);
+  if (voice.model?.moraPlan?.version !== 1 || Object.hasOwn(voice.model, "vesselResidual"))
+    throw Error("Expected first pass MoraPlan");
+  const train = readSet(trainDir), test = readSet(testDir);
+  checkSplit(train, test);
+  let trainingWindows = 0;
+  const deltas = train.map((ref, i) => {
+    const line = renderLine(request(ref.text), voice);
+    const pairs = windows(ref, line);
+    trainingWindows += pairs.length;
+    if ((i + 1) % 16 === 0) console.error("Measured readings", i + 1);
+    return averageShape(differences(pairs, line));
+  });
+  const profile = fitResidual(deltas);
+  const fitted = {...voice, model: {...voice.model, vesselResidual: profile}};
+  let clips = 0, changed = 0;
+  const lines = test.map((ref, i) => {
+    const req = request(ref.text);
+    const a = renderLine(req, voice), b = renderLine(req, fitted);
+    changed += audit(a, b);
+    for (const x of b.pcm) if (Math.abs(x) >= 1) clips++;
+    const pairs = windows(ref, a);
+    return {line:i+1, windows:pairs.length, before:mse(differences(pairs, a)), after:mse(differences(pairs, b))};
+  });
+  const before = Math.sqrt(mean(lines.map(x => x.before)));
+  const after = Math.sqrt(mean(lines.map(x => x.after)));
+  const wins = lines.filter(x => x.after < x.before).length;
+  const ok = after < before && wins > test.length / 2 && changed > 0 && clips === 0;
+  if (ok) {
+    const pins = savePair(baseDir, outDir, profile, voice);
+    const saved = voiceAt(outDir);
+    if (saved.modelHash !== pins.modelHash || saved.unitsHash !== pins.unitsHash ||
+        JSON.stringify(saved.model.vesselResidual) !== JSON.stringify(profile)) throw Error("Output mismatch");
+  }
+  return {training:train.length, trainingWindows, holdout:test.length, before, after, wins, changed, clips, ok, lines};
+}
+
+if (mainEntry(import.meta.url, process.argv[1])) {
+  try {
+    if (process.argv.length !== 6) {
+      console.error("Usage: node fit-vessel.mjs BASE_PAIR TRAIN_DIR TEST_DIR NEW_PAIR");
+      process.exit(1);
+    }
+    const report = run(...process.argv.slice(2));
+    console.log(JSON.stringify(report));
+    if (!report.ok) process.exitCode = 2;
+  } catch {
+    console.error("Vessel fit rejected. Check the base pair, reading tool and disjoint aligned sets.");
+    process.exitCode = 1;
+  }
+}

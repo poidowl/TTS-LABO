@@ -9,6 +9,7 @@
     "concepts/genesis/kokoro/station-score.mjs",
     "concepts/genesis/kokoro/vowel-expression.mjs",
     "concepts/genesis/operators/algebra.mjs",
+    "concepts/genesis/operators/vessel-envelope.mjs",
     "concepts/genesis/kokoro/mind.mjs",
     "concepts/genesis/kokoro/voice.mjs",
     "concepts/genesis/kokoro/run.mjs",

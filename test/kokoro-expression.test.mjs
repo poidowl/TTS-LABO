@@ -4,7 +4,8 @@ import { step } from "../concepts/akina/neon/mind.mjs";
 import { timebase } from "../concepts/akina/neon/direction.mjs";
 import { planUtterance } from "../concepts/akina/neon/score.mjs";
 import { encode132 } from "../concepts/genesis/algebra/desk-engine.mjs";
-import { advanceDelivery, expressVowels } from "../concepts/genesis/kokoro/vowel-expression.mjs";
+import { advanceDelivery, expressVowels, vesselDb } from "../concepts/genesis/kokoro/vowel-expression.mjs";
+import { planLine } from "../concepts/genesis/kokoro/station-score.mjs";
 import { rules as model, unit } from "./kokoro-fixture.mjs";
 
 const plan = (direction = {}) => planUtterance("きた、きた", { model, unit }, { station: true }, { want: 0, ...direction });
@@ -73,5 +74,63 @@ test("never voice a devoiced or noise-only frame, and skip short nuclei", () => 
     const original = structuredClone(score.frames.slice(e.lo,e.hi));
     expressVowels(score, state, unit);
     assert.deepEqual(score.frames.slice(e.lo,e.hi), original);
+  }
+});
+
+const vessel = {schema:"genesis.vessel.v1", coeffs:[0.05, 1, 0, 0, 0, 0.25, 0, 0, 0]};
+
+test("only annotated private FS01 laws can carry a bounded vessel response", () => {
+  const q = { text:"きた", moras:["キ","タ"] };
+  for (const request of [{...q,vesselResidual:vessel}, {...q,direction:{vesselResidual:vessel}}])
+    assert.throws(() => planLine(request, {model, unit}));
+  assert.throws(() => planLine(q, {model:{...model, vesselResidual:vessel}, unit}));
+  const voice = {model:{...model, moraPlan:{}, vesselResidual:vessel}, unit};
+  assert.throws(() => planLine(q, voice, "dm02"));
+  for (const bad of [null, undefined, {...vessel, schema:"v2"}, {...vessel, gain:1},
+    ...[Array(8).fill(0), Array(10).fill(0), Array(9), Array(9).fill("0"),
+      Array(9).fill(NaN), Array(9).fill(Infinity), Array(9).fill(Number.MAX_VALUE),
+      new Float64Array(9)].map(coeffs => ({...vessel, coeffs}))])
+    assert.throws(() => planLine(q, {model:{...voice.model, vesselResidual:bad}, unit}),
+      /vessel|spectral/i);
+  const tilt = db => ({...vessel, coeffs:[db / (-10 * Math.log10(46.875 / 1000)), ...Array(8).fill(0)]});
+  for (const sign of [1,-1]) {
+    assert.doesNotThrow(() => vesselDb(tilt(sign * 3)));
+    assert.throws(() => vesselDb(tilt(sign * 3.000001)), /3 dB/);
+  }
+});
+
+test("vessel adds fixed dB only inside voiced vowel guards, even at zero acting tilt", () => {
+  const moraNotes = ["I","a","i","a"].map((v,j) => ({
+    vc:j%2 ? "t" : "k", v, syll:j%2 ? "タ" : "キ", t:9, pre:7, p:[0,0,0], hi:0,
+  }));
+  const {score, state} = planUtterance("きた、きた", {model:{...model,moraNotes},unit}, {station:true}, {want:0});
+  const first = score.events.find(e => e.symbol === "i");
+  assert.equal(first.note.v, "I"); // lowercase fallback with a devoiced reading
+  const noisy = score.events.find(e => e.symbol === "a").lo + 4;
+  score.frames[noisy].row.fill(1,129,134);
+  const db = vesselDb(vessel);
+  assert.equal(db.length,129);
+  const hz = 32 * 93.75, phase = 2 * Math.PI * Math.log(hz / 1000) / Math.log(100);
+  assert.ok(Math.abs(db[32] - (-0.5 * Math.log10(3) + Math.cos(phase) + 0.25 * Math.sin(phase))) < 1e-12);
+  for (const at of [state, {...state,load:1,doubt:1}]) {
+    const before = structuredClone(score), after = structuredClone(score);
+    expressVowels(before, at, unit);
+    expressVowels(after, at, unit, db);
+    assert.deepEqual(after.events, before.events);
+    const a = Buffer.from(encode132(before.frames)), b = Buffer.from(encode132(after.frames));
+    assert.notDeepEqual(a,b);
+    for (const e of score.events) for (let i=e.lo; i<e.hi; i++) {
+      const edge = Math.min(i-e.lo, e.hi-1-i);
+      const f = before.frames[i], g = after.frames[i];
+      if (!["a","i"].includes(e.symbol) || e.note.v==="I" || edge<2 || i===noisy) {
+        assert.deepEqual(f,g);
+        const start = 16 + 132*i;
+        assert.deepEqual(a.subarray(start,start+132),b.subarray(start,start+132));
+      } else {
+        assert.equal(g.hz,f.hz);
+        assert.deepEqual(g.row.slice(129),f.row.slice(129));
+        for (let k=0; k<129; k++) assert.equal(g.row[k], f.row[k] + (edge===2 ? 0.5 : 1)*db[k]);
+      }
+    }
   }
 });

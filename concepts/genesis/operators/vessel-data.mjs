@@ -130,6 +130,15 @@ function encode(obj) {
 }
 
 export function savePair(baseDir, outDir, profile, expectedVoice) {
+  return writePair(baseDir, outDir, "vesselResidual", profile, expectedVoice);
+}
+
+export function saveMoraPair(baseDir, outDir, plan, expectedVoice) {
+  check(plan?.version === 1 && plan.weights?.p && plan.weights?.u);
+  return writePair(baseDir, outDir, "moraPlan", plan, expectedVoice);
+}
+
+function writePair(baseDir, outDir, field, profile, expectedVoice) {
   try {
     const dir = directory(baseDir), dest = outputPath(outDir);
     const laws = read(dir, "voice.laws.json"), scales = read(dir, "units.json");
@@ -138,7 +147,7 @@ export function savePair(baseDir, outDir, profile, expectedVoice) {
     check(model && typeof model === "object" && !Array.isArray(model));
     check(units.model === expectedVoice.modelHash && units.unit);
     check(profile && typeof profile === "object" && !Array.isArray(profile));
-    model.vesselResidual = profile;
+    model[field] = profile;
     const data = encode(model);
     units.model = sha(data);
     const source = encode(units);

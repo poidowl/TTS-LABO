@@ -1181,6 +1181,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：英語8コーパス80.06hから処理後55h（学習41h・試験14h）、17方言/アクセント等・1,171話者。ニューラル音素転写で機械G2P 5,300hの事前学習が有用なのは専門家ラベル20–30h未満の条件。全人手ラベルと全G2Pラベルで音素特徴重み付き誤り率3.4%対5.5%。量的境界はこのニューラル英語実験に限られ、MIMIの必要データ量ではない。
   - ラボで何を一つ試す：MIMIの教師予定音素・実際の音素区間を別ラベルとして保存し、予定ラベルがずれた少数の独立検証例で判定を確かめる。数を増やしたことと実音の正解率向上を分け、保留・誤認もそのまま集計する。
 
+- **[Accent-Emotion Entanglement in LM-Based Text-to-Speech Systems](https://doi.org/10.21437/Interspeech.2026-2749)**（Hayden・Zhong・Richmond、Interspeech 2026、[本文 §3–5・表2–3](https://www.isca-archive.org/interspeech_2026/hayden26_interspeech.pdf)、[著者デモ](https://accemoentangle.github.io/) は論文記載、今回アクセス未確認）
+  - 何がわかった：英語のCosyVoice 2とMaskGCTを3感情・5文で比較。英語母語30人の聴取調査（1話者・30条件、アクセント埋め込み低類似のサンプルを選択）でCosyVoice 2は方言類似1.17–4.13/5、MaskGCTは3.33–4.33/5。4話者の埋め込み分析でも前者のばらつきが大きい。指示した感情と別方言が混ざる場合があるが、全出力の頻度・原因・人間の感情表現一般は確定していない。
+  - ラボで何を一つ試す：同一の方言G2P・話者規則・台詞を固定し、喜怒の読み方だけを変え、方言の特徴音が変わらないか独立に判定する。声の似方と方言の似方の別軸を維持する。
+
+- **[CodecMOS-Accent: A MOS Benchmark of Resynthesized and TTS Speech from Neural Codecs Across English Accents](https://doi.org/10.21437/Interspeech.2026-1273)**（Huang・Sanders・Cooper、Interspeech 2026、[本文 §2–3・表2–4](https://www.isca-archive.org/interspeech_2026/huang26f_interspeech.pdf)）
+  - 何がわかった：英語10アクセント32話者、24ニューラル方式4,000サンプル、25聴者19,600評価。話者・方言の主観類似度の相関は発話単位0.75/システム平均0.97、客観話者埋め込みと主観話者類似は0.39/0.86。聴者が同系アクセントのとき全体の方言類似平均4.236対3.955/5。システム平均と個別発話の予測力は違う。英語・特定聴者群の結果であり、ラボの可読規則による声の証明ではない。
+  - ラボで何を一つ試す：Genesis同一条件の新規文ごとに話者らしさと方言らしさを別採点し、平均値に隠れた発話を残す。対象言語の聴者の判断とそれ以外の聴者、ASRの結果を分けて見る。
+
+- **[Rise or fall-rise? On the perception of English intonation by French listeners](https://doi.org/10.21437/SpeechProsody.2026-169)**（Régis・Dufour・Herment・Michelas、Speech Prosody 2026、[本文 §2–4・図2](https://www.isca-archive.org/speechprosody_2026/regis26_speechprosody.pdf)）
+  - 何がわかった：仏語母語20人・米英語母語18人、米英語3話者の無意味語を用いたABX。単純な上昇と下降後の上昇を区別する課題で米英語群の正答79%、仏語群は有意に低い（p<.05）。音素だけでなく母語に少ない抑揚の聞き分けも難しくなる例。カタラーの疑問文や日本語話者の能力の数値ではない。
+  - ラボで何を一つ試す：疑問・断言を含むカタラーの同じ音素列で、末尾の抑揚だけを変えたABXを母語話者に試してもらう場合の対照にする。日本語話者の耳やASRが同じと判定しても、差がない証拠にはしない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

@@ -271,12 +271,6 @@ export function horizon(s, c) {
   return { action, ms, responseMs, recoveryMs };
 }
 
-// Project elapsed speech or a pause without marking a delivery or a retry.
-// Projecting the same spans as commit must give the same effort and recovery.
-export function advanceDelivery(s, ms, c, sounding) {
-  return elapse(s, bounded(ms, 0, 60000), c, sounding, false);
-}
-
 // Signed lengths: a positive number of ms for an articulated span, negative
 // for a pause. A read or preview must not count as a delivered utterance.
 function commit(s, spans, c) {
@@ -284,7 +278,7 @@ function commit(s, spans, c) {
   let q = s;
   for (const ms of spans) {
     if (!Number.isFinite(ms) || ms === 0 || Math.abs(ms) > 60000) throw Error("区間の長さが不正です");
-    q = advanceDelivery(q, Math.abs(ms), c, ms > 0);
+    q = elapse(q, Math.abs(ms), c, ms > 0, false);
   }
   return {
     ...q,

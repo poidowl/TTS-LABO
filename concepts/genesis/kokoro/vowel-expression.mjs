@@ -2,12 +2,21 @@
 // vacuum voicing / pitch defaults. FrameOp.tilt(-1/4) = +0.753 dB/octave.
 // An artistic ceiling, not a speaker estimate or an intelligibility score.
 import { FrameOp, evaluateEnv129 } from "../operators/algebra.mjs";
-import { advanceDelivery, drives } from "../../akina/neon/mind.mjs";
+import { drives, step } from "../../akina/neon/mind.mjs";
 import { timebase } from "../../akina/neon/direction.mjs";
 
 const bright = evaluateEnv129(FrameOp.tilt(-0.25).apply());
 const vowels = new Set(["a", "i", "u", "e", "o"]);
 const hopMs = 10;
+
+// Read the pinned AKINA clock without committing a turn. For a sounding
+// span, project the same load update as mind.elapse, while step(wait)
+// supplies arousal and valence decay. Station state is always ready.
+export function advanceDelivery(at, ms, clock, sounding) {
+  const next = step(at, { type: "wait", ms }, clock).state;
+  if (!sounding) return next;
+  return { ...next, load: at.load + (1 - at.load) * (1 - 2 ** (-ms / clock.effort)) };
+}
 
 // Follow the already directed clock. Neither commit this preview as a
 // delivered turn nor carry it to another request on a warm station worker.

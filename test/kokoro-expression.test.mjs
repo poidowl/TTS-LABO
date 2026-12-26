@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fresh, step, advanceDelivery } from "../concepts/akina/neon/mind.mjs";
+import { step } from "../concepts/akina/neon/mind.mjs";
 import { timebase } from "../concepts/akina/neon/direction.mjs";
 import { planUtterance } from "../concepts/akina/neon/score.mjs";
 import { encode132 } from "../concepts/genesis/algebra/desk-engine.mjs";
-import { expressVowels } from "../concepts/genesis/kokoro/vowel-expression.mjs";
+import { advanceDelivery, expressVowels } from "../concepts/genesis/kokoro/vowel-expression.mjs";
 import { rules as model, unit } from "./kokoro-fixture.mjs";
 
 const plan = (direction = {}) => planUtterance("きた、きた", { model, unit }, { station: true }, { want: 0, ...direction });

@@ -24,8 +24,9 @@
 - `algebra.mjs` — `VACUUM` (`Ω₀`)・`FrameOp` 半直積代数（`then`・`inverse`・`normalForm`）・全基本生成元
 - `utterance.mjs` — `TrajectoryOp` 2圏モノイド・`fromKana()`（テーブル 0 KB の第一原理日本語発声）・`fromVoiceLaws()`（既存 `voice.laws.json` の厳密埋め込み）
 - `projections.mjs` — `FS01/132`・`FS01/52`・`AKINA DM02/8` への商準同型射影、電力保存監査、Sparkless 周期変調 L² ノルム検証、純 JS Welch PSD 傾き回帰、核 (`ker`) 比較
+- `inverse.mjs` — 生波形 PCM から `VACUUM` 上の `FrameOp` / `TrajectoryOp` を盲目逆同定する `invertWaveformToOperators()`、話者定常不変量を単一の可逆 `FrameOp` として抽出する `extractSpeakerProfile()` / `speakerOperator()`、および相対話者変換亜群 $\mathcal{S}_{A\to B} = \mathcal{S}_A^{-1} \triangleright \mathcal{S}_B$ (`relativeSpeakerOperator()`)
 - `index.mjs` — 公開エクスポート
-- `operators.py` / `test_operators.py` — `numpy` のみ（`pyworld` / `onnxruntime` 不使用）の Python 対応実装とテスト
+- `operators.py` / `test_operators.py` — `numpy` のみ（`pyworld` / `onnxruntime` 不使用）の Python 対応実装（順方向・盲目逆同定・相対話者変換）とテスト
 
 ## 検証コマンド
 

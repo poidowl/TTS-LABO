@@ -5,7 +5,7 @@ import { rules as fixtureRules } from "./kokoro-fixture.mjs";
 import { generate as akinaGenerate } from "../concepts/akina/neon/algebra.mjs";
 import { encode8 } from "../concepts/akina/neon/score.mjs";
 import { encode132 } from "../concepts/genesis/algebra/desk-engine.mjs";
-import { evaluateMimi01, measureCrossBandLink1D } from "../src/index.mjs";
+import { evaluateMimi01, measureCrossBandLink1D, synthHaruko } from "../src/index.mjs";
 import {
   CANONICAL_GESTURES,
   FrameOp,
@@ -17,13 +17,18 @@ import {
   composeOps,
   estimateLogPsdSlopeDbPerOct,
   evaluateEnv129,
+  extractSpeakerProfile,
+  invertWaveformToOperators,
   projectAkinaDm02,
   projectFs01_132,
   projectFs01_52,
+  relativeSpeakerOperator,
   renderAkinaNeon,
   renderSparkless132,
   renderSparkless52,
   sparklessCycleModulatorRms,
+  speakerOperator,
+  speakerProfileDistance,
   spectralCentroidHz,
 } from "../concepts/genesis/operators/index.mjs";
 
@@ -365,3 +370,189 @@ test("5. Exact Genesis voice.laws.json embedding and 0 KB first-principles Kana 
   const link = measureCrossBandLink1D(wavFs, 48000);
   assert.ok(link.diffCosine > 0, `Expected positive cross-band diffCosine, got ${link.diffCosine}`);
 });
+
+test("6. Blind audio-to-operator left-inverse recovers noise tilt, voicing condensation, pitch, and VTL scale from raw PCM", () => {
+  // 1. Blindly invert raw 48 kHz White / Pink / Brown noise waveforms with zero metadata
+  for (const [name, op, targetAlpha] of [
+    ["white", FrameOp.white(), 0.0],
+    ["pink", FrameOp.pink(), 1.0],
+    ["brown", FrameOp.brown(), 2.0],
+  ]) {
+    const pcm = renderSparkless132(
+      projectFs01_132(TrajectoryOp.hold(120, op).toGenesisFrames().frames),
+      { seed: 77 },
+    );
+    const inv = invertWaveformToOperators(pcm);
+    assert.equal(inv.summary.voicedHops, 0, `${name} noise must have 0 false voiced hops`);
+    assert.equal(inv.summary.meanCondensationS, 0.0);
+    assert.ok(
+      Math.abs(inv.summary.meanAlpha - targetAlpha) < 0.15,
+      `${name} blind alpha=${inv.summary.meanAlpha} vs ${targetAlpha}`,
+    );
+    assert.ok(Math.abs(inv.summary.meanLevelDb - -28.0) < 0.6);
+  }
+
+  // 2. Blindly recover monotonic condensation s in [0, 1] and fundamental f0 = 260 Hz
+  const recConds = [];
+  for (const s of [0.0, 0.35, 0.7, 1.0]) {
+    const op = composeOps(
+      FrameOp.pink(),
+      FrameOp.tract(CANONICAL_GESTURES.a),
+      FrameOp.dilate(1.12),
+      FrameOp.condense({ s, st: 12.0 * Math.log2(260.0 / 220.0) }),
+    );
+    const pcm = renderSparkless132(
+      projectFs01_132(TrajectoryOp.hold(70, op).toGenesisFrames().frames),
+      { seed: 77 },
+    );
+    const inv = invertWaveformToOperators(pcm);
+    recConds.push(inv.summary.meanCondensationS);
+    if (s >= 0.7) {
+      assert.ok(
+        Math.abs(inv.summary.meanVoicedF0Hz - 260.0) < 1.2,
+        `s=${s} blind f0=${inv.summary.meanVoicedF0Hz} vs 260`,
+      );
+    }
+  }
+  assert.ok(recConds[0] < 0.15, `whispered vowel s=0 got recS=${recConds[0]}`);
+  assert.ok(recConds[3] > 0.92, `voiced vowel s=1 got recS=${recConds[3]}`);
+  for (let i = 1; i < recConds.length; i++) {
+    assert.ok(recConds[i] > recConds[i - 1], `Expected monotonic recConds: ${recConds}`);
+  }
+
+  // 3. Blindly recover monotonic VTL dilation across 5-vowel utterances from raw PCM
+  const recLambdas = [0.85, 1.0, 1.2].map((lam) => {
+    const pcm = renderSparkless132(
+      projectFs01_132(
+        TrajectoryOp.fromKana("あいうえお", { pitchHz: 230, speakerScale: lam }).toGenesisFrames()
+          .frames,
+      ),
+      { seed: 77 },
+    );
+    return extractSpeakerProfile(pcm, { name: `lam_${lam}` }).lambda;
+  });
+  assert.ok(
+    recLambdas[0] < recLambdas[1] && recLambdas[1] < recLambdas[2],
+    `Expected monotonic blind VTL lambdas, got ${recLambdas}`,
+  );
+
+  // 4. Blindly invert external TTS speech (Haruko) into a TrajectoryOp and re-project cleanly
+  const harukoWav = synthHaruko("あきなのこえ", { preset: "haruko" }).samples;
+  const invHaruko = invertWaveformToOperators(harukoWav);
+  assert.ok(invHaruko.summary.voicedHops > 20);
+  const invFrames = invHaruko.trajectory.toGenesisFrames().frames;
+  assert.equal(auditEnergyConservation(invFrames).conserved, true);
+  const reconWav = renderSparkless132(projectFs01_132(invFrames), { seed: 108 });
+  assert.equal(reconWav.length, invFrames.length * 480);
+});
+
+test("7. Relative speaker groupoid S_{A->B} = S_A^{-1} ▷ S_B cancels warped source timbre and transfers identity onto held-out Kana", () => {
+  // 1. Exact groupoid laws & frequency-warped timbre cancellation
+  const profA = {
+    name: "A",
+    lambda: 0.91,
+    meanAlpha: 1.45,
+    meanSt: -3.2,
+    sdSt: 1.8,
+    meanLevelDb: -28.0,
+    meanSigma: [0.008, 0.02, 0.08, 0.2, 0.38],
+    timbre129: Array.from({ length: N_ENV }, (_, k) => 2.2 * Math.sin(k * 0.11)),
+  };
+  const profB = {
+    name: "B",
+    lambda: 1.15,
+    meanAlpha: 0.82,
+    meanSt: 4.3,
+    sdSt: 2.6,
+    meanLevelDb: -28.0,
+    meanSigma: [0.004, 0.012, 0.05, 0.15, 0.3],
+    timbre129: Array.from({ length: N_ENV }, (_, k) => -1.8 * Math.cos(k * 0.07)),
+  };
+  const profC = {
+    name: "C",
+    lambda: 1.04,
+    meanAlpha: 1.9,
+    meanSt: 1.0,
+    sdSt: 2.1,
+    meanLevelDb: -28.0,
+    meanSigma: [0.01, 0.025, 0.09, 0.22, 0.42],
+    timbre129: Array.from({ length: N_ENV }, (_, k) => 1.1 * Math.sin(k * 0.05 + 0.4)),
+  };
+
+  const sA = speakerOperator(profA);
+  const sB = speakerOperator(profB);
+  const relAB = relativeSpeakerOperator(profA, profB);
+  const relBC = relativeSpeakerOperator(profB, profC);
+  const relAC = relativeSpeakerOperator(profA, profC);
+  const relBA = relativeSpeakerOperator(profB, profA);
+
+  const neutralState = composeOps(
+    FrameOp.pink(),
+    FrameOp.tract(CANONICAL_GESTURES.a),
+    FrameOp.condense({ s: 1.0, st: 1.4 }),
+  ).apply(VACUUM);
+
+  const stateA = sA.apply(neutralState);
+  const stateBDirect = sB.apply(neutralState);
+  const stateBViaRel = relAB.apply(stateA);
+
+  assert.ok(maxAbsDiff(evaluateEnv129(stateBViaRel), evaluateEnv129(stateBDirect)) < 1e-11);
+  assert.ok(Math.abs(stateBViaRel.st - stateBDirect.st) < 1e-11);
+  assert.ok(maxAbsDiff(stateBViaRel.sigma, stateBDirect.sigma) < 1e-11);
+  assert.ok(maxAbsDiff(stateBViaRel.body, stateBDirect.body) < 1e-11);
+
+  // Transitivity & inverse identity
+  assert.ok(
+    maxAbsDiff(
+      evaluateEnv129(relAB.then(relBC).apply(stateA)),
+      evaluateEnv129(relAC.apply(stateA)),
+    ) < 1e-11,
+  );
+  assert.ok(
+    maxAbsDiff(evaluateEnv129(relAB.then(relBA).apply(stateA)), evaluateEnv129(stateA)) < 1e-11,
+  );
+
+  // 2. Empirical held-out speaker transfer from 0 KB Kana voice -> Koharu waveform identity
+  const calibText = "あきなのこえ、きこえる？";
+  const baseOpts = { pitchHz: 220, speakerScale: 0.92 };
+  const wav0Calib = renderSparkless132(
+    projectFs01_132(TrajectoryOp.fromKana(calibText, baseOpts).toGenesisFrames().frames),
+    { seed: 108 },
+  );
+  const wavKoharuCalib = synthHaruko(calibText, { preset: "koharu" }).samples;
+
+  const p0 = extractSpeakerProfile(wav0Calib, { name: "ZeroKB" });
+  const pKoharu = extractSpeakerProfile(wavKoharuCalib, { name: "Koharu" });
+  const op0ToKoharu = relativeSpeakerOperator(p0, pKoharu);
+
+  // Apply single FrameOp to an UNSEEN held-out Kana utterance
+  const heldText = "きいて、できた！";
+  const heldTraj0 = TrajectoryOp.fromKana(heldText, baseOpts);
+  const heldTrajConverted = heldTraj0.pipe(op0ToKoharu);
+  const wavBefore = renderSparkless132(projectFs01_132(heldTraj0.toGenesisFrames().frames), {
+    seed: 108,
+  });
+  const convertedFrames = heldTrajConverted.toGenesisFrames().frames;
+  assert.equal(auditEnergyConservation(convertedFrames).conserved, true);
+  const wavAfter = renderSparkless132(projectFs01_132(convertedFrames), { seed: 108 });
+  const wavTargetHeld = synthHaruko(heldText, { preset: "koharu" }).samples;
+
+  const pTargetHeld = extractSpeakerProfile(wavTargetHeld, { name: "KoharuHeld" });
+  const distBefore = speakerProfileDistance(
+    extractSpeakerProfile(wavBefore, { name: "Before" }),
+    pTargetHeld,
+  );
+  const distAfter = speakerProfileDistance(
+    extractSpeakerProfile(wavAfter, { name: "After" }),
+    pTargetHeld,
+  );
+
+  assert.ok(distAfter.pitchStDiff < distBefore.pitchStDiff * 0.45);
+  assert.ok(distAfter.timbreRmsDb < distBefore.timbreRmsDb * 0.65);
+  assert.ok(
+    distAfter.total < distBefore.total * 0.65,
+    `Expected >=35% speaker distance drop on held-out text: ${distBefore.total.toFixed(2)} -> ${distAfter.total.toFixed(2)}`,
+  );
+  assert.equal(evaluateMimi01(wavAfter, 48000).rules.SOLO.events.length, 0);
+});
+

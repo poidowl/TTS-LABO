@@ -39,3 +39,18 @@ export {
   compareProjectionKernels,
   spectralCentroidHz,
 } from "./projections.mjs";
+
+export {
+  REF_NEUTRAL_TILT,
+  REF_NEUTRAL_ST_SD,
+  resampleTo48k,
+  fitTiltAndGauge129,
+  estimateBodyFromResidual129,
+  analyzeHopToOperator,
+  invertWaveformToOperators,
+  extractSpeakerProfile,
+  speakerOperator,
+  relativeSpeakerOperator,
+  speakerProfileDistance,
+} from "./inverse.mjs";
+

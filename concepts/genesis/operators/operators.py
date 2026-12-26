@@ -426,3 +426,264 @@ def audit_energy_conservation(frames: list[dict]) -> dict:
         conserved=max_rel_err < 1e-12,
         harmonic_shares=shares,
     )
+
+
+REF_NEUTRAL_TILT = 1.1
+REF_NEUTRAL_ST_SD = 2.2
+_SAMPLE_HZ_129 = sample_bin_hz()
+_TAU_129 = np.asarray(tilt_basis_pos(_SAMPLE_HZ_129), dtype=np.float64)
+
+
+def fit_tilt_and_gauge_129(env129: np.ndarray, f_lo: float = 250.0, f_hi: float = 10000.0) -> Tuple[float, float, np.ndarray]:
+    """Least-squares positive-frequency spectral tilt regression against tau(f)."""
+    env = np.asarray(env129, dtype=np.float64).reshape(N_ENV)
+    mask = (_SAMPLE_HZ_129 >= f_lo) & (_SAMPLE_HZ_129 <= f_hi)
+    x = _TAU_129[mask]
+    y = env[mask]
+    mx = float(x.mean())
+    my = float(y.mean())
+    dx = x - mx
+    den = float(np.dot(dx, dx))
+    alpha = float(np.dot(dx, y - my) / den) if den > 1e-12 else 0.0
+    c0 = my - alpha * mx
+    residual = env - (alpha * _TAU_129 + c0)
+    return alpha, c0, residual
+
+
+def _estimate_pitch_nacf(samples: np.ndarray, center: int, f0_min: float = 75.0, f0_max: float = 720.0) -> Tuple[bool, float, float]:
+    win_len = 1440
+    start = center - (win_len // 2)
+    idx = np.clip(np.arange(start, start + win_len), 0, len(samples) - 1)
+    prev = np.clip(idx - 1, 0, len(samples) - 1)
+    w = 0.5 - 0.5 * np.cos(2.0 * math.pi * np.arange(win_len) / (win_len - 1))
+    diff = (samples[idx] - 0.97 * samples[prev]) * w
+    if float(np.dot(diff, diff)) < 1e-14:
+        return False, REF_F0_HZ, 0.0
+
+    # FFT autocorrelation of pre-emphasized window (whitens 1/f^2 Brown noise)
+    nfft = 4096
+    spec = np.fft.rfft(diff, n=nfft)
+    acf = np.fft.irfft(spec * np.conj(spec), n=nfft)[: win_len // 2 + 2]
+    cum_sq = np.r_[0.0, np.cumsum(diff * diff)]
+    min_lag = max(8, int(SR // f0_max))
+    max_lag = min(win_len // 2, int(math.ceil(SR / f0_min)))
+    nacf = np.zeros(max_lag + 2, dtype=np.float64)
+    for lag in range(min_lag - 1, max_lag + 2):
+        e0 = cum_sq[win_len - lag]
+        e1 = cum_sq[win_len] - cum_sq[lag]
+        den = math.sqrt(max(0.0, e0 * e1))
+        nacf[lag] = float(acf[lag] / den) if den > 1e-16 else 0.0
+
+    peaks = []
+    max_peak = 0.0
+    for lag in range(min_lag, max_lag + 1):
+        v = float(nacf[lag])
+        if v > nacf[lag - 1] and v >= nacf[lag + 1] and v > 0.25:
+            lo_k = max(min_lag - 1, int(lag * 0.35))
+            hi_k = max(min_lag - 1, max(lag // 2, lag - 3))
+            trough = float(np.min(nacf[lo_k : hi_k + 1]))
+            prom = v - trough
+            if prom > 0.22:
+                peaks.append((lag, v, prom))
+                max_peak = max(max_peak, v)
+    if not peaks or max_peak < 0.34:
+        return False, REF_F0_HZ, max_peak
+    chosen = next((p for p in peaks if p[1] >= 0.86 * max_peak and p[2] >= 0.26), peaks[0])
+    l = chosen[0]
+    y1, y2, y3 = float(nacf[l - 1]), float(nacf[l]), float(nacf[l + 1])
+    denom = y1 - 2.0 * y2 + y3
+    delta = max(-0.5, min(0.5, 0.5 * (y1 - y3) / denom)) if abs(denom) > 1e-12 else 0.0
+    f0 = max(f0_min, min(f0_max, SR / (l + delta)))
+    return True, float(f0), float(min(1.0, max(0.0, chosen[1])))
+
+
+def invert_waveform_to_operators(samples: np.ndarray, sr: int = SR, silence_db: float = -66.0) -> dict:
+    """Blindly invert a 1D waveform (stdlib + NumPy only) into `FrameOp`s acting on `VACUUM`."""
+    x = np.asarray(samples, dtype=np.float64).reshape(-1)
+    if sr != SR:
+        out_len = max(1, int(round(len(x) * SR / sr)))
+        x = np.interp(np.linspace(0.0, len(x) - 1, out_len), np.arange(len(x), dtype=np.float64), x)
+
+    win_len = 1920
+    nfft = 4096
+    df = SR / nfft
+    win = 0.5 - 0.5 * np.cos(2.0 * math.pi * np.arange(win_len) / (win_len - 1))
+    win_pow = float(np.dot(win, win))
+    norm = 2.0 / (SR * win_pow)
+    max_12k = int(12000.0 // df)
+
+    n_hops = max(1, len(x) // HOP)
+    ops_out = []
+    states_out = []
+    alphas = []
+    conds = []
+    voiced_f0s = []
+
+    for i in range(n_hops):
+        center = i * HOP + (HOP // 2)
+        lo = max(0, center - (HOP // 2))
+        hi = min(len(x), lo + HOP)
+        mean_sq = float(np.mean(x[lo:hi] ** 2)) if hi > lo else 0.0
+        if 10.0 * math.log10(max(1e-16, mean_sq)) <= silence_db:
+            ops_out.append(None)
+            states_out.append(None)
+            continue
+
+        idx = np.clip(np.arange(center - win_len // 2, center - win_len // 2 + win_len), 0, len(x) - 1)
+        spec = np.fft.rfft(x[idx] * win, n=nfft)
+        psd = (spec.real ** 2 + spec.imag ** 2) * norm
+        psd[0] *= 0.5
+        psd[-1] *= 0.5
+        in_band_sq = float(np.sum(psd[: max_12k + 1]) * df)
+        level_db = 10.0 * math.log10(max(1e-16, in_band_sq if in_band_sq > 0 else mean_sq))
+        if level_db <= silence_db:
+            ops_out.append(None)
+            states_out.append(None)
+            continue
+
+        voiced, f0, per = _estimate_pitch_nacf(x, center)
+        sigma = [1.0] * 5
+        if voiced:
+            max_h = min(48, int(11950.0 // f0))
+            c_freqs, c_db = [], []
+            b_cell = [0.0] * 5
+            b_peak = [0.0] * 5
+            b_val = [0.0] * 5
+            b_cnt = [0] * 5
+            for m in range(1, max_h + 1):
+                fc = m * f0
+                b_lo = max(1, int(round((fc - 0.5 * f0) / df)))
+                b_hi = min(len(psd) - 1, int(round((fc + 0.5 * f0) / df)))
+                cell_d = float(np.sum(psd[b_lo : b_hi + 1]) * df) / max(df, (b_hi - b_lo + 1) * df)
+                c_freqs.append(fc)
+                c_db.append(10.0 * math.log10(max(1e-20, cell_d)))
+                pk_b = max(1, min(len(psd) - 2, int(round(fc / df))))
+                pk_d = float(np.mean(psd[pk_b - 1 : pk_b + 2]))
+                vc = (m + 0.5) * f0
+                if vc < 11950.0:
+                    vb = max(1, min(len(psd) - 2, int(round(vc / df))))
+                    val_d = float(np.mean(psd[vb - 1 : vb + 2]))
+                    bi = max(0, min(4, int(round(fc / 3000.0))))
+                    b_cell[bi] += cell_d
+                    b_peak[bi] += pk_d
+                    b_val[bi] += val_d
+                    b_cnt[bi] += 1
+            low_val = b_val[0] + b_val[1]
+            comb = (b_peak[0] + b_peak[1]) / low_val if low_val > 1e-20 else 1.0
+            if comb < 2.40:
+                voiced = False
+            else:
+                f_cur = (max_h + 1) * f0
+                step_hz = max(250.0, f0)
+                while f_cur <= 12000.0:
+                    b_lo = max(1, int(round((f_cur - 150.0) / df)))
+                    b_hi = min(len(psd) - 1, int(round((f_cur + 150.0) / df)))
+                    c_freqs.append(min(12000.0, f_cur))
+                    c_db.append(10.0 * math.log10(max(1e-20, float(np.mean(psd[b_lo : b_hi + 1])))))
+                    f_cur += step_hz
+                env129 = np.interp(_SAMPLE_HZ_129, np.asarray(c_freqs), np.asarray(c_db))
+                last_v = max(0.005, min(0.95, 1.0 - per))
+                for j in range(5):
+                    if b_cnt[j] > 0 and b_cell[j] > 1e-20:
+                        est = max(0.003, min(1.0, b_val[j] / b_cell[j] - 0.002))
+                        sigma[j] = est
+                        last_v = est
+                    else:
+                        sigma[j] = max(last_v, DEFAULT_VOICED_SIGMA[j])
+                if 0.5 * (sigma[0] + sigma[1]) > 0.88:
+                    voiced = False
+                    sigma = [1.0] * 5
+
+        if not voiced:
+            half_span = max(3, int(round(160.0 / df)))
+            env129 = np.zeros(N_ENV, dtype=np.float64)
+            for k in range(N_ENV):
+                cb = max(1, min(len(psd) - 1, int(round(_SAMPLE_HZ_129[k] / df))))
+                b_lo = max(1, cb - half_span)
+                b_hi = min(len(psd) - 1, cb + half_span)
+                bins = np.arange(b_lo, b_hi + 1)
+                w = 1.0 - np.abs(bins - cb) / (half_span + 1.0)
+                env129[k] = 10.0 * math.log10(max(1e-20, float(np.dot(w, psd[b_lo : b_hi + 1]) / np.sum(w))))
+            sigma = [1.0] * 5
+
+        alpha, c0, residual = fit_tilt_and_gauge_129(
+            env129,
+            200.0 if voiced else 250.0,
+            4500.0 if voiced else 10000.0,
+        )
+        base_vn = 0.5 * (DEFAULT_VOICED_SIGMA[0] + DEFAULT_VOICED_SIGMA[1])
+        cond_s = max(0.0, min(1.0, (1.0 - 0.5 * (sigma[0] + sigma[1])) / (1.0 - base_vn))) if voiced else 0.0
+        st = 12.0 * math.log2(f0 / REF_F0_HZ) if voiced else 0.0
+
+        res_tuple = tuple(float(v) for v in residual)
+        op = (
+            FrameOp.tilt(alpha)
+            .then(FrameOp.gauge(c0))
+            .then(FrameOp(k_env=1.0, terms=(SpectralTerm(1.0, 1.0, "knots129", res_tuple),), label="Res129"))
+            .then(
+                FrameOp(
+                    k_sigma=(0.0,) * 5,
+                    d_sigma=tuple(sigma),
+                    k_st=0.0,
+                    d_st=st,
+                    k_level=0.0,
+                    d_level=level_db,
+                    k_depth=0.0,
+                    d_depth=0.58 * cond_s if voiced else 0.0,
+                )
+            )
+        )
+        ops_out.append(op)
+        states_out.append(op.apply(VACUUM))
+        alphas.append(alpha)
+        conds.append(cond_s)
+        if voiced:
+            voiced_f0s.append(f0)
+
+    return dict(
+        ops=ops_out,
+        states=states_out,
+        summary=dict(
+            hops=n_hops,
+            active_hops=len(alphas),
+            voiced_hops=len(voiced_f0s),
+            mean_alpha=float(np.mean(alphas)) if alphas else 0.0,
+            mean_condensation_s=float(np.mean(conds)) if conds else 0.0,
+            mean_voiced_f0_hz=float(np.mean(voiced_f0s)) if voiced_f0s else 0.0,
+        ),
+    )
+
+
+def speaker_operator(
+    *,
+    lam: float = 1.0,
+    mean_alpha: float = REF_NEUTRAL_TILT,
+    mean_st: float = 0.0,
+    sd_st: float = REF_NEUTRAL_ST_SD,
+    timbre129: np.ndarray | None = None,
+    mean_sigma: Tuple[float, ...] = DEFAULT_VOICED_SIGMA,
+    name: str = "Speaker",
+) -> FrameOp:
+    """Strictly invertible speaker transformation S_X relative to neutral vocal coordinates."""
+    k_sigma = tuple(max(0.2, min(5.0, float(s) / max(1e-4, ref))) for s, ref in zip(mean_sigma, DEFAULT_VOICED_SIGMA))
+    k_st = max(0.45, min(2.2, float(sd_st) / REF_NEUTRAL_ST_SD))
+    op = FrameOp.dilate(lam).then(FrameOp.tilt(float(mean_alpha) - REF_NEUTRAL_TILT))
+    if timbre129 is not None:
+        t_arr = tuple(float(v) for v in np.asarray(timbre129, dtype=np.float64).reshape(N_ENV))
+        op = op.then(FrameOp(k_env=1.0, terms=(SpectralTerm(1.0, 1.0, "knots129", t_arr),), label=f"Timbre({name})"))
+    op = op.then(
+        FrameOp(
+            k_sigma=k_sigma,
+            d_sigma=(0.0,) * 5,
+            k_st=k_st,
+            d_st=float(mean_st),
+            label=f"Voice({name})",
+        )
+    )
+    return op
+
+
+def relative_speaker_operator(source_op: FrameOp, target_op: FrameOp) -> FrameOp:
+    """Closed-form relative speaker morphism S_{A->B} = S_A^{-1} ▷ S_B."""
+    return source_op.inverse().then(target_op)
+

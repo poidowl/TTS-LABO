@@ -33,11 +33,33 @@ import {
   fitLocalVoice,
   listBuiltinVoices,
   listDiscoveryDomains,
+  resolveQuickstartVessel,
+  resolveQuickstartVoiceLaws,
   speakGenesis,
 } from "./engine.mjs";
+import {
+  createDiscoveryDomain,
+  defaultEpisodesForDomain,
+  disassembleGbc,
+  discoverBytecodeLaws,
+} from "../discovery/index.mjs";
+import {
+  breedGvox,
+  decodeGvox,
+  encodeGvox,
+  isGvoxSpell,
+} from "./gvox.mjs";
+import {
+  DEFAULT_GVOX_PRESET_PATH,
+  discoverWithBlood,
+  getBloodStatus,
+  runBloodTests,
+  speakWithBlood,
+  verifyWithBlood,
+} from "./blood_bridge.mjs";
 import { packStandaloneGenesis } from "./pack.mjs";
 
-const CREDIT = "Genesis — FS01 + Sparkless v2 · 524s synthetic laws · 0 WASM · 0 human recordings (MIT, poidowl)";
+const CREDIT = "Genesis — FS01 + Sparkless v2 · GVOX QR DNA · GBC VM · Blood v0.0.23 · 0 WASM · 0 human recordings (MIT, poidowl)";
 
 function parseArgs(argv) {
   const positional = [];
@@ -115,8 +137,34 @@ Commands:
   run <file.lawbook.json>    Execute any discovered .lawbook.json (vocal or non-vocal) and print trace JSON
   domains                    List registered law-discovery domains
   voices                     List built-in 0 KB persona vessels
-  inspect <file.json>        Audit a .lawbook.json, .vessel.json, or .voicelaws.json
-  pack <target-dir>          Export a standalone zero-dependency pure-JS Genesis repository`);
+  inspect <file|gvox1:...>   Audit a .lawbook.json, .vessel.json, .voicelaws.json, or .gvox(.txt) genome
+  genome compile             Compile {U,A,P} + vessel into a single-QR GVOX v1 genome (<= 2953 B)
+    --voicelaws <path>       Input .voicelaws.json (default: orphan)
+    --voice <spec|path>      Input vessel (default: anchorVessel or orphan)
+    --name <id>              Genome voice ID
+    --out <path>             Output vowel-free ASCII spell (default: out/voice.gvox.txt)
+    --raw-out <path>         Optional raw binary .gvox output
+  genome inspect <target>    Inspect a .gvox, .gvox.txt, or inline gvox1:... spell
+  genome breed <a> <b>       Breed two GVOX genomes in latent eigen-Lie space
+    --mix <0..1>             Interpolation weight (default: 0.5)
+    --mutate <0..0.35>       Mutation amplitude (default: 0.0)
+    --seed <n>               Deterministic RNG seed (default: 108)
+    --name <id>              Offspring voice ID
+    --out <path>             Output offspring spell (default: out/bred.gvox.txt)
+  bytecode discover          Run GBC v1 32-bit register bytecode discovery + deterministic decompiler
+    --domain <name>          coupled_oscillator (default) | vocal_operators
+    --mode <ear>             For vocal_operators: ear (default)
+    --rounds <n>             Discovery rounds (default: 5)
+    --pop <n>                Population per round (default: 24)
+    --seed <n>               RNG seed (default: 108)
+    --out <path>             Output decompiled LawBook JSON (default: out/gbc.lawbook.json)
+  blood <subcommand>         Optional native Blood v0.0.23 engine (status|test|verify|discover|say)
+    status                   Show detected Blood toolchain and binary status
+    test                     Run native Blood test + check suite
+    verify [--mermaid]       Run exhaustive finite-state/Tarjan formal verifier + mutation gates
+    discover [--rounds --islands --pop --seed --out]  Multi-island concurrent GBC forge
+    say [text] [--genome --offset-st --out --no-play --json]  Native zero-GC 48 kHz synthesis
+  pack <target-dir>          Export a standalone zero-dependency pure-JS (+ optional Blood) repository`);
 }
 
 async function main() {
@@ -157,8 +205,32 @@ async function main() {
 
   if (cmd === "inspect") {
     const target = positional[0];
-    if (!target) throw new Error("inspect expects a JSON file path");
-    const raw = fs.readFileSync(path.resolve(target), "utf8");
+    if (!target) throw new Error("inspect expects a JSON file path or GVOX genome");
+    const maybeGvox = isGvoxSpell(target) || /\.gvox(\.txt)?$/i.test(target);
+    let rawBuf = null;
+    if (!maybeGvox && fs.existsSync(path.resolve(target))) {
+      rawBuf = fs.readFileSync(path.resolve(target));
+    }
+    const rawHeadText = rawBuf ? rawBuf.subarray(0, 8).toString("utf8").trimStart() : "";
+    if (maybeGvox || rawHeadText.startsWith("gvox1:") || rawHeadText.startsWith("GVOX")) {
+      const input = isGvoxSpell(target) ? target : path.resolve(target);
+      const dec = decodeGvox(input);
+      console.log(JSON.stringify({
+        schema: "genesis.gvox.v1",
+        file: isGvoxSpell(target) ? "<inline-spell>" : target,
+        name: dec.tensor.name,
+        byteLength: dec.audit.byteLength,
+        fitsSingleQr: dec.audit.fitsSingleQr,
+        qrMaxBytes: dec.audit.qrMaxBytes,
+        spellLength: dec.audit.spellLength,
+        audit: dec.audit,
+        vesselAudit: { ok: true, name: dec.vessel.name },
+        voiceLawsAudit: dec.voiceLawsAudit,
+      }, null, 2));
+      if (!dec.audit.ok || !dec.voiceLawsAudit.ok) process.exitCode = 1;
+      return;
+    }
+    const raw = rawBuf ? rawBuf.toString("utf8") : fs.readFileSync(path.resolve(target), "utf8");
     const doc = JSON.parse(raw);
     const isLawBook = doc.schema === "genesis.lawbook.v1";
     const isVessel = doc.schema === "genesis.vessel.v1";
@@ -192,12 +264,174 @@ async function main() {
       return;
     }
     if (!isLawBook && !isVessel) {
-      throw new Error(`Unknown schema '${doc.schema}'. Expected genesis.lawbook.v1, genesis.vessel.v1, or genesis.voicelaws.v1.`);
+      throw new Error(`Unknown schema '${doc.schema}'. Expected genesis.lawbook.v1, genesis.vessel.v1, genesis.voicelaws.v1, or genesis.gvox.v1.`);
     }
     const audit = isLawBook ? auditLawBook(doc) : auditVesselPrivacy(doc);
     console.log(JSON.stringify({ schema: doc.schema, file: target, audit, doc }, null, 2));
     if (!audit.ok) process.exitCode = 1;
     return;
+  }
+
+  if (cmd === "genome") {
+    const sub = positional[0];
+    if (sub === "compile") {
+      const voiceLaws = resolveQuickstartVoiceLaws(flags.voicelaws ? String(flags.voicelaws) : null);
+      const vessel = flags.voice
+        ? resolveQuickstartVessel(String(flags.voice))
+        : (voiceLaws.meta?.anchorVessel ? resolveQuickstartVessel(voiceLaws.meta.anchorVessel) : resolveQuickstartVessel(DEFAULT_VESSEL_PATH));
+      const encoded = encodeGvox(voiceLaws, vessel, { name: flags.name ? String(flags.name) : vessel.name });
+      const outPath = path.resolve(String(flags.out ?? "out/voice.gvox.txt"));
+      fs.mkdirSync(path.dirname(outPath), { recursive: true });
+      fs.writeFileSync(outPath, encoded.spell + "\n", "utf8");
+      let rawSaved = null;
+      if (flags["raw-out"]) {
+        rawSaved = path.resolve(String(flags["raw-out"]));
+        fs.mkdirSync(path.dirname(rawSaved), { recursive: true });
+        fs.writeFileSync(rawSaved, encoded.bytes);
+      }
+      console.log(JSON.stringify({
+        ok: encoded.audit.ok,
+        name: encoded.tensor.name,
+        byteLength: encoded.audit.byteLength,
+        fitsSingleQr: encoded.audit.fitsSingleQr,
+        qrMaxBytes: encoded.audit.qrMaxBytes,
+        spellLength: encoded.audit.spellLength,
+        saved: outPath,
+        rawSaved,
+      }, null, 2));
+      if (!encoded.audit.ok) process.exitCode = 1;
+      return;
+    }
+    if (sub === "inspect") {
+      const target = positional[1];
+      if (!target) throw new Error("genome inspect expects a .gvox, .gvox.txt, or inline gvox1:... spell");
+      const input = isGvoxSpell(target) ? target : path.resolve(target);
+      const dec = decodeGvox(input);
+      console.log(JSON.stringify({
+        schema: "genesis.gvox.v1",
+        name: dec.tensor.name,
+        byteLength: dec.audit.byteLength,
+        fitsSingleQr: dec.audit.fitsSingleQr,
+        qrMaxBytes: dec.audit.qrMaxBytes,
+        spellLength: dec.audit.spellLength,
+        audit: dec.audit,
+        voiceLawsAudit: dec.voiceLawsAudit,
+      }, null, 2));
+      if (!dec.audit.ok || !dec.voiceLawsAudit.ok) process.exitCode = 1;
+      return;
+    }
+    if (sub === "breed") {
+      const rawA = positional[1];
+      const rawB = positional[2];
+      if (!rawA || !rawB) throw new Error("genome breed expects <genomeA> <genomeB>");
+      const inputA = isGvoxSpell(rawA) ? rawA : path.resolve(rawA);
+      const inputB = isGvoxSpell(rawB) ? rawB : path.resolve(rawB);
+      const child = breedGvox(inputA, inputB, {
+        mix: flags.mix !== undefined ? Number(flags.mix) : 0.5,
+        mutate: flags.mutate !== undefined ? Number(flags.mutate) : 0.0,
+        seed: flags.seed !== undefined ? Number(flags.seed) : 108,
+        name: String(flags.name ?? "bred_voice"),
+      });
+      const outPath = path.resolve(String(flags.out ?? "out/bred.gvox.txt"));
+      fs.mkdirSync(path.dirname(outPath), { recursive: true });
+      fs.writeFileSync(outPath, child.spell + "\n", "utf8");
+      console.log(JSON.stringify({
+        ok: child.audit.ok,
+        name: child.tensor.name,
+        byteLength: child.audit.byteLength,
+        fitsSingleQr: child.audit.fitsSingleQr,
+        qrMaxBytes: child.audit.qrMaxBytes,
+        spellLength: child.audit.spellLength,
+        saved: outPath,
+      }, null, 2));
+      if (!child.audit.ok) process.exitCode = 1;
+      return;
+    }
+    throw new Error(`Unknown genome subcommand '${sub}'. Use compile, inspect, or breed.`);
+  }
+
+  if (cmd === "bytecode") {
+    const sub = positional[0];
+    if (sub !== "discover") {
+      throw new Error(`Unknown bytecode subcommand '${sub}'. Use discover.`);
+    }
+    const domainName = String(flags.domain ?? "coupled_oscillator");
+    const mode = String(flags.mode ?? "ear");
+    const domainObj = createDiscoveryDomain(domainName, domainName === "vocal_operators" ? { mode } : {});
+    const episodes = defaultEpisodesForDomain(domainName);
+    const res = discoverBytecodeLaws(domainObj, episodes, {
+      rounds: Math.max(1, Number(flags.rounds ?? 5)),
+      populationPerRound: Math.max(4, Number(flags.pop ?? 24)),
+      seed: flags.seed !== undefined ? Number(flags.seed) : 108,
+    });
+    const outPath = path.resolve(String(flags.out ?? "out/gbc.lawbook.json"));
+    fs.mkdirSync(path.dirname(outPath), { recursive: true });
+    fs.writeFileSync(outPath, JSON.stringify(res.lawBook.toJSON(), null, 2) + "\n", "utf8");
+    console.log(JSON.stringify({
+      domain: res.lawBook.domain,
+      saved: outPath,
+      bytecodeBytes: res.totalBytecodeBytes,
+      lawBookBytes: res.audit.byteLength,
+      auditOk: res.audit.ok,
+      rules: res.lawBook.rules.length,
+      holdoutLoss: [res.baseline.holdoutLoss, res.final.holdoutLoss],
+      trainFalsifiersOk: res.final.trainFalsifiers.ok,
+      holdoutFalsifiersOk: res.final.holdoutFalsifiers.ok,
+      disassembly: res.programs.map((p) => disassembleGbc(p)),
+    }, null, 2));
+    if (!res.audit.ok) process.exitCode = 1;
+    return;
+  }
+
+  if (cmd === "blood") {
+    const sub = positional[0] ?? "status";
+    if (sub === "status") {
+      console.log(JSON.stringify(getBloodStatus(), null, 2));
+      return;
+    }
+    if (sub === "test") {
+      console.log(JSON.stringify(runBloodTests(), null, 2));
+      return;
+    }
+    if (sub === "verify") {
+      const wantMermaid = Boolean(flags.mermaid);
+      const out = verifyWithBlood({ mermaid: wantMermaid });
+      console.log(wantMermaid ? out : JSON.stringify(out, null, 2));
+      if (!wantMermaid && !out.ok) process.exitCode = 1;
+      return;
+    }
+    if (sub === "discover") {
+      const out = discoverWithBlood({
+        rounds: Number(flags.rounds ?? 4),
+        islands: Number(flags.islands ?? 4),
+        pop: Number(flags.pop ?? 24),
+        seed: Number(flags.seed ?? 108),
+        outPath: flags.out ? String(flags.out) : null,
+      });
+      console.log(JSON.stringify(out, null, 2));
+      return;
+    }
+    if (sub === "say") {
+      const text = positional.length > 1 ? positional.slice(1).join(" ") : DEFAULT_SENTENCE;
+      const outPath = path.resolve(String(flags.out ?? "out/bgenesis.wav"));
+      const res = speakWithBlood(text, {
+        genomePath: flags.genome ? String(flags.genome) : DEFAULT_GVOX_PRESET_PATH,
+        offsetSt: Number(flags["offset-st"] ?? 0),
+        outPath,
+      });
+      if (flags.json) {
+        console.log(JSON.stringify(res.info, null, 2));
+      } else {
+        console.log(text);
+        console.log(`保存: ${outPath} (${res.info.samples} samples, 48000 Hz, Blood bgenesis, genome=${res.info.genomeBytes} B)`);
+        if (!flags["no-play"] && !tryPlay(outPath)) {
+          console.log("再生できるプレイヤーが見つからないため、保存ファイルを開いて聴いてください。");
+        }
+        console.log(`\n${CREDIT}`);
+      }
+      return;
+    }
+    throw new Error(`Unknown blood subcommand '${sub}'. Use status, test, verify, discover, or say.`);
   }
 
   if (cmd === "pack") {

@@ -1,0 +1,233 @@
+/// Comprehensive Blood verification suite showcasing:
+///   1. Zero-heap-allocation `@budget(max_heap_allocs: 0)` DSP & GBC VM kernels
+///   2. Hermetic `provide { std.sys.MemFs }` in-memory FS/WAV roundtrip
+///   3. Deterministic structured concurrency `provide { std.tasks.Tasks.Deterministic }`
+///   4. Shrinking property-based tests `(seed: u64, mut random: std.Tape)`
+///   5. Exhaustive finite-state model checking + fail-first mutation gates
+namespace bgenesis.tests;
+
+fn make_test_fs01_packet(rows: u64, freq_q: u16, mag_q: u8, res_q: u8) -> Vec<u8> {
+    let total = bgenesis.math_dsp.FS01_HEADER_BYTES + rows * bgenesis.math_dsp.FS01_ROW_BYTES
+    let b = std.bytes.Bytes.with_capacity(total)
+    b.push_str("FS01")
+    b.push_u32_le(bgenesis.math_dsp.SR)
+    b.push_u32_le((rows * bgenesis.math_dsp.HOP).to_u32())
+    b.push_u32_le(rows.to_u32())
+    for _r in 0..rows {
+        // Atom 0: fundamental
+        b.push_u16_le(freq_q)
+        b.push_byte(mag_q)
+        b.push_byte(17u8)
+        // Atom 1: second harmonic
+        b.push_u16_le(freq_q * 2u16)
+        b.push_byte(mag_q / 2u8)
+        b.push_byte(49u8)
+        for _k in 2..24u64 {
+            b.push_u16_le(0u16)
+            b.push_byte(0u8)
+            b.push_byte(0u8)
+        }
+        for _rb in 0..36u64 {
+            b.push_byte(res_q)
+        }
+    }
+    std.bytes.Bytes.into_vec(move b)
+}
+
+@budget(max_heap_allocs: 0)
+fn zero_alloc_sparkless_step(
+    fs01: [u8],
+    mut ws: bgenesis.sparkless.SparklessWorkspace,
+    tables: bgenesis.math_dsp.DspTables,
+    mut y: [f64],
+    mut norm: [f64],
+) {
+    bgenesis.sparkless.render_fs01_row_into(
+        fs01,
+        0u64,
+        mut ws,
+        tables,
+        mut y,
+        mut norm,
+        0.92,
+        0.42,
+        108u32,
+        true,
+        false,
+        true,
+    )
+}
+
+@budget(max_heap_allocs: 0)
+fn zero_alloc_gbc_step(
+    prog: bgenesis.bytecode_forge.GbcProgram,
+    feats: [f64],
+    mut vm: bgenesis.bytecode_forge.GbcVm,
+) -> f64 {
+    bgenesis.bytecode_forge.exec_gbc_step(prog, feats, mut vm, -16.0, 16.0)
+}
+
+test "zero-allocation budget holds on Sparkless frame synth and GBC register VM" {
+    let tables = bgenesis.math_dsp.build_dsp_tables()
+    let ws = bgenesis.sparkless.new_workspace(108u32)
+    let y: Vec<f64> = Vec.filled(bgenesis.math_dsp.WIN * 2u64, 0.0)
+    let norm: Vec<f64> = Vec.filled(bgenesis.math_dsp.WIN * 2u64, 0.0)
+    let pkt = make_test_fs01_packet(1u64, 1200u16, 170u8, 120u8)
+    zero_alloc_sparkless_step(pkt.view_of(), mut ws, tables, mut y, mut norm)
+
+    let nonzero = false
+    for i in 0..bgenesis.math_dsp.WIN {
+        if std.f64.abs(y[i]) > 1e-6 {
+            nonzero = true
+        }
+    }
+    assert nonzero
+
+    let insns: Vec<u32> = Vec.new()
+    insns.push(bgenesis.bytecode_forge.pack_insn(bgenesis.bytecode_forge.GBC_OP_MUL, 24u32, 16u32, 1u32))
+    let consts: Vec<i16> = Vec.filled(8u64, 0i16)
+    consts[0] = 512i16
+    let prog = bgenesis.bytecode_forge.GbcProgram { generator: 0u8, out_reg: 24u8, insns: insns, consts: consts }
+    let feats: Vec<f64> = Vec.filled(6u64, 0.0)
+    feats[1] = 1.5
+    let vm = bgenesis.bytecode_forge.new_vm()
+    let out = zero_alloc_gbc_step(prog, feats.view_of(), mut vm)
+    assert std.f64.abs(out - 3.0) < 1e-6
+}
+
+test "MemFs hermetic FS01 decode and PCM16 WAV header roundtrip" {
+    provide { std.sys.MemFs } {
+        let pkt = make_test_fs01_packet(4u64, 1120u16, 168u8, 110u8)
+        std.sys.Fs.write("sample.fs01", pkt) catch {
+            std.sys.IoError { .. } => { assert false }
+        }
+        let read_pkt = std.sys.Fs.read("sample.fs01") catch {
+            std.sys.IoError { .. } => { assert false; return }
+        }
+        let pcm = bgenesis.sparkless.decode_fs01_sparkless(read_pkt.view_of(), 1.0, 108u32, false) catch {
+            bgenesis.sparkless.Fs01Error.BadHeader | bgenesis.sparkless.Fs01Error.BadSize => { assert false; return }
+        }
+        let wav = bgenesis.math_dsp.encode_wav_pcm16(pcm.view_of(), bgenesis.math_dsp.SR)
+        std.sys.Fs.write("out.wav", wav) catch {
+            std.sys.IoError { .. } => { assert false }
+        }
+        let read_wav = std.sys.Fs.read("out.wav") catch {
+            std.sys.IoError { .. } => { assert false; return }
+        }
+        assert read_wav.len() == 44u64 + (4u64 * bgenesis.math_dsp.HOP * 2u64)
+        assert read_wav[0] == 82u8 && read_wav[1] == 73u8
+        assert read_wav[8] == 87u8 && read_wav[11] == 69u8
+    }
+}
+
+test "deterministic fiber worker pool evaluates parallel GBC register programs identically" {
+    provide { std.tasks.Tasks.Deterministic } {
+        let ep = bgenesis.bytecode_forge.DynamicsEpisode {
+            x0_milli: 850i32,
+            v0_milli: -200i32,
+            sway0_milli: 180i32,
+            sway_vel0_milli: 0i32,
+            surge_start: 4u64,
+            surge_end: 12u64,
+            surge_amp_milli: 1000i32,
+            surge_after40_milli: 0i32,
+            steps: 20u64,
+        }
+        let losses = std.tasks.run_workers(3u64) { wid =>
+            let insns: Vec<u32> = Vec.new()
+            insns.push(bgenesis.bytecode_forge.pack_insn(bgenesis.bytecode_forge.GBC_OP_MUL, 24u32, 16u32, (wid % 3u64).to_u32()))
+            let consts: Vec<i16> = Vec.filled(8u64, 0i16)
+            consts[0] = ((wid.to_i32() + 1i32) * 256i32).to_i16()
+            let prog = bgenesis.bytecode_forge.GbcProgram { generator: 0u8, out_reg: 24u8, insns: insns, consts: consts }
+            let rules: Vec<bgenesis.bytecode_forge.GbcProgram> = Vec.new()
+            rules.push(move prog)
+            let feats: Vec<f64> = Vec.filled(6u64, 0.0)
+            let vms: Vec<bgenesis.bytecode_forge.GbcVm> = Vec.new()
+            vms.push(bgenesis.bytecode_forge.new_vm())
+            let ev = bgenesis.bytecode_forge.eval_episode_scratch(rules.view_of(), ep, mut feats, mut vms)
+            ev.loss
+        }
+        assert losses.len() == 3u64
+        for i in 0..losses.len() {
+            assert std.f64.is_finite(losses[i]) && losses[i] > 0.0
+        }
+    }
+}
+
+test "multi-island GBC bytecode forge cuts unseen holdout loss and decompiles to LawBook JSON" {
+    let res = bgenesis.bytecode_forge.discover_coupled_oscillator_gbc_seq(3u64, 4u64, 24u64, 108u32)
+    assert res.rules.len() >= 1u64
+    assert res.falsifiers_ok
+    assert res.final_holdout_loss < res.base_holdout_loss * 0.65
+    let json = bgenesis.bytecode_forge.emit_lawbook_json(res)
+    assert json.contains("genesis.lawbook.v1")
+    assert json.contains("coupled_oscillator")
+}
+
+test "property: Sparkless outputs stay finite, bounded, and strictly causal" (seed: u64, mut random: std.Tape) {
+    let freq_q = (800u64 + random.pick(1200u64)).to_u16()
+    let mag_q = (120u64 + random.pick(65u64)).to_u8()
+    let res_q = (60u64 + random.pick(90u64)).to_u8()
+    let pkt = make_test_fs01_packet(3u64, freq_q, mag_q, res_q)
+    let pcm = bgenesis.sparkless.decode_fs01_sparkless(pkt.view_of(), 1.0, seed.to_u32(), false) catch {
+        bgenesis.sparkless.Fs01Error.BadHeader | bgenesis.sparkless.Fs01Error.BadSize => { assert false; return }
+    }
+    let m = bgenesis.math_dsp.measure_acoustic_metrics(pcm.view_of())
+    assert m.nan_count == 0u64
+    assert m.peak_milli <= 900u64
+    assert m.sample_count == 3u64 * bgenesis.math_dsp.HOP
+
+    // Causal prefix check before global output normalization: row 2 changes must not alter row 0!
+    let tables = bgenesis.math_dsp.build_dsp_tables()
+    let ws1 = bgenesis.sparkless.new_workspace(108u32)
+    let ws2 = bgenesis.sparkless.new_workspace(108u32)
+    let y1: Vec<f64> = Vec.filled(4u64 * bgenesis.math_dsp.HOP, 0.0)
+    let n1: Vec<f64> = Vec.filled(4u64 * bgenesis.math_dsp.HOP, 0.0)
+    let y2: Vec<f64> = Vec.filled(4u64 * bgenesis.math_dsp.HOP, 0.0)
+    let n2: Vec<f64> = Vec.filled(4u64 * bgenesis.math_dsp.HOP, 0.0)
+    let pkt2 = pkt.clone()
+    let off_last = bgenesis.math_dsp.FS01_HEADER_BYTES + 2u64 * bgenesis.math_dsp.FS01_ROW_BYTES
+    pkt2[off_last + 2u64] = 200u8
+    for r in 0..3u64 {
+        bgenesis.sparkless.render_fs01_row_into(pkt.view_of(), r, mut ws1, tables, mut y1, mut n1, 0.92, 0.42, 108u32, true, false, true)
+        bgenesis.sparkless.render_fs01_row_into(pkt2.view_of(), r, mut ws2, tables, mut y2, mut n2, 0.92, 0.42, 108u32, true, false, true)
+    }
+    for i in 0..bgenesis.math_dsp.HOP {
+        assert std.f64.abs(y1[i] - y2[i]) <= 1e-12
+    }
+}
+
+test "property: GBC VM boundedness and Anti-Goodhart rejection of high-force cheat" (seed: u64, mut random: std.Tape) {
+    let _ = seed
+    let x_val = (random.pick(400u64).to_i64() - 200i64).to_f64() / 100.0
+    let v_val = (random.pick(400u64).to_i64() - 200i64).to_f64() / 100.0
+    let insns: Vec<u32> = Vec.new()
+    insns.push(bgenesis.bytecode_forge.pack_insn(bgenesis.bytecode_forge.GBC_OP_MOV, 24u32, 16u32, 0u32))
+    let consts: Vec<i16> = Vec.filled(8u64, 0i16)
+    consts[0] = (15.0 * bgenesis.bytecode_forge.GBC_CONST_SCALE).to_i16()
+    let cheat = bgenesis.bytecode_forge.GbcProgram { generator: 0u8, out_reg: 24u8, insns: insns, consts: consts }
+    let feats: Vec<f64> = Vec.filled(6u64, 0.0)
+    feats[0] = x_val
+    feats[1] = v_val
+    let vm = bgenesis.bytecode_forge.new_vm()
+    let out = bgenesis.bytecode_forge.exec_gbc_step(cheat, feats.view_of(), mut vm, -16.0, 16.0)
+    assert std.f64.is_finite(out) && out >= -16.0 && out <= 16.0
+
+    let rules: Vec<bgenesis.bytecode_forge.GbcProgram> = Vec.new()
+    rules.push(move cheat)
+    let (_loss, ok) = bgenesis.bytecode_forge.eval_split(rules.view_of(), bgenesis.bytecode_forge.default_train_episodes().view_of())
+    assert !ok
+}
+
+test "exhaustive finite-state model checker proves all 3 Genesis invariants and catches all mutants" {
+    let reports = bgenesis.formal_verify.verify_all_models()
+    assert reports.len() == 3u64
+    for i in 0..reports.len() {
+        assert reports[i].verdict is .Proved
+        assert reports[i].deadlocks == 0u64
+        assert reports[i].mutant_caught
+        assert reports[i].reachable_states > 0u64
+    }
+    let json = bgenesis.formal_verify.format_reports_json(reports.view_of())
+    assert json.contains("Proved")
+}

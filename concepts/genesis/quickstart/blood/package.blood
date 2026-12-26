@@ -1,0 +1,8 @@
+/// Bloody Genesis: native zero-GC, zero-unsafe pure-Blood vocal engine,
+/// GVOX single-QR voice genome decoder, GBC bytecode forge, and formal verifier.
+Package {
+    name: "bgenesis"
+    entry: "bgenesis.main"
+    caps: [.Fs, .Stdio, .Env, .Clock, .Scheduler]
+    test_caps: [.Fs, .Stdio, .Env, .Clock, .Scheduler]
+}

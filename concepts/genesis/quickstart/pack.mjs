@@ -51,12 +51,15 @@ export const STANDALONE_FILES = Object.freeze([
   "concepts/genesis/discovery/proposers.mjs",
   "concepts/genesis/discovery/vocal_domain.mjs",
   "concepts/genesis/discovery/dynamics_domain.mjs",
+  "concepts/genesis/discovery/bytecode.mjs",
   "concepts/genesis/discovery/cli.mjs",
   "concepts/genesis/discovery/index.mjs",
-  // Quickstart unified package (Full-Discharge 524s pure-JS FS01 + Sparkless, default voice: orphan)
+  // Quickstart unified package (Two-Tier: 524s pure-JS FS01 + Sparkless, 2.9KB QR GVOX DNA, Blood v0.0.23)
   "concepts/genesis/quickstart/phonology.mjs",
   "concepts/genesis/quickstart/fs01_vocalizer.mjs",
   "concepts/genesis/quickstart/voicelaws_fit.mjs",
+  "concepts/genesis/quickstart/gvox.mjs",
+  "concepts/genesis/quickstart/blood_bridge.mjs",
   "concepts/genesis/quickstart/reading.mjs",
   "concepts/genesis/quickstart/engine.mjs",
   "concepts/genesis/quickstart/pack.mjs",
@@ -64,10 +67,23 @@ export const STANDALONE_FILES = Object.freeze([
   "concepts/genesis/quickstart/index.mjs",
   "concepts/genesis/quickstart/README.md",
   "concepts/genesis/quickstart/presets/orphan.voicelaws.json",
+  "concepts/genesis/quickstart/presets/orphan.gvox.txt",
   "concepts/genesis/quickstart/presets/orphan.vessel.json",
   "concepts/genesis/quickstart/presets/default.lawbook.json",
   "concepts/genesis/quickstart/presets/hidamari.vessel.json",
   "concepts/genesis/quickstart/web/index.html",
+  // Optional native Blood v0.0.23 engine & exhaustive formal model checker
+  "concepts/genesis/quickstart/blood/package.blood",
+  "concepts/genesis/quickstart/blood/blood-lint.json",
+  "concepts/genesis/quickstart/blood/README.md",
+  "concepts/genesis/quickstart/blood/src/math_dsp.blood",
+  "concepts/genesis/quickstart/blood/src/sparkless.blood",
+  "concepts/genesis/quickstart/blood/src/gvox.blood",
+  "concepts/genesis/quickstart/blood/src/japanese.blood",
+  "concepts/genesis/quickstart/blood/src/bytecode_forge.blood",
+  "concepts/genesis/quickstart/blood/src/formal_verify.blood",
+  "concepts/genesis/quickstart/blood/src/main.blood",
+  "concepts/genesis/quickstart/blood/src/bgenesis_tests.blood",
 ]);
 
 const ROOT_GENESIS_MJS = `#!/usr/bin/env node
@@ -104,9 +120,9 @@ if __name__ == "__main__":
 
 const ROOT_PACKAGE_JSON = {
   name: "genesis-voice",
-  version: "2.6.0-operators",
+  version: "2.7.0-operators",
   description:
-    "Instant-speak Genesis: Stem-separated 524s synthetic U/A/P laws + pure-JS FS01 + Sparkless v2 + Multi-Domain Anti-Goodhart Law Discovery (0 WASM, 0 human recordings, default voice orphan, MIT)",
+    "Bloody Genesis (Two-Tier): 524s pure-JS FS01 + Sparkless v2 + Single-QR GVOX v1 voice genome (<=2953 B) + GBC v1 bytecode forge + optional native Blood v0.0.23 engine & formal verifier (0 WASM, 0 human recordings, default voice orphan, MIT)",
   type: "module",
   main: "./concepts/genesis/quickstart/index.mjs",
   bin: {
@@ -139,12 +155,12 @@ __pycache__/
 
 const ROOT_README = `# Genesis
 
-**読める・人間録音ゼロ・WASM ゼロ・524 秒倍音/息分離蒸留 × 純 JS \`FS01 + Sparkless v2\` × 多ドメイン法則発見**
+**二段構え（Bloody Genesis）: 読める純 JS フロントドア × 2,933 B 単一 QR 声ゲノム \`GVOX\` × \`GBC\` バイトコード VM × ネイティブ \`Blood v0.0.23\` エンジン＆形式検証**
 
 ダウンロードして **1 コマンド打つだけ**で、純合成 96 文（**524.25 秒・人間録音 0 秒**）の倍音/息 2 系統分離から蒸留した本物の \`{ U, A, P }\` 規則表が、純 JS の **\`FS01 (132 B/10ms) + Sparkless v2\`**（既定ボイス **\`orphan\`**・48 kHz）で即座に鳴ります。
-**必要なのは Node.js 20 以上だけ（\`npm install\` すら不要）。** WASM も、HuBERT も、PyWORLD も、C++ コンパイラも、外部音声ダウンロードも、\`.venv\` も一切いりません。
+**必要なのは Node.js 20 以上だけ（\`npm install\` すら不要）。** WASM も、HuBERT も、PyWORLD も、C++ コンパイラも、外部音声ダウンロードも、\`.venv\` も一切いりません。\`Blood v0.0.23\` がある場合のみ、同じソースツリーからゼロ GC ネイティブエンジン＆形式モデル検査器 \`bgenesis\` が解放されます。
 
-**Requires only Node.js 20+ (zero \`npm install\`).** Run one command after cloning and Genesis speaks immediately through pure-JS **\`FS01 + Sparkless v2\`** backed by **524.25 s (96 sentences, 0 s human recordings)** of stem-separated \`{ U, A, P }\` laws (**\`orphan\`**, 48 kHz), plus domain-independent Anti-Goodhart symbolic law discovery.
+**Requires only Node.js 20+ (zero \`npm install\`).** Two-Tier architecture: Tier 1 runs pure-JS **\`FS01 + Sparkless v2\`** backed by **524.25 s (0 s human recordings)** of readable \`{ U, A, P }\` laws (**\`orphan\`**, 48 kHz). Tier 2 adds a **2,933 B single-QR voice genome (\`GVOX v1\`)**, **32-bit register bytecode forge (\`GBC v1\`)**, and an optional native **\`Blood v0.0.23\`** engine with \`@budget(max_heap_allocs: 0)\` DSP kernels and exhaustive finite-state/Tarjan model checking.
 
 \`\`\`sh
 git clone https://github.com/poidowl/genesis && cd genesis && node genesis.mjs say
@@ -156,51 +172,43 @@ git clone https://github.com/poidowl/genesis && cd genesis && node genesis.mjs s
 python3 quickstart.py say
 \`\`\`
 
-## なぜ配れて、しかも \`Sparkless\` が本気で鳴り、声以外でも法則を発見できるのか
+## 二段構えの構成 / Two-Tier Architecture
 
-| 層 / Layer | 配布物 / Shipped File | サイズ / Size | 中身 / Contents |
-| --- | --- | --- | --- |
-| **音素則（2系統分離蒸留）** | \`presets/orphan.voicelaws.json\` | ~385 KB (gzip ~72 KB) | 96 文・**524.25 秒の純合成音声**を倍音/息 2 系統分離で蒸留した 40 音素 × 7 位相 × 129 ビン \`{ U, A, P }\` 規則表（人間録音 **0 秒**） |
-| **声（描画）/ Engine** | \`concepts/genesis/quickstart/fs01_vocalizer.mjs\` + \`phonology.mjs\` + \`on_air/sparkless.cjs\` | Pure JS | **唯一の発声経路 \`FS01 (132 B/10ms) + Sparkless v2\`**（声勢ヒステリシス・内転ウエスト調整・非対称声門閉鎖位相・生きた休止フロア・36帯域シルク息・連続無声化ガード＆アスピレーション橋渡し・\`MIMI SOLO = 0\`・WASM 0 B） |
-| **器（個性）/ Vessel** | \`presets/orphan.vessel.json\` ほか内蔵 7 器 | ~670 B | 30 自由度＋1 ゲージの幾何リー群（相対モーフィング対応・人間録音 0 B） |
-| **知（多ドメイン法則発見）** | \`concepts/genesis/discovery/\` + \`presets/default.lawbook.json\` | Pure JS / ~2.5 KB | 零 \`eval\` 記号 AST・交互作用/連言条件合成・因果アブレーション枝刈り・\`vocal_operators\` / \`coupled_oscillator\` 2 ドメイン対応 |
-| **耳（反証）/ Ear** | \`src/mimi_audit.mjs\`, \`src/cross_band_link.mjs\` | Pure JS | ニューラル推論ゼロの破綻・チート監査 |
+| 段 / Tier | 層 / Layer | 配布物 / Shipped File | サイズ / Size | 中身 / Contents |
+| --- | --- | --- | --- | --- |
+| **Tier 1（読める玄関）** | 音素則・声・器・知 | \`presets/orphan.voicelaws.json\`, \`fs01_vocalizer.mjs\`, \`presets/default.lawbook.json\` | Pure JS / ~396 KB | **Node.js 20+ のみで即発声**。524.25 秒純合成蒸留 \`{ U, A, P }\` × 30 自由度リー群 \`VesselOp\` × 零 \`eval\` 記号 \`LawBook\` × \`FS01 (132 B/10ms) + Sparkless v2\`（WASM 0 B） |
+| **Tier 2（極限凝縮）** | 単一 QR 声 DNA \`GVOX v1\` | \`presets/orphan.gvox.txt\`, \`gvox.mjs\` | **2,933 B** (<= 2,953 B) | 396 KB の \`orphan\` 音素則＋器を **標準 QR コード 1 枚（Version-40-L）** に圧縮（135 分の 1・母音ゼロ 64 文字呪文・固有基底×リー群交配対応） |
+| **Tier 2（進化計算）** | バイトコード VM \`GBC v1\` | \`concepts/genesis/discovery/bytecode.mjs\` | Pure JS | 32 bit 固定長レジスタ命令 VM（非線形飽和・1 ステップ履歴保持）上で直接進化探索し、監査済み \`genesis.lawbook.v1\` JSON へ決定論的逆コンパイル |
+| **Tier 2（ネイティブ）** | \`Blood v0.0.23\` エンジン＆形式検証 | \`concepts/genesis/quickstart/blood/\` | Pure Blood (任意) | \`@budget(max_heap_allocs: 0)\` ゼロ GC Sparkless・\`std.tasks\` 多島並列 GBC 探索・BFS＋Tarjan SCC 形式モデル検査＋ミューテーション反証ゲート |
 
 ## いろいろな使い方 / Commands
 
 \`\`\`sh
-# 好きな言葉をかな（または定番漢字）・アクセント核マーカー（' / ’ / ꜜ）付きで発声・ブレンド・因果トレース
+# Tier 1: Node.js 20+ のみで即発声・ブレンド・因果トレース
 node genesis.mjs say "あ'めがふって、き'くのはながさきました。" --voice orphan:0.6+yorukaze:0.4 --trace
 
-# 内蔵 0 KB 話者プリセット一覧
-node genesis.mjs voices
+# Tier 2: 単一 QR 声ゲノム（2,933 B）で直接発声・検査・コンパイル・交配
+node genesis.mjs say --voice presets/orphan.gvox.txt
+node genesis.mjs genome inspect presets/orphan.gvox.txt
+node genesis.mjs genome compile --voicelaws out/custom.voicelaws.json --name my_voice --out out/my.gvox.txt
+node genesis.mjs genome breed presets/orphan.gvox.txt out/my.gvox.txt --mix 0.4 --mutate 0.05 --out out/child.gvox.txt
 
-# 登録済み法則発見ドメイン一覧（vocal_operators / coupled_oscillator）
-node genesis.mjs domains
+# Tier 2: GBC v1 32-bit レジスタバイトコード探索 & 決定論的 LawBook 逆コンパイル
+node genesis.mjs bytecode discover --domain coupled_oscillator --rounds 5 --out out/gbc.lawbook.json
+node genesis.mjs bytecode discover --domain vocal_operators --mode ear --rounds 4 --out out/gbc-vocal.lawbook.json
 
-# 手元のローカル WAV（1 本でも複数本・ディレクトリでも可）から HuBERT/PyWORLD なしで { U, A, P } 規則表・器・韻律法則を抽出
+# Tier 2 (Blood v0.0.23 導入環境): ネイティブゼロ GC 合成・多島並列探索・形式モデル検査
+node genesis.mjs blood status
+node genesis.mjs blood verify
+node genesis.mjs blood verify --mermaid
+node genesis.mjs blood say --genome presets/orphan.gvox.txt --out out/bgenesis.wav --no-play
+node genesis.mjs blood discover --rounds 4 --islands 4 --pop 24 --out out/blood-gbc.lawbook.json
+node genesis.mjs blood test
+
+# 既存コマンド: WAV 適応・多ドメイン法則発見・監査・テスト
 node genesis.mjs fit /path/to/my-voice.wav --kana "さくらがさく" --name my_voice
-
-# 追加 WAV を食わせて既存の器と { U, A, P } 規則表をベイズ段階更新（生波形 0 B）
-node genesis.mjs fit /path/to/more-wavs/ --base out/custom.vessel.json --name my_voice
-
-# 適応済みボイスで発声（--voicelaws 指定時は anchorVessel を自動適用）
-node genesis.mjs say "あたらしいこえお、きいてね。" --voicelaws out/custom.voicelaws.json --laws out/custom.lawbook.json
-
-# 録音ゼロの耳モード（または FS01+Sparkless 直結の quickstart モード）で法則を自己発見
-node genesis.mjs discover --mode ear --rounds 4 --out out/discovered.lawbook.json
-node genesis.mjs discover --domain vocal_operators --mode quickstart --rounds 4 --out out/qs.lawbook.json
-
-# 非音声ドメイン（2自由度・台車＋振り子制御）で法則をゼロテンプレートから自己発見・実行
 node genesis.mjs discover --domain coupled_oscillator --rounds 5 --out out/dynamics.lawbook.json
-node genesis.mjs run out/dynamics.lawbook.json
-
-# 配布ファイル・適応済みファイルの監査（人間録音 0 秒 / 生波形 0 B を確認）
 node genesis.mjs inspect presets/orphan.voicelaws.json
-node genesis.mjs inspect presets/orphan.vessel.json
-node genesis.mjs inspect presets/default.lawbook.json
-
-# テスト実行
 npm test
 \`\`\`
 
@@ -221,9 +229,16 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 
 import {
+  DEFAULT_GVOX_PATH,
   DEFAULT_SENTENCE,
   alignTranscriptHsmm,
+  breedGvox,
+  createDiscoveryDomain,
+  decodeGvox,
+  defaultEpisodesForDomain,
+  discoverBytecodeLaws,
   discoverQuickstartLaws,
+  encodeGvox,
   executeLawBookProgram,
   fitLocalVoice,
   listBuiltinVoices,
@@ -235,6 +250,7 @@ import {
   speakGenesis,
   transportVoiceLawsByVessel,
 } from "../concepts/genesis/quickstart/index.mjs";
+import { auditLawBook } from "../concepts/genesis/discovery/core.mjs";
 import { VesselOp, vesselDistance } from "../concepts/genesis/operators/index.mjs";
 import { encodeWav } from "../src/wav.mjs";
 
@@ -596,6 +612,34 @@ test("9. Multi-domain Anti-Goodhart discovery works on non-vocal coupled_oscilla
   assert.equal(spoken.metrics.mimiSolo, 0);
   assert.equal(spoken.metrics.crossBandLink.status, "COHERENT");
 });
+
+test("10. Two-tier GVOX single-QR voice genome (<= 2953 B) & GBC register bytecode decompiler", () => {
+  const g = decodeGvox(path.resolve("presets/orphan.gvox.txt"));
+  assert.equal(g.audit.ok, true);
+  assert.equal(g.audit.fitsSingleQr, true);
+  assert.ok(g.audit.byteLength <= 2953);
+  assert.equal(g.voiceLawsAudit.ok, true);
+
+  const spoken = speakGenesis(DEFAULT_SENTENCE, { voice: "presets/orphan.gvox.txt" });
+  assert.equal(spoken.metrics.mimiSolo, 0);
+  assert.equal(spoken.metrics.crossBandLink.status, "COHERENT");
+
+  const baritoneGenome = encodeGvox(loadDefaultVoiceLaws(), resolveQuickstartVessel("haku_baritone"), { name: "baritone_ref" });
+  const child = breedGvox(DEFAULT_GVOX_PATH, baritoneGenome.spell, { mix: 0.4, mutate: 0.05, seed: 108, name: "orphan_child" });
+  assert.equal(child.audit.fitsSingleQr, true);
+  assert.ok(child.audit.byteLength <= 2953);
+  const childSpoken = speakGenesis("こんにちは、じぇねしすです。", { voice: child.spell });
+  assert.equal(childSpoken.metrics.mimiSolo, 0);
+
+  const gbc = discoverBytecodeLaws(
+    createDiscoveryDomain("coupled_oscillator"),
+    defaultEpisodesForDomain("coupled_oscillator"),
+    { rounds: 4, populationPerRound: 24, seed: 108 },
+  );
+  assert.equal(auditLawBook(gbc.lawBook.toJSON()).ok, true);
+  assert.ok(gbc.lawBook.rules.length >= 1);
+  assert.ok(gbc.final.holdoutLoss < gbc.baseline.holdoutLoss * 0.72);
+});
 `;
 
 function copyFileEnsuringDir(src, dest) {
@@ -628,6 +672,10 @@ export function packStandaloneGenesis(targetDir) {
   copyFileEnsuringDir(
     path.join(REPO_ROOT, "concepts/genesis/quickstart/presets/orphan.voicelaws.json"),
     path.join(outRoot, "presets/orphan.voicelaws.json"),
+  );
+  copyFileEnsuringDir(
+    path.join(REPO_ROOT, "concepts/genesis/quickstart/presets/orphan.gvox.txt"),
+    path.join(outRoot, "presets/orphan.gvox.txt"),
   );
   copyFileEnsuringDir(
     path.join(REPO_ROOT, "concepts/genesis/quickstart/presets/orphan.vessel.json"),

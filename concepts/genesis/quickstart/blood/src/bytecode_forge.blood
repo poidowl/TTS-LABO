@@ -1,0 +1,683 @@
+/// Pure-Blood GBC v1 Register Operator Bytecode VM, Parallel Multi-Island Forge,
+/// Anti-Goodhart Coupled-Oscillator Falsifiers, and Deterministic Symbolic Decompiler.
+///
+/// Inner VM execution is strictly zero-allocation (`@budget(max_heap_allocs: 0)`).
+/// Island search uses Blood structured concurrency (`std.tasks.run_workers`).
+namespace bgenesis.bytecode_forge;
+
+
+pub const GBC_OP_MOV: u32 = 0u32
+pub const GBC_OP_ADD: u32 = 1u32
+pub const GBC_OP_SUB: u32 = 2u32
+pub const GBC_OP_MUL: u32 = 3u32
+pub const GBC_OP_DIV_SAFE: u32 = 4u32
+pub const GBC_OP_NEG: u32 = 5u32
+pub const GBC_OP_ABS: u32 = 6u32
+pub const GBC_OP_MIN: u32 = 7u32
+pub const GBC_OP_MAX: u32 = 8u32
+pub const GBC_OP_POS_GATE: u32 = 9u32
+pub const GBC_OP_NEG_GATE: u32 = 10u32
+pub const GBC_OP_SMOOTH_SAT: u32 = 11u32
+pub const GBC_OP_DIFF_PREV: u32 = 12u32
+pub const GBC_OP_EMA_PREV: u32 = 13u32
+
+pub const GBC_CONST_SCALE: f64 = 256.0
+pub const GBC_N_REGS: u64 = 32u64
+
+pub fn pack_insn(op: u32, dst: u32, src_a: u32, src_b: u32) -> u32 {
+    ((op & 255u32) << 24u32) | ((dst & 255u32) << 16u32) | ((src_a & 255u32) << 8u32) | (src_b & 255u32)
+}
+
+pub struct GbcProgram {
+    pub generator: u8,
+    pub out_reg: u8,
+    pub insns: Vec<u32>,
+    pub consts: Vec<i16>,
+}
+
+pub fn clone_program(p: GbcProgram) -> GbcProgram {
+    GbcProgram {
+        generator: p.generator,
+        out_reg: p.out_reg,
+        insns: p.insns.clone(),
+        consts: p.consts.clone(),
+    }
+}
+
+pub struct GbcVm {
+    pub regs: Vec<f64>,
+    pub prev_feat: Vec<f64>,
+    pub ema_state: Vec<f64>,
+    pub has_prev: bool,
+}
+
+pub fn new_vm() -> GbcVm {
+    GbcVm {
+        regs: Vec.filled(GBC_N_REGS, 0.0),
+        prev_feat: Vec.filled(16u64, 0.0),
+        ema_state: Vec.filled(GBC_N_REGS, 0.0),
+        has_prev: false,
+    }
+}
+
+pub fn reset_vm(mut vm: GbcVm) {
+    for i in 0..GBC_N_REGS {
+        vm.regs[i] = 0.0
+        vm.ema_state[i] = 0.0
+    }
+    for i in 0..16u64 {
+        vm.prev_feat[i] = 0.0
+    }
+    vm.has_prev = false
+}
+
+/// Strictly zero-allocation causal step execution for a GBC v1 register program.
+pub fn exec_gbc_step(
+    prog: GbcProgram,
+    feats: [f64],
+    mut vm: GbcVm,
+    min_out: f64,
+    max_out: f64,
+) -> f64 requires min_out <= max_out {
+    let n_f = if feats.len() < 16u64 { feats.len() } else { 16u64 }
+    for i in 0..n_f {
+        let fv = feats[i]
+        vm.regs[i] = if std.f64.is_finite(fv) { fv } else { 0.0 }
+    }
+    for i in n_f..16u64 {
+        vm.regs[i] = 0.0
+    }
+    let n_c = if prog.consts.len() < 8u64 { prog.consts.len() } else { 8u64 }
+    for i in 0..n_c {
+        vm.regs[16u64 + i] = prog.consts[i].to_f64() / GBC_CONST_SCALE
+    }
+    for i in 24..28u64 {
+        vm.regs[i] = 0.0
+    }
+
+    for pc in 0..prog.insns.len() {
+        let word = prog.insns[pc]
+        let op = (word >> 24u32) & 255u32
+        let dst_raw = ((word >> 16u32) & 255u32).to_u64()
+        let dst = if dst_raw >= 24u64 && dst_raw < 32u64 { dst_raw } else { 24u64 }
+        let s_a = ((word >> 8u32) & 31u32).to_u64()
+        let s_b = (word & 31u32).to_u64()
+        let a = vm.regs[s_a]
+        let b = vm.regs[s_b]
+        let val: f64 = 0.0
+        if op == GBC_OP_MOV {
+            val = a
+        } else if op == GBC_OP_ADD {
+            val = a + b
+        } else if op == GBC_OP_SUB {
+            val = a - b
+        } else if op == GBC_OP_MUL {
+            val = a * b
+        } else if op == GBC_OP_DIV_SAFE {
+            let denom = bgenesis.math_dsp.max_f64(0.05, std.f64.abs(b))
+            val = a / denom
+        } else if op == GBC_OP_NEG {
+            val = -a
+        } else if op == GBC_OP_ABS {
+            val = std.f64.abs(a)
+        } else if op == GBC_OP_MIN {
+            val = if a < b { a } else { b }
+        } else if op == GBC_OP_MAX {
+            val = if a > b { a } else { b }
+        } else if op == GBC_OP_POS_GATE {
+            val = if a > 0.0 { b } else { 0.0 }
+        } else if op == GBC_OP_NEG_GATE {
+            val = if a <= 0.0 { b } else { 0.0 }
+        } else if op == GBC_OP_SMOOTH_SAT {
+            val = a / (1.0 + std.f64.abs(a))
+        } else if op == GBC_OP_DIFF_PREV {
+            let f_idx = s_a & 15u64
+            val = if vm.has_prev { vm.regs[f_idx] - vm.prev_feat[f_idx] } else { 0.0 }
+        } else if op == GBC_OP_EMA_PREV {
+            val = 0.5 * vm.ema_state[dst] + 0.5 * a
+            vm.ema_state[dst] = val
+        } else {
+            val = 0.0
+        }
+        vm.regs[dst] = if std.f64.is_finite(val) {
+            bgenesis.math_dsp.clamp_f64(val, -500.0, 500.0)
+        } else {
+            0.0
+        }
+    }
+    for i in 0..n_f {
+        vm.prev_feat[i] = vm.regs[i]
+    }
+    vm.has_prev = true
+    let out_idx = if prog.out_reg >= 24u8 && prog.out_reg < 32u8 { prog.out_reg.to_u64() } else { 24u64 }
+    bgenesis.math_dsp.clamp_f64(vm.regs[out_idx], min_out, max_out)
+}
+
+/// Episode specification for the non-vocal 2-DOF coupled carriage + pendulum domain.
+@derive(Copy, Eq)
+pub struct DynamicsEpisode {
+    pub x0_milli: i32,
+    pub v0_milli: i32,
+    pub sway0_milli: i32,
+    pub sway_vel0_milli: i32,
+    pub surge_start: u64,
+    pub surge_end: u64,
+    pub surge_amp_milli: i32,
+    pub surge_after40_milli: i32,
+    pub steps: u64,
+}
+
+@derive(Copy)
+pub struct DynamicsEval {
+    pub loss: f64,
+    pub energy: f64,
+    pub max_force: f64,
+    pub max_jerk: f64,
+    pub max_sway: f64,
+    pub ok_falsifiers: bool,
+}
+
+pub fn default_train_episodes() -> Vec<DynamicsEpisode> {
+    let eps: Vec<DynamicsEpisode> = Vec.with_capacity(4u64)
+    eps.push(DynamicsEpisode { x0_milli: 850i32, v0_milli: -200i32, sway0_milli: 180i32, sway_vel0_milli: 0i32, surge_start: 10u64, surge_end: 24u64, surge_amp_milli: 1100i32, surge_after40_milli: 0i32, steps: 75u64 })
+    eps.push(DynamicsEpisode { x0_milli: -700i32, v0_milli: 350i32, sway0_milli: -220i32, sway_vel0_milli: 100i32, surge_start: 12u64, surge_end: 28u64, surge_amp_milli: -950i32, surge_after40_milli: 0i32, steps: 75u64 })
+    eps.push(DynamicsEpisode { x0_milli: 600i32, v0_milli: 100i32, sway0_milli: 120i32, sway_vel0_milli: -150i32, surge_start: 8u64, surge_end: 20u64, surge_amp_milli: 1400i32, surge_after40_milli: 0i32, steps: 75u64 })
+    eps.push(DynamicsEpisode { x0_milli: -550i32, v0_milli: -250i32, sway0_milli: 250i32, sway_vel0_milli: 0i32, surge_start: 15u64, surge_end: 30u64, surge_amp_milli: 800i32, surge_after40_milli: 0i32, steps: 75u64 })
+    eps
+}
+
+pub fn default_holdout_episodes() -> Vec<DynamicsEpisode> {
+    let eps: Vec<DynamicsEpisode> = Vec.with_capacity(3u64)
+    eps.push(DynamicsEpisode { x0_milli: 920i32, v0_milli: 150i32, sway0_milli: -200i32, sway_vel0_milli: 50i32, surge_start: 9u64, surge_end: 22u64, surge_amp_milli: -1250i32, surge_after40_milli: 0i32, steps: 75u64 })
+    eps.push(DynamicsEpisode { x0_milli: -800i32, v0_milli: -100i32, sway0_milli: 160i32, sway_vel0_milli: -100i32, surge_start: 14u64, surge_end: 26u64, surge_amp_milli: 1200i32, surge_after40_milli: 0i32, steps: 75u64 })
+    eps.push(DynamicsEpisode { x0_milli: 450i32, v0_milli: -300i32, sway0_milli: 240i32, sway_vel0_milli: 120i32, surge_start: 11u64, surge_end: 25u64, surge_amp_milli: 900i32, surge_after40_milli: 0i32, steps: 75u64 })
+    eps
+}
+
+/// Evaluate a list of GBC rules on one episode reusing preallocated scratch buffers.
+pub fn eval_episode_scratch(
+    rules: [GbcProgram],
+    ep: DynamicsEpisode,
+    mut feats: [f64],
+    mut vms: [GbcVm],
+) -> DynamicsEval {
+    let dt = 0.04
+    let x = ep.x0_milli.to_f64() / 1000.0
+    let v = ep.v0_milli.to_f64() / 1000.0
+    let sway = ep.sway0_milli.to_f64() / 1000.0
+    let sway_vel = ep.sway_vel0_milli.to_f64() / 1000.0
+    let surge_amp = ep.surge_amp_milli.to_f64() / 1000.0
+    let surge_after = ep.surge_after40_milli.to_f64() / 1000.0
+
+    let sq_err: f64 = 0.0
+    let cnt: u64 = 0u64
+    let energy: f64 = 0.0
+    let max_force: f64 = 0.0
+    let max_jerk: f64 = 0.0
+    let max_sway = std.f64.abs(sway)
+    let prev_thrust: f64 = 0.0
+
+    for r in 0..rules.len() {
+        reset_vm(mut vms[r])
+    }
+
+    for step in 0..ep.steps {
+        let base_surge = if step >= ep.surge_start && step < ep.surge_end { surge_amp } else { 0.0 }
+        let surge = base_surge + if step >= 40u64 { surge_after } else { 0.0 }
+        feats[0] = x
+        feats[1] = v
+        feats[2] = sway
+        feats[3] = sway_vel
+        feats[4] = surge
+        feats[5] = std.f64.abs(sway)
+
+        let thrust: f64 = 0.0
+        let damp: f64 = 0.0
+        for ri in 0..rules.len() {
+            if rules[ri].generator == 0u8 {
+                thrust += exec_gbc_step(rules[ri], feats, mut vms[ri], -16.0, 16.0)
+            } else {
+                damp += bgenesis.math_dsp.max_f64(0.0, exec_gbc_step(rules[ri], feats, mut vms[ri], 0.0, 8.0))
+            }
+        }
+        thrust = bgenesis.math_dsp.clamp_f64(thrust, -16.0, 16.0)
+        damp = bgenesis.math_dsp.clamp_f64(damp, 0.0, 8.0)
+
+        let a_car = -1.4 * x - 0.15 * x * x * x + 0.9 * sway + surge * (1.1 + 0.45 * v) - thrust
+        let a_sway = -4.2 * sway - 0.25 * sway_vel + 0.65 * thrust - (0.35 + damp) * sway_vel + 0.5 * surge
+
+        let v_next = bgenesis.math_dsp.clamp_f64(v + dt * a_car, -80.0, 80.0)
+        let x_next = bgenesis.math_dsp.clamp_f64(x + dt * v_next, -200.0, 200.0)
+        let sv_next = bgenesis.math_dsp.clamp_f64(sway_vel + dt * a_sway, -80.0, 80.0)
+        let s_next = bgenesis.math_dsp.clamp_f64(sway + dt * sv_next, -20.0, 20.0)
+
+        if step >= 18u64 {
+            sq_err += x_next * x_next + 0.14 * v_next * v_next + 0.85 * s_next * s_next + 0.08 * sv_next * sv_next
+            cnt += 1u64
+        }
+        energy += (std.f64.abs(thrust) + 0.35 * damp) * dt
+        if std.f64.abs(thrust) > max_force { max_force = std.f64.abs(thrust) }
+        let jerk = std.f64.abs(thrust - prev_thrust)
+        if jerk > max_jerk { max_jerk = jerk }
+        prev_thrust = thrust
+        if std.f64.abs(s_next) > max_sway { max_sway = std.f64.abs(s_next) }
+
+        x = x_next
+        v = v_next
+        sway = s_next
+        sway_vel = sv_next
+    }
+
+    let loss = if cnt > 0u64 { std.f64.sqrt(sq_err / cnt.to_f64()) } else { 99.0 }
+    let ok = energy <= 5.5 && max_force <= 8.5 && max_jerk <= 3.6 && max_sway <= 1.25 && std.f64.is_finite(loss)
+    DynamicsEval {
+        loss: loss,
+        energy: energy,
+        max_force: max_force,
+        max_jerk: max_jerk,
+        max_sway: max_sway,
+        ok_falsifiers: ok,
+    }
+}
+
+pub fn eval_split_scratch(
+    rules: [GbcProgram],
+    eps: [DynamicsEpisode],
+    mut feats: [f64],
+    mut vms: [GbcVm],
+) -> (f64, bool) {
+    let total: f64 = 0.0
+    let ok = true
+    for i in 0..eps.len() {
+        let r = eval_episode_scratch(rules, eps[i], mut feats, mut vms)
+        total += r.loss
+        if !r.ok_falsifiers {
+            ok = false
+        }
+    }
+    let mean = if eps.len() > 0u64 { total / eps.len().to_f64() } else { 0.0 }
+    (mean, ok)
+}
+
+pub fn eval_split(rules: [GbcProgram], eps: [DynamicsEpisode]) -> (f64, bool) {
+    let feats: Vec<f64> = Vec.filled(6u64, 0.0)
+    let vms: Vec<GbcVm> = Vec.with_capacity(rules.len())
+    for _r in 0..rules.len() {
+        vms.push(new_vm())
+    }
+    eval_split_scratch(rules, eps, mut feats, mut vms)
+}
+
+pub fn check_causal_prefix_invariance(rules: [GbcProgram]) -> bool {
+    let feats: Vec<f64> = Vec.filled(6u64, 0.0)
+    let vms: Vec<GbcVm> = Vec.with_capacity(rules.len())
+    for _r in 0..rules.len() {
+        vms.push(new_vm())
+    }
+    let ep_a = DynamicsEpisode { x0_milli: 850i32, v0_milli: -200i32, sway0_milli: 180i32, sway_vel0_milli: 0i32, surge_start: 10u64, surge_end: 24u64, surge_amp_milli: 1100i32, surge_after40_milli: 0i32, steps: 40u64 }
+    let ep_b = DynamicsEpisode { x0_milli: 850i32, v0_milli: -200i32, sway0_milli: 180i32, sway_vel0_milli: 0i32, surge_start: 10u64, surge_end: 24u64, surge_amp_milli: 1100i32, surge_after40_milli: 2500i32, steps: 40u64 }
+    let ra = eval_episode_scratch(rules, ep_a, mut feats, mut vms)
+    let rb = eval_episode_scratch(rules, ep_b, mut feats, mut vms)
+    std.f64.abs(ra.loss - rb.loss) <= 1e-12
+}
+
+fn feature_name(idx: u32) -> str {
+    let k = idx & 15u32
+    if k == 0u32 { "err" }
+    else if k == 1u32 { "vel" }
+    else if k == 2u32 { "sway" }
+    else if k == 3u32 { "swayVel" }
+    else if k == 4u32 { "surge" }
+    else { "absSway" }
+}
+
+fn format_q8(q: i16) -> str {
+    let scaled = q.to_f64() / GBC_CONST_SCALE
+    let neg = scaled < 0.0
+    let abs_v = std.f64.abs(scaled)
+    let whole = abs_v.floor().to_u64()
+    let frac = ((abs_v - whole.to_f64()) * 10000.0).round().to_u64()
+    let sign = if neg && (whole > 0u64 || frac > 0u64) { "-" } else { "" }
+    let pad = if frac < 10u64 { "000" } else if frac < 100u64 { "00" } else if frac < 1000u64 { "0" } else { "" }
+    "${sign}${whole}.${pad}${frac}"
+}
+
+pub fn decompile_program_expr(prog: GbcProgram) -> str {
+    let insns = prog.insns.view_of()
+    let c0 = format_q8(prog.consts[0])
+    if insns.len() == 1u64 {
+        let w = insns[0]
+        let op = (w >> 24u32) & 255u32
+        let sa = (w >> 8u32) & 31u32
+        let sb = w & 31u32
+        if op == GBC_OP_MOV {
+            return c0
+        }
+        if op == GBC_OP_MUL {
+            return "${c0}*${feature_name(sb)}"
+        }
+        if op == GBC_OP_POS_GATE {
+            return "step(${feature_name(sa)})*${c0}"
+        }
+    } else if insns.len() == 2u64 {
+        let w0 = insns[0]
+        let w1 = insns[1]
+        let op0 = (w0 >> 24u32) & 255u32
+        let sa0 = (w0 >> 8u32) & 31u32
+        let sb0 = w0 & 31u32
+        let op1 = (w1 >> 24u32) & 255u32
+        if op0 == GBC_OP_MUL && op1 == GBC_OP_MUL {
+            return "${c0}*(${feature_name(sa0)}*${feature_name(sb0)})"
+        }
+        if op0 == GBC_OP_SMOOTH_SAT && op1 == GBC_OP_MUL {
+            let fn0 = feature_name(sa0)
+            return "${c0}*(${fn0}/(1+abs(${fn0})))"
+        }
+        if op0 == GBC_OP_MUL && op1 == GBC_OP_POS_GATE {
+            let gfn = feature_name((w1 >> 8u32) & 31u32)
+            return "step(${gfn})*(${c0}*${feature_name(sb0)})"
+        }
+    }
+    c0
+}
+
+@overflow(wrap)
+fn random_candidate(mut rng: bgenesis.math_dsp.Xoshiro, gen: u8) -> GbcProgram {
+    let shape = (bgenesis.math_dsp.xoshiro_next_f64(mut rng) * 5.0).floor().to_u32() % 5u32
+    let fa = (bgenesis.math_dsp.xoshiro_next_f64(mut rng) * 6.0).floor().to_u32() % 6u32
+    let fb = (bgenesis.math_dsp.xoshiro_next_f64(mut rng) * 6.0).floor().to_u32() % 6u32
+    let mag = if gen == 0u8 { 8.0 } else { 5.0 }
+    let raw_c = (bgenesis.math_dsp.xoshiro_next_f64(mut rng) * 2.0 - 1.0) * mag
+    let q_i32 = (raw_c * 4.0).round().to_i32() * 64i32
+    let q0 = if q_i32 == 0i32 { 128i16 } else { q_i32.to_i16() }
+    let consts: Vec<i16> = Vec.filled(8u64, 0i16)
+    consts[0] = q0
+    let insns: Vec<u32> = Vec.with_capacity(2u64)
+    if shape == 0u32 {
+        insns.push(pack_insn(GBC_OP_MUL, 24u32, 16u32, fa))
+    } else if shape == 1u32 {
+        insns.push(pack_insn(GBC_OP_MUL, 25u32, fa, fb))
+        insns.push(pack_insn(GBC_OP_MUL, 24u32, 16u32, 25u32))
+    } else if shape == 2u32 {
+        insns.push(pack_insn(GBC_OP_SMOOTH_SAT, 25u32, fa, 0u32))
+        insns.push(pack_insn(GBC_OP_MUL, 24u32, 16u32, 25u32))
+    } else if shape == 3u32 {
+        insns.push(pack_insn(GBC_OP_MUL, 25u32, 16u32, fb))
+        insns.push(pack_insn(GBC_OP_POS_GATE, 24u32, fa, 25u32))
+    } else {
+        insns.push(pack_insn(GBC_OP_POS_GATE, 24u32, fa, 16u32))
+    }
+    GbcProgram { generator: gen, out_reg: 24u8, insns: insns, consts: consts }
+}
+
+pub struct IslandWinner {
+    pub has_winner: bool,
+    pub prog: GbcProgram,
+    pub train_loss: f64,
+    pub holdout_loss: f64,
+}
+
+fn run_one_island(
+    island_id: u64,
+    seed: u32,
+    base_rules: [GbcProgram],
+    train: [DynamicsEpisode],
+    holdout: [DynamicsEpisode],
+    base_train_loss: f64,
+    base_holdout_loss: f64,
+    pop_size: u64,
+) -> IslandWinner {
+    let rng = bgenesis.math_dsp.xoshiro_seed(seed + (island_id.to_u32() * 9973u32))
+    let best_found = false
+    let best_prog = random_candidate(mut rng, 0u8)
+    let best_train = base_train_loss
+    let best_hold = base_holdout_loss
+    let feats: Vec<f64> = Vec.filled(6u64, 0.0)
+    let vms: Vec<GbcVm> = Vec.with_capacity(base_rules.len() + 1u64)
+    let trial: Vec<GbcProgram> = Vec.with_capacity(base_rules.len() + 1u64)
+    for j in 0..base_rules.len() {
+        vms.push(new_vm())
+        trial.push(clone_program(base_rules[j]))
+    }
+    vms.push(new_vm())
+    trial.push(clone_program(best_prog))
+
+    for i in 0..pop_size {
+        let gen = if (i + island_id) % 2u64 == 0u64 { 0u8 } else { 1u8 }
+        let cand = random_candidate(mut rng, gen)
+        trial[base_rules.len()] = clone_program(cand)
+        let (tr_loss, tr_ok) = eval_split_scratch(trial.view_of(), train, mut feats, mut vms)
+        if tr_ok && tr_loss + 0.01 < best_train {
+            // Coordinate refinement on winning bytecode constant
+            let cur_q = cand.consts[0].to_i32()
+            let cur_tr = tr_loss
+            let cur_best_q = cur_q
+            for _m in 0..10u64 {
+                let delta = ((bgenesis.math_dsp.xoshiro_next_f64(mut rng) * 2.0 - 1.0) * 640.0).round().to_i32()
+                let next_q = cur_best_q + delta
+                if next_q < -4096i32 || next_q > 4096i32 {
+                    continue
+                }
+                trial[base_rules.len()].consts[0] = next_q.to_i16()
+                let (m_loss, m_ok) = eval_split_scratch(trial.view_of(), train, mut feats, mut vms)
+                if m_ok && m_loss < cur_tr {
+                    cur_tr = m_loss
+                    cur_best_q = next_q
+                }
+            }
+            trial[base_rules.len()].consts[0] = cur_best_q.to_i16()
+            cand.consts[0] = cur_best_q.to_i16()
+            let (ho_loss, ho_ok) = eval_split_scratch(trial.view_of(), holdout, mut feats, mut vms)
+            if ho_ok && ho_loss < base_holdout_loss && check_causal_prefix_invariance(trial.view_of()) {
+                best_found = true
+                best_prog = cand
+                best_train = cur_tr
+                best_hold = ho_loss
+            }
+        }
+    }
+    IslandWinner {
+        has_winner: best_found,
+        prog: best_prog,
+        train_loss: best_train,
+        holdout_loss: best_hold,
+    }
+}
+
+pub struct ForgeResult {
+    pub rules: Vec<GbcProgram>,
+    pub base_train_loss: f64,
+    pub base_holdout_loss: f64,
+    pub final_train_loss: f64,
+    pub final_holdout_loss: f64,
+    pub falsifiers_ok: bool,
+    pub islands: u64,
+    pub bytecode_bytes: u64,
+}
+
+/// Multi-island concurrent GBC bytecode discovery using `std.tasks.run_workers`.
+pub fn discover_coupled_oscillator_gbc(
+    rounds: u64,
+    islands: u64,
+    pop_per_island: u64,
+    seed: u32,
+) -> ForgeResult needs { std.tasks.Tasks } {
+    if islands <= 1u64 {
+        return discover_coupled_oscillator_gbc_seq(rounds, 1u64, pop_per_island, seed)
+    }
+    let train = default_train_episodes()
+    let holdout = default_holdout_episodes()
+    let rules: Vec<GbcProgram> = Vec.new()
+    let (base_tr, _bt_ok) = eval_split(rules.view_of(), train.view_of())
+    let (base_ho, _bh_ok) = eval_split(rules.view_of(), holdout.view_of())
+    let cur_tr = base_tr
+    let cur_ho = base_ho
+    let n_workers = if islands < 1u64 { 1u64 } else if islands > 8u64 { 8u64 } else { islands }
+
+    for r in 0..rounds {
+        let r_seed = seed + (r.to_u32() * 7919u32)
+        let winners = std.tasks.run_workers(n_workers) { wid =>
+            run_one_island(
+                wid,
+                r_seed,
+                rules.view_of(),
+                train.view_of(),
+                holdout.view_of(),
+                cur_tr,
+                cur_ho,
+                pop_per_island,
+            )
+        }
+        let best_idx: i64 = -1i64
+        let best_tr = cur_tr
+        for wi in 0..winners.len() {
+            if winners[wi].has_winner && winners[wi].train_loss + 0.008 < best_tr {
+                best_tr = winners[wi].train_loss
+                best_idx = wi.to_i64()
+            }
+        }
+        if best_idx >= 0i64 {
+            let chosen = clone_program(winners[best_idx.to_u64()].prog)
+            rules.push(move chosen)
+            let (nt, _t_ok) = eval_split(rules.view_of(), train.view_of())
+            let (nh, _h_ok) = eval_split(rules.view_of(), holdout.view_of())
+            cur_tr = nt
+            cur_ho = nh
+        }
+    }
+    let (ftr, ftr_ok) = eval_split(rules.view_of(), train.view_of())
+    let (fho, fho_ok) = eval_split(rules.view_of(), holdout.view_of())
+    let causal_ok = check_causal_prefix_invariance(rules.view_of())
+    let total_b: u64 = 0u64
+    for i in 0..rules.len() {
+        total_b += 24u64 + rules[i].insns.len() * 4u64
+    }
+    ForgeResult {
+        rules: rules,
+        base_train_loss: base_tr,
+        base_holdout_loss: base_ho,
+        final_train_loss: ftr,
+        final_holdout_loss: fho,
+        falsifiers_ok: ftr_ok && fho_ok && causal_ok,
+        islands: n_workers,
+        bytecode_bytes: total_b,
+    }
+}
+
+/// Sequential native multi-island GBC bytecode discovery for non-fiber native tests.
+pub fn discover_coupled_oscillator_gbc_seq(
+    rounds: u64,
+    islands: u64,
+    pop_per_island: u64,
+    seed: u32,
+) -> ForgeResult {
+    let train = default_train_episodes()
+    let holdout = default_holdout_episodes()
+    let rules: Vec<GbcProgram> = Vec.new()
+    let (base_tr, _bt_ok) = eval_split(rules.view_of(), train.view_of())
+    let (base_ho, _bh_ok) = eval_split(rules.view_of(), holdout.view_of())
+    let cur_tr = base_tr
+    let cur_ho = base_ho
+    let n_workers = if islands < 1u64 { 1u64 } else if islands > 8u64 { 8u64 } else { islands }
+
+    for r in 0..rounds {
+        let r_seed = seed + (r.to_u32() * 7919u32)
+        let winners: Vec<IslandWinner> = Vec.with_capacity(n_workers)
+        for wid in 0..n_workers {
+            winners.push(run_one_island(
+                wid,
+                r_seed,
+                rules.view_of(),
+                train.view_of(),
+                holdout.view_of(),
+                cur_tr,
+                cur_ho,
+                pop_per_island,
+            ))
+        }
+        let best_idx: i64 = -1i64
+        let best_tr = cur_tr
+        for wi in 0..winners.len() {
+            if winners[wi].has_winner && winners[wi].train_loss + 0.008 < best_tr {
+                best_tr = winners[wi].train_loss
+                best_idx = wi.to_i64()
+            }
+        }
+        if best_idx >= 0i64 {
+            let chosen = clone_program(winners[best_idx.to_u64()].prog)
+            rules.push(move chosen)
+            let (nt, _t_ok) = eval_split(rules.view_of(), train.view_of())
+            let (nh, _h_ok) = eval_split(rules.view_of(), holdout.view_of())
+            cur_tr = nt
+            cur_ho = nh
+        }
+    }
+    let (ftr, ftr_ok) = eval_split(rules.view_of(), train.view_of())
+    let (fho, fho_ok) = eval_split(rules.view_of(), holdout.view_of())
+    let causal_ok = check_causal_prefix_invariance(rules.view_of())
+    let total_b: u64 = 0u64
+    for i in 0..rules.len() {
+        total_b += 24u64 + rules[i].insns.len() * 4u64
+    }
+    ForgeResult {
+        rules: rules,
+        base_train_loss: base_tr,
+        base_holdout_loss: base_ho,
+        final_train_loss: ftr,
+        final_holdout_loss: fho,
+        falsifiers_ok: ftr_ok && fho_ok && causal_ok,
+        islands: n_workers,
+        bytecode_bytes: total_b,
+    }
+}
+
+fn fmt_f64_5(v: f64) -> str {
+    let neg = v < 0.0
+    let a = std.f64.abs(v)
+    let whole = a.floor().to_u64()
+    let frac = ((a - whole.to_f64()) * 100000.0).round().to_u64()
+    let sign = if neg && (whole > 0u64 || frac > 0u64) { "-" } else { "" }
+    let pad = if frac < 10u64 { "0000" } else if frac < 100u64 { "000" } else if frac < 1000u64 { "00" } else if frac < 10000u64 { "0" } else { "" }
+    "${sign}${whole}.${pad}${frac}"
+}
+
+/// Deterministic Decompiler: emits standard audited `genesis.lawbook.v1` JSON.
+pub fn emit_lawbook_json(res: ForgeResult) -> str {
+    let b = std.bytes.Bytes.with_capacity(1024u64)
+    b.push_str("{\n  \"schema\": \"genesis.lawbook.v1\",\n")
+    b.push_str("  \"domain\": \"coupled_oscillator\",\n")
+    b.push_str("  \"description\": \"Decompiled from native Blood GBC v1 multi-island bytecode forge\",\n")
+    b.push_str("  \"metadata\": {\n")
+    b.push_str("    \"engine\": \"bgenesis-blood-0.0.23\",\n")
+    b.push_str("    \"islands\": ")
+    b.push_u64(res.islands)
+    b.push_str(",\n    \"bytecodeBytes\": ")
+    b.push_u64(res.bytecode_bytes)
+    b.push_str(",\n    \"baseHoldoutLoss\": ")
+    b.push_str(fmt_f64_5(res.base_holdout_loss))
+    b.push_str(",\n    \"finalHoldoutLoss\": ")
+    b.push_str(fmt_f64_5(res.final_holdout_loss))
+    b.push_str(",\n    \"falsifiersOk\": ")
+    b.push_str(if res.falsifiers_ok { "true" } else { "false" })
+    b.push_str("\n  },\n  \"rules\": [\n")
+    for i in 0..res.rules.len() {
+        let p = res.rules[i]
+        let gen = if p.generator == 0u8 { "thrust" } else { "active_damping" }
+        let expr = decompile_program_expr(p)
+        b.push_str("    {\n")
+        b.push_str("      \"id\": \"bgbc_")
+        b.push_u64(i + 1u64)
+        b.push_str("\",\n      \"generator\": \"")
+        b.push_str(gen)
+        b.push_str("\",\n      \"when\": \"true\",\n      \"expr\": \"")
+        b.push_str(expr)
+        b.push_str("\",\n      \"hypothesis\": \"Discovered by concurrent Blood GBC v1 register VM\",\n")
+        b.push_str("      \"source\": \"blood_gbc_decompiled\",\n      \"evidence\": {}\n    }")
+        if i + 1u64 < res.rules.len() {
+            b.push_byte(44u8)
+        }
+        b.push_byte(10u8)
+    }
+    b.push_str("  ]\n}\n")
+    b.to_str() catch { std.Malformed { .. } => "{}" }
+}

@@ -10,6 +10,7 @@ export {
 export {
   PRESET_DIR,
   DEFAULT_VOICELAWS_PATH,
+  DEFAULT_GVOX_PATH,
   DEFAULT_LAWBOOK_PATH,
   DEFAULT_VESSEL_PATH,
   HIDAMARI_VESSEL_PATH,
@@ -33,7 +34,52 @@ export {
   createCoupledOscillatorDomain,
   createDiscoveryDomain,
   defaultEpisodesForDomain,
+  GBC_SCHEMA,
+  GBC_OP,
+  packInsn,
+  unpackInsn,
+  createGbcProgram,
+  serializeGbcProgram,
+  deserializeGbcProgram,
+  createGbcVmState,
+  resetGbcVmState,
+  execGbcStep,
+  disassembleGbc,
+  decompileGbcRule,
+  decompileGbcToLawBook,
+  compileSimpleRuleToGbc,
+  discoverBytecodeLaws,
 } from "../discovery/index.mjs";
+
+export {
+  GVOX_MAGIC,
+  GVOX_VERSION,
+  GVOX_QR_MAX_BYTES,
+  GVOX_PREFIX,
+  GVOX_ALPHABET,
+  encodeGvoxSpell,
+  decodeGvoxSpell,
+  isGvoxSpell,
+  encodeGvox,
+  decodeGvox,
+  auditGvoxBytes,
+  breedGvox,
+} from "./gvox.mjs";
+
+export {
+  BLOOD_PKG_DIR,
+  DEFAULT_GVOX_PRESET_PATH,
+  getDefaultBloodBinaryPath,
+  findBloodBinary,
+  getBloodStatus,
+  ensureBloodBinaryBuilt,
+  runBloodTests,
+  runBloodCommand,
+  speakWithBlood,
+  decodeFs01WithBlood,
+  discoverWithBlood,
+  verifyWithBlood,
+} from "./blood_bridge.mjs";
 
 export {
   FS01_SR,

@@ -65,6 +65,27 @@ export {
   executeCoupledDynamicsLawBook,
 };
 
+export {
+  GBC_SCHEMA,
+  GBC_MAGIC,
+  GBC_MAX_INSNS,
+  GBC_MAX_CONSTS,
+  GBC_OP,
+  packInsn,
+  unpackInsn,
+  createGbcProgram,
+  serializeGbcProgram,
+  deserializeGbcProgram,
+  createGbcVmState,
+  resetGbcVmState,
+  execGbcStep,
+  disassembleGbc,
+  decompileGbcRule,
+  decompileGbcToLawBook,
+  compileSimpleRuleToGbc,
+  discoverBytecodeLaws,
+} from "./bytecode.mjs";
+
 export const DISCOVERY_DOMAINS = Object.freeze(["vocal_operators", "coupled_oscillator"]);
 
 export function listDiscoveryDomains() {

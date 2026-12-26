@@ -1,0 +1,328 @@
+/// Bloody Genesis native CLI (`bgenesis`):
+///   bgenesis say [text] [--genome <path>] [--offset-st <f64>] [--out <wav>] [--json]
+///   bgenesis decode-fs01 <in.fs01> <out.wav> [--depth-scale <f64>] [--seed <u32>]
+///   bgenesis discover [--rounds <n>] [--islands <n>] [--pop <n>] [--seed <n>] [--out <lawbook.json>]
+///   bgenesis verify [--mermaid]
+///   bgenesis genome-inspect <path>
+///   bgenesis version
+namespace bgenesis;
+
+fn print_line(s: str) -> bool needs { std.sys.Stdio } {
+    let line = s.clone()
+    line.push("\n")
+    std.sys.Stdio.write_out(line) catch {
+        std.sys.IoError { .. } => { return false }
+    }
+    true
+}
+
+fn find_flag(args: [str], name: str, fallback: str) -> str {
+    let i: u64 = 0u64
+    while i + 1u64 < args.len() {
+        if args[i].eq(name) {
+            return args[i + 1u64].clone()
+        }
+        i += 1u64
+    }
+    fallback.clone()
+}
+
+fn has_flag(args: [str], name: str) -> bool {
+    for i in 0..args.len() {
+        if args[i].eq(name) {
+            return true
+        }
+    }
+    false
+}
+
+fn resolve_default_genome(explicit: str) -> str needs { std.sys.Fs } {
+    if !explicit.is_empty() {
+        return explicit.clone()
+    }
+    let candidates: Vec<str> = Vec.new()
+    candidates.push("../presets/orphan.gvox.txt")
+    candidates.push("concepts/genesis/quickstart/presets/orphan.gvox.txt")
+    candidates.push("presets/orphan.gvox.txt")
+    for i in 0..candidates.len() {
+        let ex = std.sys.Fs.exists(candidates[i]) catch {
+            std.sys.IoError { .. } => false
+        }
+        if ex {
+            return candidates[i].clone()
+        }
+    }
+    "../presets/orphan.gvox.txt"
+}
+
+fn first_positional(args: [str], start_idx: u64, fallback: str) -> str {
+    let i = start_idx
+    while i < args.len() {
+        let a = args[i]
+        if a.starts_with("--") {
+            if a.eq("--json") || a.eq("--mermaid") {
+                i += 1u64
+            } else {
+                i += 2u64
+            }
+        } else {
+            return a.clone()
+        }
+    }
+    fallback.clone()
+}
+
+fn ensure_parent_dir(out_path: str) -> bool needs { std.sys.Fs } {
+    let parent_res = std.path.parent(out_path) catch {
+        std.NotFound { .. } => "."
+    }
+    if !parent_res.is_empty() && !parent_res.eq(".") {
+        std.sys.Fs.make_dir_all(parent_res) catch {
+            std.sys.IoError { .. } => { return false }
+        }
+    }
+    true
+}
+
+fn cmd_say(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
+    let text = first_positional(args, 1u64, "ろくおんぜろ、きそくひょうから、いま、こえがうまれる。")
+    let g_path = resolve_default_genome(find_flag(args, "--genome", ""))
+    let out_path = find_flag(args, "--out", "out/bgenesis.wav")
+    let off_str = find_flag(args, "--offset-st", "0")
+    let offset_st = std.num.parse_f64(off_str) ?? 0.0
+    let want_json = has_flag(args, "--json")
+
+    let spell = std.sys.Fs.read_text(g_path) catch {
+        std.sys.IoError { .. } => {
+            std.sys.Stdio.eprintln("Failed to read genome: $g_path")
+            return 1u8
+        }
+        std.Malformed { .. } => {
+            std.sys.Stdio.eprintln("Genome is not valid UTF-8: $g_path")
+            return 1u8
+        }
+    }
+    let genome = bgenesis.gvox.decode_spell(spell) catch {
+        bgenesis.math_dsp.DecodeError.BadFormat | bgenesis.math_dsp.DecodeError.TooLarge => {
+            std.sys.Stdio.eprintln("Failed to decode GVOX genome: $g_path")
+            return 1u8
+        }
+    }
+    let audit = bgenesis.gvox.audit_genome(genome)
+    let frames = bgenesis.japanese.synthesize_frames(genome, text, offset_st)
+    let fs01 = bgenesis.sparkless.compile_frames_to_fs01_132(frames.view_of())
+    let depth_scale = if genome.vessel31.len() > 16u64 { genome.vessel31[16] } else { 1.0 }
+    let pcm = bgenesis.sparkless.decode_fs01_sparkless(fs01.view_of(), depth_scale, 108u32, false) catch {
+        bgenesis.sparkless.Fs01Error.BadHeader | bgenesis.sparkless.Fs01Error.BadSize => {
+            std.sys.Stdio.eprintln("Sparkless decode error")
+            return 1u8
+        }
+    }
+    let wav = bgenesis.math_dsp.encode_wav_pcm16(pcm.view_of(), bgenesis.math_dsp.SR)
+    let metrics = bgenesis.math_dsp.measure_acoustic_metrics(pcm.view_of())
+    if !ensure_parent_dir(out_path) {
+        std.sys.Stdio.eprintln("Failed to create output directory for: $out_path")
+        return 1u8
+    }
+    std.sys.Fs.write(out_path, wav) catch {
+        std.sys.IoError { .. } => {
+            std.sys.Stdio.eprintln("Failed to write WAV: $out_path")
+            return 1u8
+        }
+    }
+    if want_json {
+        let b = std.bytes.Bytes.with_capacity(512u64)
+        b.push_str("{\"ok\":true,\"engine\":\"bgenesis-blood-0.0.23\",\"voice\":\"")
+        b.push_str(genome.name)
+        b.push_str("\",\"genomeBytes\":")
+        b.push_u64(audit.byte_length)
+        b.push_str(",\"fitsSingleQr\":")
+        b.push_str(if audit.fits_single_qr { "true" } else { "false" })
+        b.push_str(",\"fs01Bytes\":")
+        b.push_u64(fs01.len())
+        b.push_str(",\"frames\":")
+        b.push_u64(frames.len())
+        b.push_str(",\"samples\":")
+        b.push_u64(metrics.sample_count)
+        b.push_str(",\"sampleRate\":48000,\"rmsMilli\":")
+        b.push_u64(metrics.rms_milli)
+        b.push_str(",\"peakMilli\":")
+        b.push_u64(metrics.peak_milli)
+        b.push_str(",\"nanCount\":")
+        b.push_u64(metrics.nan_count)
+        b.push_str(",\"outPath\":\"")
+        b.push_str(out_path)
+        b.push_str("\"}")
+        let js = b.to_str() catch {
+            std.Malformed { .. } => {
+                std.sys.Stdio.eprintln("UTF-8 encoding error in JSON output")
+                return 1u8
+            }
+        }
+        if !print_line(js) { return 1u8 }
+    } else {
+        if !print_line("bgenesis: synthesized ${metrics.sample_count} samples (48 kHz) from ${audit.byte_length} B genome -> $out_path") {
+            return 1u8
+        }
+    }
+    0u8
+}
+
+fn cmd_decode_fs01(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
+    if args.len() < 3u64 {
+        std.sys.Stdio.eprintln("usage: bgenesis decode-fs01 <in.fs01> <out.wav> [--depth-scale f64] [--seed u32]")
+        return 2u8
+    }
+    let in_path = args[1]
+    let out_path = args[2]
+    let depth_scale = std.num.parse_f64(find_flag(args, "--depth-scale", "1.0")) ?? 1.0
+    let seed = (std.num.parse_u64(find_flag(args, "--seed", "108")) ?? 108u64).to_u32()
+    let data = std.sys.Fs.read(in_path) catch {
+        std.sys.IoError { .. } => {
+            std.sys.Stdio.eprintln("Failed to read FS01: $in_path")
+            return 1u8
+        }
+    }
+    let pcm = bgenesis.sparkless.decode_fs01_sparkless(data.view_of(), depth_scale, seed, false) catch {
+        bgenesis.sparkless.Fs01Error.BadHeader | bgenesis.sparkless.Fs01Error.BadSize => {
+            std.sys.Stdio.eprintln("Invalid FS01 packet: $in_path")
+            return 1u8
+        }
+    }
+    let wav = bgenesis.math_dsp.encode_wav_pcm16(pcm.view_of(), bgenesis.math_dsp.SR)
+    if !ensure_parent_dir(out_path) {
+        std.sys.Stdio.eprintln("Failed to create output directory for: $out_path")
+        return 1u8
+    }
+    std.sys.Fs.write(out_path, wav) catch {
+        std.sys.IoError { .. } => {
+            std.sys.Stdio.eprintln("Failed to write WAV: $out_path")
+            return 1u8
+        }
+    }
+    0u8
+}
+
+fn cmd_discover(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.tasks.Tasks } {
+    let rounds = std.num.parse_u64(find_flag(args, "--rounds", "4")) ?? 4u64
+    let islands = std.num.parse_u64(find_flag(args, "--islands", "4")) ?? 4u64
+    let pop = std.num.parse_u64(find_flag(args, "--pop", "24")) ?? 24u64
+    let seed = (std.num.parse_u64(find_flag(args, "--seed", "108")) ?? 108u64).to_u32()
+    let out_path = find_flag(args, "--out", "")
+
+    let res = bgenesis.bytecode_forge.discover_coupled_oscillator_gbc(rounds, islands, pop, seed)
+    let json = bgenesis.bytecode_forge.emit_lawbook_json(res)
+    if !out_path.is_empty() {
+        if !ensure_parent_dir(out_path) {
+            std.sys.Stdio.eprintln("Failed to create output directory for: $out_path")
+            return 1u8
+        }
+        std.sys.write_text(out_path, json) catch {
+            std.sys.IoError { .. } => {
+                std.sys.Stdio.eprintln("Failed to write lawbook: $out_path")
+                return 1u8
+            }
+        }
+    }
+    if !print_line(json) { return 1u8 }
+    if res.falsifiers_ok { 0u8 } else { 1u8 }
+}
+
+fn cmd_verify(args: [str]) -> u8 needs { std.sys.Stdio } {
+    if has_flag(args, "--mermaid") {
+        if !print_line(bgenesis.formal_verify.emit_mermaid_statechart()) { return 1u8 }
+        return 0u8
+    }
+    let reports = bgenesis.formal_verify.verify_all_models()
+    let all_ok = true
+    for i in 0..reports.len() {
+        if !(reports[i].verdict is .Proved) || !reports[i].mutant_caught {
+            all_ok = false
+        }
+    }
+    if !print_line(bgenesis.formal_verify.format_reports_json(reports.view_of())) { return 1u8 }
+    if all_ok { 0u8 } else { 1u8 }
+}
+
+fn cmd_genome_inspect(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
+    if args.len() < 2u64 {
+        std.sys.Stdio.eprintln("usage: bgenesis genome-inspect <path>")
+        return 2u8
+    }
+    let p = args[1]
+    let spell = std.sys.Fs.read_text(p) catch {
+        std.sys.IoError { .. } => {
+            std.sys.Stdio.eprintln("Failed to read genome: $p")
+            return 1u8
+        }
+        std.Malformed { .. } => {
+            std.sys.Stdio.eprintln("Genome is not valid UTF-8: $p")
+            return 1u8
+        }
+    }
+    let g = bgenesis.gvox.decode_spell(spell) catch {
+        bgenesis.math_dsp.DecodeError.BadFormat | bgenesis.math_dsp.DecodeError.TooLarge => {
+            std.sys.Stdio.eprintln("Failed to decode GVOX genome: $p")
+            return 1u8
+        }
+    }
+    let a = bgenesis.gvox.audit_genome(g)
+    let b = std.bytes.Bytes.with_capacity(256u64)
+    b.push_str("{\"ok\":")
+    b.push_str(if a.ok { "true" } else { "false" })
+    b.push_str(",\"voice\":\"")
+    b.push_str(g.name)
+    b.push_str("\",\"byteLength\":")
+    b.push_u64(a.byte_length)
+    b.push_str(",\"fitsSingleQr\":")
+    b.push_str(if a.fits_single_qr { "true" } else { "false" })
+    b.push_str(",\"rank\":")
+    b.push_u64(a.rank)
+    b.push_str(",\"targets\":")
+    b.push_u64(a.target_count)
+    b.push_str(",\"effects\":")
+    b.push_u64(g.effects.len())
+    b.push_str(",\"stops\":")
+    b.push_u64(g.stops.len())
+    b.push_str("}")
+    let js = b.to_str() catch {
+        std.Malformed { .. } => {
+            std.sys.Stdio.eprintln("UTF-8 encoding error in JSON output")
+            return 1u8
+        }
+    }
+    if !print_line(js) { return 1u8 }
+    if a.ok { 0u8 } else { 1u8 }
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+    let args = std.os.args()
+    if args.len() == 0u64 || args[0].eq("help") || args[0].eq("--help") {
+        print_line("bgenesis 2.7.0-operators (Blood 0.0.23) — say | decode-fs01 | discover | verify | genome-inspect | version")
+        return 0u8
+    }
+    let cmd = args[0]
+    if cmd.eq("version") {
+        print_line("bgenesis 2.7.0-operators (Blood 0.0.23)")
+        return 0u8
+    }
+    if cmd.eq("say") {
+        return cmd_say(args.view_of())
+    }
+    if cmd.eq("decode-fs01") {
+        return cmd_decode_fs01(args.view_of())
+    }
+    if cmd.eq("discover") {
+        return provide { std.tasks.PoolTasks } {
+            cmd_discover(args.view_of())
+        }
+    }
+    if cmd.eq("verify") {
+        return cmd_verify(args.view_of())
+    }
+    if cmd.eq("genome-inspect") {
+        return cmd_genome_inspect(args.view_of())
+    }
+    std.sys.Stdio.eprintln("Unknown bgenesis command: $cmd")
+    2u8
+}

@@ -60,11 +60,13 @@ import {
   adaptVoiceLaws,
   auditVoiceLaws,
 } from "./voicelaws_fit.mjs";
+import { decodeGvox, isGvoxSpell } from "./gvox.mjs";
 import { DEFAULT_SENTENCE, normalizeQuickstartText } from "./reading.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const PRESET_DIR = path.join(__dirname, "presets");
 export const DEFAULT_VOICELAWS_PATH = path.join(PRESET_DIR, "orphan.voicelaws.json");
+export const DEFAULT_GVOX_PATH = path.join(PRESET_DIR, "orphan.gvox.txt");
 export const DEFAULT_LAWBOOK_PATH = path.join(PRESET_DIR, "default.lawbook.json");
 export const DEFAULT_VESSEL_PATH = path.join(PRESET_DIR, "orphan.vessel.json");
 export const HIDAMARI_VESSEL_PATH = path.join(PRESET_DIR, "hidamari.vessel.json");
@@ -76,6 +78,27 @@ const _vocalDomain = createVocalLawDomain({ mode: "ear" });
 let _cachedDefaultVoiceLaws = null;
 let _defaultLawSig = null;
 
+function tryDecodeGvoxSpec(spec) {
+  if (spec instanceof Uint8Array || Buffer.isBuffer(spec)) {
+    return decodeGvox(spec);
+  }
+  if (typeof spec === "string") {
+    const s = spec.trim();
+    if (!s) return null;
+    if (isGvoxSpell(s)) return decodeGvox(s);
+    if (s === "orphan.gvox") {
+      return decodeGvox(fs.readFileSync(DEFAULT_GVOX_PATH, "utf8"));
+    }
+    if (/\.gvox\.txt$/i.test(s)) {
+      return decodeGvox(fs.readFileSync(path.resolve(s), "utf8"));
+    }
+    if (/\.gvox$/i.test(s)) {
+      return decodeGvox(fs.readFileSync(path.resolve(s)));
+    }
+  }
+  return null;
+}
+
 export function loadDefaultVoiceLaws() {
   if (!_cachedDefaultVoiceLaws) {
     _cachedDefaultVoiceLaws = JSON.parse(fs.readFileSync(DEFAULT_VOICELAWS_PATH, "utf8"));
@@ -86,6 +109,13 @@ export function loadDefaultVoiceLaws() {
 export function resolveQuickstartVoiceLaws(spec = null) {
   if (!spec || spec === "default" || spec === "orphan") {
     return loadDefaultVoiceLaws();
+  }
+  const gvox = tryDecodeGvoxSpec(spec);
+  if (gvox) {
+    if (!gvox.voiceLawsAudit.ok) {
+      throw new Error(`GVOX voiceLaws audit failed: ${gvox.voiceLawsAudit.errors.join("; ")}`);
+    }
+    return gvox.voiceLaws;
   }
   const doc = typeof spec === "string"
     ? JSON.parse(fs.readFileSync(path.resolve(spec), "utf8"))
@@ -176,6 +206,8 @@ function blendVesselSpec(spec) {
 
 export function resolveQuickstartVessel(spec = DEFAULT_VESSEL_PATH) {
   if (spec instanceof VesselOp) return spec;
+  const gvox = tryDecodeGvoxSpec(spec);
+  if (gvox) return gvox.vessel;
   if (spec && typeof spec === "object") return VesselOp.fromJSON(spec);
   const s = String(spec ?? "default").trim();
   if (!s || s === "default" || s === "orphan") return loadDefaultVessel();
@@ -387,15 +419,31 @@ export function speakGenesis(
   }
 
   const resolvedLaws = lawBook ? resolveQuickstartLawBook(lawBook) : resolveQuickstartLawBook(laws);
-  const activeVoiceLaws = resolveQuickstartVoiceLaws(voiceLaws);
+  const voiceGvox = (voice !== null && voice !== undefined) ? tryDecodeGvoxSpec(voice) : null;
+  const lawsGvox = (voiceLaws !== null && voiceLaws !== undefined) ? tryDecodeGvoxSpec(voiceLaws) : null;
+  const activeGvox = lawsGvox ?? voiceGvox;
+  if (activeGvox && !activeGvox.voiceLawsAudit.ok) {
+    throw new Error(`GVOX voiceLaws audit failed: ${activeGvox.voiceLawsAudit.errors.join("; ")}`);
+  }
+  const activeVoiceLaws = lawsGvox
+    ? lawsGvox.voiceLaws
+    : (voiceLaws !== null && voiceLaws !== undefined)
+      ? resolveQuickstartVoiceLaws(voiceLaws)
+      : (voiceGvox ? voiceGvox.voiceLaws : resolveQuickstartVoiceLaws(null));
   const anchorVessel = activeVoiceLaws.meta?.anchorVessel
     ? VesselOp.fromJSON(activeVoiceLaws.meta.anchorVessel)
     : loadDefaultVessel();
-  const explicitVoiceGiven = vessel !== null || (voice !== null && voice !== undefined);
-  const voiceSpec = vessel ? vessel : (voice !== null && voice !== undefined ? voice : DEFAULT_VESSEL_PATH);
-  const resolvedVessel = !explicitVoiceGiven && activeVoiceLaws.meta?.anchorVessel
-    ? anchorVessel
-    : resolveQuickstartVessel(voiceSpec);
+  const explicitVessel = vessel !== null && vessel !== undefined;
+  const explicitNonGvoxVoice = voice !== null && voice !== undefined && !voiceGvox;
+  const resolvedVessel = explicitVessel
+    ? resolveQuickstartVessel(vessel)
+    : explicitNonGvoxVoice
+      ? resolveQuickstartVessel(voice)
+      : activeGvox
+        ? activeGvox.vessel
+        : activeVoiceLaws.meta?.anchorVessel
+          ? anchorVessel
+          : resolveQuickstartVessel(DEFAULT_VESSEL_PATH);
 
   const lawBookAudit = auditLawBook(resolvedLaws.toJSON());
   const vesselAudit = auditVesselPrivacy(resolvedVessel.toJSON());

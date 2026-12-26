@@ -1397,6 +1397,12 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：バンダ・アチェのインドネシア語L1の20–22歳20人（男女各10）が8母音を5回ずつ発音。/e/ と /ə/ の中点F1/F2は男性466/2173対482/1591 Hz、女性513/2636対605/1936 Hz。この地域の8母音産出の記述で、全国の発音基準や聴取閾値ではない。本文中には母音記号・数値の不整合もあるため、上記は該当する /e/・/ə/ の記載に限定。
   - ラボで試す：インドネシア語の e の読み分け（/e/・/ə/）を語彙計画と音響の両軸で検査する。同一話者内の相対的なF2差を候補にして、未提示の語の聞き取りで確認する。
 
+## 破裂音の境界が原音に近いことと聞き取り / Stop transitions and intelligibility
+
+- **[Articulatory Synthesis and Perception of Plosive-Vowel Syllables with Virtual Consonant Targets](https://doi.org/10.21437/Interspeech.2010-336)**（Birkholz・Kröger・Neuschaefer-Rube、Interspeech 2010、[本文 §2–4](https://www.isca-archive.org/interspeech_2010/birkholz10_interspeech.pdf)）
+  - 何がわかった：物理的声道モデルで6破裂音×3母音を2条件（仮想調音目標1/10 mm）で合成、13人に36刺激をランダム提示した。遠い目標の方が多くのスペクトログラムで原音に近かったが、子音誤りは25.2→25.6%（有意差なし）。/p/ は56.4→41.0%、/k/ は48.7→59.0%と逆方向。日本語やGenesisでの改善を証明しない。
+  - ラボで試す：平均的な境界誤差を減らすだけでなく、悪化した音素間と対照を分けて聞く。音素時刻・母音・話者を固定して共鳴の移行形状だけを変え、次に破裂後の息・摩擦・有声開始を独立に試す。子音の聞き分け、耳障り、教師との一致は別の評価軸とする。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

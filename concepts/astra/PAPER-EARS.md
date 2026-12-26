@@ -1383,6 +1383,20 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：ベンガル語2000発話、493話者・7669区間、30種類のローマ字由来ラベルを話者分離で分類。Whisper small/medium/large-v3 の最大macro-F1は0.837/0.858/0.860。有気対無気・反り舌対非反り舌の識別を別集計したが、音素境界はMMSによる推定で、ラベルも正規の音素体系ではない。語のASR結果や人間の耳の点数と同じではない。
   - ラボで試す：ベンガル語の有気・無気、反り舌・非反り舌を音素対別に診断し、MIMIの発声区間特徴と独立に比べる。ASR語誤り率が改善しても音素対の混同が残る場合を報告し、人間の評価も別枠にする。
 
+## ポルトガル語の鼻母音、インドネシア語の母音 / Portuguese nasal vowels and Indonesian vowels
+
+- **[Perception and acoustics of vowel nasality in Brazilian Portuguese](https://doi.org/10.21437/Interspeech.2017-570)**（Marques・Scarborough、Interspeech 2017、[本文](https://www.isca-archive.org/interspeech_2017/marques17_interspeech.pdf)）
+  - 何がわかった：サンパウロの43人に2名が発した30語の第1音節（母音末まで）を聞かせた3択で、口母音語80%、鼻母音語43%、後続鼻子音による鼻音化母音語43%が正答。鼻音化度に加え母音の共鳴の差が混同と関係した。音節切り出しの識別であり、文も合成音も評価していない。
+  - ラボで試す：鼻音化の強さとF1/F2を独立に変更し、低母音と中・高母音ごとに聞き分ける。単に鼻の響きを足すだけで十分かを確認する。
+
+- **[On the role of oral configurations in European Portuguese nasal vowels](https://doi.org/10.21437/Interspeech.2019-2232)**（Cunhaほか、Interspeech 2019、[本文](https://www.isca-archive.org/interspeech_2019/cunha19_interspeech.pdf)）
+  - 何がわかった：ポルトガル中部の男性母語話者2人（31・50歳）を50 fpsのリアルタイムMRIで調べ、鼻母音と口母音の対で軟口蓋だけでなく舌背などの形状も変わる例を観測。/ɐ̃/ は /ɐ/ と /a/ のいずれとも異なる舌背の狭め方を示した。欧州方言、少数の産出研究であり、ブラジル方言への転用や知覚効果は未検証。
+  - ラボで試す：地域別の鼻母音規則を口側・鼻側の結合に分け、同じ声で口側の共鳴変更をオン／オフし比較する。
+
+- **[Acoustic measurements of the Indonesian oral monophthongs produced by Acehnese speakers](https://doi.org/10.18413/2313-8912-2024-10-2-0-1)**（Yusufほか、Research Result. Theoretical and Applied Linguistics 2024、[本文](https://rrlinguistics.ru/en/journal/article/3496/)）
+  - 何がわかった：バンダ・アチェのインドネシア語L1の20–22歳20人（男女各10）が8母音を5回ずつ発音。/e/ と /ə/ の中点F1/F2は男性466/2173対482/1591 Hz、女性513/2636対605/1936 Hz。この地域の8母音産出の記述で、全国の発音基準や聴取閾値ではない。本文中には母音記号・数値の不整合もあるため、上記は該当する /e/・/ə/ の記載に限定。
+  - ラボで試す：インドネシア語の e の読み分け（/e/・/ə/）を語彙計画と音響の両軸で検査する。同一話者内の相対的なF2差を候補にして、未提示の語の聞き取りで確認する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

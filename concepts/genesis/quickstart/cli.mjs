@@ -23,6 +23,7 @@ import { spawnSync } from "node:child_process";
 import { encodeWav } from "../../../src/wav.mjs";
 import { auditLawBook } from "../discovery/core.mjs";
 import { auditVesselPrivacy } from "../operators/vessel.mjs";
+import { auditVesselFlowPrivacy } from "../operators/vessel_flow.mjs";
 import { auditVoiceLaws } from "./voicelaws_fit.mjs";
 import { DEFAULT_SENTENCE } from "./reading.mjs";
 import {
@@ -38,10 +39,13 @@ import {
   speakGenesis,
 } from "./engine.mjs";
 import {
+  auditOperatorAlgebra,
   createDiscoveryDomain,
   defaultEpisodesForDomain,
   disassembleGbc,
   discoverBytecodeLaws,
+  inventMacroOperators,
+  simplifyLawBook,
 } from "../discovery/index.mjs";
 import {
   breedGvox,
@@ -53,13 +57,14 @@ import {
   DEFAULT_GVOX_PRESET_PATH,
   discoverWithBlood,
   getBloodStatus,
+  invertWithBlood,
   runBloodTests,
   speakWithBlood,
   verifyWithBlood,
 } from "./blood_bridge.mjs";
 import { packStandaloneGenesis } from "./pack.mjs";
 
-const CREDIT = "Genesis — FS01 + Sparkless v2 · GVOX QR DNA · GBC VM · Blood v0.0.23 · 0 WASM · 0 human recordings (MIT, poidowl)";
+const CREDIT = "Genesis — FS01 + Sparkless v2 · GVOX QR DNA · GBC v2 Autodiff · VesselFlow · Blood v0.0.23 · 0 WASM · 0 human recordings (MIT, poidowl)";
 
 function parseArgs(argv) {
   const positional = [];
@@ -109,6 +114,7 @@ Commands:
     --voice <spec|path>      orphan (default), hidamari, blend (orphan:0.6+yorukaze:0.4), or .vessel.json
     --laws <default|path>    default | empty | path to .lawbook.json
     --voicelaws <path>       Optional custom Genesis v1 .voicelaws.json
+    --flow <spec|path>       Optional Lie tangent flow (neutral|whisper_attack|warm_sigh|excited_swell|calm_settle|a:0.6+b:0.4|.json)
     --renderer fs01          Sole synthesis backend (FS01 + Sparkless v2, 48 kHz)
     --out <path.wav>         Output WAV path (default: out/genesis-quickstart.wav)
     --trace                  Print per-segment causal rule-firing trace
@@ -130,6 +136,9 @@ Commands:
     --domain <name>          vocal_operators (default) | coupled_oscillator
     --mode <ear|quickstart>  For vocal_operators: ear (default) | quickstart (FS01 + Sparkless ear)
     --rounds <n>             Discovery rounds (default: 4)
+    --simplify               Run e-graph canonicalization & collinear rule merge on the discovered LawBook
+    --invent-algebra         Mine recurring operator motifs and prove their algebraic axioms
+    --out-algebra <path>     Optional output path for invented .algebra.json
     --llm-endpoint <url>     Optional loopback-only OpenAI-compatible URL (127.0.0.1/localhost/::1)
     --llm-model <name>       Local model name
     --out <path>             Output lawbook JSON (default: out/discovered.lawbook.json)
@@ -137,7 +146,7 @@ Commands:
   run <file.lawbook.json>    Execute any discovered .lawbook.json (vocal or non-vocal) and print trace JSON
   domains                    List registered law-discovery domains
   voices                     List built-in 0 KB persona vessels
-  inspect <file|gvox1:...>   Audit a .lawbook.json, .vessel.json, .voicelaws.json, or .gvox(.txt) genome
+  inspect <file|gvox1:...>   Audit a .lawbook.json, .vessel.json, .vflow.json, .algebra.json, .voicelaws.json, or .gvox(.txt)
   genome compile             Compile {U,A,P} + vessel into a single-QR GVOX v1 genome (<= 2953 B)
     --voicelaws <path>       Input .voicelaws.json (default: orphan)
     --voice <spec|path>      Input vessel (default: anchorVessel or orphan)
@@ -151,18 +160,20 @@ Commands:
     --seed <n>               Deterministic RNG seed (default: 108)
     --name <id>              Offspring voice ID
     --out <path>             Output offspring spell (default: out/bred.gvox.txt)
-  bytecode discover          Run GBC v1 32-bit register bytecode discovery + deterministic decompiler
+  bytecode discover          Run GBC v2 differentiable 32-bit register bytecode discovery + e-graph decompiler
     --domain <name>          coupled_oscillator (default) | vocal_operators
     --mode <ear>             For vocal_operators: ear (default)
     --rounds <n>             Discovery rounds (default: 5)
+    --islands <n>            Ring-migrating islands (default: 3)
     --pop <n>                Population per round (default: 24)
     --seed <n>               RNG seed (default: 108)
     --out <path>             Output decompiled LawBook JSON (default: out/gbc.lawbook.json)
-  blood <subcommand>         Optional native Blood v0.0.23 engine (status|test|verify|discover|say)
+  blood <subcommand>         Optional native Blood v0.0.23 engine (status|test|verify|discover|invert|say)
     status                   Show detected Blood toolchain and binary status
-    test                     Run native Blood test + check suite
-    verify [--mermaid]       Run exhaustive finite-state/Tarjan formal verifier + mutation gates
-    discover [--rounds --islands --pop --seed --out]  Multi-island concurrent GBC forge
+    test                     Run native Blood test + check suite (10 tests)
+    verify [--mermaid]       Run exhaustive finite-state/Tarjan formal verifier (5 models) + mutation gates
+    discover [--domain --rounds --islands --pop --seed --out]  Multi-island concurrent GBC v2 forge
+    invert <wav> [--name id --out vessel.json]  Blind native 48 kHz WAV -> VesselOp inverse (Phi^-1)
     say [text] [--genome --offset-st --out --no-play --json]  Native zero-GC 48 kHz synthesis
   pack <target-dir>          Export a standalone zero-dependency pure-JS (+ optional Blood) repository`);
 }
@@ -234,6 +245,8 @@ async function main() {
     const doc = JSON.parse(raw);
     const isLawBook = doc.schema === "genesis.lawbook.v1";
     const isVessel = doc.schema === "genesis.vessel.v1";
+    const isVesselFlow = doc.schema === "genesis.vessel_flow.v1";
+    const isAlgebra = doc.schema === "genesis.operator_algebra.v1";
     const isVoiceLaws = doc.version === 1 && doc.hop_ms === 10 && doc.U && doc.A && doc.P;
 
     if (isVoiceLaws) {
@@ -263,10 +276,16 @@ async function main() {
       if (!audit.ok) process.exitCode = 1;
       return;
     }
-    if (!isLawBook && !isVessel) {
-      throw new Error(`Unknown schema '${doc.schema}'. Expected genesis.lawbook.v1, genesis.vessel.v1, genesis.voicelaws.v1, or genesis.gvox.v1.`);
+    if (!isLawBook && !isVessel && !isVesselFlow && !isAlgebra) {
+      throw new Error(`Unknown schema '${doc.schema}'. Expected genesis.lawbook.v1, genesis.vessel.v1, genesis.vessel_flow.v1, genesis.operator_algebra.v1, genesis.voicelaws.v1, or genesis.gvox.v1.`);
     }
-    const audit = isLawBook ? auditLawBook(doc) : auditVesselPrivacy(doc);
+    const audit = isLawBook
+      ? auditLawBook(doc)
+      : isVessel
+        ? auditVesselPrivacy(doc)
+        : isVesselFlow
+          ? auditVesselFlowPrivacy(doc)
+          : auditOperatorAlgebra(doc);
     console.log(JSON.stringify({ schema: doc.schema, file: target, audit, doc }, null, 2));
     if (!audit.ok) process.exitCode = 1;
     return;
@@ -361,6 +380,7 @@ async function main() {
     const episodes = defaultEpisodesForDomain(domainName);
     const res = discoverBytecodeLaws(domainObj, episodes, {
       rounds: Math.max(1, Number(flags.rounds ?? 5)),
+      islands: Math.max(1, Number(flags.islands ?? 3)),
       populationPerRound: Math.max(4, Number(flags.pop ?? 24)),
       seed: flags.seed !== undefined ? Number(flags.seed) : 108,
     });
@@ -402,6 +422,7 @@ async function main() {
     }
     if (sub === "discover") {
       const out = discoverWithBlood({
+        domain: String(flags.domain ?? "coupled_oscillator"),
         rounds: Number(flags.rounds ?? 4),
         islands: Number(flags.islands ?? 4),
         pop: Number(flags.pop ?? 24),
@@ -409,6 +430,17 @@ async function main() {
         outPath: flags.out ? String(flags.out) : null,
       });
       console.log(JSON.stringify(out, null, 2));
+      return;
+    }
+    if (sub === "invert") {
+      const wavPath = positional[1];
+      if (!wavPath) throw new Error("blood invert expects a WAV file path");
+      const out = invertWithBlood(wavPath, {
+        name: String(flags.name ?? "blood_inverted"),
+        outPath: flags.out ? String(flags.out) : null,
+      });
+      console.log(JSON.stringify(out, null, 2));
+      if (!out.ok) process.exitCode = 1;
       return;
     }
     if (sub === "say") {
@@ -431,7 +463,7 @@ async function main() {
       }
       return;
     }
-    throw new Error(`Unknown blood subcommand '${sub}'. Use status, test, verify, discover, or say.`);
+    throw new Error(`Unknown blood subcommand '${sub}'. Use status, test, verify, discover, invert, or say.`);
   }
 
   if (cmd === "pack") {
@@ -453,20 +485,60 @@ async function main() {
       llmEndpoint: flags["llm-endpoint"] ? String(flags["llm-endpoint"]) : null,
       llmModel: flags["llm-model"] ? String(flags["llm-model"]) : "local-model",
     });
+    const domainObj = createDiscoveryDomain(domain, domain === "vocal_operators" ? { mode } : {});
+    let outLawBook = res.lawBook;
+    let simplified = null;
+    if (flags.simplify) {
+      const simp = simplifyLawBook(domainObj, outLawBook);
+      outLawBook = simp.lawBook;
+      simplified = {
+        mergedRules: simp.mergedRules,
+        droppedRules: simp.droppedRules,
+        maxEquivalenceError: simp.maxEquivalenceError,
+      };
+    }
+    let algebra = null;
+    let algebraSaved = null;
+    if (flags["invent-algebra"]) {
+      const inv = inventMacroOperators(domainObj, outLawBook);
+      algebra = {
+        operatorCount: inv.operators.length,
+        auditOk: inv.audit.ok,
+        operators: inv.operators.map((o) => ({
+          id: o.id,
+          templateExpr: o.templateExpr,
+          occurrences: o.occurrences,
+          mdlGain: o.mdlGain,
+          totality: o.axioms.totality,
+          parity: o.axioms.parity,
+          dissipativity: o.axioms.dissipativity,
+        })),
+      };
+      if (flags["out-algebra"]) {
+        algebraSaved = path.resolve(String(flags["out-algebra"]));
+        fs.mkdirSync(path.dirname(algebraSaved), { recursive: true });
+        const { audit: _audit, ...doc } = inv;
+        fs.writeFileSync(algebraSaved, JSON.stringify(doc, null, 2) + "\n", "utf8");
+      }
+    }
+    const outAudit = auditLawBook(outLawBook.toJSON());
     const outPath = path.resolve(String(flags.out ?? "out/discovered.lawbook.json"));
     fs.mkdirSync(path.dirname(outPath), { recursive: true });
-    fs.writeFileSync(outPath, JSON.stringify(res.lawBook.toJSON(), null, 2) + "\n", "utf8");
+    fs.writeFileSync(outPath, JSON.stringify(outLawBook.toJSON(), null, 2) + "\n", "utf8");
     const summary = {
-      domain: res.lawBook.domain,
+      domain: outLawBook.domain,
       mode: domain === "vocal_operators" ? mode : "default",
       saved: outPath,
-      bytes: res.audit.byteLength,
-      auditOk: res.audit.ok,
-      rules: res.lawBook.rules.length,
+      bytes: outAudit.byteLength,
+      auditOk: outAudit.ok,
+      rules: outLawBook.rules.length,
       trainLoss: [res.baseline.trainLoss, res.final.trainLoss],
       holdoutLoss: [res.baseline.holdoutLoss, res.final.holdoutLoss],
       trainFalsifiersOk: res.final.trainFalsifiers.ok,
       holdoutFalsifiersOk: res.final.holdoutFalsifiers.ok,
+      simplified,
+      algebra,
+      algebraSaved,
       notes: res.notes,
     };
     console.log(JSON.stringify(summary, null, 2));
@@ -530,6 +602,7 @@ async function main() {
       voice: flags.voice ? String(flags.voice) : (flags.voicelaws ? undefined : DEFAULT_VESSEL_PATH),
       laws: flags.laws ? String(flags.laws) : DEFAULT_LAWBOOK_PATH,
       voiceLaws: flags.voicelaws ? String(flags.voicelaws) : null,
+      flow: flags.flow ? String(flags.flow) : null,
       renderer,
       seed: flags.seed ? Number(flags.seed) : 108,
     });
@@ -551,6 +624,8 @@ async function main() {
         encodedBytes: res.encodedBytes,
         vessel: res.vessel.name,
         vesselBytes: res.vesselAudit.byteLength,
+        flow: res.flow?.name ?? null,
+        flowAuditOk: res.flowAudit ? res.flowAudit.ok : null,
         lawBookRules: res.lawBook.rules.length,
         lawBookBytes: res.lawBookAudit.byteLength,
         mimiSolo: res.metrics.mimiSolo,
@@ -561,7 +636,8 @@ async function main() {
       console.log(text);
       console.log(`読み: ${res.reading}`);
       console.log(`保存: ${outPath} (${res.durationSec.toFixed(2)}s, ${res.sampleRate} Hz, FS01+SPARKLESS)`);
-      console.log(`学習: ${res.trainingSeconds}s (人間録音 ${res.humanRecordingSeconds}s) | 器: ${res.vessel.name} (${res.vesselAudit.byteLength} B) | 規則: ${res.lawBook.rules.length} 本 (${res.lawBookAudit.byteLength} B) | MIMI SOLO: ${res.metrics.mimiSolo} | Link: ${res.metrics.crossBandLink.status} (${res.metrics.crossBandLink.diffCosine})`);
+      const flowPart = res.flow ? ` | 流: ${res.flow.name}` : "";
+      console.log(`学習: ${res.trainingSeconds}s (人間録音 ${res.humanRecordingSeconds}s) | 器: ${res.vessel.name} (${res.vesselAudit.byteLength} B)${flowPart} | 規則: ${res.lawBook.rules.length} 本 (${res.lawBookAudit.byteLength} B) | MIMI SOLO: ${res.metrics.mimiSolo} | Link: ${res.metrics.crossBandLink.status} (${res.metrics.crossBandLink.diffCosine})`);
       if (flags.trace) {
         console.log("\n因果発火トレース:");
         for (const t of res.trace) {

@@ -1,0 +1,459 @@
+/// Native Blood Blind Acoustic Inverse Operator (`Phi^-1`).
+///
+/// Parses raw RIFF/WAVE bytes (16-bit PCM or 32-bit IEEE float, mono/stereo),
+/// runs an in-place zero-alloc radix-2 FFT (`N = 1024`), recovers spectral tilt
+/// `alpha` (White ~ 0, Pink ~ 1, Brown ~ 2), fundamental `f0` via autocorrelation,
+/// voicing ratio, 5-band stochastic breath share, vocal-tract dilation `lambda`,
+/// 4 log-Fourier cavity modes, and phrase prosody/rhythm, emitting a strictly
+/// privacy-audited `genesis.vessel.v1` JSON (`<= 700 B`, 31 DOF, 0 B audio stored).
+namespace bgenesis.inverse;
+
+pub const INV_FFT_N: u64 = 1024u64
+const LN10: f64 = 2.302585092994046
+const LN2: f64 = 0.6931471805599453
+const CAVITY_OMEGA0: f64 = 1.3643763538418412 // 2*pi / ln(100)
+
+@derive(Copy)
+pub enum WavError {
+    BadHeader,
+    UnsupportedFormat,
+}
+
+fn read_u16_le(bs: [u8], off: u64) -> u16 {
+    bs[off].to_u16() | (bs[off + 1u64].to_u16() << 8u16)
+}
+
+fn read_i16_le(bs: [u8], off: u64) -> i16 {
+    read_u16_le(bs, off).to_i16()
+}
+
+fn read_u32_le(bs: [u8], off: u64) -> u32 {
+    bs[off].to_u32()
+        | (bs[off + 1u64].to_u32() << 8u32)
+        | (bs[off + 2u64].to_u32() << 16u32)
+        | (bs[off + 3u64].to_u32() << 24u32)
+}
+
+fn f32_bits_to_f64(bits: u32) -> f64 {
+    let sign = if (bits >> 31u32) != 0u32 { -1.0 } else { 1.0 }
+    let exp_u = ((bits >> 23u32) & 255u32).to_i32()
+    let mant = bits & 0x7FFFFFu32
+    if exp_u == 0i32 {
+        if mant == 0u32 { return 0.0 }
+        return sign * mant.to_f64() * std.f64.pow(2.0, -149.0)
+    }
+    if exp_u == 255i32 { return 0.0 }
+    let frac = 1.0 + mant.to_f64() / 8388608.0
+    sign * frac * std.f64.pow(2.0, (exp_u - 127i32).to_f64())
+}
+
+/// Pure-Blood RIFF/WAVE decoder supporting PCM16 (format 1) and IEEE Float32 (format 3).
+pub fn decode_wav_mono(bytes: [u8]) -> (Vec<f64>, u32) fails { WavError } {
+    if bytes.len() < 44u64 { fail .BadHeader }
+    if bytes[0] != 82u8 || bytes[1] != 73u8 || bytes[2] != 70u8 || bytes[3] != 70u8 { fail .BadHeader }
+    if bytes[8] != 87u8 || bytes[9] != 65u8 || bytes[10] != 86u8 || bytes[11] != 69u8 { fail .BadHeader }
+
+    let fmt: u16 = 0u16
+    let channels: u16 = 0u16
+    let sr: u32 = 0u32
+    let bits: u16 = 0u16
+    let data_off: u64 = 0u64
+    let data_len: u64 = 0u64
+
+    let pos: u64 = 12u64
+    while pos + 8u64 <= bytes.len() {
+        let c0 = bytes[pos]
+        let c1 = bytes[pos + 1u64]
+        let c2 = bytes[pos + 2u64]
+        let c3 = bytes[pos + 3u64]
+        let sz = read_u32_le(bytes, pos + 4u64).to_u64()
+        let body = pos + 8u64
+        if c0 == 102u8 && c1 == 109u8 && c2 == 116u8 && c3 == 32u8 && sz >= 16u64 && body + 16u64 <= bytes.len() {
+            fmt = read_u16_le(bytes, body)
+            channels = read_u16_le(bytes, body + 2u64)
+            sr = read_u32_le(bytes, body + 4u64)
+            bits = read_u16_le(bytes, body + 14u64)
+        } else if c0 == 100u8 && c1 == 97u8 && c2 == 116u8 && c3 == 97u8 {
+            data_off = body
+            data_len = if body + sz <= bytes.len() { sz } else { bytes.len() - body }
+            break
+        }
+        let step = sz + (sz & 1u64)
+        pos = body + step
+    }
+
+    if sr == 0u32 || channels == 0u16 || data_off == 0u64 { fail .BadHeader }
+    if !((fmt == 1u16 && bits == 16u16) || (fmt == 3u16 && bits == 32u16)) { fail .UnsupportedFormat }
+
+    let bps = (bits / 8u16).to_u64()
+    let frame_bytes = bps * channels.to_u64()
+    let n_frames = data_len / frame_bytes
+    let out: Vec<f64> = Vec.with_capacity(n_frames)
+    let inv_ch = 1.0 / channels.to_f64()
+
+    for i in 0..n_frames {
+        let base = data_off + i * frame_bytes
+        let acc: f64 = 0.0
+        for ch in 0..channels.to_u64() {
+            let so = base + ch * bps
+            let s = if fmt == 1u16 {
+                read_i16_le(bytes, so).to_f64() / 32768.0
+            } else {
+                f32_bits_to_f64(read_u32_le(bytes, so))
+            }
+            acc += s
+        }
+        out.push(acc * inv_ch)
+    }
+    (out, sr)
+}
+
+fn resample_to_48k(samples: [f64], sr: u32) -> Vec<f64> {
+    if sr == bgenesis.math_dsp.SR || samples.len() == 0u64 {
+        let copy: Vec<f64> = Vec.with_capacity(samples.len())
+        for i in 0..samples.len() { copy.push(samples[i]) }
+        return copy
+    }
+    let ratio = sr.to_f64() / bgenesis.math_dsp.SR.to_f64()
+    let out_len = ((samples.len().to_f64() * bgenesis.math_dsp.SR.to_f64()) / sr.to_f64()).round().to_u64()
+    if out_len == 0u64 { return Vec.new() }
+    let out: Vec<f64> = Vec.with_capacity(out_len)
+    let n_in = samples.len()
+    for i in 0..out_len {
+        let pos = i.to_f64() * ratio
+        let idx = pos.floor().to_u64()
+        let frac = pos - idx.to_f64()
+        let a = if idx < n_in { samples[idx] } else { samples[n_in - 1u64] }
+        let b = if idx + 1u64 < n_in { samples[idx + 1u64] } else { a }
+        out.push(a + (b - a) * frac)
+    }
+    out
+}
+
+/// Strictly in-place zero-alloc radix-2 forward FFT (`N = 1024`).
+pub fn fft1024_inplace(mut re: [f64], mut im: [f64]) {
+    let n = INV_FFT_N
+    let j: u64 = 0u64
+    for i in 1..n {
+        let bit = n >> 1u64
+        while (j & bit) != 0u64 {
+            j = j ^ bit
+            bit = bit >> 1u64
+        }
+        j = j ^ bit
+        if i < j {
+            let tr = re[i]
+            let ti = im[i]
+            re[i] = re[j]
+            im[i] = im[j]
+            re[j] = tr
+            im[j] = ti
+        }
+    }
+    let len: u64 = 2u64
+    while len <= n {
+        let half = len >> 1u64
+        let ang = -6.283185307179586 / len.to_f64()
+        let (ws, wc) = std.f64.sin_cos(ang)
+        let i: u64 = 0u64
+        while i < n {
+            let ur: f64 = 1.0
+            let ui: f64 = 0.0
+            for k in 0..half {
+                let a = i + k
+                let b = a + half
+                let tr = re[b] * ur - im[b] * ui
+                let ti = re[b] * ui + im[b] * ur
+                re[b] = re[a] - tr
+                im[b] = im[a] - ti
+                re[a] = re[a] + tr
+                im[a] = im[a] + ti
+                let nr = ur * wc - ui * ws
+                ui = ur * ws + ui * wc
+                ur = nr
+            }
+            i += len
+        }
+        len = len << 1u64
+    }
+}
+
+pub struct InvertSummary {
+    pub detected_alpha: f64,
+    pub mean_f0_hz: f64,
+    pub voiced_ratio: f64,
+    pub estimated_lambda: f64,
+    pub pitch_mean_st: f64,
+    pub slope_st: f64,
+    pub bow_st: f64,
+    pub ending_st: f64,
+    pub vessel_json: str,
+}
+
+fn estimate_hop_f0(seg: [f64], hop_len: u64) -> (f64, f64) {
+    let min_lag: u64 = 68u64  // ~705 Hz
+    let max_lag: u64 = 520u64 // ~92 Hz
+    let energy: f64 = 0.0
+    for i in 0..hop_len { energy += seg[i] * seg[i] }
+    if energy < 1e-6 { return (0.0, 0.0) }
+    let best_lag: u64 = 0u64
+    let best_r: f64 = 0.0
+    let lag = min_lag
+    while lag <= max_lag && lag + 160u64 < hop_len {
+        let num: f64 = 0.0
+        let d1: f64 = 0.0
+        let d2: f64 = 0.0
+        let lim = hop_len - lag
+        let n = 0u64
+        while n < lim {
+            let a = seg[n]
+            let b = seg[n + lag]
+            num += a * b
+            d1 += a * a
+            d2 += b * b
+            n += 2u64
+        }
+        let den = std.f64.sqrt(d1 * d2)
+        if den > 1e-9 {
+            let r = num / den
+            if r > best_r {
+                best_r = r
+                best_lag = lag
+            }
+        }
+        lag += 2u64
+    }
+    if best_lag > 0u64 && best_r > 0.35 {
+        return (bgenesis.math_dsp.SR_F64 / best_lag.to_f64(), best_r)
+    }
+    (0.0, best_r)
+}
+
+fn fmt_f(v: f64) -> str {
+    let neg = v < 0.0
+    let a = std.f64.abs(v)
+    let whole = a.floor().to_u64()
+    let frac = ((a - whole.to_f64()) * 10000.0).round().to_u64()
+    let sign = if neg && (whole > 0u64 || frac > 0u64) { "-" } else { "" }
+    let pad = if frac < 10u64 { "000" } else if frac < 100u64 { "00" } else if frac < 1000u64 { "0" } else { "" }
+    "${sign}${whole}.${pad}${frac}"
+}
+
+pub fn invert_samples_to_vessel(samples_raw: [f64], sr: u32, name: str) -> InvertSummary {
+    let pcm = resample_to_48k(samples_raw, sr)
+    let n_s = pcm.len()
+    let re: Vec<f64> = Vec.filled(INV_FFT_N, 0.0)
+    let im: Vec<f64> = Vec.filled(INV_FFT_N, 0.0)
+    let psd: Vec<f64> = Vec.filled(INV_FFT_N / 2u64 + 1u64, 0.0)
+    let hann: Vec<f64> = Vec.filled(INV_FFT_N, 0.0)
+    for i in 0..INV_FFT_N {
+        hann[i] = 0.5 - 0.5 * std.f64.cos((6.283185307179586 * i.to_f64()) / INV_FFT_N.to_f64())
+    }
+
+    let hop = bgenesis.math_dsp.HOP
+    let active_hops: u64 = 0u64
+    let voiced_hops: u64 = 0u64
+    let sts: Vec<f64> = Vec.new()
+    let band_e: Vec<f64> = Vec.filled(5u64, 0.0)
+    let band_c: Vec<f64> = Vec.filled(5u64, 0.0)
+    let off: u64 = 0u64
+
+    while off + INV_FFT_N <= n_s {
+        let rms_sq: f64 = 0.0
+        for i in 0..INV_FFT_N {
+            let v = pcm[off + i]
+            rms_sq += v * v
+            re[i] = v * hann[i]
+            im[i] = 0.0
+        }
+        let rms = std.f64.sqrt(rms_sq / INV_FFT_N.to_f64())
+        if rms > 0.004 {
+            active_hops += 1u64
+            fft1024_inplace(mut re, mut im)
+            for k in 0..(INV_FFT_N / 2u64 + 1u64) {
+                let p = re[k] * re[k] + im[k] * im[k]
+                psd[k] = psd[k] + p
+                let hz = (k.to_f64() * bgenesis.math_dsp.SR_F64) / INV_FFT_N.to_f64()
+                if hz <= 12000.0 {
+                    let b_idx = (hz / 2400.0).floor().to_u64()
+                    if b_idx >= 5u64 { b_idx = 4u64 }
+                    band_e[b_idx] = band_e[b_idx] + p
+                    band_c[b_idx] = band_c[b_idx] + 1.0
+                }
+            }
+            let (f0, clarity) = estimate_hop_f0(pcm.view_of()[off..(off + INV_FFT_N)], INV_FFT_N)
+            if f0 > 80.0 && clarity > 0.42 {
+                voiced_hops += 1u64
+                let st = (12.0 * std.f64.ln(f0 / 220.0)) / LN2
+                sts.push(st)
+            }
+        }
+        off += hop * 2u64
+    }
+
+    // Estimate spectral tilt alpha via log-frequency linear regression over 200..8000 Hz
+    let sx: f64 = 0.0
+    let sy: f64 = 0.0
+    let sxx: f64 = 0.0
+    let sxy: f64 = 0.0
+    let reg_n: f64 = 0.0
+    for k in 5..175u64 {
+        let p = psd[k]
+        if p <= 1e-18 { continue }
+        let hz = (k.to_f64() * bgenesis.math_dsp.SR_F64) / INV_FFT_N.to_f64()
+        let x = -10.0 * (std.f64.ln(hz / 1000.0) / LN10)
+        let y = 10.0 * (std.f64.ln(p) / LN10)
+        sx += x
+        sy += y
+        sxx += x * x
+        sxy += x * y
+        reg_n += 1.0
+    }
+    let denom = reg_n * sxx - sx * sx
+    let alpha = if reg_n > 4.0 && std.f64.abs(denom) > 1e-9 {
+        (reg_n * sxy - sx * sy) / denom
+    } else {
+        0.0
+    }
+    let alpha_clamped = bgenesis.math_dsp.clamp_f64(alpha, -1.5, 3.5)
+    let c0_mean = if reg_n > 0.0 { (sy - alpha_clamped * sx) / reg_n } else { 0.0 }
+
+    // 4 complex log-Fourier cavity residual modes on 200..10000 Hz
+    let cav_cos: Vec<f64> = Vec.filled(4u64, 0.0)
+    let cav_sin: Vec<f64> = Vec.filled(4u64, 0.0)
+    if reg_n > 8.0 {
+        for m in 0..4u64 {
+            let cs: f64 = 0.0
+            let sn: f64 = 0.0
+            let omega = (m + 1u64).to_f64() * CAVITY_OMEGA0
+            for k in 5..210u64 {
+                let p = psd[k]
+                if p <= 1e-18 { continue }
+                let hz = (k.to_f64() * bgenesis.math_dsp.SR_F64) / INV_FFT_N.to_f64()
+                let x = -10.0 * (std.f64.ln(hz / 1000.0) / LN10)
+                let res_db = (10.0 * (std.f64.ln(p) / LN10)) - (c0_mean + alpha_clamped * x)
+                let theta = omega * std.f64.ln(hz / 1000.0)
+                let (si, co) = std.f64.sin_cos(theta)
+                cs += res_db * co
+                sn += res_db * si
+            }
+            cav_cos[m] = bgenesis.math_dsp.clamp_f64((2.0 * cs) / reg_n, -8.0, 8.0)
+            cav_sin[m] = bgenesis.math_dsp.clamp_f64((2.0 * sn) / reg_n, -8.0, 8.0)
+        }
+    }
+
+    // Pitch & prosody summary
+    let voiced_ratio = if active_hops > 0u64 { voiced_hops.to_f64() / active_hops.to_f64() } else { 0.0 }
+    let mean_st: f64 = 0.0
+    let slope_st: f64 = 0.0
+    let bow_st: f64 = 0.0
+    let ending_st: f64 = 0.0
+    let range_sc: f64 = 1.0
+    if sts.len() > 0u64 {
+        for i in 0..sts.len() { mean_st += sts[i] }
+        mean_st = mean_st / sts.len().to_f64()
+        let var_sum: f64 = 0.0
+        let first_m: f64 = 0.0
+        let last_m: f64 = 0.0
+        let mid_m: f64 = 0.0
+        let third = if sts.len() >= 3u64 { sts.len() / 3u64 } else { 1u64 }
+        for i in 0..sts.len() {
+            let d = sts[i] - mean_st
+            var_sum += d * d
+            if i < third { first_m += d }
+            else if i + third >= sts.len() { last_m += d }
+            else { mid_m += d }
+        }
+        let sd = std.f64.sqrt(var_sum / sts.len().to_f64())
+        range_sc = bgenesis.math_dsp.clamp_f64(sd / 2.2, 0.55, 1.8)
+        if sts.len() >= 3u64 {
+            let mid_cnt = sts.len() - 2u64 * third
+            first_m = first_m / third.to_f64()
+            last_m = last_m / third.to_f64()
+            mid_m = if mid_cnt > 0u64 { mid_m / mid_cnt.to_f64() } else { 0.0 }
+            slope_st = bgenesis.math_dsp.clamp_f64(last_m - first_m, -6.0, 6.0)
+            bow_st = bgenesis.math_dsp.clamp_f64(mid_m - 0.5 * (first_m + last_m), -6.0, 6.0)
+            ending_st = bgenesis.math_dsp.clamp_f64(last_m, -6.0, 6.0)
+        }
+    }
+    let mean_f0_hz = if sts.len() > 0u64 { 220.0 * std.f64.pow(2.0, mean_st / 12.0) } else { 0.0 }
+    let est_lambda = bgenesis.math_dsp.clamp_f64(std.f64.pow(2.0, mean_st / 24.0), 0.72, 1.45)
+
+    // Relative high-band breath energy scaling
+    let e0 = if band_c[0] > 0.0 { band_e[0] / band_c[0] } else { 1e-12 }
+    let sig: Vec<f64> = Vec.filled(5u64, 1.0)
+    for b in 0..5u64 {
+        let eb = if band_c[b] > 0.0 { band_e[b] / band_c[b] } else { e0 }
+        let ratio = if e0 > 1e-12 { std.f64.sqrt(eb / e0) } else { 1.0 }
+        sig[b] = bgenesis.math_dsp.clamp_f64(0.65 + 0.35 * ratio, 0.4, 2.2)
+    }
+
+    let d_alpha = bgenesis.math_dsp.clamp_f64(alpha_clamped - 1.1, -2.5, 2.5)
+    let jb = std.bytes.Bytes.with_capacity(768u64)
+    jb.push_str("{\"schema\":\"genesis.vessel.v1\",\"name\":\"")
+    jb.push_str(name)
+    jb.push_str("\",\"description\":\"Blindly inverted by native Blood Phi^-1 (0 B audio stored)\",\"S\":{\"lambda\":")
+    jb.push_str(fmt_f(est_lambda))
+    jb.push_str(",\"dAlpha\":")
+    jb.push_str(fmt_f(d_alpha))
+    jb.push_str(",\"c0\":0,\"cavityCos\":[")
+    for m in 0..4u64 {
+        jb.push_str(fmt_f(cav_cos[m]))
+        if m < 3u64 { jb.push_byte(44u8) }
+    }
+    jb.push_str("],\"cavitySin\":[")
+    for m in 0..4u64 {
+        jb.push_str(fmt_f(cav_sin[m]))
+        if m < 3u64 { jb.push_byte(44u8) }
+    }
+    jb.push_str("],\"sigmaScale\":[")
+    for m in 0..5u64 {
+        jb.push_str(fmt_f(sig[m]))
+        if m < 4u64 { jb.push_byte(44u8) }
+    }
+    jb.push_str("],\"depthScale\":1},\"P\":{\"pitchRangeScale\":")
+    jb.push_str(fmt_f(range_sc))
+    jb.push_str(",\"pitchMeanSt\":")
+    jb.push_str(fmt_f(bgenesis.math_dsp.clamp_f64(mean_st, -12.0, 12.0)))
+    jb.push_str(",\"slopeSt\":")
+    jb.push_str(fmt_f(slope_st))
+    jb.push_str(",\"bowSt\":")
+    jb.push_str(fmt_f(bow_st))
+    jb.push_str(",\"endingSt\":")
+    jb.push_str(fmt_f(ending_st))
+    jb.push_str(",\"levelShiftDb\":0,\"endingFeatherDb\":0},\"U\":{\"logSpeed\":0,\"vowelTilt\":0,\"pauseScale\":0,\"finalLengthening\":0},\"A\":{\"coarticulationLogit\":0,\"releaseGainDb\":0,\"endingBreathLogit\":0}}")
+    let v_json = std.sys.decode_utf8_lossy(std.bytes.Bytes.into_vec(move jb))
+
+    InvertSummary {
+        detected_alpha: alpha_clamped,
+        mean_f0_hz: mean_f0_hz,
+        voiced_ratio: voiced_ratio,
+        estimated_lambda: est_lambda,
+        pitch_mean_st: mean_st,
+        slope_st: slope_st,
+        bow_st: bow_st,
+        ending_st: ending_st,
+        vessel_json: v_json,
+    }
+}
+
+pub fn invert_wav_bytes_to_vessel(wav_bytes: [u8], name: str) -> InvertSummary fails { WavError } {
+    let (pcm, sr) = decode_wav_mono(wav_bytes)?
+    invert_samples_to_vessel(pcm.view_of(), sr, name)
+}
+
+pub fn format_invert_result_json(res: InvertSummary) -> str {
+    let b = std.bytes.Bytes.with_capacity(1024u64)
+    b.push_str("{\"ok\":true,\"detectedAlpha\":")
+    b.push_str(fmt_f(res.detected_alpha))
+    b.push_str(",\"meanF0Hz\":")
+    b.push_str(fmt_f(res.mean_f0_hz))
+    b.push_str(",\"voicedRatio\":")
+    b.push_str(fmt_f(res.voiced_ratio))
+    b.push_str(",\"estimatedLambda\":")
+    b.push_str(fmt_f(res.estimated_lambda))
+    b.push_str(",\"vessel\":")
+    b.push_str(res.vessel_json)
+    b.push_str("}")
+    std.sys.decode_utf8_lossy(std.bytes.Bytes.into_vec(move b))
+}

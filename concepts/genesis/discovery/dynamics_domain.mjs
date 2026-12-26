@@ -14,12 +14,12 @@ const clamp = (x, lo, hi) => (x < lo ? lo : x > hi ? hi : x);
 const round5 = (x) => Number(Number(x).toFixed(5));
 
 export const COUPLED_DYNAMICS_FEATURES = Object.freeze([
-  { name: "err", description: "Carriage position error (x - target)" },
-  { name: "vel", description: "Carriage velocity dx/dt" },
-  { name: "sway", description: "Payload pendulum sway angle (rad)" },
-  { name: "swayVel", description: "Payload sway angular rate (rad/s)" },
-  { name: "surge", description: "Active cross-wind disturbance indicator/amplitude" },
-  { name: "absSway", description: "Magnitude of payload sway |sway|" },
+  { name: "err", description: "Carriage position error (x - target)", unit: { length: 1 } },
+  { name: "vel", description: "Carriage velocity dx/dt", unit: { length: 1, time: -1 } },
+  { name: "sway", description: "Payload pendulum sway angle (rad)", unit: { angle: 1 } },
+  { name: "swayVel", description: "Payload sway angular rate (rad/s)", unit: { angle: 1, time: -1 } },
+  { name: "surge", description: "Active cross-wind disturbance indicator/amplitude", unit: { length: 1, time: -2 } },
+  { name: "absSway", description: "Magnitude of payload sway |sway|", unit: { angle: 1 } },
 ]);
 
 export const IDENTITY_DYNAMICS_OP = Object.freeze({

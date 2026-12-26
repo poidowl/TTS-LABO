@@ -70,6 +70,7 @@ export {
   GBC_MAGIC,
   GBC_MAX_INSNS,
   GBC_MAX_CONSTS,
+  GBC_GUARD,
   GBC_OP,
   packInsn,
   unpackInsn,
@@ -78,13 +79,37 @@ export {
   deserializeGbcProgram,
   createGbcVmState,
   resetGbcVmState,
+  createGbcDualVmState,
+  resetGbcDualVmState,
   execGbcStep,
+  execGbcStepDual,
   disassembleGbc,
+  decompileGuardWhen,
   decompileGbcRule,
   decompileGbcToLawBook,
   compileSimpleRuleToGbc,
+  crossoverGbcPrograms,
   discoverBytecodeLaws,
 } from "./bytecode.mjs";
+
+export {
+  OPERATOR_ALGEBRA_SCHEMA,
+  MAX_ALGEBRA_BYTES,
+  UNIT_AXES,
+  DIMENSIONLESS,
+  defineUnitDim,
+  isDimensionless,
+  dimsEqual,
+  formatUnitDim,
+  inferExprDimension,
+  checkDimensionalConsistency,
+  canonicalizeLawExpr,
+  canonicalizePredicateExpr,
+  simplifyLawBook,
+  proveOperatorAxioms,
+  auditOperatorAlgebra,
+  inventMacroOperators,
+} from "./algebra_forge.mjs";
 
 export const DISCOVERY_DOMAINS = Object.freeze(["vocal_operators", "coupled_oscillator"]);
 

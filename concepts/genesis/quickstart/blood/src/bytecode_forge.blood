@@ -28,9 +28,17 @@ pub fn pack_insn(op: u32, dst: u32, src_a: u32, src_b: u32) -> u32 {
     ((op & 255u32) << 24u32) | ((dst & 255u32) << 16u32) | ((src_a & 255u32) << 8u32) | (src_b & 255u32)
 }
 
+pub const GBC_GUARD_ALWAYS: u8 = 0u8
+pub const GBC_GUARD_GT: u8 = 1u8
+pub const GBC_GUARD_LT: u8 = 2u8
+pub const GBC_GUARD_ABS_GT: u8 = 3u8
+
 pub struct GbcProgram {
     pub generator: u8,
     pub out_reg: u8,
+    pub guard_mode: u8,
+    pub guard_feat: u8,
+    pub guard_thresh_q: i16,
     pub insns: Vec<u32>,
     pub consts: Vec<i16>,
 }
@@ -39,6 +47,9 @@ pub fn clone_program(p: GbcProgram) -> GbcProgram {
     GbcProgram {
         generator: p.generator,
         out_reg: p.out_reg,
+        guard_mode: p.guard_mode,
+        guard_feat: p.guard_feat,
+        guard_thresh_q: p.guard_thresh_q,
         insns: p.insns.clone(),
         consts: p.consts.clone(),
     }
@@ -51,11 +62,31 @@ pub struct GbcVm {
     pub has_prev: bool,
 }
 
+pub struct GbcDualVm {
+    pub vals: Vec<f64>,
+    pub dvals: Vec<f64>,
+    pub prev_feat: Vec<f64>,
+    pub ema_state: Vec<f64>,
+    pub d_ema_state: Vec<f64>,
+    pub has_prev: bool,
+}
+
 pub fn new_vm() -> GbcVm {
     GbcVm {
         regs: Vec.filled(GBC_N_REGS, 0.0),
         prev_feat: Vec.filled(16u64, 0.0),
         ema_state: Vec.filled(GBC_N_REGS, 0.0),
+        has_prev: false,
+    }
+}
+
+pub fn new_dual_vm() -> GbcDualVm {
+    GbcDualVm {
+        vals: Vec.filled(GBC_N_REGS, 0.0),
+        dvals: Vec.filled(GBC_N_REGS, 0.0),
+        prev_feat: Vec.filled(16u64, 0.0),
+        ema_state: Vec.filled(GBC_N_REGS, 0.0),
+        d_ema_state: Vec.filled(GBC_N_REGS, 0.0),
         has_prev: false,
     }
 }
@@ -71,7 +102,165 @@ pub fn reset_vm(mut vm: GbcVm) {
     vm.has_prev = false
 }
 
-/// Strictly zero-allocation causal step execution for a GBC v1 register program.
+pub fn reset_dual_vm(mut vm: GbcDualVm) {
+    for i in 0..GBC_N_REGS {
+        vm.vals[i] = 0.0
+        vm.dvals[i] = 0.0
+        vm.ema_state[i] = 0.0
+        vm.d_ema_state[i] = 0.0
+    }
+    for i in 0..16u64 {
+        vm.prev_feat[i] = 0.0
+    }
+    vm.has_prev = false
+}
+
+pub fn eval_guard(prog: GbcProgram, feats: [f64]) -> bool {
+    if prog.guard_mode == GBC_GUARD_ALWAYS {
+        return true
+    }
+    let idx = (prog.guard_feat & 15u8).to_u64()
+    let x = if idx < feats.len() && std.f64.is_finite(feats[idx]) { feats[idx] } else { 0.0 }
+    let th = prog.guard_thresh_q.to_f64() / GBC_CONST_SCALE
+    if prog.guard_mode == GBC_GUARD_GT {
+        return x > th
+    }
+    if prog.guard_mode == GBC_GUARD_LT {
+        return x < th
+    }
+    if prog.guard_mode == GBC_GUARD_ABS_GT {
+        return std.f64.abs(x) > th
+    }
+    true
+}
+
+/// Strictly zero-allocation forward-mode dual-number causal step execution.
+/// Returns `(output, d_output / d_const[wrt_const_idx])`.
+pub fn exec_gbc_step_dual(
+    prog: GbcProgram,
+    feats: [f64],
+    mut vm: GbcDualVm,
+    wrt_const_idx: u64,
+    min_out: f64,
+    max_out: f64,
+) -> (f64, f64) requires min_out <= max_out {
+    let n_f = if feats.len() < 16u64 { feats.len() } else { 16u64 }
+    for i in 0..n_f {
+        let fv = feats[i]
+        vm.vals[i] = if std.f64.is_finite(fv) { fv } else { 0.0 }
+        vm.dvals[i] = 0.0
+    }
+    for i in n_f..16u64 {
+        vm.vals[i] = 0.0
+        vm.dvals[i] = 0.0
+    }
+    let n_c = if prog.consts.len() < 8u64 { prog.consts.len() } else { 8u64 }
+    for i in 0..n_c {
+        vm.vals[16u64 + i] = prog.consts[i].to_f64() / GBC_CONST_SCALE
+        vm.dvals[16u64 + i] = if i == wrt_const_idx { 1.0 } else { 0.0 }
+    }
+    for i in 24..28u64 {
+        vm.vals[i] = 0.0
+        vm.dvals[i] = 0.0
+    }
+
+    if !eval_guard(prog, feats) {
+        for i in 0..n_f { vm.prev_feat[i] = vm.vals[i] }
+        vm.has_prev = true
+        return (bgenesis.math_dsp.clamp_f64(0.0, min_out, max_out), 0.0)
+    }
+
+    for pc in 0..prog.insns.len() {
+        let word = prog.insns[pc]
+        let op = (word >> 24u32) & 255u32
+        let dst_raw = ((word >> 16u32) & 255u32).to_u64()
+        let dst = if dst_raw >= 24u64 && dst_raw < 32u64 { dst_raw } else { 24u64 }
+        let s_a = ((word >> 8u32) & 31u32).to_u64()
+        let s_b = (word & 31u32).to_u64()
+        let a = vm.vals[s_a]
+        let da = vm.dvals[s_a]
+        let b = vm.vals[s_b]
+        let db = vm.dvals[s_b]
+        let val: f64 = 0.0
+        let dval: f64 = 0.0
+        if op == GBC_OP_MOV {
+            val = a
+            dval = da
+        } else if op == GBC_OP_ADD {
+            val = a + b
+            dval = da + db
+        } else if op == GBC_OP_SUB {
+            val = a - b
+            dval = da - db
+        } else if op == GBC_OP_MUL {
+            val = a * b
+            dval = da * b + a * db
+        } else if op == GBC_OP_DIV_SAFE {
+            let abs_b = std.f64.abs(b)
+            let denom = if abs_b > 0.05 { abs_b } else { 0.05 }
+            val = a / denom
+            let d_denom = if abs_b > 0.05 { if b >= 0.0 { db } else { -db } } else { 0.0 }
+            dval = (da * denom - a * d_denom) / (denom * denom)
+        } else if op == GBC_OP_NEG {
+            val = -a
+            dval = -da
+        } else if op == GBC_OP_ABS {
+            val = std.f64.abs(a)
+            dval = if a > 0.0 { da } else if a < 0.0 { -da } else { 0.0 }
+        } else if op == GBC_OP_MIN {
+            if a <= b { val = a; dval = da } else { val = b; dval = db }
+        } else if op == GBC_OP_MAX {
+            if a >= b { val = a; dval = da } else { val = b; dval = db }
+        } else if op == GBC_OP_POS_GATE {
+            if a > 0.0 { val = b; dval = db } else { val = 0.0; dval = 0.0 }
+        } else if op == GBC_OP_NEG_GATE {
+            if a <= 0.0 { val = b; dval = db } else { val = 0.0; dval = 0.0 }
+        } else if op == GBC_OP_SMOOTH_SAT {
+            let denom = 1.0 + std.f64.abs(a)
+            val = a / denom
+            dval = da / (denom * denom)
+        } else if op == GBC_OP_DIFF_PREV {
+            let f_idx = s_a & 15u64
+            val = if vm.has_prev { vm.vals[f_idx] - vm.prev_feat[f_idx] } else { 0.0 }
+            dval = 0.0
+        } else if op == GBC_OP_EMA_PREV {
+            val = 0.5 * vm.ema_state[dst] + 0.5 * a
+            dval = 0.5 * vm.d_ema_state[dst] + 0.5 * da
+            vm.ema_state[dst] = val
+            vm.d_ema_state[dst] = dval
+        } else {
+            val = 0.0
+            dval = 0.0
+        }
+        if std.f64.is_finite(val) {
+            if val > 500.0 {
+                vm.vals[dst] = 500.0
+                vm.dvals[dst] = 0.0
+            } else if val < -500.0 {
+                vm.vals[dst] = -500.0
+                vm.dvals[dst] = 0.0
+            } else {
+                vm.vals[dst] = val
+                vm.dvals[dst] = if std.f64.is_finite(dval) { dval } else { 0.0 }
+            }
+        } else {
+            vm.vals[dst] = 0.0
+            vm.dvals[dst] = 0.0
+        }
+    }
+    for i in 0..n_f {
+        vm.prev_feat[i] = vm.vals[i]
+    }
+    vm.has_prev = true
+    let out_idx = if prog.out_reg >= 24u8 && prog.out_reg < 32u8 { prog.out_reg.to_u64() } else { 24u64 }
+    let raw_y = vm.vals[out_idx]
+    let raw_dy = vm.dvals[out_idx]
+    if raw_y < min_out { return (min_out, 0.0) }
+    if raw_y > max_out { return (max_out, 0.0) }
+    (raw_y, raw_dy)
+}
+
+/// Strictly zero-allocation causal step execution for a GBC v2 register program.
 pub fn exec_gbc_step(
     prog: GbcProgram,
     feats: [f64],
@@ -93,6 +282,12 @@ pub fn exec_gbc_step(
     }
     for i in 24..28u64 {
         vm.regs[i] = 0.0
+    }
+
+    if !eval_guard(prog, feats) {
+        for i in 0..n_f { vm.prev_feat[i] = vm.regs[i] }
+        vm.has_prev = true
+        return bgenesis.math_dsp.clamp_f64(0.0, min_out, max_out)
     }
 
     for pc in 0..prog.insns.len() {
@@ -342,9 +537,28 @@ fn format_q8(q: i16) -> str {
     "${sign}${whole}.${pad}${frac}"
 }
 
+pub fn decompile_guard_when(prog: GbcProgram) -> str {
+    if prog.guard_mode == GBC_GUARD_ALWAYS {
+        return "true"
+    }
+    let fn_s = feature_name(prog.guard_feat.to_u32())
+    let th_s = format_q8(prog.guard_thresh_q)
+    if prog.guard_mode == GBC_GUARD_GT {
+        return "${fn_s} > ${th_s}"
+    }
+    if prog.guard_mode == GBC_GUARD_LT {
+        return "${fn_s} < ${th_s}"
+    }
+    if prog.guard_mode == GBC_GUARD_ABS_GT {
+        return "abs(${fn_s}) > ${th_s}"
+    }
+    "true"
+}
+
 pub fn decompile_program_expr(prog: GbcProgram) -> str {
     let insns = prog.insns.view_of()
     let c0 = format_q8(prog.consts[0])
+    let c1 = format_q8(prog.consts[1])
     if insns.len() == 1u64 {
         let w = insns[0]
         let op = (w >> 24u32) & 255u32
@@ -377,22 +591,46 @@ pub fn decompile_program_expr(prog: GbcProgram) -> str {
             let gfn = feature_name((w1 >> 8u32) & 31u32)
             return "step(${gfn})*(${c0}*${feature_name(sb0)})"
         }
+    } else if insns.len() == 3u64 {
+        let w0 = insns[0]
+        let w1 = insns[1]
+        let w2 = insns[2]
+        if ((w0 >> 24u32) & 255u32) == GBC_OP_MUL && ((w1 >> 24u32) & 255u32) == GBC_OP_MUL && ((w2 >> 24u32) & 255u32) == GBC_OP_ADD {
+            let fa = feature_name(w0 & 31u32)
+            let fb = feature_name(w1 & 31u32)
+            return "(${c0}*${fa})+(${c1}*${fb})"
+        }
     }
     c0
 }
 
 @overflow(wrap)
 fn random_candidate(mut rng: bgenesis.math_dsp.Xoshiro, gen: u8) -> GbcProgram {
-    let shape = (bgenesis.math_dsp.xoshiro_next_f64(mut rng) * 5.0).floor().to_u32() % 5u32
+    let shape = (bgenesis.math_dsp.xoshiro_next_f64(mut rng) * 6.0).floor().to_u32() % 6u32
     let fa = (bgenesis.math_dsp.xoshiro_next_f64(mut rng) * 6.0).floor().to_u32() % 6u32
     let fb = (bgenesis.math_dsp.xoshiro_next_f64(mut rng) * 6.0).floor().to_u32() % 6u32
     let mag = if gen == 0u8 { 8.0 } else { 5.0 }
-    let raw_c = (bgenesis.math_dsp.xoshiro_next_f64(mut rng) * 2.0 - 1.0) * mag
-    let q_i32 = (raw_c * 4.0).round().to_i32() * 64i32
-    let q0 = if q_i32 == 0i32 { 128i16 } else { q_i32.to_i16() }
+    let raw_c0 = (bgenesis.math_dsp.xoshiro_next_f64(mut rng) * 2.0 - 1.0) * mag
+    let q0_i32 = (raw_c0 * 4.0).round().to_i32() * 64i32
+    let q0 = if q0_i32 == 0i32 { 128i16 } else { q0_i32.to_i16() }
+    let raw_c1 = (bgenesis.math_dsp.xoshiro_next_f64(mut rng) * 2.0 - 1.0) * (mag * 0.6)
+    let q1 = ((raw_c1 * 4.0).round().to_i32() * 64i32).to_i16()
     let consts: Vec<i16> = Vec.filled(8u64, 0i16)
     consts[0] = q0
-    let insns: Vec<u32> = Vec.with_capacity(2u64)
+    consts[1] = q1
+
+    let guard_mode: u8 = 0u8
+    let guard_feat: u8 = 0u8
+    let guard_thresh_q: i16 = 0i16
+    if bgenesis.math_dsp.xoshiro_next_f64(mut rng) < 0.3 {
+        guard_mode = (1u32 + ((bgenesis.math_dsp.xoshiro_next_f64(mut rng) * 3.0).floor().to_u32() % 3u32)).to_u8()
+        guard_feat = ((bgenesis.math_dsp.xoshiro_next_f64(mut rng) * 6.0).floor().to_u32() % 6u32).to_u8()
+        let th_pick = (bgenesis.math_dsp.xoshiro_next_f64(mut rng) * 4.0).floor().to_u32() % 4u32
+        guard_thresh_q = if th_pick == 0u32 { 0i16 } else if th_pick == 1u32 { 32i16 } else if th_pick == 2u32 { 64i16 } else { 128i16 }
+        consts[7] = guard_thresh_q
+    }
+
+    let insns: Vec<u32> = Vec.with_capacity(3u64)
     if shape == 0u32 {
         insns.push(pack_insn(GBC_OP_MUL, 24u32, 16u32, fa))
     } else if shape == 1u32 {
@@ -404,10 +642,35 @@ fn random_candidate(mut rng: bgenesis.math_dsp.Xoshiro, gen: u8) -> GbcProgram {
     } else if shape == 3u32 {
         insns.push(pack_insn(GBC_OP_MUL, 25u32, 16u32, fb))
         insns.push(pack_insn(GBC_OP_POS_GATE, 24u32, fa, 25u32))
-    } else {
+    } else if shape == 4u32 {
         insns.push(pack_insn(GBC_OP_POS_GATE, 24u32, fa, 16u32))
+    } else {
+        insns.push(pack_insn(GBC_OP_MUL, 25u32, 16u32, fa))
+        insns.push(pack_insn(GBC_OP_MUL, 26u32, 17u32, fb))
+        insns.push(pack_insn(GBC_OP_ADD, 24u32, 25u32, 26u32))
     }
-    GbcProgram { generator: gen, out_reg: 24u8, insns: insns, consts: consts }
+    GbcProgram {
+        generator: gen,
+        out_reg: 24u8,
+        guard_mode: guard_mode,
+        guard_feat: guard_feat,
+        guard_thresh_q: guard_thresh_q,
+        insns: insns,
+        consts: consts,
+    }
+}
+
+pub fn crossover_programs(a: GbcProgram, b: GbcProgram, mut rng: bgenesis.math_dsp.Xoshiro) -> GbcProgram {
+    let out = clone_program(a)
+    out.consts[0] = ((a.consts[0].to_i32() + b.consts[0].to_i32()) / 2i32).to_i16()
+    out.consts[1] = b.consts[1]
+    if bgenesis.math_dsp.xoshiro_next_f64(mut rng) < 0.5 {
+        out.guard_mode = b.guard_mode
+        out.guard_feat = b.guard_feat
+        out.guard_thresh_q = b.guard_thresh_q
+        if out.guard_mode > 0u8 { out.consts[7] = out.guard_thresh_q }
+    }
+    out
 }
 
 pub struct IslandWinner {
@@ -415,6 +678,19 @@ pub struct IslandWinner {
     pub prog: GbcProgram,
     pub train_loss: f64,
     pub holdout_loss: f64,
+}
+
+fn probe_dual_dir(prog: GbcProgram, slot: u64) -> f64 {
+    let dvm = new_dual_vm()
+    let f: Vec<f64> = Vec.filled(6u64, 0.0)
+    f[0] = 0.85
+    f[1] = -0.2
+    f[2] = 0.18
+    f[3] = 0.0
+    f[4] = 1.1
+    f[5] = 0.18
+    let (_y, dy) = exec_gbc_step_dual(prog, f.view_of(), mut dvm, slot, -16.0, 16.0)
+    dy
 }
 
 fn run_one_island(
@@ -445,28 +721,54 @@ fn run_one_island(
     for i in 0..pop_size {
         let gen = if (i + island_id) % 2u64 == 0u64 { 0u8 } else { 1u8 }
         let cand = random_candidate(mut rng, gen)
+        if best_found && i % 5u64 == 4u64 && cand.generator == best_prog.generator {
+            cand = crossover_programs(best_prog, cand, mut rng)
+        }
         trial[base_rules.len()] = clone_program(cand)
         let (tr_loss, tr_ok) = eval_split_scratch(trial.view_of(), train, mut feats, mut vms)
         if tr_ok && tr_loss + 0.01 < best_train {
-            // Coordinate refinement on winning bytecode constant
-            let cur_q = cand.consts[0].to_i32()
+            // Dual-sensitivity guided search + coordinate refinement across consts[0..1]
             let cur_tr = tr_loss
-            let cur_best_q = cur_q
+            let cur_best_q0 = cand.consts[0].to_i32()
+            let cur_best_q1 = cand.consts[1].to_i32()
+            let dy0 = probe_dual_dir(cand, 0u64)
+            if std.f64.abs(dy0) > 1e-6 {
+                let sgn = if dy0 > 0.0 { 1i32 } else { -1i32 }
+                for step_k in 0..4u64 {
+                    let delta = if step_k == 0u64 { -256i32 * sgn } else if step_k == 1u64 { -96i32 * sgn } else if step_k == 2u64 { 96i32 * sgn } else { 256i32 * sgn }
+                    let nq = cur_best_q0 + delta
+                    if nq >= -4096i32 && nq <= 4096i32 {
+                        trial[base_rules.len()].consts[0] = nq.to_i16()
+                        let (m_loss, m_ok) = eval_split_scratch(trial.view_of(), train, mut feats, mut vms)
+                        if m_ok && m_loss < cur_tr {
+                            cur_tr = m_loss
+                            cur_best_q0 = nq
+                        }
+                    }
+                }
+                trial[base_rules.len()].consts[0] = cur_best_q0.to_i16()
+            }
             for _m in 0..10u64 {
+                let slot = if _m < 7u64 { 0u64 } else { 1u64 }
                 let delta = ((bgenesis.math_dsp.xoshiro_next_f64(mut rng) * 2.0 - 1.0) * 640.0).round().to_i32()
-                let next_q = cur_best_q + delta
+                let base_q = if slot == 0u64 { cur_best_q0 } else { cur_best_q1 }
+                let next_q = base_q + delta
                 if next_q < -4096i32 || next_q > 4096i32 {
                     continue
                 }
-                trial[base_rules.len()].consts[0] = next_q.to_i16()
+                trial[base_rules.len()].consts[slot] = next_q.to_i16()
                 let (m_loss, m_ok) = eval_split_scratch(trial.view_of(), train, mut feats, mut vms)
                 if m_ok && m_loss < cur_tr {
                     cur_tr = m_loss
-                    cur_best_q = next_q
+                    if slot == 0u64 { cur_best_q0 = next_q } else { cur_best_q1 = next_q }
+                } else {
+                    trial[base_rules.len()].consts[slot] = base_q.to_i16()
                 }
             }
-            trial[base_rules.len()].consts[0] = cur_best_q.to_i16()
-            cand.consts[0] = cur_best_q.to_i16()
+            cand.consts[0] = cur_best_q0.to_i16()
+            cand.consts[1] = cur_best_q1.to_i16()
+            trial[base_rules.len()].consts[0] = cand.consts[0]
+            trial[base_rules.len()].consts[1] = cand.consts[1]
             let (ho_loss, ho_ok) = eval_split_scratch(trial.view_of(), holdout, mut feats, mut vms)
             if ho_ok && ho_loss < base_holdout_loss && check_causal_prefix_invariance(trial.view_of()) {
                 best_found = true
@@ -495,7 +797,7 @@ pub struct ForgeResult {
     pub bytecode_bytes: u64,
 }
 
-/// Multi-island concurrent GBC bytecode discovery using `std.tasks.run_workers`.
+/// Multi-island concurrent GBC v2 differentiable bytecode discovery using `std.tasks.run_workers`.
 pub fn discover_coupled_oscillator_gbc(
     rounds: u64,
     islands: u64,
@@ -564,7 +866,7 @@ pub fn discover_coupled_oscillator_gbc(
     }
 }
 
-/// Sequential native multi-island GBC bytecode discovery for non-fiber native tests.
+/// Sequential native multi-island GBC v2 bytecode discovery for non-fiber native tests.
 pub fn discover_coupled_oscillator_gbc_seq(
     rounds: u64,
     islands: u64,
@@ -646,9 +948,9 @@ pub fn emit_lawbook_json(res: ForgeResult) -> str {
     let b = std.bytes.Bytes.with_capacity(1024u64)
     b.push_str("{\n  \"schema\": \"genesis.lawbook.v1\",\n")
     b.push_str("  \"domain\": \"coupled_oscillator\",\n")
-    b.push_str("  \"description\": \"Decompiled from native Blood GBC v1 multi-island bytecode forge\",\n")
+    b.push_str("  \"description\": \"Decompiled from native Blood GBC v2 differentiable multi-island bytecode forge\",\n")
     b.push_str("  \"metadata\": {\n")
-    b.push_str("    \"engine\": \"bgenesis-blood-0.0.23\",\n")
+    b.push_str("    \"engine\": \"bgenesis-blood-0.0.23-gbc-v2\",\n")
     b.push_str("    \"islands\": ")
     b.push_u64(res.islands)
     b.push_str(",\n    \"bytecodeBytes\": ")
@@ -663,21 +965,24 @@ pub fn emit_lawbook_json(res: ForgeResult) -> str {
     for i in 0..res.rules.len() {
         let p = res.rules[i]
         let gen = if p.generator == 0u8 { "thrust" } else { "active_damping" }
+        let when_s = decompile_guard_when(p)
         let expr = decompile_program_expr(p)
         b.push_str("    {\n")
         b.push_str("      \"id\": \"bgbc_")
         b.push_u64(i + 1u64)
         b.push_str("\",\n      \"generator\": \"")
         b.push_str(gen)
-        b.push_str("\",\n      \"when\": \"true\",\n      \"expr\": \"")
+        b.push_str("\",\n      \"when\": \"")
+        b.push_str(when_s)
+        b.push_str("\",\n      \"expr\": \"")
         b.push_str(expr)
-        b.push_str("\",\n      \"hypothesis\": \"Discovered by concurrent Blood GBC v1 register VM\",\n")
-        b.push_str("      \"source\": \"blood_gbc_decompiled\",\n      \"evidence\": {}\n    }")
+        b.push_str("\",\n      \"hypothesis\": \"Discovered by concurrent Blood GBC v2 dual-autodiff VM\",\n")
+        b.push_str("      \"source\": \"blood_gbc_v2_decompiled\",\n      \"evidence\": {}\n    }")
         if i + 1u64 < res.rules.len() {
             b.push_byte(44u8)
         }
         b.push_byte(10u8)
     }
     b.push_str("  ]\n}\n")
-    b.to_str() catch { std.Malformed { .. } => "{}" }
+    std.sys.decode_utf8_lossy(std.bytes.Bytes.into_vec(move b))
 }

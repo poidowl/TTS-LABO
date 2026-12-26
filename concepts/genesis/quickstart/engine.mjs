@@ -24,6 +24,7 @@ import {
   SR,
   VACUUM,
   VesselOp,
+  auditVesselFlowPrivacy,
   auditVesselPrivacy,
   composeOps,
   contourP1,
@@ -32,6 +33,7 @@ import {
   extractPersonaVessel,
   resampleTo48k,
   resolveVessel,
+  resolveVesselFlow,
   toGenesisFrame,
   vesselDistance,
 } from "../operators/index.mjs";
@@ -395,9 +397,76 @@ function applyCustomLawDeltasToFrames(frames, defaultLaws, customLaws, lawPlanIt
   return out;
 }
 
+function applyFlowToFrames(frames, flow, basePitchSt = 7.376) {
+  const out = frames.slice();
+  let i = 0;
+  while (i < out.length) {
+    if (!out[i]) {
+      i++;
+      continue;
+    }
+    let j = i;
+    while (j < out.length && out[j]) j++;
+    const pLen = j - i;
+    for (let t = i; t < j; t++) {
+      const fr = out[t];
+      const tau = (t - i + 0.5) / pLen;
+      const rel = flow.at(tau);
+      const tail = endingTailBasis(tau);
+      const lowAp = 0.5 * (fr.row[129] ** 2 + fr.row[130] ** 2);
+      const role = lowAp < 0.35 ? "nucleus" : "obstruent";
+      const curSt = 12.0 * Math.log2(Math.max(40.0, fr.hz) / REF_F0_HZ);
+      const terms = [];
+      for (let idx = 0; idx < 4; idx++) {
+        terms.push({
+          scale: 1.0,
+          weight: clamp(rel.cavityCos[idx] * 0.45, -1.2, 1.2),
+          spec: { kind: "logfourier", order: idx + 1, trig: "cos" },
+        });
+        terms.push({
+          scale: 1.0,
+          weight: clamp(rel.cavitySin[idx] * 0.45, -1.2, 1.2),
+          spec: { kind: "logfourier", order: idx + 1, trig: "sin" },
+        });
+      }
+      const op = new FrameOp({
+        lambda: clamp(rel.lambda, 0.72, 1.38),
+        kEnv: 1.0,
+        alpha: clamp(rel.dAlpha * 0.65, -0.8, 0.8),
+        c0: 0.0,
+        terms,
+        kSigma: rel.sigmaScale.map(
+          (s) => clamp(Math.pow(s, 0.55), 0.5, 1.8) * Math.exp(clamp(rel.endingBreathLogit, -0.6, 0.8) * tail),
+        ),
+        dSigma: [0, 0, 0, 0, 0],
+        kBody: [rel.lambda, rel.lambda, rel.lambda, 1, 1, 1],
+        dBody: [0, 0, 0, 0, 0, 0],
+        kSt: 0,
+        dSt:
+          basePitchSt +
+          clamp(rel.pitchRangeScale, 0.65, 1.45) * (curSt - basePitchSt) +
+          rel.pitchMeanSt +
+          rel.slopeSt * contourP1(tau) +
+          rel.bowSt * contourP2(tau) +
+          rel.endingSt * tail,
+        kLevel: 1.0,
+        dLevel:
+          rel.levelShiftDb +
+          clamp(rel.endingFeatherDb * 0.35, -3.5, 1.5) * tail +
+          (role === "obstruent" ? clamp(rel.releaseGainDb * 0.35, -2.5, 1.5) : 0.0),
+        kDepth: clamp(rel.depthScale, 0.5, 1.5),
+        dDepth: 0.0,
+      });
+      out[t] = toGenesisFrame(op.apply(frameToVocalState(fr)));
+    }
+    i = j;
+  }
+  return out;
+}
+
 /**
  * Synthesize Japanese text/kana instantaneously through the sole pure-JS path:
- *   distilled `orphan.voicelaws.json` x `VesselOp` x `LawBook` -> `FS01` -> `Sparkless v2` (48 kHz)
+ *   distilled `orphan.voicelaws.json` x `VesselOp` x `VesselFlowOp` x `LawBook` -> `FS01` -> `Sparkless v2` (48 kHz)
  */
 export function speakGenesis(
   text = DEFAULT_SENTENCE,
@@ -407,6 +476,7 @@ export function speakGenesis(
     voice = null,
     vessel = null,
     voiceLaws = null,
+    flow = null,
     renderer = "fs01",
     seed = 108,
   } = {},
@@ -530,6 +600,16 @@ export function speakGenesis(
     const basePitchSt = activeVoiceLaws.meta?.medianPitchSt ?? 7.376;
     frames = applyRelativeVesselToFrames(frames, relVessel, basePitchSt);
   }
+  const activeFlow = flow ? resolveVesselFlow(flow) : null;
+  let flowAudit = null;
+  if (activeFlow && (activeFlow.modes.length > 0 || activeFlow._evalAt)) {
+    flowAudit = auditVesselFlowPrivacy(activeFlow.toJSON());
+    if (!flowAudit.ok) {
+      throw new Error(`VesselFlow privacy audit failed: ${flowAudit.errors.join("; ")}`);
+    }
+    const basePitchSt = activeVoiceLaws.meta?.medianPitchSt ?? 7.376;
+    frames = applyFlowToFrames(frames, activeFlow, basePitchSt);
+  }
 
   const fs01Bytes = compileFramesToFs01_132(frames, resolvedVessel, { preShaped: true, seed });
   const wav = renderFs01Sparkless(fs01Bytes, resolvedVessel, { seed });
@@ -553,6 +633,8 @@ export function speakGenesis(
     lawBookAudit,
     vessel: resolvedVessel,
     vesselAudit,
+    flow: activeFlow,
+    flowAudit,
     metrics: {
       mimiSolo: mimi.rules.SOLO.events.length,
       revoicedMoraCount: gen.revoicedCount ?? 0,

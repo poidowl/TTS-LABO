@@ -72,3 +72,13 @@ export {
   vesselDistance,
 } from "./vessel.mjs";
 
+export {
+  VESSEL_FLOW_SCHEMA,
+  VesselTangent,
+  VesselFlowOp,
+  BUILT_IN_FLOWS,
+  evalFlowEnvelope,
+  auditVesselFlowPrivacy,
+  resolveVesselFlow,
+  extractVesselFlow,
+} from "./vessel_flow.mjs";

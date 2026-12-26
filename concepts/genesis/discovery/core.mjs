@@ -8,6 +8,7 @@
  */
 
 import { parseLawExpr, parsePredicateExpr } from "./expr.mjs";
+import { checkDimensionalConsistency } from "./algebra_forge.mjs";
 
 export const LAWBOOK_SCHEMA = "genesis.lawbook.v1";
 export const MAX_LAWBOOK_RULES = 32;
@@ -111,8 +112,12 @@ export function defineDomain(spec) {
   }
   const features = spec.features.map((f) =>
     typeof f === "string"
-      ? Object.freeze({ name: f, description: "" })
-      : Object.freeze({ name: String(f.name), description: String(f.description || "") }),
+      ? Object.freeze({ name: f, description: "", unit: null })
+      : Object.freeze({
+          name: String(f.name),
+          description: String(f.description || ""),
+          unit: f.unit ? Object.freeze({ ...f.unit }) : null,
+        }),
   );
   const featureNames = new Set(features.map((f) => f.name));
   const generators = {};
@@ -453,6 +458,17 @@ export class GenesisDiscoveryEngine {
         stage: "syntax_or_eval",
         reason: err.message,
         candidate: candidateSpec,
+      };
+    }
+
+    const dimCheck = checkDimensionalConsistency(rule, this.domain);
+    if (!dimCheck.ok) {
+      return {
+        accepted: false,
+        stage: "dimensional_type",
+        reason: dimCheck.reason,
+        signature: compiled.signature,
+        candidate: rule.toJSON(),
       };
     }
 

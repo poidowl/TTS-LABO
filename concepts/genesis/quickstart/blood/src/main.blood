@@ -204,14 +204,23 @@ fn cmd_decode_fs01(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
 }
 
 fn cmd_discover(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.tasks.Tasks } {
+    let domain = find_flag(args, "--domain", "coupled_oscillator")
     let rounds = std.num.parse_u64(find_flag(args, "--rounds", "4")) ?? 4u64
     let islands = std.num.parse_u64(find_flag(args, "--islands", "4")) ?? 4u64
     let pop = std.num.parse_u64(find_flag(args, "--pop", "24")) ?? 24u64
     let seed = (std.num.parse_u64(find_flag(args, "--seed", "108")) ?? 108u64).to_u32()
     let out_path = find_flag(args, "--out", "")
 
-    let res = bgenesis.bytecode_forge.discover_coupled_oscillator_gbc(rounds, islands, pop, seed)
-    let json = bgenesis.bytecode_forge.emit_lawbook_json(res)
+    let is_vocal = domain.eq("vocal_operators") || domain.eq("vocal")
+    let (json, ok) = if is_vocal {
+        let vres = bgenesis.vocal_forge.discover_vocal_gbc(rounds, islands, pop, seed)
+        let f_ok = vres.falsifiers_ok
+        (bgenesis.vocal_forge.emit_vocal_lawbook_json(vres), f_ok)
+    } else {
+        let res = bgenesis.bytecode_forge.discover_coupled_oscillator_gbc(rounds, islands, pop, seed)
+        let f_ok = res.falsifiers_ok
+        (bgenesis.bytecode_forge.emit_lawbook_json(res), f_ok)
+    }
     if !out_path.is_empty() {
         if !ensure_parent_dir(out_path) {
             std.sys.Stdio.eprintln("Failed to create output directory for: $out_path")
@@ -225,7 +234,43 @@ fn cmd_discover(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.tasks.
         }
     }
     if !print_line(json) { return 1u8 }
-    if res.falsifiers_ok { 0u8 } else { 1u8 }
+    if ok { 0u8 } else { 1u8 }
+}
+
+fn cmd_invert(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
+    if args.len() < 2u64 {
+        std.sys.Stdio.eprintln("usage: bgenesis invert <in.wav> [--name <id>] [--out <vessel.json>] [--json]")
+        return 2u8
+    }
+    let in_path = args[1]
+    let name = find_flag(args, "--name", "blood_inverted")
+    let out_path = find_flag(args, "--out", "")
+    let wav_bytes = std.sys.Fs.read(in_path) catch {
+        std.sys.IoError { .. } => {
+            std.sys.Stdio.eprintln("Failed to read WAV: $in_path")
+            return 1u8
+        }
+    }
+    let inv = bgenesis.inverse.invert_wav_bytes_to_vessel(wav_bytes.view_of(), name) catch {
+        bgenesis.inverse.WavError.BadHeader | bgenesis.inverse.WavError.UnsupportedFormat => {
+            std.sys.Stdio.eprintln("Unsupported or invalid WAV file: $in_path")
+            return 1u8
+        }
+    }
+    if !out_path.is_empty() {
+        if !ensure_parent_dir(out_path) {
+            std.sys.Stdio.eprintln("Failed to create output directory for: $out_path")
+            return 1u8
+        }
+        std.sys.write_text(out_path, inv.vessel_json) catch {
+            std.sys.IoError { .. } => {
+                std.sys.Stdio.eprintln("Failed to write vessel JSON: $out_path")
+                return 1u8
+            }
+        }
+    }
+    if !print_line(bgenesis.inverse.format_invert_result_json(inv)) { return 1u8 }
+    0u8
 }
 
 fn cmd_verify(args: [str]) -> u8 needs { std.sys.Stdio } {
@@ -285,12 +330,7 @@ fn cmd_genome_inspect(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
     b.push_str(",\"stops\":")
     b.push_u64(g.stops.len())
     b.push_str("}")
-    let js = b.to_str() catch {
-        std.Malformed { .. } => {
-            std.sys.Stdio.eprintln("UTF-8 encoding error in JSON output")
-            return 1u8
-        }
-    }
+    let js = std.sys.decode_utf8_lossy(std.bytes.Bytes.into_vec(move b))
     if !print_line(js) { return 1u8 }
     if a.ok { 0u8 } else { 1u8 }
 }
@@ -298,12 +338,12 @@ fn cmd_genome_inspect(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
 pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
     let args = std.os.args()
     if args.len() == 0u64 || args[0].eq("help") || args[0].eq("--help") {
-        print_line("bgenesis 2.7.0-operators (Blood 0.0.23) — say | decode-fs01 | discover | verify | genome-inspect | version")
+        let _ = print_line("bgenesis 2.8.0-operators (Blood 0.0.23) — say | decode-fs01 | discover | invert | verify | genome-inspect | version")
         return 0u8
     }
     let cmd = args[0]
     if cmd.eq("version") {
-        print_line("bgenesis 2.7.0-operators (Blood 0.0.23)")
+        let _ = print_line("bgenesis 2.8.0-operators (Blood 0.0.23)")
         return 0u8
     }
     if cmd.eq("say") {
@@ -316,6 +356,9 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
         return provide { std.tasks.PoolTasks } {
             cmd_discover(args.view_of())
         }
+    }
+    if cmd.eq("invert") {
+        return cmd_invert(args.view_of())
     }
     if cmd.eq("verify") {
         return cmd_verify(args.view_of())

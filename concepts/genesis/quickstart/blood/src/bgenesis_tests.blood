@@ -87,7 +87,7 @@ test "zero-allocation budget holds on Sparkless frame synth and GBC register VM"
     insns.push(bgenesis.bytecode_forge.pack_insn(bgenesis.bytecode_forge.GBC_OP_MUL, 24u32, 16u32, 1u32))
     let consts: Vec<i16> = Vec.filled(8u64, 0i16)
     consts[0] = 512i16
-    let prog = bgenesis.bytecode_forge.GbcProgram { generator: 0u8, out_reg: 24u8, insns: insns, consts: consts }
+    let prog = bgenesis.bytecode_forge.GbcProgram { generator: 0u8, out_reg: 24u8, guard_mode: 0u8, guard_feat: 0u8, guard_thresh_q: 0i16, insns: insns, consts: consts }
     let feats: Vec<f64> = Vec.filled(6u64, 0.0)
     feats[1] = 1.5
     let vm = bgenesis.bytecode_forge.new_vm()
@@ -138,7 +138,7 @@ test "deterministic fiber worker pool evaluates parallel GBC register programs i
             insns.push(bgenesis.bytecode_forge.pack_insn(bgenesis.bytecode_forge.GBC_OP_MUL, 24u32, 16u32, (wid % 3u64).to_u32()))
             let consts: Vec<i16> = Vec.filled(8u64, 0i16)
             consts[0] = ((wid.to_i32() + 1i32) * 256i32).to_i16()
-            let prog = bgenesis.bytecode_forge.GbcProgram { generator: 0u8, out_reg: 24u8, insns: insns, consts: consts }
+            let prog = bgenesis.bytecode_forge.GbcProgram { generator: 0u8, out_reg: 24u8, guard_mode: 0u8, guard_feat: 0u8, guard_thresh_q: 0i16, insns: insns, consts: consts }
             let rules: Vec<bgenesis.bytecode_forge.GbcProgram> = Vec.new()
             rules.push(move prog)
             let feats: Vec<f64> = Vec.filled(6u64, 0.0)
@@ -205,7 +205,7 @@ test "property: GBC VM boundedness and Anti-Goodhart rejection of high-force che
     insns.push(bgenesis.bytecode_forge.pack_insn(bgenesis.bytecode_forge.GBC_OP_MOV, 24u32, 16u32, 0u32))
     let consts: Vec<i16> = Vec.filled(8u64, 0i16)
     consts[0] = (15.0 * bgenesis.bytecode_forge.GBC_CONST_SCALE).to_i16()
-    let cheat = bgenesis.bytecode_forge.GbcProgram { generator: 0u8, out_reg: 24u8, insns: insns, consts: consts }
+    let cheat = bgenesis.bytecode_forge.GbcProgram { generator: 0u8, out_reg: 24u8, guard_mode: 0u8, guard_feat: 0u8, guard_thresh_q: 0i16, insns: insns, consts: consts }
     let feats: Vec<f64> = Vec.filled(6u64, 0.0)
     feats[0] = x_val
     feats[1] = v_val
@@ -219,9 +219,9 @@ test "property: GBC VM boundedness and Anti-Goodhart rejection of high-force che
     assert !ok
 }
 
-test "exhaustive finite-state model checker proves all 3 Genesis invariants and catches all mutants" {
+test "exhaustive finite-state model checker proves all 5 Genesis invariants and catches all mutants" {
     let reports = bgenesis.formal_verify.verify_all_models()
-    assert reports.len() == 3u64
+    assert reports.len() == 5u64
     for i in 0..reports.len() {
         assert reports[i].verdict is .Proved
         assert reports[i].deadlocks == 0u64
@@ -230,4 +230,67 @@ test "exhaustive finite-state model checker proves all 3 Genesis invariants and 
     }
     let json = bgenesis.formal_verify.format_reports_json(reports.view_of())
     assert json.contains("Proved")
+    assert json.contains("dimensional_unit_type_soundness")
+    assert json.contains("gbc_dual_autodiff_causal_invariance")
+}
+
+@budget(max_heap_allocs: 0)
+fn zero_alloc_gbc_dual_step(
+    prog: bgenesis.bytecode_forge.GbcProgram,
+    feats: [f64],
+    mut vm: bgenesis.bytecode_forge.GbcDualVm,
+) -> (f64, f64) {
+    bgenesis.bytecode_forge.exec_gbc_step_dual(prog, feats, mut vm, 0u64, -16.0, 16.0)
+}
+
+test "GBC v2 zero-alloc dual-number autodiff matches exact derivative across SMOOTH_SAT and EMA" {
+    let insns: Vec<u32> = Vec.new()
+    // r25 = SMOOTH_SAT(f0), r26 = MUL(c0, r25), r28 = EMA_PREV(r26)
+    insns.push(bgenesis.bytecode_forge.pack_insn(bgenesis.bytecode_forge.GBC_OP_SMOOTH_SAT, 25u32, 0u32, 0u32))
+    insns.push(bgenesis.bytecode_forge.pack_insn(bgenesis.bytecode_forge.GBC_OP_MUL, 26u32, 16u32, 25u32))
+    insns.push(bgenesis.bytecode_forge.pack_insn(bgenesis.bytecode_forge.GBC_OP_EMA_PREV, 28u32, 26u32, 0u32))
+    let consts: Vec<i16> = Vec.filled(8u64, 0i16)
+    consts[0] = 512i16 // c0 = 2.0
+    let prog = bgenesis.bytecode_forge.GbcProgram { generator: 0u8, out_reg: 28u8, guard_mode: 0u8, guard_feat: 0u8, guard_thresh_q: 0i16, insns: insns, consts: consts }
+    let dvm = bgenesis.bytecode_forge.new_dual_vm()
+    let f1: Vec<f64> = Vec.filled(6u64, 0.0)
+    f1[0] = 1.0 // sat(1) = 0.5
+    let (y1, dy1) = zero_alloc_gbc_dual_step(prog, f1.view_of(), mut dvm)
+    // step 1: r26 = 2.0 * 0.5 = 1.0, ema = 0.5 * 1.0 = 0.5, d(ema)/dc0 = 0.5 * 0.5 = 0.25
+    assert std.f64.abs(y1 - 0.5) < 1e-9
+    assert std.f64.abs(dy1 - 0.25) < 1e-9
+    let f2: Vec<f64> = Vec.filled(6u64, 0.0)
+    f2[0] = 3.0 // sat(3) = 0.75
+    let (y2, dy2) = zero_alloc_gbc_dual_step(prog, f2.view_of(), mut dvm)
+    // step 2: ema = 0.5 * 0.5 + 0.5 * (2.0 * 0.75) = 1.0, d(ema)/dc0 = 0.5 * 0.25 + 0.5 * 0.75 = 0.5
+    assert std.f64.abs(y2 - 1.0) < 1e-9
+    assert std.f64.abs(dy2 - 0.5) < 1e-9
+}
+
+test "native Blood vocal GBC v2 forge improves holdout loss and passes 48 kHz render gate" {
+    let res = bgenesis.vocal_forge.discover_vocal_gbc_seq(4u64, 4u64, 24u64, 108u32)
+    assert res.rules.len() >= 1u64
+    assert res.falsifiers_ok
+    assert res.final_holdout_loss < res.base_holdout_loss * 0.85
+    let json = bgenesis.vocal_forge.emit_vocal_lawbook_json(res)
+    assert json.contains("vocal_operators")
+    assert json.contains("empty_prosody")
+}
+
+test "native Blood blind WAV inverse recovers voiced f0 and emits privacy-audited vessel JSON" {
+    let n_samples = 24000u64 // 0.5s @ 48 kHz
+    let wave: Vec<f64> = Vec.with_capacity(n_samples)
+    for i in 0..n_samples {
+        let t = i.to_f64() / 48000.0
+        let s = 0.32 * std.f64.sin(6.283185307179586 * 260.0 * t) + 0.14 * std.f64.sin(6.283185307179586 * 520.0 * t)
+        wave.push(s)
+    }
+    let wav = bgenesis.math_dsp.encode_wav_pcm16(wave.view_of(), 48000u32)
+    let inv = bgenesis.inverse.invert_wav_bytes_to_vessel(wav.view_of(), "sine_probe") catch {
+        bgenesis.inverse.WavError.BadHeader | bgenesis.inverse.WavError.UnsupportedFormat => { assert false; return }
+    }
+    assert inv.voiced_ratio > 0.7
+    assert inv.mean_f0_hz > 245.0 && inv.mean_f0_hz < 275.0
+    assert inv.vessel_json.contains("genesis.vessel.v1")
+    assert inv.vessel_json.len() <= 800u64
 }

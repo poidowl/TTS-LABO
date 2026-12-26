@@ -18,6 +18,7 @@
  */
 
 import { LAWBOOK_SCHEMA, LawBook, LawRule, auditLawBook } from "./core.mjs";
+import { canonicalizeLawExpr, checkDimensionalConsistency, simplifyLawBook } from "./algebra_forge.mjs";
 
 export const GBC_SCHEMA = "genesis.gbc.v1";
 export const GBC_MAGIC = 0x31434247; // "GBC1" LE
@@ -25,6 +26,13 @@ export const GBC_MAX_INSNS = 24;
 export const GBC_MAX_CONSTS = 8;
 export const GBC_CONST_SCALE = 256.0;
 export const GBC_N_REGS = 32;
+
+export const GBC_GUARD = Object.freeze({
+  ALWAYS: 0,
+  GT: 1,
+  LT: 2,
+  ABS_GT: 3,
+});
 
 export const GBC_OP = Object.freeze({
   MOV: 0,
@@ -88,7 +96,7 @@ function makeXoshiro(seed = 108) {
 }
 
 /**
- * Create a clean `GBC` rule program object.
+ * Create a clean `GBC` rule program object (backward-compatible with GBC v1 + optional v2 guard).
  */
 export function createGbcProgram({
   id = "gbc_0",
@@ -97,6 +105,9 @@ export function createGbcProgram({
   consts = [],
   outReg = 24,
   featureNames = [],
+  guardMode = 0,
+  guardFeat = 0,
+  guardThreshQ = 0,
 }) {
   const insnArr = insns instanceof Uint32Array ? Uint32Array.from(insns) : Uint32Array.from(insns ?? []);
   if (insnArr.length === 0 || insnArr.length > GBC_MAX_INSNS) {
@@ -106,11 +117,18 @@ export function createGbcProgram({
   for (let i = 0; i < Math.min(GBC_MAX_CONSTS, consts.length); i++) {
     constArr[i] = clamp(Math.round(consts[i]), -32767, 32767);
   }
+  const gm = guardMode & 3;
+  const gf = guardFeat & 15;
+  const gtq = gm > 0 ? clamp(Math.round(guardThreshQ), -32767, 32767) : 0;
+  if (gm > 0) constArr[7] = gtq;
   return {
     schema: GBC_SCHEMA,
     id: String(id),
     generator: String(generator),
     outReg: clamp(outReg, 24, 31),
+    guardMode: gm,
+    guardFeat: gf,
+    guardThreshQ: gm > 0 ? constArr[7] : 0,
     insns: insnArr,
     consts: constArr,
     featureNames: Array.from(featureNames),
@@ -120,8 +138,9 @@ export function createGbcProgram({
 
 /**
  * Serialize a single `GBC` rule program to compact raw bytes:
- *   magic("GBC1":4) | insnCount(u8) | outReg(u8) | genLen(u8) | reserved(u8)
+ *   magic("GBC1":4) | insnCount(u8) | outReg(u8) | genLen(u8) | guardByte(u8)
  *   | genBytes | consts(8 * i16 LE = 16 B) | insns(n * u32 LE)
+ * When `guardMode === 0`, `guardByte === 0` (100% byte-identical to GBC v1).
  */
 export function serializeGbcProgram(prog) {
   const genBytes = Buffer.from(prog.generator, "utf8");
@@ -132,11 +151,14 @@ export function serializeGbcProgram(prog) {
   out[4] = prog.insns.length;
   out[5] = prog.outReg;
   out[6] = genBytes.length;
-  out[7] = 0;
+  const gm = (prog.guardMode ?? 0) & 3;
+  const gf = (prog.guardFeat ?? 0) & 15;
+  out[7] = gm > 0 ? ((gm << 4) | gf) : 0;
   out.set(genBytes, 8);
   let off = 8 + genBytes.length;
   for (let i = 0; i < GBC_MAX_CONSTS; i++) {
-    dv.setInt16(off + i * 2, prog.consts[i], true);
+    const cVal = gm > 0 && i === 7 ? (prog.guardThreshQ ?? prog.consts[7]) : prog.consts[i];
+    dv.setInt16(off + i * 2, cVal, true);
   }
   off += GBC_MAX_CONSTS * 2;
   for (let i = 0; i < prog.insns.length; i++) {
@@ -153,6 +175,9 @@ export function deserializeGbcProgram(bytes, featureNames = []) {
   const nInsns = u[4];
   const outReg = u[5];
   const genLen = u[6];
+  const guardByte = u[7];
+  const guardMode = (guardByte >>> 4) & 3;
+  const guardFeat = guardByte & 15;
   const gen = Buffer.from(u.subarray(8, 8 + genLen)).toString("utf8");
   let off = 8 + genLen;
   const consts = new Int16Array(GBC_MAX_CONSTS);
@@ -160,7 +185,16 @@ export function deserializeGbcProgram(bytes, featureNames = []) {
   off += GBC_MAX_CONSTS * 2;
   const insns = new Uint32Array(nInsns);
   for (let i = 0; i < nInsns; i++) insns[i] = dv.getUint32(off + i * 4, true);
-  return createGbcProgram({ generator: gen, insns, consts, outReg, featureNames });
+  return createGbcProgram({
+    generator: gen,
+    insns,
+    consts,
+    outReg,
+    featureNames,
+    guardMode,
+    guardFeat,
+    guardThreshQ: guardMode > 0 ? consts[7] : 0,
+  });
 }
 
 /**
@@ -182,6 +216,174 @@ export function resetGbcVmState(vm) {
   vm.hasPrev = false;
 }
 
+function evalGuard(prog, featVec) {
+  const gm = prog.guardMode ?? 0;
+  if (gm === 0) return true;
+  const idx = (prog.guardFeat ?? 0) & 15;
+  const x = idx < featVec.length && Number.isFinite(featVec[idx]) ? featVec[idx] : 0.0;
+  const th = (prog.guardThreshQ ?? prog.consts[7] ?? 0) / GBC_CONST_SCALE;
+  if (gm === GBC_GUARD.GT) return x > th;
+  if (gm === GBC_GUARD.LT) return x < th;
+  if (gm === GBC_GUARD.ABS_GT) return Math.abs(x) > th;
+  return true;
+}
+
+/**
+ * Create a reusable zero-allocation forward-mode dual-number VM context.
+ */
+export function createGbcDualVmState() {
+  return {
+    vals: new Float64Array(GBC_N_REGS),
+    dvals: new Float64Array(GBC_N_REGS),
+    prevFeat: new Float64Array(16),
+    emaState: new Float64Array(GBC_N_REGS),
+    dEmaState: new Float64Array(GBC_N_REGS),
+    hasPrev: false,
+  };
+}
+
+export function resetGbcDualVmState(vm) {
+  vm.vals.fill(0);
+  vm.dvals.fill(0);
+  vm.prevFeat.fill(0);
+  vm.emaState.fill(0);
+  vm.dEmaState.fill(0);
+  vm.hasPrev = false;
+}
+
+/**
+ * Execute one causal step of a `GBC` program with exact forward-mode dual-number
+ * derivative `dout / d(const[wrtConstIdx])` (zero heap allocations per step).
+ */
+export function execGbcStepDual(prog, featVec, vm, wrtConstIdx = 0, minOut = -16.0, maxOut = 16.0) {
+  const r = vm.vals;
+  const dr = vm.dvals;
+  const nF = Math.min(16, featVec.length);
+  for (let i = 0; i < nF; i++) {
+    r[i] = Number.isFinite(featVec[i]) ? featVec[i] : 0.0;
+    dr[i] = 0.0;
+  }
+  for (let i = nF; i < 16; i++) {
+    r[i] = 0.0;
+    dr[i] = 0.0;
+  }
+  for (let i = 0; i < GBC_MAX_CONSTS; i++) {
+    r[16 + i] = prog.consts[i] / GBC_CONST_SCALE;
+    dr[16 + i] = i === wrtConstIdx ? 1.0 : 0.0;
+  }
+  for (let i = 24; i < 28; i++) {
+    r[i] = 0.0;
+    dr[i] = 0.0;
+  }
+
+  if (!evalGuard(prog, featVec)) {
+    for (let i = 0; i < nF; i++) vm.prevFeat[i] = r[i];
+    vm.hasPrev = true;
+    return { val: clamp(0.0, minOut, maxOut), dval: 0.0 };
+  }
+
+  const insns = prog.insns;
+  for (let pc = 0; pc < insns.length; pc++) {
+    const word = insns[pc];
+    const op = (word >>> 24) & 255;
+    const dstRaw = (word >>> 16) & 255;
+    const dst = dstRaw >= 24 && dstRaw < 32 ? dstRaw : 24;
+    const sA = (word >>> 8) & 31;
+    const sB = word & 31;
+    const a = r[sA];
+    const da = dr[sA];
+    const b = r[sB];
+    const db = dr[sB];
+    let val = 0.0;
+    let dval = 0.0;
+    switch (op) {
+      case GBC_OP.MOV:
+        val = a;
+        dval = da;
+        break;
+      case GBC_OP.ADD:
+        val = a + b;
+        dval = da + db;
+        break;
+      case GBC_OP.SUB:
+        val = a - b;
+        dval = da - db;
+        break;
+      case GBC_OP.MUL:
+        val = a * b;
+        dval = da * b + a * db;
+        break;
+      case GBC_OP.DIV_SAFE: {
+        const absB = Math.abs(b);
+        const denom = absB > 0.05 ? absB : 0.05;
+        val = a / denom;
+        const dDenom = absB > 0.05 ? (b >= 0 ? db : -db) : 0.0;
+        dval = (da * denom - a * dDenom) / (denom * denom);
+        break;
+      }
+      case GBC_OP.NEG:
+        val = -a;
+        dval = -da;
+        break;
+      case GBC_OP.ABS:
+        val = Math.abs(a);
+        dval = a > 0 ? da : a < 0 ? -da : 0.0;
+        break;
+      case GBC_OP.MIN:
+        if (a <= b) { val = a; dval = da; } else { val = b; dval = db; }
+        break;
+      case GBC_OP.MAX:
+        if (a >= b) { val = a; dval = da; } else { val = b; dval = db; }
+        break;
+      case GBC_OP.POS_GATE:
+        if (a > 0) { val = b; dval = db; } else { val = 0.0; dval = 0.0; }
+        break;
+      case GBC_OP.NEG_GATE:
+        if (a <= 0) { val = b; dval = db; } else { val = 0.0; dval = 0.0; }
+        break;
+      case GBC_OP.SMOOTH_SAT: {
+        const denom = 1.0 + Math.abs(a);
+        val = a / denom;
+        dval = da / (denom * denom);
+        break;
+      }
+      case GBC_OP.DIFF_PREV: {
+        const idx = sA & 15;
+        val = vm.hasPrev ? r[idx] - vm.prevFeat[idx] : 0.0;
+        dval = 0.0;
+        break;
+      }
+      case GBC_OP.EMA_PREV: {
+        val = 0.5 * vm.emaState[dst] + 0.5 * a;
+        dval = 0.5 * vm.dEmaState[dst] + 0.5 * da;
+        vm.emaState[dst] = val;
+        vm.dEmaState[dst] = dval;
+        break;
+      }
+      default:
+        val = 0.0;
+        dval = 0.0;
+        break;
+    }
+    if (Number.isFinite(val)) {
+      if (val > 500) { r[dst] = 500; dr[dst] = 0.0; }
+      else if (val < -500) { r[dst] = -500; dr[dst] = 0.0; }
+      else { r[dst] = val; dr[dst] = Number.isFinite(dval) ? dval : 0.0; }
+    } else {
+      r[dst] = 0.0;
+      dr[dst] = 0.0;
+    }
+  }
+
+  for (let i = 0; i < nF; i++) vm.prevFeat[i] = r[i];
+  vm.hasPrev = true;
+  const rawOut = r[prog.outReg];
+  const rawD = dr[prog.outReg];
+  if (rawOut < minOut) return { val: minOut, dval: 0.0 };
+  if (rawOut > maxOut) return { val: maxOut, dval: 0.0 };
+  return { val: rawOut, dval: rawD };
+}
+
 /**
  * Execute one causal step of a `GBC` register program.
  * `featVec` holds up to 16 numeric feature values indexed matching `featureNames`.
@@ -196,6 +398,12 @@ export function execGbcStep(prog, featVec, vm, minOut = -16.0, maxOut = 16.0) {
   r[25] = 0;
   r[26] = 0;
   r[27] = 0;
+
+  if (!evalGuard(prog, featVec)) {
+    for (let i = 0; i < nF; i++) vm.prevFeat[i] = r[i];
+    vm.hasPrev = true;
+    return clamp(0.0, minOut, maxOut);
+  }
 
   const insns = prog.insns;
   for (let pc = 0; pc < insns.length; pc++) {
@@ -251,6 +459,8 @@ export function disassembleGbc(prog) {
     return `r${idx}`;
   };
   const lines = [];
+  const wStr = decompileGuardWhen(prog);
+  if (wStr !== "true") lines.push(`GUARD ${wStr}`);
   for (let pc = 0; pc < prog.insns.length; pc++) {
     const { op, dst, srcA, srcB } = unpackInsn(prog.insns[pc]);
     const name = OP_NAMES[op] ?? `OP${op}`;
@@ -262,6 +472,17 @@ export function disassembleGbc(prog) {
   }
   lines.push(`RET ${regName(prog.outReg)}`);
   return lines;
+}
+
+export function decompileGuardWhen(prog) {
+  const gm = prog.guardMode ?? 0;
+  if (gm === 0) return "true";
+  const fname = prog.featureNames[(prog.guardFeat ?? 0) & 15] ?? `f${(prog.guardFeat ?? 0) & 15}`;
+  const th = fmtNum((prog.guardThreshQ ?? prog.consts[7] ?? 0) / GBC_CONST_SCALE);
+  if (gm === GBC_GUARD.GT) return `${fname} > ${th}`;
+  if (gm === GBC_GUARD.LT) return `${fname} < ${th}`;
+  if (gm === GBC_GUARD.ABS_GT) return `abs(${fname}) > ${th}`;
+  return "true";
 }
 
 function isSimpleAtom(s) {
@@ -301,7 +522,8 @@ function simplifySub(a, b) {
 
 /**
  * Deterministic Decompiler: lifts a `GBC` register program into an exact zero-`eval`
- * `LawRule` symbolic specification (`{ id, generator, when, expr, source }`).
+ * `LawRule` symbolic specification (`{ id, generator, when, expr, source }`),
+ * canonicalized by the e-graph rewriter.
  */
 export function decompileGbcRule(prog) {
   const sym = new Array(GBC_N_REGS).fill("0");
@@ -361,7 +583,6 @@ export function decompileGbcRule(prog) {
     }
   }
 
-  // Strip outer redundant parens when safe
   let expr = sym[prog.outReg] ?? "0";
   while (expr.startsWith("(") && expr.endsWith(")")) {
     let depth = 0;
@@ -377,15 +598,25 @@ export function decompileGbcRule(prog) {
     if (!wraps) break;
     expr = expr.slice(1, -1);
   }
+  if (!usesStateful) {
+    try {
+      expr = canonicalizeLawExpr(expr, prog.featureNames.length ? prog.featureNames : null).expr;
+    } catch {
+      // Keep raw decompiled expr if it exceeds bounds or uses synthetic feature names
+    }
+  }
 
+  const when = decompileGuardWhen(prog);
   return {
     id: prog.id,
     generator: prog.generator,
-    when: "true",
+    when,
     expr,
     hypothesis: usesStateful
-      ? `Decompiled causal stateful GBC bytecode (${prog.byteLength} B)`
-      : `Decompiled GBC operator bytecode (${prog.byteLength} B)`,
+      ? `Decompiled causal stateful GBC v2 bytecode (${prog.byteLength} B)`
+      : when !== "true"
+        ? `Decompiled guarded GBC v2 bytecode (${prog.byteLength} B)`
+        : `Decompiled GBC v2 operator bytecode (${prog.byteLength} B)`,
     source: "gbc_decompiled",
     stateful: usesStateful,
   };
@@ -487,32 +718,41 @@ function randomCandidateProgram(domain, genName, featureNames, rng, roundIdx) {
   consts[1] = randConst();
   if (consts[0] === 0) consts[0] = Math.round(0.5 * GBC_CONST_SCALE);
 
-  const shape = Math.floor(rng() * 6);
+  const shape = Math.floor(rng() * 7);
   const insns = [];
   const fa = fIdx();
   const fb = fIdx();
 
+  let guardMode = 0;
+  let guardFeat = 0;
+  let guardThreshQ = 0;
+  if (rng() < 0.35 && nF > 0) {
+    guardMode = 1 + Math.floor(rng() * 3); // GT, LT, ABS_GT
+    guardFeat = fIdx();
+    const threshOpts = [0, 32, 64, 128]; // 0, 0.125, 0.25, 0.5
+    guardThreshQ = threshOpts[Math.floor(rng() * threshOpts.length)];
+  }
+
   if (shape === 0) {
-    // Pure constant law
     insns.push(packInsn(GBC_OP.MOV, 24, 16, 0));
   } else if (shape === 1) {
-    // Linear law: c0 * fa
     insns.push(packInsn(GBC_OP.MUL, 24, 16, fa));
   } else if (shape === 2) {
-    // Gated constant: when fa > 0: c0
     insns.push(packInsn(GBC_OP.POS_GATE, 24, fa, 16));
   } else if (shape === 3) {
-    // Gated linear: when fa > 0: c0 * fb
     insns.push(packInsn(GBC_OP.MUL, 25, 16, fb));
     insns.push(packInsn(GBC_OP.POS_GATE, 24, fa, 25));
   } else if (shape === 4) {
-    // Bilinear interaction: c0 * fa * fb
     insns.push(packInsn(GBC_OP.MUL, 25, fa, fb));
     insns.push(packInsn(GBC_OP.MUL, 24, 16, 25));
-  } else {
-    // Smooth saturated proportional control: c0 * (fa / (1 + |fa|))
+  } else if (shape === 5) {
     insns.push(packInsn(GBC_OP.SMOOTH_SAT, 25, fa, 0));
     insns.push(packInsn(GBC_OP.MUL, 24, 16, 25));
+  } else {
+    // 2-term linear combination: c0 * fa + c1 * fb
+    insns.push(packInsn(GBC_OP.MUL, 25, 16, fa));
+    insns.push(packInsn(GBC_OP.MUL, 26, 17, fb));
+    insns.push(packInsn(GBC_OP.ADD, 24, 25, 26));
   }
   return createGbcProgram({
     id: `gbc_r${roundIdx}`,
@@ -521,16 +761,48 @@ function randomCandidateProgram(domain, genName, featureNames, rng, roundIdx) {
     consts,
     outReg: 24,
     featureNames,
+    guardMode,
+    guardFeat,
+    guardThreshQ,
   });
 }
 
-function mutateProgram(prog, rng, domain) {
+export function crossoverGbcPrograms(a, b, rng) {
+  const consts = Int16Array.from(a.consts);
+  consts[1] = b.consts[1];
+  if (rng() < 0.5) consts[0] = Math.round(0.5 * (a.consts[0] + b.consts[0]));
+  const insns = Array.from(a.insns);
+  const useBGuard = rng() < 0.5;
+  return createGbcProgram({
+    id: a.id,
+    generator: a.generator,
+    insns,
+    consts,
+    outReg: a.outReg,
+    featureNames: a.featureNames,
+    guardMode: useBGuard ? (b.guardMode ?? 0) : (a.guardMode ?? 0),
+    guardFeat: useBGuard ? (b.guardFeat ?? 0) : (a.guardFeat ?? 0),
+    guardThreshQ: useBGuard ? (b.guardThreshQ ?? 0) : (a.guardThreshQ ?? 0),
+  });
+}
+
+function mutateProgram(prog, rng, domain, cIdx = 0) {
   const gen = domain.generators[prog.generator];
   const mag = Math.min(12, Math.max(0.5, Math.max(Math.abs(gen.min), Math.abs(gen.max)) * 0.65));
   const consts = Int16Array.from(prog.consts);
+  const slot = cIdx & 1;
   const delta = Math.round(((rng() * 2 - 1) * mag * 0.45) * GBC_CONST_SCALE);
-  consts[0] = clamp(consts[0] + delta, -32767, 32767);
-  if (rng() < 0.35) consts[0] = -consts[0];
+  consts[slot] = clamp(consts[slot] + delta, -32767, 32767);
+  if (rng() < 0.25) consts[slot] = -consts[slot];
+
+  let guardMode = prog.guardMode ?? 0;
+  let guardFeat = prog.guardFeat ?? 0;
+  let guardThreshQ = prog.guardThreshQ ?? 0;
+  if (rng() < 0.18 && prog.featureNames.length > 0) {
+    guardMode = rng() < 0.4 ? 0 : (1 + Math.floor(rng() * 3));
+    guardFeat = Math.floor(rng() * Math.min(16, prog.featureNames.length));
+    guardThreshQ = [0, 32, 64, 128][Math.floor(rng() * 4)];
+  }
   return createGbcProgram({
     id: prog.id,
     generator: prog.generator,
@@ -538,20 +810,51 @@ function mutateProgram(prog, rng, domain) {
     consts,
     outReg: prog.outReg,
     featureNames: prog.featureNames,
+    guardMode,
+    guardFeat,
+    guardThreshQ,
   });
 }
 
+function probeDualSensitivity(prog, domain, train, slot) {
+  const vm = createGbcDualVmState();
+  const fNames = prog.featureNames;
+  const featVec = new Array(Math.min(16, fNames.length)).fill(0);
+  const gen = domain.generators[prog.generator];
+  let sumD = 0;
+  let sumAbsD = 0;
+  const stepEps = 0.05;
+  for (let i = 0; i < Math.min(4, train.length); i++) {
+    const ep = train[i];
+    if (ep && typeof ep.x0 === "number") {
+      featVec[0] = ep.x0;
+      if (featVec.length > 1) featVec[1] = ep.v0 ?? 0;
+      if (featVec.length > 2) featVec[2] = ep.sway0 ?? 0;
+      if (featVec.length > 5) featVec[5] = Math.abs(ep.sway0 ?? 0);
+    } else {
+      featVec[0] = 0.25 + 0.2 * i;
+      if (featVec.length > 1) featVec[1] = Math.sin(Math.PI * featVec[0]);
+      if (featVec.length > 2) featVec[2] = featVec[0] > 0.7 ? 0.5 : 0.0;
+    }
+    const { dval } = execGbcStepDual(prog, featVec, vm, slot, gen.min, gen.max);
+    sumD += dval;
+    sumAbsD += Math.abs(dval);
+  }
+  return sumAbsD > 1e-8 ? (sumD >= 0 ? stepEps : -stepEps) : 0;
+}
+
 /**
- * Evolutionary Register Bytecode Discovery (`GBC v1` -> Decompiled `genesis.lawbook.v1`).
+ * Evolutionary Differentiable Register Bytecode Discovery (`GBC v2` -> Decompiled `genesis.lawbook.v1`).
  *
- * Searches directly in compact `Uint32Array` register bytecode space with tournament
- * mutation & coordinate constant tuning, then lifts every candidate through the exact
- * 5-stage Anti-Goodhart sieve (`auditLawBook`, Train+MDL, Holdout, Domain Falsifiers).
+ * Uses multi-island search, ring elite migration, DAG/guard crossover, dual-number
+ * sensitivity-guided constant tuning across `consts[0..1]`, and the full Anti-Goodhart
+ * sieve + Gate 1b dimensional check + e-graph simplification.
  */
 export function discoverBytecodeLaws(domain, episodes, opts = {}) {
   const train = episodes.train ?? [];
   const holdout = episodes.holdout ?? [];
   const rounds = opts.rounds ?? 4;
+  const islands = Math.max(1, Math.min(6, opts.islands ?? 2));
   const populationPerRound = opts.populationPerRound ?? 24;
   const maxRules = opts.maxRules ?? 6;
   const minGain = opts.minGain ?? 0.008;
@@ -578,6 +881,28 @@ export function discoverBytecodeLaws(domain, episodes, opts = {}) {
     return { ok: failedIds.length === 0, failedIds };
   };
 
+  const tryCompileAndScore = (curBook, cand, round) => {
+    let rule;
+    try {
+      const d = decompileGbcRule(cand);
+      rule = new LawRule({ ...d, id: `gbc_${round}` });
+      rule.compile(domain);
+    } catch {
+      return null;
+    }
+    if (!checkDimensionalConsistency(rule, domain).ok) return null;
+    const nextBook = curBook.append(rule);
+    if (!auditLawBook(nextBook.toJSON()).ok) return null;
+    try {
+      const tr = evalBook(nextBook, train);
+      const gain = baseTrain.meanLoss - tr.meanLoss;
+      if (!Number.isFinite(gain)) return null;
+      return { prog: cand, rule, nextBook, tr, gain };
+    } catch {
+      return null;
+    }
+  };
+
   let curPrograms = [];
   let curBook = LawBook.empty(domain.name);
   let baseTrain = evalBook(curBook, train);
@@ -585,38 +910,27 @@ export function discoverBytecodeLaws(domain, episodes, opts = {}) {
   const initialTrainLoss = baseTrain.meanLoss;
   const initialHoldoutLoss = baseHoldout.meanLoss;
   const history = [];
+  const islandElites = new Array(islands).fill(null);
 
   for (let round = 1; round <= rounds && curPrograms.length < maxRules; round++) {
     let best = null;
+    const popPerIsland = Math.max(4, Math.ceil(populationPerRound / islands));
 
-    // 1. Random bytecode population
-    const pop = [];
-    for (let i = 0; i < populationPerRound; i++) {
-      const genName = genNames[i % genNames.length];
-      pop.push(randomCandidateProgram(domain, genName, featureNames, rng, round));
-    }
-
-    // 2. Evaluate fast on train in bytecode-decompiled space
-    for (const cand of pop) {
-      let rule;
-      try {
-        const d = decompileGbcRule(cand);
-        rule = new LawRule({ ...d, id: `gbc_${round}` });
-        rule.compile(domain);
-      } catch {
-        continue;
+    for (let isl = 0; isl < islands; isl++) {
+      let islBest = null;
+      const prevElite = islandElites[(isl + islands - 1) % islands];
+      for (let i = 0; i < popPerIsland; i++) {
+        const genName = genNames[(i + isl) % genNames.length];
+        let cand = randomCandidateProgram(domain, genName, featureNames, rng, round);
+        if (prevElite && prevElite.generator === genName && i === 0) {
+          cand = crossoverGbcPrograms(prevElite, cand, rng);
+        }
+        const scored = tryCompileAndScore(curBook, cand, round);
+        if (scored && (!islBest || scored.gain > islBest.gain)) islBest = scored;
       }
-      const nextBook = curBook.append(rule);
-      if (!auditLawBook(nextBook.toJSON()).ok) continue;
-      let tr;
-      try {
-        tr = evalBook(nextBook, train);
-      } catch {
-        continue;
-      }
-      const gain = baseTrain.meanLoss - tr.meanLoss;
-      if (Number.isFinite(gain) && (!best || gain > best.gain)) {
-        best = { prog: cand, rule, nextBook, tr, gain };
+      if (islBest) {
+        islandElites[isl] = islBest.prog;
+        if (!best || islBest.gain > best.gain) best = islBest;
       }
     }
 
@@ -625,26 +939,27 @@ export function discoverBytecodeLaws(domain, episodes, opts = {}) {
       continue;
     }
 
-    // 3. Coordinate mutation refinement on the winning bytecode buffer
-    for (let m = 0; m < 12; m++) {
-      const mutated = mutateProgram(best.prog, rng, domain);
-      try {
-        const d = decompileGbcRule(mutated);
-        const r = new LawRule({ ...d, id: `gbc_${round}` });
-        r.compile(domain);
-        const nb = curBook.append(r);
-        if (!auditLawBook(nb.toJSON()).ok) continue;
-        const tr = evalBook(nb, train);
-        const gain = baseTrain.meanLoss - tr.meanLoss;
-        if (Number.isFinite(gain) && gain > best.gain) {
-          best = { prog: mutated, rule: r, nextBook: nb, tr, gain };
+    // Dual-sensitivity guided sign & coordinate refinement on consts[0..1]
+    for (let slot = 0; slot < 2; slot++) {
+      const dir = probeDualSensitivity(best.prog, domain, train, slot);
+      if (dir !== 0) {
+        for (const stepScale of [-4, -2, -1, 1, 2, 4]) {
+          const consts = Int16Array.from(best.prog.consts);
+          consts[slot] = clamp(consts[slot] + Math.round(stepScale * 96 * Math.sign(dir)), -32767, 32767);
+          const nudged = createGbcProgram({ ...best.prog, consts });
+          const sc = tryCompileAndScore(curBook, nudged, round);
+          if (sc && sc.gain > best.gain) best = sc;
         }
-      } catch {
-        // Ignore invalid mutant
       }
     }
+    for (let m = 0; m < 12; m++) {
+      const slot = m < 8 ? 0 : 1;
+      const mutated = mutateProgram(best.prog, rng, domain, slot);
+      const sc = tryCompileAndScore(curBook, mutated, round);
+      if (sc && sc.gain > best.gain) best = sc;
+    }
 
-    // 4. Full 5-stage Anti-Goodhart sieve
+    // Full 5-stage Anti-Goodhart sieve
     const compiled = best.rule.compile(domain);
     const threshold = minGain + mdlWeight * compiled.totalComplexity;
     if (best.gain < threshold) {
@@ -670,8 +985,9 @@ export function discoverBytecodeLaws(domain, episodes, opts = {}) {
 
     curPrograms.push({ ...best.prog, id: `gbc_${curPrograms.length + 1}` });
     curBook = decompileGbcToLawBook(domain.name, curPrograms, {
-      discoveryEngine: "gbc_evolutionary_vm",
+      discoveryEngine: "gbc_v2_autodiff_vm",
       rounds,
+      islands,
     });
     baseTrain = evalBook(curBook, train);
     baseHoldout = holdout.length ? evalBook(curBook, holdout) : { meanLoss: 0, results: [] };
@@ -680,11 +996,30 @@ export function discoverBytecodeLaws(domain, episodes, opts = {}) {
       accepted: true,
       id: curPrograms.at(-1).id,
       bytes: curPrograms.at(-1).byteLength,
+      when: best.rule.when,
       decompiled: best.rule.expr,
       generator: best.rule.generator,
       trainLoss: Number(baseTrain.meanLoss.toFixed(5)),
       holdoutLoss: Number(baseHoldout.meanLoss.toFixed(5)),
     });
+  }
+
+  let simplifiedMeta = null;
+  if (curBook.rules.length > 1) {
+    const simp = simplifyLawBook(domain, curBook, { seed: opts.seed ?? 108 });
+    const sHo = holdout.length ? evalBook(simp.lawBook, holdout) : { meanLoss: 0, results: [] };
+    const sFals = runFalsifiers(simp.lawBook, train, evalBook(simp.lawBook, train));
+    if (sFals.ok && sHo.meanLoss <= baseHoldout.meanLoss + 1e-6) {
+      curBook = simp.lawBook;
+      baseTrain = evalBook(curBook, train);
+      baseHoldout = sHo;
+      simplifiedMeta = {
+        mergedRules: simp.mergedRules,
+        droppedRules: simp.droppedRules,
+        beforeComplexity: simp.beforeComplexity,
+        afterComplexity: simp.afterComplexity,
+      };
+    }
   }
 
   const finalTrainFals = runFalsifiers(curBook, train, baseTrain);
@@ -698,6 +1033,7 @@ export function discoverBytecodeLaws(domain, episodes, opts = {}) {
     totalBytecodeBytes: curPrograms.reduce((s, p) => s + p.byteLength, 0),
     lawBook: curBook,
     audit,
+    simplified: simplifiedMeta,
     baseline: {
       trainLoss: Number(initialTrainLoss.toFixed(5)),
       holdoutLoss: Number(initialHoldoutLoss.toFixed(5)),

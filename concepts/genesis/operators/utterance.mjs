@@ -467,6 +467,54 @@ export class TrajectoryOp {
   }
 
   /**
+   * Functorially pour this trajectory through a time-varying Lie algebra
+   * flow `VesselFlowOp` (`tau in [0, 1] -> VesselOp`). Preserves invariant
+   * intrinsic phrase coordinate `tauMid` per segment so
+   * `traj.throughFlow(f).throughFlow(f.inverse())` restores the exact plan.
+   */
+  throughFlow(flow) {
+    const basePlan = this._vesselPlan ?? liftStatesToVesselPlan(this.evalStates().states);
+    const nextItems = basePlan.items.map((item) => {
+      if (item.kind === "pause") {
+        const vPause = flow.at(item.isEdgePad ? 0.0 : 0.5);
+        const scale = vPause.durationScale({ isPause: true, isEdgePad: item.isEdgePad });
+        return {
+          ...item,
+          exactHops: item.exactHops * scale,
+        };
+      }
+      const totalW = item.segments.reduce((a, s) => a + s.canonicalWeight, 0.0) || 1.0;
+      let cumW = 0.0;
+      return {
+        ...item,
+        segments: item.segments.map((seg) => {
+          const tauMid = (cumW + 0.5 * seg.canonicalWeight) / totalW;
+          cumW += seg.canonicalWeight;
+          const vSeg = flow.at(tauMid);
+          const dScale = vSeg.durationScale({
+            role: seg.role,
+            isFinalNucleus: seg.isFinalNucleus,
+            isPause: false,
+            isEdgePad: false,
+          });
+          const prevCarryFn = seg.carryFn;
+          const prevPostOpFn = seg.postOpFn;
+          return {
+            ...seg,
+            exactHops: seg.exactHops * dScale,
+            carryFn: (u) => logitShiftLocal(prevCarryFn(u), vSeg.coarticulationLogit),
+            postOpFn: (tau) => prevPostOpFn(tau).then(flow.at(tau).frameOpAt(tau, seg.role)),
+          };
+        }),
+      };
+    });
+    return buildTrajectoryFromVesselPlan(
+      { items: nextItems },
+      this.ops.concat([{ kind: "flow", name: flow.name }]),
+    );
+  }
+
+  /**
    * Apply a per-frame operator function `(localIndex, totalHops) => FrameOp`.
    */
   pipeTimed(frameOpAt) {

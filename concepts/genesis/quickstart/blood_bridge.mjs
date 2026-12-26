@@ -173,9 +173,11 @@ export function decodeFs01WithBlood(fs01Bytes, { depthScale = 1.0, seed = 108 } 
   }
 }
 
-export function discoverWithBlood({ rounds = 4, islands = 4, pop = 24, seed = 108, outPath = null } = {}) {
+export function discoverWithBlood({ domain = "coupled_oscillator", rounds = 4, islands = 4, pop = 24, seed = 108, outPath = null } = {}) {
   const args = [
     "discover",
+    "--domain",
+    String(domain),
     "--rounds",
     String(rounds),
     "--islands",
@@ -188,6 +190,26 @@ export function discoverWithBlood({ rounds = 4, islands = 4, pop = 24, seed = 10
   if (outPath) args.push("--out", path.resolve(outPath));
   const stdout = runBloodCommand(args);
   return JSON.parse(stdout.trim());
+}
+
+export function invertWithBlood(wavInput, { name = "blood_inverted", outPath = null } = {}) {
+  let tmpDir = null;
+  let wavPath = null;
+  try {
+    if (typeof wavInput === "string") {
+      wavPath = path.resolve(wavInput);
+    } else {
+      tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "bgenesis-inv-"));
+      wavPath = path.join(tmpDir, "in.wav");
+      fs.writeFileSync(wavPath, wavInput);
+    }
+    const args = ["invert", wavPath, "--name", String(name), "--json"];
+    if (outPath) args.push("--out", path.resolve(outPath));
+    const stdout = runBloodCommand(args);
+    return JSON.parse(stdout.trim());
+  } finally {
+    if (tmpDir) fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 }
 
 export function verifyWithBlood({ mermaid = false } = {}) {

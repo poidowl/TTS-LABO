@@ -77,10 +77,10 @@ function printHelp() {
   console.log(`Genesis Quickstart (0 recordings · 0 neural weights · pure JS)
 
 Commands:
-  say [text]                 Speak instantly (defaults to quickstart demo sentence)
-    --voice <spec|path>      Built-in ID, geodesic blend (hidamari:0.6+yorukaze:0.4), or .vessel.json
+  say [text]                 Speak instantly (default voice: orphan, 48 kHz crystal)
+    --voice <spec|path>      orphan (default), hidamari, blend (orphan:0.6+yorukaze:0.4), or .vessel.json
     --laws <default|path>    default | empty | path to .lawbook.json
-    --renderer <fs01|dm02>   48 kHz FS01/132 + Sparkless (default) or AKINA DM02
+    --renderer <mode>        auto (default: crystal for orphan, fs01 otherwise) | crystal | fs01 | dm02
     --out <path.wav>         Output WAV path (default: out/genesis-quickstart.wav)
     --trace                  Print per-segment causal rule-firing trace
     --json                   Print JSON summary
@@ -122,9 +122,9 @@ async function main() {
     }
     console.log("Built-in 0 KB Persona Vessels (genesis.vessel.v1):");
     for (const v of voices) {
-      console.log(`  - ${v.id.padEnd(15)} ${v.description} (${v.bytes} B)`);
+      console.log(`  - ${v.id.padEnd(20)} ${v.description} (${v.bytes} B)`);
     }
-    console.log("\nBlend example: --voice hidamari:0.65+suzume_bright:0.35");
+    console.log("\nBlend example: --voice orphan:0.65+yorukaze:0.35");
     return;
   }
 
@@ -205,7 +205,7 @@ async function main() {
 
   if (cmd === "say") {
     const text = positional.length ? positional.join(" ") : DEFAULT_SENTENCE;
-    const renderer = String(flags.renderer ?? "fs01").toLowerCase();
+    const renderer = String(flags.renderer ?? "auto").toLowerCase();
     const res = speakGenesis(text, {
       voice: flags.voice ? String(flags.voice) : DEFAULT_VESSEL_PATH,
       laws: flags.laws ? String(flags.laws) : DEFAULT_LAWBOOK_PATH,

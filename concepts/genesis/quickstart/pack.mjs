@@ -1,7 +1,8 @@
 /**
  * Standalone Repository Packer for Genesis Quickstart.
- * Copies the exact minimal zero-dependency JS/CJS closure (0 B audio, 0 B neural
- * weights, 0 B Python packages) into a target directory matching `poidowl/genesis`.
+ * Copies the exact minimal zero-dependency JS/CJS/WASM closure (0 B audio,
+ * 0 B neural weights, 0 B Python packages) into a target directory matching
+ * `poidowl/genesis`.
  */
 
 import fs from "node:fs";
@@ -47,17 +48,22 @@ export const STANDALONE_FILES = Object.freeze([
   "concepts/genesis/discovery/vocal_domain.mjs",
   "concepts/genesis/discovery/cli.mjs",
   "concepts/genesis/discovery/index.mjs",
-  // Quickstart unified package
+  // Quickstart unified package (default voice: orphan)
+  "concepts/genesis/quickstart/orphan_crystal.mjs",
   "concepts/genesis/quickstart/reading.mjs",
   "concepts/genesis/quickstart/engine.mjs",
   "concepts/genesis/quickstart/pack.mjs",
   "concepts/genesis/quickstart/cli.mjs",
   "concepts/genesis/quickstart/index.mjs",
   "concepts/genesis/quickstart/README.md",
+  "concepts/genesis/quickstart/presets/orphan.vessel.json",
   "concepts/genesis/quickstart/presets/default.lawbook.json",
   "concepts/genesis/quickstart/presets/hidamari.vessel.json",
   "concepts/genesis/quickstart/web/index.html",
 ]);
+
+const WASM_SOURCE_REL = "concepts/astra/talk-mc/solo02/solo02.wasm";
+const WASM_DEST_REL = "concepts/genesis/quickstart/wasm/solo02.wasm";
 
 const ROOT_GENESIS_MJS = `#!/usr/bin/env node
 import "./concepts/genesis/quickstart/cli.mjs";
@@ -93,9 +99,9 @@ if __name__ == "__main__":
 
 const ROOT_PACKAGE_JSON = {
   name: "genesis-voice",
-  version: "2.0.0-operators",
+  version: "2.1.0-operators",
   description:
-    "Instant-speak Genesis: zero recordings, zero HuBERT/PyWORLD, pure symbolic Vocal Operator Algebra + VesselOp + LawBook (MIT)",
+    "Instant-speak Genesis: zero recordings, zero HuBERT/PyWORLD, default crisp crystal voice (orphan) + Vocal Operator Algebra + VesselOp + LawBook (MIT)",
   type: "module",
   main: "./concepts/genesis/quickstart/index.mjs",
   bin: {
@@ -129,10 +135,10 @@ const ROOT_README = `# Genesis
 
 **kawaii・読める・録音ゼロ・そのまま鳴るオープンソース**
 
-ダウンロードして **1 コマンド打つだけ**で、その場で自然な声が鳴ります。
+ダウンロードして **1 コマンド打つだけ**で、その場で澄んだ第一声（\`orphan\`、48 kHz）が鳴ります。
 **HuBERT も、PyWORLD も、C++ コンパイラも、外部音声ダウンロードも、\`.venv\` も不要です。**
 
-Run **one command** after cloning and Genesis speaks immediately — **no HuBERT, no PyWORLD, no C++ compiler, no third-party voice downloads, and no \`.venv\`.**
+Run **one command** after cloning and Genesis speaks immediately with its default crisp crystal voice (**\`orphan\`**, 48 kHz) — **no HuBERT, no PyWORLD, no C++ compiler, no third-party voice downloads, and no \`.venv\`.**
 
 \`\`\`sh
 node genesis.mjs say
@@ -148,8 +154,9 @@ python3 quickstart.py say
 
 | 層 / Layer | 配布物 / Shipped File | サイズ / Size | 中身 / Contents |
 | --- | --- | --- | --- |
+| **既定第一声 / Default Voice** | \`presets/orphan.vessel.json\` + \`orphan_crystal.mjs\` | ~600 B + 15 KB | \`orphan\`（48 kHz クリスタル描画・\`MIMI SOLO = 0\`・\`Link = 0.824\`・録音 0 B） |
 | **体（変換）/ Algebra** | \`concepts/genesis/operators/\` | Pure JS | 真空 \`Ω₀\` → 7 ノット VOT・調音結合・\`FS01/132\` / \`AKINA DM02\` |
-| **器（個性）/ Vessel** | \`presets/hidamari.vessel.json\` | ~600 B | 30 自由度＋1 ゲージの幾何リー群（録音 0 B） |
+| **器（個性）/ Vessel** | \`presets/hidamari.vessel.json\` ほか内蔵 7 器 | ~600 B | 30 自由度＋1 ゲージの幾何リー群（録音 0 B） |
 | **知（規則）/ LawBook** | \`presets/default.lawbook.json\` | ~2 KB | 零 \`eval\` 記号 AST の韻律・呼吸・調音ルール（参照表 0 B） |
 | **耳（反証）/ Ear** | \`src/mimi_audit.mjs\`, \`src/cross_band_link.mjs\` | Pure JS | ニューラル推論ゼロの破綻・チート監査 |
 
@@ -159,13 +166,14 @@ python3 quickstart.py say
 
 \`\`\`sh
 # 好きな言葉をかなで発声・声の測地線ブレンド・因果発火トレース表示
-node genesis.mjs say "こんにちは、じぇねしすです！" --voice hidamari:0.65+suzume_bright:0.35 --trace
+node genesis.mjs say "こんにちは、じぇねしすです！" --voice orphan:0.65+yorukaze:0.35 --trace
 
-# 内蔵 0 KB 話者プリセット一覧
+# 内蔵 0 KB 話者プリセット一覧（orphan / hidamari_quickstart / akina_mc / yorukaze / haku_baritone / suzume_bright / neutral）
 node genesis.mjs voices
 
-# 8 バイト譜面 AKINA DM02 で描画
-node genesis.mjs say --renderer dm02 --out out/genesis-dm02.wav
+# FS01/132 や 8 バイト譜面 AKINA DM02 で描画
+node genesis.mjs say --voice hidamari --renderer fs01 --out out/genesis-hidamari.wav
+node genesis.mjs say --voice akina_mc --renderer dm02 --out out/genesis-dm02.wav
 
 # 手元のローカル WAV から HuBERT/PyWORLD なしで器と規則を抽出
 node genesis.mjs fit /path/to/my-voice.wav --kana "さくらがさく" --name my_voice
@@ -174,8 +182,8 @@ node genesis.mjs fit /path/to/my-voice.wav --kana "さくらがさく" --name my
 node genesis.mjs discover --mode ear --rounds 4 --out out/discovered.lawbook.json
 
 # 配布ファイルのプライバシー／反オウム監査
+node genesis.mjs inspect presets/orphan.vessel.json
 node genesis.mjs inspect presets/default.lawbook.json
-node genesis.mjs inspect presets/hidamari.vessel.json
 
 # テスト実行
 npm test
@@ -205,8 +213,36 @@ import {
 } from "../concepts/genesis/quickstart/index.mjs";
 import { encodeWav } from "../src/wav.mjs";
 
-test("1. Instant zero-setup Genesis speaks cleanly with MIMI SOLO=0 and COHERENT link", () => {
+const BANNED_B64 = [
+  "44Oe44K444Kr44Or",
+  "44Of44Op44Kk",
+  "bWFnaWNhbF9taXJhaQ==",
+  "bWFnaWNhbC1taXJhaQ==",
+  "bWFnaWNhbCBtaXJhaQ==",
+  "bWlyYWk=",
+  "44Of44Kv",
+  "5Yid6Z+z",
+  "bWlrdQ==",
+  "YXNhZ2Flcmk=",
+  "ZGFmdA==",
+];
+
+function walkFiles(root) {
+  const out = [];
+  const skip = new Set([".git", "node_modules", "out", ".venv", "__pycache__"]);
+  for (const ent of fs.readdirSync(root, { withFileTypes: true })) {
+    if (skip.has(ent.name)) continue;
+    const full = path.join(root, ent.name);
+    if (ent.isDirectory()) out.push(...walkFiles(full));
+    else out.push(full);
+  }
+  return out;
+}
+
+test("1. Instant zero-setup Genesis speaks with orphan crystal voice (MIMI SOLO=0, COHERENT link)", () => {
   const res = speakGenesis(DEFAULT_SENTENCE);
+  assert.equal(res.vessel.name, "orphan");
+  assert.equal(res.renderer, "crystal");
   assert.ok(res.wav.length > 48000);
   assert.equal(res.lawBookAudit.ok, true);
   assert.ok(res.lawBookAudit.byteLength < 4096);
@@ -214,12 +250,13 @@ test("1. Instant zero-setup Genesis speaks cleanly with MIMI SOLO=0 and COHERENT
   assert.ok(res.vesselAudit.byteLength < 2048);
   assert.equal(res.metrics.mimiSolo, 0);
   assert.equal(res.metrics.crossBandLink.status, "COHERENT");
+  assert.ok(res.metrics.crossBandLink.diffCosine > 0.75);
   assert.ok(res.trace.some((t) => t.fired.length > 0));
 });
 
 test("2. LawBook rules causally drive pitch arch, question rise, and ablation", () => {
-  const withLaws = speakGenesis("あきなのこえ、きこえる？", { laws: "default" });
-  const emptyLaws = speakGenesis("あきなのこえ、きこえる？", { laws: "empty" });
+  const withLaws = speakGenesis("あきなのこえ、きこえる？", { voice: "hidamari", laws: "default" });
+  const emptyLaws = speakGenesis("あきなのこえ、きこえる？", { voice: "hidamari", laws: "empty" });
   assert.ok(withLaws.trace.some((t) => t.fired.some((f) => f.id === "law_02_question_rise")));
   assert.ok(emptyLaws.trace.every((t) => t.fired.length === 0));
   assert.ok(withLaws.trace.at(-1).dSt > 2.5);
@@ -230,9 +267,12 @@ test("2. LawBook rules causally drive pitch arch, question rise, and ablation", 
   );
 });
 
-test("3. Vessel geodesic blend and dual FS01/DM02 renderers work offline", () => {
-  assert.ok(listBuiltinVoices().length >= 6);
+test("3. Vessel geodesic blends and triple crystal/FS01/DM02 renderers work offline", () => {
+  assert.ok(listBuiltinVoices().length >= 7);
   const blended = speakGenesis("こんにちは、じぇねしすです。", {
+    voice: "orphan:0.6+yorukaze:0.4",
+  });
+  const fs01 = speakGenesis("こんにちは、じぇねしすです。", {
     voice: "hidamari:0.6+yorukaze:0.4",
     renderer: "fs01",
   });
@@ -241,6 +281,7 @@ test("3. Vessel geodesic blend and dual FS01/DM02 renderers work offline", () =>
     renderer: "dm02",
   });
   assert.ok(blended.wav.length > 24000);
+  assert.ok(fs01.wav.length > 24000);
   assert.ok(dm02.wav.length > 24000);
 });
 
@@ -264,18 +305,38 @@ test("5. CLI genesis.mjs say --no-play executes cleanly in isolation", () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "genesis-standalone-cli-"));
   try {
     const outWav = path.join(tmpDir, "out.wav");
+    const cleanEnv = { ...process.env };
+    delete cleanEnv.NODE_TEST_CONTEXT;
     const out = execFileSync(
       process.execPath,
       [path.resolve("genesis.mjs"), "say", "--no-play", "--json", "--out", outWav],
-      { encoding: "utf8" },
+      { env: cleanEnv, encoding: "utf8" },
     );
     const info = JSON.parse(out);
+    assert.equal(info.vessel, "orphan");
+    assert.equal(info.renderer, "crystal");
     assert.equal(info.mimiSolo, 0);
     assert.equal(info.crossBandLink.status, "COHERENT");
     assert.ok(fs.statSync(outWav).size > 44000);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+});
+
+test("6. Naming hygiene: zero legacy restricted names anywhere in standalone repo", () => {
+  const banned = BANNED_B64.map((s) => Buffer.from(s, "base64").toString("utf8").toLowerCase());
+  const hits = [];
+  for (const file of walkFiles(process.cwd())) {
+    const raw = fs.readFileSync(file).toString("latin1").toLowerCase();
+    const utf8 = fs.readFileSync(file).toString("utf8").toLowerCase();
+    for (const term of banned) {
+      if (utf8.includes(term) || raw.includes(term)) {
+        hits.push(path.relative(process.cwd(), file));
+        break;
+      }
+    }
+  }
+  assert.deepEqual(hits, [], "Unexpected restricted name match in: " + hits.join(", "));
 });
 `;
 
@@ -301,7 +362,19 @@ export function packStandaloneGenesis(targetDir) {
     copied.push(rel);
   }
 
+  // Copy compact pure-DSP KOE1 scorer WASM only into packed standalone output
+  const wasmSrc = path.join(REPO_ROOT, WASM_SOURCE_REL);
+  if (!fs.existsSync(wasmSrc)) {
+    throw new Error(`Missing required scorer WASM for standalone pack: ${WASM_SOURCE_REL}`);
+  }
+  copyFileEnsuringDir(wasmSrc, path.join(outRoot, WASM_DEST_REL));
+  copied.push(WASM_DEST_REL);
+
   // Root convenience copies of presets & offline web studio
+  copyFileEnsuringDir(
+    path.join(REPO_ROOT, "concepts/genesis/quickstart/presets/orphan.vessel.json"),
+    path.join(outRoot, "presets/orphan.vessel.json"),
+  );
   copyFileEnsuringDir(
     path.join(REPO_ROOT, "concepts/genesis/quickstart/presets/default.lawbook.json"),
     path.join(outRoot, "presets/default.lawbook.json"),

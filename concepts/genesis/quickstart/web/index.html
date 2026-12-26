@@ -159,8 +159,13 @@
       const lerp = (a, b, t) => a + (b - a) * t;
 
       const VESSELS = {
+        orphan: {
+          label: "orphan (既定・クリスタル第一声)",
+          lambda: 1.12, dAlpha: 0.09, pitchMeanSt: 2.6, pitchRangeScale: 1.28,
+          logSpeed: 0.04879, coart: 0.0, breath: 0.08,
+        },
         hidamari_quickstart: {
-          label: "陽だまり (標準・明瞭)",
+          label: "陽だまり (温かみ・明瞭)",
           lambda: 1.09, dAlpha: -0.18, pitchMeanSt: 3.2, pitchRangeScale: 1.12,
           logSpeed: 0.03, coart: 0.22, breath: 0.14,
         },
@@ -538,7 +543,7 @@
         selA.add(new Option(v.label, k));
         selB.add(new Option(v.label, k));
       });
-      selA.value = "hidamari_quickstart";
+      selA.value = "orphan";
       selB.value = "suzume_bright";
 
       document.getElementById("btn-play").addEventListener("click", () => play(true));

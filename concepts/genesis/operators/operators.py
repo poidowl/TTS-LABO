@@ -19,6 +19,9 @@ N_ENV = 129
 BIN_HZ = 93.75
 DC_CORNER_HZ = 46.875
 TILT_REF_HZ = 1000.0
+CAVITY_REF_HZ = 1000.0
+CAVITY_LOG_PERIOD = math.log(100.0)
+CAVITY_OMEGA0 = (2.0 * math.pi) / CAVITY_LOG_PERIOD
 REF_F0_HZ = 220.0
 DEFAULT_VOICED_SIGMA = (0.005, 0.015, 0.06, 0.18, 0.35)
 DEFAULT_VOCAL_LEVEL_DB = -28.0
@@ -83,6 +86,11 @@ class SpectralTerm:
             return self.weight * _eval_highshelf(corner_hz, width_hz, gain_db, f_scaled)
         if self.kind == "knots129":
             return self.weight * _eval_knots129(self.params, f_scaled)
+        if self.kind == "logfourier":
+            order, trig = self.params
+            f_pos = np.maximum(1e-9, f_scaled)
+            phase = float(order) * CAVITY_OMEGA0 * np.log(f_pos / CAVITY_REF_HZ)
+            return self.weight * (np.sin(phase) if trig == "sin" else np.cos(phase))
         raise ValueError(f"Unknown term kind: {self.kind}")
 
 
@@ -686,4 +694,338 @@ def speaker_operator(
 def relative_speaker_operator(source_op: FrameOp, target_op: FrameOp) -> FrameOp:
     """Closed-form relative speaker morphism S_{A->B} = S_A^{-1} ▷ S_B."""
     return source_op.inverse().then(target_op)
+
+
+VESSEL_SCHEMA = "genesis.vessel.v1"
+N_CAVITY_MODES = 4
+_FORBIDDEN_PRIVACY_KEYS = frozenset(
+    {"env129", "timbre129", "targets", "samples", "pcm", "wav", "frames", "laws"}
+)
+
+
+def logit_shift(p: float, delta: float) -> float:
+    if p <= 0.0:
+        return 0.0
+    if p >= 1.0:
+        return 1.0
+    d = max(-40.0, min(40.0, float(delta)))
+    ez = math.exp(d)
+    return (p * ez) / ((1.0 - p) + p * ez)
+
+
+def contour_p1(tau: float) -> float:
+    return (12.0 * float(tau) - 6.0) / 10.0
+
+
+def contour_p2(tau: float) -> float:
+    x = 12.0 * float(tau) - 6.0
+    return (14.0 - x * x) / 25.0
+
+
+def ending_tail_basis(tau: float) -> float:
+    if tau <= 0.72:
+        return 0.0
+    u = (float(tau) - 0.72) / 0.28
+    return u * u
+
+
+def audit_vessel_privacy(doc: dict) -> dict:
+    """Reject raw audio or high-dimensional biometric spectral templates."""
+    import json
+
+    errors: list[str] = []
+    if not isinstance(doc, dict):
+        return dict(ok=False, dof_count=0, byte_length=0, errors=["Document must be a dict"])
+    if doc.get("schema") != VESSEL_SCHEMA:
+        errors.append(f"Expected schema {VESSEL_SCHEMA!r}, got {doc.get('schema')!r}")
+
+    dof_count = 0
+
+    def walk(node, path: str) -> None:
+        nonlocal dof_count
+        if node is None or isinstance(node, (bool, str)):
+            return
+        if isinstance(node, (int, float)):
+            if not math.isfinite(float(node)):
+                errors.append(f"Non-finite number at {path}")
+            dof_count += 1
+            return
+        if isinstance(node, (list, tuple)):
+            if len(node) > 8:
+                errors.append(f"Array at {path} exceeds privacy cap (len={len(node)} > 8)")
+            for i, item in enumerate(node):
+                walk(item, f"{path}[{i}]")
+            return
+        if isinstance(node, dict):
+            for k, v in node.items():
+                if str(k).lower() in _FORBIDDEN_PRIVACY_KEYS:
+                    errors.append(f"Forbidden biometric/recording key {k!r} at {path}")
+                walk(v, f"{path}.{k}" if path else str(k))
+
+    walk(doc, "")
+    if dof_count > 32:
+        errors.append(f"Numeric degrees of freedom exceed cap ({dof_count} > 32)")
+    raw = json.dumps(doc, ensure_ascii=False).encode("utf-8")
+    if len(raw) > 2048:
+        errors.append(f"Serialized size exceeds privacy cap ({len(raw)} B > 2048 B)")
+    return dict(ok=len(errors) == 0, dof_count=dof_count, byte_length=len(raw), errors=errors)
+
+
+@dataclass(frozen=True)
+class VesselOp:
+    """30-parameter connected Lie group G_vessel mirroring `vessel.mjs`."""
+
+    # Chamber S
+    lambda_: float = 1.0
+    d_alpha: float = 0.0
+    c0: float = 0.0
+    cavity_cos: Tuple[float, ...] = (0.0, 0.0, 0.0, 0.0)
+    cavity_sin: Tuple[float, ...] = (0.0, 0.0, 0.0, 0.0)
+    sigma_scale: Tuple[float, ...] = (1.0, 1.0, 1.0, 1.0, 1.0)
+    depth_scale: float = 1.0
+    # Chamber P
+    pitch_range_scale: float = 1.0
+    pitch_mean_st: float = 0.0
+    slope_st: float = 0.0
+    bow_st: float = 0.0
+    ending_st: float = 0.0
+    level_shift_db: float = 0.0
+    ending_feather_db: float = 0.0
+    # Chamber U
+    log_speed: float = 0.0
+    vowel_tilt: float = 0.0
+    pause_scale: float = 0.0
+    final_lengthening: float = 0.0
+    # Chamber A
+    coarticulation_logit: float = 0.0
+    release_gain_db: float = 0.0
+    ending_breath_logit: float = 0.0
+    # Metadata
+    name: str = "neutral"
+    description: str = ""
+
+    def __post_init__(self) -> None:
+        if not (math.isfinite(self.lambda_) and 0.35 <= self.lambda_ <= 2.85):
+            raise ValueError(f"lambda_ must lie in [0.35, 2.85], got {self.lambda_}")
+        if not (math.isfinite(self.depth_scale) and self.depth_scale > 0.0):
+            raise ValueError("depth_scale must be finite and > 0")
+        if not (math.isfinite(self.pitch_range_scale) and self.pitch_range_scale > 0.0):
+            raise ValueError("pitch_range_scale must be finite and > 0")
+        if len(self.cavity_cos) != N_CAVITY_MODES or len(self.cavity_sin) != N_CAVITY_MODES:
+            raise ValueError(f"cavity_cos/sin must have length {N_CAVITY_MODES}")
+        if len(self.sigma_scale) != 5 or any(not (math.isfinite(v) and v > 0.0) for v in self.sigma_scale):
+            raise ValueError("sigma_scale must have 5 finite positive numbers")
+
+    @staticmethod
+    def neutral() -> "VesselOp":
+        return VesselOp()
+
+    def then(self, right: "VesselOp") -> "VesselOp":
+        lam = self.lambda_ * right.lambda_
+        da = self.d_alpha + right.d_alpha
+        c0 = self.c0 + right.c0 + 10.0 * self.d_alpha * math.log10(right.lambda_)
+        log_lam_r = math.log(right.lambda_)
+        c_cos, c_sin = [], []
+        for idx in range(N_CAVITY_MODES):
+            theta = (idx + 1) * CAVITY_OMEGA0 * log_lam_r
+            ct, st = math.cos(theta), math.sin(theta)
+            c_cos.append(self.cavity_cos[idx] * ct - self.cavity_sin[idx] * st + right.cavity_cos[idx])
+            c_sin.append(self.cavity_cos[idx] * st + self.cavity_sin[idx] * ct + right.cavity_sin[idx])
+        pr = right.pitch_range_scale * self.pitch_range_scale
+        return VesselOp(
+            lambda_=lam,
+            d_alpha=da,
+            c0=c0,
+            cavity_cos=tuple(c_cos),
+            cavity_sin=tuple(c_sin),
+            sigma_scale=tuple(a * b for a, b in zip(self.sigma_scale, right.sigma_scale)),
+            depth_scale=self.depth_scale * right.depth_scale,
+            pitch_range_scale=pr,
+            pitch_mean_st=right.pitch_range_scale * self.pitch_mean_st + right.pitch_mean_st,
+            slope_st=right.pitch_range_scale * self.slope_st + right.slope_st,
+            bow_st=right.pitch_range_scale * self.bow_st + right.bow_st,
+            ending_st=right.pitch_range_scale * self.ending_st + right.ending_st,
+            level_shift_db=self.level_shift_db + right.level_shift_db,
+            ending_feather_db=self.ending_feather_db + right.ending_feather_db,
+            log_speed=self.log_speed + right.log_speed,
+            vowel_tilt=self.vowel_tilt + right.vowel_tilt,
+            pause_scale=self.pause_scale + right.pause_scale,
+            final_lengthening=self.final_lengthening + right.final_lengthening,
+            coarticulation_logit=self.coarticulation_logit + right.coarticulation_logit,
+            release_gain_db=self.release_gain_db + right.release_gain_db,
+            ending_breath_logit=self.ending_breath_logit + right.ending_breath_logit,
+            name=f"{self.name} ▷ {right.name}" if (self.name and right.name) else (self.name or right.name),
+        )
+
+    def scale(self, t: float) -> "VesselOp":
+        tt = float(t)
+        log_lam = math.log(self.lambda_)
+        c0_t = tt * self.c0 + 0.5 * tt * (tt - 1.0) * 10.0 * self.d_alpha * math.log10(self.lambda_)
+        c_cos, c_sin = [], []
+        for idx in range(N_CAVITY_MODES):
+            phi = (idx + 1) * CAVITY_OMEGA0 * log_lam
+            if abs(phi) <= 1e-8 or abs(math.sin(0.5 * phi)) <= 1e-10:
+                mu_re, mu_im = tt, 0.5 * tt * (tt - 1.0) * phi
+            else:
+                ratio = math.sin(0.5 * tt * phi) / math.sin(0.5 * phi)
+                ang = 0.5 * (tt - 1.0) * phi
+                mu_re, mu_im = ratio * math.cos(ang), ratio * math.sin(ang)
+            c_cos.append(self.cavity_cos[idx] * mu_re - self.cavity_sin[idx] * mu_im)
+            c_sin.append(self.cavity_cos[idx] * mu_im + self.cavity_sin[idx] * mu_re)
+        dp = self.pitch_range_scale - 1.0
+        k_fac = (
+            tt * (1.0 + 0.5 * (tt - 1.0) * dp)
+            if abs(dp) <= 1e-8
+            else (self.pitch_range_scale ** tt - 1.0) / dp
+        )
+        return VesselOp(
+            lambda_=self.lambda_ ** tt,
+            d_alpha=tt * self.d_alpha,
+            c0=c0_t,
+            cavity_cos=tuple(c_cos),
+            cavity_sin=tuple(c_sin),
+            sigma_scale=tuple(v ** tt for v in self.sigma_scale),
+            depth_scale=self.depth_scale ** tt,
+            pitch_range_scale=self.pitch_range_scale ** tt,
+            pitch_mean_st=k_fac * self.pitch_mean_st,
+            slope_st=k_fac * self.slope_st,
+            bow_st=k_fac * self.bow_st,
+            ending_st=k_fac * self.ending_st,
+            level_shift_db=tt * self.level_shift_db,
+            ending_feather_db=tt * self.ending_feather_db,
+            log_speed=tt * self.log_speed,
+            vowel_tilt=tt * self.vowel_tilt,
+            pause_scale=tt * self.pause_scale,
+            final_lengthening=tt * self.final_lengthening,
+            coarticulation_logit=tt * self.coarticulation_logit,
+            release_gain_db=tt * self.release_gain_db,
+            ending_breath_logit=tt * self.ending_breath_logit,
+            name=f"({self.name})⁻¹" if tt == -1.0 else f"{self.name}^{tt:.2f}",
+        )
+
+    def inverse(self) -> "VesselOp":
+        return self.scale(-1.0)
+
+    @staticmethod
+    def relative(v_a: "VesselOp", v_b: "VesselOp") -> "VesselOp":
+        return v_a.inverse().then(v_b)
+
+    @staticmethod
+    def morph(v_a: "VesselOp", v_b: "VesselOp", t: float) -> "VesselOp":
+        return v_a.then(v_a.inverse().then(v_b).scale(t))
+
+    def frame_op_at(self, tau: float = 0.5, role: str = "nucleus") -> FrameOp:
+        terms = []
+        for idx in range(N_CAVITY_MODES):
+            order = idx + 1
+            terms.append(SpectralTerm(1.0, self.cavity_cos[idx], "logfourier", (order, "cos")))
+            terms.append(SpectralTerm(1.0, self.cavity_sin[idx], "logfourier", (order, "sin")))
+        tail = ending_tail_basis(tau)
+        air_mul = math.exp(self.ending_breath_logit * tail)
+        return FrameOp(
+            lambda_=self.lambda_,
+            k_env=1.0,
+            alpha=self.d_alpha,
+            c0=self.c0,
+            terms=tuple(terms),
+            k_sigma=tuple(q * air_mul for q in self.sigma_scale),
+            d_sigma=(0.0,) * 5,
+            k_body=(self.lambda_, self.lambda_, self.lambda_, 1.0, 1.0, 1.0),
+            d_body=(0.0,) * 6,
+            k_st=self.pitch_range_scale,
+            d_st=self.pitch_mean_st + self.slope_st * contour_p1(tau) + self.bow_st * contour_p2(tau) + self.ending_st * tail,
+            k_level=1.0,
+            d_level=self.level_shift_db + self.ending_feather_db * tail + (self.release_gain_db if role == "obstruent" else 0.0),
+            k_depth=self.depth_scale,
+            d_depth=0.0,
+            label=f"Vessel({self.name})",
+        )
+
+    def duration_scale(
+        self,
+        *,
+        role: str = "nucleus",
+        is_final_nucleus: bool = False,
+        is_pause: bool = False,
+        is_edge_pad: bool = False,
+    ) -> float:
+        if is_edge_pad:
+            return 1.0
+        if is_pause:
+            return math.exp(self.pause_scale)
+        role_coeff = 1.0 if role == "nucleus" else (-0.5 if role == "obstruent" else 0.25)
+        final_coeff = 1.0 if is_final_nucleus else 0.0
+        return math.exp(-self.log_speed + role_coeff * self.vowel_tilt + final_coeff * self.final_lengthening)
+
+    def to_json_dict(self) -> dict:
+        return dict(
+            schema=VESSEL_SCHEMA,
+            name=self.name,
+            description=self.description,
+            S={
+                "lambda": round(self.lambda_, 5),
+                "dAlpha": round(self.d_alpha, 5),
+                "c0": round(self.c0, 5),
+                "cavityCos": [round(v, 4) for v in self.cavity_cos],
+                "cavitySin": [round(v, 4) for v in self.cavity_sin],
+                "sigmaScale": [round(v, 4) for v in self.sigma_scale],
+                "depthScale": round(self.depth_scale, 4),
+            },
+            P={
+                "pitchRangeScale": round(self.pitch_range_scale, 5),
+                "pitchMeanSt": round(self.pitch_mean_st, 4),
+                "slopeSt": round(self.slope_st, 4),
+                "bowSt": round(self.bow_st, 4),
+                "endingSt": round(self.ending_st, 4),
+                "levelShiftDb": round(self.level_shift_db, 4),
+                "endingFeatherDb": round(self.ending_feather_db, 4),
+            },
+            U={
+                "logSpeed": round(self.log_speed, 5),
+                "vowelTilt": round(self.vowel_tilt, 5),
+                "pauseScale": round(self.pause_scale, 5),
+                "finalLengthening": round(self.final_lengthening, 5),
+            },
+            A={
+                "coarticulationLogit": round(self.coarticulation_logit, 5),
+                "releaseGainDb": round(self.release_gain_db, 4),
+                "endingBreathLogit": round(self.ending_breath_logit, 5),
+            },
+        )
+
+    @staticmethod
+    def from_json_dict(doc: dict) -> "VesselOp":
+        audit = audit_vessel_privacy(doc)
+        if not audit["ok"]:
+            raise ValueError("Vessel privacy audit failed: " + "; ".join(audit["errors"]))
+        s = doc.get("S", {})
+        p = doc.get("P", {})
+        u = doc.get("U", {})
+        a = doc.get("A", {})
+        return VesselOp(
+            lambda_=float(s.get("lambda", 1.0)),
+            d_alpha=float(s.get("dAlpha", 0.0)),
+            c0=float(s.get("c0", 0.0)),
+            cavity_cos=tuple(float(v) for v in s.get("cavityCos", (0.0, 0.0, 0.0, 0.0))),
+            cavity_sin=tuple(float(v) for v in s.get("cavitySin", (0.0, 0.0, 0.0, 0.0))),
+            sigma_scale=tuple(float(v) for v in s.get("sigmaScale", (1.0, 1.0, 1.0, 1.0, 1.0))),
+            depth_scale=float(s.get("depthScale", 1.0)),
+            pitch_range_scale=float(p.get("pitchRangeScale", 1.0)),
+            pitch_mean_st=float(p.get("pitchMeanSt", 0.0)),
+            slope_st=float(p.get("slopeSt", 0.0)),
+            bow_st=float(p.get("bowSt", 0.0)),
+            ending_st=float(p.get("endingSt", 0.0)),
+            level_shift_db=float(p.get("levelShiftDb", 0.0)),
+            ending_feather_db=float(p.get("endingFeatherDb", 0.0)),
+            log_speed=float(u.get("logSpeed", 0.0)),
+            vowel_tilt=float(u.get("vowelTilt", 0.0)),
+            pause_scale=float(u.get("pauseScale", 0.0)),
+            final_lengthening=float(u.get("finalLengthening", 0.0)),
+            coarticulation_logit=float(a.get("coarticulationLogit", 0.0)),
+            release_gain_db=float(a.get("releaseGainDb", 0.0)),
+            ending_breath_logit=float(a.get("endingBreathLogit", 0.0)),
+            name=str(doc.get("name", "Custom")),
+            description=str(doc.get("description", "")),
+        )
+
 

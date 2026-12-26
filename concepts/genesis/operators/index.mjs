@@ -8,6 +8,9 @@ export {
   BIN_HZ,
   DC_CORNER_HZ,
   TILT_REF_HZ,
+  CAVITY_REF_HZ,
+  CAVITY_LOG_PERIOD,
+  CAVITY_OMEGA0,
   AP_HZ,
   REF_F0_HZ,
   ENV_HZ,
@@ -23,7 +26,7 @@ export {
   composeOps,
 } from "./algebra.mjs";
 
-export { CANONICAL_GESTURES, TrajectoryOp } from "./utterance.mjs";
+export { CANONICAL_GESTURES, TrajectoryOp, buildTrajectoryFromVesselPlan } from "./utterance.mjs";
 
 export {
   partitionFramePower,
@@ -53,4 +56,19 @@ export {
   relativeSpeakerOperator,
   speakerProfileDistance,
 } from "./inverse.mjs";
+
+export {
+  VESSEL_SCHEMA,
+  N_CAVITY_MODES,
+  logitShift,
+  contourP1,
+  contourP2,
+  endingTailBasis,
+  VesselOp,
+  BUILT_IN_VESSELS,
+  resolveVessel,
+  auditVesselPrivacy,
+  extractPersonaVessel,
+  vesselDistance,
+} from "./vessel.mjs";
 

@@ -1,22 +1,30 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { rules as fixtureRules } from "./kokoro-fixture.mjs";
 import { generate as akinaGenerate } from "../concepts/akina/neon/algebra.mjs";
 import { encode8 } from "../concepts/akina/neon/score.mjs";
 import { encode132 } from "../concepts/genesis/algebra/desk-engine.mjs";
 import { evaluateMimi01, measureCrossBandLink1D, synthHaruko } from "../src/index.mjs";
 import {
+  BUILT_IN_VESSELS,
   CANONICAL_GESTURES,
   FrameOp,
   N_ENV,
   TrajectoryOp,
   VACUUM,
+  VesselOp,
   auditEnergyConservation,
+  auditVesselPrivacy,
   compareProjectionKernels,
   composeOps,
   estimateLogPsdSlopeDbPerOct,
   evaluateEnv129,
+  extractPersonaVessel,
   extractSpeakerProfile,
   invertWaveformToOperators,
   projectAkinaDm02,
@@ -26,10 +34,12 @@ import {
   renderAkinaNeon,
   renderSparkless132,
   renderSparkless52,
+  resolveVessel,
   sparklessCycleModulatorRms,
   speakerOperator,
   speakerProfileDistance,
   spectralCentroidHz,
+  vesselDistance,
 } from "../concepts/genesis/operators/index.mjs";
 
 const maxAbsDiff = (a, b) => {
@@ -555,4 +565,258 @@ test("7. Relative speaker groupoid S_{A->B} = S_A^{-1} ▷ S_B cancels warped so
   );
   assert.equal(evaluateMimi01(wavAfter, 48000).rules.SOLO.events.length, 0);
 });
+
+test("8. VesselOp 30-parameter Lie group laws, 1-parameter geodesics, and exact Lagrangian functor action", () => {
+  const rng = makeRng(20261226);
+  const randVessel = (name) =>
+    new VesselOp({
+      lambda: 0.84 + rng() * 0.34,
+      dAlpha: (rng() - 0.5) * 0.8,
+      c0: (rng() - 0.5) * 4.0,
+      cavityCos: Array.from({ length: 4 }, () => (rng() - 0.5) * 1.4),
+      cavitySin: Array.from({ length: 4 }, () => (rng() - 0.5) * 1.4),
+      sigmaScale: Array.from({ length: 5 }, () => 0.65 + rng() * 1.1),
+      depthScale: 0.72 + rng() * 0.55,
+      pitchRangeScale: 0.78 + rng() * 0.52,
+      pitchMeanSt: (rng() - 0.5) * 8.0,
+      slopeSt: (rng() - 0.5) * 3.2,
+      bowSt: (rng() - 0.5) * 2.4,
+      endingSt: (rng() - 0.5) * 2.2,
+      levelShiftDb: (rng() - 0.5) * 4.0,
+      endingFeatherDb: (rng() - 0.5) * 4.0,
+      logSpeed: (rng() - 0.5) * 0.32,
+      vowelTilt: (rng() - 0.5) * 0.28,
+      pauseScale: (rng() - 0.5) * 0.4,
+      finalLengthening: (rng() - 0.5) * 0.25,
+      coarticulationLogit: (rng() - 0.5) * 0.9,
+      releaseGainDb: (rng() - 0.5) * 2.5,
+      endingBreathLogit: (rng() - 0.5) * 0.8,
+      name,
+    });
+
+  const baseTraj = TrajectoryOp.fromKana("あきなのこえ、きこえる？", { pitchHz: 275 });
+  const baseFrames = baseTraj.toGenesisFrames().frames;
+  const baseFs132 = projectFs01_132(baseFrames);
+  const baseDm02 = projectAkinaDm02(baseFrames).bytes;
+
+  // Neutral vessel is exact identity (bit-for-bit in both FS01/132 and DM02)
+  const neutralFrames = baseTraj.through(VesselOp.neutral()).toGenesisFrames().frames;
+  assert.deepEqual(projectFs01_132(neutralFrames), baseFs132);
+  assert.deepEqual(projectAkinaDm02(neutralFrames).bytes, baseDm02);
+
+  for (let i = 0; i < 6; i++) {
+    const a = randVessel(`A${i}`);
+    const b = randVessel(`B${i}`);
+    const c = randVessel(`C${i}`);
+
+    // Lie group associativity on frameOpAt across tau and role
+    for (const tau of [0.1, 0.5, 0.87]) {
+      for (const role of ["nucleus", "obstruent"]) {
+        const s0 = baseFrames[12];
+        const st0 = composeOps(
+          FrameOp.setEnv129(s0.row.slice(0, 129)),
+          FrameOp.setF0(s0.hz),
+        ).apply(VACUUM);
+        const lhs = a.then(b).then(c).frameOpAt(tau, role).apply(st0);
+        const rhs = a.then(b.then(c)).frameOpAt(tau, role).apply(st0);
+        const seq = c.frameOpAt(tau, role).apply(b.frameOpAt(tau, role).apply(a.frameOpAt(tau, role).apply(st0)));
+        assert.ok(maxAbsDiff(evaluateEnv129(lhs), evaluateEnv129(rhs)) < 1e-11);
+        assert.ok(maxAbsDiff(evaluateEnv129(lhs), evaluateEnv129(seq)) < 1e-11);
+        assert.ok(Math.abs(lhs.st - seq.st) < 1e-11);
+        assert.ok(Math.abs(lhs.levelDb - seq.levelDb) < 1e-11);
+        assert.ok(maxAbsDiff(lhs.sigma, seq.sigma) < 1e-11);
+      }
+    }
+
+    // 1-parameter Lie subgroup: scale(s).then(scale(t)) === scale(s + t)
+    const sExp = -0.37;
+    const tExp = 0.82;
+    const f1 = a.scale(sExp).then(a.scale(tExp)).frameOpAt(0.82, "nucleus").apply(VACUUM);
+    const f2 = a.scale(sExp + tExp).frameOpAt(0.82, "nucleus").apply(VACUUM);
+    assert.ok(maxAbsDiff(evaluateEnv129(f1), evaluateEnv129(f2)) < 1e-11);
+    assert.ok(Math.abs(f1.st - f2.st) < 1e-11);
+    assert.ok(maxAbsDiff(f1.sigma, f2.sigma) < 1e-11);
+
+    // Geodesic endpoints: morph(a, b, 0) === a, morph(a, b, 1) === b
+    const m0 = VesselOp.morph(a, b, 0).frameOpAt(0.85, "nucleus").apply(VACUUM);
+    const m1 = VesselOp.morph(a, b, 1).frameOpAt(0.85, "nucleus").apply(VACUUM);
+    const fa = a.frameOpAt(0.85, "nucleus").apply(VACUUM);
+    const fb = b.frameOpAt(0.85, "nucleus").apply(VACUUM);
+    assert.ok(maxAbsDiff(evaluateEnv129(m0), evaluateEnv129(fa)) < 1e-11);
+    assert.ok(maxAbsDiff(evaluateEnv129(m1), evaluateEnv129(fb)) < 1e-11);
+
+    // Exact inverse restores trajectory hop count & bit-for-bit FS01/132 bytes!
+    const roundtrip = baseTraj.through(a).through(a.inverse()).toGenesisFrames().frames;
+    assert.equal(roundtrip.length, baseFrames.length);
+    for (let k = 0; k < baseFrames.length; k++) {
+      if (baseFrames[k] === null) assert.equal(roundtrip[k], null);
+      else {
+        assert.ok(maxAbsDiff(roundtrip[k].row, baseFrames[k].row) < 1e-10, `inv row ${k}`);
+        assert.ok(Math.abs(roundtrip[k].hz - baseFrames[k].hz) < 1e-10, `inv hz ${k}`);
+      }
+    }
+    assert.deepEqual(projectFs01_132(roundtrip), baseFs132);
+  }
+
+  // Exact functor action homomorphism: traj.through(v1).through(v2) === traj.through(v1.then(v2))
+  const v1 = BUILT_IN_VESSELS.hidamari;
+  const v2 = BUILT_IN_VESSELS.yorukaze;
+  const viaSeq = baseTraj.through(v1).through(v2).toGenesisFrames().frames;
+  const viaComp = baseTraj.through(v1.then(v2)).toGenesisFrames().frames;
+  assert.equal(viaSeq.length, viaComp.length);
+  for (let k = 0; k < viaSeq.length; k++) {
+    if (viaSeq[k] === null) assert.equal(viaComp[k], null);
+    else {
+      assert.ok(maxAbsDiff(viaSeq[k].row, viaComp[k].row) < 1e-10, `hom row ${k}`);
+      assert.ok(Math.abs(viaSeq[k].hz - viaComp[k].hz) < 1e-10, `hom hz ${k}`);
+    }
+  }
+  assert.ok(vesselDistance(v1, v1).total < 1e-14);
+});
+
+test("9. Built-in 0 KB Persona Vessels, geodesic blend, causal prefix invariance, and privacy guard", () => {
+  const sampleText = "あきなのこえ、きこえる？";
+  const signatures = [];
+  for (const [id, v] of Object.entries(BUILT_IN_VESSELS)) {
+    const doc = v.toJSON();
+    const audit = auditVesselPrivacy(doc);
+    assert.equal(audit.ok, true, `${id} privacy failed: ${audit.errors.join("; ")}`);
+    assert.ok(audit.byteLength < 2048, `${id} byteLength=${audit.byteLength}`);
+    assert.ok(audit.dofCount <= 32, `${id} dofCount=${audit.dofCount}`);
+
+    const { frames } = TrajectoryOp.fromKana(sampleText, { vessel: v }).toGenesisFrames();
+    assert.equal(auditEnergyConservation(frames).conserved, true, `${id} energy`);
+    const b132 = projectFs01_132(frames);
+    const wav = renderSparkless132(b132, { seed: 108 });
+    const mimi = evaluateMimi01(wav, 48000);
+    assert.equal(
+      mimi.rules.SOLO.events.length,
+      0,
+      `${id} MIMI 0.1 SOLO events: ${JSON.stringify(mimi.rules.SOLO.events)}`,
+    );
+    const link = measureCrossBandLink1D(wav, 48000);
+    assert.ok(link.diffCosine > 0.4, `${id} diffCosine=${link.diffCosine}`);
+
+    const active = frames.filter(Boolean);
+    const meanHz = active.reduce((a, f) => a + f.hz, 0) / active.length;
+    signatures.push({ id, hops: frames.length, meanHz, lambda: v.lambda });
+  }
+
+  // All 6 built-in vessels produce distinct voices
+  for (let i = 0; i < signatures.length; i++) {
+    for (let j = i + 1; j < signatures.length; j++) {
+      const a = signatures[i];
+      const b = signatures[j];
+      const d =
+        Math.abs(a.hops - b.hops) +
+        Math.abs(a.meanHz - b.meanHz) +
+        Math.abs(a.lambda - b.lambda) * 100;
+      assert.ok(d > 5.0, `Expected distinct built-in vessels ${a.id} vs ${b.id}`);
+    }
+  }
+
+  // Geodesic blend string resolves and renders cleanly
+  const blend = resolveVessel("hidamari:0.5+yorukaze:0.5");
+  const blendFrames = TrajectoryOp.fromKana(sampleText, { vessel: blend }).toGenesisFrames().frames;
+  assert.equal(auditEnergyConservation(blendFrames).conserved, true);
+  assert.equal(evaluateMimi01(renderSparkless132(projectFs01_132(blendFrames), { seed: 108 }), 48000).rules.SOLO.events.length, 0);
+
+  // Causal prefix invariance (Zero-Future-Leak): changing phrase 2 must leave phrase 1 bit-identical!
+  const t1 = TrajectoryOp.fromKana("あきなのこえ、きこえる？", { vessel: BUILT_IN_VESSELS.hidamari }).toGenesisFrames();
+  const t2 = TrajectoryOp.fromKana("あきなのこえ、ちがうぶん！", { vessel: BUILT_IN_VESSELS.hidamari }).toGenesisFrames();
+  const p1End = t1.events.find((e) => e.group === -1 && e.lo > 0).lo;
+  const p2End = t2.events.find((e) => e.group === -1 && e.lo > 0).lo;
+  assert.equal(p1End, p2End);
+  assert.deepEqual(
+    projectFs01_132(t1.frames.slice(0, p1End)),
+    projectFs01_132(t2.frames.slice(0, p2End)),
+  );
+
+  // Privacy guard rejects raw spectral templates / recordings
+  const bad1 = BUILT_IN_VESSELS.neutral.toJSON();
+  bad1.S.env129 = new Array(129).fill(0);
+  assert.equal(auditVesselPrivacy(bad1).ok, false);
+  assert.throws(() => VesselOp.fromJSON(bad1));
+
+  const bad2 = BUILT_IN_VESSELS.neutral.toJSON();
+  bad2.targets = { a: [1, 2, 3] };
+  assert.equal(auditVesselPrivacy(bad2).ok, false);
+  assert.throws(() => VesselOp.fromJSON(bad2));
+});
+
+test("10. Blind spatio-temporal extractPersonaVessel recovery & standalone CLI roundtrip", () => {
+  const calText = "さくらがさく、かぜがふく。あさひがひかり、こえがとどく。";
+  const targetVessel = new VesselOp({
+    name: "TargetSynth",
+    lambda: 1.15,
+    dAlpha: -0.22,
+    cavityCos: [0.6, -0.3, 0.2, 0.0],
+    cavitySin: [-0.2, 0.4, -0.1, 0.0],
+    pitchMeanSt: 4.5,
+    pitchRangeScale: 1.25,
+    slopeSt: 0.9,
+    bowSt: 1.2,
+    logSpeed: 0.14,
+    vowelTilt: 0.12,
+    pauseScale: 0.22,
+    finalLengthening: 0.18,
+  });
+
+  const baseWav = renderSparkless132(
+    projectFs01_132(TrajectoryOp.fromKana(calText).toGenesisFrames().frames),
+    { seed: 108 },
+  );
+  const tgtWav = renderSparkless132(
+    projectFs01_132(TrajectoryOp.fromKana(calText, { vessel: targetVessel }).toGenesisFrames().frames),
+    { seed: 108 },
+  );
+
+  const vBase = extractPersonaVessel(baseWav, { name: "BaseRec" });
+  const vTgt = extractPersonaVessel(tgtWav, { name: "TargetRec" });
+  const dBaseNeutral = vesselDistance(vBase, VesselOp.neutral()).total;
+  const dBaseTarget = vesselDistance(vBase, targetVessel).total;
+  const dTgtTarget = vesselDistance(vTgt, targetVessel).total;
+  assert.ok(dBaseNeutral < 0.15, `Expected identity retraction on neutral PCM, got ${dBaseNeutral}`);
+  assert.ok(
+    dTgtTarget < dBaseTarget * 0.55,
+    `Expected vessel distance drop >=45%: ${dBaseTarget.toFixed(2)} -> ${dTgtTarget.toFixed(2)}`,
+  );
+  assert.ok(vTgt.pitchMeanSt > vBase.pitchMeanSt + 2.5, `pitch ${vBase.pitchMeanSt} -> ${vTgt.pitchMeanSt}`);
+  assert.ok(vTgt.lambda > vBase.lambda, `lambda ${vBase.lambda} -> ${vTgt.lambda}`);
+  assert.ok(vTgt.logSpeed > vBase.logSpeed + 0.05, `logSpeed ${vBase.logSpeed} -> ${vTgt.logSpeed}`);
+
+  // Standalone zero-dependency CLI say + extract + inspect + relative roundtrip in os.tmpdir()
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "vessel-cli-"));
+  const cliPath = path.resolve("concepts/genesis/operators/cli.mjs");
+  try {
+    const outWav = path.join(tmpDir, "hidamari.wav");
+    const outVessel = path.join(tmpDir, "extracted.vessel.json");
+    const outRel = path.join(tmpDir, "rel.vessel.json");
+    execFileSync(process.execPath, [cliPath, "list"], { encoding: "utf8" });
+    execFileSync(
+      process.execPath,
+      [cliPath, "say", calText, "--vessel", "hidamari:0.6+suzume_bright:0.4", "--codec", "fs132", "--out", outWav],
+      { encoding: "utf8" },
+    );
+    assert.ok(fs.statSync(outWav).size > 44000);
+    execFileSync(
+      process.execPath,
+      [cliPath, "extract", outWav, "--name", "cli_ext", "--out", outVessel],
+      { encoding: "utf8" },
+    );
+    const extDoc = JSON.parse(fs.readFileSync(outVessel, "utf8"));
+    assert.equal(auditVesselPrivacy(extDoc).ok, true);
+    assert.ok(VesselOp.fromJSON(extDoc).name === "cli_ext");
+
+    execFileSync(
+      process.execPath,
+      [cliPath, "relative", "neutral", outVessel, "--out", outRel],
+      { encoding: "utf8" },
+    );
+    assert.equal(auditVesselPrivacy(JSON.parse(fs.readFileSync(outRel, "utf8"))).ok, true);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
 

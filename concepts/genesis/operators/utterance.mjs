@@ -115,16 +115,223 @@ function sampleStateCurve(states, knots, pos) {
   ).apply(VACUUM);
 }
 
+function logitShiftLocal(p, delta) {
+  if (p <= 0.0) return 0.0;
+  if (p >= 1.0) return 1.0;
+  const d = clamp(delta, -40.0, 40.0);
+  const ez = Math.exp(d);
+  return (p * ez) / (1.0 - p + p * ez);
+}
+
+function roundCleanHops(x, minHops = 2) {
+  return Math.max(minHops, Math.round(Math.round(x * 1e11) / 1e11));
+}
+
+function classifyRole(sym) {
+  if (VOWELS.has(sym) || sym === "N") return "nucleus";
+  if (
+    DEVOICED_VOWELS.has(sym) ||
+    UNVOICED_STOPS.has(sym) ||
+    VOICED_STOPS.has(sym) ||
+    AFFRICATES.has(sym) ||
+    UNVOICED_FRICS.has(sym) ||
+    VOICED_FRICS.has(sym) ||
+    sym === "cl"
+  ) {
+    return "obstruent";
+  }
+  return "sonorant";
+}
+
+function interpolateStates(a, b, u) {
+  const envA = evaluateEnv129(a);
+  const envB = evaluateEnv129(b);
+  const env = new Array(129);
+  for (let k = 0; k < 129; k++) env[k] = lerp(envA[k], envB[k], u);
+  const sigma = a.sigma.map((v, j) => lerp(v, b.sigma[j], u));
+  const body = a.body.map((v, j) => lerp(v, b.body[j], u));
+  return composeOps(
+    FrameOp.setEnv129(env, "InterpEnv"),
+    new FrameOp({
+      kSigma: [0, 0, 0, 0, 0],
+      dSigma: sigma,
+      kBody: [0, 0, 0, 0, 0, 0],
+      dBody: body,
+      kSt: 0,
+      dSt: lerp(a.st, b.st, u),
+      kLevel: 0,
+      dLevel: lerp(a.levelDb, b.levelDb, u),
+      kDepth: 0,
+      dDepth: lerp(a.depth, b.depth, u),
+    }),
+  ).apply(VACUUM);
+}
+
+/**
+ * Compile an immutable Lagrangian vessel plan into a `TrajectoryOp`.
+ * Segment durations round cleanly from `exactHops` while prosodic/ending
+ * operators always evaluate at the invariant material coordinate `tau in [0, 1]`.
+ */
+export function buildTrajectoryFromVesselPlan(plan, ops = []) {
+  const items = plan.items;
+  let totalHops = 0;
+  const resolvedItems = items.map((item) => {
+    if (item.kind === "pause") {
+      const h = roundCleanHops(item.exactHops, item.minHops ?? 1);
+      totalHops += h;
+      return { item, hops: h };
+    }
+    const segHopsList = item.segments.map((seg) => roundCleanHops(seg.exactHops, seg.minHops ?? 2));
+    const phraseHops = segHopsList.reduce((a, b) => a + b, 0);
+    totalHops += phraseHops;
+    return { item, segHopsList, phraseHops };
+  });
+
+  return new TrajectoryOp(
+    totalHops,
+    (initState = VACUUM) => {
+      const states = [];
+      const events = [];
+      let cursor = 0;
+      let lastBoundary = null;
+
+      for (const entry of resolvedItems) {
+        if (entry.item.kind === "pause") {
+          const h = entry.hops;
+          if (entry.item.evalIntrinsic) {
+            const intr = entry.item.evalIntrinsic(h);
+            for (let j = 0; j < h; j++) states.push(intr.states[j]);
+          } else {
+            for (let j = 0; j < h; j++) states.push(null);
+          }
+          events.push({ symbol: "_", lo: cursor, hi: cursor + h, group: -1 });
+          cursor += h;
+          lastBoundary = null;
+          continue;
+        }
+        const phrase = entry.item;
+        const segs = phrase.segments;
+        const totalW = segs.reduce((a, s) => a + s.canonicalWeight, 0.0) || 1.0;
+        let cumW = 0.0;
+        let prevIntrBoundary = null;
+
+        for (let m = 0; m < segs.length; m++) {
+          const seg = segs[m];
+          const segHops = entry.segHopsList[m];
+          const intrOut = seg.evalIntrinsic(segHops, prevIntrBoundary, seg.carryFn, initState);
+          const intrStates = intrOut.states;
+          prevIntrBoundary = intrStates[segHops - 1] ?? null;
+
+          for (let j = 0; j < segHops; j++) {
+            const u = (j + 0.5) / segHops;
+            const tau = (cumW + u * seg.canonicalWeight) / totalW;
+            const finalState = seg.postOpFn(tau).apply(intrStates[j]);
+            states.push(finalState);
+            lastBoundary = finalState;
+          }
+
+          const ev = {
+            ...seg.meta,
+            symbol: seg.meta?.symbol ?? seg.symbol,
+            lo: cursor,
+            hi: cursor + segHops,
+          };
+          if (intrOut.releaseOffset !== undefined) ev.releaseOffset = intrOut.releaseOffset;
+          events.push(ev);
+          cursor += segHops;
+          cumW += seg.canonicalWeight;
+        }
+      }
+
+      return { states, events, boundary: lastBoundary };
+    },
+    ops,
+    plan,
+  );
+}
+
+function liftStatesToVesselPlan(states) {
+  const items = [];
+  let i = 0;
+  let group = 0;
+  while (i < states.length) {
+    if (states[i] === null) {
+      let j = i;
+      while (j < states.length && states[j] === null) j++;
+      items.push({
+        kind: "pause",
+        exactHops: j - i,
+        minHops: 1,
+        isEdgePad: i === 0 || j === states.length,
+      });
+      i = j;
+      continue;
+    }
+    let pEnd = i;
+    while (pEnd < states.length && states[pEnd] !== null) pEnd++;
+    const segs = [];
+    let k = i;
+    while (k < pEnd) {
+      const s0 = states[k];
+      const lowSigma0 = 0.5 * (s0.sigma[0] + s0.sigma[1]);
+      const role = lowSigma0 < 0.35 ? "nucleus" : "obstruent";
+      let rEnd = k + 1;
+      while (rEnd < pEnd) {
+        const sr = states[rEnd];
+        const rRole = 0.5 * (sr.sigma[0] + sr.sigma[1]) < 0.35 ? "nucleus" : "obstruent";
+        if (rRole !== role) break;
+        rEnd++;
+      }
+      const hopStates = states.slice(k, rEnd);
+      const len = hopStates.length;
+      segs.push({
+        canonicalWeight: len,
+        exactHops: len,
+        minHops: 1,
+        role,
+        isFinalNucleus: false,
+        symbol: role === "nucleus" ? "V" : "U",
+        meta: { symbol: role === "nucleus" ? "V" : "U", group },
+        carryFn: () => 0.0,
+        evalIntrinsic: (segHops) => {
+          if (segHops === len) return { states: hopStates };
+          const out = new Array(segHops);
+          for (let h = 0; h < segHops; h++) {
+            const pos = clamp(((h + 0.5) / segHops) * len - 0.5, 0.0, len - 1);
+            const idx = Math.min(Math.max(0, len - 2), Math.floor(pos));
+            const frac = len === 1 ? 0.0 : pos - idx;
+            out[h] = frac === 0.0 ? hopStates[idx] : interpolateStates(hopStates[idx], hopStates[idx + 1], frac);
+          }
+          return { states: out };
+        },
+        postOpFn: () => FrameOp.identity(),
+      });
+      k = rEnd;
+    }
+    for (let s = segs.length - 1; s >= 0; s--) {
+      if (segs[s].role === "nucleus") {
+        segs[s].isFinalNucleus = true;
+        break;
+      }
+    }
+    items.push({ kind: "phrase", group, segments: segs });
+    group++;
+    i = pEnd;
+  }
+  return { items };
+}
+
 /**
  * Timed operator trajectory monoid.
  * Evaluates to `{ states, events, boundary }`, where each entry in `states`
  * is either a `VocalState` or `null` (rest).
  */
 export class TrajectoryOp {
-  constructor(hops, runFn, ops = []) {
+  constructor(hops, runFn, ops = [], vesselPlan = null) {
     this.hops = hops;
     this._run = runFn;
     this.ops = Object.freeze(ops.slice());
+    this._vesselPlan = vesselPlan;
     Object.freeze(this);
   }
 
@@ -153,6 +360,12 @@ export class TrajectoryOp {
   then(right) {
     const left = this;
     const totalHops = left.hops + right.hops;
+    const mergedPlan =
+      left._vesselPlan && right._vesselPlan
+        ? {
+            items: left._vesselPlan.items.concat(right._vesselPlan.items),
+          }
+        : null;
     return new TrajectoryOp(
       totalHops,
       (initState, initBoundary) => {
@@ -171,6 +384,7 @@ export class TrajectoryOp {
         };
       },
       left.ops.concat(right.ops),
+      mergedPlan,
     );
   }
 
@@ -180,6 +394,20 @@ export class TrajectoryOp {
    */
   pipe(frameOp) {
     const self = this;
+    const pipedPlan = self._vesselPlan
+      ? {
+          items: self._vesselPlan.items.map((item) => {
+            if (item.kind === "pause") return item;
+            return {
+              ...item,
+              segments: item.segments.map((seg) => ({
+                ...seg,
+                postOpFn: (tau) => seg.postOpFn(tau).then(frameOp),
+              })),
+            };
+          }),
+        }
+      : null;
     return new TrajectoryOp(
       self.hops,
       (initState, initBoundary) => {
@@ -192,6 +420,49 @@ export class TrajectoryOp {
         };
       },
       self.ops.concat([{ kind: "pipe", op: frameOp.label || "FrameOp" }]),
+      pipedPlan,
+    );
+  }
+
+  /**
+   * Functorially pour this trajectory through a 30-parameter spatio-temporal
+   * `VesselOp` ("個性のうつわ"). Preserves invariant phrase coordinate `tau`
+   * and guarantees exact Lie group action homomorphism:
+   *   traj.through(v1).through(v2) === traj.through(v1.then(v2))
+   */
+  through(vessel) {
+    const basePlan = this._vesselPlan ?? liftStatesToVesselPlan(this.evalStates().states);
+    const nextItems = basePlan.items.map((item) => {
+      if (item.kind === "pause") {
+        const scale = vessel.durationScale({ isPause: true, isEdgePad: item.isEdgePad });
+        return {
+          ...item,
+          exactHops: item.exactHops * scale,
+        };
+      }
+      return {
+        ...item,
+        segments: item.segments.map((seg) => {
+          const dScale = vessel.durationScale({
+            role: seg.role,
+            isFinalNucleus: seg.isFinalNucleus,
+            isPause: false,
+            isEdgePad: false,
+          });
+          const prevCarryFn = seg.carryFn;
+          const prevPostOpFn = seg.postOpFn;
+          return {
+            ...seg,
+            exactHops: seg.exactHops * dScale,
+            carryFn: (u) => logitShiftLocal(prevCarryFn(u), vessel.coarticulationLogit),
+            postOpFn: (tau) => prevPostOpFn(tau).then(vessel.frameOpAt(tau, seg.role)),
+          };
+        }),
+      };
+    });
+    return buildTrajectoryFromVesselPlan(
+      { items: nextItems },
+      this.ops.concat([{ kind: "vessel", name: vessel.name }]),
     );
   }
 
@@ -330,6 +601,7 @@ export class TrajectoryOp {
       tiltOffset = 0.0,
       variants = true,
       levelDb = DEFAULT_VOCAL_LEVEL_DB,
+      vessel = null,
     } = {},
   ) {
     const str = String(text)
@@ -380,7 +652,8 @@ export class TrajectoryOp {
     if (!parts.length) throw new Error("No pronounceable kana found");
 
     const baseSt = 12.0 * Math.log2(pitchHz / REF_F0_HZ);
-    let traj = TrajectoryOp.rest(8);
+    const items = [{ kind: "pause", exactHops: 8, minHops: 1, isEdgePad: true }];
+    const opsTrace = [{ kind: "rest", hops: 8 }];
 
     parts.forEach(({ run, bound }, group) => {
       // Optional devoicing of short unaccented i/u between quiet obstruents
@@ -400,16 +673,40 @@ export class TrajectoryOp {
       }
 
       const accIdx = run.findIndex((e) => e.acc);
-      let phraseTraj = TrajectoryOp.empty();
+      const isRise = bound === "?";
+      const accentFrac = accIdx >= 0 ? (accIdx + 1) / Math.max(1, run.length) : 1.5;
 
+      const makeBasePostOp = (tau) => {
+        let stShift = 1.6 * Math.sin(Math.PI * Math.min(1, tau * 1.15)) - 2.2 * tau;
+        if (accIdx >= 0 && tau > accentFrac - 0.1) {
+          const drop = clamp((tau - (accentFrac - 0.1)) / 0.18, 0, 1);
+          stShift -= 2.8 * drop;
+        }
+        if (isRise && tau > 0.68) {
+          const up = (tau - 0.68) / 0.32;
+          stShift += 4.6 * up * up;
+        }
+        const dbShift = 1.4 * Math.sin(Math.PI * tau) - 1.5 * tau;
+        let op = FrameOp.prosodyShift(stShift, dbShift);
+        if (speakerScale !== 1.0) op = op.then(FrameOp.dilate(speakerScale));
+        if (whisperMix > 0.0) op = op.then(FrameOp.whisper(whisperMix));
+        return op;
+      };
+
+      const segments = [];
       run.forEach((e, idx) => {
         const sym = e.symbol;
         const g = CANONICAL_GESTURES[sym] ?? CANONICAL_GESTURES.a;
         const baseHops = canonicalDurationHops(sym) * (1 + e.long);
-        const hops = Math.max(sym === "r" ? 3 : 2, Math.round(baseHops / speed));
+        const minHops = sym === "r" || sym === "ry" ? 3 : 2;
+        const hops = Math.max(minHops, Math.round(baseHops / speed));
         const meta = { symbol: sym, requested: e.requested, group };
+        const role = classifyRole(sym);
 
-        let seg;
+        let evalIntrinsic;
+        let carryFn = () => 0.0;
+        let traceEntry;
+
         if (sym === "cl") {
           const op = composeOps(
             FrameOp.pink(),
@@ -417,9 +714,14 @@ export class TrajectoryOp {
             FrameOp.devoice(),
             FrameOp.setLevel(-78.0),
           );
-          seg = TrajectoryOp.hold(hops, op, meta);
+          evalIntrinsic = (segHops, _prev, _cf, initState) => {
+            const s = op.apply(initState);
+            return { states: new Array(segHops).fill(s) };
+          };
+          traceEntry = { kind: "hold", hops, op: op.label };
         } else if (UNVOICED_STOPS.has(sym) || AFFRICATES.has(sym)) {
           const isAff = AFFRICATES.has(sym);
+          const toEnd = isAff ? 4 : 3;
           const burstTilt = sym === "p" || sym === "py" ? 0.85 : sym === "k" || sym === "kw" ? 0.75 : 0.2;
           const burstGain = isAff ? levelDb - 10.0 : levelDb - 15.0;
           const aspGain = levelDb - 16.5;
@@ -446,15 +748,22 @@ export class TrajectoryOp {
             makeBurstOp(aspGain - 2.0, false, 0.2),
             makeBurstOp(aspGain - 4.0, false, 0.2),
           ];
-          seg = TrajectoryOp.stopLandmark({
-            hops,
-            closureOp: closureFn,
-            burstOps7,
-            toEnd: isAff ? 4 : 3,
-            symbol: sym,
-            meta,
-          });
+          evalIntrinsic = (segHops, prevBoundary, _cf, initState) => {
+            const release = Math.max(1, segHops - toEnd);
+            const end = Math.max(release + 4, segHops - 1);
+            const knots = [release - 2, release - 1, release, release + 1, release + 2, 0.5 * (release + 2 + end), end];
+            const closureState = closureFn(prevBoundary).apply(initState);
+            const burstStates = burstOps7.map((fn) => fn(prevBoundary).apply(initState));
+            const first = Math.max(0, release - 2);
+            const states = new Array(segHops);
+            for (let j = 0; j < segHops; j++) {
+              states[j] = j < first ? closureState : sampleStateCurve(burstStates, knots, j);
+            }
+            return { states, releaseOffset: release };
+          };
+          traceEntry = { kind: "stopLandmark", hops, symbol: sym, toEnd };
         } else if (VOICED_STOPS.has(sym)) {
+          const toEnd = 3;
           const closureFn = () =>
             composeOps(
               FrameOp.tilt(1.6 + tiltOffset),
@@ -470,22 +779,29 @@ export class TrajectoryOp {
               FrameOp.condense({ s: 0.78, st: baseSt - 0.5, depth: 0.5 }),
               FrameOp.setLevel(lvl),
             );
-          seg = TrajectoryOp.stopLandmark({
-            hops,
-            closureOp: closureFn,
-            burstOps7: [
-              closureFn,
-              closureFn,
-              relFn(levelDb - 6.0),
-              relFn(levelDb - 4.0),
-              relFn(levelDb - 3.0),
-              relFn(levelDb - 2.0),
-              relFn(levelDb - 1.0),
-            ],
-            toEnd: 3,
-            symbol: sym,
-            meta,
-          });
+          const burstOps7 = [
+            closureFn,
+            closureFn,
+            relFn(levelDb - 6.0),
+            relFn(levelDb - 4.0),
+            relFn(levelDb - 3.0),
+            relFn(levelDb - 2.0),
+            relFn(levelDb - 1.0),
+          ];
+          evalIntrinsic = (segHops, prevBoundary, _cf, initState) => {
+            const release = Math.max(1, segHops - toEnd);
+            const end = Math.max(release + 4, segHops - 1);
+            const knots = [release - 2, release - 1, release, release + 1, release + 2, 0.5 * (release + 2 + end), end];
+            const closureState = closureFn(prevBoundary).apply(initState);
+            const burstStates = burstOps7.map((fn) => fn(prevBoundary).apply(initState));
+            const first = Math.max(0, release - 2);
+            const states = new Array(segHops);
+            for (let j = 0; j < segHops; j++) {
+              states[j] = j < first ? closureState : sampleStateCurve(burstStates, knots, j);
+            }
+            return { states, releaseOffset: release };
+          };
+          traceEntry = { kind: "stopLandmark", hops, symbol: sym, toEnd };
         } else if (UNVOICED_FRICS.has(sym)) {
           const fricTilt = sym === "s" || sym === "sh" ? -0.75 : sym === "f" || sym === "fy" ? 0.25 : 0.75;
           const fricLevel = sym === "h" || sym === "hy" ? levelDb - 11.0 : levelDb - 8.5;
@@ -495,14 +811,16 @@ export class TrajectoryOp {
             FrameOp.devoice(),
             FrameOp.setLevel(fricLevel),
           );
-          seg = TrajectoryOp.morph(
-            hops,
-            (u) => {
+          evalIntrinsic = (segHops, _prev, _cf, initState) => {
+            const states = new Array(segHops);
+            for (let j = 0; j < segHops; j++) {
+              const u = (j + 0.5) / segHops;
               const envDip = -5.0 * Math.pow(Math.max(0, 1.0 - 2.6 * u), 2) - 4.0 * Math.pow(Math.max(0, 2.6 * u - 1.6), 2);
-              return coreOp.then(FrameOp.prosodyShift(0, envDip));
-            },
-            meta,
-          );
+              states[j] = coreOp.then(FrameOp.prosodyShift(0, envDip)).apply(initState);
+            }
+            return { states };
+          };
+          traceEntry = { kind: "morph", hops, symbol: sym };
         } else if (VOICED_FRICS.has(sym)) {
           const coreOp = composeOps(
             FrameOp.tilt(0.45 + tiltOffset),
@@ -510,7 +828,11 @@ export class TrajectoryOp {
             FrameOp.condense({ s: 0.58, st: baseSt - 0.6, depth: 0.42 }),
             FrameOp.setLevel(levelDb - 6.0),
           );
-          seg = TrajectoryOp.hold(hops, coreOp, meta);
+          evalIntrinsic = (segHops, _prev, _cf, initState) => {
+            const s = coreOp.apply(initState);
+            return { states: new Array(segHops).fill(s) };
+          };
+          traceEntry = { kind: "hold", hops, op: coreOp.label };
         } else if (DEVOICED_VOWELS.has(sym)) {
           const coreOp = composeOps(
             FrameOp.tilt(1.0 + tiltOffset),
@@ -518,7 +840,11 @@ export class TrajectoryOp {
             FrameOp.devoice(),
             FrameOp.setLevel(levelDb - 12.0),
           );
-          seg = TrajectoryOp.hold(hops, coreOp, meta);
+          evalIntrinsic = (segHops, _prev, _cf, initState) => {
+            const s = coreOp.apply(initState);
+            return { states: new Array(segHops).fill(s) };
+          };
+          traceEntry = { kind: "hold", hops, op: coreOp.label };
         } else {
           // Vowels, nasals, glides, flap: voiced condensation + coarticulatory carry from previous state
           const isNasal = NASALS.has(sym);
@@ -536,78 +862,84 @@ export class TrajectoryOp {
           );
           const targetState = baseOp.apply(VACUUM);
           const targetEnv = evaluateEnv129(targetState);
-          seg = TrajectoryOp.morph(
-            hops,
-            (u, prevBoundary) => {
-              // Edge fade-in/out slightly so phrase edges stay soft
+          carryFn = (u) => 0.52 * Math.exp(-u * 3.8);
+          evalIntrinsic = (segHops, prevBoundary, activeCarryFn, initState) => {
+            const states = new Array(segHops);
+            const prevEnv = prevBoundary ? evaluateEnv129(prevBoundary) : null;
+            for (let j = 0; j < segHops; j++) {
+              const u = (j + 0.5) / segHops;
               const edgeDb =
                 (idx === 0 ? -4.0 * Math.pow(Math.max(0, 1.0 - 4.0 * u), 2) : 0) +
                 (idx === run.length - 1 ? -7.0 * Math.pow(Math.max(0, 3.0 * u - 2.0), 2) : 0);
               if (!prevBoundary) {
-                return baseOp.then(FrameOp.prosodyShift(0, edgeDb));
+                states[j] = baseOp.then(FrameOp.prosodyShift(0, edgeDb)).apply(initState);
+              } else {
+                const carry = activeCarryFn(u);
+                const blended = prevEnv.map((pv, k) => carry * pv + (1.0 - carry) * targetEnv[k]);
+                const bBody = prevBoundary.body.map((pb, b) => carry * pb + (1.0 - carry) * targetState.body[b]);
+                states[j] = composeOps(
+                  FrameOp.setEnv129(blended, `${sym}_carry`),
+                  new FrameOp({
+                    kSigma: [0, 0, 0, 0, 0],
+                    dSigma: targetState.sigma,
+                    kBody: [0, 0, 0, 0, 0, 0],
+                    dBody: bBody,
+                    kSt: 0,
+                    dSt: targetState.st,
+                    kLevel: 0,
+                    dLevel: targetState.levelDb + edgeDb,
+                    kDepth: 0,
+                    dDepth: targetState.depth,
+                  }),
+                ).apply(initState);
               }
-              const carry = 0.52 * Math.exp(-u * 3.8);
-              const prevEnv = evaluateEnv129(prevBoundary);
-              const blended = prevEnv.map((pv, k) => carry * pv + (1.0 - carry) * targetEnv[k]);
-              const bBody = prevBoundary.body.map((pb, j) => carry * pb + (1.0 - carry) * targetState.body[j]);
-              return composeOps(
-                FrameOp.setEnv129(blended, `${sym}_carry`),
-                new FrameOp({
-                  kSigma: [0, 0, 0, 0, 0],
-                  dSigma: targetState.sigma,
-                  kBody: [0, 0, 0, 0, 0, 0],
-                  dBody: bBody,
-                  kSt: 0,
-                  dSt: targetState.st,
-                  kLevel: 0,
-                  dLevel: targetState.levelDb + edgeDb,
-                  kDepth: 0,
-                  dDepth: targetState.depth,
-                }),
-              );
-            },
-            meta,
-          );
+            }
+            return { states };
+          };
+          traceEntry = { kind: "morph", hops, symbol: sym };
         }
 
-        phraseTraj = phraseTraj.then(seg);
+        segments.push({
+          canonicalWeight: hops,
+          exactHops: hops,
+          minHops,
+          role,
+          isFinalNucleus: false,
+          symbol: sym,
+          requested: e.requested,
+          meta,
+          carryFn,
+          evalIntrinsic,
+          postOpFn: makeBasePostOp,
+        });
+        opsTrace.push(traceEntry);
       });
 
-      // Phrase-level prosody contour operator (declination, rise for '?', accent fall after ')
-      const isRise = bound === "?";
-      const totalPhraseHops = phraseTraj.hops;
-      const accentFrac = accIdx >= 0 ? (accIdx + 1) / Math.max(1, run.length) : 1.5;
-      phraseTraj = phraseTraj.pipeTimed((i, n) => {
-        const x = (i + 0.5) / Math.max(1, n);
-        let stShift = 1.6 * Math.sin(Math.PI * Math.min(1, x * 1.15)) - 2.2 * x;
-        if (accIdx >= 0 && x > accentFrac - 0.1) {
-          const drop = clamp((x - (accentFrac - 0.1)) / 0.18, 0, 1);
-          stShift -= 2.8 * drop;
+      // Mark the last nucleus in the phrase for phrase-final lengthening
+      for (let s = segments.length - 1; s >= 0; s--) {
+        if (segments[s].role === "nucleus") {
+          segments[s].isFinalNucleus = true;
+          break;
         }
-        if (isRise && x > 0.68) {
-          const up = (x - 0.68) / 0.32;
-          stShift += 4.6 * up * up;
-        }
-        const dbShift = 1.4 * Math.sin(Math.PI * x) - 1.5 * x;
-        return FrameOp.prosodyShift(stShift, dbShift);
-      });
+      }
 
-      if (speakerScale !== 1.0) {
-        phraseTraj = phraseTraj.pipe(FrameOp.dilate(speakerScale));
-      }
-      if (whisperMix > 0.0) {
-        phraseTraj = phraseTraj.pipe(FrameOp.whisper(whisperMix));
-      }
-      traj = traj.then(phraseTraj);
+      items.push({ kind: "phrase", group, segments });
+      opsTrace.push({ kind: "pipeTimed", op: "timedOp" });
+      if (speakerScale !== 1.0) opsTrace.push({ kind: "pipe", op: `Dilate(λ=${speakerScale})` });
+      if (whisperMix > 0.0) opsTrace.push({ kind: "pipe", op: `Whisper(${whisperMix})` });
 
       if (group < parts.length - 1) {
         const gapHops = Math.max(8, Math.round(("。.!?".includes(bound) ? 40 : 18) / speed));
-        traj = traj.then(TrajectoryOp.rest(gapHops));
+        items.push({ kind: "pause", exactHops: gapHops, minHops: 1, isEdgePad: false });
+        opsTrace.push({ kind: "rest", hops: gapHops });
       }
     });
 
-    traj = traj.then(TrajectoryOp.rest(10));
-    return traj;
+    items.push({ kind: "pause", exactHops: 10, minHops: 1, isEdgePad: true });
+    opsTrace.push({ kind: "rest", hops: 10 });
+
+    const traj = buildTrajectoryFromVesselPlan({ items }, opsTrace);
+    return vessel ? traj.through(vessel) : traj;
   }
 
   /**

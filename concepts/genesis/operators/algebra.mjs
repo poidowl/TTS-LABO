@@ -17,6 +17,9 @@ export const N_ENV = 129;
 export const BIN_HZ = 93.75; // 12000 / 128 Hz
 export const DC_CORNER_HZ = 46.875; // half-bin positive floor for DC sampling
 export const TILT_REF_HZ = 1000.0;
+export const CAVITY_REF_HZ = 1000.0;
+export const CAVITY_LOG_PERIOD = Math.log(100.0); // 2 decades (e.g. 120..12000 Hz)
+export const CAVITY_OMEGA0 = (2.0 * Math.PI) / CAVITY_LOG_PERIOD;
 export const AP_HZ = Object.freeze([0, 3000, 6000, 9000, 12000]);
 export const REF_F0_HZ = 220.0;
 export const DEFAULT_VOICED_SIGMA = Object.freeze([0.005, 0.015, 0.06, 0.18, 0.35]);
@@ -88,10 +91,17 @@ function evalKnots129Spec(spec, fRaw) {
   return vals[i] + u * (vals[i + 1] - vals[i]);
 }
 
+function evalLogFourierSpec(spec, fRaw) {
+  const f = Math.max(1e-9, fRaw);
+  const phase = spec.order * CAVITY_OMEGA0 * Math.log(f / CAVITY_REF_HZ);
+  return spec.trig === "sin" ? Math.sin(phase) : Math.cos(phase);
+}
+
 function evalSpec(spec, fRaw) {
   if (spec.kind === "resonator") return evalResonatorSpec(spec, fRaw);
   if (spec.kind === "highshelf") return evalHighShelfSpec(spec, fRaw);
   if (spec.kind === "knots129") return evalKnots129Spec(spec, fRaw);
+  if (spec.kind === "logfourier") return evalLogFourierSpec(spec, fRaw);
   throw new TypeError(`Unknown spectral term kind: ${spec.kind}`);
 }
 
@@ -497,6 +507,26 @@ export class FrameOp {
     return new FrameOp({
       terms: [{ scale: 1.0, weight: 1.0, spec: { kind: "highshelf", cornerHz, widthHz, gainDb } }],
       label: `TurbShelf(${cornerHz}Hz,${gainDb}dB)`,
+    });
+  }
+
+  /**
+   * Log-Fourier cavity harmonic mode pair (order m >= 1):
+   *   cosDb * cos(m * omega0 * ln(f / 1000)) + sinDb * sin(m * omega0 * ln(f / 1000)).
+   * Rotates by an exact SO(2) angle theta = m * omega0 * ln(lambda) under Dilate(lambda).
+   */
+  static cavityMode(order, cosDb = 0.0, sinDb = 0.0, label = null) {
+    const m = Math.max(1, Math.round(order));
+    const terms = [];
+    if (cosDb !== 0.0) {
+      terms.push({ scale: 1.0, weight: cosDb, spec: { kind: "logfourier", order: m, trig: "cos" } });
+    }
+    if (sinDb !== 0.0) {
+      terms.push({ scale: 1.0, weight: sinDb, spec: { kind: "logfourier", order: m, trig: "sin" } });
+    }
+    return new FrameOp({
+      terms,
+      label: label ?? `CavityMode(m=${m},${cosDb.toFixed(2)},${sinDb.toFixed(2)})`,
     });
   }
 

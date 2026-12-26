@@ -42,7 +42,11 @@ import {
   tiltBasisPos,
   toGenesisFrame,
 } from "./algebra.mjs";
-import { CANONICAL_GESTURES, TrajectoryOp } from "./utterance.mjs";
+import {
+  CANONICAL_GESTURES,
+  TrajectoryOp,
+  buildTrajectoryFromVesselPlan,
+} from "./utterance.mjs";
 
 const clamp = (x, lo, hi) => (x < lo ? lo : x > hi ? hi : x);
 const TAU = 2.0 * Math.PI;
@@ -588,26 +592,148 @@ export function invertWaveformToOperators(samples, opts = {}) {
     hopAnalyses[i] = analyzeHopToOperator(pcm48, center, opts);
   }
 
-  // Build genuine TrajectoryOp by grouping contiguous rests vs active operator hops
-  let traj = TrajectoryOp.empty();
+  // Build genuine TrajectoryOp with Lagrangian _vesselPlan so neutral evaluation
+  // is exact hop-for-hop while .through(vessel) stretches vowels, obstruents, and pauses.
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const interpTwoStates = (a, b, u) => {
+    const envA = evaluateEnv129(a);
+    const envB = evaluateEnv129(b);
+    const env = new Array(N_ENV);
+    for (let k = 0; k < N_ENV; k++) env[k] = lerp(envA[k], envB[k], u);
+    const sigma = a.sigma.map((v, j) => lerp(v, b.sigma[j], u));
+    const body = a.body.map((v, j) => lerp(v, b.body[j], u));
+    return composeOps(
+      FrameOp.setEnv129(env, "InterpEnv"),
+      new FrameOp({
+        kSigma: [0, 0, 0, 0, 0],
+        dSigma: sigma,
+        kBody: [0, 0, 0, 0, 0, 0],
+        dBody: body,
+        kSt: 0,
+        dSt: lerp(a.st, b.st, u),
+        kLevel: 0,
+        dLevel: lerp(a.levelDb, b.levelDb, u),
+        kDepth: 0,
+        dDepth: lerp(a.depth, b.depth, u),
+      }),
+    ).apply(VACUUM);
+  };
+
+  let peakLevelDb = -Infinity;
+  for (const h of hopAnalyses) {
+    if (!h.isRest && h.metrics.levelDb > peakLevelDb) peakLevelDb = h.metrics.levelDb;
+  }
+  const breathPauseDb = Number.isFinite(peakLevelDb) ? peakLevelDb - 36.0 : -66.0;
+  const isQuietBreath = (h) =>
+    !h.isRest && !h.metrics.voiced && h.metrics.levelDb <= breathPauseDb;
+  const quietRunLenAt = (idx) => {
+    let end = idx;
+    while (end < nHops && isQuietBreath(hopAnalyses[end])) end++;
+    return end - idx;
+  };
+
+  const items = [];
+  const opsTrace = [];
   let i = 0;
+  let group = 0;
   while (i < nHops) {
     if (hopAnalyses[i].isRest) {
       let j = i + 1;
       while (j < nHops && hopAnalyses[j].isRest) j++;
-      traj = traj.then(TrajectoryOp.rest(j - i));
+      const len = j - i;
+      items.push({
+        kind: "pause",
+        exactHops: len,
+        minHops: 1,
+        isEdgePad: i === 0 || j === nHops,
+      });
+      opsTrace.push({ kind: "rest", hops: len });
       i = j;
-    } else {
-      const slice = hopAnalyses.slice(i, i + 1)[0];
-      traj = traj.then(
-        TrajectoryOp.hold(1, slice.op, {
-          symbol: slice.metrics.voiced ? "V" : "U",
-          group: 0,
-        }),
-      );
-      i++;
+      continue;
     }
+    const qLen = quietRunLenAt(i);
+    if (qLen >= 15) {
+      const hopStates = hopAnalyses.slice(i, i + qLen).map((h) => h.state);
+      items.push({
+        kind: "pause",
+        exactHops: qLen,
+        minHops: 1,
+        isEdgePad: i === 0 || i + qLen === nHops,
+        evalIntrinsic: (segHops) => {
+          if (segHops === qLen) return { states: hopStates };
+          const out = new Array(segHops);
+          for (let h = 0; h < segHops; h++) {
+            const pos = clamp(((h + 0.5) / segHops) * qLen - 0.5, 0.0, qLen - 1);
+            const idx = Math.min(Math.max(0, qLen - 2), Math.floor(pos));
+            const frac = qLen === 1 ? 0.0 : pos - idx;
+            out[h] = frac === 0.0 ? hopStates[idx] : interpTwoStates(hopStates[idx], hopStates[idx + 1], frac);
+          }
+          return { states: out };
+        },
+      });
+      opsTrace.push({ kind: "hold", hops: qLen, op: "pause_breath" });
+      i += qLen;
+      continue;
+    }
+    let pEnd = i;
+    while (pEnd < nHops && !hopAnalyses[pEnd].isRest && quietRunLenAt(pEnd) < 15) pEnd++;
+    const segs = [];
+    let k = i;
+    while (k < pEnd) {
+      const h0 = hopAnalyses[k];
+      const role =
+        h0.metrics.voiced && 0.5 * (h0.metrics.sigma[0] + h0.metrics.sigma[1]) < 0.35
+          ? "nucleus"
+          : "obstruent";
+      let rEnd = k + 1;
+      while (rEnd < pEnd) {
+        const hr = hopAnalyses[rEnd];
+        const rRole =
+          hr.metrics.voiced && 0.5 * (hr.metrics.sigma[0] + hr.metrics.sigma[1]) < 0.35
+            ? "nucleus"
+            : "obstruent";
+        if (rRole !== role) break;
+        rEnd++;
+      }
+      const hopStates = hopAnalyses.slice(k, rEnd).map((h) => h.state);
+      const len = hopStates.length;
+      const sym = role === "nucleus" ? "V" : "U";
+      segs.push({
+        canonicalWeight: len,
+        exactHops: len,
+        minHops: 1,
+        role,
+        isFinalNucleus: false,
+        symbol: sym,
+        meta: { symbol: sym, group },
+        carryFn: () => 0.0,
+        evalIntrinsic: (segHops) => {
+          if (segHops === len) return { states: hopStates };
+          const out = new Array(segHops);
+          for (let h = 0; h < segHops; h++) {
+            const pos = clamp(((h + 0.5) / segHops) * len - 0.5, 0.0, len - 1);
+            const idx = Math.min(Math.max(0, len - 2), Math.floor(pos));
+            const frac = len === 1 ? 0.0 : pos - idx;
+            out[h] = frac === 0.0 ? hopStates[idx] : interpTwoStates(hopStates[idx], hopStates[idx + 1], frac);
+          }
+          return { states: out };
+        },
+        postOpFn: () => FrameOp.identity(),
+      });
+      opsTrace.push({ kind: "hold", hops: len, op: sym });
+      k = rEnd;
+    }
+    for (let s = segs.length - 1; s >= 0; s--) {
+      if (segs[s].role === "nucleus") {
+        segs[s].isFinalNucleus = true;
+        break;
+      }
+    }
+    items.push({ kind: "phrase", group, segments: segs });
+    group++;
+    i = pEnd;
   }
+  const traj = buildTrajectoryFromVesselPlan({ items }, opsTrace);
 
   // Aggregate summary statistics over active / voiced hops
   const active = hopAnalyses.filter((h) => !h.isRest);

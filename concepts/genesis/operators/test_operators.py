@@ -167,6 +167,83 @@ class VocalOperatorPythonTests(unittest.TestCase):
             atol=1e-11,
         )
 
+    def test_vessel_lie_group_geodesics_and_privacy_guard(self):
+        from operators import VesselOp, audit_vessel_privacy
+
+        rng = np.random.default_rng(20261226)
+
+        def rand_vessel(name: str) -> VesselOp:
+            return VesselOp(
+                lambda_=float(rng.uniform(0.82, 1.22)),
+                d_alpha=float(rng.uniform(-0.4, 0.4)),
+                c0=float(rng.uniform(-2.0, 2.0)),
+                cavity_cos=tuple(float(v) for v in rng.uniform(-0.8, 0.8, size=4)),
+                cavity_sin=tuple(float(v) for v in rng.uniform(-0.8, 0.8, size=4)),
+                sigma_scale=tuple(float(v) for v in rng.uniform(0.6, 1.8, size=5)),
+                depth_scale=float(rng.uniform(0.7, 1.3)),
+                pitch_range_scale=float(rng.uniform(0.75, 1.35)),
+                pitch_mean_st=float(rng.uniform(-5.0, 5.0)),
+                slope_st=float(rng.uniform(-2.0, 2.0)),
+                bow_st=float(rng.uniform(-1.5, 1.5)),
+                ending_st=float(rng.uniform(-1.5, 1.5)),
+                level_shift_db=float(rng.uniform(-3.0, 3.0)),
+                ending_feather_db=float(rng.uniform(-3.0, 1.5)),
+                log_speed=float(rng.uniform(-0.25, 0.25)),
+                vowel_tilt=float(rng.uniform(-0.2, 0.2)),
+                pause_scale=float(rng.uniform(-0.25, 0.25)),
+                final_lengthening=float(rng.uniform(-0.15, 0.25)),
+                coarticulation_logit=float(rng.uniform(-0.6, 0.6)),
+                release_gain_db=float(rng.uniform(-2.0, 1.0)),
+                ending_breath_logit=float(rng.uniform(-0.5, 0.6)),
+                name=name,
+            )
+
+        base_state = FrameOp.pink().then(FrameOp.tract(dict(f1=780, f2=1220, f3=2550))).then(FrameOp.condense(s=0.9, st=2.1)).apply(VACUUM)
+        neutral = VesselOp.neutral()
+
+        for _ in range(10):
+            a, b, c = rand_vessel("A"), rand_vessel("B"), rand_vessel("C")
+            # Associativity & inverse through frame_op_at homomorphism
+            for tau in (0.15, 0.5, 0.88):
+                for role in ("nucleus", "obstruent"):
+                    lhs = a.then(b).then(c).frame_op_at(tau, role).apply(base_state)
+                    rhs = a.then(b.then(c)).frame_op_at(tau, role).apply(base_state)
+                    seq = c.frame_op_at(tau, role).apply(b.frame_op_at(tau, role).apply(a.frame_op_at(tau, role).apply(base_state)))
+                    np.testing.assert_allclose(lhs.evaluate_env129(), rhs.evaluate_env129(), atol=1e-11)
+                    np.testing.assert_allclose(lhs.evaluate_env129(), seq.evaluate_env129(), atol=1e-11)
+                    self.assertAlmostEqual(lhs.st, seq.st, places=11)
+                    self.assertAlmostEqual(lhs.level_db, seq.level_db, places=11)
+                    np.testing.assert_allclose(lhs.sigma, seq.sigma, atol=1e-11)
+
+                    inv_s = a.then(a.inverse()).frame_op_at(tau, role).apply(base_state)
+                    np.testing.assert_allclose(inv_s.evaluate_env129(), base_state.evaluate_env129(), atol=1e-11)
+                    self.assertAlmostEqual(inv_s.st, base_state.st, places=11)
+                    np.testing.assert_allclose(inv_s.sigma, base_state.sigma, atol=1e-11)
+
+            # 1-parameter Lie subgroup: v.scale(s).then(v.scale(t)) == v.scale(s + t)
+            s_exp, t_exp = -0.35, 0.82
+            lhs_g = a.scale(s_exp).then(a.scale(t_exp)).frame_op_at(0.84, "nucleus").apply(base_state)
+            rhs_g = a.scale(s_exp + t_exp).frame_op_at(0.84, "nucleus").apply(base_state)
+            np.testing.assert_allclose(lhs_g.evaluate_env129(), rhs_g.evaluate_env129(), atol=1e-11)
+            self.assertAlmostEqual(lhs_g.st, rhs_g.st, places=11)
+            np.testing.assert_allclose(lhs_g.sigma, rhs_g.sigma, atol=1e-11)
+
+            # Privacy audit roundtrip
+            doc = a.to_json_dict()
+            audit = audit_vessel_privacy(doc)
+            self.assertTrue(audit["ok"], f"Unexpected privacy failure: {audit}")
+            self.assertLessEqual(audit["dof_count"], 32)
+            self.assertLessEqual(audit["byte_length"], 2048)
+            rebuilt = VesselOp.from_json_dict(doc)
+            self.assertAlmostEqual(rebuilt.lambda_, a.lambda_, places=4)
+
+        # Reject tampered biometric payload
+        bad_doc = neutral.to_json_dict()
+        bad_doc["S"]["env129"] = [0.0] * 129
+        self.assertFalse(audit_vessel_privacy(bad_doc)["ok"])
+        with self.assertRaises(ValueError):
+            VesselOp.from_json_dict(bad_doc)
+
 
 if __name__ == "__main__":
     unittest.main()

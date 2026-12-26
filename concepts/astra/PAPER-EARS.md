@@ -1337,6 +1337,14 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：ケベック仏語の非俳優31人が同じ一語で6感情を演じた372録音を、専門聴取者5人が評価。畏敬の判別には長さが最も強く関係（β=0.76）、F0変動は正（β=0.13）、F1変動は負（β=-0.14）。音の高さだけでなく、響きの安定性や時刻が感情の印象に関与する相関の結果で、kawaiiやTTSの因果実験ではない。
   - ラボで試す：同じ短い感嘆詞の長さ、音程のゆれ、母音の響きのゆれを一つずつ変え、表情がどう変わるか聴く。高く広げるだけの抑揚操作と区別する。
 
+- **[Application context in speech synthesis evaluation: A problem and a solution](https://doi.org/10.21437/Interspeech.2026-747)**（Seebauer・Rothgänger・Wachsmuth・Wagner、Interspeech 2026、[本文 §3–5・表1](https://www.isca-archive.org/interspeech_2026/seebauer26_interspeech.pdf)）
+  - 何がわかった：独語母語話者80人（実空間40、VR40）が4種のニューラルTTSを学習・物探し案内・自由会話・朗読の4用途で評価。100点尺度で用途によって抑揚・音質・快さの方式間差が変わった。例えば自由会話と学習の快さの方式間差の95%信用区間は11.75〜38.38点。全員同じタスク順、独語・ニューラル音声の実験で、ゲーム声やkawaiiそのものを測ってはいない。
+  - ラボで試す：同じレトロkawaii候補を、音声単体とゲーム内の台詞として聞かせ、好みと聞き取りを分けて評価する。用途を記録し、単体試聴の順位だけでゲーム適性を決めない。
+
+- **[English Vowel Perceptual Training under Multitalker Babble: A Comparison of Humans and Large Language Models](https://doi.org/10.21437/Interspeech.2026-966)**（Dong・Silpachai・Cucchiarini・Strik、Interspeech 2026、[本文 §2–3・表2](https://www.isca-archive.org/interspeech_2026/dong26b_interspeech.pdf)）
+  - 何がわかった：オランダ語母語の英語学習者70人（各35人）とWhisper large-v3・Wav2Vec2.0・Qwen2.5-Omni-7Bで米語母音2対を二択判別。静かな条件の /ɛ/–/æ/ は未訓練Whisper 93.75%、人83.30%だが、発話スペクトル型雑音条件ではWhisper事後訓練後も最大平均40.62%、6人雑踏で訓練した人80.89%。モデル毎の回答方式・事前事後の集計条件も異なり、英語母語話者や自由書き起こしの比較ではない。
+  - ラボで試す：英語版のbed/badなどの最小対を、静音と一定量の発話スペクトル型雑音でそれぞれ試す。ASRと人の差が逆転しうるため認識結果だけで明瞭さを断定しない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

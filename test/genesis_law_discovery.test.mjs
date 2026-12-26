@@ -16,7 +16,9 @@ import {
   assertLoopbackEndpoint,
   auditLawBook,
   buildObservationEpisode,
+  createCoupledOscillatorDomain,
   createVocalLawDomain,
+  defaultEpisodesForDomain,
   defineDomain,
   parseLawExpr,
   parsePredicateExpr,
@@ -376,3 +378,170 @@ test("a steady observation has no pitch bow when voiced frames leave a remainder
     assert.ok(Math.abs(target.bowSt) < 0.01, 'unexpected bow at ' + hops + ' hops: ' + target.bowSt);
   }
 });
+
+test("6. Residual-guided conjunctive/interaction synthesis and greedy causal ablation pruning", async () => {
+  const simulate = (book, ep) => {
+    let sqErr = 0.0;
+    const stepContexts = [];
+    for (const pt of ep.points) {
+      const { op } = book.operatorAt(domain, pt);
+      const target = pt.a > 0 && pt.b > 0 ? 3.5 : 0.0;
+      const err = target - op;
+      sqErr += err * err;
+      stepContexts.push({ ...pt, residual: err });
+    }
+    return { loss: Math.sqrt(sqErr / ep.points.length), stepContexts };
+  };
+
+  const domain = defineDomain({
+    name: "xor_gate_test",
+    description: "Synthetic conjunctive interaction domain without hand-coded templates",
+    features: ["a", "b", "noise"],
+    identityOp: 0.0,
+    composeOps: (x, y) => x + y,
+    generators: {
+      shift: { min: -8.0, max: 8.0, neutral: 0.0, toOp: (v) => v },
+    },
+    executeProgram: simulate,
+    evaluateEpisode: simulate,
+    extractStepContexts: (_ep, _book, res) => res.stepContexts,
+    falsifiers: [],
+  });
+
+  const train = [{
+    points: [
+      { a: 0, b: 0, noise: 0.9 },
+      { a: 1, b: 0, noise: 0.2 },
+      { a: 0, b: 1, noise: 0.8 },
+      { a: 1, b: 1, noise: 0.1 },
+      { a: 1, b: 1, noise: 0.7 },
+      { a: 0, b: 1, noise: 0.3 },
+    ],
+  }];
+  const holdout = [{
+    points: [
+      { a: 0, b: 0, noise: 0.4 },
+      { a: 1, b: 0, noise: 0.6 },
+      { a: 0, b: 1, noise: 0.5 },
+      { a: 1, b: 1, noise: 0.95 },
+    ],
+  }];
+
+  const seedRedundant = LawBook.empty("xor_gate_test").append({
+    id: "dead_seed",
+    generator: "shift",
+    when: "noise > 99",
+    expr: "5",
+    source: "external",
+  });
+
+  const res = await new GenesisDiscoveryEngine({
+    domain,
+    proposer: new AlgebraicProposer({ topK: 5 }),
+    mdlWeight: 0.002,
+    minGain: 0.01,
+    maxRules: 4,
+    pruneRedundant: true,
+  }).discover({ train, holdout, seedLawBook: seedRedundant, rounds: 3 });
+
+  assert.equal(res.audit.ok, true);
+  assert.ok(res.final.holdoutLoss < 0.15, `Expected near-zero holdout loss, got ${res.final.holdoutLoss}`);
+  assert.ok(
+    res.lawBook.rules.some((r) => r.when.includes("&&") || r.expr.includes("*")),
+    `Expected conjunctive/interaction rule, got ${JSON.stringify(res.lawBook.rules)}`,
+  );
+  assert.ok(
+    res.lawBook.rules.every((r) => r.id !== "dead_seed"),
+    "Expected redundant seed rule dead_seed to be pruned",
+  );
+  assert.ok(
+    res.notes.some((n) => n.includes("Pruned redundant rule dead_seed")),
+    `Expected pruning note, got ${JSON.stringify(res.notes)}`,
+  );
+  assert.ok(
+    res.lawBook.rules.every((r) => r.evidence.ablationDelta > 0),
+    `Expected positive ablationDelta on all surviving rules: ${JSON.stringify(res.lawBook.rules)}`,
+  );
+});
+
+test("7. Non-vocal coupled_oscillator domain discovers stabilizing laws with 4 anti-Goodhart falsifiers and CLI roundtrip", async () => {
+  const domain = createCoupledOscillatorDomain();
+  const { train, holdout } = defaultEpisodesForDomain("coupled_oscillator");
+
+  const engine = new GenesisDiscoveryEngine({
+    domain,
+    proposer: new AlgebraicProposer({ topK: 6 }),
+    mdlWeight: 0.002,
+    minGain: 0.008,
+    maxRules: 6,
+  });
+  const res = await engine.discover({ train, holdout, rounds: 5 });
+
+  assert.equal(res.audit.ok, true);
+  assert.equal(res.lawBook.domain, "coupled_oscillator");
+  assert.ok(res.lawBook.rules.length >= 1);
+  assert.ok(
+    res.final.holdoutLoss < res.baseline.holdoutLoss * 0.55,
+    `Expected >45% holdout drop: ${res.baseline.holdoutLoss} -> ${res.final.holdoutLoss}`,
+  );
+  assert.equal(res.final.trainFalsifiers.ok, true);
+  assert.equal(res.final.holdoutFalsifiers.ok, true);
+  assert.ok(res.lawBook.rules.every((r) => r.evidence.ablationDelta > 0));
+
+  const exec = res.lawBook.execute(domain, holdout[0]);
+  assert.ok(exec.trace.length > 0);
+  assert.ok(exec.trace.some((t) => t.fired.length > 0));
+
+  // Verify anti-Goodhart falsifiers block high-energy, bang-bang chatter, and sway-unsafe cheats
+  const energyCheat = LawBook.empty("coupled_oscillator").append({
+    id: "cheat_energy",
+    generator: "thrust",
+    when: "true",
+    expr: "16 * err + 10 * vel",
+  });
+  const fEnergy = engine.runFalsifiers(energyCheat, train, engine.evaluateSplit(energyCheat, train));
+  assert.equal(fEnergy.ok, false);
+  assert.ok(fEnergy.failedIds.includes("actuator_energy_cap"));
+
+  const chatterCheat = LawBook.empty("coupled_oscillator").append({
+    id: "cheat_chatter",
+    generator: "thrust",
+    when: "err > 0",
+    expr: "10",
+  });
+  const fChatter = engine.runFalsifiers(chatterCheat, train, engine.evaluateSplit(chatterCheat, train));
+  assert.equal(fChatter.ok, false);
+  assert.ok(fChatter.failedIds.includes("anti_chatter_jerk"));
+
+  const swayCheat = LawBook.empty("coupled_oscillator").append({
+    id: "cheat_sway",
+    generator: "thrust",
+    when: "true",
+    expr: "-10",
+  });
+  const fSway = engine.runFalsifiers(swayCheat, train, engine.evaluateSplit(swayCheat, train));
+  assert.equal(fSway.ok, false);
+  assert.ok(fSway.failedIds.includes("sway_safety_envelope"));
+
+  // CLI domains -> discover --domain coupled_oscillator -> run roundtrip
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "genesis-dynamics-"));
+  const cliPath = path.resolve("concepts/genesis/discovery/cli.mjs");
+  try {
+    const domainsOut = JSON.parse(execFileSync(process.execPath, [cliPath, "domains"], { encoding: "utf8" }));
+    assert.ok(domainsOut.some((d) => d.name === "coupled_oscillator"));
+
+    const lawsFile = path.join(tmpDir, "dynamics.lawbook.json");
+    execFileSync(
+      process.execPath,
+      [cliPath, "discover", "--domain", "coupled_oscillator", "--rounds", "5", "--out", lawsFile],
+      { encoding: "utf8" },
+    );
+    const runOut = JSON.parse(execFileSync(process.execPath, [cliPath, "run", lawsFile], { encoding: "utf8" }));
+    assert.equal(runOut.domain, "coupled_oscillator");
+    assert.ok(runOut.loss < res.baseline.holdoutLoss * 0.65);
+    assert.ok(runOut.trace.length > 0);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+

@@ -39,3 +39,70 @@ export {
   buildObservationEpisode,
   createVocalLawDomain,
 } from "./vocal_domain.mjs";
+
+import {
+  DEFAULT_EAR_HOLDOUT_KANA,
+  DEFAULT_EAR_TRAIN_KANA,
+  createVocalLawDomain,
+} from "./vocal_domain.mjs";
+import {
+  COUPLED_DYNAMICS_FEATURES,
+  COUPLED_DYNAMICS_GENERATORS,
+  DEFAULT_DYNAMICS_HOLDOUT_EPISODES,
+  DEFAULT_DYNAMICS_TRAIN_EPISODES,
+  IDENTITY_DYNAMICS_OP,
+  createCoupledOscillatorDomain,
+  executeCoupledDynamicsLawBook,
+} from "./dynamics_domain.mjs";
+
+export {
+  COUPLED_DYNAMICS_FEATURES,
+  COUPLED_DYNAMICS_GENERATORS,
+  IDENTITY_DYNAMICS_OP,
+  DEFAULT_DYNAMICS_TRAIN_EPISODES,
+  DEFAULT_DYNAMICS_HOLDOUT_EPISODES,
+  createCoupledOscillatorDomain,
+  executeCoupledDynamicsLawBook,
+};
+
+export const DISCOVERY_DOMAINS = Object.freeze(["vocal_operators", "coupled_oscillator"]);
+
+export function listDiscoveryDomains() {
+  return [
+    {
+      name: "vocal_operators",
+      description: "Japanese vocal operator algebra (prosody, rhythm, coarticulation, breath) with MIMI 0.1 & causal prefix falsifiers",
+      modes: ["ear", "observation"],
+    },
+    {
+      name: "coupled_oscillator",
+      description: "Non-vocal 2-DOF nonlinear carriage + suspended payload pendulum control with energy, chatter, sway, and causality falsifiers",
+      modes: ["default"],
+    },
+  ];
+}
+
+export function createDiscoveryDomain(domainName = "vocal_operators", opts = {}) {
+  const name = String(domainName || "vocal_operators").trim();
+  if (name === "vocal_operators") return createVocalLawDomain(opts);
+  if (name === "coupled_oscillator") return createCoupledOscillatorDomain(opts);
+  throw new Error(`Unknown discovery domain "${name}". Available: ${DISCOVERY_DOMAINS.join(", ")}`);
+}
+
+export function defaultEpisodesForDomain(domainName = "vocal_operators") {
+  const name = String(domainName || "vocal_operators").trim();
+  if (name === "vocal_operators") {
+    return {
+      train: DEFAULT_EAR_TRAIN_KANA.map((kana, i) => ({ id: `t${i}`, kana })),
+      holdout: DEFAULT_EAR_HOLDOUT_KANA.map((kana, i) => ({ id: `h${i}`, kana })),
+    };
+  }
+  if (name === "coupled_oscillator") {
+    return {
+      train: DEFAULT_DYNAMICS_TRAIN_EPISODES.map((ep) => ({ ...ep })),
+      holdout: DEFAULT_DYNAMICS_HOLDOUT_EPISODES.map((ep) => ({ ...ep })),
+    };
+  }
+  throw new Error(`Unknown discovery domain "${name}". Available: ${DISCOVERY_DOMAINS.join(", ")}`);
+}
+

@@ -9,8 +9,11 @@ import {
   DEFAULT_SENTENCE,
   alignTranscriptHsmm,
   compileFramesToFs01_132,
+  discoverQuickstartLaws,
+  executeLawBookProgram,
   fitLocalVoice,
   listBuiltinVoices,
+  listDiscoveryDomains,
   loadDefaultVessel,
   loadDefaultVoiceLaws,
   normalizeQuickstartText,
@@ -76,6 +79,9 @@ test("1. Full-Discharge 524s orphan runs purely via FS01 + Sparkless v2 and pass
   assert.ok(res.trace.some((t) => t.fired.length > 0));
 
   const laws = loadDefaultVoiceLaws();
+  assert.equal(laws.meta.stemSeparated, true);
+  assert.ok(laws.A.targets.a[3][129] < 0.08, `Expected clean harmonic ap[0]<0.08, got ${laws.A.targets.a[3][129]}`);
+  assert.ok(laws.A.targets.a[3][132] > 0.75, `Expected silky breath ap[3]>0.75, got ${laws.A.targets.a[3][132]}`);
   const makeVowelSeq = (sym) =>
     Array.from({ length: 3 }, () => ({ hz: 300.0, row: laws.A.targets[sym][3].slice() }));
   const fsA = compileFramesToFs01_132(makeVowelSeq("a"), res.vessel, { preShaped: true });
@@ -93,7 +99,7 @@ test("1. Full-Discharge 524s orphan runs purely via FS01 + Sparkless v2 and pass
   assert.equal(caress.electricClickFlag, false, "Expected electricClickFlag=false");
 
   const gate = evaluateUnifiedGate(res.wav, res.sampleRate);
-  for (const id of ["MIMI_01", "VOWEL_SOBRIETY", "CROSS_BAND_LINK_01", "AIR_CARESS_1D", "MIRROR_31_CORE"]) {
+  for (const id of ["MIMI_01", "VOWEL_SOBRIETY", "CROSS_BAND_LINK_01", "AIR_CARESS_1D", "MIRROR_31_CORE", "MIRROR_31_DIAG"]) {
     const chk = gate.checks.find((c) => c.id === id);
     assert.ok(chk && chk.pass, `Expected Unified Gate check ${id} to PASS, got: ${JSON.stringify(chk)}`);
   }
@@ -444,3 +450,35 @@ test("7. Phonological consecutive-devoicing guard, pitch-accent nucleus markers,
   assert.ok(kanji.reading.includes("とうきょう"));
   assert.ok(kanji.reading.includes("じんこうちのう"));
 });
+
+test("8. Multi-domain Anti-Goodhart discovery works on non-vocal coupled_oscillator and quickstart FS01 ear", async () => {
+  const domains = listDiscoveryDomains().map((d) => d.name);
+  assert.ok(domains.includes("vocal_operators"));
+  assert.ok(domains.includes("coupled_oscillator"));
+
+  const dyn = await discoverQuickstartLaws({ domain: "coupled_oscillator", rounds: 5 });
+  assert.equal(dyn.audit.ok, true);
+  assert.equal(dyn.lawBook.domain, "coupled_oscillator");
+  assert.ok(dyn.lawBook.rules.length >= 1);
+  assert.ok(dyn.final.holdoutLoss < dyn.baseline.holdoutLoss * 0.55);
+  assert.equal(dyn.final.trainFalsifiers.ok, true);
+  assert.equal(dyn.final.holdoutFalsifiers.ok, true);
+  const dynExec = executeLawBookProgram(dyn.lawBook);
+  assert.ok(dynExec.trace.length > 0);
+
+  const qs = await discoverQuickstartLaws({
+    domain: "vocal_operators",
+    mode: "quickstart",
+    rounds: 3,
+    maxFullEvalsPerRound: 3,
+  });
+  assert.equal(qs.audit.ok, true);
+  assert.equal(qs.lawBook.metadata.baseline, "empty_prosody");
+  assert.ok(qs.lawBook.rules.length >= 1);
+  assert.equal(qs.final.trainFalsifiers.ok, true);
+  assert.equal(qs.final.holdoutFalsifiers.ok, true);
+  const spoken = speakGenesis("こんにちは、じぇねしすです。", { lawBook: qs.lawBook });
+  assert.equal(spoken.metrics.mimiSolo, 0);
+  assert.equal(spoken.metrics.crossBandLink.status, "COHERENT");
+});
+

@@ -141,6 +141,7 @@ export function defineDomain(spec) {
     extractStepContexts: spec.extractStepContexts || null,
     diagnose: spec.diagnose || null,
     basisTemplates: spec.basisTemplates || null,
+    includeGenericInteractions: Boolean(spec.includeGenericInteractions),
   });
 }
 
@@ -393,12 +394,13 @@ function defaultDiagnose(domain, lawBook, episodes, splitEval) {
  *   Diagnose -> Propose (Algebraic / Local LLM) -> 5-Gate Falsification Sieve -> Execute
  */
 export class GenesisDiscoveryEngine {
-  constructor({ domain, proposer, mdlWeight = 0.004, minGain = 0.005, maxRules = 12 }) {
+  constructor({ domain, proposer, mdlWeight = 0.004, minGain = 0.005, maxRules = 12, pruneRedundant = true }) {
     this.domain = domain;
     this.proposer = proposer;
     this.mdlWeight = mdlWeight;
     this.minGain = minGain;
     this.maxRules = maxRules;
+    this.pruneRedundant = Boolean(pruneRedundant);
   }
 
   evaluateSplit(lawBook, episodes, opts = {}) {
@@ -716,6 +718,40 @@ export class GenesisDiscoveryEngine {
         trainLoss: round5(curTrainEval.meanLoss),
         holdoutLoss: round5(curHoldoutEval.meanLoss),
       });
+    }
+
+    // Post-discovery greedy backward causal pruning (drops redundant rules with ablationDelta <= 0)
+    if (this.pruneRedundant && currentBook.rules.length > 1) {
+      let pruned = true;
+      while (pruned && currentBook.rules.length > 1) {
+        pruned = false;
+        let worst = null;
+        for (const r of currentBook.rules) {
+          const withoutBook = currentBook.without(r.id);
+          const withoutTrainEval = this.evaluateSplit(withoutBook, train, { fast: false });
+          const ablationDelta = withoutTrainEval.meanLoss - curTrainEval.meanLoss;
+          if (ablationDelta <= 1e-6 && (!worst || ablationDelta < worst.ablationDelta)) {
+            worst = { rule: r, withoutBook, withoutTrainEval, ablationDelta };
+          }
+        }
+        if (worst) {
+          const withoutHoldEval = holdout.length > 0
+            ? this.evaluateSplit(worst.withoutBook, holdout, { fast: false })
+            : { meanLoss: 0, results: [] };
+          const holdOk = holdout.length === 0 || withoutHoldEval.meanLoss <= curHoldoutEval.meanLoss + 1e-9;
+          const fTrain = this.runFalsifiers(worst.withoutBook, train, worst.withoutTrainEval);
+          const fHold = holdout.length > 0
+            ? this.runFalsifiers(worst.withoutBook, holdout, withoutHoldEval)
+            : { ok: true, checks: [], failedIds: [] };
+          if (holdOk && fTrain.ok && fHold.ok) {
+            currentBook = worst.withoutBook;
+            curTrainEval = worst.withoutTrainEval;
+            curHoldoutEval = withoutHoldEval;
+            notes.push(`Pruned redundant rule ${worst.rule.id} (ablationDelta=${worst.ablationDelta.toFixed(5)})`);
+            pruned = true;
+          }
+        }
+      }
     }
 
     // Post-discovery leave-one-out ablation on train (every kept rule proves causal worth)

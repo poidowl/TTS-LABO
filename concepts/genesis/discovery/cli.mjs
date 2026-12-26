@@ -23,6 +23,12 @@ import {
   createVocalLawDomain,
   synthesizeWithVocalLawBook,
 } from "./vocal_domain.mjs";
+import {
+  DEFAULT_DYNAMICS_HOLDOUT_EPISODES,
+  createDiscoveryDomain,
+  defaultEpisodesForDomain,
+  listDiscoveryDomains,
+} from "./index.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, "../../..");
@@ -132,10 +138,12 @@ function usage() {
   console.log(`Usage: node concepts/genesis/discovery/cli.mjs <command> [options]
 
 Commands:
-  discover [--mode ear|observation] [--wav <ref.wav> --kana <kana>]
-           [--rounds N] [--llm-endpoint <http://127.0.0.1:...> --llm-model <m>]
-           --out <out.lawbook.json>
+  domains
+  discover [--domain vocal_operators|coupled_oscillator] [--mode ear|observation]
+           [--wav <ref.wav> --kana <kana>] [--rounds N]
+           [--llm-endpoint <http://127.0.0.1:...> --llm-model <m>] --out <out.lawbook.json>
   inspect  <file.lawbook.json>
+  run      <file.lawbook.json> [kana]
   say      <kana> --laws <file.lawbook.json> --out <out.wav|.koe>
   trace    <kana> --laws <file.lawbook.json>`);
 }
@@ -148,15 +156,21 @@ async function main() {
   }
   const { pos, flags } = parseFlags(rest);
 
+  if (cmd === "domains") {
+    console.log(JSON.stringify(listDiscoveryDomains(), null, 2));
+    return;
+  }
+
   if (cmd === "discover") {
+    const domainName = String(flags.domain || "vocal_operators");
     const mode = String(flags.mode || "ear");
-    const rounds = Number(flags.rounds || 6);
+    const rounds = Number(flags.rounds || (domainName === "coupled_oscillator" ? 5 : 6));
     const outPath = flags.out;
-    if (!outPath) throw new Error("Usage: discover [--mode ear|observation] --out <path.lawbook.json>");
-    const domain = createVocalLawDomain({ mode });
+    if (!outPath) throw new Error("Usage: discover [--domain vocal_operators|coupled_oscillator] [--mode ear|observation] --out <path.lawbook.json>");
+    const domain = createDiscoveryDomain(domainName, { mode });
     let train;
     let holdout;
-    if (mode === "observation") {
+    if (domainName === "vocal_operators" && mode === "observation") {
       if (!flags.wav || !flags.kana) {
         throw new Error("Observation mode requires --wav <ref.wav> --kana <ref_kana>");
       }
@@ -164,9 +178,13 @@ async function main() {
       const ep = buildObservationEpisode({ id: "obs0", kana: String(flags.kana), pcm: samples, sr: sampleRate });
       train = [ep];
       holdout = [{ id: "hold0", kana: "きいて、できた！", target: ep.target }];
-    } else {
+    } else if (domainName === "vocal_operators") {
       train = DEFAULT_EAR_TRAIN_KANA.map((kana, i) => ({ id: `t${i}`, kana }));
       holdout = DEFAULT_EAR_HOLDOUT_KANA.map((kana, i) => ({ id: `h${i}`, kana }));
+    } else {
+      const eps = defaultEpisodesForDomain(domainName);
+      train = eps.train;
+      holdout = eps.holdout;
     }
 
     const proposer = flags["llm-model"]
@@ -179,8 +197,8 @@ async function main() {
     const engine = new GenesisDiscoveryEngine({
       domain,
       proposer,
-      mdlWeight: 0.004,
-      minGain: 0.01,
+      mdlWeight: domainName === "coupled_oscillator" ? 0.002 : 0.004,
+      minGain: domainName === "coupled_oscillator" ? 0.008 : 0.01,
       maxRules: 10,
     });
     const res = await engine.discover({ train, holdout, rounds });
@@ -188,7 +206,7 @@ async function main() {
     fs.mkdirSync(path.dirname(path.resolve(outPath)), { recursive: true });
     fs.writeFileSync(outPath, JSON.stringify(doc, null, 2) + "\n", "utf8");
     console.log(
-      `Discovered ${doc.rules.length} rules (${res.audit.byteLength} B, audit OK=${res.audit.ok}) | ` +
+      `Discovered ${doc.rules.length} rules on ${domainName} (${res.audit.byteLength} B, audit OK=${res.audit.ok}) | ` +
         `train ${res.baseline.trainLoss} -> ${res.final.trainLoss} | ` +
         `holdout ${res.baseline.holdoutLoss} -> ${res.final.holdoutLoss} -> ${outPath}`,
     );
@@ -200,6 +218,32 @@ async function main() {
     const doc = JSON.parse(fs.readFileSync(pos[0], "utf8"));
     const audit = auditLawBook(doc);
     console.log(JSON.stringify({ audit, lawBook: doc }, null, 2));
+    return;
+  }
+
+  if (cmd === "run") {
+    if (!pos[0]) throw new Error("Usage: run <path.lawbook.json> [kana]");
+    const lawBook = LawBook.fromJSON(JSON.parse(fs.readFileSync(pos[0], "utf8")));
+    const domain = createDiscoveryDomain(lawBook.domain, { mode: "ear" });
+    if (lawBook.domain === "vocal_operators") {
+      const kana = pos[1] || "あきなのこえ、きこえる？";
+      const exec = domain.executeProgram(lawBook, kana, { renderAudio: false });
+      console.log(JSON.stringify({ domain: lawBook.domain, kana, hops: exec.frames.length, trace: exec.trace }, null, 2));
+    } else {
+      const ep = DEFAULT_DYNAMICS_HOLDOUT_EPISODES[0];
+      const exec = domain.executeProgram(lawBook, ep, { fast: false });
+      console.log(JSON.stringify({
+        domain: lawBook.domain,
+        episode: ep.id,
+        loss: Number(exec.loss.toFixed(5)),
+        energy: exec.energy,
+        maxForce: exec.maxForce,
+        maxJerk: exec.maxJerk,
+        maxSway: exec.maxSway,
+        finalErr: exec.finalErr,
+        trace: exec.trace,
+      }, null, 2));
+    }
     return;
   }
 

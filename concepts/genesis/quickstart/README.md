@@ -1,17 +1,18 @@
-# Genesis Quickstart — フル放電 524 秒合成蒸留 × 純 JS `FS01 + Sparkless v2`
+# Genesis Quickstart — 2 系統分離 524 秒合成蒸留 × 純 JS `FS01 + Sparkless v2` × 多ドメイン法則発見
 
-96 文・**524.25 秒の純合成音声（人間録音 0 秒）**から 0 フレーム誤差で蒸留した本物の `{ U, A, P }` 規則表（[presets/orphan.voicelaws.json](./presets/orphan.voicelaws.json)・385 KB / gzip 約 72 KB）を、**唯一の純 JS 発声経路 `FS01 (132 B/10ms) + Sparkless v2`** で鳴らす新生 Genesis パッケージです。
+96 文・**524.25 秒の純合成音声（人間録音 0 秒）**を倍音／息の 2 系統に完全分離して 0 フレーム誤差で蒸留した本物の `{ U, A, P }` 規則表（[presets/orphan.voicelaws.json](./presets/orphan.voicelaws.json)）を、**唯一の純 JS 発声経路 `FS01 (132 B/10ms) + Sparkless v2`** で鳴らし、さらに声・非音声を問わず「規則を発見し実行に移す」多ドメイン発見エンジンを同梱した Genesis パッケージです。
 
-## 解決した 3 つの壁
+## 解決した 4 つの壁
 
 1. **配布と倫理の壁**: 配布するのは純 JS コードと、人間録音 0 秒・純合成由来の `orphan.voicelaws.json`、`orphan.vessel.json`、`hidamari.vessel.json`、`default.lawbook.json` のみ（WASM 0 B、人間録音 0 B、ニューラル重み 0 B）。
 2. **依存の壁**: **必要なのは Node.js 20 以上だけ（`npm install` 不要）**。**WASM / HuBERT / PyWORLD / C++ コンパイラ / 外部音声ダウンロード / `.venv` すべて不要**で即座に発声します。
-3. **`Sparkless` 本気駆動**: 40 音素 × 7 位相 × 129 ビン包絡・24 文脈効果・7 破裂リリース則・13 ノット上昇/下降韻律・`P.link` 連動を標準 `FS01`（36 帯域シルク息・低次母音追従位相＋黄金角位相分散・無声破裂音アタック／VOT 保護・無声化母音アスピレーション橋渡し・連続無声化ガード・句末マイクロフェザー）にコンパイルし、無改造の `concepts/genesis/on_air/sparkless.cjs` で鳴らします（`MIMI SOLO = 0`・`SOBER_CRISP 100%`・`COHERENT 0.83`・`Air-Caress 90%`・`coreVeto = 0`）。アクセント核マーカー（`'` / `’` / `ꜜ`、例: `あ'め` vs `あめ`）もそのまま使えます。
+3. **`Sparkless` 本気駆動**: 2 系統分離蒸留した `{ U, A, P }` と真の 5 帯域 `ap5` を標準 `FS01`（声勢ヒステリシス・凹型内転ウエスト調整・非対称声門閉鎖位相・生きた休止フロア・36 帯域シルク息・低次母音追従位相＋黄金角位相分散・破裂音アタック／VOT 保護・無声化アスピレーション橋渡し・連続無声化ガード）にコンパイルし、無改造の `concepts/genesis/on_air/sparkless.cjs` で鳴らします。アクセント核マーカー（`'` / `’` / `ꜜ`、例: `あ'め` vs `あめ`）もそのまま使えます。
+4. **電子ボイトレオウムからの脱却**: 零 `eval` 記号 AST・残差相関誘導の連言/交互作用テンプレート合成・因果アブレーション枝刈りを備え、音声（`vocal_operators`）だけでなく非音声の 2 自由度台車＋振り子制御（`coupled_oscillator`）でも反証ゲート通過規則を自律発見・実行できます。
 
 ## 使い方
 
 ```sh
-# 1. そのまま即発声（既定ボイス orphan, 524s 合成蒸留 FS01 + Sparkless v2）
+# 1. そのまま即発声（既定ボイス orphan, 524s 2系統分離蒸留 FS01 + Sparkless v2）
 node concepts/genesis/quickstart/cli.mjs say
 
 # 2. 好きな言葉・声のブレンド・因果トレース
@@ -26,11 +27,17 @@ node concepts/genesis/quickstart/cli.mjs fit /path/to/more-wavs/ --base out/cust
 # 5. 適応済みボイスで発声（--voicelaws 指定時は anchorVessel を自動適用）
 node concepts/genesis/quickstart/cli.mjs say "あたらしいこえお、きいてね。" --voicelaws out/custom.voicelaws.json --laws out/custom.lawbook.json
 
-# 6. 監査（人間録音 0 秒 / 生波形 0 B を確認）
+# 6. 多ドメイン法則発見（音声 quickstart 耳直結 / 非音声 coupled_oscillator）と実行
+node concepts/genesis/quickstart/cli.mjs domains
+node concepts/genesis/quickstart/cli.mjs discover --domain vocal_operators --mode quickstart --rounds 4 --out out/qs.lawbook.json
+node concepts/genesis/quickstart/cli.mjs discover --domain coupled_oscillator --rounds 5 --out out/dynamics.lawbook.json
+node concepts/genesis/quickstart/cli.mjs run out/dynamics.lawbook.json
+
+# 7. 監査（人間録音 0 秒 / 生波形 0 B を確認）
 node concepts/genesis/quickstart/cli.mjs inspect concepts/genesis/quickstart/presets/orphan.voicelaws.json
 node concepts/genesis/quickstart/cli.mjs inspect out/custom.voicelaws.json
 
-# 7. 単体配布ディレクトリ（poidowl/genesis 互換）を書き出し
+# 8. 単体配布ディレクトリ（poidowl/genesis 互換）を書き出し
 node concepts/genesis/quickstart/cli.mjs pack /path/to/standalone-genesis
 ```
 

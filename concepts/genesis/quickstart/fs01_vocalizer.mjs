@@ -47,7 +47,7 @@ const DRIFT_RATE = new Float64Array(FS01_ATOMS + 1);
 const DRIFT_PH = new Float64Array(FS01_ATOMS + 1);
 for (let h = 1; h <= FS01_ATOMS; h++) {
   HARM_DISP_PHASE[h] = h <= 5
-    ? -0.35 * (h - 1)
+    ? 0.37 * (h - 1)
     : (h * 2.399963229728653 + h * h * 0.41887902) % TAU;
   DRIFT_RATE[h] = 42.0 * (0.7 + 0.6 * (((h * 7919) % 97) / 97));
   DRIFT_PH[h] = ((h * 1.61803398875) % 1.0) * TAU;
@@ -148,9 +148,14 @@ export function compileFramesToFs01_132(frames, vessel = null, opts = {}) {
   let f0Sm;
   const isUnv = new Uint8Array(nFrames);
 
+  let firstAct = -1;
+  let lastAct = -1;
   for (let i = 0; i < nFrames; i++) {
     const fr = frames[i];
-    if (fr && fr.row[129] > 0.65 && fr.row[130] > 0.65) {
+    if (!fr) continue;
+    if (firstAct < 0) firstAct = i;
+    lastAct = i;
+    if (fr.row[129] > 0.65 && fr.row[130] > 0.65) {
       isUnv[i] = 1;
     }
   }
@@ -160,6 +165,7 @@ export function compileFramesToFs01_132(frames, vessel = null, opts = {}) {
     lvlSm = new Float64Array(nFrames).fill(-90.0);
     f0Sm = new Float64Array(nFrames);
     const rawLvl = new Float64Array(nFrames).fill(-90.0);
+    const voicedLvls = [];
     let lastHz = 285.0;
 
     for (let i = 0; i < nFrames; i++) {
@@ -171,10 +177,23 @@ export function compileFramesToFs01_132(frames, vessel = null, opts = {}) {
       if (Number.isFinite(fr.hz) && fr.hz >= 70.0 && fr.hz <= 850.0) {
         lastHz = fr.hz;
       }
-      f0Sm[i] = lastHz;
+      if (!isUnv[i] && nFrames >= 12) {
+        const tSec = (i * FS01_HOP) / FS01_SR;
+        const microDrift =
+          0.009 *
+          (0.55 * Math.sin(TAU * 5.3 * tSec) +
+            0.30 * Math.sin(TAU * 12.7 * tSec + 1.1) +
+            0.15 * Math.sin(TAU * 21.3 * tSec + 2.4));
+        f0Sm[i] = lastHz * (1.0 + microDrift);
+      } else {
+        f0Sm[i] = lastHz;
+      }
       envSm[i] = fr.row;
       rawLvl[i] = fr.row[140];
+      if (!isUnv[i]) voicedLvls.push(fr.row[140]);
     }
+    voicedLvls.sort((a, b) => a - b);
+    const medVoicedLvl = voicedLvls.length ? voicedLvls[voicedLvls.length >> 1] : -24.0;
 
     // Physiological whisper-aspiration bridge across burst -> devoiced vowel ([-82, -60] dB)
     // Stop closures sit at <= -85 dB and remain untouched.
@@ -194,6 +213,7 @@ export function compileFramesToFs01_132(frames, vessel = null, opts = {}) {
       }
     }
 
+    const relVoiced = new Float64Array(nFrames);
     for (let i = 0; i < nFrames; i++) {
       const fr = frames[i];
       if (!fr) continue;
@@ -225,8 +245,39 @@ export function compileFramesToFs01_132(frames, vessel = null, opts = {}) {
         if (i > 0 && frames[i - 1] && isUnv[i - 1] && (lvl - rawLvl[i - 1]) > 20.0) {
           lvl -= 2.0;
         }
+        // Pitch-velocity subglottal effort hysteresis
+        if (nFrames >= 12) {
+          const i0 = Math.max(0, i - 2);
+          const i1 = Math.min(nFrames - 1, i + 2);
+          const dSt = 12.0 * Math.log2(Math.max(70.0, f0Sm[i1]) / Math.max(70.0, f0Sm[i0]));
+          lvl += clamp(-0.26 * dSt, -1.0, 1.0);
+        }
+        relVoiced[i] = clamp((lvl - medVoicedLvl + 6.0) / 10.0, 0.0, 1.0);
       }
       lvlSm[i] = lvl;
+    }
+
+    if (nFrames >= 12) {
+      for (let pass = 0; pass < 2; pass++) {
+        const prev = Float64Array.from(relVoiced);
+        for (let i = 1; i + 1 < nFrames; i++) {
+          if (frames[i - 1] && frames[i] && frames[i + 1] && !isUnv[i - 1] && !isUnv[i] && !isUnv[i + 1]) {
+            relVoiced[i] = 0.25 * prev[i - 1] + 0.50 * prev[i] + 0.25 * prev[i + 1];
+          }
+        }
+      }
+      for (let i = 0; i < nFrames; i++) {
+        if (!frames[i] || isUnv[i]) continue;
+        const waistTuck = 2.2 * (1.0 - relVoiced[i] ** 1.8);
+        const shaped = envSm[i].slice();
+        for (let k = 0; k < N_ENV; k++) {
+          const f = k === 0 ? 46.875 : k * BIN_HZ;
+          shaped[k] += 1.0 * Math.exp(-0.5 * (Math.log2(f / 335.0) / 0.52) ** 2);
+          shaped[k] -= waistTuck * Math.exp(-0.5 * (Math.log2(f / 1650.0) / 0.56) ** 2);
+          shaped[k] += 1.8 * Math.exp(-0.5 * (Math.log2(f / 4800.0) / 0.60) ** 2);
+        }
+        envSm[i] = shaped;
+      }
     }
   } else {
     const voicedFlag = new Uint8Array(nFrames);
@@ -355,18 +406,24 @@ export function compileFramesToFs01_132(frames, vessel = null, opts = {}) {
 
   for (let i = 0; i < nFrames; i++) {
     const fr = frames[i];
+    const off = FS01_HEADER_BYTES + i * FS01_ROW_BYTES;
     if (!fr || lvlSm[i] < -85.0) {
       angle = 0.0;
       prevHz = 0.0;
+      // Living interior respiratory pause floor (first 2 rest frames remain 0 for restartAfterRest)
+      if (!fr && i > firstAct + 2 && i < lastAct - 1 && !frames[i - 1] && !frames[i - 2]) {
+        for (let b = 0; b < 18; b++) {
+          code[off + 96 + b] = Math.max(1, 24 - Math.floor(b * 0.8));
+        }
+      }
       continue;
     }
-    const off = FS01_HEADER_BYTES + i * FS01_ROW_BYTES;
     const hz = clamp(f0Sm[i], 70.0, 850.0);
     const tSec = (i * FS01_HOP) / FS01_SR;
     if (prevHz > 0.0) angle = (angle + 0.005 * (prevHz + hz)) % 1.0;
     prevHz = hz;
 
-    // 36-band voicing-aware silky breath curve: clean F1/F2/F3 (<4.3 kHz), gentle shimmer, full halo >4.3 kHz
+    // 36-band voicing-aware silky breath curve: clean F1/F2/F3 (<4.5 kHz), gentle shimmer, full halo >4.5 kHz
     const aper = fr.row.slice(129, 134).map((q) => clamp(q, 0.0, 1.0));
     const voiceDeg = clamp(1.0 - aper[0] * 1.35, 0.0, 1.0);
     const share = (f) => {
@@ -375,7 +432,7 @@ export function compileFramesToFs01_132(frames, vessel = null, opts = {}) {
       const v = aper[a] + (aper[a + 1] - aper[a]) * (pos - a);
       const raw = v * v;
       if (voiceDeg <= 0.05) return raw;
-      const hiU = clamp((f - 4300.0) / 2900.0, 0.0, 1.0);
+      const hiU = clamp((f - 4500.0) / 2900.0, 0.0, 1.0);
       const hiS = hiU * hiU * (3.0 - 2.0 * hiU);
       const midU = clamp((f - 2200.0) / 2100.0, 0.0, 1.0);
       const midShimmer = 0.0035 * midU * midU * (3.0 - 2.0 * midU);
@@ -418,7 +475,7 @@ export function compileFramesToFs01_132(frames, vessel = null, opts = {}) {
       if (mpGrid && h <= 7) {
         const wLow = 1.0 - clamp((freq - 1500.0) / 1100.0, 0.0, 1.0);
         const relMp = interp129(mpGrid, freq) - h * mpH1;
-        vowelPh = 0.24 * wLow * clamp(relMp, -1.1, 1.1);
+        vowelPh = 0.20 * wLow * clamp(relMp, -1.0, 1.0);
       }
       let ph = TAU * angle * h + HARM_DISP_PHASE[h] + vowelPh;
       if (freq > 2300.0) {

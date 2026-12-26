@@ -656,6 +656,38 @@ export function createVocalLawDomain({ mode = "ear", refPitchHz = BASE_PITCH_HZ 
     identityOp: IDENTITY_VOCAL_OP,
     composeOps: composeVocalOps,
     basisTemplates: buildVocalBasisTemplates,
+    extractStepContexts(episode, _lawBook, evalResult) {
+      const trace = evalResult?.exec?.trace || [];
+      const rows = [];
+      for (const s of trace) {
+        if (s.kind !== "seg") continue;
+        const tau = clamp(s.tauRaw ?? s.tau ?? 0, 0.0, 1.0);
+        const arch = Math.sin(Math.PI * tau);
+        const head = tau < 0.25 ? (1.0 - tau / 0.25) ** 2 : 0.0;
+        let residual;
+        if (!isObs) {
+          const tgtSt = 1.6 * arch - 2.0 * (tau - 0.5) + (s.isQuestion ? 4.2 * (s.tail ?? 0) : 0.0);
+          residual = tgtSt - (s.dSt ?? 0.0);
+        } else {
+          const curSt = 12.0 * Math.log2(Math.max(40.0, s.hz || refPitchHz) / refPitchHz);
+          residual = (episode.target?.meanSt ?? 0.0) - curSt;
+        }
+        rows.push({
+          tau,
+          arch,
+          tail: s.tail ?? 0,
+          head,
+          isNucleus: s.isNucleus ?? 0,
+          isObstruent: s.isObstruent ?? 0,
+          isStop: s.isStop ?? 0,
+          isFricative: s.isFricative ?? 0,
+          isPhraseFinal: s.isPhraseFinal ?? 0,
+          isQuestion: s.isQuestion ?? 0,
+          residual,
+        });
+      }
+      return rows;
+    },
     executeProgram(lawBook, kana, opts = {}) {
       return executeVocalLawBook(domain, lawBook, kana, opts);
     },

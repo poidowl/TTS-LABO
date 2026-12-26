@@ -50,6 +50,7 @@ export const STANDALONE_FILES = Object.freeze([
   "concepts/genesis/discovery/core.mjs",
   "concepts/genesis/discovery/proposers.mjs",
   "concepts/genesis/discovery/vocal_domain.mjs",
+  "concepts/genesis/discovery/dynamics_domain.mjs",
   "concepts/genesis/discovery/cli.mjs",
   "concepts/genesis/discovery/index.mjs",
   // Quickstart unified package (Full-Discharge 524s pure-JS FS01 + Sparkless, default voice: orphan)
@@ -103,9 +104,9 @@ if __name__ == "__main__":
 
 const ROOT_PACKAGE_JSON = {
   name: "genesis-voice",
-  version: "2.5.0-operators",
+  version: "2.6.0-operators",
   description:
-    "Instant-speak Genesis: Full-Discharge 524s synthetic U/A/P laws + pure-JS FS01 + Sparkless v2 (0 WASM, 0 human recordings, 0 neural weights, default voice orphan, MIT)",
+    "Instant-speak Genesis: Stem-separated 524s synthetic U/A/P laws + pure-JS FS01 + Sparkless v2 + Multi-Domain Anti-Goodhart Law Discovery (0 WASM, 0 human recordings, default voice orphan, MIT)",
   type: "module",
   main: "./concepts/genesis/quickstart/index.mjs",
   bin: {
@@ -117,6 +118,7 @@ const ROOT_PACKAGE_JSON = {
   scripts: {
     say: "node genesis.mjs say",
     voices: "node genesis.mjs voices",
+    domains: "node genesis.mjs domains",
     discover: "node genesis.mjs discover --mode ear --rounds 4 --out out/discovered.lawbook.json",
     test: "node --test test/quickstart.test.mjs",
   },
@@ -137,12 +139,12 @@ __pycache__/
 
 const ROOT_README = `# Genesis
 
-**読める・人間録音ゼロ・WASM ゼロ・524 秒合成蒸留 × 純 JS \`FS01 + Sparkless v2\`**
+**読める・人間録音ゼロ・WASM ゼロ・524 秒倍音/息分離蒸留 × 純 JS \`FS01 + Sparkless v2\` × 多ドメイン法則発見**
 
-ダウンロードして **1 コマンド打つだけ**で、純合成 96 文（**524.25 秒・人間録音 0 秒**）から蒸留した本物の \`{ U, A, P }\` 規則表が、純 JS の **\`FS01 (132 B/10ms) + Sparkless v2\`**（既定ボイス **\`orphan\`**・48 kHz）で即座に鳴ります。
+ダウンロードして **1 コマンド打つだけ**で、純合成 96 文（**524.25 秒・人間録音 0 秒**）の倍音/息 2 系統分離から蒸留した本物の \`{ U, A, P }\` 規則表が、純 JS の **\`FS01 (132 B/10ms) + Sparkless v2\`**（既定ボイス **\`orphan\`**・48 kHz）で即座に鳴ります。
 **必要なのは Node.js 20 以上だけ（\`npm install\` すら不要）。** WASM も、HuBERT も、PyWORLD も、C++ コンパイラも、外部音声ダウンロードも、\`.venv\` も一切いりません。
 
-**Requires only Node.js 20+ (zero \`npm install\`).** Run one command after cloning and Genesis speaks immediately through pure-JS **\`FS01 + Sparkless v2\`** backed by **524.25 s (96 sentences, 0 s human recordings)** of distilled \`{ U, A, P }\` laws (**\`orphan\`**, 48 kHz).
+**Requires only Node.js 20+ (zero \`npm install\`).** Run one command after cloning and Genesis speaks immediately through pure-JS **\`FS01 + Sparkless v2\`** backed by **524.25 s (96 sentences, 0 s human recordings)** of stem-separated \`{ U, A, P }\` laws (**\`orphan\`**, 48 kHz), plus domain-independent Anti-Goodhart symbolic law discovery.
 
 \`\`\`sh
 git clone https://github.com/poidowl/genesis && cd genesis && node genesis.mjs say
@@ -154,14 +156,14 @@ git clone https://github.com/poidowl/genesis && cd genesis && node genesis.mjs s
 python3 quickstart.py say
 \`\`\`
 
-## なぜ配れて、しかも \`Sparkless\` が本気で鳴るのか
+## なぜ配れて、しかも \`Sparkless\` が本気で鳴り、声以外でも法則を発見できるのか
 
 | 層 / Layer | 配布物 / Shipped File | サイズ / Size | 中身 / Contents |
 | --- | --- | --- | --- |
-| **音素則（フル放電蒸留）** | \`presets/orphan.voicelaws.json\` | 385 KB (gzip ~72 KB) | 96 文・**524.25 秒の純合成音声**から蒸留した 40 音素 × 7 位相 × 129 ビン \`{ U, A, P }\` 規則表（人間録音 **0 秒**） |
-| **声（描画）/ Engine** | \`concepts/genesis/quickstart/fs01_vocalizer.mjs\` + \`phonology.mjs\` + \`on_air/sparkless.cjs\` | Pure JS | **唯一の発声経路 \`FS01 (132 B/10ms) + Sparkless v2\`**（36帯域シルク息・母音追従位相＋黄金角分散・破裂音VOT保護・連続無声化ガード＆アスピレーション橋渡し・\`MIMI SOLO = 0\`・\`SOBER_CRISP 100%\`・\`Link 0.83\`・\`Air-Caress 90%\`・WASM 0 B） |
+| **音素則（2系統分離蒸留）** | \`presets/orphan.voicelaws.json\` | ~385 KB (gzip ~72 KB) | 96 文・**524.25 秒の純合成音声**を倍音/息 2 系統分離で蒸留した 40 音素 × 7 位相 × 129 ビン \`{ U, A, P }\` 規則表（人間録音 **0 秒**） |
+| **声（描画）/ Engine** | \`concepts/genesis/quickstart/fs01_vocalizer.mjs\` + \`phonology.mjs\` + \`on_air/sparkless.cjs\` | Pure JS | **唯一の発声経路 \`FS01 (132 B/10ms) + Sparkless v2\`**（声勢ヒステリシス・内転ウエスト調整・非対称声門閉鎖位相・生きた休止フロア・36帯域シルク息・連続無声化ガード＆アスピレーション橋渡し・\`MIMI SOLO = 0\`・WASM 0 B） |
 | **器（個性）/ Vessel** | \`presets/orphan.vessel.json\` ほか内蔵 7 器 | ~670 B | 30 自由度＋1 ゲージの幾何リー群（相対モーフィング対応・人間録音 0 B） |
-| **知（規則）/ LawBook** | \`presets/default.lawbook.json\` | ~2.5 KB | 零 \`eval\` 記号 AST の韻律・呼吸・調音ルール |
+| **知（多ドメイン法則発見）** | \`concepts/genesis/discovery/\` + \`presets/default.lawbook.json\` | Pure JS / ~2.5 KB | 零 \`eval\` 記号 AST・交互作用/連言条件合成・因果アブレーション枝刈り・\`vocal_operators\` / \`coupled_oscillator\` 2 ドメイン対応 |
 | **耳（反証）/ Ear** | \`src/mimi_audit.mjs\`, \`src/cross_band_link.mjs\` | Pure JS | ニューラル推論ゼロの破綻・チート監査 |
 
 ## いろいろな使い方 / Commands
@@ -170,8 +172,11 @@ python3 quickstart.py say
 # 好きな言葉をかな（または定番漢字）・アクセント核マーカー（' / ’ / ꜜ）付きで発声・ブレンド・因果トレース
 node genesis.mjs say "あ'めがふって、き'くのはながさきました。" --voice orphan:0.6+yorukaze:0.4 --trace
 
-# 内蔵 0 KB 話者プリセット一覧（orphan / hidamari_quickstart / akina_mc / yorukaze / haku_baritone / suzume_bright / neutral）
+# 内蔵 0 KB 話者プリセット一覧
 node genesis.mjs voices
+
+# 登録済み法則発見ドメイン一覧（vocal_operators / coupled_oscillator）
+node genesis.mjs domains
 
 # 手元のローカル WAV（1 本でも複数本・ディレクトリでも可）から HuBERT/PyWORLD なしで { U, A, P } 規則表・器・韻律法則を抽出
 node genesis.mjs fit /path/to/my-voice.wav --kana "さくらがさく" --name my_voice
@@ -182,8 +187,13 @@ node genesis.mjs fit /path/to/more-wavs/ --base out/custom.vessel.json --name my
 # 適応済みボイスで発声（--voicelaws 指定時は anchorVessel を自動適用）
 node genesis.mjs say "あたらしいこえお、きいてね。" --voicelaws out/custom.voicelaws.json --laws out/custom.lawbook.json
 
-# 録音ゼロの耳モードで 0 規則から法則を自己発見
+# 録音ゼロの耳モード（または FS01+Sparkless 直結の quickstart モード）で法則を自己発見
 node genesis.mjs discover --mode ear --rounds 4 --out out/discovered.lawbook.json
+node genesis.mjs discover --domain vocal_operators --mode quickstart --rounds 4 --out out/qs.lawbook.json
+
+# 非音声ドメイン（2自由度・台車＋振り子制御）で法則をゼロテンプレートから自己発見・実行
+node genesis.mjs discover --domain coupled_oscillator --rounds 5 --out out/dynamics.lawbook.json
+node genesis.mjs run out/dynamics.lawbook.json
 
 # 配布ファイル・適応済みファイルの監査（人間録音 0 秒 / 生波形 0 B を確認）
 node genesis.mjs inspect presets/orphan.voicelaws.json
@@ -213,8 +223,11 @@ import { execFileSync } from "node:child_process";
 import {
   DEFAULT_SENTENCE,
   alignTranscriptHsmm,
+  discoverQuickstartLaws,
+  executeLawBookProgram,
   fitLocalVoice,
   listBuiltinVoices,
+  listDiscoveryDomains,
   loadDefaultVessel,
   loadDefaultVoiceLaws,
   observePcm10ms,
@@ -267,6 +280,10 @@ test("1. Instant zero-setup Genesis speaks via 524s full-discharge FS01 + Sparkl
   assert.equal(res.metrics.crossBandLink.status, "COHERENT");
   assert.ok(res.metrics.crossBandLink.diffCosine >= 0.80, "Expected diffCosine >= 0.80");
   assert.ok(res.trace.some((t) => t.fired.length > 0));
+  const laws = loadDefaultVoiceLaws();
+  assert.equal(laws.meta.stemSeparated, true);
+  assert.ok(laws.A.targets.a[3][129] < 0.08);
+  assert.ok(laws.A.targets.a[3][132] > 0.75);
   const readmeTop = fs.readFileSync(path.resolve("README.md"), "utf8").split("\\n").slice(0, 25).join("\\n");
   assert.ok(readmeTop.includes("Node.js 20"), "Expected Node.js 20+ requirement in top 25 lines of README.md");
 });
@@ -552,6 +569,32 @@ test("8. Phonological consecutive-devoicing guard, pitch-accent nucleus markers,
   assert.equal(kanji.metrics.mimiSolo, 0);
   assert.ok(kanji.reading.includes("とうきょう"));
   assert.ok(kanji.reading.includes("じんこうちのう"));
+});
+
+test("9. Multi-domain Anti-Goodhart discovery works on non-vocal coupled_oscillator and quickstart FS01 ear", async () => {
+  const domains = listDiscoveryDomains().map((d) => d.name);
+  assert.ok(domains.includes("vocal_operators"));
+  assert.ok(domains.includes("coupled_oscillator"));
+
+  const dyn = await discoverQuickstartLaws({ domain: "coupled_oscillator", rounds: 5 });
+  assert.equal(dyn.audit.ok, true);
+  assert.equal(dyn.lawBook.domain, "coupled_oscillator");
+  assert.ok(dyn.lawBook.rules.length >= 1);
+  assert.ok(dyn.final.holdoutLoss < dyn.baseline.holdoutLoss * 0.55);
+  assert.equal(dyn.final.trainFalsifiers.ok, true);
+  assert.equal(dyn.final.holdoutFalsifiers.ok, true);
+  const dynExec = executeLawBookProgram(dyn.lawBook);
+  assert.ok(dynExec.trace.length > 0);
+
+  const qs = await discoverQuickstartLaws({ domain: "vocal_operators", mode: "quickstart", rounds: 3, maxFullEvalsPerRound: 3 });
+  assert.equal(qs.audit.ok, true);
+  assert.equal(qs.lawBook.metadata.baseline, "empty_prosody");
+  assert.ok(qs.lawBook.rules.length >= 1);
+  assert.equal(qs.final.trainFalsifiers.ok, true);
+  assert.equal(qs.final.holdoutFalsifiers.ok, true);
+  const spoken = speakGenesis("こんにちは、じぇねしすです。", { lawBook: qs.lawBook });
+  assert.equal(spoken.metrics.mimiSolo, 0);
+  assert.equal(spoken.metrics.crossBandLink.status, "COHERENT");
 });
 `;
 

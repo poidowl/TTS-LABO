@@ -29,8 +29,10 @@ import {
   DEFAULT_LAWBOOK_PATH,
   DEFAULT_VESSEL_PATH,
   discoverQuickstartLaws,
+  executeLawBookProgram,
   fitLocalVoice,
   listBuiltinVoices,
+  listDiscoveryDomains,
   speakGenesis,
 } from "./engine.mjs";
 import { packStandaloneGenesis } from "./pack.mjs";
@@ -102,13 +104,16 @@ Commands:
     --out-laws <path>        Output lawbook JSON (default: out/custom.lawbook.json)
     --out-voicelaws <path>   Output adapted voicelaws JSON (default: out/custom.voicelaws.json)
 
-  discover                   Run 5-gate Anti-Goodhart law discovery from flat metronome baseline
-    --mode <ear>             Discovery mode (default: ear)
+  discover                   Run Anti-Goodhart symbolic law discovery from an empty baseline
+    --domain <name>          vocal_operators (default) | coupled_oscillator
+    --mode <ear|quickstart>  For vocal_operators: ear (default) | quickstart (FS01 + Sparkless ear)
     --rounds <n>             Discovery rounds (default: 4)
     --llm-endpoint <url>     Optional loopback-only OpenAI-compatible URL (127.0.0.1/localhost/::1)
     --llm-model <name>       Local model name
     --out <path>             Output lawbook JSON (default: out/discovered.lawbook.json)
 
+  run <file.lawbook.json>    Execute any discovered .lawbook.json (vocal or non-vocal) and print trace JSON
+  domains                    List registered law-discovery domains
   voices                     List built-in 0 KB persona vessels
   inspect <file.json>        Audit a .lawbook.json, .vessel.json, or .voicelaws.json
   pack <target-dir>          Export a standalone zero-dependency pure-JS Genesis repository`);
@@ -122,6 +127,19 @@ async function main() {
   }
 
   const { positional, flags } = parseArgs(rest);
+
+  if (cmd === "domains") {
+    console.log(JSON.stringify(listDiscoveryDomains(), null, 2));
+    return;
+  }
+
+  if (cmd === "run") {
+    const target = positional[0];
+    if (!target) throw new Error("run expects a .lawbook.json file path");
+    const res = executeLawBookProgram(target, positional[1] || null);
+    console.log(JSON.stringify(res, null, 2));
+    return;
+  }
 
   if (cmd === "voices") {
     const voices = listBuiltinVoices();
@@ -191,9 +209,12 @@ async function main() {
   }
 
   if (cmd === "discover") {
+    const domain = String(flags.domain ?? "vocal_operators");
+    const mode = String(flags.mode ?? "ear");
     const rounds = Math.max(1, Number(flags.rounds ?? 4));
     const res = await discoverQuickstartLaws({
-      mode: String(flags.mode ?? "ear"),
+      domain,
+      mode,
       rounds,
       llmEndpoint: flags["llm-endpoint"] ? String(flags["llm-endpoint"]) : null,
       llmModel: flags["llm-model"] ? String(flags["llm-model"]) : "local-model",
@@ -202,12 +223,16 @@ async function main() {
     fs.mkdirSync(path.dirname(outPath), { recursive: true });
     fs.writeFileSync(outPath, JSON.stringify(res.lawBook.toJSON(), null, 2) + "\n", "utf8");
     const summary = {
+      domain: res.lawBook.domain,
+      mode: domain === "vocal_operators" ? mode : "default",
       saved: outPath,
       bytes: res.audit.byteLength,
       auditOk: res.audit.ok,
       rules: res.lawBook.rules.length,
       trainLoss: [res.baseline.trainLoss, res.final.trainLoss],
       holdoutLoss: [res.baseline.holdoutLoss, res.final.holdoutLoss],
+      trainFalsifiersOk: res.final.trainFalsifiers.ok,
+      holdoutFalsifiersOk: res.final.holdoutFalsifiers.ok,
       notes: res.notes,
     };
     console.log(JSON.stringify(summary, null, 2));

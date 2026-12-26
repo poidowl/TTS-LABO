@@ -38,10 +38,17 @@ export function assertLoopbackEndpoint(endpointUrl) {
   return u;
 }
 
-function buildGenericTemplates(domain) {
+function buildGenericTemplates(domain, diagnosis = null) {
   const templates = [];
   const featList = domain.features.map((f) => f.name);
   const gens = Object.values(domain.generators);
+  const corrs = diagnosis?.featureCorrelations || {};
+  const rankedFeatures = featList
+    .map((name, idx) => ({ name, idx, score: Math.abs(Number(corrs[name]) || 0) }))
+    .sort((a, b) => (b.score !== a.score ? b.score - a.score : a.idx - b.idx))
+    .map((x) => x.name);
+  const topPairs = rankedFeatures.slice(0, Math.min(6, rankedFeatures.length));
+
   for (const gen of gens) {
     // 1. Constant bias shift
     templates.push({
@@ -51,7 +58,7 @@ function buildGenericTemplates(domain) {
       hypothesis: `Global shift on ${gen.name}`,
     });
     // 2. Single-feature linear, centered, hinge, and binary-gated shifts
-    for (const f of featList) {
+    for (const f of rankedFeatures) {
       templates.push({
         generator: gen.name,
         when: "true",
@@ -76,6 +83,37 @@ function buildGenericTemplates(domain) {
         exprOf: (c) => `${fmtCoeff(c)} * hinge(${f} - 0.5)`,
         hypothesis: `Upper-half hinge law of ${f} on ${gen.name}`,
       });
+    }
+    // 3. Residual-guided conjunctive, gated-linear, and bilinear interaction laws
+    for (let i = 0; i < topPairs.length; i++) {
+      for (let j = i + 1; j < topPairs.length; j++) {
+        const f1 = topPairs[i];
+        const f2 = topPairs[j];
+        templates.push({
+          generator: gen.name,
+          when: `${f1} > 0 && ${f2} > 0`,
+          exprOf: (c) => fmtCoeff(c),
+          hypothesis: `Conjunctive shift on ${gen.name} when ${f1} > 0 && ${f2} > 0`,
+        });
+        templates.push({
+          generator: gen.name,
+          when: `${f1} > 0`,
+          exprOf: (c) => `${fmtCoeff(c)} * ${f2}`,
+          hypothesis: `Gated linear effect of ${f2} on ${gen.name} when ${f1} > 0`,
+        });
+        templates.push({
+          generator: gen.name,
+          when: `${f2} > 0`,
+          exprOf: (c) => `${fmtCoeff(c)} * ${f1}`,
+          hypothesis: `Gated linear effect of ${f1} on ${gen.name} when ${f2} > 0`,
+        });
+        templates.push({
+          generator: gen.name,
+          when: "true",
+          exprOf: (c) => `${fmtCoeff(c)} * ${f1} * ${f2}`,
+          hypothesis: `Bilinear interaction ${f1}*${f2} on ${gen.name}`,
+        });
+      }
     }
   }
   return templates;
@@ -146,16 +184,22 @@ function refineCoeff(domain, currentBook, tpl, baseFastLoss, train, bestInit) {
  * Fits coefficients strictly on `train` via fast evaluation — never touches `holdout`.
  */
 export class AlgebraicProposer {
-  constructor({ topK = 6, maxTemplates = 120, refineSteps = true } = {}) {
+  constructor({ topK = 6, maxTemplates = 240, refineSteps = true } = {}) {
     this.topK = topK;
     this.maxTemplates = maxTemplates;
     this.refineSteps = refineSteps;
   }
 
   async propose({ domain, currentBook, diagnosis, train, seenSignatures, mdlWeight = 0.004 }) {
-    const rawTemplates = domain.basisTemplates
-      ? domain.basisTemplates(domain, diagnosis, currentBook)
-      : buildGenericTemplates(domain);
+    let rawTemplates;
+    if (domain.basisTemplates) {
+      rawTemplates = domain.basisTemplates(domain, diagnosis, currentBook);
+      if (domain.includeGenericInteractions) {
+        rawTemplates = rawTemplates.concat(buildGenericTemplates(domain, diagnosis));
+      }
+    } else {
+      rawTemplates = buildGenericTemplates(domain, diagnosis);
+    }
     const templates = rawTemplates.slice(0, this.maxTemplates);
     const baseFastLoss = fastEvalSplit(domain, currentBook, train);
     const scored = [];

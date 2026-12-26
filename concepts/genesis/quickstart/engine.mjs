@@ -37,6 +37,7 @@ import {
 } from "../operators/index.mjs";
 import {
   AlgebraicProposer,
+  DEFAULT_DYNAMICS_HOLDOUT_EPISODES,
   DEFAULT_EAR_HOLDOUT_KANA,
   DEFAULT_EAR_TRAIN_KANA,
   GenesisDiscoveryEngine,
@@ -44,7 +45,11 @@ import {
   LoopbackLlmProposer,
   auditLawBook,
   buildObservationEpisode,
+  createDiscoveryDomain,
   createVocalLawDomain,
+  defaultEpisodesForDomain,
+  defineDomain,
+  listDiscoveryDomains,
   parseKanaSegments,
 } from "../discovery/index.mjs";
 import {
@@ -403,14 +408,23 @@ export function speakGenesis(
 
   const isEmptyLaws = resolvedLaws.rules.length === 0;
   const isDefaultLaws = isDefaultLawBook(resolvedLaws);
+  const useEmptyProsodyBase = resolvedLaws.metadata?.baseline === "empty_prosody";
 
   const reading = normalizeQuickstartText(text);
   const gen = generateWithPhonology(
     reading,
     activeVoiceLaws,
     isEmptyLaws
-      ? { options: "A", speed, direction: "level", variants: false, link: false }
-      : { options: "UAP", speed, direction: "auto", variants: true, link: Boolean(activeVoiceLaws.P?.link) },
+      ? {
+          options: useEmptyProsodyBase ? "UA" : "A",
+          speed,
+          direction: "level",
+          variants: useEmptyProsodyBase,
+          link: false,
+        }
+      : useEmptyProsodyBase
+        ? { options: "UA", speed, direction: "level", variants: true, link: false }
+        : { options: "UAP", speed, direction: "auto", variants: true, link: Boolean(activeVoiceLaws.P?.link) },
   );
 
   const lawPlanItems = parseKanaSegments(reading);
@@ -459,7 +473,9 @@ export function speakGenesis(
   }
 
   let frames = gen.frames;
-  if (!isDefaultLaws && !isEmptyLaws) {
+  if (useEmptyProsodyBase && !isEmptyLaws) {
+    frames = applyCustomLawDeltasToFrames(frames, LawBook.empty("vocal_operators"), resolvedLaws, lawPlanItems);
+  } else if (!isDefaultLaws && !isEmptyLaws) {
     frames = applyCustomLawDeltasToFrames(frames, loadDefaultLawBook(), resolvedLaws, lawPlanItems);
   }
   if (!isExactAnchor) {
@@ -749,37 +765,205 @@ export async function fitLocalVoice(
   };
 }
 
+export { listDiscoveryDomains };
+
+function createQuickstartVocalEarDomain() {
+  const earDomain = createVocalLawDomain({ mode: "ear" });
+  const domain = defineDomain({
+    name: "vocal_operators",
+    description: "Full-discharge orphan FS01 + Sparkless v2 ear discovery from empty prosody baseline",
+    features: earDomain.features,
+    generators: earDomain.generators,
+    identityOp: earDomain.identityOp,
+    composeOps: earDomain.composeOps,
+    basisTemplates: earDomain.basisTemplates,
+    extractStepContexts: earDomain.extractStepContexts,
+    executeProgram(lawBook, kana, opts = {}) {
+      return speakGenesis(kana, {
+        lawBook: lawBook.withRules(lawBook.rules, { baseline: "empty_prosody" }),
+        seed: opts.seed ?? 108,
+      });
+    },
+    evaluateEpisode(lawBook, episode, opts = {}) {
+      const taggedBook = lawBook.withRules(lawBook.rules, { baseline: "empty_prosody" });
+      if (opts.fast) {
+        return earDomain.evaluateEpisode(taggedBook, episode, { fast: true });
+      }
+      const earRes = earDomain.evaluateEpisode(taggedBook, episode, { fast: true });
+      const synth = speakGenesis(episode.kana, { lawBook: taggedBook, seed: 108 });
+      const linkPenalty = 0.35 * Math.max(0.0, 0.72 - synth.metrics.crossBandLink.diffCosine);
+      const loss = earRes.loss + 2.5 * synth.metrics.mimiSolo + linkPenalty;
+      return { loss, exec: earRes.exec, synth };
+    },
+    falsifiers: [
+      {
+        id: "mimi_solo_guard",
+        description: "Full-discharge FS01 + Sparkless output triggers zero MIMI 0.1 SOLO events",
+        check(_book, _eps, splitEval) {
+          let totalSolo = 0;
+          for (const r of splitEval.results) {
+            if (r.synth) totalSolo += r.synth.metrics.mimiSolo;
+          }
+          return {
+            ok: totalSolo === 0,
+            reason: totalSolo === 0 ? "SOLO=0" : `Detected ${totalSolo} MIMI 0.1 SOLO events`,
+            metrics: { totalSolo },
+          };
+        },
+      },
+      {
+        id: "cross_band_link",
+        description: "Full-discharge FS01 + Sparkless output stays COHERENT on CROSS_BAND_LINK_01",
+        check(_book, _eps, splitEval) {
+          for (const r of splitEval.results) {
+            if (r.synth && r.synth.metrics.crossBandLink.status !== "COHERENT") {
+              return {
+                ok: false,
+                reason: `Link status ${r.synth.metrics.crossBandLink.status} (${r.synth.metrics.crossBandLink.diffCosine})`,
+              };
+            }
+          }
+          return { ok: true, reason: "COHERENT" };
+        },
+      },
+      {
+        id: "anti_mute_cheat",
+        description: "Blocks muting speech via negative nucleus level shifts",
+        check(_book, _eps, splitEval) {
+          for (const r of splitEval.results) {
+            const nuc = (r.exec?.trace || []).filter((t) => t.kind === "seg" && t.isNucleus);
+            if (!nuc.length) return { ok: false, reason: "No nucleus segments" };
+            const meanDdb = nuc.reduce((a, s) => a + s.dDb, 0) / nuc.length;
+            if (meanDdb < -8.0 || meanDdb > 8.0) {
+              return { ok: false, reason: `Nucleus level shift ${meanDdb.toFixed(2)} dB outside [-8, 8]` };
+            }
+          }
+          return { ok: true, reason: "Audible nucleus balance" };
+        },
+      },
+      {
+        id: "anti_hiss_cheat",
+        description: "Blocks turning voice into whisper/hiss via excessive breathMix",
+        check(_book, _eps, splitEval) {
+          for (const r of splitEval.results) {
+            const nuc = (r.exec?.trace || []).filter((t) => t.kind === "seg" && t.isNucleus);
+            const meanBreath = nuc.length ? nuc.reduce((a, s) => a + s.breathMix, 0) / nuc.length : 0;
+            if (meanBreath > 0.38) {
+              return { ok: false, reason: `Excessive breathMix=${meanBreath.toFixed(2)}` };
+            }
+          }
+          return { ok: true, reason: "Harmonic voice preserved" };
+        },
+      },
+    ],
+  });
+  return domain;
+}
+
 /**
- * Self-discover symbolic vocal laws from a flat robotic metronome baseline
- * using the 5-gate Anti-Goodhart sieve (with optional loopback-only LLM proposer).
+ * Self-discover symbolic operator laws across registered domains
+ * (`vocal_operators` with `mode: "ear" | "quickstart"`, or non-vocal `coupled_oscillator`)
+ * with optional loopback-only LLM proposer.
  */
 export async function discoverQuickstartLaws({
+  domain = "vocal_operators",
   mode = "ear",
   rounds = 4,
-  maxFullEvalsPerRound = 4,
+  maxFullEvalsPerRound = 5,
   llmEndpoint = null,
   llmModel = "local-model",
 } = {}) {
-  const domain = createVocalLawDomain({ mode });
+  const domainName = String(domain || "vocal_operators").trim();
+  let activeDomain;
+  let train;
+  let holdout;
+  let seedLawBook = null;
+  let mdlWeight = 0.004;
+  let minGain = 0.01;
+  let maxRules = 7;
+
+  if (domainName === "vocal_operators" && mode === "quickstart") {
+    activeDomain = createQuickstartVocalEarDomain();
+    train = DEFAULT_EAR_TRAIN_KANA.map((kana, i) => ({ id: `t${i}`, kana }));
+    holdout = DEFAULT_EAR_HOLDOUT_KANA.map((kana, i) => ({ id: `h${i}`, kana }));
+    seedLawBook = LawBook.empty("vocal_operators").withRules([], { baseline: "empty_prosody" });
+  } else if (domainName === "vocal_operators") {
+    activeDomain = createVocalLawDomain({ mode });
+    train = DEFAULT_EAR_TRAIN_KANA.map((kana, i) => ({ id: `t${i}`, kana }));
+    holdout = DEFAULT_EAR_HOLDOUT_KANA.map((kana, i) => ({ id: `h${i}`, kana }));
+  } else {
+    activeDomain = createDiscoveryDomain(domainName);
+    const eps = defaultEpisodesForDomain(domainName);
+    train = eps.train;
+    holdout = eps.holdout;
+    mdlWeight = 0.002;
+    minGain = 0.008;
+    maxRules = 6;
+  }
+
   const proposer = llmEndpoint
     ? new LoopbackLlmProposer({
         endpoint: llmEndpoint,
         model: llmModel,
         includeAlgebraicFallback: true,
       })
-    : new AlgebraicProposer({ topK: 5 });
+    : new AlgebraicProposer({ topK: domainName === "coupled_oscillator" ? 6 : 5 });
 
   const engine = new GenesisDiscoveryEngine({
-    domain,
+    domain: activeDomain,
     proposer,
-    mdlWeight: 0.004,
-    minGain: 0.01,
-    maxRules: 7,
+    mdlWeight,
+    minGain,
+    maxRules,
   });
   return engine.discover({
-    train: DEFAULT_EAR_TRAIN_KANA.map((kana, i) => ({ id: `t${i}`, kana })),
-    holdout: DEFAULT_EAR_HOLDOUT_KANA.map((kana, i) => ({ id: `h${i}`, kana })),
+    train,
+    holdout,
+    seedLawBook,
     rounds,
     maxFullEvalsPerRound,
   });
+}
+
+/**
+ * Execute any audited `genesis.lawbook.v1` JSON file or `LawBook` instance
+ * across vocal (`speakGenesis`) or non-vocal (`coupled_oscillator`) domains.
+ */
+export function executeLawBookProgram(lawBookSpec, input = null) {
+  const lawBook = lawBookSpec instanceof LawBook
+    ? lawBookSpec
+    : typeof lawBookSpec === "string"
+      ? LawBook.fromJSON(JSON.parse(fs.readFileSync(path.resolve(lawBookSpec), "utf8")))
+      : LawBook.fromJSON(lawBookSpec);
+
+  if (lawBook.domain === "vocal_operators") {
+    const text = input || DEFAULT_SENTENCE;
+    const res = speakGenesis(text, { lawBook });
+    return {
+      domain: lawBook.domain,
+      text: res.text,
+      reading: res.reading,
+      durationSec: res.durationSec,
+      ruleCount: lawBook.rules.length,
+      metrics: res.metrics,
+      trace: res.trace,
+    };
+  }
+
+  const domain = createDiscoveryDomain(lawBook.domain);
+  const episode = input && typeof input === "object" ? input : DEFAULT_DYNAMICS_HOLDOUT_EPISODES[0];
+  const exec = domain.executeProgram(lawBook, episode, { fast: false });
+  return {
+    domain: lawBook.domain,
+    episode: episode.id || "holdout",
+    ruleCount: lawBook.rules.length,
+    loss: round5(exec.loss),
+    energy: exec.energy,
+    maxForce: exec.maxForce,
+    maxJerk: exec.maxJerk,
+    maxSway: exec.maxSway,
+    finalErr: exec.finalErr,
+    finalSway: exec.finalSway,
+    trace: exec.trace,
+  };
 }

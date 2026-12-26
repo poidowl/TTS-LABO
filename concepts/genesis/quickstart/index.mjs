@@ -24,7 +24,16 @@ export {
   speakGenesis,
   fitLocalVoice,
   discoverQuickstartLaws,
+  executeLawBookProgram,
+  listDiscoveryDomains,
 } from "./engine.mjs";
+
+export {
+  DISCOVERY_DOMAINS,
+  createCoupledOscillatorDomain,
+  createDiscoveryDomain,
+  defaultEpisodesForDomain,
+} from "../discovery/index.mjs";
 
 export {
   FS01_SR,

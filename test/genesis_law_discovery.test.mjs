@@ -366,3 +366,13 @@ test("5. Vocal Domain mode=observation induces non-parrot laws from PCM and roun
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test("a steady observation has no pitch bow when voiced frames leave a remainder", () => {
+  for (const hops of [13, 14, 15, 30, 31, 32]) {
+    const pcm = Float32Array.from({ length: hops * 480 },
+      (_, i) => 0.2 * Math.sin(2 * Math.PI * 330 * i / 48000));
+    const { target } = buildObservationEpisode({ id: "flat", kana: "あ", pcm, sr: 48000 });
+    assert.ok(target.meanSt > 3 && target.meanSt < 4);
+    assert.ok(Math.abs(target.bowSt) < 0.01, 'unexpected bow at ' + hops + ' hops: ' + target.bowSt);
+  }
+});

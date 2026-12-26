@@ -582,7 +582,7 @@ function summarizeAcousticTargetsFromFrames(frames) {
   if (vSts.length >= 9) {
     const t = Math.floor(vSts.length / 3);
     const s0 = vSts.slice(0, t).reduce((a, b) => a + b, 0) / t;
-    const s1 = vSts.slice(t, 2 * t).reduce((a, b) => a + b, 0) / Math.max(1, vSts.length - 2 * t);
+    const s1 = vSts.slice(t, -t).reduce((a, b) => a + b, 0) / Math.max(1, vSts.length - 2 * t);
     const s2 = vSts.slice(-t).reduce((a, b) => a + b, 0) / t;
     slopeSt = clamp(s2 - s0, -5.0, 5.0);
     bowSt = clamp(s1 - 0.5 * (s0 + s2), -4.0, 4.0);

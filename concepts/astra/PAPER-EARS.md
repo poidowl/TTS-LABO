@@ -1229,6 +1229,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：南部アフリカの2言語 G|ui・West !Xoon のクリック子音で7種類のWav2Vec2/HuBERT系を教師付き微調整。言語モデル無しgreedyでクリックの誤認率は非クリック音より有意に低い（p=.016）。英語事前学習HuBERTが最良、大型・多言語化は必ずしも勝たない。全パラメータ微調整を伴い、ゼロショットや発声能力ではない。
   - ラボで何を一つ試す：MIMIの誤りを音素・調音種ごとに分け、教師事例の少なさと音響手掛かりの明瞭さを区別する。多言語の珍しい音について未知だから誤認すると決めつけず、保留率と新規例での誤認を測る。
 
+- **[Programmable Speech Synthesis without Computers](https://www.isca-archive.org/interspeech_2026/arai26b_interspeech.pdf)**（荒井隆行、上智大学、Interspeech 2026、872–873、本文 §2–4・図1–3、[12月7日米国音響学会の著者解説と動画](https://acoustics.org/speech-in-motion-two-ways-to-recreate-i-love-you/)）
+  - 何がわかった：声道の6個の可動片を板の形に従って動かす、交換可能な機械式カム。直線型と回転型で同じ短句を生成すると、共振峰の軌跡は概ね似た。発話ごとの形状設計が必要で、任意テキストを自動変換するTTSや聴取者による評価は未実証。12月の解説では別方式として録音のスペクトログラムを可編集な音へ戻すDPPも実演。
+  - ラボで何を一つ試す：一つのGenesisの音素間遷移を、時間軸の可変な軌跡として可視化し、同じ軌跡を異なるレンダラで鳴らす。規則の読めることと、レンダラの差による音質・聞き取りを分けて比較する。
+
+- **[Can Hands Articulate? Kinematic, Acoustic, and Perceptual Analyses of Vowel Production via External Resonators in Kaxi](https://doi.org/10.21437/Interspeech.2026-1807)**（Ren・Zhao・Kong・Wu、北京大学、Interspeech 2026、[本文 §2–3・図4–6](https://www.isca-archive.org/interspeech_2026/ren26f_interspeech.pdf)）
+  - 何がわかった：中国北部の口技Kaxiの演者1人がリード音源と手の外部共鳴で普通話の母音を作る。F0約300–700 Hz、母音の共振峰に段階的な倍音への接近が観察された。普通話母語24人、5単母音を500 msに伸ばした同定実験でKaxi全体83.7%、a 99.6%、o 68.3%。別の共振峰分類器ではi 99.6%だが人の同定では78.8%。1演者の母音試験で、連続発話や日本語の自然さ・かわいさは未検証。
+  - ラボで何を一つ試す：高音の合成母音でF0を固定し、響きの位置を倍音に寄せる／寄せないの一変数比較を行う。機械の分類成績と人の母音同定・声の好みを分け、「倍音に沿う」ことを自動的な改善と見なさない。
+
+- **[Morphoacoustic Modeling of a Dynamic 3D Vocal Tract Using MRI-Constrained Deformations and FEM Acoustics](https://doi.org/10.21437/Interspeech.2026-1890)**（Piyadasaら、Interspeech 2026、[公開要旨のみ](https://www.isca-archive.org/interspeech_2026/piyadasa26_interspeech.html)、本文未確認）
+  - 何がわかった：静止した声道の3D MRIと連続発声中の正中MRIを組み合わせ、変形する声道の有限要素音響計算を行う。オーストラリア英語1話者・短い1発話で、推定共振峰は録音より高めだが時間変化を追った。要旨ではノイズ環境での過剰調音との整合を指摘するが、因果を確定していない。
+  - ラボで何を一つ試す：母音中心の響きの絶対誤差とは別に、音素間で共振峰が上がる／下がる軌跡を同じ長さの窓で比較する。MRIに基づく声道推定をGenesisの波形からの逆推定と同一視しない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

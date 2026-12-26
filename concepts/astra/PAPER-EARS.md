@@ -8,6 +8,12 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 
 - **[Lexical prosody resolves phonetic ambiguity](https://pubmed.ncbi.nlm.nih.gov/43130712/)（有賀・広瀬、2026）**｜**「ダンス」と「たんす」は声の上下で聞こえが変わる。** 東京式のアクセントに合わせて、曖昧な子音・長音・促音の判断が実在する単語側へ寄った。[大学の図つき解説](https://www.c.u-tokyo.ac.jp/info/news/topics/20261207140000.html)と論文要旨を確認。
   - **ラボで試す:** 尺や子音の設定を固定し、高さの並びだけ変えて、聞こえた単語を答えてもらう。関西弁では普段の発音に合う単語ペアを選ぶ。
+- **[Sandhi-based predictability of pitch accent facilitates word recognition in Kansai Japanese speakers](https://journals.sagepub.com/doi/10.1177/17470218241237219)（Ito・Hirose、2025）**｜**「しましまの」の「の」の高さが、次の名詞の手掛かりになることがある。** 関西話者は特定の高く始まる名詞で、手掛かりがあると絵を早く選べた。ゆっくりした実験音声で、早口の漫才は未検証。[視線を測った追試](https://www.tandfonline.com/doi/full/10.1080/23273798.2025.2595193)では東京話者にも一部の効果が出た。
+  - **ラボで試す:** 「しましまの」の「の」の高さだけ変え、そこで音を止めて「ひつじ／ひこうき、どっちが来そう？」。名詞まで鳴らす別の比較では、名詞部分の音を同一にして、聞き取りと発音の自然さを分けて聞く。
+- **[現代大阪市方言における低起式アクセントの特徴](https://www.jstage.jst.go.jp/article/onseikenkyu/16/3/16_KJ00008519702/_article/-char/ja/)（郡、2012）**｜**大阪の低起式は文の中でも低く始まりやすいが、そこからいつも上り坂になるとは限らない。** 26人・15組の文の音響分析。傾きも高起式との区別に関わり、出だしと傾きのどちらが上とはいえない（論文要旨を確認）。
+  - **ラボで試す:** 同じかな・声・尺・下がり目で出だしだけ高い／低い譜面を作る。まず読み変換から合成直前まで区別が残るか確認し、その後で大阪らしさを聞く。早口の漫才を測った研究ではない。
+- **[Acoustic cues in Japanese pitch-accent identification: Perception of sine-wave and noise-vocoded sine-wave speech](https://doi.org/10.1016/j.specom.2026.103431)（篠原、2026）**｜**声の高さがなくても、母音の長さと強さが単語の手掛かりになった。** 東京式の2モーラ語を加工した実験。ノイズ化で「どの単語か」の正答率は上がったが、「2つの音が違うか」は改善しなかった。自然なささやきの実験ではない。
+  - **ラボで何を一つ試す：** AKINAの無周期な「雨／飴」で、かな・各モーラの長さ・全体の音量をそろえ、2つの母音の強さの配分だけ入れ替える。「違って聞こえる」と「どっちの単語か」を別々に聞く。
 
 - [Warren (1970), *Perceptual restoration of missing speech sounds*](https://pubmed.ncbi.nlm.nih.gov/5409744/) — 文中の音素を別の音で置き換えても、欠けた言語音を聞いたように感じることがある。音素の補完であり、声色の補完を測った研究ではない。
 - [Riecke, van Opstal & Formisano (2008), *The auditory continuity illusion*](https://pubmed.ncbi.nlm.nih.gov/18306956/) — トーンを遮る雑音の長さ・強さ・周波数の切り欠きを変えて、どの条件で「続いて聞こえる」かを測った。無音で切った条件と、雑音に隠した条件を分ける理由になる。
@@ -20,8 +26,25 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 
 ## ひとつの声に聞こえる / Grouping and texture
 
+- **[Inharmonic speech reveals the role of harmonicity in the cocktail party problem](https://doi.org/10.1038/s41467-018-04551-8)**（Popham et al., 2018）
+  - **何がわかった:** 英語の音声で響きの包絡を保ち、振動の周波数だけを倍音の並びからずらすと、単独語は聞き取れたが、声が重なると目当ての人を追いづらくなった。[著者の試聴](https://mcdermottlab.mit.edu/inharmonic_speech_examples/)。
+  - **ラボで何を一つ試す:** 同じ漫才素材・音量・間で、同じレンダラの部分音を倍音にそろえる／そろえないだけを変え、単独と重なりでどの台詞が聞こえたかを分ける。譜面に基音欄が要るかを直接測った研究ではない。
+
+- **[Modern speech recognition systems exhibit human-like word recognition but superhuman use of statistical dependencies between words](https://pmc.ncbi.nlm.nih.gov/articles/PMC13803544/)**（Magaro et al., 2026、プレプリント）
+  - **何がわかった:** 周波数のずれも含む英語の音声加工で、文脈のある文では商用認識器が人より多くの語を当てたが、無関係な語の列や単語単独では差が大きく縮んだ。人と機械の書き取り比較で、声色の評価ではない。
+  - **ラボで何を一つ試す:** 同じ合成台詞の認識率を、つながった文と、同じ音から切り出した対象語単独で分けて測る。前者だけの高得点を滑舌の証拠にしない。
+
 - **[Perception of synthetic two-formant vowel transitions](https://www.sciencedirect.com/science/article/abs/pii/S0167639397000101)（1997）**｜**「ア→イ」の二つの響きは、同時に動かなくても違いに気づきにくい場合がある。** この二共鳴の合成音では、同じ長さの動きを約30 msずらすと安定して聞き分けられる境目だった。どんな声でも同じ閾値ではない。
   - **ラボで試す:** Hanabiで低い響きだけを0/30/60 ms遅らせ、まず「違いが聞こえるか」を聞く。耳に届く強さは別に確認する。
+- **[The Effect of Change in Spectral Slope and Formant Frequencies on the Perception of Loudness](https://pubmed.ncbi.nlm.nih.gov/24075910/)（Duvvuru・Erickson、2013）**｜**波形の平均的な強さが同じでも、響きが違うと大きさの聞こえ方は変わる。** 要旨を確認。合成した歌声の「ア」では、実効レベル（RMS）をそろえても、高い倍音が強めに残るほうが大きく聞こえやすかった。共鳴の位置の効果は音程にもよった。話し声やHanabiを測った研究ではない。
+  - **ラボで試す:** Hanabiの「ア→イ」を同じ再生ゲインで比べ、「響きの切り替わりが分かったか」と「切り替わる瞬間に音が大きく感じたか」を別々に聞く。
+- **[Speaking rate effects on Japanese vowel and consonant length contrasts](https://doi.org/10.1016/j.wocn.2026.101473)（Katsuda・Kang、2026）**｜**早口でも、母音・「タ」のような破裂音と、「サ」のような摩擦音・鼻音を同じ割合で縮めるとは限らない。** 日本語の発話実験では前者の長さが話速に応じて変わりやすかった。聞き分けの実験にも似た傾向があったが、差は小さかった。
+  - **ラボで試す:** 同じ早口の台詞で全体の秒数を揃え、「ッタ」の無音部分の長さだけ変えた2本で、「タ／ッタ」の聞き分けを比べる。摩擦音の実験は別にする。
+- **[Perception boundary between /s/ and /ts/ in Japanese at various speaking rates](https://www.internationalphoneticassociation.org/icphs-proceedings/ICPhS2015/Papers/ICPHS0376.pdf)**（Amano・Yamakawa、2015）
+  - **何がわかった:** 日本語話者33人に、摩擦音の立ち上がりと持続＋減衰を独立に変えた音を聞かせると、/s/ と /ts/ の聞き分けの境目が話速によって変わった。
+  - **ラボで何を一つ試す:** 同じ早口の台詞で「つ」の立ち上がりと全体尺を固定し、摩擦の持続だけ短くしたときも「つ」に聞こえるか比べる。「ちょ」は別の子音なので別実験にする。
+- **[Durational Variations of Japanese Long / Short Vowels in Different Speaking Rates](https://www.internationalphoneticassociation.org/icphs-proceedings/ICPhS2003/p15_2127.html)（Minagawa・Kagomiya・Maekawa、2003）**｜**長音・短音は、拍数が同じならいつも同じ秒数、とはいかない。** 東京周辺の話し言葉では句末の母音が伸びやすかった。長音と短音の長さの比に明確な差が出たのは、最も遅い群とそれ以外の比較。言いよどみで語尾を伸ばした例は対象外。
+  - **ラボで試す:** 表記違いの「ねぇ／ねー」が同じ合成になることと、「ね／ねー」の差が普通・早口のどちらでも聞こえることを別々に確認する。
 - **[On the role of spectral transition for speech perception](https://pubmed.ncbi.nlm.nih.gov/3771921/)（Furui、1986）**｜**日本語の音節では、響きが急に変わる約10 msに聞き分けの手掛かりが集まった。** 録音を途中で切った聴取実験の要旨を確認。10 msは音の区間で、.koeの最適フレーム長を測ったのではない。
   - **ラボで試す:** 同じ早口の台詞で、子音から母音に変わる付近だけ時間刻みを細かくし、単語の聞き取りを比較する。
 
@@ -36,12 +59,48 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 
 **ラボで試す:** 音程・音量・各帯域の揺れの大きさを固定し、高域と低域が一緒に揺れる時刻だけずらす。「声と息が二つに分かれて聞こえる」と「まとまりは同じだが質感が違う」を分ける。
 
+- **[Responses of auditory nerve fibers to harmonic and mistuned complex tones](https://doi.org/10.1016/S0378-5955(03)00189-8)** — Sinex, Guzik, Li & Henderson Sabes（2003、要旨を確認）
+  - **何がわかった：** 倍音のうち1本をずらすとヒトには別の音が聞こえうるが、チンチラの聴神経では、ずらした成分だけを特別扱いする応答は示されなかった。同種の刺激に対する中脳の応答とは大きく異なった。ヒトの発話や声の二重感を直接測った実験ではない。
+  - **ラボで何を一つ試す：** 同じ合成母音で、倍音1本の周波数だけを少しずらす。フィルタ前後のベーンの反応と、耳で別の音に聞こえたかを別々に記録し、耳モデルの出力だけで「離人」と判定しない。
+
 ## 声色・かわいさ・息 / Voice quality
+
+- **[A relation between voice quality and acoustic features](https://www.isca-archive.org/maveba_2001/kuwabara01_maveba.html)（桑原、2001）**｜**声の似かたには、平均の高さより、響きの山がどう動くかのほうがよく対応した。** 男性15人（うち放送アナウンサー10人）が読んだ同じ「あおいそら」を6人が声の類似度で評定。4指標の相関は共鳴の軌跡 0.52、音高の軌跡 0.40、平均スペクトル包絡 0.32、平均音高 0.24。聞き取りの正答率や、合成で軌跡を変えた効果を測った実験ではない。
+  - **ラボで試す:** ぬくみの同じ一言で、母音間の第2共鳴（F2）の移り方だけを変える。母音中央の響き、音高、尺、息、音量は固定し、「同じぬくみに聞こえるか」と「言葉がはっきり聞こえるか」を分けて聞く。
+
+- **[Voice mapping reveals pitch- and level-dependent voice quality cues in text-to-speech systems](https://doi.org/10.1121/10.0047509)**（Cai・Dai・Lu、2026、要旨確認）
+  - **何がわかった：** 同じ100文を10種のTTSと人の録音で比べ、50人が自然さを評定。声ごとに一つの平均値にすると見えにくかった差が、発声中の音程やレベル別に分けると見えた。特にレベル別で見た振幅の揺れと第1・第2倍音の強さの差が、この10種では自然さの評定と相関した。合成声のパラメータを振った因果実験でも、日本語の聴取実験でもない。
+  - **ラボで何を一つ試す：** 同じぬくみの台詞と音程で、有声部の第1・第2倍音の比だけを、弱く発声する箇所に限って変える。再生時の全体音量を揃え、まず標準版と比べて小声部分が同じ話者らしく聞こえるかを確かめる。
+
+- **[Detection of high-frequency energy level changes in speech and singing](https://pmc.ncbi.nlm.nih.gov/articles/PMC3985959/)** — Brian B. Monson・Andrew J. Lotto・Brad H. Story（2014、DOI 10.1121/1.4829525）
+  - **何がわかった：** 23人が録音の話し声と歌声を聞き、5.6〜11.3 kHzだけを弱めた音を聞き分けるのに必要な変化は、条件ごとの平均で約5 dBだった。艶や好みを測った実験ではなく、Demonでの聞き分けの閾値でもない。
+  - **ラボで何を一つ試す：** Demonの同じ台詞で、いちばん高い息の帯域だけを変え、全体の音量を揃えて条件を隠す。まず「違うか」、次に「艶か、サーッという音か」を別に聞く。
+
+- **[Perception of vocal effort and distance from the speaker on the basis of vowel utterances](https://pubmed.ncbi.nlm.nih.gov/11916296/)**（Eriksson・Traunmüller、2002）
+  - **何がわかった：** 録音時の声の張り方と再生時の音量を別々に変えると、スウェーデン語の単独母音では、有声なら聞き手が両者をある程度区別した。ささやきでは同じようには区別できなかった。日本語の合成歌声は未検証。
+  - **ラボで何を一つ試す：** 同じ「あー」で発声の力みの設定だけを変え、完成波形に一定倍率をかけてRMSを揃える。「どちらが声を張っているか」と「どちらが大きく聞こえるか」は別々に聞く。
+
+- **[The effects of noise vocoding on speech quality perception](https://pubmed.ncbi.nlm.nih.gov/24333929/)（Anderson・Arehart・Kates、2014）**｜**1.5 kHzより上の細かな波形を雑音で置き換えると、静かな環境では声の品質評定が下がった。** 20人による聴取実験。周囲に話し声がある条件では影響が小さかった（論文要旨を確認）。同じ雑音方式で乱数の種だけを変えた実験ではない。
+  - **ラボで試す:** 同じFS01譜面・尺・音量で乱数の種だけを変え、実効次元の判定が逆になる組と同じままの組を各々用意。どちらが自然かと、そもそも差が聞こえるかを別々に記録する。
+
+- **[Identifiability of vowels and speakers from whispered syllables](https://doi.org/10.3758/BF03205994)（Tartter、1991・要旨確認）**｜**普通の声と同じ人か、ささやきでも偶然以上に当てられた。** 英語の音節で、普通の声を手本に同じ性別のささやき3候補から選ぶ実験。母音の聞き取りは別の試験で平均82%。日本語や合成声、個性を運ぶ成分の因果までは未検証。
+  - **ラボで何を一つ試す：** AKINAの話者入れ替え比較を、同じ台詞・音量で順番を伏せて出し、「声は違うか」と「誰に聞こえたか」を別々に聞く。
+
+- **[Synthesis of breathy vowels: Some research methods](https://research.tue.nl/en/publications/synthesis-of-breathy-vowels-some-research-methods/)（Hermes、1991）**｜**息のザラつきは、声と鳴るタイミングをそろえると、別の音より母音の一部に聞こえやすかった。** 合成母音の長い目で見た周波数の分布はほぼ同じ。変えたのは、基音の1周期（125 Hzで8 ms）の中で息を鳴らす位置。連続発話や色気は測っていない。
+  - **ラボで試す:** Summitの同じ母音で、倍音と息の量はそのまま、息が強くなる位置だけ基音の周期の半分ずらす。「別のサー音に聞こえるか」を先に比べる。
+
+- **[Perceived vocal attractiveness of breathiness in Danish](https://www.sciencedirect.com/science/article/pii/S0095447026000252)（Šturm・Hejná・Tylečková、2026）**｜**息っぽさを足せば魅力が増す、とは限らない。** デンマーク語の聴取実験で、息っぽい発声の評定が上がったのは女性話者3人中1人、下がったのは男性話者3人中2人。測ったのは声から判断した身体的魅力で、日本語の「色気」「かわいさ」とは別。
+  - **ラボで試す:** 同じ声・音程で、非周期成分の量は揃えたまま、配置だけ変えた2本を聴く。「息っぽい」と「色気がある」は別々に答える。
 
 - **[AnimeScore: A Preference-Based Dataset and Framework for Evaluating Anime-Like Speech Style](https://www.isca-archive.org/interspeech_2026/park26h_interspeech.html)（Park & Li、2026）**｜**絶対点ではなく「どちらがアニメ声に聞こえるか」を集めた。** 日本語音声の比較で、平均の声の高さだけでは判定しにくかった。アニメらしさは、かわいさや好みと同じではない。[実装とデータの案内](https://github.com/sizigi/animescore)。
   - **ラボで試す:** 同じ台詞を名前を隠して2本出し、「アニメらしい」と「自分は好き」を別に答えてもらう。
 
 - [Mandai et al. (CHI 2025), *Super Kawaii Vocalics*](https://arxiv.org/abs/2507.06235) — 合成音声・ゲームキャラクター声で、音高と共鳴の調整がかわいさに効く範囲は声によって違った。高い・幼い・かわいいを同じ尺度にしない。
+
+- **[Kawaii Game Vocalics: How Audio and Visual Stimuli Influence Kawaii, Gender, and Age Perceptions of Game Characters](https://doi.org/10.1080/10447318.2026.2725398)**（Wang・Seaborn・Nam・Kato、2026）
+  - **何がわかった:** 日本のゲームキャラ18体を使った調査で、声のみのときより静止画を添えたときのほうが、選ばれた3体の声がかわいいと評定された（§6.6.1）。別々の回答者群の比較で、絵なら何でも効く、配信でも同じ、とは言えない。
+  - **ラボで何を一つ試す:** 同じぬくみの音を、絵なし／本人の静止画ありで出し分ける。音を変えず、声そのものの印象とキャラ全体の印象を別々に聞く。レンダラを比べるときは逆に絵を固定する。
+
 - [Ishi et al. (Speech Prosody 2026), *Local Non-Modal Voice Quality Dynamics in Japanese Anime Speech*](https://www.isca-archive.org/speechprosody_2026/ishi26_speechprosody.html) — 日本のアニメ6場面で、句末の息を含む発声を分類。声が消えたあと息が残る型と、声から息へ徐々に移る型を区別した。著者の録音例：[声のあとに息](https://github.com/sigroup-official/localnonmodalvoicequality/blob/main/audio/ar-a-list.wav)／[声から息へ移行](https://github.com/sigroup-official/localnonmodalvoicequality/blob/main/audio/ar-av-list.wav)。好ましい息の長さや色気は測っていない。
 - [Bestelmeyer et al. (2010), *Auditory adaptation in vocal affect perception*](https://pubmed.ncbi.nlm.nih.gov/20804977/) — 先に聞いた感情表現が、その後に聞く声の感情判断をずらした。比較の順番や、前に聞いたお手本の影響も分けて扱う。倍音の補完を示したわけではない。
 - [Dang & Honda (1997), *Acoustic characteristics of the piriform fossa in models and humans*](https://pubmed.ncbi.nlm.nih.gov/9000736/) — 梨状陥凹が声道スペクトルに谷を作る音響の資料。ある帯域に谷を作れば艶が出るという聴取実験ではない。
@@ -49,21 +108,1254 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 
 **ラボで試す:** 同一台詞・音高・声色で、息を声に重ね始める時刻だけ変える。息の余韻の長さは別の試験に回す。「息っぽい」と「艶がある」を混ぜない。
 
+- **[ゲームエンジン上で動作するシンセサイザーによるリアルタイム非言語発話生成システムの開発](https://doi.org/10.57518/digrajprocsummer.2026.0_100)**（石川・伊藤・三上、2026）
+  - **何がわかった:** 言葉を話さないロボット声の音程の動きだけで感情と態度を表現。学生14人のゲーム内4択では「喜び＋肯定」は14人が当て、「怒り＋肯定」は2人。かわいさや音声単独での判定は測っていない。
+  - **ラボで何を一つ試す:** 言葉のない同じ合成声で、最後の音程だけ「上げる／下げる」。姿やラベルを見せず、肯定・疑問の聞こえ方と、かわいさを別々に記録する。
+
+- **[Effects of signal bandwidth and noise on individual speaker identification](https://doi.org/10.1121/1.5078770)**（Schwartz ら、2018、[要旨](https://pubmed.ncbi.nlm.nih.gov/30522302/)を確認）
+  - **何がわかった:** 雑音下の英語で、上限を3 kHzから10 kHzに広げると、母音を含む短い音と文章の両方で話者を当てやすくなった。配信圧縮、16 kHz付近の差、かわいさは検証していない。
+  - **ラボで何を一つ試す:** 同じ台詞・音量・背景音のまま、声の高域の上限だけを変える。「同じ話者に聞こえるか」と「どちらを聴き続けたいか」を別々に問う。
+
+- **[Studying vocal annoyance with self-steered sound synthesis](https://doi.org/10.1037/xge0001906)**（Anikin・Reby、2026）
+  - **耳でわかったこと**：[実験3–4（著者稿）](https://cogsci.se/publications/pdf/anikin_2025_S4_preprint.pdf)では、参加者が合成のつまみで作った声を別の聞き手が評価。声の不規則な成分は、何回出るかよりも、どのくらい長く、深くかかるかのほうが、煩わしさの評定と強く結びついた。発話のクリアさやかわいさを測った研究ではない。
+  - **LABOで試すなら**：同じぬくみの一言で、音程・総尺・聴取音量を揃え、同じ深さの周期の乱れを同じ箇所で短く／長くかける。加工の有無が分かるか、声が曇るかは別々に聞く。機械の警告に使う前に、持続時間だけで判断が動くかを見る。
+
+- **[Sweet voice: The role of voice quality in a Japanese feminine style](https://doi.org/10.1017/S0047404514000724)**（Starr、2015）
+  - **わかったこと**：声優4人のアニメでの演技を同じ声優の別の演技と比較。「sweet voice」では2 kHz付近に対して3–4 kHzの成分が目立つ傾向があり、平均音程が上がったのは4人中2人。この話し方の観察であって、かわいさや好みの因果試験ではない。
+  - **LABOで試すなら**：ぬくみの同じ司会台詞で、音程・息の指示・尺を固定し、有声部の3–4 kHz付近だけ少し持ち上げる。息や摩擦も変えるプリセットは使わず、実際に鳴った音量と息を確認してから「司会として聞き取りやすいか」「ぬくみらしいか」を別々に聞く。
+
+**Training listeners to report the acoustic correlate of formant-frequency scaling using synthetic voices** — Barreda & Nearey (2013), [原著](https://doi.org/10.1121/1.4773858)（要旨確認）
+
+- **何がわかった：** 合成母音で訓練した71人は、共鳴周波数を全体にずらした違いを手がかりに声を識別できた。基本周波数の影響は比較的小さかった。未訓練の聞き手や日本語の台詞では未検証。
+- **ラボで何を一つ試す：** ラインダンスで音程・長さ・レンダラの息の混合を固定し、共鳴の周波数だけを同じ比率でずらす。「みぎ、ひだり」で覚えた声を別の台詞「ラインダンス！」でも選べるか、音量を揃えて比べる。
+
+
+- **[Comparison of performance with voiced and whispered speech in word recognition and mean-formant-frequency discrimination](https://doi.org/10.1016/j.specom.2012.04.002)**（Irino、Aoki、Kawahara、Patterson、2012・要旨と序論を確認）
+  - **何がわかった：** 録音から作った英語の比較音では、声帯パルスを用いた声でもノイズで鳴らした声でも、共鳴周波数を全体にずらしたときの弁別閾は約5%。単語の正答率は別で、有声側の音程を低くすると優劣が入れ替わった。話者の同一性や自然なささやきの閾値ではない。
+  - **ラボで何を一つ試す：** 同じ短い台詞のタイミングと共鳴を固定し、周期的な音源をノイズ音源に置き換える。高域EQを足さず、再生音量を揃えて、単語の聴き取りと声の面影を別々に記録する。
+
+- **[Human brains implicitly and rapidly distinguish AI from human voices](https://doi.org/10.1016/j.neuroimage.2026.122377)**（Chen・Pell・Jiang、2026、[要旨を確認](https://pubmed.ncbi.nlm.nih.gov/43112987/)）
+  - **何がわかった：** 40人が12話者の北京語の原音と同じ話者のAIクローンを聞いた。脳波の分類は発話開始後92〜136 msから両者を区別でき、脳波パターンの違いは8 kHzより上のエネルギーや長時間平均スペクトルと関連した。このクローン方式での結果で、聞き手が意識的に気づく速さや、8 kHz帯を変えれば自然になるという因果は示していない。
+  - **ラボで何を一つ試す：** 同じFS01の台詞・音程・息のタイミングを固定し、8 kHzより上のレベルだけを変えた2版を聴き比べる。「艶が増えた」と「別のノイズが乗った」は別々に記録する。
+
+- **[Interactions Between Breathy and Rough Voice Qualities and Their Contributions to Overall Dysphonia Severity](https://doi.org/10.1044/2022_JSLHR-22-00012)** — Park ほか（2022）
+  - **何がわかった：** 合成母音の息っぽさとざらつきは、参照音と同じ強さに合わせる課題では干渉が小さい一方、強さを評定する課題ではざらつきが息っぽさの評定に影響した。日本語の歌声や息の位相を調べた実験ではない。
+  - **ラボで何を一つ試す：** ラインダンスの D の同じ「ラー」で、息の一成分が強まるタイミングだけを声帯振動のモデル上で半周期ずらす。音程と尺を固定し、その成分の実効値を揃え、条件名を伏せて息っぽさとざらつきを別々に聴く。
+
+- **[On the acoustical features of vowel nasality in English and French](https://doi.org/10.1121/1.5008854)** — Will Styler（2017）
+  - **何がわかった：** 英仏語の母音4,778例では、鼻音化に反応する音響指標にも、母音と話者で基準値の差があった。耳で感じる「鼻づまり」や LABO の T25 を検証したものではない。
+  - **ラボで何を一つ試す：** 鼻への経路なしで「あ・い・う」相当の響きだけを切り替え、音程・尺・音量を揃えて T25 を測る。母音だけで警告が動くかを記録し、聴感の判定とは分ける。
+
+- **[Speaker characteristics that appear in vowel nasalisation and their change over time](https://doi.org/10.1250/ast.33.96)** — Kanae Amino・Takashi Osanai（2012）
+  - **何がわかった：** 男性50人を2〜5か月あけて録音すると、鼻音のない音環境の母音では、第一共鳴と鼻音化に関連づけられたピークの強さの差（A1–P1）が、同じ話者内で比較的安定していた。
+  - **ラボで何を一つ試す：** 同じ声・同じ「イ」で、鼻の共鳴経路だけを切り替えた二つを作る。T25 の値は対で比べ、どちらが「鼻づまり」に聞こえるかは条件名を伏せて別に聞く。
+
 ## 方式と評価の対照 / Synthesis and evaluation controls
+
+- **[Reducing over-smoothness in HMM-based speech synthesis using exemplar-based voice conversion](https://doi.org/10.1186/s13636-017-0113-5)** — Gia-Nhu Nguyen・Trung-Nghia Phung（2017）
+  - **何がわかった：** 15文の合成音で、響きの数値誤差などで優位だった方式も、10人が「お手本に近い滑らかさ」を選ぶ対比較では、別の補正方式に53.3%と明確な差が出なかった（表1・2）。声の好みや聞き取りの評価ではない。
+  - **ラボで何を一つ試す：** 同じ台詞で「手本→FS01→再生」と「Genesis→FS01→再生」を分け、響きの誤差を記録する。誤差が縮んでも継ぎ目が滑らかに聞こえない例を残し、採点の癖を調べる。
+
+- **[Ultra-Lightweight Neural Differential DSP Vocoder for High Quality Speech Synthesis](https://arxiv.org/html/2401.10460v1)**（Agrawal et al., 2024）
+  - **何がわかった:** 高さ・12帯域ごとの周期音と雑音の比・響きの形をニューラルで予測し、波形は学習重みのないDSPで生成した。英語2話者の聴取評価は高さと発音の長さを参照音声にそろえた比較。TTS全体がゼロニューラルという意味ではない。
+  - **ラボで何を一つ試す:** 同じ「シ」で高さ・尺・息の総量・再生レベルを固定し、息を配る帯域だけ変えて、母音へのつながりと「シ」の聞き取りを別々に比べる。
+
+- **[Physical Modeling Voice Codec](https://github.com/takuma104/physical-modeling-voice-codec/blob/9ec5f1147f9bcbffb36a9cd936723d476776a05b/docs/report/physical_modeling_voice_codec_report_ja.pdf)**（takuma104、2026、技術報告）
+  - **何がわかった:** 10 msごとの発声動作をCHIMERAで鳴らす実験で、自動音質点だけを頼りに調整すると余分なクリックが増えたと作者が報告。譜面作りはニューラル、譜面から音への復号は物理モデル。 [実験記録](https://github.com/takuma104/physical-modeling-voice-codec/blob/9ec5f1147f9bcbffb36a9cd936723d476776a05b/docs/experiments.md)・[検出コード](https://github.com/takuma104/physical-modeling-voice-codec/blob/9ec5f1147f9bcbffb36a9cd936723d476776a05b/pmvc/clicks.py#L148-L190)・[作者の日本語デモ](https://huggingface.co/spaces/takuma104/pmvc-tts?ja)
+  - **ラボで何を一つ試す:** 同じ素材の原音と再合成を位置合わせし、原音にもある破裂と再合成でだけ増えた粒を別々に印す。時間差を許す場合と許さない場合を両方残し、まだ音は消さない。
+
+- **[Perceptual adaptation to human-likeness in voices](https://doi.org/10.1016/j.chbr.2026.101447)**（Nussbaum et al., 2026）
+  - **何がわかった:** 同じ「人の声とも合成音とも取れる」音声でも、直前に合成音を繰り返し聞くと人声寄りに、その逆では合成音寄りに判定が動いた。かわいさは測っていない（公開要旨を確認）。
+  - **ラボで何を一つ試す:** 粗い順に並べず、同じ音を前後の違う位置にもう一度だけ隠して入れ、評価が順番で動くか確かめる。
+
+- **[The effect of spectral manipulations on the identification of affective and linguistic prosody](https://pubmed.ncbi.nlm.nih.gov/12590914/)**（Lakshminarayanan et al., 2003）
+  - **何がわかった:** アメリカ英語1話者の録音を36人が聴いた実験では、声の情報を削っても感情や文の種類はしばしば聞き分けられたが、低い帯域だけ・高さの動きを中心に作った条件では成績が下がった（要旨を確認）。
+  - **ラボで何を一つ試す:** 同じ譜面で高さの線だけ粗くし、「かわいいが残ったか」と「問いかけに聞こえるか」を別々に聞く。
+
+- **[Speech Reduction and Perceived Clarity: Just a Matter of Rate?](https://www.isca-archive.org/speechprosody_2026/mixdorff26_speechprosody.html)**（Mixdorff et al., 2026）
+  - **何がわかった:** ドイツ語2話者の短い録音では、早口を通常の長さに引き伸ばしても、崩れた母音の響きは戻らず、自然な通常速の方が明瞭に聞こえた。日本語・漫才を測ったわけではない。
+  - **ラボで何を一つ試す:** 同じ早口の台詞を同じ尺・音量に揃え、版Bだけ一箇所の弱くなった母音の響きを通常速の値に戻す。テンポを落とさず、その語が聞き取りやすくなるか比べる。
 
 - **[The CHANT Project](https://www.ee.columbia.edu/~dpwe/papers/RodetPB84-CHANT.pdf#page=8)（Rodetら、1984）**｜**新しい響きが鳴っても古い響きを残す方式と、一つの響きを滑らせる方式は別。** 図10〜12で二つの作り方を比較。重なっても強くならないことの証明ではない。[Csoundでの切り替え](https://csound.com/docs/manual/fof.html)。
   - **ラボで試す:** 同じ「ア→イ」で、古い響きを残す／一つの響きを動かすだけを切り替え、レベル測定とは別に一人の声に聞こえるかを確かめる。
+
+- **[Detrending the Waveforms of Steady-State Vowels](https://pmc.ncbi.nlm.nih.gov/articles/PMC7516789/)**（Van Soom・de Boer、2020）
+  - **何がわかった:** 同じ母音を伸ばした波形を、声帯の振動1回ごとに区切り、声帯由来のゆっくりした波と減衰する共鳴に分けた。合成した母音では、基音が高くなると前の振動の余韻が次に持ち越され、この分け方の精度が落ちた。論文の条件での結果で、女性声一般が分析できないという意味ではない（本文 §4.1）。
+  - **ラボで何を一つ試す:** 同じ「あ」で、声帯が振動する時刻と一発の強さを固定し、前回の共鳴を次の振動まで持ち越す版と、そこで短く減衰させる版を作る。低い音と高い音でそれぞれ音量を揃え、ビュイーンが出る条件を切り分ける。
+
 - **[Can Text-LLMs Directly Read and Write Audio?](https://arxiv.org/html/2612.22854v1#S5.SS1)（Panら、AudioGram、2026年12月プレプリント）**｜**音質の自動点と聞き取りの指標が逆に動いた。** Csoundを使う比較では自然さの自動指標が改善した一方、英語の単語誤り率は比較可能な22モデル中21で悪化。人の聴感評価や日本語での結果ではない。[著者の試聴（Writing）](https://david-pigeon.github.io/audiogram_proj_page/)。
   - **ラボで試す:** 同じ .koe でSummitとHanabiを比較し、聞き取った台詞と声の好みを別々に記録する。
 
 - [McAulay & Quatieri (1986), *Speech Analysis/Synthesis Based on a Sinusoidal Representation*](https://ieeexplore.ieee.org/document/1164910/) — 正弦波の振幅・周波数・位相の軌跡で音声を再合成する先例。何を記録するかの方式比較であり、声の自然さの保証ではない。
 - [*The identification of vowel-like harmonic complexes: effects of component phase, level, and fundamental frequency* (1995)](https://pubmed.ncbi.nlm.nih.gov/7790659/) — 倍音の位相・レベル・基音を変えた母音様刺激で、識別への影響を調査。位相誤差が小さいほど声が良くなる、とは言えない。
 - [Degottex & Stylianou (2014), *A uniform phase representation for the harmonic model in speech synthesis applications*](https://doi.org/10.1186/s13636-014-0038-1) — HMPDは調波の位相関係と変動を扱う分析合成の先例。KOE1の位相欄とは定義・保存方法を照合してから比べる。
+- **[Usefulness of phase spectrum in human speech perception](https://doi.org/10.21437/Eurospeech.2003-611)** — Paliwal & Alsteris（2003）
+  - **何がわかった：** 豪英語母語話者12人が16種の子音を聞き分けた。32 msの分析で、振幅を平らにして元の位相を残す再合成の正答率は、ハミング窓で59.8%、矩形窓で79.9%。位相の寄与は分析条件で変わる。これは短時間フーリエ変換による子音識別で、FS01の倍音位相や「一人の声に聞こえるか」の試験ではない。
+  - **ラボで何を一つ試す：** 同じFS01の台詞・再生器・残差を使い、フレーム間の位相のつなぎ方だけ変える。子音が何に聞こえたかと、響きが二重に聞こえたかを別々に記録する。
 - [Morise et al. (2016), *WORLD*](https://www.jstage.jst.go.jp/article/transinf/E99.D/7/E99.D_2015EDP7457/_article) — 音高・スペクトル包絡・非周期性を分けて再合成。録音を分析して鳴らす能力と、文字から新しい声の指示を書く能力は別。
 - [Ren et al. (2020), *FastSpeech 2*](https://arxiv.org/abs/2006.04558) — 音高・長さ・強さを条件にするニューラル方式。「ニューラルでは制御できない」という断定への反例。ゼロニューラルTTSの候補には含めない。
 - [*Evaluating the Intelligibility–Articulatory Fidelity Trade-Off* (2026、プレプリント)](https://arxiv.org/html/2612.07208v1#S5) — ニューラルで調音を推定する再合成。音への学習を足すとWhisperの単語誤り率は77.6% → 43.9%、実測の調音運動との一致度は8人中7人で低下。認識器、人の耳、実測した舌や唇の動きは別の評価軸。
 - [IRCAMの歌声合成資料](https://ressources.ircam.fr/fr/media/xd989f0) — 楽譜や歌詞の指定と表現の操作を分ける参照資料。漫才なら台詞と声色を保ち、ツッコミ前の間だけ動かす。
 - [Zimmerman, Forlizzi & Evenson (CHI 2007), *Research Through Design*](https://doi.org/10.1145/1240624.1240704) と [Fiebrink, Cook & Trueman (CHI 2011), *Human Model Evaluation in Interactive Supervised Learning*](https://ualresearchonline.arts.ac.uk/id/eprint/16686/) — 作る過程や作り手の判断を研究材料にする先例。「聴感 → 一変更 → 聴き比べ → 指標が見落とした反例」を残す。音声方式の比較ではない。
+
+- **[Difference in Task Performance on Sparse Speech Representations](https://aclanthology.org/2026.acl-long.1303/)**（Peng, Chen & Hain, ACL 2026）
+  - **何がわかった:** 学習済みの音声特徴を何個残すか変えると、機械による発音・単語の認識と、話者・感情の分類で、成績が最も良い残し方は同じではなかった。人の聴感や合成音は測っていない。
+  - **ラボで何を一つ試す:** 同じ .koe の響きだけを段階的に粗くして、同じレンダラで鳴らす。「同じ言葉に聞こえる」と「同じ声に聞こえる」がどの段階で崩れるかを別々に記録する。
+
+- **[Source-filter comparison of measurements of fundamental frequency perturbation and amplitude perturbation for synthesized voice signals](https://pubmed.ncbi.nlm.nih.gov/17147983/)**（Murphy, 2008、要旨を確認）
+  - **何がわかった:** 合成音を使った比較では、波形から声の高さの微細な揺れを測る一部の方法が、振幅の揺れや息のノイズにも反応した。声道フィルタを通す前後で誤差も変わる。YINは検証対象外。
+  - **ラボで何を一つ試す:** 同じ母音で声帯パルスが閉じる時刻を固定し、振幅の揺れだけを変える。レンダラが記録した閉じ時刻の間隔と、出力波形から推定した音程の揺れを別に比べる。
+
+- **[Subjective Evaluation of Join Cost and Smoothing Methods for Unit Selection Speech Synthesis](https://publications.idiap.ch/publications/show/314)**（Vepa・King、2006）
+  - **耳でわかったこと**：英語の録音断片を選んでつなぐTTSで、つなぎ目を数値化する方式3種と、境界を滑らかにする処理3種を比較した。[聴取試験の結果](https://www.cstr.ed.ac.uk/downloads/publications/2005/vepa_king_ieee2005.pdf#page=7)では、選び方によって好みは変わったが、どの方式同士にも明確な差が出たわけではない。Genesisの指標を検証した研究ではない。
+  - **LABOで試すなら**：同じ台詞・候補集合・レンダラ・聴取音量で、元の選択とJOIN LOSSで選び直した版を比較。「段差が聞こえるか」と「台詞としてどちらがいいか」を別に聞き、平均値が下がったのに一箇所だけ悪化した例も残す。
+
+- **[Do GMM Phoneme Classifiers Perceive Synthetic Sibilants as Humans Do?](https://www.isca-archive.org/interspeech_2016/pinter16_interspeech.html)** — Gábor Pintér・Hiroki Watanabe（2016、DOI 10.21437/Interspeech.2016-325）
+  - **何がわかった：** 日本語話者42人が聞いた合成摩擦音7段階と、別の日本語コーパスで訓練した音素分類器を比較。コーパス上で約87〜90%正解した方式でも、合成音に対する人の回答との相関は設定によって0.35〜0.98。人の回答に近い方式でも、コーパスの正答率は低い例があった。Whisperや文章の聞き取りを測った研究ではない。
+  - **ラボで何を一つ試す：** ラインダンスDの「みぎ、ひだり。いっしょに、おどろう。」で、「し」の摩擦音の響きだけを動かし、長さと母音・息の量を保つ。人が「いっしょに」を聞き取れたかと、ASRが文をどう書き起こしたかを別欄に残す。
+
+- **[Automatic recognition of second language speech-in-noise](https://doi.org/10.1121/10.0024877)** — Seung-Eun Kimほか（2024）
+  - **何がわかった：** 中国語母語話者14人の英語を、雑音なしを含む8条件で、英語母語の聞き手とASR4種が書き取った。Whisperは人と同等以上の正答率だったが、特に雑音が強い条件で言い間違いの中身は人とずれ、音源にない単語も出した。日本語の合成音声を測った研究ではない。
+  - **ラボで何を一つ試す：** ぬくみの同じ音声を認識器3種に渡し、意図した読みと各出力の「抜け・置き換え・勝手に足した語」を別々に表示する。全員が同じ箇所で違えた台詞だけを、人が字幕を見ずに聞く候補にする。多数決を人の耳の代わりにはしない。
+
+- **[Effects of phase on the perception of intervocalic stop consonants](https://doi.org/10.1016/S0167-6393(97)00054-X)** — Liu, He & Palm（1997、要旨を確認）
+  - **何がわかった：** 母音に挟まれた破裂音の聞き取り実験では、スペクトルの強さと位相のどちらが効くかが分析窓の長さで変わった。同実験で優勢が入れ替わったのは192〜256 msの間で、.koeの10 msフレームや声の二重感の閾値ではない。
+  - **ラボで何を一つ試す：** 同じ「アタ」の破裂前後だけ、同一の窓・スペクトル強度で位相を変える。音量を揃えて「何の子音か」と「声が二重に聞こえるか」を別に記録する。
+
+- **[Effect of consonant enhancement in reducing mishearing of Japanese synthesized speech monosyllables](https://doi.org/10.1016/j.specom.2026.103433)** — Takumi Asakura（2026）
+  - **何がわかった：** 日本語の単音「ビ」「ギ」が「リ」に聞こえる例で、子音の頭を強めると聞き取りが改善し、後ろの区間を切るとかえって落ちた。加工比較は20人で、効果は合成器によって異なる。連続した台詞や声色は未検証。
+  - **ラボで何を一つ試す：** ラインダンスのDで同じ「ビ／ギ」を使い、尺・音程・母音は固定して子音の頭だけ少し強める。「リ」への聞き違いが減るか、打撃っぽさが増えるかを別々に記録する。
+
+## 摩擦音の途中と母音へのつなぎ / Fricatives in motion
+
+- **[A Simple Hybrid Approach to the Time-Scale Modification of Speech](https://aes.org/publications/elibrary-page/?id=13429)** — Don Knox・Nicholas Bailey・Iain Stewart（2005、大学公開の要旨を確認）
+  - **何がわかった：** 波形の断片を重ねながら話し声を引き伸ばす方式では、短い音の立ち上がりまで繰り返され、つかえたように聞こえることがあった。著者らの別方式は聴取試験で音質が改善。Genesisの素材フレームの複製とは別方式で、同じ原因とはまだ言えない。
+  - **ラボで何を一つ試す：** 同じ「その話」の「し」で、元の素材・尺・音程を固定し、追加の長さを摩擦音の立ち上がりで稼ぐ版と、定常部で稼ぐ版を比較する。波形の立ち上がりの回数と「し」が何回聞こえるかは別に記録する。
+
+- **[An evaluation study of consonants in synthetic speech: fricatives stand out](https://arxiv.org/html/2611.36516v1#S5)**（Bhyravajjula・Pandey・Tang、2026、プレプリント）
+  - **何がわかった：** 英語2コーパス・11種のTTSで、録音と合成を音響特徴から判別すると、摩擦音は音量を特徴から外しても判別しやすかった（平均AUC 0.94）。ただし、別コーパスでは摩擦音の判別器が偶然以下。この結果は聴感や実効次元の因果を示さない。
+  - **ラボで何を一つ試す：** ぬくみの同じ「シ」で、長さ・音量・平均帯域分布を揃え、摩擦中の帯域の足並みだけを変えた2版を、条件名を伏せて聴き比べる。
+
+- **[Spectral dynamics of sibilant fricatives are contrastive and language specific](https://pubmed.ncbi.nlm.nih.gov/27794290/)**（Reidy, 2016）
+  - **何がわかった:** 成人の日英摩擦音を子音内の17点で測定。日本語の /s/ と /ɕ/、日英の /s/ で、音が最も強い周波数の動き方に違いがあった。実効次元や聴感の因果は測っていない。
+  - **ラボで何を一つ試す:** /s/ と /ɕ/ を混ぜず、同じ子音・後続母音・話速で、ピーク周波数の軌跡を実効次元と並べる。音素の構成差だけで結果を説明できるか先に見る。
+- **[Language specificity in the perception of voiceless sibilant fricatives in Japanese and English](https://pubmed.ncbi.nlm.nih.gov/21361456/)**（Li ら, 2011、[本文](https://pmc.ncbi.nlm.nih.gov/articles/PMC3070995/)）
+  - **何がわかった:** 子どもの日英の摩擦音を両言語の成人が聞き分けた。摩擦音の周波数の重心と、後続母音の入り口の響きなど、手がかりの重みが言語で違った。自然さの評定ではない。
+  - **ラボで何を一つ試す:** 同じ「シ」で子音と母音のつなぎだけ変え、「何と聞こえたか」と「マラカスっぽいか」を別々に記録する。
+- **[Cochlea-scaled entropy, not consonants, vowels, or time, best predicts speech intelligibility](https://pubmed.ncbi.nlm.nih.gov/20566842/)**（Stilp & Kluender, 2010、[本文](https://pmc.ncbi.nlm.nih.gov/articles/PMC2901476/)）
+  - **何がわかった:** 英文の一部をノイズで置き換えた試聴で、耳に寄せた周波数帯域の時間変化が大きい区間を隠すと、聞き取りへの打撃が大きかった。隣接フレーム間の距離であって、帯域変動の実効次元ではない。
+  - **ラボで何を一つ試す:** 同じ音程・音量包絡・子音の尺で、摩擦の帯域同士の動き方だけ変える。実効次元、隣接フレーム間の変化量、マラカス感がどれだけ一緒に動くかを別々に比べる。
+
+- **[Reconstructing the Vocal Tract with Differentiable Acoustic Simulation](https://arxiv.org/html/2609.36737v1#S5.SS2)**（Chen, Lee & Sitzmann, NeurIPS 2026、[著者の公開試聴](https://echen01.github.io/vocal-tract/)）
+  - **何がわかった:** 声門からの音と、狭まり付近で生じた摩擦音を同じ声道モデルで合成できた。録音から声道を推定する実験にはニューラル表現も使っており、ゼロニューラルTTSや、実効次元が子音の本質だという証拠ではない。
+  - **ラボで何を一つ試す:** Air Tracerで同じ「シ」の声道・尺・乱数を固定し、総摩擦エネルギーをそろえて、摩擦音の発生位置を「固定／舌の狭まりに追従」だけ切り替える。子音中央の響きの動きと、耳での違いを別に記録する。
+
+- **[Analysis, synthesis, and perception of Japanese voiceless stop consonants based on a pole-zero model](https://doi.org/10.1250/ast.18.173)**（Morikawa, 1997）
+  - **何がわかった:** 日本語母語の学生5人が合成音の /p・t・k/ を聞き分けた。破裂の音色が主要な手がかりで、音色が似る条件では後続ノイズの長さも効いた。母音へのつなぎを省いても /k/ の識別はほぼ維持されたが、自然さは測っていない。
+  - **ラボで何を一つ試す:** 同じ「く」で破裂の波形、母音、全体の尺を固定し、破裂直後の息が続く長さだけ変える。「く」に聞こえるかと「叩く音が混ざるか」を別に比べる。
+
+- **[ディジタルパターンプレイバックによる日本語子音キューの分析](https://ndlsearch.ndl.go.jp/books/R000000004-I030151333)** — 井原健紘・井原哲茂（2019、書誌と[著者解説・試聴リンク](https://tihara.hatenadiary.org/entry/2019/11/02/151203)を確認、予稿本文は未確認）
+  - **何がわかった：** 著者は録音素材を使わず、子音のスペクトログラムを矩形で近似して合成し、要素を一つずつ除いて弁別の手掛かりを探った。解説だけでは個別の子音の結果や聴取試験の条件は確認できない。
+  - **ラボで何を一つ試す：** 同じ「く」で母音と子音全体の長さを固定し、破裂直後の高域を残す版とそこだけを除く版で、「く」に聞こえるかを比べる。
+
+## 帯域の足並みと音のまとまり / Temporal coherence
+
+- **[Auditory cortical coding of spectrotemporal modulations is sufficient to support perceptual categorization of speech and music](https://doi.org/10.1126/sciadv.aed8025)**（Ginzburg ほか、2026）
+  - **何がわかった：** 同じ映画音声で19人が「話し声」と「音楽」の有無を同時に回答。別の11人の脳内電極記録から帯域ごとの時間変化と周波数方向の模様を推定すると、別グループの判定を偶然以上に予測できた。子音の聞き分けや、耳が実効次元を直接読んでいるかは測っていない。
+  - **ラボで何を一つ試す：** ラインダンスの同じ一節で、尺・伴奏・発音のタイミングを揃え、声の音程の動きだけを変える。「台詞として聞こえる」「歌として聞こえる」を二択にせず別々に回答してもらう。
+
+- **[The effect of amplitude comodulation on auditory object formation in sentence perception](https://link.springer.com/content/pdf/10.3758/BF03206703.pdf#page=1)**（Carrell & Opie, 1992）
+  - **何がわかった:** 3本の動く正弦波で作った英語文は、振幅をそれぞれ別々に揺らすより、同じタイミングで揺らした方が聞き取りやすかった。文の聞き取りを測った実験で、子音の有無や実効次元は測っていない。
+  - **ラボで何を一つ試す:** 同じ試作音で、各帯域の長期平均と揺れの速さを揃え、揺れの相対タイミングだけを動かす。一つの声に聞こえるかと台詞が分かるかを別々に記録する。
+- **[Speech Categorization Reveals the Role of Early-Stage Temporal-Coherence Processing in Auditory Scene Analysis](https://www.jneurosci.org/content/jneuro/42/2/240.full.pdf#page=1)**（Viswanathan, Shinn-Cunningham & Heinz, 2022）
+  - **何がわかった:** 雑音の種類で変わる英語子音の取り違えを、帯域間の時間的な足並みを使うモデルが説明した。聴覚の早い段階という解釈はモデルによるもので、脳の直接計測や静かな声での子音検出ではない。
+  - **ラボで何を一つ試す:** まず雑音なしの同一トークンで、子音があると分かるかと何の子音か分かるかを分離。雑音を足す比較は別に行う。
+- **[Neural Correlates of Auditory Figure-Ground Segregation Based on Temporal Coherence](https://www.sundeepteki.org/uploads/3/8/2/4/38242873/2016_neural_correlates_of_auditory_figure-ground_segregation_based_on_temporal_coherence.pdf)**（Teki ら, 2016）
+  - **何がわかった:** ランダムな音に足並みの揃った音を混ぜると、人の脳磁図でまとまりの出現に対応する反応が出た。開始後約150 msはこの刺激での値。自然音声や実効次元は測っていない。
+  - **ラボで何を一つ試す:** 母音と摩擦音の帯域群のタイミングをずらし、子音の聞き取りとは別に、摩擦が声の一部か別の音かを記録する。
+- **[Temporal-coherence induces binding of responses to sound sequences in ferret auditory cortex](https://pubmed.ncbi.nlm.nih.gov/40083717/)**（Lu ら, 2025）
+  - **何がわかった:** フェレットの聴覚野で、実験用の音を同期・非同期にしたとき個々のニューロンの反応が異なった。同期した複合音が背景から現れる別実験でも反応が増した。ヒトの子音や脳が計算する実効次元を示したものではない。
+  - **ラボで何を一つ試す:** 同じ「シ」の帯域をずらす条件と、同じ「シ」に別の雑音を足す条件を用意し、どちらで摩擦が別音に聞こえやすいか比べる。音量包絡は別途照合する。
+- **[Segregation of concurrent sounds. I: Effects of frequency modulation coherence](https://doi.org/10.1121/1.398475)** — McAdams（1989、[要旨確認](https://pubmed.ncbi.nlm.nih.gov/2600305/)）
+  - **何がわかった：** 3つの合成母音を重ねて聴かせると、音程を揺らした母音は目立ちやすくなった。ほかの母音と足並みを揃えて揺らしたかどうかで、この目立ちやすさは変わらなかった。この実験は母音の目立ちやすさを測ったもので、話者の一体感は測っていない。
+  - **ラボで何を一つ試す：** 同じ台詞で、注目するピーク群の音程の揺れ方は固定し、残るピーク群の揺れのタイミングだけを揃える版とずらす版を比べる。「一部が目立つ」と「別の声に分かれる」は別々に記録する。
+
+## 重なりと音の強さ / Overlap and level
+
+- **[Perception of synchronization in singing ensembles](https://doi.org/10.1371/journal.pone.0218162)**（D’Amario・Daffern・Bailes、2019）
+  - **何がわかった：** 33人の聴取実験。二重唱は演奏上の平均のずれが57 msと95 msの録音群で揃い方の評定に差が出たが、ずれの差が小さい五重唱の録音群では差が出なかった。子音だけを動かした実験ではなく、38 msは聴覚の閾値ではない。
+  - **ラボで何を一つ試す：** ラインダンスの同じ箇所で一方の声の開始だけをずらし、音量と声色を固定して「二人が揃って聞こえるか」と「何を言ったか」を別々に記録する。
+
+- **[Signal-Matched Power-Complementary Cross-Fading and Dry-Wet Mixing](https://www.dafx.de/paper-archive/2016/dafxpapers/16-DAFx-16_paper_07-PN.pdf#page=2)** — Marco Fink・Martin Holters・Udo Zölzer（DAFx、2016）
+  - **何がわかった：** 同じ強さの二つの波形を切り替えるとき、合成後のパワーは各波形に掛ける係数だけでなく、波形がどれだけ同じ向きに動くかにもよる。論文のラウドネス値は計算による推定で、Hanabiの聴感を調べたものではない。
+  - **ラボで何を一つ試す：** Hanabiで同じ一人声の響きを切り替え、帯域が同時に動く版と一部が30 ms遅れる版を同じ再生ゲインで比べる。境目の前後を短い窓で測り、強く聞こえるかは別に判定する。
+
+- **[人間–AI斉唱において合成歌声特徴量の変調が斉唱らしさにもたらす効果](https://takamichi-lab.github.io/assets/pdf/paper/2026/mitsui26mus_human-ai-unison-modulation.pdf)** — 三井啓史ほか（2026）
+  - **何がわかった：** 日本語3曲の人間×合成の斉唱で、合成側の音程をすぐ／徐々に人間側へ近づけた。39人の一体感評定では5条件間に有意差なし（p = 0.428）。人間と合成の同じ旋律で、合成2声による三度のハモりは未検証。
+  - **ラボで何を一つ試す：** ラインダンスの同じハモりで、各音の中心音程・入り・長さ・声色を保ち、音符内の微小な音程の揺れを二人で揃えるかだけ変える。音量を揃え、まとまりと好みは別に記録する。
+
+## 発声の動きを書く / Notating speech gestures
+
+- **[Waveguide Physical Modeling of Vocal Tract Acoustics: Flexible Formant Bandwidth Control From Increased Model Dimensionality](https://pure.york.ac.uk/portal/en/publications/waveguide-physical-modeling-of-vocal-tract-acoustics-flexible-for/)（Mullen・Howard・Murphy、2006）**｜**声道を幅のある格子にすると、共鳴の山の太さを調整できた。** 1次元の管モデルと2次元の導波路モデルの比較。ここでの次元は空間の次元で、音声特徴の実効次元とは別。自然さの聴取評価を示す結果ではない（論文要旨を確認）。
+  - **ラボで試す:** 同じ母音・声帯パルスで、共鳴の山の位置をそろえ、山の太さだけ変えた対照を作る。響きが変わっても母音が同じに聞こえるかを分けて聞く。
+
+- **[Articulatory Dynamics using Physical Vocal-tract Models](https://doi.org/10.21437/Interspeech.2026-840)（荒井、2026）**｜**舌を動かし始めるのを遅らせるだけで、子音の間に母音らしい区間が現れた。** 物理的な声道模型で英語風の無意味語を発音。8条件×10回の録音を調べ、認識器が子音の連続と判定する率は最初の条件の10/10から最後は0/10へ。人の聞き取り実験ではない。
+  - **ラボで何を一つ試す：** Air Tracerで同じ2つの子音動作を使い、後ろの舌の動きの開始だけずらして、書いていない母音が聞こえるか比べる。
+
+- **[Why can big.bi be changed to bi.gbi? A mathematical model of syllabification and articulatory synthesis](https://arxiv.org/abs/2307.02299)** — Frédéric Berthommier（2023、プレプリント）
+  - **何がわかった：** 母音へ向かう舌の動きと子音で加わる舌の動きを別に計画し、重ねて一つの声道の軌跡にできる。論文の合成例は主な母音と /b, d, g/ に限られ、耳が実効次元の変化を聴き取るという実験ではない。
+  - **ラボで何を一つ試す：** 同じ「シ」の母音側の動きは固定し、摩擦中の帯域グループ同士の時間差だけ変えた試作を鳴らす。論文は舌の動き、こちらは音の帯域間の関係を記述する。
+  - [作者の後続実装のデモ](https://fberthommier.github.io/covtl-pipeline/html/index.html)（母音と子音の軌跡を別々に表示）。近い設計例：[Haskins TADA](https://www.haskinslaboratories.org/tada) は連動の関係、動作の時間割、実際の舌などの動きを別々に出力する。
+
+- **[Speakers of tonal and non-tonal Korean dialects use different cue weightings in the perception of the three-way laryngeal stop contrast](https://doi.org/10.1016/j.wocn.2012.12.002)**（Lee・Politzer-Ahles・Jongman、2013）
+  - **何がわかった:** 韓国語の破裂音を42人に聞かせ、破裂から声が出るまでの時間（VOT）と後続母音の音程（F0）を独立に変えた。二つとも子音の聞き分けに効き、母音の音程の影響は南慶尚よりソウルの聞き手で大きかった。本文の聴取実験を確認。日本語の子音や実効次元を検証したものではない。
+  - **ラボで何を一つ試す:** ぬくみの同じ「た／だ」境界音で、破裂・息・長さを固定し、直後の母音の出だしの音程だけ上下させる。違う子音に聞こえたか、声色が変わっただけかを別々に記録する。
+
+- **[Voicing across morae in Tokyo, Tohoku, and Osaka Japanese: A dynamic account of laryngeal coordination](https://doi.org/10.1121/10.0047632)** — Ai Mizoguchi・Chuyu Huang・Naoya Watabe・Jason A. Shaw（JASA、2026、要旨確認）
+  - **何がわかった：** 50人・4語で、後続子音が無声のとき、東京では隣り合う拍の無声区間の割合が連動したが、大阪ではその連動は有意でなかった。モデルは声門を開く指令の強さだけを変えて無声区間の違いを再現した。発声の測定で、方言らしさや実効次元の聴取実験ではない。
+  - **ラボで何を一つ試す：** 同じ「すき」で、長さ・アクセント・摩擦音を固定し、「す」の母音区間の周期成分だけを弱めた版を作る。「す」が残るかと、大阪の発音らしく聞こえるかを別々に聴く。
+
+- **[Transfer functions of solid vocal-tract models constructed from ATR MRI database of Japanese vowel production](https://doi.org/10.1250/ast.30.288)** — Tatsuya Kitamura・Hironori Takemoto・Seiji Adachi・Kiyoshi Honda（2009）
+  - **何がわかった：** 日本語話者1人のMRIから五母音の硬い声道模型を作り、声帯の音を混ぜずに共鳴の山と谷を測った。硬い壁では低い共鳴がずれる。表3は模型の値ではなく、MRI撮影中に録った本人の母音から求めた値。
+  - **ラボで何を一つ試す：** Air Tracerで「あ」の口の形と音源を固定し、声道の壁を硬くした場合と柔らかさを入れた場合で、一番低い共鳴の位置を比べる。硬い壁の版の照合には模型の表1を使い、聞こえの良し悪しとは分ける。
+
+## 掛け合いの間 / Dialogue timing
+
+- **[Acoustic foundations of the speech-to-song illusion](https://pubmed.ncbi.nlm.nih.gov/29888940/)** — Adam Tierney・Aniruddh D. Patel・Mara Breen（2018、DOI 10.1037/xge0000455、要旨確認）
+  - **何がわかった：** 話し声を繰り返し聞く実験で、一音節の中の音程の傾きを変えると歌らしさの評定が変わった。別実験で音程列を研究用の旋律モデルに近づけても、評定に有意差は出なかった。日本語の二重唱を一度だけ聞く試験ではない。
+  - **ラボで何を一つ試す：** ラインダンスの同じ「ラ」を使い、二人の入り・音の長さ・平均の音程・ハモりの間隔を保ち、一音の中の音程の傾きだけ変える。条件名を伏せ、初聴と繰り返した後の歌らしさは別に記録する。
+
+- **[ユーモアを生み出すための「間」―ボケとツッコミのタイミングに関する考察](https://www.jcss.gr.jp/meetings/jcss2018/proceedings/pdf/JCSS2018_sP2-5.pdf)** — 宿利由希子・Gøran Vaage・林良子・定延利之（2018）
+  - **何がわかった：** 同じ録音の5対話で、返しの開始だけを10 ms刻みで動かすと、日本語母語話者19人が面白いと選んだ位置は早めと遅めに分かれる傾向。実際の笑いや関西漫才の最適値は測っていない。
+  - **ラボで何を一つ試す：** ボケとツッコミのWAV・各音量を固定し、ツッコミの開始だけを動かして聴く。間の面白さと、ボケの語尾が聞こえたかは別々に記録する。
+
+- **[Which One Sounds More Human-like? — Comparison of Synthetic Speech Trained on Japanese Daily Conversational Data with and without Disfluency](https://doi.org/10.5715/jnlp.33.186)**（Mokhtariほか、2026）
+  - **耳でわかったこと**：近畿方言の1話者を元にしたニューラル合成で、106人が短い台詞5組を比較。言いよどみなどを含む版が、平均約7割の回答で「より人らしい」と選ばれた。「ね」を途中に足した例もあったが、音程だけを変えた比較ではなく、司会の聞き取りやすさも未評価。
+  - **LABOで試すなら**：実況の同じ台詞で、すでにある「ね」一箇所の高さだけを動かし、尺と息は固定する。親しみと聞き取りを別々に聞く。声色の実験とは混ぜない。
+
+## 声の譜面 / Editable voice scores
+
+- **[Praat Audiotools: An offline analysis-resynthesis toolkit for experimental composition](https://doi.org/10.1017/S1355771826101204)** — Shai Cohen（2026）
+  - **何を示した：** 音程の曲線、共鳴の周波数と幅、音素などの区間ラベルを、別々に編集できる譜面として扱い、音を出し直して聴く制作手順。発音の正しさや自然さを検証した論文ではない。
+  - **ラボで何を一つ試す：** すでに公開しているラインダンスの明るい声で、同じ「ラー」の尺・音程・息を固定し、母音中の共鳴を一つだけ動かす。変更した箇所を再生に合わせて画面に出し、「同じ音程でも響きは変わる」が初見で分かるか試す。
+
+- **[The syllable as a prosodic unit in Japanese lexical strata: Evidence from text-setting](https://doi.org/10.5334/gjgl.355)** — Rebecca Lurie Starr・Stephanie S. Shih（2017）
+  - **何がわかった：** 日本語の原曲と翻訳曲の楽譜を調べると、長母音などをモーラごとに別の音符へ置く方法と、音節ごとに一つの音符へまとめる方法がともに見つかった。聞き取りや歌声の好みを測った研究ではない。
+  - **ラボで何を一つ試す：** 「溶鉄」の読み `ヨ・ー・テ・ツ` を先に固定し、同じ音程・長さで `[ヨー][テ][ツ]` と `[ヨ][ー][テ][ツ]` を比較。`ー` は発音の続きとして残し、`ヨ` を鳴らし直さないことを譜面生成時に確かめる。
+
+- **[Japanese has syllables: a reply to Labrune](https://shigetokawahara.github.io/pdf/LabruneReplyPublished.pdf#page=16)** — 川原繁人（2016、§4.4）
+  - **何がわかった：** 童謡「桃太郎」の譜例では、1番の「ろう」は一音符、2番の「しょう」は二音符にまたがる。同じ曲でも音符と発音の区切りは一対一ではない。
+  - **ラボで何を一つ試す：** ラインダンスの同じ「ラー」で、長母音の途中に音符の境目を置いた版と置かない版を比べる。音程と尺は固定し、境目で子音が再発火しないかをまず信号と発音計画で確認する。
+
+## 一人の声から別の音が聞こえる / Overtone perception
+
+- **[Voice source, formant frequencies and vocal tract shape in overtone singing. A case study](https://doi.org/10.1080/14015439.2021.1998607)** — Johan Sundberg・Björn Lindblom・Anna-Maria Hefele（オンライン2021、巻号2023、要旨確認）
+  - **何がわかった：** 一人の倍音歌唱をMRIと音響分析で調べ、特定の倍音が目立つところでは声道の第2・第3共鳴が近づいていた。歌手一人の事例で、どの強さから別の旋律として聞こえるかは測っていない。
+  - **ラボで何を一つ試す：** 単声で基音と発音を固定し、二つの共鳴の間隔だけ変える。狙った倍音と隣の倍音の強さの差を測り、上の音が独立して聞こえたかは音量をそろえて別に聴く。UMEの新デモは倍音を直接足す別方式。
+- **[Acoustics and perception of overtone singing](https://doi.org/10.1121/1.403839)** — Gerrit Bloothooftほか（1992、要旨確認）
+  - **何がわかった：** 聞き手は倍音唱法の音を普通に歌った母音とは別に分類した。論文は倍音を強調する狭い共鳴が関係する可能性を挙げるが、普通の話し声が二人に聞こえる条件を特定したわけではない。
+  - **ラボで何を一つ試す：** 同じ「ラー」で基音・尺・息を固定し、強調する倍音のまわりの共鳴幅だけ変える。「母音の色が変わった」と「別の高さが聞こえた」は別々に記録する。
+
+## 名前の音と声色 / Name sounds and voice quality
+
+- **[An experiment on ‘cute’ vowels in Japanese](https://doi.org/10.36505/TheLinguisticProceedings/2025/17/02/009/000695)** — 熊谷学而（2025）
+  - **何がわかった：** 日本語母語話者150人が、カタカナで提示された架空の名前を自分で発音し、どちらがかわいいかを選んだ。無声阻害音に囲まれた条件では /a, i/ を含む名前が選ばれやすく、母音だけの全体差は明確でなかった。録音した声の聴き比べではない。
+  - **ラボで何を一つ試す：** ぬくみの同じ「ねぇ」で読み・尺・音程・息を固定し、上の帯域の響きが立ち上がる時刻だけ変える。文字を見せず、音量をそろえて、声色として違うかわいさが聞こえたかを試す。母音を置換する試験とは混ぜない。
+
+## 日本語の第一声と区切り / Incremental speech
+
+- **[Incremental TTS for Japanese Language](https://doi.org/10.21437/Interspeech.2018-1561)** — Tomoya Yanagita・Sakriani Sakti・Satoshi Nakamura（2018、[表2](https://www.isca-archive.org/interspeech_2018/yanagita18_interspeech.pdf#page=4)）
+  - **何がわかった：** 日本語のHMM音声合成で、今のアクセント句だけを見て作った音声は主観評価2.7/5。前後のアクセント句を一つずつ見られる条件では3.3/5だった。前後を合わせた条件の差で、次の句だけの効果、関西弁での効果、配信での待ち時間はこの数字からは分からない。
+  - **ラボで何を一つ試す：** 同じ台詞と声を用い、前の句は両条件で見せて、次のアクセント句を待つかだけ変える。句のつなぎ目は音量をそろえて聴く。第一声の速さは、合成器がPCMを出した時点と実際に番組の音声に載った時点を分ける（[Rayの配信計測例](https://zenn.dev/north_to_now/articles/ray-comment-to-first-voice)）。
+
+## 台詞に合う読み方 / Context-appropriate delivery
+
+- **[J-HARD-TTS-EVAL-v2: 高難度日本語音声合成コーパスの構築と大規模システム評価](https://ken.ieice.org/ken/paper/202611259cz5/eng/)** — Wen-Chin Huang・今井柊平・榎本悠久・栗原清・齋藤佑樹（2026、[著者公開の要旨・評価基準](https://j-hard-tts-eval-v2.wenchinhuang.com/)）
+  - **何がわかった：** 160文・22システムを日本語話者50人が評価。声そのものが不自然な場合と、声は自然でも台詞に対して平板な場合を区別した。日英混在の文では総合順位と異なる傾向が出た。関西弁や漫才の間に特化した評価ではない。
+  - **ラボで何を一つ試す：** 関数名入りの同じツッコミを、声色・読みを固定して、関数名の前の間だけ変えて聴く。「名前が聞き取れた」と「ツッコミとして間が合う」は別欄に。発音計画の検査には、長音や疑問符を同一視する認識スコアを流用しない（[比較例の正規化規則](https://github.com/Parakeet-Inc/Joyo-Kanji-Yomi-Benchmark-Parakeet-Edition/blob/main/src/jkyb_eval/normalization.py)）。
+
+## 声の交換と喋り方 / Voice conversion and delivery
+
+- **[Chimaeric sounds reveal dichotomies in auditory perception](https://pubmed.ncbi.nlm.nih.gov/11882898/)（Smith・Delgutte・Oxenham、2002）**｜**言葉は強弱の流れから、メロディーは細かな振動から拾われやすい条件があった。** 音を周波数帯に分け、帯域ごとの包絡（強弱の流れ）と細かい波を別の素材から組み合わせた聴取実験。結果は帯域数にも依存する。日本語や声のキャラ判定を測ったものではない。
+  - **ラボで試す:** Demonの同じ台詞を2通りに喋らせ、片方の細かい波は固定して、1帯域群の強弱の流れだけもう片方から移す。「どこに力が入ったか」と「同じDemonに聞こえるか」を別に聞く。
+
+- **[Investigation of intra-speaker spectral parameter variation and its prediction towards improvement of spectral conversion metric](https://www.isca-archive.org/ssw_2013/inukai13_ssw.html)** — Inukai・Toda・Neubig・Sakti・Nakamura（2013、[本文・表1](https://www.isca-archive.org/ssw_2013/inukai13_ssw.pdf#page=4)）
+  - **何がわかった：** 日本語話者5人が同じ文を繰り返しても、話速や音高、強さの違いに伴ってスペクトルが変わった。時間の伸び縮み・音高・強さの差だけで、全特徴を使った音響的な差の予測にほぼ届く。聴き手が誰の声だと判断するかは測っていない。
+  - **ラボで何を一つ試す：** ボイス・エクスチェンジャーの参照は、素材の持ち主が同じ台詞を元の喋り方に合わせて読んだテイクも用意する。「誰の響きに聞こえたか」と「誰の間や抑揚が残ったか」は別々に尋ねる。
+
+- **[MeanVC 2: Robust Low-Latency Streaming Zero-Shot Voice Conversion](https://www.isca-archive.org/interspeech_2026/ma26c_interspeech.pdf#page=4)** — Ma ほか（2026、表1、[著者の音見本](https://aslp-lab.github.io/MeanVC2/)）
+  - **何がわかった：** 中国語を対象にしたニューラル声質変換。40 msずつの処理と先読みを含む80 msの特徴バッファで、AMD EPYC 7542の単一コアで初回パケットは109.88 ms。旧方式の80 ms条件は111.64 ms。マイクから耳までの遅延や、関西弁の間が保てるかを測った数字ではない。
+  - **ラボで何を一つ試す：** 同じ短い台詞を入力し、音がマイクに入った時刻と変換音がスピーカーから出た時刻を同じ時計で測る。モデルの処理、入出力のバッファ、配信の待ちを混同しない。ゼロニューラルTTSではなく、声質変換の比較対象。
+
+## 読みの譜面と声の譜面 / Reading score versus acoustic score
+
+- **[テキスト音声合成技術実用化の動向](https://www.jstage.jst.go.jp/article/jasj/67/1/67_KJ00006813142/_pdf#page=3)** — 籠嶋岳彦（2011、§2・表1、[JEITAの改訂情報](https://home.jeita.or.jp/mobility/guideline/)）
+  - **何がわかった：** カーナビでは施設名を読み・アクセント・区切りなどの音声合成記号列（TT-6004）で持ち、声は合成器で作る方式が実用化されていた。読みを人が修正する編集画面にも使われた。音色を保存する音響符号や、関西弁の互換規格ではない。
+  - **ラボで何を一つ試す：** 「溶鉄」を最終テキストのどこから「ヨ・ー・テ・ツ」と読んだか明示した譜面を、合成直前に検査できるようにする。同じ読みを複数の声に渡し、読みの修正と声の変更を別々に比較する。読みを失った箇所は無言で飛ばさない。音響を保存する `.koe` とは別の層。
+
+## 発声の先取りと後引き / Anticipation and carryover
+
+- **[A Dynamical Approach to Gestural Patterning in Speech Production](https://doi.org/10.1207/s15326969eco0104_2)** — Saltzman & Munhall（1989、[本文](https://sail.usc.edu/~lgoldste/ArtPhon/Papers/Saltzman%26Munhall.PDF)）
+  - **何がわかった：** 舌や唇の動きを、時間的に重なる動作として組むモデル。動作の開始・終了を決める仕組みと、同時に有効な動作が混ざる仕組みを分ける。LABOのF1〜F3を独立に目標へ寄せる式や、その順序差を導出した論文ではない。
+  - **ラボで何を一つ試す：** 「エ・ア・ウ・イ／エ・ウ・ア・イ」で開始・終了時刻と音高、音量を固定し、中央2母音の動作が重なる幅だけを変える。末尾の同じ「イ」に残る差を、モデルの状態と試聴で別々に記録する。
+
+- **[Acoustic Measures of Planned and Unplanned Coarticulation](https://www.internationalphoneticassociation.org/icphs-proceedings/ICPhS2015/Papers/ICPHS0767.pdf)** — Whalen, Katsika, Tiede & King（2015、図1・§3）
+  - **何がわかった：** 英語話者3人が無意味語を読み、発声開始後に隠していた文字を表示。後続のイ／ウが最初から見えているとき、先頭の曖昧母音末尾の第二共鳴（F2）に差が出た（末尾で有意なのは2人、もう1人は中ほど）。日本語やDM02の適切な先読み時間を測ったものではない。
+  - **ラボで何を一つ試す：** [発声の代数 #32](https://github.com/poidowl/TTS-LABO/pull/32) の同じ母音列、乱数、音高、時刻で、次の母音の目標だけをどの時点から参照できるか変える。発話全体の統計による補正は両条件で固定し、先頭「エ」のF2の動きと、末尾「イ」に残る差を別に測る。波形が違うだけで人の耳に聞こえたとはしない。
+
+- **[On the development of gestural organization: A cross-sectional study of vowel-to-vowel anticipatory coarticulation](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0203562)** — Rubertus & Noiray（2018、図1・表2）
+  - **何がわかった：** ドイツ語の無意味語で、3歳半〜7歳の子ども62人と成人13人の舌を超音波で計測。後ろの母音の影響は子どものほうが概して大きく、間の子音の種類で影響の大きさが変わる傾向は成人で確認された。測ったのは舌の位置で、かわいさも、母音を入れ替えた差も測っていない。
+  - **ラボで何を一つ試す：** 「アビ／アブ」と「アディ／アドゥ」の各組で、音高・音量・長さを固定し、次の母音の目標を先頭の「ア」にどれだけ反映するかだけ変える。子音ごとに、聞き取れた母音と「舌足らず」「かわいい」の票を別々に集計する。[発声の代数 #34](https://github.com/poidowl/TTS-LABO/pull/34) の目標への到達の遅さと、先取りの強さは別の操作。
+
+- **[Within-Word Prosodic Constraint on Coarticulation in Japanese](https://doi.org/10.1177/00238309060490030401)** — Kondo（2006、要旨を確認、[公開の先行報告](https://www.isca-archive.org/icslp_1998/kondo98_icslp.html)）
+  - **何がわかった：** 日本語の「ア」では、前の母音が響きに残る効果より、次の母音に先に寄る効果のほうが大きかった。2モーラのまとまりをまたぐ境界は、両方向の影響を制限した。かわいさは測っていない。
+  - **ラボで何を一つ試す：** 同じ「ア→イ」の譜面で、音高・長さ・乱数を固定して第二共鳴（F2）の変更位置だけを境界の前後にずらす。後ろの行だけ変えても前の波形に差が出るかを先に測り、譜面に書いた先取りとレンダラによるにじみを区別する。
+
+- **[Long-distance anticipatory vowel-to-vowel assimilatory effects in French and Japanese](https://hub.hku.hk/handle/10722/220081)** — Chiu, Fromont, Lee & Xu（2015、[本文 §2–3](https://hub.hku.hk/bitstream/10722/220081/1/Content.pdf)）
+  - **何がわかった：** 東京方言の話者5人と標準フランス語の話者6人が、末尾の母音だけ異なる「ババ」「バババ」型の語を発声。フランス語では2音節前にまで先取りが見えたが、日本語ではこの条件で有意な差が出た箇所は少なかった。日本語一般や関西弁に先取りがないという結果ではない。
+  - **ラボで何を一つ試す：** 合成の「ババイ／ババウ」で、末尾の母音の影響を直前の「バ」だけに入れる版と、2音節前にも入れる版を比較する。変えるのは影響を届かせる距離だけ。2音節前の「ア」が何に聞こえるかを聞く。
+
+## 長音と母音の響き / Vowel length and resonance
+
+- **[Acoustic Characteristics of Japanese Short and Long Vowels: Formant Displacement Effect Revisited](https://www.internationalphoneticassociation.org/icphs-proceedings/ICPhS2019/papers/ICPhS_720.pdf)**（Yazawa & Kondo, ICPhS 2019）
+  - **何がわかった：** 東京周辺の話者16人の発話では、長短5組すべてで、長さだけでなく母音の響き（F1/F2）にも系統的な差があった。たとえば男性話者の「オ」の中央のF2平均は短音949 Hz、長音813 Hz（表3）。発話の測定であり、この差が耳で長短を判定する手掛かりか、関西弁や歌唱にも当てはまるかは未確認。
+  - **ラボで何を一つ試す：** 同じ「ヨーテツ」で長音の尺・音程・音量を固定し、「オ」のF2だけを短音寄りと長音寄りで切り替える。長さを変えずに響きの違いが聴こえるか。表3の値は話者群の観測値で、ぬくみの採用値とは別に記録する。
+
+- **[Modern Speech Synthesis for Phonetic Sciences: A Discussion and an Evaluation](https://www.research.ed.ac.uk/en/publications/modern-speech-synthesis-for-phonetic-sciences-a-discussion-and-an/)**（Maliszほか、ICPhS 2019、[本文 §§3.3–3.4](https://www.research.ed.ac.uk/files/82239797/Modern_speech_synthesis_MALISZ_DoA120219_AFV.pdf)）
+  - **何がわかった：** 英語の自然さ評定と、人が二択で聞き取った語を選ぶ試験を分けた。音を分析して作り直したGLは自然さで原音より低く評定されたが、語の選択にかかる時間には原音との差が検出されなかった。英語の実験で、関西弁・ASR・かわいさの結果ではない。
+  - **ラボで何を一つ試す：** ぬくみの同じ台詞で子音だけ変え、まず文字を見せず「かき／かぎ」のような二択を問う。どちらの声が好きかは別に聞き、合算せず両方残す。
+
+- **[VoixTenue: Exploring Real-Time Gestural Control of Vocal Synthesis on a Mobile Phone](https://nime.org/proceedings/2026/nime2026_165.html)**（Scazzola & Xiao、NIME 2026、[本文 §§2–3](https://nime.org/proceedings/2026/nime2026_165.pdf#page=2)）
+  - **何がわかった：** 実装例。短い英語の音素列と再生タイミングを固定し、指で声の高さだけを演奏できる。改造した Pink Trombone では、母音の口の形に子音の狭まりを一時的に重ねる。聴取実験で効果を示したものでも、日本語の結果でもない。
+  - **ラボで何を一つ試す：** 同じ「まだ帰らへんで」で音素・長さ・声色を固定し、語尾の音程線だけ指で描き替える。「言い切り／聞き返し」がラベルなしで伝わるか聴く。
+
+- **[Characterizing temporal organization in presentation-like Japanese speech using the normalized pairwise variability index](https://www.jstage.jst.go.jp/article/ast/advpub/0/advpub_e26.99/_article/-char/en)**（Sakurai ほか、2026、[本文 §3・図1](https://www.jstage.jst.go.jp/article/ast/advpub/0/advpub_e26.99/_pdf/-char/en#page=3)）
+  - **何がわかった：** 日本語話者16人の録音で、母音の始まりから次の母音の始まりまでの間隔は、対話の方が発表・再朗読より隣同士でばらついた（nPVI-Vo 平均 53.5／50.7／50.0）。平均の発話速度との明瞭な相関はなし。自然さや聞き取りを測った研究ではない。
+  - **ラボで何を一つ試す：** 同じ20モーラ以上の漫才の一言で、総尺・母音長・音程と声色を固定し、母音の入りの間隔だけ均等寄り／不均等寄りに振る。平均の速さを揃えたまま、掛け合いらしさが変わるか聴く。
+
+- **[Psychophysical Boundary for Categorization of Voiced–Voiceless Stop Consonants in Native Japanese Speakers](https://doi.org/10.1044/2017_JSLHR-H-17-0131)**（Tamura ほか、2018、[著者抄録](https://pubmed.ncbi.nlm.nih.gov/29516081/)）
+  - **何がわかった：** 日本語母語話者12人に合成した /da/–/ta/ 系の音を聞かせ、破裂から有声開始までの時間（VOT）、最初の雑音の振幅、続く周期音のF1を操作した。有声・無声の聞き分けの境目は、最初の雑音を検出できる最短VOTに近く、雑音と周期音の開始を別々に感じる境目とは異なった。雑音の振幅とF1を変えた影響も両課題で似ていた。初期雑音が後続音に隠されることが分類の手掛かりかもしれない。特定の3 kHz以上の減衰や、声の自然さの試験ではない。
+  - **ラボで何を一つ試す：** Neon Genesisの同一「た」で、破裂音そのもの・VOT・後続母音・総合音量を揃え、破裂直後の息だけをS2の減衰あり／なしで比較する。「タ／ダ」の二択と「ﾋﾟｼｶﾞｼ」の強さは別々に聞く。ノイズが減ることと、発音が保たれることは別の判定とする。
+
+- **[Neural signatures of response planning occur midway through an incoming question in conversation](https://doi.org/10.1038/srep12881)**（Bögels・Magyari・Levinson、2015、[本文 Conclusion](https://www.nature.com/articles/srep12881.pdf#page=6)）
+  - **何がわかった：** オランダ語のクイズで、答えを推定できる情報が質問の途中に出る条件と最後に出る条件を比べ、脳波を測った。答える条件では必要な情報が聞こえて約0.5秒後に発話準備と解釈される変化が現れた。情報が早く出る条件では質問末尾の平均約2.4秒前から。質問を覚えるだけの対照では、この変化は弱かったり現れなかったりした。人が音声を聞いた実験であり、完成テキストを先に受け取るLLMの内部処理を証明するものではない。
+  - **ラボで何を一つ試す：** 「信号機→ダンスフロア」のような掛け合いを、同じ確定台詞・同じ音声のまま、返答の生成を相手の音声終了まで待つ場合と先行させる場合で比較する。文字確定・合成完了・送出開始の時刻と実際の音声の間を分けて記録し、オチの面白さとは別にテンポを評価する。
+
+- **[Speech rate and the perception of consonant and vowel length in Japanese: Neural entrainment and episodic memory](https://doi.org/10.1121/10.0041994)**（Gadanidis・Kang、2026、[著者公開原稿 §2–4](https://www.yoonjungkang.com/uploads/1/1/6/2/11625099/gadanidis_kang_speech_rate_japanese.pdf)、[実験資料](https://doi.org/10.17605/OSF.IO/SB8UF)）
+  - **何がわかった：** 日本語の長短を聞き分ける5実験で、対象語以外の文の速さを変えると、母音・破裂音の長短判断が移った。促音の判断は周囲の母音だけを伸縮するより、子音も動かした方が話速の影響を受けた。固定した閉鎖時間だけでは聴感を決められない。脳波の直接測定ではない。
+  - **ラボで何を一つ試す：** 「まて／まって」の同一ターゲット波形を、前置きだけ速い／遅い文に接続して無作為順に聴く。閉鎖時間・声色・対象語のレベルは固定し、人の「っ」二択・三耳ASR・CoreのQ判定を別々に記録する。
+
+- **[Perceptual restoration of degraded speech: The effects of linguistic structure](https://doi.org/10.3758/s13414-025-03128-0)**（Ishida・Arai・Kashino、2026巻、2025年オンライン公開、[本文 Fig. 2・4](https://link.springer.com/article/10.3758/s13414-025-03128-0)）
+  - **何がわかった：** 日本語母語話者30人に男性ナレーターの文を聞かせた。50 msごとに音を逆再生しても語の聞き取りは88%、70 msでは47%。別の文で帯域別の振幅変化を8 Hzまでに制限した場合は96%、4 Hzでは68%。二つの加工で同じ時間尺度に換算しても聞き取りは一致しない。日本語の音の並びによる補完が考えられるが、ASR・合成音・声の好みの測定ではない。
+  - **ラボで何を一つ試す：** 同じぬくみの文を10・30・50・70 msの窓で局所反転し、境界クリックを抑えて量を揃える。文字を見せず聞き取った読み、声の違和感、三耳ASRを別々に記録する。聞き取れたから自然な声とは判定しない。
+
+- **[Diagnostic time-sensitive methods for speech synthesis evaluation](https://doi.org/10.2139/ssrn.7286531)**（Seebauer・Kuhlmann・Wagner、2026年8月、プレプリント、要旨確認）
+  - **何がわかった：** 文全体の評価とは別に、人が品質低下を感じた時点を記録する診断法を検討した。録音に挿入した雑音・位相の変形や合成音で、不快な箇所の位置を示す人同士の一致は低かった。学習した検出器も試したが、ぬくみの「ﾋﾟｼｶﾞｼ」や日本語の認識率を測った結果ではない。
+  - **ラボで何を一つ試す：** 同じ「らららら」の音量・音高・長さを固定し、境界の短い突起だけを変えた二つの音を無作為に提示する。文字認識率ではなく、耳についた瞬間の時刻と「差がわからない」を記録し、指摘箇所と波形を後から照合する。
+
+- **[Beyond Naturalness: Probing Automated Text-To-Speech Evaluators on Linguistically Grounded Dimensions](https://arxiv.org/abs/2608.09930)**（Bamgbose ほか、2026年8月、プレプリント、本文 §3–5）
+  - **何がわかった：** 英語母語の言語学専門家が860音声を10種類の評価軸で判定。音質の総合点を予測する4モデルは信号の乱れに反応しやすく、音声LLMの4モデルも評価軸・指示の違いで検出性能が変わった。英語の制御加工例による評価で、ASRそのものや日本語のかわいさの試験ではない。
+  - **ラボで何を一つ試す：** ぬくみの同一台詞で短い音響突起だけの有無を変え、聞き取り、声のキャラが保たれたか、不快な突起があるかを独立した欄で比較する。総合点による合否と混同しない。
+
+- **[Modeling perceptual dimensions of synthetic speech in High-SNR public environments: An SD-based evaluation of clarity, comfort, and preference](https://doi.org/10.1016/j.ergon.2026.103935)**（Asakura・Maruoka、2026）
+  - **何がわかった：** 20代13人に日本語の合成駅アナウンスを聞かせた探索研究（§2.4、2.6、4.1.5）。好みと聞きやすさの相関は0.63だが、前者は心地よさ、後者は明瞭さなどとの関係が強かった。正答率やkawaiiの実験ではない。
+  - **ラボで何を一つ試す：** 同じぬくみの台詞でF0だけを1段変え、音量・読み・尺を固定。「言葉がわかる」「好き」「かわいい」を混ぜずに尋ねる。
+
+- **[Making an impression: Participant-led voice synthesis reveals the acoustic signatures of trait impressions](https://doi.org/10.1016/j.cognition.2025.106423)**（Lavan・Anikin、2026年巻）
+  - **何がわかった：** 英語の短い挨拶で、聴き手が平均音高・音高の変動幅・息漏れ・共鳴間隔を調整し人物印象を作り、別の聴き手の評価でも意図した印象が確認された。印象間で手がかりは重なる。kawaiiそのものは測っていない（著者要旨・実験概要・総合考察）。
+  - **ラボで何を一つ試す：** 同じ台詞の息漏れだけを数段階のつまみで調整してもらい、選んだ値と別の耳の「かわいい」「同じキャラ」の判定を別々に残す。
+
+- **[Effects of Cute (Kawaii) Emotions to Avatar’s Voice on Evaluations of Avatars, and Differences in Age Groups](https://doi.org/10.5057/jjske.TJSKE-D-23-00068)**（Ankyu・Harada・Takawaki・Akatsu、2024、要旨確認）
+  - **何がわかった：** 若年24人・高齢24人が声質変換した対話アバターを評価。若年層は声の条件でかわいさの評価が分かれ、高齢層では分かれず、声と外見の評価の関係も年齢層で異なった。ぬくみや個別の息パラメータの効果を測った研究ではない。
+  - **ラボで何を一つ試す：** 同じぬくみの音声ファイルをまず音だけ、別の順序で同じ音と姿を提示し、声・姿・キャラとしての魅力を別に記録する。PCMを変えない。
+
+- **[Where Does Timbre Hide? Localizing Speaker Information in Speech Signals](https://arxiv.org/abs/2610.29150)**（Zhou ほか、2026年10月、プレプリント、[本文 Table III・IV](https://arxiv.org/html/2610.29150v1)）
+  - **何がわかった：** 中国語録音の45人の聴取試験で、同一話者の8 kHz未満の類似度は4.45/5、全帯域4.44/5、8 kHz超のみ1.24/5。WORLDで他話者と交換した際は、声道のスペクトル包絡を保持する方がF0を保持するより二つの機械話者識別器で類似度を保った。この後者は人の耳の判定ではない。高域の艶・かわいさ・日本語合成の結論ではない。
+  - **ラボで何を一つ試す：** 使用許諾を確認した参照値を使い、同一台詞でF0・子音・尺・音量を固定し、共鳴包絡だけを片方の由来に交換した版を作る。由来のログと、どの声に聞こえるか・かわいさの判定を分ける。
+
+- **[Acoustic correlates of voice quality settings: variation within and between individual speakers](https://doi.org/10.21437/Interspeech.2026-2053)**（Paver・McDougall、2026、[本文 Table 2・Fig. 2](https://www.isca-archive.org/interspeech_2026/paver26_interspeech.pdf)）
+  - **何がわかった：** 英国英語の男性4人の読み上げで、息っぽい声と鼻声の両方がスペクトル傾斜を増やし、息っぽい発声での雑音指標の変化には個人差があった。同じ数値が同じ発声操作を表すとは限らない。高次共鳴の推定値の変化も推定誤差と実際の調音変化を区別できていない。かわいさの聴取実験ではない。
+  - **ラボで何を一つ試す：** demon由来の発声と許諾確認済みの花丸由来の発声を別々の基準にし、同一母音・F0・尺で息漏れだけを同じ幅で変える。各基準からの指標の変化と耳の変化を記録し、絶対値を共通の合格線にしない。
+
+- **[Altered Formant Feedback Elicits Perceptually Detectable Changes in Vocal Femininity](https://doi.org/10.1044/2026_JSLHR-25-00874)**（Doty ほか、2026年11月、要旨確認）
+  - **何がわかった：** 26人が自分のF1・F2を下げた音を聞きながら発話し、逆方向の共鳴調整を示した。31人の盲検聴取では調整後の音を女性的と選んだ割合が約63%。調整量は参加者間で異なる。女性らしさの判断であり、かわいさや同一人物の判定ではない。
+  - **ラボで何を一つ試す：** 同じぬくみの台詞でF1・F2の目標だけを一組の小さな倍率で変え、F0・声門・息・尺・音量は固定する。女性らしさとかわいさ、母音の聞き取りを別の欄に記録する。
+
+- **[Contribution of Fundamental Frequency to Perceived Vocal Roughness: Evidence From Time-Scaled Natural Voice Samples](https://doi.org/10.1016/j.jvoice.2026.02.042)**（Aruga ほか、2026、[本文 Methods・Results](https://www.sciencedirect.com/science/article/pii/S0892199726001074)）
+  - **何がわかった：** 持続母音の録音を時間伸縮し、同じ1秒長で4人の専門家が判定。低音側で声の粗さが強く評価された一方、息っぽさは比較的変わらなかった。時間伸縮では共鳴周波数も移動するため、共鳴を完全固定したF0単独の実験とは異なる。低い音高の臨床評価であり、ぬくみの音域への外挿はできない。
+  - **ラボで何を一つ試す：** 同じDemonの母音を、声門の形・息・声道共鳴・音量・尺を固定してF0だけ数段変え、ざらつきと息っぽさを別に聴く。倍音間隔の差と、元の声の揺れを区別する。
+
+- **[Perception of aperiodicities in synthetically generated voices](https://doi.org/10.1121/1.396367)**（Hillenbrand、1988、[要旨](https://pubmed.ncbi.nlm.nih.gov/2970486/)）
+  - **何がわかった：** 持続母音を合成し、音高の周期間の揺れ・振幅の周期間の揺れ・加算雑音を別々に操作して専門家が判定。揺れの量だけでなく、隣接する声帯振動周期どうしの相関も粗さの評価に影響した。雑音と息っぽさにも関係があった。かわいさや文章の明瞭さの測定ではない。
+  - **ラボで何を一つ試す：** 同じ /e/ で周期長の揺れの分布・共鳴・息・音量を固定し、揺れの順番だけを変えて隣接周期の相関を動かす。F0平均と粗さの聴感を別に確かめる。
+
+- **[Noise Scaling Factor for the One-Dimensional Voice Production Model](https://doi.org/10.21437/Interspeech.2026-559)**（Yoshinaga・Ikuma・Story、2026、[本文 Fig. 6・10](https://www.isca-archive.org/interspeech_2026/yoshinaga26_interspeech.pdf)）
+  - **何がわかった：** 3次元流体計算の声門流量を入力した44区間の一次元声道モデルでは、スペクトル差を最小化する追加雑音係数が通常発声の /a/ の一部で 4×10⁻⁶、/u/ で 14×10⁻⁶、声門が閉じない /a/ では0だった。声門から渡す流量に既に含まれる雑音や声道形状で必要な追加量が違う。この値は当該モデルの値であり、耳による評価でもLABO用定数でもない。
+  - **ラボで何を一つ試す：** 同一の合成 /a/ と /u/ の譜面を各々固定し、レンダラの追加息雑音ゲインだけを二段階に変更する。母音別の雑音比の変化と「息が声に馴染むか」を分けて記録し、共通ゲインが妥当か確かめる。
+
+- **[Enhancing Acoustic Voice Quality Through Real-Time Auditory Feedback Modulation](https://doi.org/10.1016/j.jvoice.2026.01.020)**（Schiller ほか、2026、[本文 Study 1・Fig. 4](https://www.sciencedirect.com/science/article/pii/S0892199726000226)）
+  - **何がわかった：** ドイツ語話者36人が自分の声の4種の雑音加工を評定し、振動に対応する音の山の間に雑音を足した方式は元の声より嗄声寄りに評価された。ただし4方式間に有意差はなく、同じ総雑音量の比較で優位が確立したわけではない。臨床向けの研究で、声のかわいさとは別。
+  - **ラボで何を一つ試す：** 同じDemonの母音で声門の振動・F0・共鳴・雑音の総RMSを保ち、雑音を置く位置だけを振動の山の周辺と山の間で交換。息っぽさ、ざらつき、声と息の一体感を別々に聴く。
+
+- **[Hierarchical Conditional Continuous Normalizing Flows for Creaky Voice Editing under Speaker Identity Preservation](https://doi.org/10.21437/Interspeech.2026-1341)**（Rautenberg・Seebauer・Wagner・Haeb-Umbach、2026、[本文 §4.2・Table 1](https://www.isca-archive.org/interspeech_2026/rautenberg26_interspeech.pdf)）
+  - **何がわかった：** 朗読音声を使うニューラルTTSで、声帯の不規則な振動（creak）と平均F0を分離する二段構成を比較。声質の専門家11人の評価では、creakを強めたときの同一人物らしさ（5段階）が従来法3.7→1.6、二段構成4.1→3.0。低下幅は有意に縮んだが、同一性は完全には保てず、二段構成でcreakを弱めた条件の聴感差も有意ではなかった。ニューラルでの結果であり、DSP・日本語・かわいさの証明ではない。
+  - **ラボで何を一つ試す：** 同じDemonの語尾の母音で平均F0・共鳴・発声長・再生音量を固定し、声門振動周期の不規則さだけ変更する。ざらつきと「同じキャラに聞こえるか」を別々に採点し、声の由来を混ぜたときの副作用を調べる。
+
+- **[Improved modeling of vocal fold contacting and de-contacting in a geometric vocal fold model](https://doi.org/10.21437/Interspeech.2026-753)**（Zhang・Huang・Birkholz、2026、[本文 §3–4](https://www.isca-archive.org/interspeech_2026/zhang26j_interspeech.pdf)、[著者の試聴資料](https://www.vocaltractlab.de/index.php?page=birkholz-supplements)）
+  - **何がわかった：** VocalTractLabで声帯が接触・離脱する瞬間の動きを滑らかにし、パルスの非対称性も変更した新モデルを、9文・81設定の旧モデルと比較。ドイツ語を話す27人の二択では新版選好58.1%、自然さ評定は3.02対2.68/5。参照音声の音素長・F0を保つ再合成で、接触の変更だけが原因とは分離できず、日本語やかわいさは測っていない。
+  - **ラボで何を一つ試す：** 同じDemon母音で声帯振動の周期長・開閉時刻・共鳴・音量を保ち、閉じた瞬間の変化の滑らかさだけを比較する。高域の変化を計測し、ざらつきと声の芯を別々に聴く。
+
+- **[Temporal coordination of articulatory movements across speech segments: Fixed onsets with flexible kinematic trajectories](https://doi.org/10.1121/10.0043331)**（Masapollo・Stewart・Ludwig・Maxfield・Nittrouer、2026、[要旨](https://pubmed.ncbi.nlm.nih.gov/41973949/)）
+  - **何がわかった：** 母音・歯茎破裂音・母音の連続発声を速さと強勢を変えて計測すると、顎と舌先が動き始める間隔は条件間で一定の関係を保ちやすい一方、動きの頂点や終了時刻は変わった。開始時刻の絶対時間での関係は動作長に対する比率より安定した。調音運動の研究であり、聴感や全言語共通則の証明ではない。
+  - **ラボで何を一つ試す：** Air Tracerで同じ「アタ」を通常速・早口で合成し、動き始めの時間関係を保つ版と全区間を一律短縮する版を比較する。破裂の時刻と母音へのつながりを別に測り、聴き取れ方は別評価。
+
+- **[Assessing the ability of neural TTS systems to model consonant-induced f0 perturbation](https://doi.org/10.1016/j.csl.2026.101983)**（Yang・Sun・Rose・Jacobs・Lyu、2026、[要旨・公開本文抜粋](https://www.sciencedirect.com/science/article/pii/S088523082600046X)）
+  - **何がわかった：** 英語の単一話者コーパスとTacotron 2・FastSpeech 2を比較すると、頻出語では直前の子音の種類に伴う母音冒頭のF0差を再現しやすく、低頻度語では両モデルとも再現性が低下した。学習経験に依存する可能性を示すが、すべてのニューラルTTSの限界や日本語での結果ではない。
+  - **ラボで何を一つ試す：** 「タ・ダ・ナ」の母音冒頭だけのF0変化を時間軸で比較し、同じ子音・音程・母音の組み合わせを未登録の単語でも試す。音声合成の規則が特定語の譜面に依存していないか確かめる。
+
+- **[Voice clones sound realistic but not (yet) hyperrealistic](https://doi.org/10.1371/journal.pone.0332692)**（Lavan・Irvine・Rosi・McGettigan、2025、[本文 Experiment 1・2](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0332692)）
+  - **何がわかった：** 同一の人間の録音を同じ課題で評価しても、比較相手が一般的なAI合成音の実験では81%、声を模倣するAIの実験では62%が人間と判定された。参加者は別群で、同一人物内の効果を直接測ったわけではない。リアルさの判定であり、かわいさや好みの測定ではない。
+  - **ラボで何を一つ試す：** 版を追って同じ候補を比べる際、基準WAVだけでなく候補の組も固定し、順番を無作為化する。比較相手を入れ替える場合は別条件として扱い、「人間らしい」「かわいい」「また聴きたい」を別の問いにする。
+
+- **[The uncanny valley of familiarly unfamiliar voices: challenges in replicating the Mere Exposure Effect with voices](https://doi.org/10.31234/osf.io/8rmvf_v1)**（Mavromati・Erdinch・Paterson、2025、未査読プレプリント、[本文・Table 3](https://eprints.gla.ac.uk/365317/1/365317.pdf)）
+  - **何がわかった：** スコットランド英語の人声を使い、文章の試験238人では初期5回の提示群が未提示群より好みの評点が低く、8回では一方の台詞条件で高かった。ただし混合モデル全体の初期提示回数効果は多重比較補正後有意でなく、単語の試験88人も推論には不十分だった。最後の声の認知確認には未聴の台詞を使っている。
+  - **ラボで何を一つ試す：** 同じ合成声の初聴と再聴でかわいさ・好みを別々に記録し、最後に初めて聴く別台詞でも同じ感想になるか確認する。特定のWAVへの慣れと声そのものへの慣れを区別する発想であり、8回聴けば必ず好きになるという予測ではない。
+
+- **[Should Robots Sound more like Machines than like Humans? User Expectations Affect the Perception of Prosody in TTS Voices](https://doi.org/10.21437/Interspeech.2026-3075)**（Shim・Tuttösí・Yung・Fong・Ng・Lim・Wang・Yeung、2026、[本文 §2–4・Fig. 2](https://www.isca-archive.org/interspeech_2026/shim26_interspeech.pdf)）
+  - **何がわかった：** 英語母語話者160人を4群に分け、ロボットの台詞と絵の意味が合うかを判定。元のMatcha-TTSに20 ms遅延成分を加えた機械的な声では、読点に相当する境界がある文の判定精度が改善した（人間的な声との対照 p=.022）。音高と休止の指示は同じ。境界のない文では明確な優位なし。聞き手の予期や注意の説明は仮説であり、日本語やかわいさ、一般的な明瞭度の優位を示さない。
+  - **ラボで何を一つ試す：** 同じぬくみの発話・音量・間を保ったうえで、声色だけ異なる候補を字幕なしで比較し、どこで意味の区切りを感じたかを聞く。自然さやかわいさとは別に判定する。
+
+- **[有声摩擦音 /z/ の声道モデルの構築と評価](https://doi.org/10.60274/asjsc.SC-2026-10)**（吉永・増田・野崎・和田、2026、[公開要旨](https://www.jstage.jst.go.jp/article/asjsc/6/1/6_SC-2026-10/_article/-char/ja)、研究会技術報告、本文は購読者限定）
+  - **何がわかった：** /s/ と /u/ の声道模型にリード式人工声帯を組み合わせ、舌が下降する時刻に対して声帯振動開始を遅らせると、摩擦音中の周期振動区間が短くなった。聴取では有声化率10%未満で8割以上が /s/、40%以上で8割以上が /z/ と知覚。要旨の範囲であり、この閾値がぬくみの声や全発話にそのまま適用できるわけではない。
+  - **ラボで何を一つ試す：** 「す・ず」の摩擦区間長と摩擦音レベルを固定し、周期音が入り始める時刻だけ変える。有声／無声の聞き分けと余計なﾌﾟｼｭｸｼｬ感を別に記録する。強さを落とす実験と、時間的な重なりの変更を混ぜない。
+
+- **[An Optimal Contact-Mechanically Consistent and Flow-Separation Adapted Modeling of Vocal Fold Dynamics](https://arxiv.org/abs/2606.29071)**（Ali・Naghibolhosseini・Zayernouri、2026、未査読プレプリント、[本文 §2–4・Table 4](https://arxiv.org/html/2606.29071v1)）
+  - **何がわかった：** 声帯を一つの質量・ばね・減衰器で表し、閉じるときの流れの剥離と接触力を加えて持続振動を実現。4人の持続母音 /i/ の高速内視鏡画像から得た声門面積に個別のパラメータを合わせた誤差は1.87〜2.81%。画像抽出にニューラル処理を使用、閉鎖時間も設定するモデル。未知の台詞・音高制御・聴感の再現性を示したものではない。
+  - **ラボで何を一つ試す：** 基音を指示しない新レンダラの持続母音で、閉鎖時の流れの力を有効／無効にして、それ以外を固定する。振動が維持されるかと閉鎖時の形を観察し、音の美しさは別に聴く。
+
+- **[Flow-induced oscillations of vocal-fold replicas with tuned extensibility and material properties](https://doi.org/10.1038/s41598-023-48080-x)**（Luizardら、2023、[本文 Fig. 5–6・Discussion](https://pmc.ncbi.nlm.nih.gov/articles/PMC10730560/)）
+  - **何がわかった：** 4種類の人工声帯に空気を送り、材料と伸びを変えて自励振動を調べた。材料により50〜80 Hzで振動し、この実験範囲では送気量・声門下圧を変えても基音はほぼ一定だったが、多くのシリコーンで硬さが増すと基音も上がった。形状が長く厚い低音域の模型であり、人間の発話で息圧が音高に無関係とは言えない。
+  - **ラボで何を一つ試す：** 同じ口形・声帯の硬さで息圧だけを緩やかに変え、出力の音高・振幅・周期性を測る。息圧が上がったら必ず高音になる設計を根拠なく固定しない。
+
+- **[Interaction mechanisms between glottal source and vocal tract in pitch glides](https://doi.org/10.21437/Interspeech.2018-1827)**（Murtola・Malinen、2018、[本文 §3–4](https://www.isca-archive.org/interspeech_2018/murtola18_interspeech.pdf)）
+  - **何がわかった：** 女性 /i/ のMRI形状を使う発声モデルで、声帯組織へ響きの圧力が返る経路と、声門を通る流れへ響きが返る経路を分けて比較。振動数が第一声道共鳴付近を通ると、各経路で発声の変化が生じ、両経路では変化が強まる傾向。数値シミュレーションであり、聞き手の好みやF0指定を一切使わない構成の実証ではない。
+  - **ラボで何を一つ試す：** 同じ母音で声帯への操作を固定し、口の響きから流れに返す作用だけを有効／無効にする。音高を後から測り、響きの山を通過する際の跳び・揺れを比較する。測った基音を合成器の指令に戻さない。
+
+- **[Glottal Area Waveform Measurements for Healthy Female and Male Speakers in Typical, High-Frequency, and Soft Phonation](https://doi.org/10.1044/2026_JSLHR-25-00611)**（Patel・Zhang・Döllingerほか、2026、[本文・表4・図3–4](https://pubs.asha.org/doi/10.1044/2026_JSLHR-25-00611)）
+  - **何がわかった：** 健康な成人66人（女性41、男性25）の持続 /i:/ 594試行を高速内視鏡で計測。高い声と小さい声では声門の面積変化の形が異なり、小さい声では閉鎖が緩く、閉じる変化が緩やかになる傾向。女性と男性で有意な指標は異なる。筋活動・息圧に関する説明は画像と既存モデルからの推定で、直接計測ではなく、かわいさも測っていない。
+  - **ラボで何を一つ試す：** 新しい自励振動型レンダラで口形・声帯の硬さ・息圧を固定し、声帯の寄せ具合だけを変える。出力音量を後から合わせ、閉じ方と柔らかい響きを比較する。音高の変化も結果として記録する。
+
+- **[Achieving voicelessness in coda stop contexts: Insights from combined electroglottography and laryngoscopy](https://doi.org/10.21437/Interspeech.2026-2610)**（Penney・Kim・Dragicevich・Gourley、2026、[本文 §2–4](https://www.isca-archive.org/interspeech_2026/penney26_interspeech.pdf)）
+  - **何がわかった：** 豪州英語の男性3人で声帯接触と喉の映像を比較。鼻音の前では /t/ に向かって喉を狭め、/k/ に向かって開く傾向、句末では /p,t,k/ のいずれも狭める傾向があった。無声化の方法次第で先行母音の響きも変わる。少人数の記述的分析であり、日本語の促音や子音への一般化は未確認。
+  - **ラボで何を一つ試す：** 同じ「いっ」の母音末尾で声帯の運動を止める方法だけを開く／閉じるに切り替え、直前の響きと息の出方を比較する。口の閉鎖・休止の長さは変えない。日本語でどちらが適切かは耳で確認する。
+
+- **[Investigating Human-Model Discrepancies in Speech Quality Assessment via Acoustic and Prosodic Perturbations](https://doi.org/10.21437/Interspeech.2026-1478)**（Takagi・Kawamura・Shimizu・Shirahata、2026、[本文・表2–4](https://www.isca-archive.org/interspeech_2026/takagi26_interspeech.pdf)）
+  - **何がわかった：** 日本語母語話者15人が656音声を評価し、6種の自動自然さ評価モデルと比較。アクセント句の高低を入れ替えた条件では人の平均評点が4.00→3.19→2.16に低下、自動評点の変動は全モデル0.1以内。自然音声の平均音高と人の評点はほぼ無相関だが、多くのモデルは低い声を高く評価した。評価モデルは日本語発話で訓練されておらず、ASR・YATA・かわいさの検証ではない。
+  - **ラボで何を一つ試す：** 同じぬくみの台詞でアクセント句ひとつだけ高低の意図を反転し、他の読み・長さ・音色を固定する。自動検査の差と人が感じる違和感は別欄にし、点数が変わらないことを改善や同等性の証明としない。
+
+- **[女性の声の魅力に対する基本周波数とフォルマント間隔の影響](https://doi.org/10.60186/hpsj.11.1_19)**（田中吉史、2022、[本文・表1・図1–3](https://www.jstage.jst.go.jp/article/hpsj/11/1/11_3/_pdf/-char/ja)）
+  - **何がわかった：** 女性の母音列をもとに音高と共鳴間隔を別々に加工し、男子大学生30人（うち魅力の評定20人）が評価した。魅力の評点は約280–290 Hz付近を山とする傾向で、共鳴間隔にも広げすぎると下がる傾向があった。母音列を加工した限定的な実験で、かわいさ、キャラ演技、連続発話を測ったものではない。
+  - **ラボで何を一つ試す：** 同じ声で声道長だけを少しずつ変え、同じ母音列を音量を合わせて比較。音高等の出力は別途記録し、かわいさ・女性らしさ・自然さを別の質問にする。280 Hz台を機械的な目標にしない。
+
+- **[発話の聞き取りやすさに関与する音響特徴の探索](https://doi.org/10.60274/asjsc.SC-2026-18)**（櫻井優大・松田壮一郎・橘亮輔、2026、[要旨のみ](https://www.jstage.jst.go.jp/article/asjsc/6/2/6_SC-2026-18/_article/-char/ja)）
+  - **何がわかった：** 日本語話し言葉コーパスの16人で、隣接する母音の開始時刻間隔の相対的な不揃いを算出。会話、講演、再朗読の順に小さくなる傾向だが例外もあった。発話スタイルの指標候補で、聞き取りやすさの知覚実験は今後の課題。
+  - **ラボで何を一つ試す：** 同じ台詞の総時間を保ち、隣接母音の間隔を均す／元のままにする比較。実際の聞き取りやすさと漫才らしさを分けて評価する。
+
+- **[Automatic pitch prediction from speech articulation: Where does the f0 information come from?](https://doi.org/10.21437/Interspeech.2026-1288)**（Ozkan・Michael・Hueber・Perrotin、2026、[本文 §3–4・Fig. 3–4](https://www.isca-archive.org/interspeech_2026/ozkan26_interspeech.pdf)）
+  - **何がわかった：** 英語9話者の舌の超音波・唇画像からニューラルモデルで音高を推定。朗読で学習したモデルの相関は自然な会話で0.70→0.39、別の8人でも0.65→0.38に低下した一方、強調語の推定は良好だった。38人の聴取試験でも強調語の多い文のイントネーションは受容されやすかった。発話運動と音高の局所的な関連を示すが、因果や音高指定なしでの物理合成を実証していない。
+  - **ラボで何を一つ試す：** 基音指令を持たないレンダラで「そこやで」の強調する箇所だけを前後で変え、声帯・口の運動に伝える強調の意図以外は固定する。強調が伝わるかを聴き、音高の軌跡は結果として記録する。参照WAVの音高を復元する目標に戻さない。
+
+- **[Creakiness, Breathiness, and Nasality Contribute to the Perceived Suitability of Synthesized Speech in a Pragmatically-Rich Domain](https://doi.org/10.21437/SSW.2025-14)**（Lameris・Ward、2025、[本文 §3–5・表3–4](https://www.isca-archive.org/ssw_2025/lameris25_ssw.pdf)、[著者試聴ページ](https://www.cs.utep.edu/nigel/lameris)）
+  - **何がわかった：** 協力ゲームの英語17台詞を5人が部分的に加工し、息漏れ、きしみ、鼻への響き等を調整。別の100人による1700件の比較で7段階の場面適合度が平均+0.35改善したが、加工した場所の一致度は低く、各声質の個別の寄与は確定しなかった。ニューラル変換が他の特徴も伴って変え得るため、単一変数の因果や日本語のかわいさの結果ではない。
+  - **ラボで何を一つ試す：** ぬくみの同じ司会台詞で、息漏れを一語の末尾だけに入れる版と、その操作なしの版を比較。音量、時間、読みを揃え、「語尾で親しみを感じるか」と「その場の司会に合うか」を別々に聴く。全区間の息を増やす操作と混同しない。
+
+- **[What Makes Synthetic Speech Sound Sarcastic? A Prosody-Controlled Perception Study](https://doi.org/10.21437/Interspeech.2026-1487)**（Li・Nayak・Coler、2026、[本文 §2–4・表1](https://www.isca-archive.org/interspeech_2026/li26x_interspeech.pdf)）
+  - **何がわかった：** Qwen3-TTSによる英語24台詞×8条件を英語話者66人とQwen3-Omniが評価。人は強い声の方を皮肉らしいと判定（β=0.29、p<.05）、モデルでは遅い話速の方が有意（β=0.31、p<.01）。自然さの評点も別の傾向を示した。測った3特徴は統計的に分離したが、ニューラル生成の未測定の変化までは排除できず、場面の文脈なしの英語であり関西漫才の結論ではない。
+  - **ラボで何を一つ試す：** 同じツッコミ「そら立派やな」を同じ声・読み・間・音高で用意し、強さだけを2段階変える。皮肉として聞こえるかと自然さを別々に記録する。モデルの皮肉評価を人の耳の代わりにしない。
+
+- **[Can deep learning based voice editing enhance voice quality perception skills in speech therapy students?](https://doi.org/10.21437/Interspeech.2026-2475)**（Wiechmann・Rautenberg・Haeb-Umbach・Wagner、2026、[公開要旨のみ](https://www.isca-archive.org/interspeech_2026/wiechmann26_interspeech.html)、本文未確認）
+  - **何がわかった：** 言語聴覚療法の学生20人が16の声を、きしみ・息漏れ・粗さの3項目で説明前後に評定。合成音声を用いた説明群では判断感度と基準への一致が改善し、粗さの識別は偶然以下から偶然以上になったが、人の録音を例示した対照群では同じ変化がなかった。要旨の範囲であり、かわいさや一般聴取者の評価ではない。
+  - **ラボで何を一つ試す：** ﾌﾟｼｭｸｼｬを評価する前に同じ合成母音の一つの雑音操作を明示した短い基準例を作り、無ラベルの別台詞で識別できるか検査する。基準例で理解した音と好みの評価は分ける。説明で特定の好みへ誘導しない。
+
+
+- **[Perceptual and Computational Estimates of Vocal Breathiness and Roughness in Sustained Phonation and Connected Speech](https://doi.org/10.1016/j.jvoice.2023.02.014)**（Anand、2025掲載・2023先行公開、[公開要旨のみ](https://pubmed.ncbi.nlm.nih.gov/36933971/)）
+  - **何がわかった：** 男女各5人の持続母音 /a/ と文を10人が聴き、息漏れと粗さを個別に評定。双方の刺激で息漏れには音高の知覚的な強さを使うモデルがケプストラム指標より多くの分散を説明。一方、粗さは文では自己相関のピーク、母音では振幅包絡のばらつきとの関連が強かった。臨床的な発声を含む小規模研究で、かわいさや合成器の因果を測ったものではない。
+  - **ラボで何を一つ試す：** ぬくみの同じ母音を単独と文の中で用意し、同一箇所の粗さを別々に評定する。母音だけで当たる指標が文でも当たるかを確認し、低い点数をそのまま欠陥としない。
+
+- **[An investigation of post-stop breathiness in Australian English](https://www.isca-archive.org/interspeech_2026/powelldavies26_interspeech.html)**（Powell-Davies・Billington、2026、公開要旨のみ）
+  - **何がわかった：** タスマニアの英語単語資料で語頭の /p,t,k/ を分析し、破裂後に息が出て、さらに息漏れを伴う発声へ移る等の複雑な振動開始が40%以上を占めた。発声開始までの時間だけでは区別できない変化が存在する。日本語の聴取や合成音の好みは未調査。
+  - **ラボで何を一つ試す：** 同じ「た」の破裂から最初の声帯振動までの時間を固定し、振動開始後の息漏れの持続だけを変える。子音の鋭さと母音へのつながりを別々に聴く。
+
+- **[Lost in Phonation: Voice Quality Variation as an Evaluation Dimension for Speech Foundation Models](https://doi.org/10.21437/Interspeech.2026-736)**（Lameris・Bokkahalli Satish・Gustafson・Székely、2026、[本文 §2–5・表2–3](https://www.isca-archive.org/interspeech_2026/lameris26_interspeech.pdf)、[著者資料](https://shreeharsha-bs.github.io/Lost-in-phonation/)）
+  - **何がわかった：** 英語の同じ台詞を通常発声・息漏れ・きしみ・語尾のきしみに変換して音声言語モデルに与えると、LFMAudio2-1.5Bでは息漏れで感情の穏やかさの推定が増え、面接という設定では語尾のきしみでも役職への推薦や給与が下がる傾向があった。別APIの話者識別にも問題が出た。人間のかわいさや本当の人格の評価ではなく、モデルの判断の偏りを測っている。
+  - **ラボで何を一つ試す：** 一つの台詞の語尾の息漏れだけを変え、モデルが返す印象と人の耳の印象を独立に記録。前者に合わせて声色を最適化しない。
+
+
+- **[Coding pitch differences in voiceless fricatives: Whispered relative to normal speech](https://doi.org/10.1121/1.4936859)**（Heeren、2015、[本文 §II・VI](https://asa.scitation.org/doi/pdf/10.1121/1.4936859)）
+  - **何がわかった：** オランダ語母語話者12人による /s,f/ を含む無意味音節列で、通常発声と囁きの両方で摩擦音の長さ・強さ・スペクトルが意図した音の高低に応じて変化した。囁きの母音込み音節の高低識別は約80%、摩擦音単独では約60%、高低情報を持たない母音を添えると偶然水準だった。声帯振動の基音がない音にも高低の手掛かりはあるが、摩擦音のF0推定が物理的な声帯振動を示すわけではない。
+  - **ラボで何を一つ試す：** 同じ無声「し」で周期音源を停止したまま摩擦音のスペクトル重心だけを変える。推定器の基音候補と人が感じる高さを別に記録し、無声部に候補が出ただけでﾌﾟｼｭｸｼｬと判定しない。
+
+- **[A psychoacoustic method for studying the necessary and sufficient perceptual cues of American English fricative consonants in noise](https://doi.org/10.1121/1.4747008)**（Li・Trevino・Menon・Allen、2012、[本文 Fig. 2–6・§IV](https://pmc.ncbi.nlm.nih.gov/articles/PMC3477194/)）
+  - **何がわかった：** 米国英語の摩擦音と母音を、時間切断・帯域制限・雑音追加の三つの実験で評価（計52人）。/s,z/ の識別帯域は3.6–8 kHz、/ʃ,ʒ/ は1.4–4.2 kHzに分布し、競合する音の手掛かりも見つかった。有声摩擦音では低域の周期音を除去しても高域雑音の強さの周期的な揺れによって有声と識別できた例があった。日本語での帯域や声の好みを直接示す結果ではない。
+  - **ラボで何を一つ試す：** 同じ「し」の雑音成分にだけ周期的な振幅変調を掛ける版／掛けない版を、時間とRMSを揃えて比較する。有声に聞こえることとﾌﾟｼｭｸｼｬに聞こえることを別々に検査する。
+
+- **[Revisiting Pitch Jumps: F0 Ratio in Seoul Korean](https://doi.org/10.21437/Interspeech.2024-1184)**（Watkins・Boersma・Hamann、2024、[本文 §2・4–5、Fig. 1–5](https://www.isca-archive.org/interspeech_2024/watkins24_interspeech.pdf)）
+  - **何がわかった：** ソウル韓国語の女性5人、語頭の激音・濃音後の母音270例を分析。濃音後では約25%に周期性の倍化・半減候補が現れ、波形から実際の変化と確認できる例もあった。Praatの標準的な音高軌跡の滑らかさを優先する設定では変化が隠れ得る。耳での識別への寄与は未確認であり、推定器の全てのオクターブ誤りが実在するという意味ではない。
+  - **ラボで何を一つ試す：** 同じ録音を、基音候補を215–420 Hzへ倍半分補正する処理あり／なしで分析する。合成音は変えず、周期候補・確信度・実波形の繰り返しを並べ、測定器の都合と信号自体の変化を切り分ける。
+
+
+- **[Frication noise modulated by voicing, as revealed by pitch-scaled decomposition](https://doi.org/10.1121/1.1289207)**（Jackson・Shadle、2000、[著者版本文](https://personalpages.surrey.ac.uk/p.jackson/pub/jasa00/JacksonShadle_JASA00_preprint.pdf)）
+  - **何がわかった：** 3話者の発話を倍音と雑音に分けると、有声摩擦音の雑音強度は声帯の振動に合わせて脈打ち、母音から摩擦音に移ると脈打つ時刻の関係が変わった。音の発生位置に応じた遅れと整合するが、無声摩擦音や聴感の良否を判定したものではない。
+  - **ラボで何を一つ試す：** 同じ「ざ」で、周期音・雑音の強さ・時間・スペクトルを保ち、雑音の強さが脈打つタイミングだけを声帯の振動に対してずらす。息と声が別々に聞こえるかを比較する。
+
+- **[Automatic identification of the onset of creaky voice according to F0 instability](https://doi.org/10.21437/Interspeech.2026-1430)**（Puggaard-Rode・Penney、2026、[公開要旨のみ](https://www.isca-archive.org/interspeech_2026/puggaardrode26_interspeech.html)）
+  - **何がわかった：** オーストラリア英語の語末子音に先立つきしみ声を対象に、基音推定の不安定さからきしみの開始時刻を推定し、人が印を付けた場合と似た結果を得たと報告。要旨の範囲では、雑音だけの区間での誤検出や日本語での性能は不明。
+  - **ラボで何を一つ試す：** 同じ母音で声帯振動がきしみに移る時刻だけを既知の量だけ動かして、検出点が追従するか確かめる。無声子音の基音候補は別の対照として扱う。
+
+- **[Voiceless affricate/fricative distinction by frication duration and amplitude rise slope](https://doi.org/10.1121/1.2221390)**（Mitani・Kitama・Sato、2006、[公開要旨のみ](https://pubmed.ncbi.nlm.nih.gov/17004482/)）
+  - **何がわかった：** 日本語の摩擦音を加工した二択実験で、「し」と「ち」に対応する摩擦音・破擦音の聞き分けは、摩擦の長さだけでなく、特に出だしで音が強くなる傾きにも依存し、両者に相互作用があった。雑音を除くと自然になる、という結果ではない。
+  - **ラボで何を一つ試す：** S14の同じ「ち」で長さ・乱数シード・摩擦音のRMSと他のステムを固定し、`unv_ola` の出だしの傾きだけを変える。「ち」が残ったかとﾌﾟｼｭｸｼｬが減ったかを別々に聴く。
+
+- **[The Intonation of Gapping and Coordination in Japanese: Evidence for Intonational Phrase and Utterance](https://doi.org/10.1159/000130016)**（Kawahara・Shinya、2008、[著者版本文 §2・4–5](https://www.ne.jp/asahi/takahito/shinya/papers/IPinJapanese.pdf)）
+  - **何がわかった：** 日本語母語の女性4人の朗読では、節を区切る大きな境目で声の高さが立て直される一方、文全体には音高が下がる傾向があった。節末の低下・きしみ・間も別の手掛かり。関西漫才の知覚や、読点なら常に音高を上げるべきかは扱っていない。
+  - **ラボで何を一つ試す：** 四天王抜きS14Tの同じ台詞で、間・発話速度・雑音設定を固定し、一つの節の出だしの音高だけを立て直す。弾んで聞こえるかと、言葉の区切りが変わって聞こえるかを別に記録。
+
+- **[Intonational Structure as a Word-boundary Cue in Tokyo Japanese](https://doi.org/10.1177/0023830909351235)**（Warner・Otake・Arai、2010、[著者版本文 §2–3](https://bpb-us-e2.wpmucdn.com/sites.arizona.edu/dist/d/40/files/2023/07/Lang-sp-WarnerOtakeArai.pdf)）
+  - **何がわかった：** 東京式のアクセント句の頭の上がりを境目の目印にすると、コーパス上では単語の開始位置の約40〜60%を拾え、誤った境目は1%未満と推定。東京式の話者30人の単語検出実験でも、句頭での検出が有利だった。実験刺激には直前母音の長さの差もあり、音高だけの効果とは断定できない。40〜60%はコーパスの推定で、聴取の正答率ではない。
+  - **ラボで何を一つ試す：** 同じ短文で、語の切れ目一か所の音高の上がりだけを動かし、聞こえた切れ目を記録する。読み・間・声色は変えず、「元気そう」と「区切りが分かる」は別に判定する。
+
+- **[Nonlinear source–filter coupling in phonation: Theory](https://doi.org/10.1121/1.2832337)**（Titze、2008、[本文](https://pmc.ncbi.nlm.nih.gov/articles/PMC2811547/)）
+  - **何がわかった：** 声道から返る圧力で、声帯の動きを固定しても声門を抜ける空気の波形は変わり得る。さらに圧力が声帯の振動自体を変える場合もある。理論とモデルの区別で、DM02の7本が足し戻せることから、実際の声の発生機構が独立だとは言えない。
+  - **ラボで何を一つ試す：** 物理レンダラの同じ母音・呼気圧・声道形状で、声道圧を声帯運動へ戻すかだけを切り替える。声帯の閉じる時刻・空気の流れ・出力波形を別々に記録する。ステムをミュートする試験とは区別。
+
+- **[Nonlinear source–filter coupling in phonation: Vocal exercises](https://doi.org/10.1121/1.2832339)**（Titze・Riede・Popolo、2008、[本文](https://pmc.ncbi.nlm.nih.gov/articles/PMC2677316/)）
+  - **何がわかった：** 18人の発声課題で、音高や母音を滑らせて声帯の音と声道の共鳴が交差するとき、音高の跳びなどの不安定さとの関係を調べた。相互作用を支持する結果だが、交差のたびに跳ぶわけでも、普段の台詞や好みを測ったわけでもない。
+  - **ラボで何を一つ試す：** 同じ母音・発声強さで共鳴に交差する音高の滑りだけを加え、指示にない跳びが出る位置を記録する。推定器の音高の飛びだけでなく、声帯パルスの間隔が本当に変わったかを照合する。
+
+- **[Reverse Hierarchical Processing of Speech in Talker Identification](https://doi.org/10.1111/ejn.70520)**（Choiら、2026、本文確認）
+  - **何がわかった:** 中国語の経験がない英語母語話者24人に複数の話者を覚えてもらうと、初めて聞く文でも英語のほうが話者を当てやすく、瞳孔の拡大も小さかった。英語と中国語では話者の集合が異なる。日本語の合成声や「かわいい」を測った実験ではない。
+  - **ラボで何を一つ試す:** 同じ日本語の台詞・同じ二つの合成声で、声を覚えたときと同じ台詞か、別の台詞かだけ変えて「どっちがぬくみ？」を問う。書き起こしの正しさとは分けて記録する。
+
+- **[Accurate Analysis of the Pitch Pulse-Based Magnitude/Phase Structure of Natural Vowels and Assessment of Three Lightweight Time/Frequency Voicing Restoration Methods](https://doi.org/10.1016/j.jvoice.2025.08.011)**（Ferreira ほか、2025、[本文 Listening Experiments・表5–8](https://www.sciencedirect.com/science/article/pii/S0892199725003315)）
+  - **何がわかった：** ポルトガル語の母音を3方式で再合成した試聴では、伸ばした単独母音より単語内でつながる母音のほうが原音を見分けやすかった。少数の単語・話者での結果で、位相や基音だけの効果は切り分けていない。
+  - **ラボで何を一つ試す：** demonの伸びた母音と母音が移り変わる箇所を一つずつ選び、各箇所で音量を揃えた原音・Neon・FS01を順番を隠して聴き比べる。
+
+- **[Not Flat, But Dissociated: Prosodic and Segmental Divergence in Neural TTS](https://doi.org/10.21437/Interspeech.2026-2730)**（Wang・Sun・Baayen、2026、[本文 §4・表1–4](https://www.isca-archive.org/interspeech_2026/wang26ea_interspeech.pdf)）
+  - **何がわかった：** 米英語1話者の朗読13,100文とニューラルTTS4方式を音響比較すると、合成音は文全体の音程変動が狭い一方、局所の上下反転が多く、舌先の子音から母音への響きの移り方も弱かった。聴取実験や日本語での結果ではない。
+  - **ラボで何を一つ試す：** 初見台詞の「た」などで読み・長さ・出力音程を固定し、舌先の子音から母音へ移るときの第2共鳴（F2）の軌跡だけ変えて、言葉の聞き取りとキャラらしさを別々に聴く。
+
+- **[Benchmarking Large Language Models for Grapheme-to-Phoneme Conversion: A Japanese Case Study](https://doi.org/10.21437/Interspeech.2026-1800)**（Koriyama、2026、[本文 §3–5](https://www.isca-archive.org/interspeech_2026/koriyama26_interspeech.pdf)、[著者の正解かな・評価コード](https://github.com/CyberAgentAILab/jvs_nonpara_kana)）
+  - **何がわかった：** 手で読みを付けた日本語3,000文では、文章を丸ごとかなに変えるより、語ごとの表記・読み・品詞を出してから助詞などをルールで処理する方が、大半のLLMでかな誤りが少なかった。関数名や関西弁の評価ではない。
+  - **ラボで何を一つ試す：** 同じDM02で `renderFrame` と「溶鉄」を含む初見台詞を使い、全文かな変換と「原文の区間→かな」が追える変換を比べる。波形を鳴らす前に、単語が消えた件数と残ったが誤読した件数を別に数える。
+
+- **[The role of glottal pulse rate and vocal tract length in the perception of speaker identity](https://doi.org/10.21437/Interspeech.2009-54)**（Gaudrain・Li・Ban・Patterson、2009、[本文・図1](https://etienne.gaudrain.eu/Gaudrain_etal_2009_Interspeech.pdf)）
+  - **何がわかった：** 1人の録音から作った5種の基準声を中心に、音高と声道長を8方向にずらした比較音を用意し、10人に同じ話者が発した可能性を問うた。許容範囲は方向や基準声で異なる。日本語・キャラクターの好み・かわいさの閾値を測った実験ではない。
+  - **ラボで何を一つ試す：** Orbital kawaii：同じdemon台詞・レンダラ・音長で音程と強さの曲線を別々に交換し、基準点と各方向の試聴で「同じキャラに聞こえるか」「まだかわいいか」を別判定する。二つの曲線を同時に変える抑揚スライダーは一変数の試験に使わない。
+
+- **[Focus perception in Japanese: Effects of lexical accent and focus location](https://doi.org/10.1371/journal.pone.0274176)**（Lee・Chiu・Xu、2022、[本文・実験2、図4・表4](https://pmc.ncbi.nlm.nih.gov/articles/PMC9499294/)）
+  - **何がわかった：** 東京周辺で育った16人に、長さと強さは固定した再合成音を聴いてもらい、三つの語のどれを強調したか（または強調なし）を判定。文頭の語49%、文中の語39%、文末の語31%、強調なし57%（四択）の正答率で、語のアクセント自体と強調が混同されやすい。関西弁・かわいさ・別の声色での結果ではない。
+  - **ラボで何を一つ試す：** Genesisで同じ初見台詞・同じ音高の中心と変動幅・時間・声色を保ち、強調する語に合わせて音高の山谷の位置だけを変える。平均の半音誤差と、人がどの語を強調されたと感じたかを別に記録する。
+
+- **[Attenuating information in spoken communication: For the speaker, or for the addressee?](https://doi.org/10.1016/j.jml.2009.09.002)**（Galati・Brennan、2010、[出版社の要旨](https://www.sciencedirect.com/science/article/abs/pii/S0749596X09000874)）
+  - **何がわかった：** 20組の三人グループで同じアニメの話を繰り返し、聞き手を交替する順番を均衡させた。同じ話者の同一語句でも、初めて聞く相手に向けたもののほうが別の聴取者に聞き取りやすかった。発話済みの回数と相手が知っているかは別。日本語やかわいさを測った実験ではない。
+  - **ラボで何を一つ試す：** 同じ「できた！」を二度目に言う条件で、初めて聞く相手か既に知っている相手かだけを変え、同じ声色・読みで時間配分を比較。「こっちに話しかけている感じ」とキャラらしさ、かわいさは別々に聴く。
+
+- **[Modeling global and focal hyperarticulation during human–computer error resolution](https://doi.org/10.1121/1.423888)**（Oviatt・Levow・Moreton・MacEachern、1998、[著者版本文 §I–II、図5–6](https://faculty.washington.edu/levow/papers/JASA98.pdf)）
+  - **何がわかった：** 英語母語話者20人の認識エラーを模擬し、約638組の同じ文言の発話・言い直しを比較。聞き取れなかったという返答後の複数語発話では平均の間の数が0.69→1.08。特定部分の修復では長さ・音高・強さでも局所を際立たせた。返事がない場合やかわいさを測った結果ではない。
+  - **ラボで何を一つ試す：** 同じ二度目の「できた！」で一度目への返事だけを「聞こえた」対「『き』が聞こえなかった」に変える（返事なしは第三の条件）。まず音ごとの長さと間だけを変え、全体の音量を揃えて、どこを伝え直そうとしているかを耳で判定する。音高・局所の強さの効果は別に試す。
+
+- **[Articulatory Positions of Japanese Vowels as a Function of Duration Computed from a Large-Scale Spontaneous Speech Corpus](https://www.internationalphoneticassociation.org/icphs-proceedings/ICPhS2015/Papers/ICPHS0671.pdf)**（Kagomiya、2015、本文 §3–4・表3–4）
+  - **何がわかった：** 日本語自発話コーパスの137話者の資料では、長く発音するほど多くの母音の響きが互いに離れる傾向。ただし「ウ」の第2共鳴（F2）は短母音から長母音になると男性1498→1653 Hz、女性1683→1817 Hzと上がった。短母音の長さとF2の相関も小さい。発話速度の目安に母音長を用いた観察で、感情や口の動きを直接測った実験ではない。
+  - **ラボで何を一つ試す：** 同じ「うん、できた！」で、音高・声色・尺を保ち「ウ」の母音目標だけ動かす条件と、尺だけ変える条件を別々に聴く。英語Glottisの母音弱化を日本語へ移す際、前の子音の波形も変わり得るため境界を別に測る。眠さやかわいさの効果は耳で判定する。
+
+- **[Dimensional emotion representation as a basis for speech synthesis with non-extreme emotions](https://www.dfki.de/fileadmin/user_upload/import/3516_schroeder2004.pdf)**（Schröder、2004、本文 §3.3・図2–3）
+  - **何がわかった：** ドイツ語MARYの韻律規則で、8種の文と8種の話し方を組み合わせ、20人が文面と声の合い方を評定。興奮度の不一致との偏相関は−0.331、快・不快の不一致では−0.079で、後者を声に表す難しさが残った。声だけを聴いた感情分類ではなく、録音声データベースを使う方式。
+  - **ラボで何を一つ試す：** 同じ「そうなんや。」で驚きの設定を固定し、結果が歓迎できるものかだけ変えて、条件名を隠して「驚いているか」「うれしい結果に聞こえるか」を別々に問う。旧モデルの同一波形も対照に残す。
+
+- **[Do nonlinear vocal phenomena signal negative valence or high emotion intensity?](https://doi.org/10.1098/rsos.201306)**（Anikin・Pisanski・Reby、2020、[本文](https://pmc.ncbi.nlm.nih.gov/articles/PMC7813245/)）
+  - **何がわかった：** 48種の合成した非言語発声に周期の乱れなどを加え、900人に聴いてもらったところ、主に不快な感情に聞こえる方向に働いた。文脈が与えられると同じ音でも快・不快の解釈が変わり得る。日本語の台詞やかわいさの実験ではない。
+  - **ラボで何を一つ試す：** 同一WAVの「そうなんや。」に成功／失敗の短い状況説明を添えて評定を比べ、音だけを聴いた評定と区別する。音を変えずに解釈が変わった分を心理モデルの音響表現の成功に数えない。
+
+- **[Cross-Language Study of Vocal Correlates of Affective States](https://doi.org/10.21437/Interspeech.2008-96)**（Yanushevskaya・Ní Chasaide・Gobl、2008、[本文 §2–4・図1](https://www.isca-archive.org/interspeech_2008/yanushevskaya08_interspeech.pdf)）
+  - **何がわかった：** 4言語の聞き手計82人（日本語21人）が、同じスウェーデン語の短い発話をフォルマント合成した15条件を評価。オランダ語で憤慨と結び付いた高く変動の大きい音程曲線は、日本語群では親しさにも結び付いた。声質だけの条件にも一部F0差があり、話者の録音を元にした合成で、日本語台詞・かわいさ・心理状態の正解を測ったわけではない。
+  - **ラボで何を一つ試す：** ぬくみの同じ「そうなんや。」で、声質・長さ・平均の有声音程・全体音量を揃え、音程曲線の変動幅だけを変えて「親しみ」と「怒り」を別々に尋ねる。英語圏の感情ラベルを日本語の正解にしない。
+
+- **[Expressing Speaker’s Intentions through Sentence-Final Intonations for Japanese Conversational Speech Synthesis](https://doi.org/10.21437/Interspeech.2012-153)**（Iwata・Kobayashi、2012、[本文 §3・表2](https://www.isca-archive.org/interspeech_2012/iwata12_interspeech.pdf)）
+  - **何がわかった：** 日本語6文の末尾母音のF0曲線を交換して9人に意図を評定してもらうと、同じ下降系でも、3文合計の確信／疑いの回答数がC1では18／2、C2では4／15だった。複数回答可、録音を用いて作ったHMM合成の試験で、同じ平均F0・同じ端点に揃えた比較や関西弁の検証ではない。
+  - **ラボで何を一つ試す：** Kokoroで同一の「ほんと？」の末尾母音だけを操作し、平均F0と時間を揃えて下降の途中の曲がり方を変える。聞き手に「確信」「疑い」「単なる質問」を複数回答可で問う。doubt変数の数値をそのまま聴感の正解にしない。
+
+- **[Listeners form average-based representations of individual voice identities](https://doi.org/10.1038/s41467-019-10295-w)**（Lavan・Knight・McGettigan、2019、[本文・図1–2](https://www.nature.com/articles/s41467-019-10295-w)）
+  - **何がわかった：** 英語母語話者の2実験（分析対象40人・50人）で、音高と見かけの声道長を変えた環状の18条件だけから3種類の仮想話者（同じ元話者から作成）を覚えてもらうと、未聴取の内側17条件のほうが学習済みの外周条件より同一人物を認識しやすかった。試験は両条件とも初見文の各音節を「na」と発音した音声で、実験2のみ学習時は通常文。同一性の実験であり、好み・かわいさ・日本語には直接当てはまらない。
+  - **ラボで何を一つ試す：** Orbital kawaii の「中心を聴かせない」版。未習熟の聞き手に各キャラの音高・声道長を独立に動かした周辺の声だけを覚えてもらい、初見台詞で未提示の中心・既提示の周辺・似た別キャラを順不同で聴く。各条件で同じ初見文を使うか割り当てを入れ替え、「誰に聞こえるか」と「かわいいか」を別々に記録する。声道長が独立に操作できない方式なら、操作可能な軸の試験と明記する。
+
+- **[Breaking voice identity perception: Expressive voices are more confusable for listeners](https://doi.org/10.1177/1747021819836890)**（Lavanら、2019、[著者版本文・図1–2](https://discovery.ucl.ac.uk/id/eprint/10069749/)）
+  - **何がわかった：** ドラマ『Breaking Bad』の男性2キャラの声を、普通の会話と強い演技（叫び・力んだ声など）に分け、視聴経験あり29人・なし27人に声の主ごとに分類してもらった。強い演技のときはどちらの群でも別人の声をまとめてしまう誤りが増えた。自然な演技から採った別の台詞で、単独の音響要素・日本語女声・かわいさを測った結果ではない。
+  - **ラボで何を一つ試す：** Orbital kawaii のキャラ2種で同じ初見台詞を使い、ニュートラルと強い演技の段階を比較し、聞き手に音声をキャラ別にまとめてもらう。「同じキャラを別人に分ける」「別キャラを一人にまとめる」「かわいい」の3つを別の記録にする。
+
+- **[Universality of Speech Emotion Recognition in Humans and Speech Language Models](https://doi.org/10.21437/Interspeech.2026-3061)**（Tatsumiら、2026、[本文 §3–5・図3–4](https://www.isca-archive.org/interspeech_2026/tatsumi26_interspeech.pdf)）
+  - **何がわかった：** 英語母語話者101人と英語用のWhisper・HuBERTの内部表現から学習した感情分類器に、4言語の演技音声を判定させた。日本語条件の正答率は人40.9%、Whisper系33.5%、HuBERT系41.4%。4言語全体では誤答中の最多回答が人は中立32.4%、Whisper系は喜び52.4%、HuBERT系は驚き53.0%。認識器を追加学習した研究で、ASRの書き起こし結果や自然会話・かわいさの判定ではない。
+  - **ラボで何を一つ試す：** Kokoroの「そうなんや。」の対照で、人の聞き取りと感情評定を別に記録。仮に機械でも評定するなら、同一波形の中立対照でどの誤答に偏るかを先に数え、平均点だけで喜びやかわいさを決めない。
+
+- **[Full-Duplex-Bench-JA: 日本語フルデュプレックス音声対話モデル評価のためのベンチマーク構築](https://llm-jp.github.io/full-duplex-bench-ja/)**（阿部ら、2026、日本音響学会秋季講演2-7-12。講演本文未確認、以下は著者の[11月追加聴取実験報告](https://github.com/llm-jp/full-duplex-bench-ja#2-回目の聴取実験の数値)）
+  - **何がわかった：** 日本語対話の途中の間で「話を取らないほど良い」という順位は人の聴取判断と逆向きだった。無反応と被せ過ぎを両方数える指標に変更し、7システム、39人の分析で、多数派との一致率が旧0.446から新0.651へ（83対）。再参加者も多く、1コーパスの第三者評価のみ。音量からの判定は相槌・息・雑音を区別せず、ユーザーの割り込み自体は未採点。[著者のステレオ比較試聴](https://llm-jp.github.io/full-duplex-bench-ja/)。
+  - **ラボで何を一つ試す：** 同じ漫才の声・台詞・位置で、予定した間、相手の短い「うん」、実際の「待って」を別条件でオフライン試聴。止まらなくてよいのに止まる回数と、止まるべきときの遅れを分け、自然さは耳で判定する。Kokoroのリアルタイム割り込み実装を要求するものではない。
+
+- **[M3-DuplexBench: A Multi-Turn, Multilingual, Multidomain Benchmark for Full-Duplex Spoken Dialogue Models](https://arxiv.org/abs/2607.29125v2)**（Fukudaら、2026年10月改訂プレプリント、[本文 §4.2・付録7.5 表8](https://arxiv.org/html/2607.29125v2)）
+  - **何がわかった：** 日本語・英語の雑談と質問応答で会話の時間と内容を別に測った。英語Moshiの同じ出力を別の採点規則で再採点しただけで、会話交替の得点は42.3%→95.0%、平均応答時間は2.135→0秒になった。話し始めた位置の数え方が違うためで、声も実行速度も変わっていない。時間計測はASRと時刻整列に依存し、人によるかわいさ評価ではない。
+  - **ラボで何を一つ試す：** 同一のPC・Mac二声の録音に対し、前の発話が終わる前の応答開始は負の間隔として残す方法と、0に丸める方法を併記。笑いを生む間・割り込み・演算時間を同じ速さの点数にしない。
+
+- **[Vocal-Tract Acoustics, Aerodynamics, and Overlap-and-Add Synthesis in DYNARTmo](https://arxiv.org/abs/2610.24490)**（Kröger、2026-10-17、[本文 §4.3・5・Supplementary Material](https://arxiv.org/html/2610.24490v1)、[著者の発声実験アプリ](https://speech-articulation-trainer.web.app/)）
+  - 何がわかった：発声指示を5 ms刻みで更新しながら、声帯パルスから生じる25.6 msの応答を次の指示まで切らず足し合わせる。口の摩擦音・声門の息は別の連続雑音として生成。先に出た応答は古い声道形状を保つ近似なので、連続変形する声道の厳密解ではない。ドイツ語3語の例、独立聴感評価なし。付属Pythonは単一形状の物理計算のみ、非商用ライセンス（全文合成はアプリ）。
+  - ラボで何を一つ試す：Hanabi/FS01で同じ母音遷移・パルス時刻・乱数を固定し、残響尾だけを制御フレーム末で切る版と次のフレームへ残す版を等倍で聴き比べる。重なりによる強度増加も別計測し、自然さ・かわいさの改善とは混同しない。
+
+- **[Speech Rhythm Perception in Japanese: Evidence From Sensorimotor Synchronisation With Connected Speech](https://doi.org/10.1177/00238309261493920)**（Rathcke・窪薗・Lin、2026-10-08、本文 §2・4–5）
+  - **何がわかった：** 東京方言母語話者40人が同じ短文を繰り返し聴いて指で拍を取った。モーラ全部を同じように打つのではなく、2モーラを単位とするまとまり（フット）とアクセント句の先頭に、より頻繁・正確・安定して合わせた。音高アクセントはフット内の強弱を強めた。女声1人の自然発話20文、関西弁・合成音・かわいさは未検証。
+  - **ラボで何を一つ試す：** 同じ音声を使う司会の字幕・口パクではモーラを欠かさず返す一方、リズムの試験では同じ読み・総尺・声質・音高・音量のまま、2モーラのまとまりを意識した長さ配分だけを変える。聞き手が感じる拍を自由に指で取ってもらい、各モーラの境界の正確さと聴覚的な拍の一致を別に記録する。
+
+- **[Frequency-resolved acoustic correlates of perceived clarity in Japanese dysarthric speech](https://doi.org/10.1250/ast.e26.23)**（池上・岩木・牧、2026、[本文 §2–3、図2](https://www.jstage.jst.go.jp/article/ast/47/5/47_e26.23/_pdf/-char/en)）
+  - **何がわかった：** 日本語の構音障害者22人の36録音を20人が発音の明瞭さで7段階評定。音量包絡の変動が4.53–20.32 Hzで強いほど明瞭に聞こえる関連が話者平均でも残り、7.18 Hzで最大（r=-0.615、得点が高いほど不明瞭）。声帯の微細揺れとの関連は弱い。音声の正解書き起こしを比較した研究ではなく、相関であり合成音の改善を保証しない。
+  - **ラボで何を一つ試す：** ぬくみの同じ文で音量・音程・読み・時間を揃え、約7 Hz帯の音量包絡の変化幅だけを弱める／戻す対照を作り、「クリアさ」と聞き取れた語を別々に記録。7 Hzは声の音程でも制御フレームでもない。
+
+- **[Robust acoustic representation of Japanese vowels under phonation variability using dynamic spectral analysis](https://doi.org/10.1371/journal.pone.0361125)**（Zhang・Cao・Liu、2026-10-23、[本文 §3–4・表6–7](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0361125)）
+  - **何がわかった：** JVSの30人・2410母音から中央のF1/F2に母音の20%→80%時点の響きの移動距離・方向を追加すると、ささやきの5母音分類はSVMで58.65→62.71%、RFで56.19→61.34%（同一話者を学習・試験に混ぜない交差検証と記載）。動的特徴だけでは悪化。前後の子音の影響を完全には除けず、人耳や息漏れを伴う有声音の試験ではない。[測定値の公開データ](https://doi.org/10.6084/m9.figshare.33307449)。
+  - **ラボで何を一つ試す：** DM02/FS01の同じささやき母音で、時間・強さ・中心のF1/F2を固定し、途中のF1/F2の軌跡だけ平坦化した版と動く版を比較する。ウ／エなどの聞き分けと声の好みを別記録。通常声の結果と混ぜない。
+
+### 合成音声の抑揚の有無が自然さの認知に与える影響（既報研究の補足）
+
+**[合成音声の抑揚の有無が自然さの認知に与える影響](https://doi.org/10.14875/cogpsy.2025.0_41)** — 藤田哲也・井上晴菜、日本認知心理学会第23回大会（2025年発表、2026年2月20日公開、1頁の大会報告）。
+
+- 何がわかった：VOICEPEAK女性1の5文字名詞80語×抑揚あり／平坦を20人が6段階で評定し、抑揚あり・高熟知語の平均が高かった。熟知価との交互作用は有意でない。高熟知語では同一語の両条件の評定に負相関（r=-0.47）、中熟知語は非有意（r=-0.23）。語の選定に著者の主観判断があり、報告のANOVA自由度39と参加者20人の対応は不明なので一般化は保留。文章・かわいさ・ASRの研究ではない。
+- ラボで何を一つ試す：同じ音声・読み・時刻・音量で音高軌跡だけを平坦化し、よく耳にする語と馴染みの薄い語を同数にして、自然さを別集計する。単語のなじみで合成方式の採否を誤らないための対照。
+
+- **[Voice Perception Across Languages: Reduced Similarity Between Speakers, Stable Identity Within Speakers](https://doi.org/10.1044/2026_JSLHR-25-01029)**（Xu・Jiang、2026年11月号、本文 Fig. 4–6・Table 3）
+  - **何がわかった：** 広東語・英語のバイリンガル女性10人の短文を40人が220組ずつ聴き、声の違いを9段階で評定。同一人でも同言語なら平均1.5〜1.8程度、異言語では3.2〜3.3程度に増えた（1＝非常に似ている）。同一人の異言語で6.19の例もある。一方、全体の配置では同一人が概ね近い。3次元に配置した第1軸は周期音の明瞭さ（CPP r=.84、HNR r=.73）、第2軸は平均F0（r=-.78）と相関。言語によって響き・雑音の対応も異なる。合成・日本語・かわいさの試験ではなく、因果的な合成パラメータの同定でもない。[著者の試聴付き配置図](https://voice-mds-app.onrender.com/)（論文掲載リンク、動作未確認）。
+  - **ラボで何を一つ試す：** Orbital kawaii の「同じキャラの範囲」を、既知の同一声レシピを使い別の短文でも聞いたときの距離を対照にして測る。同一文・タイミング・音量のまま息の混合比だけを変えた版を加え、同じ声かどうかの距離と好みを別々に記録。発話内容だけの差を声色の劣化と誤判定しない。
+
+- **[Evaluating Prosodic Encoding of Information Structure in Generative Speech AI](https://doi.org/10.21437/SpeechProsody.2026-29)**（Kuang・Yang・Li、2026年5月、[本文 §2–3・図3–4](https://www.isca-archive.org/speechprosody_2026/kuang26_speechprosody.pdf)）
+  - **何がわかった：** 英語の同じ文で問いだけ変え、主語・動詞・目的語・文全体を強調する4条件を作った。7つのTTSと人間の声（計179音声）を、自然さと聞き手が当てた強調位置で別採点。ElevenLabsは自然さ上位でも強調位置正答29.92%、Gemini 62.50%、Amazon 60.36%（自然さは低位）。英語1文・当時のモデルの結果で、日本語やかわいさの評価ではない。
+  - **ラボで何を一つ試す：** AKINAのMINDで「ぬくみがコードを書いた」の読み・声レシピを固定し、焦点を主語・目的語・動詞に移した版と焦点なしを順不同で聴く。どこを強調して聞こえたか、自然さ、好みを別に記録する。ASRが同じ全文を返しても、演技の伝達が成功したとは限らない。
+
+- **[Perception of humanness is affected by speech content](https://doi.org/10.1016/j.specom.2026.103398)**（Wester・Larrouy-Maestri、2026年6月、要旨と[研究機関の解説](https://www.mpg.de/26530630/human-or-machine)を確認）
+  - **何がわかった：** ドイツ語の統語や意味を不自然にした文は、合成声だけでなく人間の声でも人間らしさの評定が下がったが、その効果は話の内容を理解する聞き手に限られた。第二実験は独・西・トルコ語話者各40人。日本語・漫才・かわいさへの一般化は未検証。
+  - **ラボで何を一つ試す：** 同じ声レシピで自然な関西弁台詞と意味は近いが言い回しがぎこちない台詞を合成し、人間らしさの採点を分ける。レンダラの比較では台本を同一にして、翻訳の不自然さを声の不自然さとして数えない。
+
+- **[日本アニメのキャラクタ演技音声における声質特徴の分析](https://doi.org/10.20697/jasj.82.9_494)**（石井・宇都木・太田、2026年10月公開、要旨のみ。上記 Speech Prosody 2026 と同じ著者の関連研究で、独立した再現実験とは数えない）
+  - **何がわかった：** 声優コースの学生が4種類の役を演じた音声を分析。キャラの違いは全体の音高と帯域別の周期音／雑音比（HNR）に表れ、息や力み、声を伴う吸気は役を問わず台詞の出だし・終わりにも局所的に現れた。プロと学生では役ごとの全体的分布が似る一方、局所変化の頻度には差があった。好みやかわいさの測定ではない。
+  - **ラボで何を一つ試す：** AKINA/DM02のキャラを固定し、息の量の時間配分だけを「全体に均等」と「語尾に集中」の2条件にする。実際の音高・総尺・音量を照合し、キャラの同一性と演技らしさを別に聞く。キャラの恒常的な声質と一瞬の演技を別に扱う手掛かり。
+
+- **[Is Natural Always Appropriate? Investigating Naturalness and Appropriateness Across Different Domains for TTS Evaluation](https://doi.org/10.21437/Interspeech.2026-3392)**（Woszczyk・Triantafyllopoulos・Miniota・Székely・Schuller、2026年、[本文 §2–4・表2・図3–4](https://www.isca-archive.org/interspeech_2026/woszczyk26_interspeech.pdf)、[著者試聴ページ](https://researcht81.github.io/unconvincing-human/)）
+  - **何がわかった：** 英語母語話者150人が5種のニューラルTTSと参照音声の30文を役割別に評定。人間らしさと適役度の順位相関はアニメキャラでρ=.082、アシスタントで−.444、演技で+.471（表2）。アニメキャラの適役度と発話速度の変動は+.43、朗読では−.32（図3）。UTMOSと俳優向け適役度は−.59（図4）。評価者間の一致は低く、因果・日本語・DSP・かわいさの測定ではない。
+  - **ラボで何を一つ試す：** 司会・漫才の同じ台詞と声レシピで、総尺と音量を揃え、発話中の局所的な速さの変化だけを変えた2版を順不同に聴く。役に合うか、人間らしさ、聞き取れた内容、好みを別欄にする。ASR値や汎用的な自然さ評価で試聴する声を自動選択しない。
+
+- **[Analysis of voice fundamental frequency contours for declarative sentences of Japanese](https://doi.org/10.1250/ast.5.233)**（藤崎・廣瀬、1984、公開要旨確認）
+  - **何がわかった：** 日本語平叙文の基音を対数座標で表し、句全体とアクセントの応答を加算する生成モデルを少数の指示・パラメータで実際の輪郭に当てはめた。声質全体の線形性の証明ではない。
+  - **ラボで何を一つ試す：** P韻律代数で同じ台詞の読みと総尺を固定し、句全体の高さの動きと局所強調を個別／同時に加えた実測F0を対数座標で照合する。聴感は別に比較。
+
+- **[STRAIGHT, exploitation of the other aspect of VOCODER: Perceptually isomorphic decomposition of speech sounds](https://doi.org/10.1250/ast.27.349)**（河原、2006、公開要旨および[著者の2010年解説](https://www.isca-archive.org/ssw_2010/kawahara10_ssw.pdf)確認）
+  - **何がわかった：** 周期的な声門音がスペクトルに作る干渉を取り除き、音高・スペクトル包絡・非周期性などの編集可能な表現に写す枠組み。原波形の位相を意図的に捨てる。録音の分析再合成であり、未録音文の生成や知覚上の全軸の独立性を保証するわけではない。
+  - **ラボで何を一つ試す：** 同じ声の録音から得た譜面で、音高だけ変えたときに望む響きと非周期性がどれだけ保たれるか、再生成した音で調べる。表の数値の独立性と耳での独立性は別に扱う。
+
+- **[Study on manipulation method of voice quality based on the vocal tract area function](https://doi.org/10.21437/Interspeech.2008-334)**（内村・坂野・板倉・河原、2008、[本文 §3–4・図6–8](https://www.isca-archive.org/interspeech_2008/uchimura08_interspeech.pdf)）
+  - **何がわかった：** 2声のスペクトル包絡を単純補間すると離れた共鳴が二つに分かれることがある。声道断面積の対数を補間してから包絡に戻す方式では共鳴が連続的に移る例を示した。日本語の孤立五母音、話者5人・聞き手3人の試験で自然さの平均評定差は小さく、優位性やTTS全体の線形性は未確立。
+  - **ラボで何を一つ試す：** 二つの母音の間を「響きのスペクトル包絡で補間」と「声道断面積の対数で補間」で比較し、音源と補間の進み方を固定。共鳴の移動／分裂を測り、聞こえ方は別に比較する。声の演算をどの座標で定義するかの対照実験。
+
+- **[An Overview of Nitech HMM-based Speech Synthesis System for Blizzard Challenge 2005](https://doi.org/10.21437/Interspeech.2005-76)**（Zen・Toda、2005、[本文](https://www.isca-archive.org/interspeech_2005/zen05_interspeech.pdf)）
+  - **何がわかった：** STRAIGHTで音響表現を改良し、非ニューラルのHMM/HSMMとパラメータ生成規則を統合した全文TTSは声モデル2MB未満、実時間の約0.3倍で合成したと報告。録音で統計学習しており、STRAIGHT単独の成果や録音不要の手書き規則ではない。同系統の実用エンジン：[HTS](https://hts.sp.nitech.ac.jp/)・[Open JTalk](https://open-jtalk.sourceforge.net/)。
+  - **ラボで何を一つ試す：** DM02の譜面生成側と演奏器を別計測して、初見文で必要な音色データの容量、生成速度、声の印象を比較する。声モデル容量と辞書やエンジン容量は別。
+
+- **[Speaker interpolation for HMM-based speech synthesis system](https://doi.org/10.1250/ast.21.199)**（吉村ら、2000、公開要旨確認）
+  - **何がわかった：** 複数の録音学習済み話者モデルを確率的な尺度に基づき補間し、未学習の声色で文章を合成。聴取試験で補間率に応じた声色の段階的な変化を確認。物理的な声帯の座標の証明や、聞いたことのない声の完全な再現ではない。
+  - **ラボで何を一つ試す：** 二つの許諾済み／自作声レシピから、同じ文章で中間の声を3点作り、声色の順序が耳でも保たれるか調べる。kawaiiの評価は別。
+
+- **[Modeling Consonant-Vowel Coarticulation for Articulatory Speech Synthesis](https://doi.org/10.1371/journal.pone.0060603)**（Birkholz、2013、本文確認）
+  - **何がわかった：** 三つの角母音 /a,i,u/ に接する子音の実測・音響調整済み声道形状を重み付きで混ぜ、7子音×8長母音の独語音節を合成。20人の聴取実験の子音認識平均82.4%。他言語や全文自然さの結果ではない。
+  - **ラボで何を一つ試す：** A発音代数の異なる母音文脈間で形状を補間する版と、固定子音表を使う版を同じ音高・尺で比較し、子音識別と声質を別採点。
+
+- **[Intelligibility and naturalness of articulatory synthesis with VocalTractLab compared to established speech synthesis technologies](https://www.isca-archive.org/ssw_2021/krug21_ssw.html)**（Krug・Stone・Birkholz、2021、[本文 §3–4](https://www.isca-archive.org/ssw_2021/krug21_ssw.pdf)）
+  - **何がわかった：** 独語15文を4種類のASR、50人の自然さ評定で比較。完全自動VTL-TTSは1.51/5、Googleニューラルは4.53/5。録音の音高と音素尺を移したVTL再合成は自動版より自然さが高かったがASRでは悪化。NISQAと人の評定の相関は0.28。ASRは人の好みの代替ではない。
+  - **ラボで何を一つ試す：** 同じDM02音声規則で自動的な音素時間と耳で選んだ時間を比べ、字幕一致・自然さ・キャラの声を別記録。
+
+- **[WORLD: A Vocoder-Based High-Quality Speech Synthesis System for Real-Time Applications](https://www.jstage.jst.go.jp/article/transinf/E99.D/7/E99.D_2015EDP7457/_article/-char/en)**（Morise・Yokomori・Ozawa、2016、公開要旨・[開発元資料](https://www.isc.meiji.ac.jp/~mmorise/world/english/)確認）
+  - **何がわかった：** 音高・包絡・非周期性の分析合成を高速化して実時間用途へ発展。開発元はUTAUの歌声合成、CeVIOの分析の一部に利用と説明する。録音から未知文の発声規則を作るTTS全体とは別。
+  - **ラボで何を一つ試す：** 同一の譜面に対しDM02と別レンダラの音高・包絡・非周期性を比較し、対応づけで失う情報と処理時間を分けて測る。
+
+- **[LPCNet: Improving Neural Speech Synthesis Through Linear Prediction](https://arxiv.org/abs/1810.11846)**（Valin・Skoglund、2019、著者論文）
+  - **何がわかった：** 声道の響きを線形予測に任せ、予測残差の生成にニューラルを使う分担で、同等サイズのWaveRNNより高品質、3 GFLOPS未満の合成を報告。全DSPの成果ではない。数学的分解によるモデル小型化の実例。
+  - **ラボで何を一つ試す：** DM02の再現誤差がどの音響成分に集中するかを同一の発声指示から測る。説明可能な部分と残差を区別し、ニューラル使用やASR最適化を前提にしない。
+
+- **[Perceptual equivalence of the Liljencrants–Fant and linear-filter glottal flow models](https://doi.org/10.1121/10.0005879)**（Perrotin・Feugère・d'Alessandro、2021、[本文](https://asa.scitation.org/doi/pdf/10.1121/10.0005879)）
+  - **何がわかった：** 声質制御Rdの6水準×3声門音源モデルで18人が同異判断。二つの線形フィルタ版はRdが同じと似て聞こえ、従来LF版とはRdの対応をずらすと似た。波形の差はある。母音・音源単体の結果で、全文やかわいさの等価性は未証明。
+  - **ラボで何を一つ試す：** AKINAと別レンダラで音高・声道を固定し、声帯波形の一軸を動かした等価点を耳で探す。数値が違っても同じ声質に聞こえる写像の候補を作る。
+
+- **[Mixed source model and its adapted vocal tract filter estimate for voice transformation and synthesis](https://doi.org/10.1016/j.specom.2012.08.010)**（2013、公開要旨・著者の結果概要確認）
+  - **何がわかった：** LF周期音・ガウス雑音・声道フィルタ・放射特性を別々にモデル化。息漏れの変換と1オクターブ下降の変換に有用だった一方、過渡音の扱いには制約。録音分析・再合成、HMM TTSでも聴取評価しており、ゼロ学習の独立した全文TTSとは異なる。
+  - **ラボで何を一つ試す：** 四天王の雑音を減らした版と、周期音と声道の応答に合わせ時間配分だけ変えた版で、子音保持と別の声に聞こえる感じを比較する。
+
+- **[Naturalness Judgement of Prosodic Variation of Japanese Utterances with Prosody Modified Stimuli](https://doi.org/10.21437/Interspeech.2012-200)**（Tsurutani・Ishihara、2012、[本文](https://www.isca-archive.org/interspeech_2012/tsurutani12_interspeech.pdf)）
+  - **何がわかった：** 日本語母語話者45人が、バイリンガル話者による短文5つを STRAIGHT で時間・音高の誤り別にモーフィングした音を評定。時間の誤りが音高だけの誤りより自然さを損ねた。一話者の模倣音声、短い朗読文であり、関西弁の合成声一般の結論ではない。
+  - **ラボで何を一つ試す：** 同じ声・読みの司会台詞で、音素の境界を一つだけ動かす版と音高だけ変える版を作る。時間変更で句の音高・音量曲線まで変わらないよう、曲線を音素と一緒に移し、実際の出力を測る。
+
+- **[Acoustic Sources of Accent in Second Language Japanese Speech](https://doi.org/10.1177/0023830918773118)**（Idemaru・Wei・Gubbins、2019、公開要旨確認）
+  - **何がわかった：** 英語・中国語を母語とする日本語学習者各16人と母語話者10人が短文6つを模倣発話し、日本語母語話者10人が評定。音高アクセントとイントネーションの高低パターンが両学習者群の評定をよく予測した。観察研究で、時間と音高の因果比較ではない。
+  - **ラボで何を一つ試す：** 同じ司会の声・モーラ尺・休止を固定して語の高低と句の抑揚を比較する。関西の意図したアクセントを使い、言葉の自然さとキャラクターの声質を別に聴く。
+
+- **[Analysis, synthesis, and perception of voice quality variations among female and male talkers](https://doi.org/10.1121/1.398894)**（Klatt・Klatt、1990、[公開要旨](https://pubmed.ncbi.nlm.nih.gov/2137837/)確認）
+  - **何がわかった：** 女性10人・男性6人の二文の反復模倣を分析し、声門の雑音、第一調波の強さ、共鳴の幅、声道の結合をモデル化。KLSYN88による聴取実験では息の雑音が息っぽさの知覚に最も重要で、第一調波だけ強めると高い声では鼻声に感じられる場合もあった。息っぽさと濁り・好みは異なる評価である。
+  - **ラボで何を一つ試す：** 基音の指示、周期音、読みと時間を固定し、本物の発声に関わる息の成分だけを比較する。DM02の vt_breath は背景ノイズも含むため、純粋な息の差を調べるならその二つを診断用の別信号として取り出す。聴感判断なしに雑音を減らせば改善するとは言わない。
+
+- **[DDSP-QbE++: Improving Speech Quality for Speech Anonymisation for Atypical Speech](https://arxiv.org/abs/2604.09246)**（Ghosh・Sinha・Stober、2026年4月10日、プレプリント本文 §2.2・表1）
+  - **何がわかった：** 16kHzのニューラル声質変換で鋸歯状発振器の位相折り返しに PolyBLEP を適用し、折り返し雑音を低減する設計。補正を外すと予測MOSは2.9→2.6、F0相関は77.2→77.1（100倍表示）だった。予測MOSは人の聴取実験ではない。これはFS01の独立部分音の10ms境界とは別の機構。
+  - **ラボで何を一つ試す：** 同一の人工発声指示でサンプルレートだけ変え、折り返す周波数成分が移動するか隔離して比較する。10msの接続由来の周期性と区別し、人の耳の判断とは別に記録する。
+
+- **[Sub-band Cepstral Analysis of Speaker-Specific Information: A Case Study of Japanese Word /saN/](https://doi.org/10.21437/Interspeech.2026-303)**（Ishihara・Clermont・Zhang、Interspeech 2026、[本文](https://www.isca-archive.org/interspeech_2026/ishihara26_interspeech.pdf)、図2・§4.1確認）
+  - **何がわかった：** 日本語男性306人の「さん」を機械で話者照合。/s/ では1–2 kHz付近が特に有用で、6.5 kHz付近にも情報があった。/a/ は5–6 kHz、/N/ は1 kHz付近が有用。女性の声や人の耳による話者らしさ・明瞭性・好みは未検証。
+  - **ラボで何を一つ試す：** FS01の同一の「さ」の発声指示・尺・音量を固定し、/s/ の1–2 kHz帯だけの相対的な強さを変えた版を試聴。「サ」と聞こえるか、同じキャラに聞こえるかを別々に記録する。声の同一性を守りながら摩擦音の配分を変えるための仮説で、帯域を強めれば改善するという処方ではない。
+
+- **[PASQA: Pitch-Accent-Focused Speech Quality Assessment Model Trained on Synthetic Speech with Accent Errors](https://arxiv.org/abs/2606.20137)**（Kawamuraほか、2026年6月18日、[本文](https://arxiv.org/html/2606.20137v1) §3・表2）
+  - **何がわかった：** 日本語母語話者15人が4話者・120合成音を東京方言のアクセント自然さで評価。誤りの少ない順に並ぶ割合は耳の集約評定92.5%、一般的なMOS予測器7.5〜17.5%、専用ニューラルPASQA 85.0%。絶対値の誤差や他方言・声質・かわいさを保証しない。
+  - **ラボで何を一つ試す：** 同じ話者・読み・尺・声質でアクセントの山の位置のみをずらした3条件を作り、関西弁として自然かを耳で比較する。総合点やASRを出荷可否には使わない。[著者実装](https://github.com/lycorp-jp/PASQA)は別枠の評価用。
+
+- **[An Evaluation Framework for Text-to-Speech Voice Reconstruction](https://doi.org/10.21437/Interspeech.2026-2600)**（Sanchezほか、Interspeech 2026、[本文](https://www.isca-archive.org/interspeech_2026/sanchez26_interspeech.pdf) §3–6・図1）
+  - **何がわかった：** 英語母語の発話障害のある193話者を17のニューラルTTSで再構成し、明瞭さを46人、話者特徴を保った再構成を別の47人が4択の最良・最悪選択で評価。明瞭さではStyleTTS2、再構成ではIndexTTS2が首位で、同じ尺度ではなかった。日本語・かわいさ・DSPの成績ではない。
+  - **ラボで何を一つ試す：** Genesisの同じ手本・未学習台詞で、40文版と112文版の規則表による声を条件名なしで並べ、聞き取れたか、手本らしいか、また聴きたいかを別々に判断する。生成にかかった時間も別に記録し、ASRを聴感の代用・本番の許可条件にしない。[著者の公開例](https://minixc.github.io/sap/)。
+
+- **[Formulation of the Process of Coarticulation in Terms of Formant Frequencies and Its Application to Automatic Speech Recognition](https://doi.org/10.20697/jasj.34.3_177)**（佐藤・藤崎、1978年、公開要旨）
+  - **何がわかった：** 前後の母音の共鳴目標から連続した変化を2次線形系でモデル化し、男性3人・母音連鎖445発話で限定条件の音素認識98.7%。一般的ASRやかわいさは未評価。
+  - **ラボで何を一つ試す：** 肉声の「いえ」「あい」の響きから、既知の母音目標と照合して境界を推定し、正解の時間区切りとの誤差を測る。
+
+- **[Speech Coding and Synthesis Using Parametric Curves](https://sweet.ua.pt/lmtj/lmtj/JesusCawley1997/JesusCawley1997.pdf)**（Jesus・Cawley、Eurospeech 1997、本文§2–4）
+  - **何がわかった：** 英語男性1人の239文から12次LSPの時間変化を抽出し、隣接2音ごとに時間を正規化して三次ベジェ曲線を適合。摩擦・破裂など急変には単純な一曲線で不十分、自然な連続発話の完成は未実証。
+  - **ラボで何を一つ試す：** 現行Genesis A.effectsの7点×141座標のうち滑らかな帯域だけを曲線係数に置換し、同じ初見台詞で容量と実耳の差を比べる。破裂音は別扱い。
+
+- **[Modeling Coarticulation in Continuous Speech](https://www.isca-archive.org/interspeech_2014/bush14_interspeech.pdf)**（Bush・Kain、Interspeech 2014、本文§2）
+  - **何がわかった：** 直前・現在・直後の音響目標の加重和で、F1–4と帯域幅B1–4の連続軌跡を表現。二話者の音声でモデル出力の明瞭度を検査。日本語のかわいさやGenesisの補正表そのものを示したわけではない。
+  - **ラボで何を一つ試す：** A.effectsを前後別に入／切し、音素境界の響きの変化を耳で比較。基本音素の鳴り方が固定されるかも確認する。
+
+- **[DDSP: Differentiable Digital Signal Processing](https://arxiv.org/abs/2001.04643)**（Engelほか、ICLR 2020、[著者デモ](https://magenta.withgoogle.com/ddsp)）
+  - **何がわかった：** ニューラル推論で合成指示を作り、倍音加算・フィルター付き雑音を微分可能なDSPで鳴らす。音高や音量の操作、楽器音色の移植を実証。ゼロニューラルTTSではない。
+  - **ラボで何を一つ試す：** FS01の倍音と残差の指示を書き換えた際、発声機構の同じ部分だけが変わるか隔離した比較を行う。Genesisは指示も規則表を使う点を区別する。
+
+- **[RT-VC: Real-Time Zero-Shot Voice Conversion with Speech Articulatory Coding](https://arxiv.org/abs/2506.10289)**（2025年6月、公開要旨）
+  - **何がわかった：** 発話の調音特徴による声質変換とDDSPを組み合わせ、CPU遅延61.4 msを報告（著者の比較で13.3%短縮）。元の発話が必要な声質変換で、文字から規則だけで喋るGenesisや同一機材での速度比較ではない。
+  - **ラボで何を一つ試す：** 同じ短い初見文の波形生成時間と、手本から新しい規則を作る時間を別に測り、方式間で同じ時間指標なのかを区別する。
+
+- **[sprocket: Open-Source Voice Conversion Software](https://www.isca-archive.org/odyssey_2018/kobayashi18_odyssey.html)**（Kobayashi・Toda、Odyssey 2018、[本文](https://www.isca-archive.org/odyssey_2018/kobayashi18_odyssey.pdf) §3・[実装](https://github.com/k2kobayashi/sprocket)）
+  - **何がわかった：** WORLDとガウス混合モデルによるニューラル不要の声質変換を実装し、2018年の国際比較の基準方式とした。通常は二話者が同じ台詞を話した対応データおよび変換元の音声が必要。TTSではない。
+  - **ラボで何を一つ試す：** 許諾を確認した同じ短文を使い、声質変換とGenesisの文字からの合成を分けて耳で比較する。声の似方と手法に必要な入力を混同しない。
+
+- **[ARIS: Low-Resource Glass-Box Neural Source–Filter Synthesis for Phonetic Stimulus Manipulation](https://arxiv.org/abs/2609.29923)**（Ding・Xu、2026年9月24日、[本文 Table 3](https://arxiv.org/html/2609.29923v1#S4.SS4)・[著者試聴](https://n1r.github.io/ARIS_nsf/)）
+  - **何がわかった：** 中国語文1時間のモデルで共鳴周波数の教師損失を外すと、予測自然さUTMOSは3.04→3.14だが、F2/F3操作誤差（中央値RMSE95）は37.8→359.6 / 110.1→658.7 Hz。音の評価点が上がっても指定値どおりに鳴るとは限らない。録音からニューラル推定しDSPで再合成する方式であって、Genesisの規則表による初見文TTSとは異なる。日本語やかわいさは未評価。
+  - **ラボで何を一つ試す：** 同一の譜・声で共鳴帯域だけを一段階変え、指定した変化と実出力のずれを測る。聴感評価と操作の忠実性を別々に記録する。
+
+- **[A Comprehensive Study of Content Representations for Speech Synthesis](https://arxiv.org/abs/2609.30975)**（Torres・Roebel・Obin、2026年9月25日、[本文 Table 1](https://arxiv.org/html/2609.30975v1)・[著者音声例](https://content-demo.diegotg2000.workers.dev/)）
+  - **何がわかった：** 英語LibriTTSのニューラル再合成では、HuBERT第6層の連続特徴は話者照合EER 1.3%、音高軌跡相関0.94と声の情報も保持。ASR教師あり256コード表現ではEER 46.6%（50%が偶然水準）、相関0.33、差分単語誤り率2.7%。内容と声の分離には教師の種類と情報量の双方が関係する。人間の主観的なかわいさや日本語は未評価。
+  - **ラボで何を一つ試す：** 同一のカナ・アクセント・台詞を固定し、異なる許諾済み発声規則表だけを交換して、読みの一致と耳で感じる声の同一性を別々に比較する。Genesisはこのニューラル再合成とは異なる。
+
+- **[Disentangling Pitch and Creak for Speaker Identity Preservation in Speech Synthesis](https://arxiv.org/abs/2602.14686)**（Rautenberg ら、2026-02-16、[本文 Table 1–2・Fig. 3](https://arxiv.org/html/2602.14686v1)、[著者の音声デモ](https://groups.uni-paderborn.de/nt/icassp_2026_creak_manipulation/norm_flow.html)）
+  - 何がわかった：英語 LibriTTS-R の2,456話者を使ったニューラル YourTTS の実験では、軋み声（creak）の操作に音高が連動する偏りを学習時の音高調整で弱めると、生成4,000発話の音高変化の傾きが −47.04 から −2.63 に減り、HNR・CPP などの変化は残り、機械による話者照合も改善した。今回の同一性評価は機械照合であり、日本語・かわいさ・人の耳での同一性の証明ではない。
+  - ラボで何を一つ試す：同じ譜・規則表・音高のまま軋み成分のみを変えた二音を聴き、同じキャラクターの声として聞こえるかを確認する。クリアでない音の原因と軋み声は同一視しない。
+
+- **[Zero-bit self-adaptive spectral noise shaping for speech and audio coding](https://doi.org/10.1186/s13636-025-00441-2)**（Omidi Piralideh・Gournay・Lefebvre、2026-01-13、本文 §4.4・Fig.17–20）
+  - 何がわかった：量子化の前後に特定の適応フィルタを使うと、追加ビットなしで波形コーデックの誤差を耳に目立ちにくい周波数へ移せる。G.726 の16 kbpsでは23人×16音源のA/B評価で66.8%が改善側、10人のMUSHRAでは32 kbpsの改善版が通常40 kbpsに近づいた。波形圧縮の結果であり、Genesisの発声規則表や日本語のかわいさで同じ効果を実証したものではない。
+  - ラボで何を一つ試す：同じ規則表を同じビット数で量子化し、均一誤差の割当と、響きが変わりやすい帯域を優先する割当の二つをFS01で鳴らして耳で比べる。規則表の量子化に応用できるかは仮説。
+
+- **[Dominant role of temporal–prosodic cues in sentence-level voice discrimination: Insights from interpretable machine learning](https://doi.org/10.21437/SpeechProsody.2026-123)**（Xu・Jiang・Dellwo、Speech Prosody 2026、[本文 §2–4、Fig.1–2](https://www.isca-archive.org/speechprosody_2026/xu26_speechprosody.pdf)）
+  - 何がわかった：普通話160話者の無意味語・無意味文576組を252人が同一話者か判定（1人除外）。聴取判断を予測する5種類の分類器の平均正答率は語内66%、文内80%、文で学習し語で検査49%、逆方向62%。文では発話速度や声の周期性の変動の寄与が増した。分類器の重要度であり、速度単独の因果実験、日本語・かわいさの評価ではない。
+  - ラボで何を一つ試す：同じ発声規則表・同じ読みと音高で、発話速度だけを変えた初見文を2つ鳴らし、短い語と文とで同じ声に聞こえるかを耳で比較する。声色と喋りの同一性を分ける参考。
+
+- **[Human-Likeness and Conversational Preference Diverge for Synthesized Agent Speech in Customer-Service Calls](https://arxiv.org/abs/2611.16051)**（Girard ら、2026-11-11、プレプリント、[本文 §2–3・図1–3](https://arxiv.org/html/2611.16051v1)）
+  - 何がわかった：英語電話応答120発話・市販ニューラルTTS6系統各8声を654人が対比較。人間役者との比較で合成音が選ばれる割合は人間らしさ19%、話したい相手36%、最も好まれた系統49%。UTMOS・UTMOSv2・NISQAのいずれも好みを予測せず、同一系統でも声ごとの差が大きかった。電話帯域・米英語の結果であり、日本語・かわいさは未評価。音響特徴との関連は因果ではない。
+  - ラボで何を一つ試す：同一台詞の二つの声を順序を入れ替えて比較し、「人間に近い」と「配信でまた聴きたい」を別の問いにする。認識率や自然さの数値を好みの代理にしない。
+
+- **[A Set of Phonetic and Phonological Rules for Mexican Spanish Revisited, Updated, Enhanced and Implemented](https://rcs.cic.ipn.mx/2014_83/A%20Set%20of%20Phonetic%20and%20Phonological%20Rules%20for%20Mexican%20Spanish%20Revisited%2C%20Updated%2C%20Enhanced%20and%20Implemented.pdf)**（Hernández-Mena・Martínez-Gómez・Herrera-Camacho、2014、本文 §4、[2026-09-03公開 UNAM-G2P 0.1.0](https://pypi.org/project/UNAM-G2P/0.1.0/)）
+  - 何がわかった：メキシコ中部スペイン語の文字→音素変換では、曖昧なxや辞書の異読を除いて従来のTRANSCRÍBEMEXとT22関数の出力が99.2%一致した。細かな音声記号の74例もT50で再現。現在のApache-2.0のUNAM-G2Pは音節と強勢も扱うが、2014年の比較は読みの一致であって聴感・波形・2026年版の精度ではない。
+  - ラボで何を一つ試す：スペイン語Genesisの読みと強勢を、同じ文についてUNAM-G2PのIPA・音節と突合する。スペインや他方言と混同せず、音色・発声規則表・レンダラの性能とは別に扱う。
+
+- **[Training-Free Pronunciation Transcription via Text-Constrained Acoustic Rescoring](https://arxiv.org/abs/2609.30924)**（Asano・Kubo・Kuroki、2026-09-25、プレプリント、[本文 §3–4・Table 1](https://arxiv.org/html/2609.30924v1)）
+  - 何がわかった：辞書・G2Pで読み候補を作り、録音に対する既存ニューラル音声認識器2種の尤度で候補を選ぶ。日本語3コーパス各512発話の正解文入力で、カナCERは文字のみの0.60–1.40%から0.04–0.17%へ低下（JVS-parは準正解ラベル）。ASR文入力では0.64–1.58%。西・仏・英語も比較したがカタルーニャ語は未評価。追加学習不要という意味であって、ゼロニューラル合成ではない。
+  - ラボで何を一つ試す：同じ規則表・レンダラで「明日」の読みをアスとアシタに固定して鳴らし、指定カナ・実際の読み・文字起こしを分けて照合する。音の良さや配信採用を判定するゲートにはしない。
+
+- **[Human-like cross-language generalisation in deep neural speaker embeddings and its acoustic foundations](https://doi.org/10.21437/Interspeech.2026-858)**（Xu・Li・Jiang・Dellwo、Interspeech 2026、[本文 §2–4](https://www.isca-archive.org/interspeech_2026/xu26f_interspeech.pdf)）
+  - 何がわかった：広東語・英語のバイリンガル女性10名の録音を聴いた40名（各220比較）の既存データと、ニューラル話者特徴量18モデルを比較。同一話者でも言語をまたぐと声の類似判断が下がり、特徴量と耳の順位相関は0.34–0.57。高低・共鳴・倍音と息の手掛かりの重みも言語で異なる。相関は因果ではなく日本語・カタルーニャ語・合成音・かわいさは未評価。
+  - ラボで何を一つ試す：同じ話者の規則表で日本語とスペイン語を鳴らし、声色の同一性を言語内・言語間の同じ長さのペアで盲検比較。話者特徴量の点数を耳や発音の良さの代用にしない。
+
+- **[An Acoustic Landmark Database of the English Lexicon via Articulatory Synthesis](https://doi.org/10.21437/Interspeech.2026-1374)**（Cámaraほか、Interspeech 2026、[本文 §3–6](https://www.isca-archive.org/interspeech_2026/camara26_interspeech.pdf)、[著者試聴・可視化](https://mateocamara.com/lexi-challenging-words/)、[実装](https://github.com/MateoCamara/pink-trombone-demos/tree/8ba99fd55dc3200c64471b5075b5c12033334099)）
+  - 何がわかった：Pink Tromboneの物理声道を英語読み・音素から発声指示へつなぎ、閉鎖・開放・摩擦などの時刻、指示、波形を対にした合成データ。F0と音素長を固定し、男女2条件。論文の語数・48 kHzと[公開MITデータカード](https://huggingface.co/datasets/mcamara/all-words-in-english-with-pink-trombone)の247,222行・44.1 kHzに差があるため、同一版とは断定しない。指示時刻は人の聴覚上の境界の正解ではない。
+  - ラボで何を一つ試す：Genesisの同一譜で破裂音の閉鎖と開放の指示時刻を記録し、FS01/DM02それぞれの実波形の変化時刻を並べる。発声指示と出音のずれを可視化する。Pink Tromboneの音色・人体モデルを採用する必要はなく、自然さ・かわいさは別の聴取課題。
+
+- **[Emotoneer Voice ～ゲームエンジン上で動作するシンセサイザーと連携する非言語発話デザインワークフローの提案～](https://doi.org/10.57518/digrajprocsummer.2026.0_389)**（石川・伊藤・三上、2026/10/21公開、[本文](https://www.jstage.jst.go.jp/article/digrajprocsummer/2026/0/2026_389/_pdf/-char/ja)）
+  - 何がわかった：喜び等の強度を0〜1の一軸で指定し、複数のピッチ・音量の時間曲線を補間してゲーム内で発音するJUCE製ツール。波形ファイルでなく数値の設計データを受け渡す。音色・エフェクトは未実装。言語発話、かわいさ、聴取評価はこの報告の対象外。
+  - ラボで何を一つ試す：同じ声・同じ台詞の譜を用い、喜びの強度だけ変える一軸の補間を試す。声の同一性と演技の違いを別々に耳で確認する。
+
+- **[Emotoneer Voice ～ゲームにおける非言語発話表現のバリエーションをプロシージャルに拡張する制作・実装システムの開発～](https://www.wiss.org/WISS2026Proceedings/data/demo/1-A17.pdf)**（石川・岡田・伊藤・三上、WISS 2026、12/9デモ、査読なし）
+  - 何がわかった：最大8個の時刻・音高の制御点からなる曲線を最大6本、一つの表現軸に配置。線形補間で曲線を作り、JSONをUnityのJUCE実行系に渡す。エディタも実行系も発音処理を共有し、セット名と軸値を維持すればコード変更不要。公開コード・試聴は未確認で、TTS・話者の似せ方・知覚上の効果は検証していない。
+  - ラボで何を一つ試す：Genesisの同一規則表・レンダラで同じ台詞の強調度の中間だけ補間し、試聴用と配信用が同じ譜であることを確認する。Orbital kawaiiの類例として、声色でなく時間曲線の連続的操作がどこまで有効か耳で判断する。
+
+- **[LaFresCat: A studio-quality Catalan multi-accent speech dataset for text-to-speech synthesis](https://doi.org/10.1016/j.csl.2026.101945)**（Peiró-Lilja ほか、Computer Speech & Language 100、2026年10月、本文 §3.1・4.1.3・5.2–5.3、図6・8–9）
+  - 何がわかった：カタルーニャ語4方言・男女各1人、計8人・3.5時間の録音。中央カタルーニャ語話者の専門家4名による4方言同定で、生声80件は88%、ニューラルMatxa-TTS＋Vocosの合成80件は33%。合成側は別の標準カタルーニャ語テキストを使用（§5.2.1）、同文A/Bではない。合成では母音の差が中央方言寄りになる傾向。音素は方言別のルールベースeSpeak-NG（公式へ統合）で与えているため、入力音素を区別しても音の実現を保証しない。言語同定や日本語話者・かわいさは測っていない。
+  - ラボで何を一つ試す：[4CatAc](https://huggingface.co/datasets/projecte-aina/4catac)（160文×4方言の専門家による音声記号列、CC BY 4.0）の中央方言ファイルに絞り、現行globalの読みと音素列を比較する（方言で語彙・形態も異なりうるため、混ぜない）。読みを固定した後、FS01で無強勢の /ə/ と /a/ のF1/F2が区別されるかを確認する。ネイティブ比較用の[LaFresCat録音](https://huggingface.co/datasets/projecte-aina/LaFrescat)はCC BY-NC 4.0であり、公開規則表・商用利用への転用を前提にしない。試聴未実施。
+
+- **[Beyond Utterance-Level Speaker Similarity: Perception-Aligned Segmental Evaluation of Accent in Speech Generation](https://arxiv.org/abs/2610.37912)**（Zhong・Ross・Lai・Richmond、2026/10/27、[本文 §2・4–5](https://arxiv.org/html/2610.37912v1)、プレプリント）
+  - 何がわかった：スコットランド・豪州英語の4話者について、母地域の47人が同内容の参照・合成200組を評価。話者と訛りを別々に採点しても順位相関0.71、耳で違った箇所を単語内で指定すると全体評価と順位が変わる場合があり、客観的7距離と区間の違和感との相関は最大0.22。[評価コード](https://github.com/jzmzhong/segmental_accent_evaluation)・[著者デモ](https://jzmzhong.github.io/Segmental-Accent-Evaluation/results.html)公開。対象はニューラルTTS・調音ベース音声変換、英語地域差であり、カタルーニャ語・Genesis・かわいさの結果ではない。
+  - ラボで何を一つ試す：カタランつむぎの同じ台詞で規則表・レンダラを固定し、1箇所だけ発音計画を変える。聞き慣れた人にはつむぎらしさ、カタラー話者には発音の違いの位置を別々に尋ねる。全体の話者類似度やASRで局所の問題を見落とさない。
+
+- **[Listenability of Synthetic Speech: On the Effect of Linguistic Registers in Text-to-Speech Input](https://doi.org/10.21437/Interspeech.2026-894)**（Hjuler・Tran・Sitbon、Interspeech 2026、[本文 §3–5・Table 4](https://www.isca-archive.org/interspeech_2026/hjuler26_interspeech.pdf)、[著者の刺激・分析資料](https://github.com/MajaHjuler/TTS_Listenability)）
+  - 何がわかった：豪州英語のGoogle TTSを用い47人（英語第一言語30人）に4話題×4種類の文章を聴かせた。ラジオ会話の文字起こしでは主観的努力62.9/100、GPT-4o miniによる説明文では25.2、Wikipedia由来では28.7–28.9。後者3条件間は有意差なし。会話文字起こしは平均155語、その他55–75語で、複数の声・ポーズ調整にも差があるため、文体だけの因果効果や関西弁漫才・かわいさの優劣は示さない。
+  - ラボで何を一つ試す：ぬくみの同じ情報を、長さと声・規則表・レンダラをそろえた説明文と会話調で読み、どちらが楽に聞き続けられるかを耳で比較する。自然な文体・聞き取れること・聞き疲れを別々に評価し、配信の台詞に新規制約は加えない。
+
+- **[Prosodic ABX: A Language-Agnostic Method for Measuring Prosodic Contrast in Speech Representations](https://doi.org/10.21437/Interspeech.2026-478)**（Sun・McIntosh・Choi・Yeo・Saito・Minematsu、Interspeech 2026、[本文 §2–5](https://arxiv.org/html/2604.02102v1)、[補足・試聴](https://prosodyabx.github.io/)、[比較データ](https://huggingface.co/datasets/HaitongSUN/prosodic-abx)）
+  - 何がわかった：カナが同じでアクセントの異なる日本語23組（2–4モーラ、母語話者10人の録音）。母語聴取者18人のABX誤りは9%、自己教師あり音声表現17モデルの最良層でも19%。異なる話者間で高低パターンを判別させる課題で、好み・声の似方・発話全体の自然さの評価ではない。英語の強勢では人とモデルの順位が異なり、言語間の一般化は限定的。
+  - ラボで何を一つ試す：同じカナと同じ規則表・FS01でアクセント位置だけ変えた音を二つ作り、別の声の同じ高低型と比較する。どちらに聞こえるかを耳で確認し、音高幅が広くなったことと正しい位置で上げ下げしたことを区別する。
+
+- **[Exploring Pre-training Benefits on Phoneme Addition through Fine-tuning in Speech Synthesis](https://doi.org/10.21437/Interspeech.2026-208)**（Murata・Miyazaki・Koriyama・Toda、Interspeech 2026、[本文 §2–4・図2–3](https://www.isca-archive.org/interspeech_2026/murata26_interspeech.pdf)）
+  - 何がわかった：事前学習で見ていない音素を追加するニューラルCFS2＋HiFi-GANの実験。英語の破裂音・前舌母音を意図的に抜いた合成データ、および英語VCTK→日本語JSUT（日本語固有20音素、評価100文）で、100～2000発話の同量学習を比較。追加音素の認識誤り率はゼロからの学習が同等以上、事前学習は主に自然さの自動指標UTMOSに有利。人の耳・DSP・同一話者の言語移植を評価した研究ではない。
+  - ラボで何を一つ試す：Genesisの同じ声で特定の無声化モーラ連結だけを学習例から除いた表と、その連結の例だけを追加した表を比較し、未学習の文でその音が聞き取れるか、声らしさが保たれるかを別々に耳で確認する。全体の自然さやASR点を未観測音の発声能力と同一視しない。
+
+- **[Universal Speech Content Factorization](https://doi.org/10.21437/Interspeech.2026-198)**（Xinyuanら、Johns Hopkins大学、Interspeech 2026、[本文 §3–4・表3–5](https://www.isca-archive.org/interspeech_2026/xinyuan26_interspeech.pdf)、[コード](https://github.com/HSTEHSTEHSTE/uscf)・[著者試聴](https://hstehstehste.github.io/Projects/uscf.github.io/index.html)）
+  - 何がわかった：WavLM特徴を線形変換で発音内容と話者に分ける研究。TIMIT同音素の話者照合EERは21.77%→36.40%（識別しにくくなった）、音素EERは11.56%→11.43%。音声変換の追加話者データ10秒で話者類似度0.524、40秒で0.564、4秒で0.42。ランク50～100では比較的安定、20では悪化。ニューラル特徴・合成器を使う方式で、DSPや多言語のGenesisの12係数が十分だという証拠ではない。
+  - ラボで何を一つ試す：同じ声・未学習文の規則を、言語に共通化する成分と個別の音素・文脈を残す成分に分け、保持する情報量だけ増減する。音の聞き取りと話者らしさを別々に耳で比較する。低次元化を分離成功と同一視しない。
+
+- **[Assessing the Impact of Noise and Speech Enhancement on the Intelligibility of Speech Codecs](https://doi.org/10.21437/Interspeech.2026-1459)**（Behringerら、Fraunhofer IIS、Interspeech 2026、[本文 §2–3・表2](https://www.isca-archive.org/interspeech_2026/behringer26_interspeech.pdf)）
+  - 何がわかった：英語48文・4話者、160人の聴取者・7670件の有効回答。雑音下の伝統型2方式とニューラル4方式を比較。低SNRで伝統型が有利だがビットレートは異なる。聞き取り95%以上でも聴取努力に有意差。Whisper baseの人の書き取りとのPearson相関は条件平均0.973、個別音声0.679、large-v3はそれぞれ0.941、0.762。音声伝送の研究であり、FS01・日本語TTS・かわいさへの直接的結論ではない。
+  - ラボで何を一つ試す：同じ入力をFS01等の経路で鳴らし、聞き取れた言葉に加えて「無理せず聴けるか」を別欄で比較する。ASRとの相関が条件平均で高くても、一つの短い発話の実耳評価を置換しない。
+
+- **[How Speaker Normalization Procedures Influence the Computational Modelling of Non-native Vowel Perception: Implications for the L2LP model](https://doi.org/10.21437/Interspeech.2026-1574)**（Lee・Yazawa・Whang・Escudero、Interspeech 2026、[本文 §3–4・表1](https://www.isca-archive.org/interspeech_2026/lee26l_interspeech.pdf)）
+  - 何がわかった：同じ母音でも、話者ごとの響きの基準を何でそろえるかで外国語の母音の分類が変わる。スペイン語の F1・F2 で学習した同一構造の分類器6種を英語母音10,825例に適用し、既報の英語を知らないペルー・スペイン語話者の知覚と比較。生のHzでは9母音中4種、個人ごとの平均・標準偏差でそろえるLobanov法では7種が最多回答カテゴリと一致（相関0.39→0.75）。ニューラル分類器による知覚モデルで、音声合成やカタラーでの聴取を実証したものではない。
+  - ラボで何を一つ試す：同じ話者の規則表から母音のF1・F2の話者内基準を得て、言語別の母音目標を移した際に、生Hz基準と話者内基準の違いだけを比較する。対象言語の母音の聞き分けと元の声らしさを別に耳で評価し、正規化で音色まで消していないか確認する。
+
+- **[A preliminary exploration of stop-vowel coarticulation in Māori](https://doi.org/10.21437/Interspeech.2026-1456)**（Shieldsら、Interspeech 2026、[公開要旨](https://www.isca-archive.org/interspeech_2026/shields26_interspeech.html)、本文未確認）
+  - 何がわかった：マオリ語の流暢な女性話者7人、強勢母音524例。前後の破裂音 /p t k/ の文脈によってF1・F2が有意に変わり、特に母音の前後方向の響きに影響が見られた。予備的な音響研究で、聞き取りや日本語・カタラーでの効果は未検証。
+  - ラボで何を一つ試す：同じ母音・声・高さで、隣の破裂音だけを替えた例を用意し、学習表の母音のF2時間変化を子音文脈別の規則と一律の規則で比較する。言語に共通する調音の効果と個別言語の実測差を区別する。
+
+- **[VoiceQualityGUI: A Tool for Word-Level Voice Quality Modifications](https://www.isca-archive.org/interspeech_2026/lameris26b_interspeech.pdf)**（Lameris・Villamil・Ward、Interspeech 2026、本文2ページ・図1–2）
+  - 何がわかった：既存音声から高さの基準を整え、単語を選択して息っぽさ・きしみ・鼻への響きの3つを局所的に変える試聴GUI。時間付きの操作値も保存する。英語約17時間20分でFreeVCを調整したニューラル音声変換で、30秒以上の対象音声と時間付き文字列が必要。日本語やかわいさでの聴取成績は報告していない。
+  - ラボで何を一つ試す：AKINAの同じ発声計画で一語だけ息成分を段階的に変え、台詞の印象や聞きやすさが変わるかを保存した数値と耳で往復する。文全体の声質を一律に変更しない。
+
+- **[Vocal Tract Disparity and Potential Implications for Speaker Recognition](https://doi.org/10.21437/Interspeech.2026-2627)**（Danner・Vyshnevetska・Friedrichs・Moran、Interspeech 2026、[本文 §2–4・図3](https://www.isca-archive.org/interspeech_2026/danner26_interspeech.pdf)）
+  - 何がわかった：成人73人の安静時MRIと、そのうち32人の5母音の動画MRIを解析。声道の大きさを調整して形のばらつきを調べると、全母音をまとめた調音形状の個人差は男性群が有意に大きかった（p=0.006）が、安静時・各母音単独では有意差なし。本人識別の聴取・話者認識の成績との直接対応は未検証。
+  - ラボで何を一つ試す：同じ読み・高さ・時間で、話者の母音ごとの響きの差を一律尺度で圧縮する場合と残す場合を比較する。別人の声と聞き分けられるかを耳で判断し、平均声道寸法を個人らしさと同一視しない。
+
+- **[CrossAccent-TTS: Cross-Lingual Accent-Intensity Controllable Text-to-Speech via Disentangled Speaker and Accent Representations](https://doi.org/10.21437/Interspeech.2026-1744)**（Annamdevulaら、Sony Research India、Interspeech 2026、[本文 §4・表1–2](https://www.isca-archive.org/interspeech_2026/annamdevula26_interspeech.pdf)・[著者デモ](https://research.sri-media-analysis.com/interspeech26-cross-accent-tts/)）
+  - 何がわかった：話者の特徴と外国語訛りを分け、訛りの強さを0・0.3・0.6・1で段階的に変えるニューラルTTS（Qwen2.5＋Neucodec）。インド諸語の実験でXTTS v2に比べ元の訛り残存指標0.284→0.203、目標訛り類似度0.284→0.371、話者自動類似度0.832→0.842。20人の聴取者が目標訛りを評価。カタラー・日本語・DSP方式での結果ではない。
+  - ラボで何を一つ試す：同じ話者規則・カタラー文の言語用音素連結だけを段階的に移植して、元の声らしさと目標言語らしさを別々に判定する。話者情報を丸ごと平均化しない。
+
+- **[Multilingual Multi-Speaker Unit Vocoders: A Systematic Analysis of Discrete Speech Representations](https://www.isca-archive.org/interspeech_2026/kothari26_interspeech.html)**（Kothari・Gangwar・Arigala・Umesh、Interspeech 2026、[本文 §3–4・表2–3](https://www.isca-archive.org/interspeech_2026/kothari26_interspeech.pdf)）
+  - 何がわかった：ベンガル語・ヒンディー語・タミル語・テルグ語、各16人の未学習話者でニューラルData2Vec-AQC＋BigVGANを比較。話者を指定しない場合、500→10000クラスタでベンガル語WER60.42%→25.13%に改善する一方、話者類似度0.16～0.21程度で声が混ざる。話者条件を追加すると10000クラスタで0.67～0.77。自動指標による研究で、耳・DSPでの再現性・日本語に直接一般化できない。
+  - ラボで何を一つ試す：同じ発声計画の言語別音素の統合粒度だけを変え、別の音が同じ規則へ潰れる箇所を特定する。言語音の識別と元話者らしさを別の指標として評価する。
+
+- **[A Large-Scale Dataset of Listener Impressions of Emotional TTS](https://doi.org/10.21437/Interspeech.2026-1521)**（Cooperら、NICT・A*STAR・名古屋大学、Interspeech 2026、[本文 §2–5](https://www.isca-archive.org/interspeech_2026/cooper26_interspeech.pdf)）
+  - 何がわかった：英語の自然音声と13合成方式から5感情・18,208音声、米国英語母語話者262人の評価。目標感情を隠して分類を答え、その後ラベルを開示して感情一致度を測る。音質の自動予測と人による方式順位の相関0.80、LLM判定の感情一致度順位は0.84だが感情によって変動。方式間で声・文が揃わない条件もあり、個別順位や日本語のかわいさを保証しない。
+  - ラボで何を一つ試す：同じ声・文・高さで語尾の間だけを変え、最初にどんな感情に聞こえたか、次に意図した演技と一致したかを聞く。かわいさや音質とは別の評価欄にする。
+
+- **[Not Quite My Tempo: Voice Activity-aware Speech Synthesis for Lip-Synchronous Dubbing](https://doi.org/10.21437/Interspeech.2026-1407)**（Pérez-González-de-Martosら、Interspeech 2026、[公開要旨](https://www.isca-archive.org/interspeech_2026/perezgonzalezdemartos26_interspeech.html)、本文未確認）
+  - 何がわかった：動画から口の詳細な形を入力する代わりに、声が出ているか・休止かの2値時系列を条件として用いる吹替音声合成。著者は同期精度と自然な韻律・意味に沿う間を両立したと報告し、推論時にその条件を省ける設計も提案。数値・言語・対象話者・詳細な合成経路は要旨からは未確定。
+  - ラボで何を一つ試す：既存の舞台の呼吸・口パク時刻に対し、同じ台詞の休止境界だけを指定する場合と指定しない場合で音声を比較する。発声時間の一致と口形の一致や自然さは別に確認する。
+
+- **[Voice parameter shifts and the perception of emotion in Irish synthetic utterances](https://doi.org/10.21437/SpeechProsody.2026-180)**（Giovannini・Wang・Ní Chasaide・Gobl、Trinity College Dublin、Speech Prosody 2026、[本文 §2–3・図3](https://www.isca-archive.org/speechprosody_2026/giovannini26_speechprosody.pdf)）
+  - 何がわかった：アイルランド語ケリー方言のTTS男性声1文に、同一話者の感情発声から抽出したF0・音源強度Ee・声門波形Rdの調整をLFモデルで適用。全体・強勢母音のみ・両者の3条件（幸福・悲哀には速度、幸福にはフォルマントの追加変化あり）を習熟度の異なる31人が評価。両者併用で感情認識53～94%、全体変更のみでも幸福100%、悲哀94%。個々の感情と活性度には混同もあり、基礎TTSまで非ニューラルとは限らず日本語・かわいさは未検証。
+  - ラボで何を一つ試す：同一のGenesis声で、全体の韻律を固定して強勢母音部分の音源波形規則だけを弱・強で調整し、台詞の感情変化と声らしさを耳で別々に評価する。
+
+- **[The Dawn of Psychoacoustic Reverse Correlation: A Data-Driven Methodology for Determining Fine Grained Perceptual Cues of Speech Clarity](https://doi.org/10.21437/Clarity.2025-12)**（Tuttosí・Yeung・Wang・Aucouturier・Lim、Clarity 2025、[本文 §2–3](https://www.isca-archive.org/clarity_2025/tuttosi25_clarity.pdf)）
+  - 何がわかった：フランス語母語の英語学習者75人と英語母語50人に、Matcha-TTSで語・前文の時間を逆方向に変えた4句×11条件の母音聞き分け試験。前者では緊張母音の語を1.6倍伸ばす条件で正答率17ポイント以上改善、弛緩母音では伸ばして最大37ポイント低下。母語者の元の正答はほぼ100%。英語4語の結果で、聴覚障害・日本語・カタラーへの一般化は未確認。
+  - ラボで何を一つ試す：発声全体を遅くするのではなく、聞き取り損ねた音の前後を含む相対時間比のみを変えて聴く。長くすれば必ず聞こえるとは仮定しない。
+
+- **[La lateral palatal /ʎ/ i el ieisme en català central. Un estudi sociofonètic](https://doi.org/10.2436/20.2504.01.240)**（Sílvia Rovira López、Universitat de Barcelona、Treballs de Sociolingüística Catalana 36、2026、[本文 pp.159–181、§5–6及び図5–6](https://publicacions.iec.cat/repository/pdf/00000548/00000003.pdf#page=161)）
+  - 何がわかった：中央カタラーのMaresmeでカタラー母語話者30人（12～75歳）に92語を発音させ、側音 /ʎ/ が /j/ 系に置き換わる割合を調査。12～18歳群85%、55～75歳群1%、カタラー使用頻度低群82%・高群2%。語頭で置換が増え、語末では少ない傾向。同一人物の語ごとの揺れも観察。地域・少人数の産出調査で、標準発音の一律変更や聞き取り改善を示すものではない。
+  - ラボで何を一つ試す：標準の /ʎ/ は温存し、lluna等の語頭だけ /j/ を許す別の発音設定で比較する。カタラーらしさ・若い口調と元の声らしさを耳で別々に評価し、無条件で全llを置換しない。
+
+- **[Dynamic blending and assimilation in Catalan lingual fricative sequences. An ultrasound and acoustic study](https://doi.org/10.1017/S002510032400001X)**（Daniel Recasens、Universitat Autònoma de Barcelona、JIPA 54、2024、[本文 §2–3](https://www.cambridge.org/core/journals/journal-of-the-international-phonetic-association/article/dynamic-blending-and-assimilation-in-catalan-lingual-fricative-sequences-an-ultrasound-and-acoustic-study/71B845C359E13C735DBD4F84268C752F)）
+  - 何がわかった：中央カタラーの日常使用者5人・4文×6回を舌の超音波・摩擦音スペクトルで同時計測。/ʃ#s/ は二音の中間または途中から中間へ連続移行し話者差がある一方、/s#ʃ/ は音響上後続の /ʃ/ に同化しやすく、前者の摩擦区間が長い。聴取評価・日本語の摩擦音との直接比較は行っていない。
+  - ラボで何を一つ試す：同じ声・母音で /s#ʃ/ と /ʃ#s/ の音源スペクトルのつなぎだけを対称・非対称で比べる。前後関係を反転すれば同じ規則を逆向きに使えるとは限らない。
+
+- **[Automatic Assessment of L2 Speech Intelligibility: Segmental Error Ranking](https://doi.org/10.21437/Interspeech.2026-2522)**（Pludra・Krysińska・Jekiel、Interspeech 2026、[本文 §2–5・表3](https://www.isca-archive.org/interspeech_2026/pludra26_interspeech.pdf)）
+  - 何がわかった：複数母語の英語学習者の録音600本を120人が5段階評価（各録音5人）。音素誤り・置換率からのAdaBoost回帰は評価との相関0.74、ASRのWER基準は0.67。/z/・/s/ や /ɛ/・/ə/ 等の誤りが重要とされた。ただし自動音素認識に依存する相関的分析で、語内位置・韻律の影響を未評価、英語以外に順位を転用できない。
+  - ラボで何を一つ試す：カタラーの母語話者に原文なしで意味を書き取ってもらい、意味が逆転・変化する音素の誤りを優先して直す。訛りの消去やASR言語判定の最大化とは分ける。
+
+- **[Relative Importance of Formants to the Intelligibility of Vocoded Speech in Cochlear Implant Simulation](https://doi.org/10.21437/Interspeech.2026-143)**（Cai・Ding・Wang・Chen、Interspeech 2026、[本文 §2–4・図2](https://www.isca-archive.org/interspeech_2026/cai26_interspeech.pdf)）
+  - 何がわかった：普通話母語の正常聴力10人、男性1話者の文から最初の3フォルマントを追う正弦波音声を作成。広帯域条件の単語認識は全3本97.2%、F3除去85.7%、F1除去50.7%、F2除去31.4%。ただし4帯域の人工内耳模擬ではF1の影響が最大になる。録音由来の正弦波音声・少人数の知覚実験で、自然さや声色・他言語を評価していない。
+  - ラボで何を一つ試す：明瞭でない母音のF1・F2の時間軌跡を別々に変え、その他の響き・韻律を固定して聞き取りと話者らしさを比較する。F3が不要とは結論しない。
+
+- **[Cross-linguistic word-medial stop lenition: A Functional PCA approach](https://doi.org/10.21437/Interspeech.2026-1786)**（Lee・Sonderegger・Clayards、McGill University、Interspeech 2026、[本文 §2–4・図2–3](https://www.isca-archive.org/interspeech_2026/lee26p_interspeech.pdf)）
+  - 何がわかった：英語・スペイン語など9言語の母音間子音147万例を10ms単位の強度曲線で比較。有声破裂音は9言語中8言語で語中の方が短く、強度の落ち込みも浅い。スペイン語では語中で強度変化は弱くなるが長さは有意に変わらない。言語別の傾向であり、カタラー・日本語や聴取改善は直接検証していない。
+  - ラボで何を一つ試す：同じ声・発音列で語中と語頭の破裂音の強度包絡だけを分け、長さは固定して聴き比べる。子音を一律強めることが明瞭化になるとは限らない。
+
+- **[Vowel Allophony Improves Maximum-Likelihood Classification of Warlpiri Consonants](https://doi.org/10.21437/Interspeech.2026-3107)**（Cram・McGahay・Sundara、UCLA、Interspeech 2026、[本文 §2–4・表1–2](https://www.isca-archive.org/interspeech_2026/cram26_interspeech.pdf)）
+  - 何がわかった：豪州のワルピリ語女性14人（25～50歳）の録音、母音間子音から抽出した初期5081例を分類。子音自身の特徴のみから隣接母音中央のフォルマント情報を加えると、子音分類のマクロF1はCV 0.654→0.702、VC 0.647→0.681。モデルでの分類であり、人の聞き取り実験やカタラーでの効果は未検証。
+  - ラボで何を一つ試す：誤認される子音を変えず、その前後の母音中央まで届く響きの変化だけを規則表で変えて聴き比べる。接続境界の数msだけでなく、母音自体に子音の手掛かりが残るか調べる。
+
+- **[Estimation de l'âge d'un locuteur par des auditeurs humains et un système de détection : comparaison et analyse acoustique](https://doi.org/10.21437/JEP.2026-76)**（Millotら、Inria・Sorbonne Nouvelle、JEP 2026、[本文 §2–4・表3](https://www.isca-archive.org/jep_2026/millot26_jep.pdf)）
+  - 何がわかった：VoxCeleb2の未学習535話者の録音でニューラル年齢推定の平均絶対誤差6.8歳。89人が32組の3秒音声を比較。人と機械の成績にはともにF0とH1−A3（音源の傾きの手掛かり）が関連、人の成績にはF1と発話速度も関連した。相関的分析で、聴取の一部は偶然水準に近く、若年・高齢の資料不足と録音品質に制約。
+  - ラボで何を一つ試す：話者名を隠したGenesis規則表から高さ・響き・息・時間の指標を読ませ、若く聞こえる順序を予測させる。同じ声の試聴での順位と比較し、実年齢の推定とは区別する。
+
+- **[On the Production and Perception of a Single Speaker's Gender](https://doi.org/10.21437/Interspeech.2025-2372)**（Netzorgら、UC Berkeley・KTH、Interspeech 2025、[本文 §3–4・表2](https://www.isca-archive.org/interspeech_2025/netzorg25_interspeech.pdf)、[著者データ・試聴](https://berkeley-speech-group.github.io/DisentangledSourceFilterDataset/)）
+  - 何がわかった：一人の声の専門家が高さ・響き・声の厚さの25設定を発声、英語の2文を計660人が評価。声の性別印象のランダムフォレスト予測では響き（フォルマント間隔）の重要度が平均F0の3.13倍。自然さ、本物らしさはこれらの少数指標では平均値予測を実質的に超えなかった。同一話者の実験で、個人の性自認や別言語の声質を決めつけられない。
+  - ラボで何を一つ試す：F0を固定し、Genesis規則の母音フォルマント間隔だけを段階的に変更。LLMの女性的・男性的な聞こえ方の予測と人の評定を比較し、自然さやかわいさは別の問いにする。
+
+- **[Testing the relevance of speech rate, pitch and a glottal Chink for the perception of age in synthesized speech using formant synthesis](https://doi.org/10.21437/Interspeech.2007-697)**（Winkler、TU Berlin、Interspeech 2007、[本文 §2–3・表3–4](https://www.isca-archive.org/interspeech_2007/winkler07_interspeech.pdf)）
+  - 何がわかった：HLsynの規則ベースフォルマント合成で作ったドイツ語2語を20人が評価。発声速度4.5→9.5音素/秒で、平均印象年齢は女性声59.3→42.9歳、男性声62.9→46.0歳。声門の隙間も影響したがF0単独の主効果は有意でなかった。単語・合成条件が限られ、別言語や若いキャラクター声の結果は未確認。
+  - ラボで何を一つ試す：同じ声・高さ・響きで発話時間規則だけを変えて印象年齢を比較し、音程だけを動かした対照条件と分ける。
+
+- **[corpusgen: An Open-Source Toolkit for Phoneme-Coverage-Optimized Speech Corpus Design Across Languages](https://www.isca-archive.org/interspeech_2026/syed26_interspeech.html)**（Syedら、Florida Tech・Daffodil・Deakin、Interspeech 2026、[本文 §2–4](https://www.isca-archive.org/interspeech_2026/syed26_interspeech.pdf)、[実装 Apache-2.0](https://github.com/jemsbhai/corpusgen)）
+  - 何がわかった：音素・2音・3音の網羅を評価し、例文候補から少数の文で不足音を埋める集合被覆・整数計画等6手法を統合。eSpeak-NGで100以上の言語の音素化、40言語で試験したと報告。文の生成には任意のLLMも使えるが、合成器自体ではなく、本文にはGenesisの声質を実測した結果はない。
+  - ラボで何を一つ試す：Genesisの既存音素列を基準として、あいえるたんの385種類の隣接ペアの不足・低頻度ペアを拾う例文を、追加録音時間当たりの新規ペア数で選ぶ。G2Pの音素定義の一致と韻律・耳の評価は別途確認する。
+
+- **[Entropy-based sentence selection for speech synthesis using phonetic and prosodic contexts](https://doi.org/10.21437/Interspeech.2015-692)**（Noseら、Interspeech 2015、[本文 §2–4・図1–5](https://www.isca-archive.org/interspeech_2015/nose15_interspeech.pdf)）
+  - 何がわかった：日本語案内対話の8439発話（ガイド話者の音声）から93文を検証に分離。音素2連・特殊3連、アクセント句長/型、文長を同時に均衡させる例文選択でHMM合成のスペクトルとF0の再現誤差が概ね改善、5000モーラでのアクセント分布はランダム40000モーラに近かった。時間誤差は明確な優位がなく、主観評価・短時間Genesis学習の効果は未検証。
+  - ラボで何を一つ試す：同一教師・同じ録音秒数で隣接ペアだけを最適化した例文集と、アクセント句の長さ・型も含めた例文集を比べる。少数データでの喋りの癖と響きを別々に聴く。
+
+- **[Formant-Guided Speech Repair for Enhanced Comprehension of Dysarthric Speech](https://doi.org/10.21437/Interspeech.2026-1217)**（Chen・Tzeng・Busso・Lee、台湾清華大学・CMU、Interspeech 2026、[本文 §2–3・表2–3](https://www.isca-archive.org/interspeech_2026/chen26n_interspeech.pdf)、[実装](https://github.com/xinyu0308/FAST-SR)、[著者試聴](https://xinyu0308.github.io/FAST-SR-Demo/)）
+  - 何がわかった：母音の中央80%のF1/F2中央値を基準に、参照母音との距離に応じて局所的にスペクトルを補正するFAST。XTTS v2を含むニューラル再合成との併用研究であり、主データ（中国語44話者）のCERは補正なし28.52%→補正あり22.33%。18人の母語話者による4話者120サンプルの評定では明瞭さ4.38→4.60、聴取負荷1.66→1.49（5段階）。話者類似度は若干低下し、英語では補正単独の認識改善もなかった。健康な合成音声・カタラーへの一般化や耳による確認は未実施。
+  - ラボで何を一つ試す：同一つむぎ規則表の母音中心周波数だけを対象言語の参照へ少しずつ寄せ、子音・韻律・持続時間を固定して明瞭さとつむぎらしさを別々に比較する。ASR結果のみで採否を決めない。
+
+- **[Speech-rate variation and the prediction of duration](https://aclanthology.org/C88-1020/)**（Campbell、IBM UK、COLING 1988、[本文 pp.93–95](https://aclanthology.org/C88-1020.pdf)）
+  - 何がわかった：英語の音素ごとに通常長・最短長を持ち、強勢や句の位置などで伸縮するKlatt式を実際の放送音声から再調整。3959音節で予測と実測の全体比平均100.2%でも標準偏差19.18%が残り、局所的な速さの変動を別に扱う必要があった。単一の朗読素材中心の途中報告で、数値の他言語適用は未検証。
+  - ラボで何を一つ試す：Genesis規則の予測尺と教師音声の実尺を3音節単位で比べ、音素固有の長さと局所話速を別々に可視化する。合成後の波形尺が計画と一致することも独立に検証する。
+
+- **[Word Lengthening as a Function of Utterance Position: A Multi-Corpus Study](https://doi.org/10.21437/Interspeech.2026-1379)**（Cámara・Blanco・Godino・Choi・Shattuck-Hufnagel、UPM・MIT、Interspeech 2026、[本文 §3–7・表1–3](https://www.isca-archive.org/interspeech_2026/camara26b_interspeech.pdf)、[補足資料](https://mateocamara.com/word-lengthening/)）
+  - 何がわかった：英語・スペイン語の4コーパス（39,470話者交替直前語、206,268中間語）で、同じ話者・同じ収録内の同じ単語9,018組でも交替直前の語が平均79.9 ms長かった（77.1%が正方向）。複数音節語では差が語末音節に集中し、相づちのみでは差が小さい（平均22 ms）。観察研究であり、聴取実験、因果効果、日本語・カタラーへの一般化は未検証。
+  - ラボで何を一つ試す：同一話者表・同一台詞で、文末だから一律に伸ばす条件と、話者交替の直前だけ末尾音節を伸ばす条件を比較。相づちと続けて話す文末を別扱いにし、実際の無音時間や合成待ちとは混同しない。
+
+- **[Self-Supervised Source-Filter Model of Speech Production (SoFilNet)](https://arxiv.org/abs/2610.18120)**（Meka・Ramesh・Kodukula、IIT Hyderabad、2026年10月13日プレプリント、[本文 §V・表I–V](https://arxiv.org/html/2610.18120v1)、[著者試聴ページ・本文記載、接続未確認](https://nani-meka.github.io/sofilnet-samples/)）
+  - 何がわかった：録音の10msごとに基音・有声性・5帯域の息/雑音比・共鳴/反共鳴・音量をニューラルで推定。28数値から元音の位相を使わずDSPで再合成した192発話ではPESQ 2.12、STOI 0.903、母音F1–F3平均絶対誤差67Hz（Praat 77.2Hz）。スペクトルの各点誤差だけではピークがぼけるため、帯域内の周期成分比とピーク対谷の差も学習目標にした。元発話の再合成であり、新しい台詞を学習規則で読むGenesis型TTSではない。健康成人朗読中心、声門波形・jitter/shimmerは分離できず、耳では未確認。
+  - ラボで何を一つ試す：同じ音素間A規則で、平均スペクトル誤差だけでなくピークと谷の差も教師音と比較し、谷を埋めてしまう平滑化が「ぼやけ」に関係するか一変数の聴き比べで確認する。
+
+- **[Disentangling sociophonetic and physiological variation in /s/ acoustics across 12 languages](https://doi.org/10.21437/Interspeech.2026-2975)**（Lipari・Sonderegger・Clayards、McGill、Interspeech 2026、[本文 §2–4・表1](https://www.isca-archive.org/interspeech_2026/lipari26_interspeech.pdf)、[データ・コード](https://osf.io/m58e3/)）
+  - 何がわかった：12言語1,386話者（日本語137人、スペイン語97人）の朗読から語頭 /s/ 128,949個を解析。母音F1–F3の間隔から推定した声道長が短いほど、ほとんどの言語で /s/ のスペクトルピークが高い。一方、声道長で調整した性別の効果は言語差があり、日本語では有意でなかった。推定声道長も発声で変化し得るため、数値から実際の性別・年齢やかわいさを断定する研究ではない。
+  - ラボで何を一つ試す：母音の共鳴間隔を固定し、/s/ のピーク周波数だけを動かす比較を作り、声の印象がどう変わるかを確認する。規則表からの印象推定には言語別の基準と不確実性を添える。
+
+- **[Articulatory Source-Filter TTS: Physically Grounded Control through Vocal Tract Kinematics](https://arxiv.org/abs/2610.00735)**（Bandekar・Watanabe・Ghosh、IISc・CMU、2026年9月30日プレプリント、[本文 §VI・表V〜VII](https://arxiv.org/html/2610.00735v1)、[著者試聴・本文記載、接続未確認](https://coding-phoenix-12.github.io/ArticulatorySFTTS/)）
+  - 何がわかった：舌・唇・顎の推定軌跡を明示的に持つニューラルTTS（33Mパラメータ、ボコーダ等を除く）。英語 bird の舌先・舌体の挙上を平坦化すると、r音で生じるF3の低下が消えた。別話者の音源と声道フィルタを組み合わせたときもF0は主に音源側、共鳴はフィルタ側に従う。英語LibriTTSのclean条件でWER 5.53%、20人の自然さ評定3.76/5。ニューラル推論を必要とし、音声から読める規則を抽出してDSPだけで読むGenesisとは別方式。方言変更例の聞き取りや声の同一性を人が評価した結果は未確認。
+  - ラボで何を一つ試す：同じ話者規則を固定し、対象言語の /r/ を鳴らすときだけ共鳴推移を変更、母音・音高・時間を固定して聞き取りと話者らしさを別々に比較する。
+
+- **[Phonetic Error Analysis of Raw Waveform Acoustic Models](https://doi.org/10.21437/Interspeech.2026-798)**（Loweimiら、Edinburgh・Cisco・SLAI/CUHK-SZ・King's College London、Interspeech 2026、[本文 §5.1–5.3・表4–5](https://www.isca-archive.org/interspeech_2026/loweimi26b_interspeech.pdf)）
+  - 何がわかった：英語TIMITの音素認識を音の種類ごとに分解。時間方向の文脈を扱うニューラル層を足すと、二重母音・摩擦音・半母音の誤り率低下は著者集計で相対28%・19%・18%、母音は約10%。WSJによる事前学習の効果も子音約30%、母音＋二重母音約10%。破裂音と摩擦音、母音と半母音等の混同は複数方式で残る。英語の認識器の結果で、人の聴感やカタラー合成の実証ではない。
+  - ラボで何を一つ試す：Genesisの予定音素とヒントなし音素認識を時間で対応させ、脱落・置換・挿入を分類別に集計する。例えば /w/ 前後の偏りが見つかったら教師・合成の遷移軌跡を比較し、単語ASRだけでは実際の発音を断定しない。
+
+- **[Dialect Bias in Speech Recognition Across 10 Spanish and French Varieties](https://doi.org/10.21437/Interspeech.2026-458)**（Nietoら、Stanford・Google、Interspeech 2026、[本文 §4–5・表2–4](https://www.isca-archive.org/interspeech_2026/nieto26_interspeech.pdf)）
+  - 何がわかった：スペイン語とフランス語の10地域変種・129話者・約20時間の会話で7種のASRを比較。Whisperはチリの活用語尾をアルゼンチン等の形に置換することがあり、正しい語尾の確率が1%以下となる例も多かった。話者を分けた追加学習ではWhisper large-v3の音響側を固定してもWERは西4.77→4.29%、仏5.49→5.27%；文字生成側固定では4.44%、5.51%。この条件では文字生成側の影響が大きいが、カタラー・個々の話者・全音素への一般化は未実証。
+  - ラボで何を一つ試す：対象方言の母語話者が録音した同一文とGenesisの音声を、同一ASR・同一設定で原文ヒントなしに認識させる。教師の方にも起きる方言固有の置換は別欄にし、規則表の誤りと決めつけない。
+
+- **[Do speech foundation models perceive speaker similarity as humans do?](https://doi.org/10.21437/Interspeech.2026-1172)**（Kishi・Yagi・Takamichi・Saito、慶應・東京大学、Interspeech 2026、[本文 §4・表1・図3](https://www.isca-archive.org/interspeech_2026/kishi26_interspeech.pdf)）
+  - 何がわかった：JVS日本語100話者・VCTK英語女性52話者の人の声の類似評定と43種の音声モデルの埋め込み距離を照合。人の評定との整合はモデル・層・学習目的によって変動し、ASRに追加学習したHuBERT／wav2vec 2.0では深い層ほど整合が悪化する傾向。話者照合向けWavLMでは層間の変化が小さい。各話者10発話、同一性別内の異なる話者の類似度であり、合成と教師の似方やかわいさを直接評価した研究ではない。
+  - ラボで何を一つ試す：声質比較に使うモデル・層・学習目的を明記し、同一音素・同一台詞の響き・時間・韻律の実測差と人の聴感を先に確認する。音声特徴量の単一類似点を発声の良し悪しに置き換えない。
+
+- **[Towards Language-Agnostic Speech Inversion](https://doi.org/10.21437/Interspeech.2026-1633)**（Tabatabaeeら、Maryland・Yale・Cincinnati、Interspeech 2026、[本文 §2–3・表3–4](https://www.isca-archive.org/interspeech_2026/tabatabaee26_interspeech.pdf)）
+  - 何がわかった：英語の収録音と舌・唇の計測値から学習したWavLM＋Conformerで、未学習言語の調音状態と音源特徴を推定。9指標の実測との平均相関は英語0.85、仏語0.83（4話者）、露語0.74（3話者）。鼻腔音のエネルギー比も仏語3話者で0.89、露語1話者で0.82。英語例では鼻音前の鼻腔化に語境界による違いが出た。調音推定にニューラルを用いる研究で、波形合成や日本語・カタラーの実証ではなく、同じ音が複数の調音状態から生じ得る。
+  - ラボで何を一つ試す：鼻音前の母音の響き・息の規則を語内と語境界で別々に集計し、境界だけで遷移を変化させる。教師音と合成音の時間軌跡を比較してから聴取し、言語共通の発声特徴と言語ごとの規則を分ける。
+
+
+- **[Language-independent acoustic cloning of HTS voices](https://doi.org/10.1016/j.csl.2018.12.006)**（Magariños・Erro・Banga、2019、Computer Speech & Language 55、168–186、[出版社の要旨・本文抜粋](https://www.sciencedirect.com/science/article/abs/pii/S0885230818301876)）
+  - 何がわかった：学習済みの2つのHTS音声モデルの状態を対応づけ、目的言語の構造を残して別話者の音響分布を移植。スペイン語40話者のバスク語・カタラー・英語・ガリシア語への移植を話者識別で評価し、聴取比較も実施した。音響・時間・分散まで移植する拡張版は狭い移植版に対する有意な選好を得なかったが、KLD方式との比較では著者方式が優位。移植時の追加録音は不要でも対象言語の学習済み音声モデルは必要で、Genesisの読める音素間規則とは別方式。全文・カタラー母語話者の人数・言葉の聞き取り精度は未確認。
+  - ラボで何を一つ試す：同一つむぎ話者表で、カタラーの発音規則に時間だけを追加する条件と、響き・息まで変更する条件を分け、意味の伝達とつむぎらしさを別々に聞く。既存の多言語統計合成の先行例として比較する。
+
+- **[Non-Native Text-to-Speech Preserving Speaker Individuality Based on Partial Correction of Prosodic and Phonetic Characteristics](https://doi.org/10.1587/transinf.2016EDP7231)**（Oshimaら、2016、IEICE Trans. Inf. & Syst. E99-D、3132–3139、[出版社の要旨](https://www.jstage.jst.go.jp/article/transinf/E99.D/12/E99.D_2016EDP7231/_article/-char/en)、[著者側PDF](https://ahcweb01.naist.jp/papers/journal/2016/201612_IEICETrans_Oshima_1/201612_IEICETrans_Oshima_1.paper.pdf)）
+  - 何がわかった：日本語母語話者が実際に英語を読んだ音声を用いるHSMM合成。英語母語話者由来の発話時間・音量の補正で、話者らしさの評定を保ちつつ自然さが改善する結果を報告。母語の異なる英語・日本語各6人の聴取比較も行った。無声子音のスペクトル補正も検討し、聞き取りを別の書き取り試験で確認した。日本語だけから英語を生成する研究ではなく、スペイン語・カタラーへの一般化、全条件の効果量は未確認。
+  - ラボで何を一つ試す：同一つむぎ話者表・台詞・音素・F0・波形合成法で対象言語の強勢の時間配分だけ変え、最初に意味を聞き取れるか、その後に話者らしさが残るかを別々に確かめる。
+
+
+- **[Phonetically Grounded Vowel Space Metrics for Evaluating Synthetic Speech During TTS Model Training](https://doi.org/10.21437/Interspeech.2026-1579)**（Udawattaら、Interspeech 2026、2520–2525、[全文](https://www.isca-archive.org/interspeech_2026/udawatta26_interspeech.pdf)、[著者実装](https://github.com/pasindu-ud/vowel-space-metrics/tree/interspeech-2026) は論文記載・コード未確認）
+  - 何がわかった：米国英語Tacotron 2をニュージーランド英語／インド英語に別々に適応し、各8学習時点と各23人の英語聴取者で検証。母音のF1・F2の中央値ではなく時間中央のフレームの平均を用いた3隅の母音多角形について、重なり面積は訛り近さの平均評定と r=0.72／0.79、平行移動・回転・拡大縮小で合わせた形状の残差は r=-0.79／-0.79（いずれも p<0.05）。8時点の集約相関であり、話者横断の妥当性・子音・音素間遷移・聞き取り・かわいさは未検証。ニュージーランド英語では指標上の最良点が3千段階で、その後学習を続けても改善し続けない。
+  - ラボで何を一つ試す：同じつむぎの話者規則で、中央カタラーと西部カタラーそれぞれ授業用ネイティブ資料の母音位置に対して、絶対F1/F2差と形状だけの差を分けて描く。三角形の面積だけでは /e/–/ɛ/、/o/–/ɔ/、弱母音の区別は落ち得るため母音ごとの位置も併記し、子音・明瞭性は耳で別に確かめる。
+
+- **[Consonant f0 effects: A case study on Catalan](https://doi.org/10.21437/SpeechProsody.2024-67)**（Pricop・Chodroff、Speech Prosody 2024、329–333、[本文 §3–5・Fig. 1–2](https://www.isca-archive.org/speechprosody_2024/pricop24_speechprosody.pdf)；旧文献の探索で発見）
+  - 何がわかった：Common Voice 15の4方言（中央・北西・バレンシア・バレアレス）の破裂音後の /i,u/ を調査。母音10%位置は1,464人・129,344例（中央1,175人）、90%位置は1,087人・86,989例。無声破裂音後は有声後よりF0が集団としてわずかに高く、母音末近くにも差が残る。一方、個人平均では10%位置26.5%、90%位置32.7%が逆方向。方言との交互作用は有意でなかった。観察研究で聞き取りの改善は測っておらず、他母音・他子音への一般化は未確認。
+  - ラボで何を一つ試す：同一つむぎの中央カタラーで /p,t,k/ 対 /b,d,g/ 後の /i,u/ の10%・90%位置F0を半音で比較し、既存P規則が表す連結差を見てから、一変数の聴き比べを行う。集団平均を全話者に強制するのではなく、日本語由来の話者特性とカタラー共通の傾向を分ける。ASRの改善を保証しない。
+
+- **[Improving Zero-Shot Phonetic Classification through Language-Agnostic Articulatory Features](https://doi.org/10.21437/Interspeech.2026-2246)**（Magoshi・Lee・Sakai・Kawahara、Interspeech 2026、3388–3393、[本文 Table 3・Fig. 2](https://www.isca-archive.org/interspeech_2026/magoshi26b_interspeech.pdf)）
+  - 何がわかった：中国語・日本語を学習データから除いた78言語約3千時間のモデルで、中国語の有気／無気破裂音652発話、日本語の撥音の異音4分類586発話（人手検証済みラベル）を評価。調音特徴24次元を推定するニューラルモデルでは、中国語のピーク1フレーム判定95.4%に対して区間平均50.8%、日本語の鼻音は65.8%から72.6%へ逆に改善（各分類のrecallを等重みで平均）。前者は短い息の立ち上がりが平均化で消え、後者は持続する調音位置の手がかりを生かせたとの解釈。参照音素と強制アラインメントを使う限定分類で、初見の完全な音素列認識やゼロニューラルMIMIで同じ効果が出ることは未証明。
+  - ラボで何を一つ試す：MIMIの正解話者・評価音素を固定し、破裂音の短い立ち上がり特徴を区間平均と別に保持する条件、鼻音では区間特徴を保持する条件を個別に比較する。データを単に増量する前に、音素ごとの特徴の時間窓が適切か、保留・誤り・挿入・境界の違いを別集計する。
+
+- **[RAS: a Reliability Oriented Metric for Automatic Speech Recognition](https://doi.org/10.21437/Interspeech.2026-1409)**（Huangら、上海交通大学、Interspeech 2026、958–962、[本文 §2・4、表1](https://www.isca-archive.org/interspeech_2026/huang26h_interspeech.pdf)、[著者のコード](https://github.com/HartmannPsi/Reliability-Aware-Score) は論文記載・未実行）
+  - 何がわかった：確定を避ける局所保留記号に対し、誤答より軽いコスト α を付ける編集距離と正答率を併記し、RAS＝正答割合−重み付き誤りコストを定義。医療音声173件・会話191件に対する42人・980有効選好回答で α=0.5064 を推定。Whisper-Tinyの英語LibriSpeechで通常のRAS 0.8603→保留学習＋強化学習0.8811、正答割合0.9362→0.9376。人の単語単位の書き起こし選好に基づく研究で、音素の時刻・MIMIの保留の重みが同じでよいことは未検証。
+  - ラボで何を一つ試す：MIMIの既存出力の真の保留・誤り・正答を分け、正答率と保留率に加え、誤答／保留コストを複数設定した評価を可視化する。全構成で正解候補がない111箇所と候補がある106箇所を混同せず、単一のαや保留の多さを目標にせずに、独立した評価話者で選択規則を比較する。
+
+- **[wav2VOT: automatic estimation of voice onset time, closure duration, and burst realisation with wav2vec2](https://doi.org/10.21437/Interspeech.2026-743)**（Tannerら、Interspeech 2026、532–537、[本文 §3.1・Fig. 1–2](https://www.isca-archive.org/interspeech_2026/tanner26_interspeech.pdf)）
+  - 何がわかった：日本語話し言葉コーパスCSJ-C（139話者・45時間）の手修正済み破裂音205,034例から、閉鎖区間・破裂の有無・開放から有声開始までの時間を別々に推定するニューラルモデルを学習。無作為に取り分けた約41,000例では有声開始時間の誤差が5ms以内の例が多数、破裂の有無の正解率93.3%（F1=0.96）。閉鎖時間の推定は相対的に難しい。同一コーパス内の評価で話者分離は明記されず、初見音素認識・無音区間と破裂音の識別・MIMIのゼロニューラル性能を証明するものではない。
+  - ラボで何を一つ試す：日本語生成教師の予定音素中央を唯一の正解点とせず、閉鎖・開放・有声開始を分けてラベル化した同一PCMで、MIMIの無音ゲートと候補順位を比較する。破裂ピークがない例も除外せずに別分類し、手修正ラベルまたは独立の測定で予定時刻との差を確認する。
+
+- **[Montreal Forced Aligner and the state of speech-to-text alignment in 2026](https://doi.org/10.21437/Interspeech.2026-2734)**（McAuliffeら、Interspeech 2026、[本文 §4–5・表3、6](https://www.isca-archive.org/interspeech_2026/mcauliffe26_interspeech.pdf)、[比較用実装](https://github.com/MontrealCorpusTools/mfa-interspeech2026) は論文記載・未実行）
+  - 何がわかった：人手修正済み日本語CSJ（137人・23.81時間・1,264,397音素）で、テキストを与えるHMM-GMM方式の日本語MFA 3.0は平均音素境界誤差10.82ms、25ms以内88.34%、50ms以内98.81%。MAUSは13.46ms、Juliusは19.25ms。境界前後の音素の大分類が異なる箇所は測定対象から外すため、音素認識率そのものではない。音素境界を独立に見つける参照候補だが、転写・辞書が正しいとの前提や誤差は残り、学習コーパス重複にも注意。
+  - ラボで何を一つ試す：MIMI開発用の日本語録音で、手修正ラベルの提供条件を確認した独立資料を使い、MFAと別系統の境界参照を照合する。参照間で一致した位置の時間誤差（10/25/50ms以内）を集計し、不一致・未対応音素は別枠へ。生成器の予定時刻と実音の差をMIMIの認識誤りに混ぜない。
+
+- **[Effects of distributional bias in vowels and consonants on the Speech-to-Song Illusion](https://doi.org/10.21437/Interspeech.2026-2956)**（Kagotani・Terasawa・Sadakata、筑波大学・アムステルダム大学、Interspeech 2026、729–733、[本文 §3–4](https://www.isca-archive.org/interspeech_2026/kagotani26_interspeech.pdf)）
+  - 何がわかった：日本語母語成人120人に男性アナウンサー訓練経験者の40短句（約9モーラ）を1回と10回反復で聴かせ、7段階で音楽・ラップらしさを評定。評定の変化は母音偏りあり1.00／なし0.80、子音の種類の偏りあり0.97／なし0.82（各p<.001）。ラップとして評価する指示も変化を増やした。自然発話の研究で、音素偏りと韻律・語の意味の独立効果や、合成声の初回聴取は未検証。
+  - ラボで何を一つ試す：同じ合成方式・同じ話者・同じ読み上げ速度で、母音や子音が偏る短句と偏りの少ない短句を用意し、初聴の話し声らしさと反復10回後を別々に評価する。繰り返し試聴で歌のように聴こえた場合に即座に発声規則のバグと断定せず、韻律・音素分布・聴き手の注意を切り分ける。
+
+- **[LISE: Listenable Interpretable Speaker Embeddings](https://doi.org/10.21437/Interspeech.2026-537)**（Wu・Gan・Liu・Bell・Williams、Interspeech 2026、[本文 §3–4、表1–2](https://www.isca-archive.org/interspeech_2026/wu26_interspeech.pdf)、[著者の聴取例](https://sites.google.com/view/components-samples/home)、試聴未実施）
+  - 何がわかった：ニューラル話者埋め込みを5,994話者から非負の連続重み35成分へ分解し、成分重み上位・下位の声を聴いて基準を学んだ成人25人が別の極端値の声を分類（1人95判断）。正解率83.9%、PCAは59.1%、既存二値法49.0%。低音の響き・話速・若々しさなど聴感の自由記述も得られたが、35成分中3成分は言語差を拾った。極端値の識別課題であり、年齢・性別の事実判定や、成分を変えた合成音の効果、規則表だけからのLLM読解は未検証。
+  - ラボで何を一つ試す：Genesisの実際の規則表から音高・響き・息・時間変化を一つずつ候補軸にし、話者名を隠してLLMによる聴感予測と人の上位・下位識別を独立に記録。別文・別言語の組で確認し、聞こえる特徴と話者属性の事実を区別する。音声をニューラルで作る必要はない。
+
+- **[Perception of English /iː/–/ɪ/ by Japanese Listeners under Silent-Centre and Devoiced Vowel Conditions](https://doi.org/10.21437/Interspeech.2026-211)**（徳間、中央大学、Interspeech 2026、[本文 §2–4、図4–7](https://www.isca-archive.org/interspeech_2026/tokuma26_interspeech.pdf)）
+  - 何がわかった：日本語母語の英語学習者14人（18–22歳、推定CEFR B1）に米国英語男性1人の4単語を編集した30刺激で二択聴取。母音中央を無音にして両端の遷移を10–40msずつ残す条件では、短くするほど /ɪ/ の判断が増え、気息区間を残すかどうかでも差が出た（ともにp<.001）。母音部を気息由来の非周期成分に置換した条件は無音型と異なる語・子音環境を使うため、両者の差を無声化だけに帰せない。40ms前後の知覚的境は著者の解釈であり普遍的な閾値ではない。
+  - ラボで何を一つ試す：英語Genesisの /iː/–/ɪ/ 最小対で全長を固定し、母音中心・両端の響き・気息のうち一つだけを操作する。英語母語耳と日本語母語耳、ASR、MIMIの混同を別々に集計する。日本語由来の聴感と英語話者の音素弁別を同じものとみなさない。
+
+- **[Phrase-final whisper in Spanish broadcast speech](https://doi.org/10.21437/SpeechProsody.2026-14)**（Henriksen・García-Amaya・Byrd・Walling、ミシガン大学、Speech Prosody 2026、[本文 §2–4、表1](https://www.isca-archive.org/speechprosody_2026/henriksen26_speechprosody.pdf)）
+  - 何がわかった：スペインのテレビニュース司会者2人・20放送で確認された句末の完全無声化417例のうち、強勢音節の後でささやき開始306例（73.4%）、強勢音節内101例（24.2%）、前10例（2.4%）。単語末に強勢がある場合は39例中38例が強勢内から。F0消失・非周期性などで判定し、判定者間一致94.73%。これはささやきが生じた例の分布であり、全句末で生じる割合ではない。会話・疑問文・カタラーの一般化や声道の機構は未確認。
+  - ラボで何を一つ試す：スペイン語Genesisで同一文の平叙文末だけ、最後の強勢音節またはその後の有声源を減らして母音共鳴を持つ無周期息へ切り替えた比較音を用意する。単語・母音の聞き取りと区切り感を別々に測り、単なる末尾無音やピッチ低下と区別。疑問文やカタラーには未検証の規則を移さない。
+
+- **[On the Relationship between Breathing and Prosody in the CAPIL Corpus](https://doi.org/10.21437/SpeechProsody.2026-20)**（Redford・Frerichs・Kyle、オレゴン大学、Speech Prosody 2026、[本文 §2–3](https://www.isca-archive.org/speechprosody_2026/redford26_speechprosody.pdf)）
+  - 何がわかった：米国西海岸英語の子供30人（平均5歳9か月）・若年成人30人（平均20歳7か月）、約18時間を音声と胸腹部の呼吸運動を同時計測。9,455呼吸群が除外後の分析対象。語数・話し方等を考慮しても呼吸深さと句分割の関係は有意（成人の関係が強い）、吸気が深いとF0範囲も広い（固定効果の説明分散8.9%、年齢との交互作用は有意でない）。相関研究で因果方向や好ましさ・日本語の息の規則は未確定。
+  - ラボで何を一つ試す：Genesisの息を音素ごとの固定割合としてだけでなく呼吸群ごとの状態として記録し、同じ声・文章の長短で、句の区切りと息の残量を変えた試作を比較する。音量、F0範囲、発話時間の効果を個別評価し、息っぽさと実呼吸を混同しない。
+
+- **[Prosodic Markers in Mandarin Stand-Up Comedy: An Acoustic and Perceptual Study of Pauses](https://doi.org/10.21437/SpeechProsody.2026-156)**（Zhong・Wu、北京大学、Speech Prosody 2026、[本文 §2–4、表1](https://www.isca-archive.org/speechprosody_2026/zhong26_speechprosody.pdf)）
+  - 何がわかった：普通話のプロの一人漫談8人の64ネタ（素材約80分）で、オチ直前の間は平均634.5ms、同じネタのそれ以外の間は477.9ms（p<.001）。別の20ネタを女性1人が中立的に読んだ音声でオチ直前の無音を200・350・600・1000・1800msに変え、学生50人の未聴ネタ815評定を分析すると面白さに有意差なし（p=.12）。一人漫談・音声のみの評価で、掛け合い・表情・待ち時間による長い中断の影響は測っていない。
+  - ラボで何を一つ試す：オフラインの同じ漫才台本・同じ音声でツッコミ直前の短い演出の間だけを変え、面白さ・台詞の理解・テンポの良さを別々に記録する。台詞が準備できずに発生する空白は演出と区別し、本番の待ち時間を研究目的で増やさない。
+
+- **[Evaluating Question Prosody in Text-to-Speech Software](https://doi.org/10.21437/SpeechProsody.2026-26)**（Salem・Levitan、Speech Prosody 2026、[本文 §2–4、表1–3](https://www.isca-archive.org/speechprosody_2026/salem26_speechprosody.pdf)）
+  - 何がわかった：米国英語の朗読1作品（31疑問文、Wh型22・Yes/No型9）とKokoro・FastSpeech 2を比較。論文表1の上昇F0分類率はWh型で朗読31.6%、Kokoro61.9%、Yes/No型で77.8%、66.7%。11問を英語母語話者3人が分担評価した自然さは朗読4.227、Kokoro3.546、FastSpeech 2 1.909（5段階）。判定器は人手の一致した16問中13問で一致と報告。ただし方法節に傾きの符号と上昇/下降の記述不整合があり、数値は論文報告値で再現未確認。作品・話者・言語が限られ、全疑問文に語尾上昇を強制する根拠ではない。
+  - ラボで何を一つ試す：英語のYes/No・Wh・平叙文を別セットにし、句末の高さと実際に聞こえた質問/断定を記録。カタラーは母語話者の転写を独立に用意し、音素の明瞭性と質問らしさを別々に評価する。
+
+- **[Exploring Active Sampling Strategies for Pairwise Comparisons in Speech Synthesis Evaluation](https://doi.org/10.21437/Interspeech.2026-446)**（Valentini-Botinhao・Aldana Blanco・Wells・Pine・Richmond、Interspeech 2026、[本文 §3–5・図5–6](https://www.isca-archive.org/interspeech_2026/valentinibotinhao26_interspeech.pdf)）
+  - 何がわかった：自然声と旧・新TTSの計10方式、90英文、米国英語母語の有効参加者AB54人／BWS57人。既収集の評定を復元抽出して比較方式を評価、4択の最良・最悪（BWS）と次に情報を得やすい組を選ぶASAPが同時間の二択ABより多くの差と高い順位相関を得た。1問平均16.9秒対36.6秒、著者は20分×10人のBWS+ASAPが20分×40人のABに相当と推定。新規のリアルタイム試験ではなく、旧世代を含む特定データの再抽出であるため、微差や1人の好みへの適用は未検証。
+  - ラボで何を一つ試す：同じ話者・同じ原文で4種類の規則表/一変数違いの音を匿名で提示し、最も好き・最も好まないを選ぶ（判別不能も記録）。次の比較は未比較または不確かな組に絞り、聴取回数と選択の再現性を測る。自然さ・明瞭さ・kawaiiを別の質問にする。
+
+- **[Two Lessons Learned from the SGILE project: Efficient Building and Evaluation of TTS Voices](https://www.isca-archive.org/interspeech_2026/pine26_interspeech.html)**（Pine・Richmond、Interspeech 2026、[Show & Tell本文](https://www.isca-archive.org/interspeech_2026/pine26_interspeech.pdf)）
+  - 何がわかった：先住民言語向けのニューラルEveryVoiceのデモで、4候補のうち最良・最悪を選んで5組の順序関係が得られる方式を公開展示。モデルの学習素材量を伏せ、評価後に聴き手に明かす。実験成績を新規報告した論文ではなく、評価手順の実例。
+  - ラボで何を一つ試す：Genesisの初見文デモで、素材量や方式名を聞く前に伏せ、聴き比べ終了後に教師音声の量・言語・読み取り可能な規則を開示する。学習量と音質の関係を説明する際は、前の印象がラベルで変わらないようにする。
+
+- **[Beyond F0: Voice-Quality Bundles as Prominence Cues in German](https://doi.org/10.21437/SpeechProsody.2026-13)**（Ulbrich・Krantz・Repp・Seeliger、ケルン大学、Speech Prosody 2026、[本文 §2–4・表1](https://www.isca-archive.org/speechprosody_2026/ulbrich26_speechprosody.pdf)）
+  - 何がわかった：標準ドイツ語49人、疑問文490例（高い核アクセント189／低い301）で、強調位置の高いF0はHNR・H1*–H2*が高く、CPPs・H1*–A3*は低い（有意）、jitter・shimmerは有意差なし。核アクセント後の341例ではHNRのみ有意で、方向も逆だった。同じ「高い音」でも文中の役割によって声質との組み合わせが異なる。発話の観測研究で、聞き手の強調知覚や生理的原因は未検証。
+  - ラボで何を一つ試す：同じ話者・同じ音素・同じ音高曲線で、強調箇所の響きまたは息の成分を一つだけ変える。F0が同じでも強調感が変わるか、アクセントのある部分とその後を分けて聴く。ドイツ語の観測をそのまま関西弁・カタラーへ移植しない。
+
+- **[Time–Frequency Weighted Losses for Phoneme Reconstruction in DNN-Based Speech Enhancement](https://doi.org/10.21437/Interspeech.2026-3416)**（Monir・Magron・Serizel、Interspeech 2026、[本文 §3–4・表2・図3](https://www.isca-archive.org/interspeech_2026/monir26_interspeech.pdf)、[実装](https://github.com/Nasseredd/fw-se-loss)）
+  - 何がわかった：英語LibriSpeech由来の10話者、白色雑音と発話型雑音（SIR −8〜8 dB）の4マイク音声強調で、音声の存在と雑音競合に加えてスペクトル変化を重視する損失を評価。Wav2Vec2で測った子音正答率は白色雑音34.0→36.1%、発話型雑音43.6→45.5%、白色雑音下の破裂音は0 dB以上で基準より有意に改善。ただし低SIRでは基準が優位な条件があり、発話型雑音でSTOIは0.63→0.61に低下。ニューラル雑音除去の実験で聴取試験ではない。
+  - ラボで何を一つ試す：MIMIの既存の帯域別onset fluxで、予定音素中央と実測の急変ピークを区別し、同じ保留破裂音の候補順位を別集計する。雑音除去の学習損失を移植せず、音量・平均誤差・発話正答率を一つの指標にしない。
+
+- **[Deep learning-based predictions of perceived listening effort and intelligibility across enhanced, synthetic, natural, and binaural speech](https://doi.org/10.21437/Interspeech.2026-1891)**（Hoffner・Schoon・Huber・Rennies・Meyer、Interspeech 2026、[本文 §2.3.3・3.3・図2](https://www.isca-archive.org/interspeech_2026/hoffner26_interspeech.pdf)）
+  - 何がわかった：既存の合成音声聴取データはGoogle TTSの男女各4発話、ドイツ語、5雑音×6空間配置の240刺激を正常聴力23人が評定。ニューラル音素事後分布ベースPHOBIとHASA-Net+による聴取努力予測は全条件の相関が0.96と0.94だが、雑音を固定すると各0.62–0.91、0.43–0.75に下がる。全条件での高い相関だけでは微差の評価能力は保証されず、静かな環境での声質・kawaiiやGenesisは未検証。
+  - ラボで何を一つ試す：同じ声・同じ原文・同じ雑音条件で、人の「聞くのに力が要るか」と書き取り正答を別々に計測し、全条件を混ぜた相関と同条件内の順位を区別する。ASRの点や音素確信度を人の好みの代替にしない。
+
+- **[Iterate to Differentiate: Enhancing Discriminability and Reliability in Zero-Shot TTS Evaluation](https://doi.org/10.21437/Interspeech.2026-2414)**（Shenら、南京大学・Xiaomi、Interspeech 2026、[本文 §3・§5.2・図4・表4](https://www.isca-archive.org/interspeech_2026/shen26d_interspeech.pdf)、[著者デモ](https://ssf-1103.github.io/I2D-Bench/)）
+  - 何がわかった：11種のニューラルTTSで、生成音声を次の参照音声へ入れ替えながら同一目標文を10回合成。中国語2020発話、英語2915発話、感情300発話、人手評定は中国語100話者各1例で各音5–6人。初回の人の自然さ順位とUTMOSv2のモデル順位相関は初回0.1182、10回平均0.4636、約5回でも同程度。文と音声の不整合も増幅される耐久試験で、初回の音質を直接保証せず、非ニューラルの検証ではない。
+  - ラボで何を一つ試す：同じ発話セット・同じ抽出器で、Genesis生成音声を次世代の教師にして規則表を再抽出し、初代から5代までの規則差・音素／声色の変化を記録。無変換の固定規則表を対照に置き、初代の聴感と世代間劣化を別評価する。繰り返しが安定するだけで声が良いとは判定しない。
+
+- **[The False Resonance: A Critical Examination of Emotion Embedding Similarity for Speech Generation Evaluation](https://doi.org/10.21437/Interspeech.2026-39)**（Tsaiら、Interspeech 2026、[本文 §3–4・表1・図1](https://www.isca-archive.org/interspeech_2026/tsai26_interspeech.pdf)）
+  - 何がわかった：英・中・露の6音声コーパスで感情の類似度指標emotion2vec等を検査。同じ文章を別感情で発話した音が紛れ込む条件で、元のemotion2vecはCREMA-Dの感情選択正答率3.38%。研究者5人のうち4人以上一致した合成音の400組ではemotion2vec+各版の人間一致率52.25–65.00%。感情分類精度と感情の類似性評価は別物。kawaiiに対しては未測定。
+  - ラボで何を一つ試す：原文と話者を同じにした音質違い、および原文だけ違う同じ声質の組を分けて、声らしさ／感情／kawaiiの混同を調べる。単一の埋め込み類似度で好みを決めず、人の選好と照合する。
+
+- **[Effects of F0-based Prosodic Prominence on the Perception of the English Tense-Lax Vowel Contrast](https://doi.org/10.21437/SpeechProsody.2026-90)**（Cho・Kang・Schertz、トロント大学、Speech Prosody 2026、[本文 §2–4・表1・図3](https://www.isca-archive.org/speechprosody_2026/cho26_speechprosody.pdf)）
+  - 何がわかった：北米英語のheed/hidをF1/F2 7段階×長さ7段階×F0曲線2種類の98条件で再合成。募集60人のうちスペクトル差への感度を示した30人を分析。上昇下降曲線では単純下降より母音のスペクトル差への依存が弱まり、長さとF0曲線の二要因交互作用は有意でない。長い音ほどスペクトル効果が弱まる傾向（長さ上位でp=.005）。他言語・話者・自然な文全般への一般化は未確認。
+  - ラボで何を一つ試す：同じ音素の響きと長さを固定したままF0曲線だけ2種類にして、母音の聞こえが変わるか母語話者で調べる。発声表の分離可能性を評価し、フォルマントを差別化すれば常に明瞭化するとは仮定しない。
+
+- **[Building Tailored Speech Recognizers for Japanese Speaking Assessment](https://doi.org/10.21437/Interspeech.2026-1672)**（Kubo・Sproat・Taguchi・Jones、Sakana AI、Interspeech 2026、[本文 §2–5・表1–3](https://www.isca-archive.org/interspeech_2026/kubo26_interspeech.pdf)）
+  - 何がわかった：日本語自発話CSJの発音・アクセント注釈付き約45時間、学習23683文を核に、文字・F0クラス・音素のニューラル認識と辞書の候補列融合を組み合わせる。アクセント誤り込みモーラ誤り率のCSJ 3評価セット平均12.3→7.1%。通常のWhisperは正解に最も近い辞書候補を選ぶ有利な比較でも24.3/19.7/16.5%。一方、単一話者朗読JSUTではWhisper 6.8%、提案の文字認識単独モデルとの融合8.6%、Whisper文字候補との融合6.4%。普通のASRは言い誤りを正規化しやすい。ニューラル認識研究でMIMI実装の性能は未検証。
+  - ラボで何を一つ試す：音素の実測候補と原文・辞書の期待候補を別々に保存し、融合の前後で誤読検出率を確認。音の誤りを文字推定で隠さないよう、MIMIの既存の保留・候補一覧も維持する。F0だけで言葉の認識を決めない。
+
+- **[Speech rate and syllable structure effects on the perception of Mandarin medial /j/ by native and Japanese listeners](https://doi.org/10.21437/SpeechProsody.2026-157)**（Niu・Lee、香港教育大学、Speech Prosody 2026、[本文 §2–3・図2–4](https://www.isca-archive.org/speechprosody_2026/niu26_speechprosody.pdf)）
+  - 何がわかった：中国語母語・日本語母語の中級／初級各10人、北京語女性1話者のmiao/mian/mia/yao各3話速×10区間切り出し。計10800評定で聞ける区間を長くするほど/i/らしさ評定が増え、遅い方は速い方より平均0.42点高い（5段階）。中国語母語＞中級＞初級、miaoがyaoより高い。各条件1録音の切り出しで、音素正答率やカタラーの/w/の持続時間は直接測っていない。
+  - ラボで何を一つ試す：半母音への移行部分を短い区間から順に広げ、どの時点で聞こえるかを記録。音素の長さとは別に、周囲との響きの移行を確認する。カタラーは対象方言の母語話者・独立資料を用い、中国語の結果をそのまま移さない。
+
+- **[Speaking rate normalization across different talkers in the perception of Japanese stop and vowel length contrasts](https://doi.org/10.21437/SpeechProsody.2020-13)**（Kato・Kawahara・Idemaru、Speech Prosody 2020、[本文 §1–3・図1–2](https://www.isca-archive.org/speechprosody_2020/kato20_speechprosody.pdf)、旧研究）
+  - 何がわかった：日本語母語15人、標準語2話者、前置句を0.625・1・1.6倍長、無意味語の/k–kk/と/e–ee/を60–140msの5段階で操作し、120刺激を聴取。前置句が速いと同じ目標音を促音・長母音と答える率が高く、前置句と目標の話者が違っても速い対遅い差は残った。連続する会話の実測ではなく、英語圏在住の若い参加者・接合刺激に限定。
+  - ラボで何を一つ試す：漫才の同一発話の直前に、相方の速い台詞／遅い台詞を置いた聴き比べを隔離環境で作る。目標のWAVを同一に保ち、促音・長音の聞き違いだけ比較する。話者の合成速度や本番の間を勝手に変えない。
+
+- **[カタロニア語における日本語からの借用語の発音に関する予備調査](https://doi.org/10.18910/98047)**（長谷川信弥、Estudios Hispánicos 44、2020、[本文 §4–5](https://ir.library.osaka-u.ac.jp/repo/ouka/all/98047/estuhispa_044_001.pdf#page=7)、旧研究）
+  - 何がわかった：バルセロナ中心の発音を含む2種の発音辞典で、日本語由来語の無強勢母音を比較。judo の語末は一方で [u]、他方で [o]。quimono は [u]、sake は [e] を示す。借用語の定着と母音弱化の関係を示唆する小規模な辞書調査で、現代話者の実録音や発音頻度は測っていない。
+  - ラボで何を一つ試す：中央カタラーの同一話者表・同一文で、借用語の母音弱化の適用と例外だけを変えた読みを比較する。実装の全域で例外を強制せず、発音辞書の揺れを候補として記録し、母語話者の聴取とASRを分けて評価する。
+
+- **[オック語アラン方言（アラン語）の記述に関する問題点の考察(1)](https://doi.org/10.18910/97988)**（長谷川信弥、Estudios Hispánicos 33、2009、[本文 §1.1–1.2](https://ir.library.osaka-u.ac.jp/repo/ouka/all/97988/estuhispa_033_005.pdf#page=3)、旧研究）
+  - 何がわかった：歴史資料・正書法の比較。不定詞の語末 -r が弱形代名詞の後接時も無音のため、旧方式では書かず Normes では書く。ラテン語 F- 由来の h は最北部 Bausen・Canejan で実音を持つ例が記述される。音声コーパスの測定や現代話者の頻度調査ではない。
+  - ラボで何を一つ試す：将来アラン語を扱う場合は parlar と parlar-la の -r を無音にする規則、および地域別 h の例外を独立の G2P テストとして検証する。カタラーの既存規則をそのまま移さず、現在の地域別資料と照合する。
+
+- **[The interaction between vowel quality and voice quality in English](https://doi.org/10.21437/SpeechProsody.2026-89)**（Dong、Speech Prosody 2026、[本文 §2–4・表2–3](https://www.isca-archive.org/speechprosody_2026/dong26_speechprosody.pdf)）
+  - 何がわかった：米英語母語20人の朗読1,140母音を音響分析・電気声門図で比較。声帯接触率CQをF1・F2から推定できず（p=.51/.67）、/ɑ/ は /æ/ よりCQが0.009高いだけ。舌の後退が必ず強い声門狭窄につながるという予測は支持されなかった。句中境界のきしみが未統制で、他言語・聴覚上のブザー音への一般化は不可。
+  - ラボで何を一つ試す：同一母音・同じ音素間の条件で、響き側の目標だけを動かしたときに声源側の接触率相当の設定を不必要に連動させていないか確認。実測の声源相関がある場合は保持し、声源と響きの分離が耳の改善になるとは先に決めない。
+
+- **[A Corpus-Based Study of Creaky Voice Production in English and Mandarin](https://doi.org/10.21437/Interspeech.2026-3235)**（Li・Yao・Chang、Interspeech 2026、[本文 §2–4・図1–4](https://www.isca-archive.org/interspeech_2026/li26ja_interspeech.pdf)）
+  - 何がわかった：中国大陸の普通話66人・米英語61人の朗読5,874母音、中央70%を測定。両言語で男性群のH1–H2c・HNR35が低く、HNR35男女差は普通話7.26 dB・英語3.61 dB。CPPの性別差は有意でない。録音条件が言語群間で異なり、聴取実験でも個人の属性を判定する研究でもない。
+  - ラボで何を一つ試す：規則表から声を説明するLLMに低F0・HNR・スペクトル傾斜・CPPを別々の特徴として記述させ、同じ声のきしみ量だけを変えた既知条件との対応を盲検で比較。声質の説明と性別・年齢の推定を混ぜない。
+
+- **[Pitch accent or edge tone? Acoustic cue weighting for perception of Low tonal targets in American English](https://doi.org/10.21437/SpeechProsody.2026-3)**（Brugos・Barnes・Lee・Shattuck-Hufnagel・Veilleux、Speech Prosody 2026、[本文 §2–4・図5–7](https://www.isca-archive.org/speechprosody_2026/brugos26_speechprosody.pdf)）
+  - 何がわかった：米英語の一文を再合成、局所持続時間5段階・先行下降F0の5段階・2種類の音質基礎を操作。分析は本文記載32人5,172回答（募集48人・除外18人という別記とは不整合）。低いアクセントの判定に時間の効果が最大、音質等・先行F0も有効で、先行F0だけを頼る聴者もいた。英語一文の課題であり、関西弁のアクセントや話者全般への移植根拠ではない。
+  - ラボで何を一つ試す：同じ低いF0のツッコミ箇所を保ったまま、その前の句のF0下降だけを変える聴き比べ。対象音を固定し、強調の感じ方の変化を調べる。ASR一致率を強調の正しさに置き換えない。
+
+- **[Uncovering the Impact of G2P Precision on Korean TTS: A Large-Scale Statistical Validation via a Novel Morphological Engine](https://doi.org/10.21437/Interspeech.2026-887)**（You・Moon、Interspeech 2026、[本文 §3–5・図2–5](https://www.isca-archive.org/interspeech_2026/you26_interspeech.pdf)）
+  - 何がわかった：韓国語の形態素情報（Kiwi）と優先順位付き再評価ルールで、1変更後に再走査し連鎖的な音変化を扱う。KSS 3,000文の速度14.98→3.14ms（数値比4.77倍、本文の8倍表現とは不一致）、専門家3名検証925文の完全一致27.2→85.7%。ニューラルVITS 96モデルではASR CER約4.8→4.2%、PESQ/WV-MOS有意差なし。外れ値除外あり、直接の聴取試験・ゼロニューラル合成ではない。
+  - ラボで何を一つ試す：連続する読み変換（語境界の同化など）の適用順序で結果が変わる短い例を固定し、各規則の発火・再適用・停止を記録する。既存の発声表や本番の音を変更せず、G2Pの完全一致率と処理時間を別々に確認する。
+
+- **[SALT: Selective Allophone-Level Tokenization for Korean Text-to-Speech Synthesis](https://doi.org/10.21437/Interspeech.2026-2055)**（Kim・Adams・Jo、Interspeech 2026、[本文 §3–4・表4–6](https://www.isca-archive.org/interspeech_2026/kim26p_interspeech.pdf)）
+  - 何がわかった：単一話者KSS、50テスト文、F5-TTS微調整。12.75hで文字入力CER 4.74%、音素3.74%、全異音タグ6.03%、鼻音の音節末だけ区別するSALT-N 3.30%。1hでもSALT-N 8.19%、全タグ12.21%。韓国語母語27人の自然さ平均は文字2.62、全タグ3.01、N 3.10/5（全タグとの差p=.0523）。学習依存の結果であり、Genesisの直接的な品質証明ではない。
+  - ラボで何を一つ試す：限られた発声表から異音条件を追加する際、全条件分割と対象の音素だけの分割で各条件の観測数・未観測率を比較する。声の規則表を充分細かくしつつ疎になる条件を別途推定し、合成と聴取はその後の独立評価にする。
+
+- **[Scaling Human and G2P Supervision for Robust Phonetic Transcription](https://doi.org/10.21437/Interspeech.2026-3271)**（Metzger・Srivastava・Mukhamedvaleev、Interspeech 2026、[本文 §2–3・図2](https://www.isca-archive.org/interspeech_2026/metzger26_interspeech.pdf)、[著者コード](https://github.com/KoelLabs/ML)）
+  - 何がわかった：英語8コーパス80.06hから処理後55h（学習41h・試験14h）、17方言/アクセント等・1,171話者。ニューラル音素転写で機械G2P 5,300hの事前学習が有用なのは専門家ラベル20–30h未満の条件。全人手ラベルと全G2Pラベルで音素特徴重み付き誤り率3.4%対5.5%。量的境界はこのニューラル英語実験に限られ、MIMIの必要データ量ではない。
+  - ラボで何を一つ試す：MIMIの教師予定音素・実際の音素区間を別ラベルとして保存し、予定ラベルがずれた少数の独立検証例で判定を確かめる。数を増やしたことと実音の正解率向上を分け、保留・誤認もそのまま集計する。
+
+- **[Accent-Emotion Entanglement in LM-Based Text-to-Speech Systems](https://doi.org/10.21437/Interspeech.2026-2749)**（Hayden・Zhong・Richmond、Interspeech 2026、[本文 §3–5・表2–3](https://www.isca-archive.org/interspeech_2026/hayden26_interspeech.pdf)、[著者デモ](https://accemoentangle.github.io/) は論文記載、今回アクセス未確認）
+  - 何がわかった：英語のCosyVoice 2とMaskGCTを3感情・5文で比較。英語母語30人の聴取調査（1話者・30条件、アクセント埋め込み低類似のサンプルを選択）でCosyVoice 2は方言類似1.17–4.13/5、MaskGCTは3.33–4.33/5。4話者の埋め込み分析でも前者のばらつきが大きい。指示した感情と別方言が混ざる場合があるが、全出力の頻度・原因・人間の感情表現一般は確定していない。
+  - ラボで何を一つ試す：同一の方言G2P・話者規則・台詞を固定し、喜怒の読み方だけを変え、方言の特徴音が変わらないか独立に判定する。声の似方と方言の似方の別軸を維持する。
+
+- **[CodecMOS-Accent: A MOS Benchmark of Resynthesized and TTS Speech from Neural Codecs Across English Accents](https://doi.org/10.21437/Interspeech.2026-1273)**（Huang・Sanders・Cooper、Interspeech 2026、[本文 §2–3・表2–4](https://www.isca-archive.org/interspeech_2026/huang26f_interspeech.pdf)）
+  - 何がわかった：英語10アクセント32話者、24ニューラル方式4,000サンプル、25聴者19,600評価。話者・方言の主観類似度の相関は発話単位0.75/システム平均0.97、客観話者埋め込みと主観話者類似は0.39/0.86。聴者が同系アクセントのとき全体の方言類似平均4.236対3.955/5。システム平均と個別発話の予測力は違う。英語・特定聴者群の結果であり、ラボの可読規則による声の証明ではない。
+  - ラボで何を一つ試す：Genesis同一条件の新規文ごとに話者らしさと方言らしさを別採点し、平均値に隠れた発話を残す。対象言語の聴者の判断とそれ以外の聴者、ASRの結果を分けて見る。
+
+- **[Rise or fall-rise? On the perception of English intonation by French listeners](https://doi.org/10.21437/SpeechProsody.2026-169)**（Régis・Dufour・Herment・Michelas、Speech Prosody 2026、[本文 §2–4・図2](https://www.isca-archive.org/speechprosody_2026/regis26_speechprosody.pdf)）
+  - 何がわかった：仏語母語20人・米英語母語18人、米英語3話者の無意味語を用いたABX。単純な上昇と下降後の上昇を区別する課題で米英語群の正答79%、仏語群は有意に低い（p<.05）。音素だけでなく母語に少ない抑揚の聞き分けも難しくなる例。カタラーの疑問文や日本語話者の能力の数値ではない。
+  - ラボで何を一つ試す：疑問・断言を含むカタラーの同じ音素列で、末尾の抑揚だけを変えたABXを母語話者に試してもらう場合の対照にする。日本語話者の耳やASRが同じと判定しても、差がない証拠にはしない。
+
+- **[Minimum Token Thresholds and Stabilisation for Reliable Automatic Vowel Alignment: Empirical Study on TIMIT Vowels and MFA](https://doi.org/10.21437/Interspeech.2026-934)**（Gonzalezら、Interspeech 2026、[本文 §3–5・表1](https://www.isca-archive.org/interspeech_2026/gonzalez26d_interspeech.pdf)）
+  - 何がわかった：米英語TIMITの母音55,000超、MFA 3.0.5の自動境界と人手境界から測った持続時間・F1・F2の分布を比較。39組の母音×特徴中33組でデータ増加に伴う有意改善。安定化は平均で時間約730トークン、F1約1,088、F2約2,335。母音・計測量ごとにばらつき、手動境界との個別一致や日本語MIMIの必要量ではない。
+  - ラボで何を一つ試す：既存教師音声を増分サブセットに分け、同じ音素ペアに対する時間・響きの推定が安定するか別々の曲線で記録する。予定境界と独立確認境界を混同せず、単一の件数目標を全特徴に強制しない。
+
+- **[Duration-Aware Soft Targets for Text-Independent Supervised Phone Segmentation](https://doi.org/10.21437/Interspeech.2026-2568)**（Ramesh・Nani・Kodukula、Interspeech 2026、[本文 §3–4・表1–4](https://www.isca-archive.org/interspeech_2026/ramesh26_interspeech.pdf)）
+  - 何がわかった：BiGRU音素境界検出で教師の一点境界の左右を隣接音素長に応じた幅でなだらかな教師値に変更。TIMIT 5シード平均・20ms許容のR-value 89.50→91.53%、F1 87.72→90.15%、余分なピーク数40%減。Teluguはprecision改善でもR-value低下。特定の平滑化形状が最良とは言えず、音素名の正解率やゼロニューラル実装でもない。
+  - ラボで何を一つ試す：MIMIの一点境界評価とは別に、前後の音の長さを考慮した探索窓を使い、境界近傍の音響ピークの位置を記録する。二つの真境界に同じ予測を重複カウントせず、境界の保留とラベルの誤認を区別する。評価基準は変更前後で固定。
+
+- **[High-Precision Prosodic Boundary Anchors from Acoustic Cues under Weak Supervision](https://doi.org/10.21437/Interspeech.2026-209)**（Liao・Liu、Interspeech 2026、[本文 §2–4・表1–4](https://www.isca-archive.org/interspeech_2026/liao26b_interspeech.pdf)）
+  - 何がわかった：JVS日本語100話者、語間候補164,323から長い休止200ms以上13,814、F0変化で1,161、音量条件も加え250の強い候補。PU学習の順位はクラス事前率変更でもρ=.89–.97だが、聴覚監査3人・高低各60箇所では区切り認定46.7%対3.3%（保留を非区切り扱い）。句読点一致率は聴覚正解率ではなく、厳格な機械条件でも高候補の過半数が区切りと認定されなかった。
+  - ラボで何を一つ試す：同じ司会音声の間を、休止・F0変化・音量変化で独立に記録し、強い候補の中の反例を残す。語境界の知覚と送出システム上の待ち時間は別問題。本番の間を自動変更する根拠にしない。
+
+- **[Perceptual Trade-offs Across Segmental and Suprasegmental Levels: Comparing Ganong Patterns in Mandarin Consonants and Lexical Tones](https://doi.org/10.21437/Interspeech.2026-576)**（Liら、Interspeech 2026、[本文 §2–3](https://www.isca-archive.org/interspeech_2026/li26f_interspeech.pdf)）
+  - 何がわかった：普通話母語57人、女性話者の録音から声調・有気/無気子音の16段階刺激を作成。音響の区別が明瞭な聴者ほど実在語への偏りが小さい（声調ρ=−.537、子音ρ=−.466、各p<.001）。個人内の声調と子音の敏感さ・語彙偏り同士は有意相関なし。人間の結果であってASRの因果検証ではない。
+  - ラボで何を一つ試す：MIMIや聴取試験で、同じ音響パラメータ系列を実在語になる環境と無意味語になる環境で比較する。音響による識別と語彙補完を別の得点にし、語彙で正しく補えたことを音素の明瞭化と誤認しない。
+
+- **[L2 Speakers Accommodate Differently to AI and Human Voices Across Phonetic Features](https://doi.org/10.21437/Interspeech.2026-2605)**（Gan・Pellegrino、Interspeech 2026、[本文 §2–4・表2](https://www.isca-archive.org/interspeech_2026/gan26_interspeech.pdf)）
+  - 何がわかった：普通話母語の英語学習者女性28人、女性の人声1種とAzure TTS 1種で50文の復唱（分析3,945クリップ）。有声開始時間VOTは人声への接近が強い（p=.008）が、/i/–/ɪ/の長さ比と強度リズムは合成声への接近が強い（各p<.001）。母音F1/F2距離と時間リズムは差が有意でない。話者数・言語・モデルが限定され、学習成果や声の好みではない。
+  - ラボで何を一つ試す：Genesisの教師と生成音で同文比較する際、子音VOT、母音長の相対比、強度リズムを別々に測る。教師が合成音声だから全特徴が悪い／良いとは結論しない。復唱実験の結果をそのまま蒸留の性能に転用しない。
+
+- **[Readability Does Not Predict Speech Recognition Errors: Contrasting Human and Machine Perception](https://doi.org/10.21437/Interspeech.2026-2439)**（Ramondaら、Interspeech 2026、[本文 §2–3](https://www.isca-archive.org/interspeech_2026/ramonda26_interspeech.pdf)）
+  - 何がわかった：英語CLEAR 4,718テキストをTTSで統制し、自然音声LibriSpeech 6,983ファイルも検証。文章の難易度指標とWERの相関はWhisper Tiny/Mediumでr≤.03、Tinyの0dB雑音でも.06、自然音声で−.02。一方、読者による文章の易しさ評定とは負の相関が残る（r=−.35〜−.19）。新規の人間聴取試験ではなく、文章理解・音素識別が等しいことも示さない。
+  - ラボで何を一つ試す：同じ声・読みの条件で易しい文と複雑な文のASR成績を別に測り、人間には転記だけでなく意味理解も尋ねる。WERを意味伝達・明瞭度・かわいさの代用にしない。
+
+- **[Are loan sequences different from foreign sequences? A perception study with Japanese listeners on coronal obstruent – high front vowel sequences](https://doi.org/10.21437/Interspeech.2025-502)**（Hamann・Alićehajić、Interspeech 2025、[本文 §2–4](https://www.isca-archive.org/interspeech_2025/hamann25_interspeech.pdf)）
+  - 何がわかった：日本語母語39人（21–63歳）、無意味語を二つ聞いて同異判断するオンラインAX。異なる刺激で外来語定着済み [ti]–[tɕi] は平均98%、未定着の [zi]–[(d)ʑi] も平均90%（40–100%）だが有意差あり（p<.001）。自己申告の英語接触との関連は有意でない。知覚は発音産出や実語の通用度とは別。
+  - ラボで何を一つ試す：外来音のかな表現に頼って一律に日本語音へ置換する前に、同音量・同拍の [ti]/[tɕi]、[zi]/[ʑi] を生成して無意味語AXを比べる。音素順の一致と知覚上の区別を独立に記録する。
+
+- **[The Perception of Korean Stop Coda Consonants by Mandarin Speakers in Taiwan: A Comparative Study of Proficiency Levels](https://doi.org/10.21437/Interspeech.2026-3292)**（Yang・Tu、Interspeech 2026、[本文 §2–4](https://www.isca-archive.org/interspeech_2026/yang26q_interspeech.pdf)）
+  - 何がわかった：台湾普通話母語の韓国語学習者30人（初級17、中級13）、ソウル韓国語2話者の24単音節を4択で判断。開放破裂音を伴わない末尾子音の正解率は /p/>/t/>/k/（各対有意）、/t/ は前の /a,u/ で /k/ との混同が多く、/k/ は /i/ の後で /t/ との混同が多い。前母音により誤りの向きが変化。習熟度の群差は有意でない。
+  - ラボで何を一つ試す：非破裂の語末子音を扱う際、子音だけの破裂ピーク探しではなく先行母音末尾の響きの遷移も検査する。前母音×子音ごとの混同行列を残し、日本語/t/やカタラーの語末へ知覚順位を直接外挿しない。
+
+- **[Pretrained self-supervised speech models can recognize unseen consonants](https://doi.org/10.21437/Interspeech.2026-2848)**（Taguchiら、Interspeech 2026、[本文 §3–5](https://www.isca-archive.org/interspeech_2026/taguchi26_interspeech.pdf)）
+  - 何がわかった：南部アフリカの2言語 G|ui・West !Xoon のクリック子音で7種類のWav2Vec2/HuBERT系を教師付き微調整。言語モデル無しgreedyでクリックの誤認率は非クリック音より有意に低い（p=.016）。英語事前学習HuBERTが最良、大型・多言語化は必ずしも勝たない。全パラメータ微調整を伴い、ゼロショットや発声能力ではない。
+  - ラボで何を一つ試す：MIMIの誤りを音素・調音種ごとに分け、教師事例の少なさと音響手掛かりの明瞭さを区別する。多言語の珍しい音について未知だから誤認すると決めつけず、保留率と新規例での誤認を測る。
+
+- **[Programmable Speech Synthesis without Computers](https://www.isca-archive.org/interspeech_2026/arai26b_interspeech.pdf)**（荒井隆行、上智大学、Interspeech 2026、872–873、本文 §2–4・図1–3、[12月7日米国音響学会の著者解説と動画](https://acoustics.org/speech-in-motion-two-ways-to-recreate-i-love-you/)）
+  - 何がわかった：声道の6個の可動片を板の形に従って動かす、交換可能な機械式カム。直線型と回転型で同じ短句を生成すると、共振峰の軌跡は概ね似た。発話ごとの形状設計が必要で、任意テキストを自動変換するTTSや聴取者による評価は未実証。12月の解説では別方式として録音のスペクトログラムを可編集な音へ戻すDPPも実演。
+  - ラボで何を一つ試す：一つのGenesisの音素間遷移を、時間軸の可変な軌跡として可視化し、同じ軌跡を異なるレンダラで鳴らす。規則の読めることと、レンダラの差による音質・聞き取りを分けて比較する。
+
+- **[Can Hands Articulate? Kinematic, Acoustic, and Perceptual Analyses of Vowel Production via External Resonators in Kaxi](https://doi.org/10.21437/Interspeech.2026-1807)**（Ren・Zhao・Kong・Wu、北京大学、Interspeech 2026、[本文 §2–3・図4–6](https://www.isca-archive.org/interspeech_2026/ren26f_interspeech.pdf)）
+  - 何がわかった：中国北部の口技Kaxiの演者1人がリード音源と手の外部共鳴で普通話の母音を作る。F0約300–700 Hz、母音の共振峰に段階的な倍音への接近が観察された。普通話母語24人、5単母音を500 msに伸ばした同定実験でKaxi全体83.7%、a 99.6%、o 68.3%。別の共振峰分類器ではi 99.6%だが人の同定では78.8%。1演者の母音試験で、連続発話や日本語の自然さ・かわいさは未検証。
+  - ラボで何を一つ試す：高音の合成母音でF0を固定し、響きの位置を倍音に寄せる／寄せないの一変数比較を行う。機械の分類成績と人の母音同定・声の好みを分け、「倍音に沿う」ことを自動的な改善と見なさない。
+
+- **[Morphoacoustic Modeling of a Dynamic 3D Vocal Tract Using MRI-Constrained Deformations and FEM Acoustics](https://doi.org/10.21437/Interspeech.2026-1890)**（Piyadasaら、Interspeech 2026、[公開要旨のみ](https://www.isca-archive.org/interspeech_2026/piyadasa26_interspeech.html)、本文未確認）
+  - 何がわかった：静止した声道の3D MRIと連続発声中の正中MRIを組み合わせ、変形する声道の有限要素音響計算を行う。オーストラリア英語1話者・短い1発話で、推定共振峰は録音より高めだが時間変化を追った。要旨ではノイズ環境での過剰調音との整合を指摘するが、因果を確定していない。
+  - ラボで何を一つ試す：母音中心の響きの絶対誤差とは別に、音素間で共振峰が上がる／下がる軌跡を同じ長さの窓で比較する。MRIに基づく声道推定をGenesisの波形からの逆推定と同一視しない。
+
+- **[A barrier or a booster? Familiarity effects on Mandarin emotion prosody recognition using AI-powered voice cloning](https://doi.org/10.21437/Interspeech.2026-1038)**（Xuら、中国科学院・Macquarie大、Interspeech 2026、[本文 §2–4](https://www.isca-archive.org/interspeech_2026/xu26i_interspeech.pdf)）
+  - 何がわかった：普通話成人17人、感情4種・中立的な14文。Seed-VCによる声変換と自然声の比較では喜・悲・怒で自然声の正答率・反応速度が上回り、恐怖は有意差なし。合成声内では知人の喜びの正答が高く、恐怖の反応は遅い。心拍変動は各比較で有意差なし。知人の自然な感情声は対照に含まれず、特定モデル・小標本の結果。
+  - ラボで何を一つ試す：慣れたキャラクター声と初見の声について、同じ台詞の喜怒などを聴いて感情選択・反応時間・声らしさを分ける。知っている声なら何でも感情を認識しやすいとは言わない。
+
+- **[Intonation Perception in Real and Synthetic Speech across Varying Familiarity Levels: A Pilot Study of Equivalence Assessment](https://doi.org/10.21437/Interspeech.2026-996)**（Zhouら、中国科学院・首都師範大、Interspeech 2026、[本文 §2–3](https://www.isca-archive.org/interspeech_2026/zhou26b_interspeech.pdf)）
+  - 何がわかった：普通話母語17人の話者同異判断。自然声同士91.7%、自然声と声変換音85.1%。自然声では疑問文94.6%・平叙文87.5%（p=.046）だが、声変換を含む対では有意差なし。別の11人による疑問／平叙の認識は平均95%超で天井効果。小規模なニューラルSVCの比較で、イントネーションの普遍的効果ではない。
+  - ラボで何を一つ試す：同じ規則表の平叙・疑問で語末の音程軌跡だけ交換し、疑問文と聞き取れるか／教師声に似ているかを別の質問にする。声らしさを平叙文だけで判定しない。
+
+- **[LibriTTS-VI: A Public Corpus and Novel Methods for Efficient Voice Impression Control](https://doi.org/10.21437/Interspeech.2026-2231)**（Ohmuraら、Sony、Interspeech 2026、[本文 §2–5・表1/2/4/5](https://www.isca-archive.org/interspeech_2026/ohmura26_interspeech.pdf)、[資料・試聴](https://github.com/sony/LibriTTS-VI)）
+  - 何がわかった：英語130話者各1文に4人が10印象を7段階評定（速さはASR由来で別）。評価者間一致Krippendorff αは高低.729、男性女性的印象.888、明暗.433、暖冷.197、平均.470。残りは推定ラベル。ニューラルVITSの話者/印象参照を分ける方法と参照なし方式で、多印象の人評定MSE1.15→1.04→.92（代表1話者）、音質MOSは条件ごとに上下。印象の性別・年齢は実際の属性ではなく、かわいさも独立の尺度にはない。
+  - ラボで何を一つ試す：Genesisの規則表を読むLLMに教師・キャラ名を伏せ、高低・明暗・暖冷の予測と根拠を各々書かせ、同じ音声を人が独立評価する。一致しにくい印象に単一の正解を置かず、教師音の特徴と文章の意味を切り分ける。
+
+- **[PhonemeCVAE: Contrastive Latent Clustering with Class-Conditioned Priors for Controllable Phoneme Interpolation](https://doi.org/10.21437/Interspeech.2026-2277)**（Goesら、Interspeech 2026、[本文 §2–4・図3](https://www.isca-archive.org/interspeech_2026/goes26_interspeech.pdf)、[コード・試聴](https://github.com/ankilab/PhonemeCVAE)）
+  - 何がわかった：英語LibriSpeech 100時間で音素71クラスの連続潜在表現を学習し、最小対の音素を7段階で置換。18人がLJSpeechの10最小対を判断し、補間係数は音素同定に有意に影響（p<.001）。編集音の自然さ3.14・音質3.22/5、原音3.45・3.55で原音が有意に上。VAEとHiFi-GANを使うためゼロニューラルではなく、強制アラインメントの境界誤差も残る。
+  - ラボで何を一つ試す：同じ母音に接続する二つの子音の規則間を7段階で連続的に補間し、どの点で聞き取りが変わるか、自然さが落ちるかを独立に測る。潜在座標の代わりにどの発声規則が変わったかも記録する。
+
+- **[All That Glitters Is Not Audio: Rethinking Text Priors and Audio Reliance in Audio-Language Evaluation](https://doi.org/10.21437/Interspeech.2026-913)**（Fooら、台湾大学、Interspeech 2026、[本文 §2・4、表3–5](https://www.isca-archive.org/interspeech_2026/foo26_interspeech.pdf)）
+  - 何がわかった：音声対応LLM 8モデル、3ベンチマークで入力音を完全に外してもフル音声時の正答率の60.5–72.1%を維持。音が必要と操作的に判定された問題は22.2–30.4%、そのうち分割音のどれでも解けず全体が必要だった割合は3.0–4.2%。音声カテゴリでは音なしとの差が24.7–27.7ポイント。選択肢付き音理解課題の結果でASRや人間の聴覚能力を直接測ったものではない。
+  - ラボで何を一つ試す：LLMの規則表読解・音声判定を、音なし、正しい音、別の音に入れ替えた条件で評価する。話者名や正解文は伏せ、音素間の判定が期待文・キャラクターの先入観だけで当たる場合を分離する。
+
+- **[What Makes Us Hate Our Own Voice? Large-scale experiments on Playback–Imagery Gaps and Individual–Speech Feature Effects](https://doi.org/10.21437/Interspeech.2026-973)**（Fukuda・Takamichi、Interspeech 2026、[本文 §2–3](https://www.isca-archive.org/interspeech_2026/fukuda26_interspeech.pdf)、[実験資料](https://github.com/takamichi-lab/selfvoice-playback-imagery-gap)）
+  - 何がわかった：日本語459人、自声録音の再生と自声を想像したときの7段階印象を比較。再生では不快感+0.490、望ましさ−0.518、不気味さ+0.506だが、自分らしさに有意差なし。音響特徴の探索検証で単独の効果は11,977件中2件、特性との交互作用は59,885件中12件が再現。録音した自声の実験で、合成声やかわいさの普遍的判定ではない。
+  - ラボで何を一つ試す：教師声とGenesisをありそうな声の期待や既知のキャラ名を伏せて聴かせ、声らしさと好感を別々に採る。サンプル順を交替し、個人の好みと単一の音響量を同一視しない。
+
+- **[Auditory Contrast Network for Text-Free Prominence Detection](https://doi.org/10.21437/Interspeech.2026-250)**（Shimizu・Zempo、筑波大学、Interspeech 2026、[本文 §3–6・表1–2](https://www.isca-archive.org/interspeech_2026/shimizu26b_interspeech.pdf)）
+  - 何がわかった：英語50話者36,802語で学習し、別の17話者69,714語の人評定で語の目立ち具合を予測。尺・音量相当のMFCC0・MFCC2の変動だけを比較する202パラメータの小型MLP（3モデル平均）はr=.412、wav2vec2（94.6M）r=.409、隣接比較なしr=.371。文脈を前後1語→3語に広げても変わらず、粗いF0特徴追加は+0.001。外部の強制アラインメントによる単語境界・話者別正規化が前提で、音声のみから境界を求める方法ではない。日本語アクセントや人の因果的聴取機構を検証した結果でもない。
+  - ラボで何を一つ試す：既知のGenesis境界を使い、対象語の尺・強さ・響きを前後語との差として記録し、単語単独の特徴からの目立ちやすさ予測と比較する。語の強調を機械的にF0増加だけで決めない。
+
+- **[Exploring the Effect of the Visual Channel in Vocal Expression of Affect in an Irish (Gaelic) Synthetic Voice](https://doi.org/10.21437/Interspeech.2026-1363)**（Giovannini・Wang・Ní Chasaide・Gobl、Interspeech 2026、[公開要旨のみ](https://www.isca-archive.org/interspeech_2026/giovannini26_interspeech.html)、本文未確認）
+  - 何がわかった：アイルランド語合成発話の音源を変えて5種の感情を作り、顔なし・音声と顔が一致・不一致で比較。顔が一致すれば目的感情が強く伝わるという仮説は支持が弱く、不一致時の視覚の影響、高い／低い覚醒度内の感情の区別への視覚の寄与が報告された。標本数や数値、かわいさ・合成方式の詳細は要旨からは確定できない。
+  - ラボで何を一つ試す：同じGenesis音声のまま、司会の表情を中立／感情一致／不一致にした動画と音声のみを聴き比べる。画面による好感と声そのものの感情表現を別々に採る。
+
+- **[ARTI-6: Towards Six-dimensional Articulatory Speech Encoding](https://doi.org/10.1109/ICASSP55912.2026.11461617)**（Leeら、USC、ICASSP 2026、[公開プレプリント本文 §2–4](https://arxiv.org/html/2509.21447v1)、[コード・試聴](https://github.com/lee-jhwn/arti-6)）
+  - 何がわかった：唇・舌先・舌体・軟口蓋・舌根・喉頭の6領域をMRI画素強度で表す。英語1話者54分684発話の逆推定ではWavLM/HuBERTで相関.872、唇・舌に対し軟口蓋・喉頭が難しい。LibriTTS-Rで学習したニューラル波形生成（話者埋め込みも入力）で6次元表現のWER12.5%、CER7.4%、人の自然さMOS3.947/5（17回答、40発話）、80次元メルはWER3.8%、MOS4.447。6数値だけで音を一意に復元する証明ではなく、ゼロニューラルでもない。
+  - ラボで何を一つ試す：Genesis規則表を単純化した際に、唇・舌・鼻・喉頭に対応する情報をどの順で削ると音素誤りや声らしさが変わるか、一要素ずつ確認する。低次元の読みやすさと合成品質の両方を追う。
+
+- **[ECAPA-TDNN-based Speaker Embedding Framework for Voice Mimicry Assessment](https://doi.org/10.21437/Interspeech.2026-1535)**（Bhasi K.C.・Rajan、インド、Interspeech 2026、[本文 §3–4・表1](https://www.isca-archive.org/interspeech_2026/kc26_interspeech.pdf)）
+  - 何がわかった：マラヤーラム語の俳優20人を5人の物真似芸人が模倣、母語話者15人が似ている度合いを採点。ニューラル識別器が人間評価の1位を当てた割合は、韻律特徴のみ55%、スペクトル特徴のみ50%、両方75%（15/20）。重み探索も同じ小規模データ上であり、別の話者・合成音声への一般化は未確認。
+  - ラボで試す：先生とGenesisの声を、響きだけ更新したもの／抑揚だけ更新したもの／両方で比較し、人間の選んだ順を別々の指標と照合する。ニューラル識別器を合格判定にする根拠ではない。
+
+- **[VOSSA: Voiceprint Optimization for Streaming Speech Architectures](https://doi.org/10.21437/Interspeech.2026-2763)**（Tseng・Quamer・Nasrallah・Gutierrez-Osuna、Interspeech 2026、[本文 §3.2–3.4・表1–2](https://www.isca-archive.org/interspeech_2026/tseng26c_interspeech.pdf)、[著者試聴](https://morris88826.github.io/VOSSA/)）
+  - 何がわかった：ニューラル音声変換で話者識別用の固定特徴を生成向けの内部特徴に置き換えると、同じ話者内の母音中央の第一共鳴分布が原音に近づいた（F1分布距離、高母音29.2→24.6、中32.9→29.7、低36.6→31.0）。WERは両方式17%、20人による品質評定は3.65→3.79、別の選択試験で話者類似54対46%。優位の大きさや有意性は個別に評価すべきで、ゼロニューラルTTSの結果ではない。耳では未確認。
+  - ラボで試す：先生の同一母音の中央だけを集計し、話者ごとにF1分布を比較する。平均誤差の改善が母音間の違いを潰していないかを確認。境界の音は別に扱う。
+
+### 2026-12-26 夜：抑揚の山と長さを分けて観察する
+
+- **[L1 Swedish transfer of stress and F0 peak alignment in L2 Japanese prosody](https://doi.org/10.21437/SpeechProsody.2026-59)**（Goto・Ota・Ishihara、Speech Prosody 2026、[本文 §2–4・図3・表5](https://www.isca-archive.org/speechprosody_2026/goto26_speechprosody.pdf)）
+  - 何がわかった：スウェーデン語母語の日本語学習者27人と東京方言母語話者14人の二音節語産出を比較。学習者では無アクセント・後ろの音節にアクセントがある語のF0ピークが母語話者より早く（各p<.0001）、最初の音節にアクセントがある語ではピーク位置に有意差なし。最初にアクセントがある語だけで相対的な長さにも母語の影響が出た。人の第二言語産出で、TTSや関西方言の結果ではない。
+  - ラボで試す：同じ高さの幅でも山の時刻が違うと先生らしさが変わるか、アクセント型ごとにピーク位置だけを動かして比較する。音素の長さは固定。
+
+- **[Unified Prosody Restoration Using Diffusion Models for Controllable Text-to-Speech Synthesis](https://doi.org/10.21437/Interspeech.2026-2942)**（Ito・Ohmura・Futami・Sekiya・Kumakura、Interspeech 2026、[本文 §4・表1](https://www.isca-archive.org/interspeech_2026/ito26_interspeech.pdf)）
+  - 何がわかった：日本語感情音声2コーパスで、平均化・平滑化・欠損した抑揚をフレーム単位に戻すニューラル手法を評価。社内4話者31時間の評価で区間平均から復元する条件のF0誤差は決定論Transformer107.2セント→教師あり拡散65.3セント、アクセント記号エラー5.83→4.23%。音素継続長とアクセント記号を与えた測定で、Genesisのような非ニューラル未知文合成の性能を示さない。
+  - ラボで試す：先生のフレーム観測→平均曲線→モーラ別残差の三段階を比較し、平均化で消える山と谷を分離する。学習から独立した文の抑揚を聴き、先生の当該文のF0を直接渡す対照とは分ける。
+
+- **[Intonational cues to prosodic boundary influence perception of contrastive vowel length in Tokyo Japanese](https://doi.org/10.21437/SpeechProsody.2020-12)**（Katsuda・Steffman、Speech Prosody 2020、[本文 §2・図2](https://www.isca-archive.org/speechprosody_2020/katsuda20_speechprosody.pdf)）
+  - 何がわかった：東京方言母語話者を各26人、計52人に分け、短長母音の識別実験を行った。周辺のピッチによって句末と判断させると、同じ母音長でも長音と答える割合が低下（2実験ともp<.01）。音声の時間だけを見ても長短の知覚は決まらない。
+  - ラボで試す：同一のモーラ長の先生・弟子で、語尾のF0だけを変えて長音の聴き分けがどう変わるかを確認。長音誤認を継続長だけで直そうとしない。
+
+### 2026-12-26 夜：英語の声の親しみ・強調・聞き取り
+
+- **[Is there an uncanny valley for speech? Investigating listeners’ evaluations of realistic TTS voices](https://doi.org/10.21437/SpeechProsody.2024-225)**（Rossら、Speech Prosody 2024、[本文 §3–5](https://www.isca-archive.org/speechprosody_2024/ross24_speechprosody.pdf)）
+  - 何がわかった：英語1女性話者のFastPitchと原音を使い、205人が音高変動幅25・50・75・100・200%の声等を評価。100%と200%の心地よさ平均は69.3対69.9/100でほぼ同じ。平坦な声でも好感・親しみの評価は人間らしさの2倍以上。合成条件はすべて人間らしさ平均50未満で、不気味の谷の有無は未判定。かわいさを直接測った研究でもない。
+  - ラボで試す：英語Genesisの同一声で抑揚幅だけを数段階変更し、親しみやかわいさと自然さを別々に採点する。高さを大きく振れば好感が増すと仮定しない。
+
+- **[Would a *human* sound like that?: Acoustic correlates of focus in human and synthetic speech](https://doi.org/10.21437/SpeechProsody.2026-28)**（Sheppard、Speech Prosody 2026、[本文 §2–5](https://www.isca-archive.org/speechprosody_2026/sheppard26_speechprosody.pdf)）
+  - 何がわかった：北米英語話者10人、18文・平叙とYes/No疑問各540録音とParler-TTSの音響比較。人では平叙と疑問の強調語のF0曲線に平均・傾き・曲率の差があり、合成ではこの差を再現できず、文型間で95%の確率で差があった指標は速度のみ。人の産出とニューラル音声の比較であり、聞き取りや好感の評価ではない。
+  - ラボで試す：同じ英文の強調語と文末の規則を平叙／Yes-No疑問で分け、語彙も音素表も同じまま、山・谷の位置が意図を伝えるか聴き比べる。
+
+- **[Optimal Linguistic Complexity for Dialogue System Speech in Noise: Convergent Evidence from Automatic and Human Transcription](https://doi.org/10.21437/Interspeech.2026-2799)**（Marcinek・Beskow・Gustafson、Interspeech 2026、[公開要旨](https://www.isca-archive.org/interspeech_2026/marcinek26b_interspeech.html)、本文未確認）
+  - 何がわかった：要旨によると2種類のTTS、騒音12種、7段階SNRでASR16.8万発話、人15人の試験では、短く切り詰めた表現より9〜16語の文法的な文の誤認が少なく、ASR WER43%減・人の誤り45%減。騒音下の特定条件であり、英語Genesisの最適文長やASR単独の妥当性を示す数値ではない。
+  - ラボで試す：短い語句／自然な一文の両方で同じ最小音素対を発音させ、認識器の文脈補完で誤音が隠れるかを区別する。
+
+### 2026-12-26 夜：英語の強勢位置を、文字の正答とは別に確かめる
+
+- **[Knowing What to Stress: A Discourse-Conditioned Text-to-Speech Benchmark](https://doi.org/10.21437/Interspeech.2026-2743)**（Turetzky・Dekel・Aronowitz・Hoory・Adi、Interspeech 2026、[本文 §3–5・表3](https://www.isca-archive.org/interspeech_2026/turetzky26_interspeech.pdf)）
+  - 何がわかった：英語同一文に異なる文脈を与える113組（226例）の生成・検証済み文面で、文脈に沿って二つの強勢候補を使い分ける能力を測定。6種のTTSは両文脈で正答する割合が通常の文脈条件で0–3.5%、明示強勢を渡しても最良11.5%。Whisper系強勢識別器の判定であり、50合成文の人3人との一致もF1=0.48（κ=0.32）に留まる。人の意味理解や音声品質そのものとは区別。
+  - ラボで試す：同じ英語文の別の語だけを強調する二つの発声計画を用意し、語強勢位置を聴き分けられるか確認。文面のASR一致とは別に、強調語のF0・長さ・強さを測り、まず一変数ずつ比較する。
+
+- **[A Novel Sentence Stress Detection Framework Leveraging Auxiliary Word-Stress Modeling and Loss Optimization](https://doi.org/10.21437/Interspeech.2026-1494)**（Lo・Tsai・Hung・Hsieh・Sung・Chen、Interspeech 2026、[本文 §2–5・表2–3](https://www.isca-archive.org/interspeech_2026/lo26_interspeech.pdf)）
+  - 何がわかった：英語の合成音声ベンチマークTinyStress-15Kで、Whisper-smallを凍結し文中の強調語と語内強勢の二つの判定ヘッドを学習した。文中の強調語のF1は0.909→0.934、語内強勢は0.920。語内強勢は一次強勢に限定され、人の自然音声では評価されていない。ニューラル識別器の成績であり、発声規則そのものではない。
+  - ラボで試す：Genesisの英語規則表で辞書由来の語内強勢と、その文で強調する語の指示を別々に記録し、同一単語を違う文中で発声して強勢の区別が保たれるか確認する。
+
+### 2026-12-27 未明：母語と聴き手の違いを分ける
+
+- **[Étude acoustique du contraste /i:/-/ɪ/ chez 400 apprenants francophones de l’anglais](https://www.isca-archive.org/jep_2026/moreau26_jep.html)**（Moreau・Ferragne、JEP 2026、[本文 §2–4・表2–4](https://www.isca-archive.org/jep_2026/moreau26_jep.pdf)）
+  - 何がわかった：フランス語母語の英語学習者400人の発音で、seat/sit の母音平均は151/107 ms。全語の混合モデルでも持続長差40 ms（p<.0001）だが、F1/F2の分離度Pillai平均0.57（0.001–0.99）と個人差が大きい。同条件の英語母語話者は未測定。長さの差が出ても母音の響きの区別が十分とは限らず、過剰な分離も自然さを保証しない。
+  - ラボで試す：/iː/–/ɪ/について同じ子音の最小対で長さとF1/F2を独立に動かし、認識と聴感を別に記録する。持続長を伸ばすだけでよしとしない。
+
+- **[Human Vocal Attractiveness in British English as Perceived by Chinese University Students](https://doi.org/10.21437/SpeechProsody.2024-192)**（Yang・Xu、Speech Prosody 2024、[本文 §2.1–2.6・表1](https://www.isca-archive.org/speechprosody_2024/yang24b_speechprosody.pdf)）
+  - 何がわかった：VocalTractLab＋Praatで一つの文を162条件に加工し、英国英語母語話者40人と中国語母語の大学生40人が魅力度を評価。両群で息の多い声への好みが見られた一方、平均点や評価者の性別による差もあり、英国群ではF0の高さ・振れ幅の主効果は有意でなかった。恋愛・魅力度の課題で、キャラクターのkawaiiを直接測っておらず、女性声は変換音の品質に制約があった。
+  - ラボで試す：母語・聴取者群ごとに、同じ英語のキャラクター声をブラインドで「また聴きたい」「親しみやすい」など別々に問う。声質、理解度、F0の変更を混ぜない。魅力度の結果をkawaiiの処方箋にしない。
+
+- **[Prosodic features of awe: What makes the voice sound in awe?](https://doi.org/10.21437/SpeechProsody.2026-126)**（Coulombe・Martel-Sauvageau・Monetta・Montembeault、Speech Prosody 2026、[本文 §2–3・図1–2](https://www.isca-archive.org/speechprosody_2026/coulombe26_speechprosody.pdf)）
+  - 何がわかった：ケベック仏語の非俳優31人が同じ一語で6感情を演じた372録音を、専門聴取者5人が評価。畏敬の判別には長さが最も強く関係（β=0.76）、F0変動は正（β=0.13）、F1変動は負（β=-0.14）。音の高さだけでなく、響きの安定性や時刻が感情の印象に関与する相関の結果で、kawaiiやTTSの因果実験ではない。
+  - ラボで試す：同じ短い感嘆詞の長さ、音程のゆれ、母音の響きのゆれを一つずつ変え、表情がどう変わるか聴く。高く広げるだけの抑揚操作と区別する。
+
+- **[Application context in speech synthesis evaluation: A problem and a solution](https://doi.org/10.21437/Interspeech.2026-747)**（Seebauer・Rothgänger・Wachsmuth・Wagner、Interspeech 2026、[本文 §3–5・表1](https://www.isca-archive.org/interspeech_2026/seebauer26_interspeech.pdf)）
+  - 何がわかった：独語母語話者80人（実空間40、VR40）が4種のニューラルTTSを学習・物探し案内・自由会話・朗読の4用途で評価。100点尺度で用途によって抑揚・音質・快さの方式間差が変わった。例えば自由会話と学習の快さの方式間差の95%信用区間は11.75〜38.38点。全員同じタスク順、独語・ニューラル音声の実験で、ゲーム声やkawaiiそのものを測ってはいない。
+  - ラボで試す：同じレトロkawaii候補を、音声単体とゲーム内の台詞として聞かせ、好みと聞き取りを分けて評価する。用途を記録し、単体試聴の順位だけでゲーム適性を決めない。
+
+- **[English Vowel Perceptual Training under Multitalker Babble: A Comparison of Humans and Large Language Models](https://doi.org/10.21437/Interspeech.2026-966)**（Dong・Silpachai・Cucchiarini・Strik、Interspeech 2026、[本文 §2–3・表2](https://www.isca-archive.org/interspeech_2026/dong26b_interspeech.pdf)）
+  - 何がわかった：オランダ語母語の英語学習者70人（各35人）とWhisper large-v3・Wav2Vec2.0・Qwen2.5-Omni-7Bで米語母音2対を二択判別。静かな条件の /ɛ/–/æ/ は未訓練Whisper 93.75%、人83.30%だが、発話スペクトル型雑音条件ではWhisper事後訓練後も最大平均40.62%、6人雑踏で訓練した人80.89%。モデル毎の回答方式・事前事後の集計条件も異なり、英語母語話者や自由書き起こしの比較ではない。
+  - ラボで試す：英語版のbed/badなどの最小対を、静音と一定量の発話スペクトル型雑音でそれぞれ試す。ASRと人の差が逆転しうるため認識結果だけで明瞭さを断定しない。
+
+- **[The Influence of Synthetic Voice on the Evaluation of a Virtual Character](https://doi.org/10.21437/Interspeech.2017-325)**（Cabral・Cowan・Zibrek・McDonnell、Interspeech 2017、[本文 §2–6・図2](https://www.isca-archive.org/interspeech_2017/cabral17_interspeech.pdf)：ゲーム声への応用に関連する先行例）
+  - 何がわかった：大学の学生・職員31人が同一の男性3Dキャラの約10秒の映像8種を評価。人声よりコピー合成音は声の好み（p<.001）、表情（p=.002）、理解しやすさ（p<.001）が低かったが、キャラ自体の魅力・信頼性・人間らしさ・外観との適合には有意差なし。この一方式・短時間での結果であり、差がないことの証明ではない。コピー合成は原音の短い残差信号を使うため、未見文を規則だけで鳴らすGenesisと異なる。
+  - ラボで試す：オリジナルの同一キャラに通常声とレトロkawaii声をつけ、声単体の聞き取り・好みとキャラの魅力を別々に採点。声の自然さだけでキャラクターへの適性を代用しない。
+
+- **[Étude acoustique comparative du VOT et de la CF0 en mandarin et fuxinois](https://www.isca-archive.org/jep_2026/huo26_jep.html)**（Huo・Vallée・Chen、JEP 2026、[本文 §4–6](https://www.isca-archive.org/jep_2026/huo26_jep.pdf)）
+  - 何がわかった：北京普通話と阜新方言の成人男性各3人のパイロット。冠音の破裂から声帯振動開始までの時間（VOT）は平均、有気／無気で普通話99.51／23.45 ms、阜新86.3／14.5 ms。普通話では4声すべてで差が有意だが、母音開始付近の基本周波数（CF0）の有気／無気差は第4声のみ（0.77半音、p=.03）。他の破裂音の分析は未完、聴取実験はしていない少人数の自然発話研究であり、値は普遍的な規則ではない。
+  - ラボで試す：普通話の同一声調・同一母音で /t/ と /tʰ/ のVOTだけを変えて区別を確認する。単に送気の音量を上げる操作と分離し、声調や方言を一律の補正値にしない。
+
+- **[Mandarin vowels: Intrinsic properties and interaction with tone](https://doi.org/10.21437/SpeechProsody.2026-68)**（McGregor-Smith・Yanushevskaya、Speech Prosody 2026、[本文 §2–4・図2–3](https://www.isca-archive.org/speechprosody_2026/mcgregorsmith26_speechprosody.pdf)）
+  - 何がわかった：普通話母語12人の6母音×4声の1,728録音（定量分析は女性10人）。第1声の平均F0は/a/253 Hz、/u/280 Hz、HNRは/a/19.4 dB、/y/27.2 dB。第3声では/a/より/i/・/u/のHNR低下が小さく、母音と声調の影響は単純加算でなかった。少人数の自然発話の相関であり、合成や母語話者の了解度・好みの因果効果は未検証。
+  - ラボで試す：普通話で声調のF0目標・母音の共鳴を同じに保ったまま、第3声の音源の周期性だけを母音ごとに調整して試聴する。平均HNRを一律に上げるのでなく、母音×声調の条件と話者の違いを規則表に残す。
 
 ## 比較を始める前に / Before listening
 

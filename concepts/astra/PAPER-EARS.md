@@ -1253,6 +1253,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：英語130話者各1文に4人が10印象を7段階評定（速さはASR由来で別）。評価者間一致Krippendorff αは高低.729、男性女性的印象.888、明暗.433、暖冷.197、平均.470。残りは推定ラベル。ニューラルVITSの話者/印象参照を分ける方法と参照なし方式で、多印象の人評定MSE1.15→1.04→.92（代表1話者）、音質MOSは条件ごとに上下。印象の性別・年齢は実際の属性ではなく、かわいさも独立の尺度にはない。
   - ラボで何を一つ試す：Genesisの規則表を読むLLMに教師・キャラ名を伏せ、高低・明暗・暖冷の予測と根拠を各々書かせ、同じ音声を人が独立評価する。一致しにくい印象に単一の正解を置かず、教師音の特徴と文章の意味を切り分ける。
 
+- **[PhonemeCVAE: Contrastive Latent Clustering with Class-Conditioned Priors for Controllable Phoneme Interpolation](https://doi.org/10.21437/Interspeech.2026-2277)**（Goesら、Interspeech 2026、[本文 §2–4・図3](https://www.isca-archive.org/interspeech_2026/goes26_interspeech.pdf)、[コード・試聴](https://github.com/ankilab/PhonemeCVAE)）
+  - 何がわかった：英語LibriSpeech 100時間で音素71クラスの連続潜在表現を学習し、最小対の音素を7段階で置換。18人がLJSpeechの10最小対を判断し、補間係数は音素同定に有意に影響（p<.001）。編集音の自然さ3.14・音質3.22/5、原音3.45・3.55で原音が有意に上。VAEとHiFi-GANを使うためゼロニューラルではなく、強制アラインメントの境界誤差も残る。
+  - ラボで何を一つ試す：同じ母音に接続する二つの子音の規則間を7段階で連続的に補間し、どの点で聞き取りが変わるか、自然さが落ちるかを独立に測る。潜在座標の代わりにどの発声規則が変わったかも記録する。
+
+- **[All That Glitters Is Not Audio: Rethinking Text Priors and Audio Reliance in Audio-Language Evaluation](https://doi.org/10.21437/Interspeech.2026-913)**（Fooら、台湾大学、Interspeech 2026、[本文 §2・4、表3–5](https://www.isca-archive.org/interspeech_2026/foo26_interspeech.pdf)）
+  - 何がわかった：音声対応LLM 8モデル、3ベンチマークで入力音を完全に外してもフル音声時の正答率の60.5–72.1%を維持。音が必要と操作的に判定された問題は22.2–30.4%、そのうち分割音のどれでも解けず全体が必要だった割合は3.0–4.2%。音声カテゴリでは音なしとの差が24.7–27.7ポイント。選択肢付き音理解課題の結果でASRや人間の聴覚能力を直接測ったものではない。
+  - ラボで何を一つ試す：LLMの規則表読解・音声判定を、音なし、正しい音、別の音に入れ替えた条件で評価する。話者名や正解文は伏せ、音素間の判定が期待文・キャラクターの先入観だけで当たる場合を分離する。
+
+- **[What Makes Us Hate Our Own Voice? Large-scale experiments on Playback–Imagery Gaps and Individual–Speech Feature Effects](https://doi.org/10.21437/Interspeech.2026-973)**（Fukuda・Takamichi、Interspeech 2026、[本文 §2–3](https://www.isca-archive.org/interspeech_2026/fukuda26_interspeech.pdf)、[実験資料](https://github.com/takamichi-lab/selfvoice-playback-imagery-gap)）
+  - 何がわかった：日本語459人、自声録音の再生と自声を想像したときの7段階印象を比較。再生では不快感+0.490、望ましさ−0.518、不気味さ+0.506だが、自分らしさに有意差なし。音響特徴の探索検証で単独の効果は11,977件中2件、特性との交互作用は59,885件中12件が再現。録音した自声の実験で、合成声やかわいさの普遍的判定ではない。
+  - ラボで何を一つ試す：教師声とGenesisをありそうな声の期待や既知のキャラ名を伏せて聴かせ、声らしさと好感を別々に採る。サンプル順を交替し、個人の好みと単一の音響量を同一視しない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

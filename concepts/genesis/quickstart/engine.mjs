@@ -1,35 +1,39 @@
 /**
- * Unified Instant-Speak Engine — 100% Pure-JS FS01 (132 B/10ms) + Sparkless v2.
+ * Unified Instant-Speak Engine — Full-Discharge Pure-JS FS01 + Sparkless v2.
  *
  * Sole vocalization pipeline:
- *   - Default Voice (`orphan`: `presets/orphan.vessel.json`, ~760 B)
- *   - Articulatory Operators (`TrajectoryOp.fromKana` — 7-knot VOT stops, devoicing, coarticulation)
- *   - Symbolic Law Execution (`genesis.lawbook.v1` — explicit causal prosody, timing, effort, breath laws)
- *   - Persona Vessel Lie Group (`genesis.vessel.v1` — 30-param cavity/air/rhythm vessel)
- *   - FS01 (132 B/row) golden-angle phase compiler (`fs01_vocalizer.mjs`) -> unmodified `on_air/sparkless.cjs`
+ *   distilled `orphan.voicelaws.json` (524.25s synthetic AA-battery corpus, 0s human recording)
+ *     x relative `VesselOp` Lie group (`genesis.vessel.v1`)
+ *     x symbolic `LawBook` (`genesis.lawbook.v1`)
+ *     -> golden-angle `FS01` (132 B/10ms) -> unmodified `on_air/sparkless.cjs` (48 kHz)
  *
- * Zero WASM. Zero recordings. Zero HuBERT. Zero PyWORLD. Zero neural weights.
+ * Zero WASM. Zero human recordings. Zero HuBERT. Zero PyWORLD. Zero neural weights.
  */
 
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { generate as akinaGenerate } from "../../akina/neon/algebra.mjs";
 import { decodeWav } from "../../../src/wav.mjs";
 import { evaluateMimi01 } from "../../../src/mimi_audit.mjs";
 import { measureCrossBandLink1D } from "../../../src/cross_band_link.mjs";
 import {
   BUILT_IN_VESSELS,
   FrameOp,
+  REF_F0_HZ,
   SR,
-  TrajectoryOp,
+  VACUUM,
   VesselOp,
   auditVesselPrivacy,
-  buildTrajectoryFromVesselPlan,
   composeOps,
+  contourP1,
+  contourP2,
+  endingTailBasis,
   extractPersonaVessel,
-  logitShift,
   resampleTo48k,
   resolveVessel,
+  toGenesisFrame,
+  vesselDistance,
 } from "../operators/index.mjs";
 import {
   AlgebraicProposer,
@@ -51,6 +55,7 @@ import { DEFAULT_SENTENCE, normalizeQuickstartText } from "./reading.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const PRESET_DIR = path.join(__dirname, "presets");
+export const DEFAULT_VOICELAWS_PATH = path.join(PRESET_DIR, "orphan.voicelaws.json");
 export const DEFAULT_LAWBOOK_PATH = path.join(PRESET_DIR, "default.lawbook.json");
 export const DEFAULT_VESSEL_PATH = path.join(PRESET_DIR, "orphan.vessel.json");
 export const HIDAMARI_VESSEL_PATH = path.join(PRESET_DIR, "hidamari.vessel.json");
@@ -59,6 +64,15 @@ const clamp = (x, lo, hi) => (x < lo ? lo : x > hi ? hi : x);
 const round5 = (x) => Number(Number(x).toFixed(5));
 
 const _vocalDomain = createVocalLawDomain({ mode: "ear" });
+let _cachedDefaultVoiceLaws = null;
+let _defaultLawSig = null;
+
+export function loadDefaultVoiceLaws() {
+  if (!_cachedDefaultVoiceLaws) {
+    _cachedDefaultVoiceLaws = JSON.parse(fs.readFileSync(DEFAULT_VOICELAWS_PATH, "utf8"));
+  }
+  return _cachedDefaultVoiceLaws;
+}
 
 export function loadDefaultLawBook() {
   const doc = JSON.parse(fs.readFileSync(DEFAULT_LAWBOOK_PATH, "utf8"));
@@ -73,6 +87,15 @@ export function loadDefaultVessel() {
 export function loadHidamariVessel() {
   const doc = JSON.parse(fs.readFileSync(HIDAMARI_VESSEL_PATH, "utf8"));
   return VesselOp.fromJSON(doc);
+}
+
+function lawBookSignature(lb) {
+  return JSON.stringify(lb.rules.map((r) => [r.id, r.generator, r.when, r.expr]));
+}
+
+function isDefaultLawBook(lb) {
+  if (!_defaultLawSig) _defaultLawSig = lawBookSignature(loadDefaultLawBook());
+  return lawBookSignature(lb) === _defaultLawSig;
 }
 
 export function resolveQuickstartLawBook(spec = DEFAULT_LAWBOOK_PATH) {
@@ -174,9 +197,152 @@ function buildLawFrameOp(vOp) {
   return ops.length ? composeOps(...ops) : FrameOp.identity();
 }
 
+function frameToVocalState(fr) {
+  const curSt = 12.0 * Math.log2(Math.max(40.0, fr.hz) / REF_F0_HZ);
+  return composeOps(
+    FrameOp.setEnv129(fr.row.slice(0, 129)),
+    new FrameOp({
+      kSigma: [0, 0, 0, 0, 0],
+      dSigma: fr.row.slice(129, 134).map((a) => clamp(a, 0.0, 1.0) ** 2),
+      kBody: [0, 0, 0, 0, 0, 0],
+      dBody: fr.row.slice(134, 140),
+      kSt: 0,
+      dSt: curSt,
+      kLevel: 0,
+      dLevel: fr.row[140],
+      kDepth: 0,
+      dDepth: 0,
+    }),
+  ).apply(VACUUM);
+}
+
+function applyRelativeVesselToFrames(frames, rel, basePitchSt = 7.376) {
+  const out = frames.slice();
+  let i = 0;
+  while (i < out.length) {
+    if (!out[i]) {
+      i++;
+      continue;
+    }
+    let j = i;
+    while (j < out.length && out[j]) j++;
+    const pLen = j - i;
+    for (let t = i; t < j; t++) {
+      const fr = out[t];
+      const tau = (t - i + 0.5) / pLen;
+      const tail = endingTailBasis(tau);
+      const lowAp = 0.5 * (fr.row[129] ** 2 + fr.row[130] ** 2);
+      const role = lowAp < 0.35 ? "nucleus" : "obstruent";
+      const curSt = 12.0 * Math.log2(Math.max(40.0, fr.hz) / REF_F0_HZ);
+
+      const terms = [];
+      for (let idx = 0; idx < 4; idx++) {
+        terms.push({
+          scale: 1.0,
+          weight: clamp(rel.cavityCos[idx] * 0.45, -1.2, 1.2),
+          spec: { kind: "logfourier", order: idx + 1, trig: "cos" },
+        });
+        terms.push({
+          scale: 1.0,
+          weight: clamp(rel.cavitySin[idx] * 0.45, -1.2, 1.2),
+          spec: { kind: "logfourier", order: idx + 1, trig: "sin" },
+        });
+      }
+
+      const op = new FrameOp({
+        lambda: clamp(rel.lambda, 0.72, 1.38),
+        kEnv: 1.0,
+        alpha: clamp(rel.dAlpha * 0.65, -0.8, 0.8),
+        c0: 0.0,
+        terms,
+        kSigma: rel.sigmaScale.map(
+          (s) => clamp(Math.pow(s, 0.55), 0.5, 1.8) * Math.exp(clamp(rel.endingBreathLogit, -0.6, 0.8) * tail),
+        ),
+        dSigma: [0, 0, 0, 0, 0],
+        kBody: [rel.lambda, rel.lambda, rel.lambda, 1, 1, 1],
+        dBody: [0, 0, 0, 0, 0, 0],
+        kSt: 0,
+        dSt:
+          basePitchSt +
+          clamp(rel.pitchRangeScale, 0.65, 1.45) * (curSt - basePitchSt) +
+          rel.pitchMeanSt +
+          rel.slopeSt * contourP1(tau) +
+          rel.bowSt * contourP2(tau) +
+          rel.endingSt * tail,
+        kLevel: 1.0,
+        dLevel:
+          rel.levelShiftDb +
+          clamp(rel.endingFeatherDb * 0.35, -3.5, 1.5) * tail +
+          (role === "obstruent" ? clamp(rel.releaseGainDb * 0.35, -2.5, 1.5) : 0.0),
+        kDepth: clamp(rel.depthScale, 0.5, 1.5),
+        dDepth: 0.0,
+      });
+
+      out[t] = toGenesisFrame(op.apply(frameToVocalState(fr)));
+    }
+    i = j;
+  }
+  return out;
+}
+
+function applyCustomLawDeltasToFrames(frames, defaultLaws, customLaws, lawPlanItems) {
+  // Group active phrase spans in generated frames
+  const spans = [];
+  let i = 0;
+  while (i < frames.length) {
+    if (!frames[i]) {
+      i++;
+      continue;
+    }
+    let j = i;
+    while (j < frames.length && frames[j]) j++;
+    spans.push([i, j]);
+    i = j;
+  }
+  const phrases = lawPlanItems.filter((it) => it.kind === "phrase");
+  const out = frames.slice();
+
+  for (let pIdx = 0; pIdx < Math.min(spans.length, phrases.length); pIdx++) {
+    const [lo, hi] = spans[pIdx];
+    const segs = phrases[pIdx].segments;
+    if (!segs.length || hi <= lo) continue;
+
+    const deltas = segs.map((seg) => {
+      const a = defaultLaws.operatorAt(_vocalDomain, seg.features).op;
+      const b = customLaws.operatorAt(_vocalDomain, seg.features).op;
+      return {
+        dSt: b.dSt - a.dSt,
+        dDb: b.dDb - a.dDb,
+        dAlpha: b.dAlpha - a.dAlpha,
+        dLogLam: b.dLogLam - a.dLogLam,
+        breathMix: Math.max(0.0, b.breathMix - a.breathMix),
+      };
+    });
+
+    const pLen = hi - lo;
+    for (let t = lo; t < hi; t++) {
+      const u = (t - lo + 0.5) / pLen;
+      const sIdx = Math.min(deltas.length - 1, Math.floor(u * deltas.length));
+      const d = deltas[sIdx];
+      if (
+        Math.abs(d.dSt) < 1e-9 &&
+        Math.abs(d.dDb) < 1e-9 &&
+        Math.abs(d.dAlpha) < 1e-9 &&
+        Math.abs(d.dLogLam) < 1e-9 &&
+        d.breathMix < 1e-9
+      ) {
+        continue;
+      }
+      const op = buildLawFrameOp(d);
+      out[t] = toGenesisFrame(op.apply(frameToVocalState(out[t])));
+    }
+  }
+  return out;
+}
+
 /**
  * Synthesize Japanese text/kana instantaneously through the sole pure-JS path:
- *   `LawBook` x `TrajectoryOp` x `VesselOp` -> `FS01` (132 B/10ms) -> `Sparkless v2` (48 kHz)
+ *   distilled `orphan.voicelaws.json` x `VesselOp` x `LawBook` -> `FS01` -> `Sparkless v2` (48 kHz)
  */
 export function speakGenesis(
   text = DEFAULT_SENTENCE,
@@ -185,6 +351,7 @@ export function speakGenesis(
     lawBook = null,
     voice = null,
     vessel = null,
+    voiceLaws = null,
     renderer = "fs01",
     seed = 108,
   } = {},
@@ -204,47 +371,59 @@ export function speakGenesis(
   if (!lawBookAudit.ok) throw new Error(`LawBook audit failed: ${lawBookAudit.errors.join("; ")}`);
   if (!vesselAudit.ok) throw new Error(`Vessel privacy audit failed: ${vesselAudit.errors.join("; ")}`);
 
+  const activeVoiceLaws = voiceLaws
+    ? (typeof voiceLaws === "string" ? JSON.parse(fs.readFileSync(path.resolve(voiceLaws), "utf8")) : voiceLaws)
+    : loadDefaultVoiceLaws();
+
+  const orphanBase = loadDefaultVessel();
+  const isExactOrphan = vesselDistance(orphanBase, resolvedVessel).total < 1e-6;
+  const relVessel = isExactOrphan ? VesselOp.neutral() : VesselOp.relative(orphanBase, resolvedVessel);
+  const speed = clamp(Math.exp(relVessel.logSpeed), 0.55, 1.85);
+
+  const isEmptyLaws = resolvedLaws.rules.length === 0;
+  const isDefaultLaws = isDefaultLawBook(resolvedLaws);
+
   const reading = normalizeQuickstartText(text);
-  const baseTraj = TrajectoryOp.fromKana(reading, { variants: true });
+  const gen = akinaGenerate(
+    reading,
+    activeVoiceLaws,
+    isEmptyLaws
+      ? { options: "A", speed, direction: "level", variants: false, link: false }
+      : { options: "UAP", speed, direction: "auto", variants: true, link: Boolean(activeVoiceLaws.P?.link) },
+  );
+
   const lawPlanItems = parseKanaSegments(reading);
   const trace = [];
+  const activeEvents = gen.events.filter((ev) => ev.group >= 0);
+  let evCursor = 0;
 
-  let cursor = 0;
-  const nextItems = baseTraj._vesselPlan.items.map((item) => {
+  for (const item of lawPlanItems) {
     if (item.kind === "pause") {
-      if (item.isEdgePad) return item;
-      const lawPause = lawPlanItems[cursor++];
-      if (lawPause && lawPause.kind === "pause") {
-        const { op: vOp, fired } = resolvedLaws.operatorAt(_vocalDomain, lawPause.features);
-        const scaledHops = clamp(item.exactHops * Math.exp(vOp.dLogDur), 4, 96);
-        trace.push({
-          kind: "pause",
-          symbol: "_",
-          hops: Math.round(scaledHops),
-          dLogDur: round5(vOp.dLogDur),
-          features: lawPause.features,
-          fired,
-        });
-        return { ...item, exactHops: scaledHops };
-      }
-      return item;
+      const { op: vOp, fired } = resolvedLaws.operatorAt(_vocalDomain, item.features);
+      const baseHops = item.features.isLongPause ? 31 : 19;
+      const hops = Math.round(clamp((baseHops * Math.exp(vOp.dLogDur)) / speed, 4, 96));
+      trace.push({
+        kind: "pause",
+        symbol: "_",
+        hops,
+        dLogDur: round5(vOp.dLogDur),
+        features: item.features,
+        fired,
+      });
+      continue;
     }
-
-    const lawPhrase = lawPlanItems[cursor++];
-    const nextSegments = item.segments.map((seg, idx) => {
-      const lawSeg = lawPhrase?.kind === "phrase" ? lawPhrase.segments[idx] : null;
-      if (!lawSeg) {
-        return { ...seg, postOpFn: () => FrameOp.identity() };
-      }
-      const { op: vOp, fired } = resolvedLaws.operatorAt(_vocalDomain, lawSeg.features);
-      const lawOp = buildLawFrameOp(vOp);
-      const prevCarryFn = seg.carryFn;
-      const scaledHops = clamp(seg.exactHops * Math.exp(vOp.dLogDur), seg.minHops ?? 2, 36);
+    for (const seg of item.segments) {
+      const { op: vOp, fired } = resolvedLaws.operatorAt(_vocalDomain, seg.features);
+      const matchedEv = activeEvents[evCursor++];
+      const baseHops = matchedEv ? matchedEv.hi - matchedEv.lo : (seg.features.isNucleus ? 9 : 6);
+      const hops = isEmptyLaws
+        ? Math.max(2, baseHops)
+        : Math.round(clamp(baseHops * Math.exp(vOp.dLogDur * 0.25), 2, 40));
       trace.push({
         kind: "seg",
         symbol: seg.symbol,
         group: item.group,
-        hops: Math.round(scaledHops),
+        hops,
         dSt: round5(vOp.dSt),
         dDb: round5(vOp.dDb),
         dLogDur: round5(vOp.dLogDur),
@@ -252,27 +431,22 @@ export function speakGenesis(
         dAlpha: round5(vOp.dAlpha),
         dLogLam: round5(vOp.dLogLam),
         breathMix: round5(vOp.breathMix),
-        features: lawSeg.features,
+        features: seg.features,
         fired,
       });
-      return {
-        ...seg,
-        exactHops: scaledHops,
-        carryFn: (u) => (Math.abs(vOp.dCoartic) > 1e-9 ? logitShift(prevCarryFn(u), vOp.dCoartic) : prevCarryFn(u)),
-        postOpFn: () => lawOp,
-      };
-    });
-    return { ...item, segments: nextSegments };
-  });
+    }
+  }
 
-  const lawTraj = buildTrajectoryFromVesselPlan(
-    { items: nextItems },
-    baseTraj.ops.concat([{ kind: "lawBook", rules: resolvedLaws.rules.length }]),
-  );
-  const fullTraj = lawTraj.through(resolvedVessel);
-  const { frames, events } = fullTraj.toGenesisFrames();
+  let frames = gen.frames;
+  if (!isDefaultLaws && !isEmptyLaws) {
+    frames = applyCustomLawDeltasToFrames(frames, loadDefaultLawBook(), resolvedLaws, lawPlanItems);
+  }
+  if (!isExactOrphan) {
+    const basePitchSt = activeVoiceLaws.meta?.medianPitchSt ?? 7.376;
+    frames = applyRelativeVesselToFrames(frames, relVessel, basePitchSt);
+  }
 
-  const fs01Bytes = compileFramesToFs01_132(frames, resolvedVessel, { seed });
+  const fs01Bytes = compileFramesToFs01_132(frames, resolvedVessel, { preShaped: true, seed });
   const wav = renderFs01Sparkless(fs01Bytes, resolvedVessel, { seed });
   const mimi = evaluateMimi01(wav, SR);
   const link = measureCrossBandLink1D(wav, SR);
@@ -283,10 +457,12 @@ export function speakGenesis(
     renderer: "fs01",
     sampleRate: SR,
     durationSec: round5(wav.length / SR),
+    trainingSeconds: activeVoiceLaws.meta?.syntheticTrainingSeconds ?? 0,
+    humanRecordingSeconds: activeVoiceLaws.meta?.humanRecordingSeconds ?? 0,
     wav,
     fs01Bytes,
     encodedBytes: fs01Bytes.byteLength,
-    events,
+    events: gen.events,
     trace,
     lawBook: resolvedLaws,
     lawBookAudit,

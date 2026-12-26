@@ -9,9 +9,11 @@ export {
 
 export {
   PRESET_DIR,
+  DEFAULT_VOICELAWS_PATH,
   DEFAULT_LAWBOOK_PATH,
   DEFAULT_VESSEL_PATH,
   HIDAMARI_VESSEL_PATH,
+  loadDefaultVoiceLaws,
   loadDefaultLawBook,
   loadDefaultVessel,
   loadHidamariVessel,

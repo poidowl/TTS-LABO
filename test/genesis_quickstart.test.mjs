@@ -13,9 +13,10 @@ import {
   packStandaloneGenesis,
   speakGenesis,
 } from "../concepts/genesis/quickstart/index.mjs";
-import { extractPersonaVessel, vesselDistance } from "../concepts/genesis/operators/index.mjs";
+import { vesselDistance } from "../concepts/genesis/operators/index.mjs";
 import { measureVowelSobriety } from "../src/vowel_svd_flight.mjs";
 import { measureAirCaress1D } from "../src/air_caress.mjs";
+import { evaluateUnifiedGate } from "../src/unified_gate.mjs";
 import { encodeWav } from "../src/wav.mjs";
 
 const BANNED_B64 = [
@@ -44,7 +45,7 @@ function walkFiles(root) {
   return out;
 }
 
-test("1. Default orphan voice runs purely via FS01 + Sparkless v2 with MIMI=0, SOBER_CRISP, COHERENT, and no click", () => {
+test("1. Full-Discharge 524s orphan runs purely via FS01 + Sparkless v2 and passes all 5 core Unified Gate checks", () => {
   const reading = normalizeQuickstartText(DEFAULT_SENTENCE);
   assert.ok(reading.includes("ろくおん"));
   assert.ok(reading.includes("きそくひょう"));
@@ -52,6 +53,8 @@ test("1. Default orphan voice runs purely via FS01 + Sparkless v2 with MIMI=0, S
   const res = speakGenesis(DEFAULT_SENTENCE);
   assert.equal(res.vessel.name, "orphan");
   assert.equal(res.renderer, "fs01");
+  assert.ok(res.trainingSeconds >= 500, `Expected >= 500s synthetic training, got ${res.trainingSeconds}`);
+  assert.equal(res.humanRecordingSeconds, 0);
   assert.equal(Buffer.from(res.fs01Bytes.subarray(0, 4)).toString("ascii"), "FS01");
   assert.equal(res.encodedBytes, res.fs01Bytes.byteLength);
   assert.ok(res.wav.length > 48000);
@@ -62,13 +65,21 @@ test("1. Default orphan voice runs purely via FS01 + Sparkless v2 with MIMI=0, S
   assert.ok(res.vesselAudit.byteLength < 2048);
   assert.equal(res.metrics.mimiSolo, 0);
   assert.equal(res.metrics.crossBandLink.status, "COHERENT");
+  assert.ok(res.metrics.crossBandLink.diffCosine >= 0.75, `Expected diffCosine >= 0.75, got ${res.metrics.crossBandLink.diffCosine}`);
   assert.ok(res.trace.some((t) => t.fired.length > 0));
 
   const sobriety = measureVowelSobriety(res.wav, res.sampleRate);
   assert.equal(sobriety.status, "SOBER_CRISP", `Expected SOBER_CRISP, got ${sobriety.status}`);
+  assert.ok(sobriety.sobrietyScorePct >= 95, `Expected sobriety >= 95%, got ${sobriety.sobrietyScorePct}%`);
   const caress = measureAirCaress1D(res.wav, res.sampleRate);
-  assert.ok(caress.caressScorePct >= 65, `Expected airCaress >= 65, got ${caress.caressScorePct}`);
+  assert.ok(caress.caressScorePct >= 85, `Expected airCaress >= 85%, got ${caress.caressScorePct}%`);
   assert.equal(caress.electricClickFlag, false, "Expected electricClickFlag=false");
+
+  const gate = evaluateUnifiedGate(res.wav, res.sampleRate);
+  for (const id of ["MIMI_01", "VOWEL_SOBRIETY", "CROSS_BAND_LINK_01", "AIR_CARESS_1D", "MIRROR_31_CORE"]) {
+    const chk = gate.checks.find((c) => c.id === id);
+    assert.ok(chk && chk.pass, `Expected Unified Gate check ${id} to PASS, got: ${JSON.stringify(chk)}`);
+  }
 });
 
 test("2. LawBook is the causal authority for prosody, question rise, and timing ablation on FS01 + Sparkless", () => {
@@ -113,6 +124,7 @@ test("3. Vessel geodesic blends produce distinct shifts on FS01 + Sparkless and 
   assert.ok(vesselDistance(hidamari.vessel, baritone.vessel).total > 2.0);
   assert.equal(blended.metrics.mimiSolo, 0);
   assert.equal(hidamari.metrics.mimiSolo, 0);
+  assert.equal(baritone.metrics.mimiSolo, 0);
 
   assert.throws(() => speakGenesis("テスト", { renderer: "crystal" }));
   assert.throws(() => speakGenesis("テスト", { renderer: "dm02" }));
@@ -134,12 +146,10 @@ test("4. Multi-WAV progressive fit converges closer than a noisy single clip and
       wavPaths.push(wavPath);
     }
 
-    // Create a heavily distorted/pitched single outlier clip
     const noisySrc = speakGenesis(scripts[0], { voice: "haku_baritone" });
     const noisyPath = path.join(tmpDir, "clip_9_outlier.wav");
     fs.writeFileSync(noisyPath, encodeWav(noisySrc.wav, noisySrc.sampleRate));
 
-    // Reference target vessel extracted from the clean 3-clip set
     const refFitted = await fitLocalVoice(wavPaths, {
       kana: scripts,
       name: "target_clean",
@@ -153,7 +163,6 @@ test("4. Multi-WAV progressive fit converges closer than a noisy single clip and
     assert.equal(refFitted.lawBookAudit.ok, true);
     assert.ok(refFitted.lawBookAudit.byteLength < 4096);
 
-    // Compare outlier single clip vs clean clips + outlier under robust Lie median
     const singleNoisy = await fitLocalVoice(noisyPath, { name: "single_noisy" });
     const multiWithOutlier = await fitLocalVoice([...wavPaths, noisyPath], { name: "multi_robust" });
     const dSingle = vesselDistance(refFitted.vessel, singleNoisy.vessel).total;
@@ -163,7 +172,6 @@ test("4. Multi-WAV progressive fit converges closer than a noisy single clip and
       `Expected multi-WAV Lie median to stay closer to target (${dMulti.toFixed(3)} < ${dSingle.toFixed(3)})`,
     );
 
-    // Progressive continual refinement from baseVessel
     const refined = await fitLocalVoice(wavPaths[1], {
       baseVessel: singleNoisy.vessel,
       blendWeight: 0.5,
@@ -176,7 +184,6 @@ test("4. Multi-WAV progressive fit converges closer than a noisy single clip and
       `Expected --base progressive refinement to move closer to target (${dRefined.toFixed(3)} < ${dSingle.toFixed(3)})`,
     );
 
-    // Directory input + sidecar .txt transcript auto-discovery
     const sidecarDir = path.join(tmpDir, "corpus");
     fs.mkdirSync(sidecarDir);
     fs.copyFileSync(wavPaths[0], path.join(sidecarDir, "a.wav"));
@@ -187,7 +194,6 @@ test("4. Multi-WAV progressive fit converges closer than a noisy single clip and
     assert.equal(dirFit.clipCount, 2);
     assert.equal(dirFit.episodeCount, 2);
 
-    // Replay refined vessel strictly through FS01 + Sparkless
     const replay = speakGenesis("あたらしいこえお、きいてね。", {
       vessel: refined.vessel,
       lawBook: refFitted.lawBook,
@@ -213,7 +219,6 @@ test("5. packStandaloneGenesis creates an isolated pure-JS repo with zero WASM, 
       .filter((rel) => /\.wasm$/i.test(rel) || /orphan_crystal/i.test(rel));
     assert.deepEqual(wasmOrCrystal, [], `WASM/Crystal leaked into pack: ${wasmOrCrystal.join(", ")}`);
 
-    // Naming hygiene scan across ALL packed files
     const banned = BANNED_B64.map((s) => Buffer.from(s, "base64").toString("utf8").toLowerCase());
     const hits = [];
     for (const file of files) {
@@ -240,8 +245,11 @@ test("5. packStandaloneGenesis creates an isolated pure-JS repo with zero WASM, 
     const info = JSON.parse(jsonOut);
     assert.equal(info.vessel, "orphan");
     assert.equal(info.renderer, "fs01");
+    assert.ok(info.trainingSeconds >= 500);
+    assert.equal(info.humanRecordingSeconds, 0);
     assert.equal(info.mimiSolo, 0);
     assert.equal(info.crossBandLink.status, "COHERENT");
+    assert.ok(info.crossBandLink.diffCosine >= 0.75);
     assert.ok(info.encodedBytes > 1000);
     assert.ok(fs.statSync(outWav).size > 44000);
 

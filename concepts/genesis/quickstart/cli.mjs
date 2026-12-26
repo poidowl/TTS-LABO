@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * Genesis Quickstart CLI — 100% pure-JS FS01 + Sparkless instant-speak & progressive fit.
+ * Genesis Quickstart CLI — Full-Discharge pure-JS FS01 + Sparkless instant-speak & progressive fit.
  *
  * Usage:
  *   node genesis.mjs say [text] [--voice orphan|hidamari|blend|vessel.json] [--laws default|file.json]
- *                               [--out out/genesis.wav] [--no-play] [--trace] [--json]
+ *                               [--voicelaws file.json] [--out out/genesis.wav] [--no-play] [--trace] [--json]
  *   node genesis.mjs fit <wav-or-dir...> [--kana <reading1|reading2|...>] [--base <existing.vessel.json>]
  *                                        [--weight 0.5] [--name my_voice] [--rounds 4]
  *                                        [--out-vessel out/my.vessel.json] [--out-laws out/my.lawbook.json]
@@ -32,7 +32,7 @@ import {
 } from "./engine.mjs";
 import { packStandaloneGenesis } from "./pack.mjs";
 
-const CREDIT = "Genesis — FS01 + Sparkless · 0 WASM · 0 recordings · 0 neural weights (MIT, poidowl)";
+const CREDIT = "Genesis — FS01 + Sparkless v2 · 524s synthetic laws · 0 WASM · 0 human recordings (MIT, poidowl)";
 
 function parseArgs(argv) {
   const positional = [];
@@ -75,12 +75,13 @@ function tryPlay(wavPath) {
 }
 
 function printHelp() {
-  console.log(`Genesis Quickstart (FS01 + Sparkless · 0 WASM · 0 recordings · 0 neural weights)
+  console.log(`Genesis Quickstart (FS01 + Sparkless v2 · 524s synthetic laws · 0 WASM · 0 human recordings)
 
 Commands:
   say [text]                 Speak instantly via FS01 (132 B/10ms) + Sparkless v2 (default voice: orphan)
     --voice <spec|path>      orphan (default), hidamari, blend (orphan:0.6+yorukaze:0.4), or .vessel.json
     --laws <default|path>    default | empty | path to .lawbook.json
+    --voicelaws <path>       Optional custom Genesis v1 .voicelaws.json
     --renderer fs01          Sole synthesis backend (FS01 + Sparkless v2, 48 kHz)
     --out <path.wav>         Output WAV path (default: out/genesis-quickstart.wav)
     --trace                  Print per-segment causal rule-firing trace
@@ -104,7 +105,7 @@ Commands:
     --out <path>             Output lawbook JSON (default: out/discovered.lawbook.json)
 
   voices                     List built-in 0 KB persona vessels
-  inspect <file.json>        Run privacy / anti-parrot audit on a .lawbook.json or .vessel.json
+  inspect <file.json>        Audit a .lawbook.json, .vessel.json, or .voicelaws.json
   pack <target-dir>          Export a standalone zero-dependency pure-JS Genesis repository`);
 }
 
@@ -134,11 +135,36 @@ async function main() {
   if (cmd === "inspect") {
     const target = positional[0];
     if (!target) throw new Error("inspect expects a JSON file path");
-    const doc = JSON.parse(fs.readFileSync(path.resolve(target), "utf8"));
+    const raw = fs.readFileSync(path.resolve(target), "utf8");
+    const doc = JSON.parse(raw);
     const isLawBook = doc.schema === "genesis.lawbook.v1";
     const isVessel = doc.schema === "genesis.vessel.v1";
+    const isVoiceLaws = doc.version === 1 && doc.hop_ms === 10 && doc.U && doc.A && doc.P;
+
+    if (isVoiceLaws) {
+      const humanRec = doc.meta?.humanRecordingSeconds ?? null;
+      const ok = humanRec === 0;
+      console.log(JSON.stringify({
+        schema: doc.meta?.schema ?? "genesis.voicelaws.v1",
+        file: target,
+        bytes: Buffer.byteLength(raw, "utf8"),
+        audit: { ok, humanRecordingSeconds: humanRec },
+        meta: doc.meta ?? null,
+        summary: {
+          phones: Object.keys(doc.A.targets ?? {}).length,
+          contextEffects: Object.keys(doc.A.effects ?? {}).length,
+          stopLaws: Object.keys(doc.A.stops ?? {}).length,
+          edges: Object.keys(doc.A.edges ?? {}).length,
+          variants: Object.keys(doc.A.variants ?? {}).length,
+          prosodyModes: Object.keys(doc.P.modes ?? {}),
+          hasCouplingLink: Boolean(doc.P.link),
+        },
+      }, null, 2));
+      if (!ok) process.exitCode = 1;
+      return;
+    }
     if (!isLawBook && !isVessel) {
-      throw new Error(`Unknown schema '${doc.schema}'. Expected genesis.lawbook.v1 or genesis.vessel.v1.`);
+      throw new Error(`Unknown schema '${doc.schema}'. Expected genesis.lawbook.v1, genesis.vessel.v1, or genesis.voicelaws.v1.`);
     }
     const audit = isLawBook ? auditLawBook(doc) : auditVesselPrivacy(doc);
     console.log(JSON.stringify({ schema: doc.schema, file: target, audit, doc }, null, 2));
@@ -219,6 +245,7 @@ async function main() {
     const res = speakGenesis(text, {
       voice: flags.voice ? String(flags.voice) : DEFAULT_VESSEL_PATH,
       laws: flags.laws ? String(flags.laws) : DEFAULT_LAWBOOK_PATH,
+      voiceLaws: flags.voicelaws ? String(flags.voicelaws) : null,
       renderer,
       seed: flags.seed ? Number(flags.seed) : 108,
     });
@@ -235,6 +262,8 @@ async function main() {
         renderer: res.renderer,
         durationSec: res.durationSec,
         sampleRate: res.sampleRate,
+        trainingSeconds: res.trainingSeconds,
+        humanRecordingSeconds: res.humanRecordingSeconds,
         encodedBytes: res.encodedBytes,
         vessel: res.vessel.name,
         vesselBytes: res.vesselAudit.byteLength,
@@ -248,7 +277,7 @@ async function main() {
       console.log(text);
       console.log(`読み: ${res.reading}`);
       console.log(`保存: ${outPath} (${res.durationSec.toFixed(2)}s, ${res.sampleRate} Hz, FS01+SPARKLESS)`);
-      console.log(`器: ${res.vessel.name} (${res.vesselAudit.byteLength} B) | 規則: ${res.lawBook.rules.length} 本 (${res.lawBookAudit.byteLength} B) | MIMI SOLO: ${res.metrics.mimiSolo} | Link: ${res.metrics.crossBandLink.status}`);
+      console.log(`学習: ${res.trainingSeconds}s (人間録音 ${res.humanRecordingSeconds}s) | 器: ${res.vessel.name} (${res.vesselAudit.byteLength} B) | 規則: ${res.lawBook.rules.length} 本 (${res.lawBookAudit.byteLength} B) | MIMI SOLO: ${res.metrics.mimiSolo} | Link: ${res.metrics.crossBandLink.status} (${res.metrics.crossBandLink.diffCosine})`);
       if (flags.trace) {
         console.log("\n因果発火トレース:");
         for (const t of res.trace) {

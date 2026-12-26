@@ -2,23 +2,18 @@
  * Pure-JS FS01 (132 B / 10 ms) Vocal Compiler & Unmodified Sparkless v2 Driver.
  *
  * Sole vocalization path for standalone Genesis:
- *   LawBook x TrajectoryOp x VesselOp -> FS01 (132 B/row) -> on_air/sparkless.cjs (48 kHz)
+ *   distilled `orphan.voicelaws.json` (0s human recording) x `VesselOp` x `LawBook`
+ *     -> FS01 (132 B/row) -> unmodified `on_air/sparkless.cjs` (48 kHz)
  *
- * Zero WASM. Zero recordings. Zero neural weights.
+ * Zero WASM. Zero human recordings. Zero neural weights.
  *
- * Key acoustic lifts applied strictly inside standard FS01 packet compilation:
- *   1. Golden-angle phase dispersion on H6..H24 + high-band phase micro-drift
- *      in the FS01 atom phase byte (`phQ`), eliminating cochlear phase-lock buzz.
- *   2. Throat-preserving non-linear F1/F2 smile warp for short-tract voices
- *      (`vessel.lambda > 1`), while preserving uniform full deepening for
- *      long-tract voices (`vessel.lambda <= 1`).
- *   3. 3-bin all-pole dark-valley floor, H1/H2 warmth pillar, 980 Hz pharyngeal
- *      anti-honk cut, 3.2 kHz smile presence, 4.8 kHz silk roll-off, and
- *      loudness-coupled glottal adduction tilt.
- *   4. Gentle 2-pass temporal smoothing of F0 and frame level + soft obstruent
- *      trim for MIMI SOLO = 0 and coherent cross-band envelope dynamics.
- *   5. Decoded exclusively through unmodified `concepts/genesis/on_air/sparkless.cjs`
- *      with pitch-synchronous glottal modulation & plosive attack shaping active.
+ * Modes:
+ *   - `opts.preShaped = true` (default): for full-discharge distilled `voiceLaws`
+ *     frames. Preserves the learned 129-bin spectral density untouched, applies
+ *     phrase-boundary micro-feathering (C5_LOCAL_ABRUPT_TAIL = 0, MIMI SOLO = 0),
+ *     and writes golden-angle phase dispersion (`H6..H24`) + 42 Hz high-band
+ *     micro-drift (`> 2300 Hz`) into the FS01 atom phase byte (`phQ`).
+ *   - `opts.preShaped = false`: fallback shaping for unshaped textbook frames.
  */
 
 import { BIN_HZ, N_ENV, SR } from "../operators/algebra.mjs";
@@ -73,129 +68,145 @@ function warpSmileFreq(f, f1Scale, f2Scale) {
  */
 export function compileFramesToFs01_132(frames, vessel = null, opts = {}) {
   const nFrames = frames.length;
+  const preShaped = opts.preShaped !== false;
   const lambda = Number.isFinite(vessel?.lambda) ? vessel.lambda : 1.0;
-  const phraseEndSt = Number.isFinite(opts.phraseEndSt) ? opts.phraseEndSt : 0.0;
 
-  const voicedFlag = new Uint8Array(nFrames);
-  const activeFlag = new Uint8Array(nFrames);
-  const voicedLvls = [];
+  let envSm;
+  let lvlSm;
+  let f0Sm;
 
-  for (let i = 0; i < nFrames; i++) {
-    const fr = frames[i];
-    if (!fr) continue;
-    activeFlag[i] = 1;
-    const lowSigSq = 0.5 * (fr.row[129] * fr.row[129] + fr.row[130] * fr.row[130]);
-    if (lowSigSq < 0.35) {
-      voicedFlag[i] = 1;
-      voicedLvls.push(fr.row[140]);
-    }
-  }
-  voicedLvls.sort((a, b) => a - b);
-  const medVoicedLvl = voicedLvls.length ? voicedLvls[voicedLvls.length >> 1] : -28.0;
+  if (preShaped) {
+    envSm = new Array(nFrames);
+    lvlSm = new Float64Array(nFrames).fill(-90.0);
+    f0Sm = new Float64Array(nFrames);
+    let lastHz = 285.0;
 
-  // Smooth F0 contour across voiced runs (+ optional gentle smile lift unused by default)
-  const f0Raw = new Float64Array(nFrames);
-  let lastHz = 285.0;
-  for (let i = 0; i < nFrames; i++) {
-    const fr = frames[i];
-    if (fr && Number.isFinite(fr.hz) && fr.hz >= 70 && fr.hz <= 850) {
-      lastHz = fr.hz;
-    }
-    f0Raw[i] = lastHz;
-  }
-  if (phraseEndSt > 0) {
-    for (let i = 0; i < nFrames;) {
-      if (voicedFlag[i]) {
-        let j = i;
-        while (j < nFrames && voicedFlag[j]) j++;
-        const len = j - i;
-        const nextGap = (() => {
-          let g = j;
-          while (g < nFrames && !voicedFlag[g]) g++;
-          return g - j;
-        })();
-        if (nextGap >= 7 && len >= 5) {
-          const tailLen = Math.min(10, len);
-          for (let k = 0; k < tailLen; k++) {
-            const u = (k + 1) / tailLen;
-            f0Raw[j - tailLen + k] = clamp(
-              f0Raw[j - tailLen + k] * Math.pow(2.0, (phraseEndSt * u * u * (3.0 - 2.0 * u)) / 12.0),
-              70.0,
-              850.0,
-            );
-          }
+    for (let i = 0; i < nFrames; i++) {
+      const fr = frames[i];
+      if (!fr) {
+        f0Sm[i] = lastHz;
+        continue;
+      }
+      if (Number.isFinite(fr.hz) && fr.hz >= 70.0 && fr.hz <= 850.0) {
+        lastHz = fr.hz;
+      }
+      f0Sm[i] = lastHz;
+      envSm[i] = fr.row;
+
+      let lvl = fr.row[140];
+      // Smooth phrase-edge onset/release into rest frames (eliminates C5_LOCAL_ABRUPT_TAIL)
+      let dNext = 99;
+      for (let g = 1; g <= 4; g++) {
+        if (i + g >= nFrames || !frames[i + g]) {
+          dNext = g;
+          break;
         }
-        i = j;
-      } else {
-        i++;
+      }
+      let dPrev = 99;
+      for (let g = 1; g <= 2; g++) {
+        if (i - g < 0 || !frames[i - g]) {
+          dPrev = g;
+          break;
+        }
+      }
+      if (dNext === 1) lvl -= 10.5;
+      else if (dNext === 2) lvl -= 5.5;
+      else if (dNext === 3) lvl -= 2.5;
+      else if (dNext === 4) lvl -= 0.8;
+      if (dPrev === 1) lvl -= 4.5;
+      else if (dPrev === 2) lvl -= 1.5;
+      lvlSm[i] = lvl;
+    }
+  } else {
+    const voicedFlag = new Uint8Array(nFrames);
+    const activeFlag = new Uint8Array(nFrames);
+    const voicedLvls = [];
+
+    for (let i = 0; i < nFrames; i++) {
+      const fr = frames[i];
+      if (!fr) continue;
+      activeFlag[i] = 1;
+      const lowSigSq = 0.5 * (fr.row[129] * fr.row[129] + fr.row[130] * fr.row[130]);
+      if (lowSigSq < 0.35) {
+        voicedFlag[i] = 1;
+        voicedLvls.push(fr.row[140]);
       }
     }
-  }
-  const f0Sm = Float64Array.from(f0Raw);
-  for (let pass = 0; pass < 2; pass++) {
-    const prev = Float64Array.from(f0Sm);
-    for (let i = 1; i + 1 < nFrames; i++) {
-      if (voicedFlag[i - 1] && voicedFlag[i] && voicedFlag[i + 1]) {
-        f0Sm[i] = 0.24 * prev[i - 1] + 0.52 * prev[i] + 0.24 * prev[i + 1];
+    voicedLvls.sort((a, b) => a - b);
+    const medVoicedLvl = voicedLvls.length ? voicedLvls[voicedLvls.length >> 1] : -28.0;
+
+    const f0Raw = new Float64Array(nFrames);
+    let lastHz = 285.0;
+    for (let i = 0; i < nFrames; i++) {
+      const fr = frames[i];
+      if (fr && Number.isFinite(fr.hz) && fr.hz >= 70 && fr.hz <= 850) {
+        lastHz = fr.hz;
+      }
+      f0Raw[i] = lastHz;
+    }
+    f0Sm = Float64Array.from(f0Raw);
+    for (let pass = 0; pass < 2; pass++) {
+      const prev = Float64Array.from(f0Sm);
+      for (let i = 1; i + 1 < nFrames; i++) {
+        if (voicedFlag[i - 1] && voicedFlag[i] && voicedFlag[i + 1]) {
+          f0Sm[i] = 0.24 * prev[i - 1] + 0.52 * prev[i] + 0.24 * prev[i + 1];
+        }
       }
     }
-  }
 
-  // Per-frame shaped 129-bin envelope & level
-  const envDb = Array.from({ length: nFrames }, () => new Float64Array(N_ENV).fill(-95.0));
-  const lvlArr = new Float64Array(nFrames).fill(-85.0);
-  const useSmileWarp = lambda > 1.0;
-  const f1s = 1.0 + 0.15 * (lambda - 1.0);
-  const f2s = 1.06 + 0.95 * (lambda - 1.0);
-  const rowFill = new Float64Array(N_ENV);
+    const envDb = Array.from({ length: nFrames }, () => new Float64Array(N_ENV).fill(-95.0));
+    const lvlArr = new Float64Array(nFrames).fill(-85.0);
+    const useSmileWarp = lambda > 1.0;
+    const f1s = 1.0 + 0.15 * (lambda - 1.0);
+    const f2s = 1.06 + 0.95 * (lambda - 1.0);
+    const rowFill = new Float64Array(N_ENV);
 
-  for (let i = 0; i < nFrames; i++) {
-    const fr = frames[i];
-    if (!fr) continue;
-    const isV = voicedFlag[i] === 1;
-    lvlArr[i] = isV ? fr.row[140] : fr.row[140] - 4.5;
+    for (let i = 0; i < nFrames; i++) {
+      const fr = frames[i];
+      if (!fr) continue;
+      const isV = voicedFlag[i] === 1;
+      lvlArr[i] = isV ? fr.row[140] : fr.row[140] - 4.5;
 
-    const relLvl = clamp(fr.row[140] - medVoicedLvl, -8.0, 6.0);
-    const adduction = isV ? (relLvl / 6.0) * 1.6 : 0.0;
+      const relLvl = clamp(fr.row[140] - medVoicedLvl, -8.0, 6.0);
+      const adduction = isV ? (relLvl / 6.0) * 1.6 : 0.0;
 
-    // 3-bin floor prevents narrow all-pole inter-formant dark valleys
-    for (let k = 0; k < N_ENV; k++) {
-      const km = k > 0 ? k - 1 : 0;
-      const kp = k + 1 < N_ENV ? k + 1 : N_ENV - 1;
-      const blur = 0.25 * fr.row[km] + 0.5 * fr.row[k] + 0.25 * fr.row[kp];
-      rowFill[k] = isV ? Math.max(fr.row[k], blur - 1.5) : fr.row[k];
-    }
-
-    for (let k = 0; k < N_ENV; k++) {
-      const f = k === 0 ? 46.875 : k * BIN_HZ;
-      const srcF = isV && useSmileWarp ? warpSmileFreq(f * lambda, f1s, f2s) : f;
-      let db = interp129(rowFill, srcF);
-      if (isV) {
-        db -= (1.65 - adduction) * Math.log2(Math.max(240.0, f) / 320.0);
-        db += 4.0 * Math.exp(-0.5 * (Math.log2(f / 300.0) / 0.48) ** 2);
-        db -= 7.6 * Math.exp(-0.5 * (Math.log2(f / 980.0) / 0.55) ** 2);
-        db += 6.2 * Math.exp(-0.5 * (Math.log2(f / 3200.0) / 0.68) ** 2);
-        if (f > 4800.0) db -= 7.5 * Math.log2(f / 4800.0);
-      } else if (f > 5500.0) {
-        db -= 4.0 * Math.log2(f / 5500.0);
-      }
-      envDb[i][k] = db;
-    }
-  }
-
-  // Smooth level (prevents MIMI SOLO jumps) and homogeneous intra-run envelopes
-  const lvlSm = Float64Array.from(lvlArr);
-  for (let pass = 0; pass < 2; pass++) {
-    const prev = Float64Array.from(lvlSm);
-    for (let i = 1; i + 1 < nFrames; i++) {
-      lvlSm[i] = 0.22 * prev[i - 1] + 0.56 * prev[i] + 0.22 * prev[i + 1];
-    }
-  }
-  const envSm = Array.from({ length: nFrames }, (_, i) => Float64Array.from(envDb[i]));
-  for (let i = 1; i + 1 < nFrames; i++) {
-    if (activeFlag[i] && voicedFlag[i - 1] === voicedFlag[i] && voicedFlag[i + 1] === voicedFlag[i]) {
       for (let k = 0; k < N_ENV; k++) {
-        envSm[i][k] = 0.18 * envDb[i - 1][k] + 0.64 * envDb[i][k] + 0.18 * envDb[i + 1][k];
+        const km = k > 0 ? k - 1 : 0;
+        const kp = k + 1 < N_ENV ? k + 1 : N_ENV - 1;
+        const blur = 0.25 * fr.row[km] + 0.5 * fr.row[k] + 0.25 * fr.row[kp];
+        rowFill[k] = isV ? Math.max(fr.row[k], blur - 1.5) : fr.row[k];
+      }
+
+      for (let k = 0; k < N_ENV; k++) {
+        const f = k === 0 ? 46.875 : k * BIN_HZ;
+        const srcF = isV && useSmileWarp ? warpSmileFreq(f * lambda, f1s, f2s) : f;
+        let db = interp129(rowFill, srcF);
+        if (isV) {
+          db -= (1.65 - adduction) * Math.log2(Math.max(240.0, f) / 320.0);
+          db += 4.0 * Math.exp(-0.5 * (Math.log2(f / 300.0) / 0.48) ** 2);
+          db -= 7.6 * Math.exp(-0.5 * (Math.log2(f / 980.0) / 0.55) ** 2);
+          db += 6.2 * Math.exp(-0.5 * (Math.log2(f / 3200.0) / 0.68) ** 2);
+          if (f > 4800.0) db -= 7.5 * Math.log2(f / 4800.0);
+        } else if (f > 5500.0) {
+          db -= 4.0 * Math.log2(f / 5500.0);
+        }
+        envDb[i][k] = db;
+      }
+    }
+
+    lvlSm = Float64Array.from(lvlArr);
+    for (let pass = 0; pass < 2; pass++) {
+      const prev = Float64Array.from(lvlSm);
+      for (let i = 1; i + 1 < nFrames; i++) {
+        lvlSm[i] = 0.22 * prev[i - 1] + 0.56 * prev[i] + 0.22 * prev[i + 1];
+      }
+    }
+    envSm = Array.from({ length: nFrames }, (_, i) => Float64Array.from(envDb[i]));
+    for (let i = 1; i + 1 < nFrames; i++) {
+      if (activeFlag[i] && voicedFlag[i - 1] === voicedFlag[i] && voicedFlag[i + 1] === voicedFlag[i]) {
+        for (let k = 0; k < N_ENV; k++) {
+          envSm[i][k] = 0.18 * envDb[i - 1][k] + 0.64 * envDb[i][k] + 0.18 * envDb[i + 1][k];
+        }
       }
     }
   }
@@ -213,7 +224,7 @@ export function compileFramesToFs01_132(frames, vessel = null, opts = {}) {
 
   for (let i = 0; i < nFrames; i++) {
     const fr = frames[i];
-    if (!fr || lvlSm[i] < -80.0) {
+    if (!fr || lvlSm[i] < -85.0) {
       angle = 0.0;
       prevHz = 0.0;
       continue;
@@ -289,7 +300,7 @@ export function renderFs01Sparkless(fs01Bytes, vessel = null, opts = {}) {
   const depthScale = Number.isFinite(vessel?.depthScale) ? vessel.depthScale : 1.0;
   const seed = Number.isFinite(opts.seed) ? opts.seed : 108;
   const raw = sparkless132(fs01Bytes, {
-    glottalDepth: clamp(0.48 * depthScale, 0.0, 0.85),
+    glottalDepth: clamp(0.42 * depthScale, 0.0, 0.85),
     plosiveGuard: true,
     residualScale: 0.92,
     seed,

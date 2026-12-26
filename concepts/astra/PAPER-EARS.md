@@ -1357,6 +1357,22 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：普通話母語12人の6母音×4声の1,728録音（定量分析は女性10人）。第1声の平均F0は/a/253 Hz、/u/280 Hz、HNRは/a/19.4 dB、/y/27.2 dB。第3声では/a/より/i/・/u/のHNR低下が小さく、母音と声調の影響は単純加算でなかった。少人数の自然発話の相関であり、合成や母語話者の了解度・好みの因果効果は未検証。
   - ラボで試す：普通話で声調のF0目標・母音の共鳴を同じに保ったまま、第3声の音源の周期性だけを母音ごとに調整して試聴する。平均HNRを一律に上げるのでなく、母音×声調の条件と話者の違いを規則表に残す。
 
+- **[Towards an acoustic-phonetic classification of modern standard Arabic vowels](https://doi.org/10.21437/Eurospeech.1993-119)**（Znagui・Boudelaa、Eurospeech 1993、[本文 p.425–427・図1–2](https://www.isca-archive.org/eurospeech_1993/znagui93_eurospeech.pdf)：現代標準アラビア語への先行例）
+  - 何がわかった：アルジェリア・モロッコ・チュニジア出身の母語話者3人の標準アラビア語の短長6母音を多様な前接子音と組み合わせた自然発話。咽頭化・口蓋垂・咽頭音などの後では前方の子音の後に比べ、母音のF1が高くF2が低い傾向（F1差p<.001、F2差p<.05）。3人の産出実験で、全方言・話者への一般化や知覚上の有効性は不明。
+  - ラボで試す：子音自体の音響を固定し、後続母音のF1/F2だけで通常・咽頭化の最小対を作る。母音ごとに共鳴の偏移を記録し、合成時の規則表に理由を残す。
+
+- **[The role of coarticulation in the perception of vowel quality in modern standard Arabic](https://doi.org/10.21437/ICSLP.1996-412)**（Znagui・Yeou、ICSLP 1996、[本文 p.1605–1608・図1–2](https://www.isca-archive.org/icslp_1996/znagui96_icslp.pdf)）
+  - 何がわかった：アラビア語母語10人と仏語母語10人に、モロッコ話者1人の /aː iː uː/ の定常母音を切り出し周期を複製した300 ms刺激をペア提示。母語話者は通常歯茎音と咽頭化歯茎音の後の母音を区別できたが、通常歯茎音と口蓋垂・咽頭音の比較では明瞭な弁別が見られなかった（図1）。全語の理解を測ったものではなく、音の生成時の差がすべて知覚の手掛かりになるとは限らない。
+  - ラボで試す：強調子音や口蓋垂音の隣接母音に同じ後方化補正を一律に加えず、子音を取り除いた母音のブラインド弁別と単語の聞き取りを別々に行う。
+
+- **[Phonetic realization of the Emphasis contrast in voiceless stops by speakers of four Arabic varieties](https://doi.org/10.1075/arli.00001.kul)**（Kulikov・Hazi、Arabic Linguistics 2025、[出版社の要旨](https://www.benjamins.com/catalog/arli.00001.kul)、本文未確認）
+  - 何がわかった：レバノン・シリアの通常／強調対ではF2平均1808／1097 Hz、カタール・サウジでは1230／1108 Hzと差が小さく、代わりに /t/ と /tˤ/ のVOTが72／17 msと大きく違った。地域変種の産出研究で、標準語の最適値・聞き取りを直接示さない。要旨のみで参加者数・分散は未確認。
+  - ラボで試す：方言差を話者の声色の違いに混ぜず、同じ母音・話者でF2後方化とVOTを別軸で比較する。方言切替の根拠として扱い、単一の固定規則を全アラビア語へ展開しない。
+
+- **[Emphasis spread in Arabic: evidence from Urban Jordanian Arabic](https://doi.org/10.3389/fcomm.2026.1776373)**（Algazo・Alsharif・Abu-Elrob・Alghazo、Frontiers in Communication 2026、[本文 Methodology・Discussion](https://www.frontiersin.org/journals/communication/articles/10.3389/fcomm.2026.1776373/full)）
+  - 何がわかった：アンマンの母語話者15人（男性9・女性6）の語リスト録音で、母音中点のF2は通常／強調環境で /a/ 約1600／1200 Hz、/i/ 1900／1400 Hz、/u/ 1340／930 Hz。語内部の双方向、語境界での選択的な広がりを音韻制約モデルで説明した。都市ヨルダン方言の研究で、標準語に同じ影響範囲があることや聞き取り改善を直接検証したわけではない。
+  - ラボで試す：強調音の影響範囲を前後1音素、音節・語全体の別条件にし、同じF1/F2偏移を使ったA/Bで違いを聴く。規則表には影響の向きと遮断条件を分けて残す。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

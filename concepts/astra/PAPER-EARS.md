@@ -1313,6 +1313,16 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：要旨によると2種類のTTS、騒音12種、7段階SNRでASR16.8万発話、人15人の試験では、短く切り詰めた表現より9〜16語の文法的な文の誤認が少なく、ASR WER43%減・人の誤り45%減。騒音下の特定条件であり、英語Genesisの最適文長やASR単独の妥当性を示す数値ではない。
   - ラボで試す：短い語句／自然な一文の両方で同じ最小音素対を発音させ、認識器の文脈補完で誤音が隠れるかを区別する。
 
+### 2026-12-26 夜：英語の強勢位置を、文字の正答とは別に確かめる
+
+- **[Knowing What to Stress: A Discourse-Conditioned Text-to-Speech Benchmark](https://doi.org/10.21437/Interspeech.2026-2743)**（Turetzky・Dekel・Aronowitz・Hoory・Adi、Interspeech 2026、[本文 §3–5・表3](https://www.isca-archive.org/interspeech_2026/turetzky26_interspeech.pdf)）
+  - 何がわかった：英語同一文に異なる文脈を与える113組（226例）の生成・検証済み文面で、文脈に沿って二つの強勢候補を使い分ける能力を測定。6種のTTSは両文脈で正答する割合が通常の文脈条件で0–3.5%、明示強勢を渡しても最良11.5%。Whisper系強勢識別器の判定であり、50合成文の人3人との一致もF1=0.48（κ=0.32）に留まる。人の意味理解や音声品質そのものとは区別。
+  - ラボで試す：同じ英語文の別の語だけを強調する二つの発声計画を用意し、語強勢位置を聴き分けられるか確認。文面のASR一致とは別に、強調語のF0・長さ・強さを測り、まず一変数ずつ比較する。
+
+- **[A Novel Sentence Stress Detection Framework Leveraging Auxiliary Word-Stress Modeling and Loss Optimization](https://doi.org/10.21437/Interspeech.2026-1494)**（Lo・Tsai・Hung・Hsieh・Sung・Chen、Interspeech 2026、[本文 §2–5・表2–3](https://www.isca-archive.org/interspeech_2026/lo26_interspeech.pdf)）
+  - 何がわかった：英語の合成音声ベンチマークTinyStress-15Kで、Whisper-smallを凍結し文中の強調語と語内強勢の二つの判定ヘッドを学習した。文中の強調語のF1は0.909→0.934、語内強勢は0.920。語内強勢は一次強勢に限定され、人の自然音声では評価されていない。ニューラル識別器の成績であり、発声規則そのものではない。
+  - ラボで試す：Genesisの英語規則表で辞書由来の語内強勢と、その文で強調する語の指示を別々に記録し、同一単語を違う文中で発声して強勢の区別が保たれるか確認する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

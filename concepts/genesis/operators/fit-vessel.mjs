@@ -83,11 +83,11 @@ export function expandReading(text, notes) {
       out += c;
       continue;
     }
-    if (Object.hasOwn(full, c) && notes[i]?.syll !== full[c]) throw Error("Ambiguous small kana");
+    if (Object.hasOwn(full, c) && notes[i]?.syll !== full[c]) throw RangeError("Ambiguous small kana");
     out += full[c] ?? c;
     i++;
   }
-  if (i !== notes.length) throw Error("Cannot reconcile written and spoken morae");
+  if (i !== notes.length) throw RangeError("Cannot reconcile written and spoken morae");
   // Preserve the original script. Converting the entire line to katakana
   // changes some long vowels and particles when it is parsed again.
   return Array.from(out, (c, j) => c === kata[j] ? text[j] :
@@ -100,21 +100,53 @@ function samePhones(notes, rows) {
   return phones.length === expected.length && phones.every((p, i) => p === expected[i]);
 }
 
+// If the spelling alone is ambiguous, reconstruct the spoken kana in
+// teacher order. Retain explicit teacher pauses and sentence-final marks.
+// Caller must parse this again and check every phone, including devoicing.
+export function spokenReading(ref, notes) {
+  let k = 0, text = "";
+  for (const {phone} of ref.rows) {
+    if (phone === "pau") text += "、";
+    if (/^(?:[aiueoAIUEON]|cl)$/.test(phone)) {
+      const syll = notes[k++]?.syll;
+      if (typeof syll !== "string" || !/^[ァ-ヶ]{1,2}$/u.test(syll)) throw Error("Invalid spoken mora");
+      text += syll;
+    }
+  }
+  if (k !== notes.length) throw Error("Mora count mismatch");
+  return text + (ref.text.match(/[。！？!?]+$/u)?.[0] ?? "");
+}
+
 export function pairedRequest(ref, plan) {
   const req = request(ref.text);
   const nuclei = ref.rows.filter(r => /^(?:[aiueoAIUEON]|cl)$/.test(r.phone));
   const notes = readNotes(ref.text, nuclei, plan);
   if (!samePhones(notes, ref.rows)) throw Error("Teacher phone mismatch");
   if (req.moras.length === notes.length) return req;
-  const expanded = request(expandReading(ref.text, notes));
-  if (samePhones(readNotes(expanded.text, expanded.moras, plan), ref.rows)) return expanded;
-  // Orthography can change segmentation. Try the parser's own spelling
-  // without changing punctuation. Still require exact ordered phone identity.
-  let k = 0;
-  const spoken = request(expanded.text.replace(/[ぁ-ゖァ-ヶ][ゃゅょぁぃぅぇぉャュョァィゥェォ]?|ー/gu, () => notes[k++].syll));
-  if (k !== notes.length || !samePhones(readNotes(spoken.text, spoken.moras, plan), ref.rows))
-    throw Error("Expanded reading changed phones");
-  return spoken;
+
+  const candidates = new Set();
+  try { candidates.add(expandReading(ref.text, notes)); }
+  catch (e) { if (!(e instanceof RangeError)) throw e; }
+  // A single extra mora can also be found by expanding one letter in
+  // place. Keep the other words in their original orthography, since
+  // transliteration can change particles, long vowels and devoicing.
+  if (req.moras.length + 1 === notes.length) {
+    for (let j = 1; j < ref.text.length; j++) {
+      if (/[ゃゅょぁぃぅぇぉャュョァィゥェォ]/u.test(ref.text[j]))
+        candidates.add(ref.text.slice(0,j) + String.fromCharCode(ref.text.charCodeAt(j)+1) + ref.text.slice(j+1));
+    }
+  }
+  candidates.add(spokenReading(ref, notes));
+  for (const text of candidates) {
+    const expanded = request(text);
+    if (expanded.moras.length !== notes.length) continue;
+    try {
+      if (samePhones(readNotes(text, expanded.moras, plan), ref.rows)) return expanded;
+    } catch (e) {
+      if (e.message !== "Incompatible reading") throw e;
+    }
+  }
+  throw Error("Expanded reading changed phones");
 }
 
 export function checkSplit(train, test) {

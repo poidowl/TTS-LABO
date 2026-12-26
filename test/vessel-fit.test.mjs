@@ -135,3 +135,12 @@ test("teacher morae separate small kana without splitting a glide or removing it
   assert.throws(() => expandReading("ねぇ",notes("ネ/ア")));
   assert.throws(() => expandReading("きょー",notes("キョ")));
 });
+
+test("spoken spelling follows the ordered teacher nuclei, including pauses and repeated vowels", async () => {
+  const { spokenReading } = await import("../concepts/genesis/operators/fit-vessel.mjs");
+  const ref = {text:"きゃぁ、ふゅー？",rows:"sil ky a a pau f u y u u sil".split(" ").map(phone=>({phone}))};
+  const notes = ["キャ","ア","フ","ユ","ウ"].map(syll=>({syll}));
+  assert.equal(spokenReading(ref, notes), "キャア、フユウ？");
+  assert.throws(() => spokenReading(ref, notes.slice(1)));
+  assert.throws(() => spokenReading(ref, [...notes, {syll:"ア"}]));
+});

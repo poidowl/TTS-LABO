@@ -1558,6 +1558,20 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：メキシコ在住のスペイン語母語30人と3種のASRで同じ録音を雑音・残響条件下で比較。50%正答に必要なSNRは人よりWhisper +1.8dB、Wav2Vec +3.0dB、NeMo +7.0dB。残響の50%限界はWhisper 3.1秒、人2.6秒で逆転。全文未確認、合成声や他方言へそのまま一般化できない。
   - ラボで試す：スペイン語Genesisで雑音なし版と単一の雑音条件を用意し、同じ語を人とASRに転記させる。別言語の音を同じASR基準で比較する前に言語別の差を確かめる。
 
+## タミル語：反り舌音と長短を別の規則にする
+
+- **[Synthesis by Rule of Some Retroflex Speech Sounds](https://doi.org/10.1177/002383097101400108)**（Ramasubramanian・Thosar、Language and Speech 1971、[出版社要旨](https://journals.sagepub.com/doi/10.1177/002383097101400108)）
+  - 何がわかった：タミル語の反り舌子音を口蓋接触図と母音間のスペクトログラムから分析し、抽出した特徴でコンピュータ合成の規則を構成。第3共鳴（F3）と母音への移行が重要だった。要旨のみ確認、聴取者数・具体的な周波数や正答率は未確認。
+  - ラボで試す：同じタミル語の母音間に歯音・反り舌音を置き、子音本体を固定して隣の母音のF3遷移だけ変え、母語話者に区別してもらう。日本語の規則表をそのまま転用しない。
+
+- **[Duration of vowels in Tamil](https://doi.org/10.1016/S0095-4470(19)30941-6)**（Balasubramanian、Journal of Phonetics 1981、[出版社要旨](https://www.sciencedirect.com/science/article/pii/S0095447019309416)）
+  - 何がわかった：発話測定で長母音は短母音のほぼ2倍。単音節語や単純な音節構造では母音が長くなり、同じ長短区分でも周辺構造の影響がある。要旨のみ確認、聞き分け閾値や合成の評価ではない。
+  - ラボで試す：長短比を約2にした初期規則と、音節構造ごとに長さを調整した規則を比較。F0と共鳴を固定し、母語話者の長短の聞き分けを記録する。
+
+- **[Rhythmic characteristics of colloquial and formal Tamil](https://doi.org/10.1177/00238309060490030101)**（Keane、Language and Speech 2006、[要旨](https://pubmed.ncbi.nlm.nih.gov/17225669/)）
+  - 何がわかった：口語・文語タミルの朗読と英語対照（各群5人）では、音節構造の違いに伴う時間配分の差があり、一部の指標で群内の個人差が言語間差を上回った。休止の扱いにも指標が敏感。要旨のみ確認、合成やkawaiiの評価ではない。
+  - ラボで試す：同じ話者規則で口語と文語の文を合成し、音節構造に応じる時間規則だけ変える。休止込みと休止除外の時間評価を分ける。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

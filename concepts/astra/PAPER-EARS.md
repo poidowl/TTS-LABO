@@ -1614,6 +1614,20 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：女性母語話者7人、40語を3回ずつ録音した産出実験では、語のアクセント位置の区別にF0が最も頑健で、強度・長さが続く。音高の明瞭な下落は直前音節のアクセントを示す。要旨のみ確認。長さ差の知覚については著者の推論で、直接の聴取実験ではない。
   - ラボで試す：同じ話者・同じ音素時間で、語アクセント直後の音高下降だけを移動させ、語末型と非語末型の識別を母語話者に試す。ğ の延長規則とは切り離す。
 
+## オック語：近縁言語の音が似ることと、音を等しくすることは別
+
+- **[Phonetic transfer in language contact: Evidence for equivalence classification in the mid-vowels of Occitan–French bilinguals](https://doi.org/10.1017/S0025100317000366)**（Mooney、JIPA 2019、[著者公開要旨・著者稿](https://research-information.bris.ac.uk/en/publications/phonetic-transfer-in-language-contact-evidence-for-equivalence-cl/)）
+  - 何がわかった：オック語・仏語の二言語話者10人、1,200超の母音トークンを統計分析すると、二言語間で同じカテゴリーと見なされた音も必ずしも音響的に一致しなかった。長期言語接触の産出データに基づく研究、要旨確認。聞き取りやTTSの評価ではない。
+  - ラボで試す：オック語と仏語の中母音に共通の音素名を使っても、F1/F2の言語別目標は分ける候補を残す。共通値と個別値を同じ声でA/Bし、各言語の母語話者の識別とASR言語判定を別測定する。
+
+- **[The variable palatal lateral in Occitan and Catalan: Linguistic transfer or regular sound change?](https://doi.org/10.1017/S0959269519000127)**（Mooney・Hawkey、Journal of French Language Studies 2019、[著者稿](https://research-information.bris.ac.uk/ws/files/183081597/JFLS_MooneyHawkey_Final_Jan2019.pdf)）
+  - 何がわかった：フランスで使用されるオック語（ガスコン）・カタルーニャ語の母語話者40人の語彙翻訳課題に対し、/ʎ/ と [j] の音響・聴覚分類を分析。ガスコンでは仏語接触、カタルーニャ語では内部変化と接触の双方が示唆された。ガスコンの62%が [j]、若年カタルーニャ語話者の [ʎ] は9%（著者稿結論）。対象地域・年齢に限るデータで中央カタルーニャ語の規範ではない。
+  - ラボで試す：/ʎ/ と /j/ を別の調音目標にした上で、方言・話者文脈に応じる可読の変異規則を分ける。/ʎ/ の置き換えだけを一変数にして、聞き取りと話者地域の印象を記録する。
+
+- **[The prosody of Occitan-French bilinguals](https://doi.org/10.1075/hsm.13.23baz)**（Sichel-Bazin・Buthke・Meisenburg、Multilingual Individuals and Multilingual Societies 2012、[出版社要旨](https://www.benjamins.com/catalog/hsm.13.23baz)）
+  - 何がわかった：二言語話者の半自発発話と北部仏語単言語話者の比較では、両言語に句末のピッチアクセントと任意の句頭上昇を含む句構造があり、二言語話者の仏語にはオック語の語アクセントの残存、オック語には仏語接触による語アクセントの弱まりが示唆された。要旨のみ確認、話者数・一般化範囲は本文未確認。
+  - ラボで試す：語アクセントを表す規則と句頭・句末の音高境界規則を独立させ、母音・長さ固定で比較。オック語、仏語、カタルーニャ語の区別を単純な疑問符の上昇だけに還元しない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

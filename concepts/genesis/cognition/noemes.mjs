@@ -1,5 +1,5 @@
 /**
- * Thought Phonemes (思考音素 / Noemes) — Minimal contrastive equivalence classes
+ * 考素（思考音素 / Thought Phonemes / Noemes）— Minimal contrastive equivalence classes
  * of epistemic state-transforming gestures across software engineering & research.
  *
  * Surface code tokens / raw diffs correspond to 48 kHz PCM waveforms.

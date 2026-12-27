@@ -1642,6 +1642,20 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：中央タイ語の長短最小対を文に埋め、元の周波数分布を保ったまま長さだけを段階的に変えた母語話者の識別実験。相対的な長さが主な手がかりだが、母音ペアすべてで響きの違いがカテゴリー境界に影響した。公開要旨・導入確認、人数は未確認。
   - ラボで試す：母音の長さの段階だけを動かす識別試験を、長母音由来と短母音由来の響き別に行い、母語話者の境界を比較する。ASR正解率と人の長短判断を別々に扱う。
 
+## ポーランド語：シ音三種と鼻音化の時間配分
+
+- **[The role of vowel transitions and frication noise in the perception of Polish sibilants](https://doi.org/10.1016/j.wocn.2005.03.001)**（Nowak、Journal of Phonetics 2006、[講読要旨](https://www.sciencedirect.com/science/article/abs/pii/S0095447005000173)）
+  - 何がわかった：母語話者の識別課題では、歯音・そり舌音・歯茎硬口蓋音の摩擦音だけでも分類できたが、母音-子音-母音の刺激から後続母音の遷移を除くと歯茎硬口蓋音とそり舌音の混同が増えた。音響詳細分析は1話者。要旨確認、聴取人数未確認。
+  - ラボで試す：/s ʂ ɕ/ の雑音を固定したまま後続母音冒頭の共鳴遷移だけをオン・オフし、同じVCVの母語話者による3択識別を測る。雑音のスペクトルだけで合格としない。
+
+- **[Articulatory and acoustic variation in Polish palatalised retroflexes compared with plain ones](https://doi.org/10.1016/j.wocn.2022.101181)**（Lorenc・Żygis・Mik・Pape・Sóskuthy、Journal of Phonetics 2023、[公開要旨](https://www.sciencedirect.com/science/article/pii/S0095447022000560)）
+  - 何がわかった：20話者の調音データで口蓋化したそり舌音は少なくとも53.5%確認され、舌形には個人差があった。口蓋化の音響的区別で最も強い相関は摩擦時間の延長、次いで雑音の重心周波数の増加など。要旨のみ確認、知覚効果は別途検証が必要。
+  - ラボで試す：そり舌音の口蓋化を単に別の摩擦音へ置換せず、同じ規則表の摩擦時間だけを変えた比較をまず作る。雑音の重心や母音遷移は別試験に分ける。
+
+- **[Word-final /ɔ̃/ in Greater Poland Polish: A cumulative context effect?](https://doi.org/10.18778/1731-7533.18.4.02)**（Kaźmierski・Szlandrowicz、Research in Language 2020、[公開本文](https://bibliotekanauki.pl/articles/1368378.pdf)）
+  - 何がわかった：大ポーランド地域の自然発話64人の語末 /ɔ̃/ を分析。次の語が閉鎖音で始まり間に休止がないと [ɔm] になる傾向が強かった。通常からその文脈に現れやすい語が他でも鼻閉鎖化するかは結論未確定。地域変異であり全国規範とはしない。
+  - ラボで試す：語末鼻母音の規則に、口腔母音の後に鼻音化した渡り音を置く基本形と、直後の閉鎖音・休止の有無で鼻閉鎖へ変える地域別候補を分ける。同じ単語で次語の前の休止のみを変えて聴き比べる。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

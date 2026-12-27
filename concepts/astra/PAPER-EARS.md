@@ -1540,6 +1540,15 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：228言語・2,125録音を英語・中国語・セム語系の聞き手820人が評価。親近感と個々の声質が言語の好みの評定に寄与し、息の混じる女性声が好まれる傾向。親近感・声質を調整した後の言語ごとの平均差は概ね±2%。映画の同じ場面を使った観察研究で、言語の響きの好みが対象。息の調整自体の因果やkawaiiを実証していない。
   - ラボで試す：由来が明確な自前の声で同一規則を二言語に適用し、息成分だけ変えた条件を音量統一・無ラベルで評定。言語の親近感と声のかわいさを別に質問する。
 
+
+- **[Covertly improving intelligibility with data-driven adaptations of speech timing](https://arxiv.org/abs/2603.30032)**（Tuttösí・Lim・Yeung・Wang・Aucouturier、2026年3月31日プレプリント、[本文 Study 1–3](https://arxiv.org/html/2603.30032v1)）
+  - 何がわかった：英語の peel/pill などの母音対立で、直前と遠い文脈の話速を逆方向に変えると聞き分けが変化。Study 2 の仏語母語・英語学習者25人では peel の正答76.8%→98.4%（遠い文脈を高速、対象を低速）、逆操作43.2%。Study 3 は仏語母語56人、Matcha-TTSで緊張母音を含む難語周辺だけ伸ばし、人の転記誤りが減ったが、一律に遅くした版のほうを明瞭と感じる場合があった。合成はニューラル方式、母音対立と話速の実験でkawaiiの実証ではない。
+  - ラボで試す：Genesis英語で同じ音素・声色・音高の文を用意し、peel/pill, fool/full の長短と前後200–300msの時間配分だけ変更。一律低速版と比較し、母語・非母語の聞き手の単語転記と明瞭さの主観を別に記録する。
+
+- **[Implicit and Explicit Voice Training Effects on Speech-on-Speech Perception and Listening Effort](https://doi.org/10.1097/AUD.0000000000001805)**（Biçer・Başkent・McGettigan・Koelewijn、Ear and Hearing 2026、[PubMed著者要旨](https://pubmed.ncbi.nlm.nih.gov/41807313/)）
+  - 何がわかった：正常聴力32人が同じ発話素材で16人ずつ言葉の認識または話者の識別を練習し、二人同時発話（−6/0/+6dB）で評価。訓練による認識率の全体改善は有意でなかった一方、瞳孔拡張から推定した聴取負荷は一部条件で低下。訓練・評価で同じ発話素材を用いており、新規文への一般化や合成音声、kawaiiは未検証（要旨確認）。
+  - ラボで試す：同一のGenesis声を初めて聞く条件と、別文で事前に何度か聞く条件で、未知文の転記・長く聴ける感覚を分けて比較する。声の改善と聞き手の慣れを混同しない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

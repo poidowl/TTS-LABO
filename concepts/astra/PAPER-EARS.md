@@ -1670,6 +1670,20 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：21研究を横断したレビューで、現代パキスタンのウルドゥー語について子音38、母音23、二重母音15と6種類の音節構造をまとめた。語中の重子音、語末短母音の制約も報告。要旨のみ確認、著者の整理であり個別話者の全音素が確定したとは扱わない。
   - ラボで試す：提案された音素在庫とGenesisの規則表を照合するチェック表を作り、特に語中重子音と語末母音の最小対を別枠で確かめる。表の数字だけで既存音声を変更しない。
 
+## 現代ギリシャ語：強勢・句アクセントの分離と無強勢母音
+
+- **[The supralaryngeal articulation of stress and accent in Greek](https://doi.org/10.1016/j.wocn.2021.101085)**（Katsika・Tsai、Journal of Phonetics 2021、[公開本文](https://pmc.ncbi.nlm.nih.gov/articles/PMC9435307/)）
+  - 何がわかった：標準ギリシャ語母語話者8人の電磁調音計測（解析採用5人）。語の強勢位置にかかわらず強勢音節の口の運動は長く、大きく、速かった。句アクセントを重ねても強勢音節の運動はさらに拡大せず、単語全体に小さな変化を生じた。産出実験で聴取は未測定。
+  - ラボで試す：語アクセントのF0とは独立に、強勢音節の調音時間の変化を明示する。句の強調を加える場合も同じ強勢の係数を二重適用せず、一変数ずつ聞き比べる。
+
+- **[The Nature of Phonetic Gradience across a Dialect Continuum: Evidence from Modern Greek Vowels](https://doi.org/10.1159/000450554)**（Themistocleous、Phonetica 2017、[公開要旨](https://pubmed.ncbi.nlm.nih.gov/28268213/)）
+  - 何がわかった：女性45人（アテネの標準語20人、ニコシアのキプロス語25人）、5母音を強勢・無強勢位置で比較。標準語の無強勢母音はキプロス語より短く、/i a u/ では舌位置の高さに相当する響きにも差が見られた。強勢母音の地域差は小さかった。要旨確認。母語話者の識別成績は未確認。
+  - ラボで試す：両地域に共通の5母音表を基礎に、無強勢時だけ独立したF1/F2目標の補正を作る。まず長さ・ピッチを揃え、響きの補正だけ地域別に比較する。
+
+- **[The reduction of unstressed high vowels in modern Greek](https://doi.org/10.1017/S0025100300002073)**（Dauer、JIPA 1980、[公開抜粋](https://www.cambridge.org/core/journals/journal-of-the-international-phonetic-association/article/abs/reduction-of-unstressed-high-vowels-in-modern-greek/72BA177B7C9FB8D210DE5BE8438A640E)）
+  - 何がわかった：アテネ・テッサロニキの読み上げと自然発話で、無強勢 /i u/ の極端な短縮、無声化、脱落を、関連する段階として分析。音の環境と強勢音節との位置関係が重要で、早口なら一律に消えるとはいえない。公開抜粋のみ、人数・閾値未確認。
+  - ラボで試す：同じ語の無強勢 /i u/ を短縮する版とその短縮区間を無声化する版を分け、隣接子音と強勢位置別の最小対を聴取する。消失は最初から既定値としない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

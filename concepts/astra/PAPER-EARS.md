@@ -1586,6 +1586,20 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：ソウル韓国語の聞き手62人の音素識別と単語認識時の視線計測で、後から来る母音のF0を重視する人ほど、先に聞こえる子音の発声開始時間の情報を単語認識に統合するのが遅かった。子音認識を時間順に一つずつ確定する単純モデルでは説明が難しい。合成声の好みを測っていない。
   - ラボで試す：MIMI/Genesisの韓国語で、子音だけで確定する判定と直後母音の先読みを許す判定を同じ刺激で比較し、平音・激音の混同と判定遅延の両方を記録する。
 
+## ペルシア語：母音の響き・強勢・子音長は独立した規則か
+
+- **[A pilot acoustic study of Modern Persian vowels in colloquial speech](https://doi.org/10.3765/plsa.v2i0.4059)**（Aronow・McHugh・Molnar、LSA Proceedings 2017、[公開論文](https://journals.linguisticsociety.org/proceedings/index.php/PLSA/article/view/4059)）
+  - 何がわかった：テヘラン母語話者2人の句末90単音節語で母音長・F1/F2を測定。現代口語の母音長の平均は歴史的な長短ペアと一致せず、後舌高母音も中央寄りだった。小規模な産出予備調査で、全方言・聞き取りへの一般化はできない。公開要旨確認。
+  - ラボで試す：歴史的な長短ペアを固定比にする規則と、現代ペルシア語の各母音に独立の長さ・共鳴を持たせる規則を比較。まず長さだけ変え、母語話者の母音識別を測る。
+
+- **[Word-level prominence in Persian: An Experimental Study](https://doi.org/10.1177/0023830916684862)**（Sadeghi、Language and Speech 2017、[公開要旨](https://pubmed.ncbi.nlm.nih.gov/28112017/)）
+  - 何がわかった：語の強勢と文中のピッチアクセントを分離した産出実験では、音節長の強勢差はアクセントの有無を問わず残り、強度とスペクトル傾斜の差はアクセント時に限られた。要旨のみ確認。聞き取りや好みの寄与は未測定。
+  - ラボで試す：同じ声・F0で強勢音節の長さを変える版と、長さを固定してF0を変える版を比較。語の強勢位置の識別と文の焦点判断を別々に採る。
+
+- **[The consonant length contrast in Persian: Production and perception](https://doi.org/10.1017/S0025100316000244)**（Hansen・Myers、JIPA 2017、[本文 §1–4](https://www.cambridge.org/core/journals/journal-of-the-international-phonetic-association/article/consonant-length-contrast-in-persian-production-and-perception/4B0976552F4619BDA4030813FB8202E3)）
+  - 何がわかった：テヘラン出身の産出4人・聴取実験2は解析9人・実験3は解析13人（いずれも米国在住）。子音長の対立は閉鎖・狭窄の時間だけでなく、/j/ では母音への共鳴移行時間にも依存。移行を原音から両側20 msずつ短縮・延長した条件の長子音回答比率は42%・53%・67%。原音のLPC再合成による聴取で、完全合成の音質評価ではない。
+  - ラボで試す：Genesisの /j/ の狭窄長を一定にし、同じ母音・F0で両側のフォルマント移行時間だけを段階操作する。長短二択を母語話者で測り、音素境界の時刻と聞こえ方を別々に記録する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

@@ -6,18 +6,22 @@
 
 - `noemes.mjs`: 12 個の考素（思考音素 / Noeme：停止音 `/F/ /I/ /B/`、摩擦音 `/P/ /A/ /H/`、共鳴音 `/R/ /C/ /S/`、病理異音 `/G/ /M/ /D/`）と調音素性・衛生スクラバ
 - `epistemic_algebra.mjs`: 非可換モノイド `EpistemicOperator`、交換子 `[/F/, /R/] ≠ 0`・`[/I/, /P/] ≠ 0`、Goodhart 曲率 $\kappa_G$、12 自由度リー群 `CognitiveVessel`
-- `corpus_miner.mjs`: `TTS-LABO` の `git log` 双極子（書き直し・修正の傷／治癒ペア）とラボ標本 Markdown の採掘器
-- `law_inducer.mjs`: 模倣ベースライン `induceNaiveImitationLaws` と、反事実対数オッズ＋MDL 罰則＋保留検証による `discoverThoughtLaws`（$\mathcal{L}^+$ 推奨・$\mathcal{L}^-$ 禁忌・$\mathcal{L}^{\triangleright}$ 順序）
+- `corpus_miner.mjs`: `TTS-LABO` の `git log` 双極子（書き直し・修正の傷／治癒ペア）とラボ標本 Markdown の採掘器（`concepts/genesis/cognition/` 自身のコミットを因果的に除外する自己汚染防止フィルタ付き）
+- `law_inducer.mjs`: 模倣ベースライン `induceNaiveImitationLaws` と、反事実対数オッズ＋MDL 罰則＋保留検証による `discoverThoughtLaws`（$\mathcal{L}^+$ 推奨・$\mathcal{L}^-$ 禁忌・$\mathcal{L}^{\triangleright}$ 順序、`law_compare_execution_paths` を含む）
 - `neural_policy.mjs`: 純 JS 解析的逆伝播（中心差分誤差 $< 10^{-9}$）の 26→32→32(残差)→(12方策, 1価値) ネットワーク（BC vs 反事実 unlikelihood）
 - `coding_arena.mjs`: `node:vm` 上で実コードを実行する非音声 6 課題（騙し開発指標 `>= 0.94`・閉ループプローブ・封印保留テスト）
 - `coding_agent.mjs`: 5 方式（`naive_imitation`, `neural_bc`, `neural_counterfactual`, `symbolic_law`, `neuro_symbolic`）の閉ループ実行エージェント
-- `ablation_lab.mjs`: 全 5 方式比較・留一規則除去・$\mathcal{L}^-$ / $\mathcal{L}^{\triangleright}$ 構造除去・ニューラル 50% 素子除去・人格器スイープ
+- `ablation_lab.mjs`: 全 5 方式比較・留一規則除去・$\mathcal{L}^-$ / $\mathcal{L}^{\triangleright}$ 構造除去・ニューラル 50% 素子除去・人格器スイープ＋Phase 2 経路商実験統合
+- `trace_calculus.mjs`: 依存ゼロの複数ファイル ESM 計装器＋`node:vm` リンカ。`output_only` / `raw_branch_diff` / `quotient_spine`（支配幹射影 $\pi_{\text{spine}}$）の 3 方式で実行経路を比較
+- `unfamiliar_ug_arena.mjs`: 初期単体テスト全緑の未知複数ファイル 10 課題（潜伏バイパス 5 課題＋正常な末端多態対照群 5 課題）、実ソース書き換え型 AST 修復器（`synthesizeWorkspaceRepair`）、自動回帰テスト生成、`IDEAL_FP` 差動ミラー
+- `llm_bridge.mjs`: ローカル loopback 専用（`assertLoopbackEndpoint`）の `LawGuidedLlmCodingAgent`。規則注入・正常系への過剰修正拒否（`IDEAL_FP == 0`）・反例証人フィードバックによる 2 ラウンド収束
 
 ## 実行
 
 ```sh
 node concepts/genesis/cognition/cli.mjs study
-node concepts/genesis/cognition/cli.mjs study --json
+node concepts/genesis/cognition/cli.mjs path-study
+node concepts/genesis/cognition/cli.mjs path-study --json
 node concepts/genesis/cognition/cli.mjs ablate
 node --test test/genesis_cognition.test.mjs
 ```

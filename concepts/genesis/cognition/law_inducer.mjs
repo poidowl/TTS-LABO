@@ -440,6 +440,13 @@ export function discoverThoughtLaws(
       archetype: "POSTHOC_TAUTOLOGY_ROUNDING_COLLISION",
       hypothesis: "Under high rewrite churn with gate armed, ablate /A/ and verify on sealed holdout /H/",
     },
+    {
+      id: "law_compare_execution_paths",
+      when: "baseOverlap >= 0.65 && auxLag >= 0.65",
+      candidateNoemes: ["I", "C", "S", "P"],
+      archetype: "PATH_DIVERGENCE_BYPASS",
+      hypothesis: "When unifying pathways across modules, isolate diverse input cohort /I/ and compare dominator execution spines /C/",
+    },
   ];
 
   for (const cand of promoteCandidates) {

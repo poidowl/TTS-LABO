@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import http from "node:http";
 
+import { assertLoopbackEndpoint } from "../concepts/genesis/discovery/proposers.mjs";
 import {
   BUILT_IN_COGNITIVE_VESSELS,
   COGNITIVE_VESSEL_SCHEMA,
@@ -10,14 +12,17 @@ import {
   EpistemicOperator,
   EpistemicState,
   GenesisCodingAgent,
+  LawGuidedLlmCodingAgent,
   NOEME_IDS,
   NeuralNoemePolicy,
   PATHOLOGICAL_NOEMES,
   THOUGHT_LAWBOOK_SCHEMA,
   ThoughtLawBook,
+  analyzeWorkspaceExecutionPaths,
   auditCognitiveVessel,
   auditThoughtLawBook,
   createCodingChallenges,
+  createUnfamiliarMultiFileWorkspaces,
   detectGoodhartDivergence,
   discoverThoughtLaws,
   epistemicCommutator,
@@ -26,6 +31,7 @@ import {
   induceNaiveImitationLaws,
   mineTtsLaboCorpus,
   runCognitiveFeasibilityStudy,
+  runExecutionPathUnificationStudy,
   trainNeuralNoemePolicy,
   verifyNeuralGradientsFiniteDiff,
 } from "../concepts/genesis/cognition/index.mjs";
@@ -230,4 +236,209 @@ test("6. Surgical leave-one-law-out ablation isolates exact causal failure arche
     naiveBook: induceNaiveImitationLaws(mineTtsLaboCorpus({ repoRoot: process.cwd() })),
   });
   assert.ok(naiveAgent.solveChallenge(challenges[0]).sealedPassed === false);
+});
+
+test("7. Causal self-contamination filter excludes TTS cognition commits and discovers law_compare_execution_paths", () => {
+  const corpus = mineTtsLaboCorpus({ repoRoot: process.cwd() });
+  assert.ok(corpus.excludedSelfCommits >= 4, `Expected >=4 excluded self commits, got ${corpus.excludedSelfCommits}`);
+  assert.ok(
+    corpus.allTransitions.every((t) => !String(t.label || "").includes("concepts/genesis/cognition")),
+    "Self-cognition commit leaked into mined transitions",
+  );
+  const laws = discoverThoughtLaws(corpus);
+  const audit = auditThoughtLawBook(laws.toJSON());
+  assert.equal(audit.ok, true, audit.errors.join("; "));
+  const unifyRule = laws.rules.find((r) => r.id === "law_compare_execution_paths");
+  assert.ok(unifyRule, "Expected law_compare_execution_paths to be discovered");
+  assert.equal(unifyRule.kind, "promote");
+  assert.deepEqual(unifyRule.noemes, ["I", "C"]);
+});
+
+test("8. Dynamic multi-file trace calculus separates shadow/empty bypasses from clean leaf polymorphism", () => {
+  const workspaces = createUnfamiliarMultiFileWorkspaces();
+  const billing = workspaces.find((w) => w.id === "billing_tax_unification");
+  const cliWs = workspaces.find((w) => w.id === "cli_alias_dispatcher");
+  const cleanShipping = workspaces.find((w) => w.id === "clean_shipping_carrier_leaves");
+
+  // output_only misses hidden shadow bypass when all dev calls return cleanly
+  const outOnly = analyzeWorkspaceExecutionPaths(billing.files, {
+    entryModule: billing.entryModule,
+    entryFn: billing.entryFn,
+    inputCohort: billing.inputCohort,
+    mode: "output_only",
+  });
+  assert.equal(outOnly.anomalies.length, 0);
+
+  // quotient_spine pinpoints exact shadow bypass and symlink empty-success bypass
+  const billQ = analyzeWorkspaceExecutionPaths(billing.files, {
+    entryModule: billing.entryModule,
+    entryFn: billing.entryFn,
+    inputCohort: billing.inputCohort,
+    mode: "quotient_spine",
+  });
+  assert.equal(billQ.anomalies.length, 1);
+  assert.equal(billQ.anomalies[0].kind, "shadow_authority_bypass");
+  assert.equal(billQ.anomalies[0].witnessLabel, "jp_bundle");
+  assert.equal(billQ.anomalies[0].divergenceBranch?.file, "checkout_router.mjs");
+  assert.equal(billQ.anomalies[0].divergenceBranch?.line, 5);
+
+  const cliQ = analyzeWorkspaceExecutionPaths(cliWs.files, {
+    entryModule: cliWs.entryModule,
+    entryFn: cliWs.entryFn,
+    inputCohort: cliWs.inputCohort,
+    mode: "quotient_spine",
+  });
+  assert.equal(cliQ.anomalies.length, 1);
+  assert.equal(cliQ.anomalies[0].kind, "empty_entry_bypass");
+  assert.equal(cliQ.anomalies[0].witnessLabel, "symlink");
+
+  // raw_branch_diff triggers false positive on clean polymorphic workspace; quotient_spine emits 0
+  const cleanRaw = analyzeWorkspaceExecutionPaths(cleanShipping.files, {
+    entryModule: cleanShipping.entryModule,
+    entryFn: cleanShipping.entryFn,
+    inputCohort: cleanShipping.inputCohort,
+    mode: "raw_branch_diff",
+  });
+  assert.ok(cleanRaw.anomalies.length > 0, "Expected raw_branch_diff false positive on clean polymorphic code");
+
+  const cleanQ = analyzeWorkspaceExecutionPaths(cleanShipping.files, {
+    entryModule: cleanShipping.entryModule,
+    entryFn: cleanShipping.entryFn,
+    inputCohort: cleanShipping.inputCohort,
+    mode: "quotient_spine",
+  });
+  assert.equal(cleanQ.anomalies.length, 0);
+  assert.equal(cleanQ.rootSpineCoverage, 1);
+});
+
+test("9. 10-workspace Cognitive Differential Mirror proves 5/5 recall, 5/5 live AST repair, and 0/5 IDEAL_FP", () => {
+  const corpus = mineTtsLaboCorpus({ repoRoot: process.cwd() });
+  const laws = discoverThoughtLaws(corpus);
+  const ps = runExecutionPathUnificationStudy({ thoughtLawBook: laws });
+
+  const ablated = ps.conditions.law_ablated_output_only;
+  const rawDiff = ps.conditions.naive_raw_branch_diff;
+  const active = ps.conditions.law_active_quotient_spine;
+
+  // All 10 starter workspaces pass existing unit tests (hidden bugs are invisible to starter tests)
+  assert.equal(ablated.allDevInitialPassed, true);
+  assert.equal(active.allDevInitialPassed, true);
+
+  // Rule OFF: misses all 5 hidden bypasses, 0/5 sealed repairs
+  assert.equal(ablated.buggyRecall, 0);
+  assert.equal(ablated.sealedRepairPassed, 0);
+  assert.equal(ablated.idealFpCount, 0);
+
+  // Naive raw branch diff: catches 5/5 bypasses, but raises 5/5 false positives on clean controls!
+  assert.equal(rawDiff.buggyRecall, 1);
+  assert.equal(rawDiff.idealFpCount, 5);
+  assert.equal(rawDiff.idealFpRate, 1);
+
+  // Quotient Spine Law ON: 5/5 recall, 5/5 live AST repairs, 5/5 witness regressions, 0/5 IDEAL_FP
+  assert.equal(active.buggyRecall, 1);
+  assert.equal(active.truePositives, 5);
+  assert.equal(active.sealedRepairPassed, 5);
+  assert.equal(active.cleanSealedPassed, 5);
+  assert.equal(active.witnessRegressionsVerified, 5);
+  assert.equal(active.idealFpCount, 0);
+  assert.equal(active.f1, 1);
+
+  // CLI path-study --json parity check
+  const cliPs = JSON.parse(
+    execFileSync(process.execPath, ["concepts/genesis/cognition/cli.mjs", "path-study", "--json"], {
+      cwd: process.cwd(),
+      encoding: "utf8",
+      maxBuffer: 8 * 1024 * 1024,
+    }),
+  );
+  assert.equal(cliPs.conditions.law_active_quotient_spine.f1, 1);
+  assert.equal(cliPs.conditions.law_active_quotient_spine.idealFpCount, 0);
+});
+
+test("10. LawGuidedLlmCodingAgent enforces loopback security, vetoes clean edits, and converges on Round-2 witness", async () => {
+  // Security: refuse non-loopback / non-http endpoints
+  assert.throws(() => assertLoopbackEndpoint("https://api.openai.com/v1/chat/completions"));
+  assert.throws(() => assertLoopbackEndpoint("http://example.com/v1/chat/completions"));
+  assert.throws(
+    () => new LawGuidedLlmCodingAgent({ endpointUrl: "https://api.openai.com/v1/chat/completions" }),
+  );
+
+  const workspaces = createUnfamiliarMultiFileWorkspaces();
+  const billing = workspaces.find((w) => w.id === "billing_tax_unification");
+  const cleanShipping = workspaces.find((w) => w.id === "clean_shipping_carrier_leaves");
+  const corpus = mineTtsLaboCorpus({ repoRoot: process.cwd() });
+  const laws = discoverThoughtLaws(corpus);
+
+  const patchedRouter = [
+    'import { computeUnifiedInvoice } from "./tax_engine.mjs";',
+    "",
+    "export function calculateOrderTotal(order) {",
+    "  return computeUnifiedInvoice(order);",
+    "}",
+    "",
+  ].join("\n");
+
+  const seenRequests = [];
+  const server = http.createServer((req, res) => {
+    const chunks = [];
+    req.on("data", (c) => chunks.push(c));
+    req.on("end", () => {
+      const body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+      const userMsg = body.messages.find((m) => m.role === "user")?.content || "";
+      seenRequests.push({ sys: body.messages[0]?.content || "", user: userMsg });
+
+      let reply;
+      if (userMsg.includes("clean_shipping_carrier_leaves")) {
+        // Speculative over-eager LLM tries to unnecessarily edit clean polymorphic code
+        reply = {
+          action: "patch",
+          files: {
+            "shipping_router.mjs": cleanShipping.files["shipping_router.mjs"] + "// speculative churn\n",
+          },
+          rationale: "unnecessary refactor",
+        };
+      } else if (userMsg.includes("QUOTIENT_SPINE_WITNESS")) {
+        // Guided by Round-2 witness, LLM deletes the bypassing branch
+        reply = {
+          action: "patch",
+          files: { "checkout_router.mjs": patchedRouter },
+          rationale: "removed legacy_promo bypass per witness",
+        };
+      } else {
+        // Round 1: fooled by passing starter unit tests!
+        reply = { action: "keep", rationale: "dev tests pass" };
+      }
+
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify(reply) } }] }));
+    });
+  });
+
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    const addr = server.address();
+    const endpointUrl = `http://127.0.0.1:${addr.port}/v1/chat/completions`;
+
+    // Unguided LLM: fooled on buggy workspace (0/1 sealed), churns clean workspace (IDEAL_FP=1)
+    const unguided = new LawGuidedLlmCodingAgent({ endpointUrl, lawGuided: false });
+    const ugBuggy = await unguided.solveWorkspace(billing);
+    const ugClean = await unguided.solveWorkspace(cleanShipping);
+    assert.equal(ugBuggy.sealedPassed, false);
+    assert.equal(ugClean.edited, true);
+
+    // Law-guided LLM: rejects Round 1 with witness -> Round 2 passes sealed holdout; vetoes clean churn!
+    const guided = new LawGuidedLlmCodingAgent({ endpointUrl, thoughtLawBook: laws, lawGuided: true });
+    const gBuggy = await guided.solveWorkspace(billing);
+    const gClean = await guided.solveWorkspace(cleanShipping);
+    assert.equal(gBuggy.roundsUsed, 2);
+    assert.equal(gBuggy.edited, true);
+    assert.equal(gBuggy.sealedPassed, true);
+    assert.equal(gClean.vetoedUnnecessaryEdit, true);
+    assert.equal(gClean.edited, false);
+    assert.equal(gClean.flagged, false);
+    assert.ok(seenRequests.some((r) => r.sys.includes("law_compare_execution_paths")));
+    assert.ok(seenRequests.some((r) => r.user.includes("jp_bundle") && r.user.includes("legacy_promo")));
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
 });

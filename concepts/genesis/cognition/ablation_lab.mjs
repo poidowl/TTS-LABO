@@ -25,6 +25,7 @@ import {
   trainNeuralNoemePolicy,
   verifyNeuralGradientsFiniteDiff,
 } from "./neural_policy.mjs";
+import { runExecutionPathUnificationStudy } from "./unfamiliar_ug_arena.mjs";
 
 const round4 = (x) => Number(Number(x).toFixed(4));
 
@@ -240,5 +241,6 @@ export function runCognitiveFeasibilityStudy({ repoRoot = process.cwd() } = {}) 
       },
     },
     vesselSweep,
+    executionPathStudy: runExecutionPathUnificationStudy({ thoughtLawBook: lawBook }),
   };
 }

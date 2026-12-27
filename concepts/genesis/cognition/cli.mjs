@@ -4,26 +4,37 @@
  * (`concepts/genesis/cognition/cli.mjs`).
  *
  * Commands:
- *   study [--json]     Run full mine -> discover -> train -> 5-agent benchmark -> ablation lab
- *   mine [--json]      Mine TTS-LABO git history & lab docs into struggle dipoles
- *   discover [--json]  Discover counterfactual ThoughtLawBook vs naive imitation baseline
- *   ablate [--json]    Print surgical leave-one-law-out & structural ablation matrix
- *   critique [--json]  Show theoretical breakdown of Acoustic Genesis transferred to thought
+ *   study [--json]       Run full mine -> discover -> train -> 5-agent benchmark -> ablation lab
+ *   path-study [--json]  Run 10-workspace execution-path quotient & IDEAL_FP differential mirror
+ *   mine [--json]        Mine TTS-LABO git history & lab docs into struggle dipoles
+ *   discover [--json]    Discover counterfactual ThoughtLawBook vs naive imitation baseline
+ *   ablate [--json]      Print surgical leave-one-law-out & structural ablation matrix
+ *   critique [--json]    Show theoretical breakdown of Acoustic Genesis transferred to thought
  */
 
 import { buildAcousticGenesisCritique, runCognitiveFeasibilityStudy } from "./ablation_lab.mjs";
 import { mineTtsLaboCorpus } from "./corpus_miner.mjs";
 import { auditThoughtLawBook, discoverThoughtLaws, induceNaiveImitationLaws } from "./law_inducer.mjs";
+import { runExecutionPathUnificationStudy } from "./unfamiliar_ug_arena.mjs";
 
 const args = process.argv.slice(2);
 const cmd = args[0] || "study";
 const asJson = args.includes("--json");
 
+function printPathStudySummary(ps) {
+  console.log("\n=== Execution-Path Quotient & IDEAL_FP Differential Mirror (10 Multi-File Workspaces) ===");
+  for (const [key, c] of Object.entries(ps.conditions)) {
+    console.log(
+      `  ${key.padEnd(28)} recall=${c.truePositives}/${c.buggyCount} (${c.buggyRecall.toFixed(2)})  IDEAL_FP=${c.idealFpCount}/${c.cleanCount} (${c.idealFpRate.toFixed(2)})  sealedRepair=${c.sealedRepairPassed}/${c.buggyCount}  witnessReg=${c.witnessRegressionsVerified}/${c.buggyCount}  F1=${c.f1.toFixed(3)}`,
+    );
+  }
+}
+
 function printStudySummary(study) {
   console.log("=== TTS (Thinking Theory Synthesis) Feasibility Study ===");
   const s = study.corpusSummary;
   console.log(
-    `Corpus: ${s.commitsAnalyzed} commits, ${s.docsAnalyzed} lab docs, ${s.dipolesFound} struggle dipoles, ${s.totalTransitions} transitions (train=${s.trainCount}, holdout=${s.holdoutCount}, scars=${s.scarCount}, cures=${s.cureCount})`,
+    `Corpus: ${s.commitsAnalyzed} commits (excludedSelf=${s.excludedSelfCommits}), ${s.docsAnalyzed} lab docs, ${s.dipolesFound} struggle dipoles, ${s.totalTransitions} transitions (train=${s.trainCount}, holdout=${s.holdoutCount}, scars=${s.scarCount}, cures=${s.cureCount})`,
   );
   console.log(
     `ThoughtLawBook: ${study.lawBookAudit.ruleCount} rules, ${study.lawBookAudit.byteLength} B, audit=${study.lawBookAudit.ok ? "PASS" : "FAIL"}`,
@@ -50,6 +61,7 @@ function printStudySummary(study) {
     const broken = row.brokenTasks.map((b) => `${b.id}:${b.failure}`).join(", ") || "none";
     console.log(`  -${row.ablatedRuleId.padEnd(30)} [${row.kind.padEnd(7)}] -> ${row.sealedPassed}/6 (${tag}) broken=[${broken}]`);
   }
+  if (study.executionPathStudy) printPathStudySummary(study.executionPathStudy);
 }
 
 if (cmd === "mine") {
@@ -75,6 +87,15 @@ if (cmd === "mine") {
 } else if (cmd === "ablate") {
   const study = runCognitiveFeasibilityStudy({ repoRoot: process.cwd() });
   console.log(JSON.stringify(study.ablation, null, 2));
+} else if (cmd === "path-study") {
+  const corpus = mineTtsLaboCorpus({ repoRoot: process.cwd() });
+  const laws = discoverThoughtLaws(corpus);
+  const ps = runExecutionPathUnificationStudy({ thoughtLawBook: laws });
+  if (asJson) {
+    console.log(JSON.stringify(ps, null, 2));
+  } else {
+    printPathStudySummary(ps);
+  }
 } else if (cmd === "study") {
   const study = runCognitiveFeasibilityStudy({ repoRoot: process.cwd() });
   if (asJson) {
@@ -83,6 +104,6 @@ if (cmd === "mine") {
     printStudySummary(study);
   }
 } else {
-  console.error(`Unknown command "${cmd}". Use: study | mine | discover | ablate | critique [--json]`);
+  console.error(`Unknown command "${cmd}". Use: study | path-study | mine | discover | ablate | critique [--json]`);
   process.exit(1);
 }

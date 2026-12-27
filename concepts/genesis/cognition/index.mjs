@@ -59,3 +59,24 @@ export {
   buildAcousticGenesisCritique,
   runCognitiveFeasibilityStudy,
 } from "./ablation_lab.mjs";
+
+export {
+  normalizeModulePath,
+  parseModuleImports,
+  instrumentJsModuleSource,
+  compileInstrumentedWorkspace,
+  analyzeWorkspaceExecutionPaths,
+} from "./trace_calculus.mjs";
+
+export {
+  createUnfamiliarMultiFileWorkspaces,
+  buildWitnessRegressionTest,
+  synthesizeWorkspaceRepair,
+  UnificationCodingAgent,
+  runExecutionPathUnificationStudy,
+} from "./unfamiliar_ug_arena.mjs";
+
+export {
+  buildThoughtLawSystemPrompt,
+  LawGuidedLlmCodingAgent,
+} from "./llm_bridge.mjs";

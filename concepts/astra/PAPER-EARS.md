@@ -1600,6 +1600,20 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：テヘラン出身の産出4人・聴取実験2は解析9人・実験3は解析13人（いずれも米国在住）。子音長の対立は閉鎖・狭窄の時間だけでなく、/j/ では母音への共鳴移行時間にも依存。移行を原音から両側20 msずつ短縮・延長した条件の長子音回答比率は42%・53%・67%。原音のLPC再合成による聴取で、完全合成の音質評価ではない。
   - ラボで試す：Genesisの /j/ の狭窄長を一定にし、同じ母音・F0で両側のフォルマント移行時間だけを段階操作する。長短二択を母語話者で測り、音素境界の時刻と聞こえ方を別々に記録する。
 
+## トルコ語：母音・ğ・語アクセントを別々に実装する
+
+- **[Acoustic Characteristics of Contemporary Turkiye Turkish Vowels Produced by Turkish Adult Females](https://doi.org/10.1159/000548102)**（Onen・Aydınlı・Kemaloğlu、Folia Phoniatrica et Logopaedica 2026、[公開要旨](https://pubmed.ncbi.nlm.nih.gov/40875759/)）
+  - 何がわかった：トルコ語母語の女性51人（18–45歳）の8母音でF0・F1–F5・強度を測定。F1は a が最大、i が最小、e が2番目に大きく、F2は i が最大・u が最小だった。要旨のみ確認。女性話者の産出基準であり、個別声質・男性・母音の識別率には一般化しない。
+  - ラボで試す：日本語の母音の補間だけで作ったトルコ語8母音と、実測分布に基づく母音表の比較。F0・長さ・声門を固定し、特に ı/i/u/ü の4択で区別を調べる。数値表を参照できるまでは具体的な周波数を決め打ちしない。
+
+- **[Phonetics and phonology of soft ‘g’ in Turkish](https://doi.org/10.1017/S0025100317000317)**（Ünal-Logacev・Żygis・Fuchs、JIPA 2019、[公開要旨](https://www.cambridge.org/core/journals/journal-of-the-international-phonetic-association/article/abs/phonetics-and-phonology-of-soft-g-in-turkish/9CC22443325AB94B69AD52AD0254CA66)）
+  - 何がわかった：語彙分布と2つの音響実験で、現代トルコ語の ğ は対象となった母音環境・語中位置・年齢にわたり直前母音を延長し、軟口蓋の子音に相当する音響的証拠はなかった。要旨のみ確認、地域差・すべての話者への一般化や合成聴取は未確認。
+  - ラボで試す：ğ に /g/ の閉鎖・破裂を追加する版を対照とし、直前母音の延長のみを実装する版との識別を、語末と母音間で分けて調べる。母音の品質とF0は固定。
+
+- **[Acoustic correlates of lexical accent in Turkish](https://doi.org/10.1017/S0025100305001921)**（Levi、JIPA 2005、[公開要旨](https://www.cambridge.org/core/journals/journal-of-the-international-phonetic-association/article/abs/acoustic-correlates-of-lexical-accent-in-turkish/8D9860DB459EF275238D64B946009294)）
+  - 何がわかった：女性母語話者7人、40語を3回ずつ録音した産出実験では、語のアクセント位置の区別にF0が最も頑健で、強度・長さが続く。音高の明瞭な下落は直前音節のアクセントを示す。要旨のみ確認。長さ差の知覚については著者の推論で、直接の聴取実験ではない。
+  - ラボで試す：同じ話者・同じ音素時間で、語アクセント直後の音高下降だけを移動させ、語末型と非語末型の識別を母語話者に試す。ğ の延長規則とは切り離す。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

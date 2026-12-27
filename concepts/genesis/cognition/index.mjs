@@ -1,0 +1,60 @@
+/**
+ * Public exports for Genesis Cognition (`concepts/genesis/cognition`).
+ * Extends Genesis from acoustic vocalization laws to non-commutative
+ * problem-solving thought laws discovered from human + multi-LLM struggle records.
+ */
+
+export {
+  NOEME_IDS,
+  CONSTRUCTIVE_NOEMES,
+  PATHOLOGICAL_NOEMES,
+  NOEME_INDEX,
+  NOEME_SPECS,
+  getNoemeSpec,
+  formatNoemeSequence,
+  noemeArticulatoryVector,
+  scrubHygieneText,
+  hasHygieneViolation,
+} from "./noemes.mjs";
+
+export {
+  COGNITIVE_VESSEL_SCHEMA,
+  SYNDROME_KEYS,
+  GATE_KEYS,
+  EPISTEMIC_FEATURE_NAMES,
+  EpistemicState,
+  EpistemicOperator,
+  epistemicCommutator,
+  goodhartCurvature,
+  detectGoodhartDivergence,
+  CognitiveVessel,
+  auditCognitiveVessel,
+  BUILT_IN_COGNITIVE_VESSELS,
+} from "./epistemic_algebra.mjs";
+
+export { mineTtsLaboCorpus } from "./corpus_miner.mjs";
+
+export {
+  THOUGHT_LAWBOOK_SCHEMA,
+  MAX_THOUGHT_RULES,
+  MAX_THOUGHT_BYTES,
+  auditThoughtLawBook,
+  ThoughtRule,
+  ThoughtLawBook,
+  induceNaiveImitationLaws,
+  discoverThoughtLaws,
+} from "./law_inducer.mjs";
+
+export {
+  transitionToVector,
+  NeuralNoemePolicy,
+  verifyNeuralGradientsFiniteDiff,
+  trainNeuralNoemePolicy,
+} from "./neural_policy.mjs";
+
+export { createCodingChallenges } from "./coding_arena.mjs";
+export { GenesisCodingAgent } from "./coding_agent.mjs";
+export {
+  buildAcousticGenesisCritique,
+  runCognitiveFeasibilityStudy,
+} from "./ablation_lab.mjs";

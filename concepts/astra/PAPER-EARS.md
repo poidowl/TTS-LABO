@@ -1485,6 +1485,20 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：地域アクセントを持つ標準語の公開映像4話者。アンボン2人では手振りが語末から2番目の音節に多く対応し（句中75%, 約80%、句末72%, 約90%）、ジャワの1人では句末の最終音節に71%。クパン1人は中間。地域差・手振りの結びつきは示されるが、語強勢の確証や人による聴取試験ではない。
   - ラボで試す：言語名だけで単一のペナルティメート強勢を決めず、句・語の強調を分離する。まず同じ台詞と音素で句境界の長さだけ変え、地域ごとに評価する。
 
+## ベンガル語：有声帯気音の息と声の重なり
+
+- **[The role of prevoicing, breathy-voicing and aspiration in the perception of breathy-voiced stops in Bangla](https://doi.org/10.1515/psicl-2022-0002)**（Islam、2022、[出版社公開要旨](https://www.degruyterbrill.com/document/doi/10.1515/psicl-2022-0002/html)）
+  - 何がわかった：母語話者31人が人工操作された25刺激×3反復×2実験の強制選択（4650回答）。有声帯気音の識別に破裂前の声帯振動約40 msと息混じりの有声区間約20–40 msが関連し、無声の呼気のみより息混じりの有声を当該カテゴリと結びつけやすかった。要旨のみ確認、特定実験の目安で話者や文脈に普遍的な時間定数ではない。
+  - ラボで試す：同じ /b/ と /bʱ/ の発音計画で、破裂前の周期成分、破裂後の無声の息、周期成分と息が重なる母音初部を独立に比較する。先に既存の混同例の波形・計画を照合し、実際に必要な変数が発声器で表現不可能か確かめる。ASRの代わりに母語の聞き分けで確かめる。
+
+- **[Reconceptualizing VOT: Further contributions to marking 50 years of research on voice onset time](https://doi.org/10.1016/j.wocn.2024.101387)**（Narkar、Journal of Phonetics 2025、[原典要旨](https://www.sciencedirect.com/science/article/pii/S0095447024000937)）
+  - 何がわかった：破裂前の有声区間と破裂後の有声開始までを単一の符号付きVOT値にまとめず二次元で扱う案。ベンガル語の有声／無声・有気／無気の四対立が記述できると論じる。本文の標本・数値は未確認。
+  - ラボで試す：四対立を発音計画から採寸し、破裂前の持続と破裂後の遅れを別々に記録する。両成分を表現できるならデータ・規則値の問題、片方が潰れるなら表現の限界候補として区別する。
+
+- **[Caught in the ACT: The Timing of Aspiration and Voicing in East Bengali](https://doi.org/10.1177/00238309070500020401)**（Mikuteit・Reetz、Language and Speech 2007、[出版社公開要旨](https://journals.sagepub.com/doi/10.1177/00238309070500020401)）
+  - 何がわかった：東部ベンガル語の語中の破裂音・破擦音の産出分析では、閉鎖後の時間ACTと有声に重なる帯気SAを分け、両者の配分で有声・無声の帯気音の違いを説明した。本文の詳細数値・聴取効果は未確認。
+  - ラボで試す：FS01の同じ総帯気時間でも、有声と重ならない区間／重なる区間の配分だけを変えられるか検査する。単なるノイズ増量と、有声成分と息の重なりを混同しない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

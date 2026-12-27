@@ -1549,6 +1549,15 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：正常聴力32人が同じ発話素材で16人ずつ言葉の認識または話者の識別を練習し、二人同時発話（−6/0/+6dB）で評価。訓練による認識率の全体改善は有意でなかった一方、瞳孔拡張から推定した聴取負荷は一部条件で低下。訓練・評価で同じ発話素材を用いており、新規文への一般化や合成音声、kawaiiは未検証（要旨確認）。
   - ラボで試す：同一のGenesis声を初めて聞く条件と、別文で事前に何度か聞く条件で、未知文の転記・長く聴ける感覚を分けて比較する。声の改善と聞き手の慣れを混同しない。
 
+
+- **[Too Good to Be True: A Study on Modern Automatic Speech Recognition Systems for the Evaluation of Speech Enhancement](https://doi.org/10.21437/Interspeech.2026-2597)**（de Oliveira・Peer・Gerkmann、Interspeech 2026、[本文 Table 1–2・Fig. 1](https://www.isca-archive.org/interspeech_2026/oliveira26b_interspeech.pdf)）
+  - 何がわかった：20人の英語聴取転記と7種のASRを、雑音入り・5種の音声強調処理を施した音声で比較。Whisper/Parakeetは人より高い認識率でも人の条件間の成績とよく相関した一方、低SNRでWhisperの挿入が増え、反復出力でWAccが−2061%となる例もあった。無加工の雑音音声を強調することで、人もこれらのASRも認識率が上がらない場合があった。TTS品質やkawaiiの直接比較ではない。
+  - ラボで試す：Genesisの同じ文・声で、音色の一修正前後をASRの版・正規化固定で転記し、置換・脱落・挿入を分ける。認識器のエラーは欠測、耳での読みの正確さ・響きの良さは別に記録する。
+
+- **[Automatic speech recognition in the presence of babble noise and reverberation compared to human speech intelligibility in Spanish](https://doi.org/10.1016/j.csl.2025.101856)**（Mena・Padilla-Ortiz・Orduña-Bustamante、Computer Speech & Language、2025、[要旨・方法抜粋](https://www.sciencedirect.com/science/article/abs/pii/S0885230825000816)）
+  - 何がわかった：メキシコ在住のスペイン語母語30人と3種のASRで同じ録音を雑音・残響条件下で比較。50%正答に必要なSNRは人よりWhisper +1.8dB、Wav2Vec +3.0dB、NeMo +7.0dB。残響の50%限界はWhisper 3.1秒、人2.6秒で逆転。全文未確認、合成声や他方言へそのまま一般化できない。
+  - ラボで試す：スペイン語Genesisで雑音なし版と単一の雑音条件を用意し、同じ語を人とASRに転記させる。別言語の音を同じASR基準で比較する前に言語別の差を確かめる。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

@@ -1499,6 +1499,20 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：東部ベンガル語の語中の破裂音・破擦音の産出分析では、閉鎖後の時間ACTと有声に重なる帯気SAを分け、両者の配分で有声・無声の帯気音の違いを説明した。本文の詳細数値・聴取効果は未確認。
   - ラボで試す：FS01の同じ総帯気時間でも、有声と重ならない区間／重なる区間の配分だけを変えられるか検査する。単なるノイズ増量と、有声成分と息の重なりを混同しない。
 
+## ブラジル・ポルトガル語：語強勢は長さだけでなく母音の響きにも現れる
+
+- **[Análise acústica dos correlatos prosódicos do acento lexical do português brasileiro](https://econtents.sbu.unicamp.br/inpec/index.php/joss/article/view/15072)**（Cruz・Borges・Ferreira・Rilliard・Fontel、Journal of Speech Sciences、出版社掲載2021、公開要旨）
+  - 何がわかった：パラー州の母語話者6人、21語×3反復のキャリア文、1134音節の産出計測では音節長が強勢の最も安定した指標。音量は安定せず、F0変化は強勢直前にも多かった。本文未確認、聴取試験ではない。
+  - ラボで試す：同じ音素と音高・音量・響きで強勢音節の長さだけをずらし、dúvida/duvida のような対の聞き分けを検証する。
+
+- **[Pistas Acústicas e a Percepção do acento lexical em Português Brasileiro](https://revistas.pucsp.br/index.php/intercambio/article/download/17692/14017/47233)**（Fontes、Intercâmbio 27、2013、本文）
+  - 何がわかった：サンパウロの男性1人による válido/valido/validou の3型を各10回録音、PSOLA操作9刺激を30人が聴取。中強勢型から先頭強勢型への長さの移植では先頭を選んだ割合83%だが、先頭型から中強勢型に長さを移植しても93%が先頭を選択。長さだけでは全対立を移せず、母音の共鳴パターンも手掛かりと著者は解釈する。1話者・単一語系列の制約あり。
+  - ラボで試す：一つの既存の強勢混同対につき、同じ発声器で A=旧規則、B=母音長だけ、C=Bから母音の響きだけ修正をブラインド比較。語の識別と自然さを別評価する。
+
+- **[Phonetic and phonological vowel reduction in Brazilian Portuguese](https://doi.org/10.1515/phon-2021-2012)**（Oh、Phonetica 2021、[著者公開本文](https://sejinoh.ws.gc.cuny.edu/files/2021/09/Oh_VR_in_BP_Phonetica.pdf)）
+  - 何がわかった：ブラジルの話者11人（女性10・男性1）が3話速・5位置で /a/ を発声。強勢後とそれ以外の位置の差がF1を母音長より強く説明し、同程度の長さでも強勢後は母音が狭まった。1人は位置効果より長さ依存の傾向。産出実験であり聴取効果は未測定。
+  - ラボで試す：強勢後の /a/ の共鳴目標を、長さ圧縮と独立の規則にできるか確認。既存の時間指定と母音目標で表現できるなら値の問題、強制連動なら表現上の制約候補。/e/・/o/ まで同じ効果と断言しない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

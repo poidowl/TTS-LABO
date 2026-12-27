@@ -1,7 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import fs from "node:fs";
 import http from "node:http";
+import os from "node:os";
+import path from "node:path";
 
 import { assertLoopbackEndpoint } from "../concepts/genesis/discovery/proposers.mjs";
 import {
@@ -20,18 +23,21 @@ import {
   ThoughtLawBook,
   analyzeWorkspaceExecutionPaths,
   auditCognitiveVessel,
+  auditExternalRepository,
   auditThoughtLawBook,
   createCodingChallenges,
   createUnfamiliarMultiFileWorkspaces,
   detectGoodhartDivergence,
   discoverThoughtLaws,
   epistemicCommutator,
+  evolveLawBookFromWitnesses,
   goodhartCurvature,
   hasHygieneViolation,
   induceNaiveImitationLaws,
   mineTtsLaboCorpus,
   runCognitiveFeasibilityStudy,
   runExecutionPathUnificationStudy,
+  runPrequentialGitTimeMachineStudy,
   trainNeuralNoemePolicy,
   verifyNeuralGradientsFiniteDiff,
 } from "../concepts/genesis/cognition/index.mjs";
@@ -441,4 +447,214 @@ test("10. LawGuidedLlmCodingAgent enforces loopback security, vetoes clean edits
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }
+});
+
+test("11. Historical untilRevision time-cutoff prevents temporal leakage across Epoch 0 (80) and Dec 24 (105)", () => {
+  const epoch0 = mineTtsLaboCorpus({ repoRoot: process.cwd(), untilRevision: "3c90748~1" });
+  const dec24 = mineTtsLaboCorpus({ repoRoot: process.cwd(), untilRevision: "92b3a57" });
+
+  assert.equal(epoch0.commitsAnalyzed, 80);
+  assert.equal(epoch0.excludedSelfCommits, 0);
+  const epoch0Book = discoverThoughtLaws(epoch0);
+  assert.equal(
+    epoch0Book.rules.some((r) => r.id === "law_compare_execution_paths"),
+    false,
+    "Epoch 0 before 3c90748 must not yet contain law_compare_execution_paths",
+  );
+
+  assert.equal(dec24.commitsAnalyzed, 105);
+  assert.equal(dec24.excludedSelfCommits, 0);
+  const dec24Book = discoverThoughtLaws(dec24);
+  assert.equal(auditThoughtLawBook(dec24Book.toJSON()).ok, true);
+  assert.equal(dec24Book.rules.length, 12);
+  assert.equal(
+    dec24Book.rules.some((r) => r.id === "law_compare_execution_paths"),
+    true,
+  );
+  assert.equal(
+    dec24.allTransitions.some((t) => String(t.sourceRef || "").includes("d0adf75") || String(t.sourceRef || "").includes("5a2fc81")),
+    false,
+    "Dec 24 corpus must not leak Dec 26-27 commits",
+  );
+});
+
+test("12. evolveLawBookFromWitnesses enforces deadwood pruning, dogma FP veto, and Goethe Canopy Cap", () => {
+  const epoch0 = mineTtsLaboCorpus({ repoRoot: process.cwd(), untilRevision: "3c90748~1" });
+  const epoch0Book = discoverThoughtLaws(epoch0);
+  // At Dec 22 (80 commits), neither law_compare_execution_paths nor order_isolate_before_probe exists yet.
+  assert.equal(epoch0Book.rules.length, 10);
+
+  const evo = evolveLawBookFromWitnesses(
+    epoch0Book,
+    epoch0,
+    [
+      // 1. Valid witness-backed rule -> ACCEPTED (10 -> 11)
+      {
+        ruleId: "law_compare_execution_paths",
+        kind: "promote",
+        when: "baseOverlap >= 0.65 && auxLag >= 0.65",
+        candidateNoemes: ["I", "C", "S"],
+        archetype: "PATH_DIVERGENCE_BYPASS",
+        hypothesis: "Compare execution spines across diverse input cohort when unifying paths",
+        witnesses: [
+          {
+            id: "w_3c90748",
+            sourceRef: "3c90748",
+            syndrome: { baseOverlap: 0.82, auxLag: 0.80, complexityPressure: 0.62 },
+            scarNoeme: "M",
+            cureSeq: ["I", "C"],
+          },
+          {
+            id: "w_75eca24",
+            sourceRef: "75eca24",
+            syndrome: { baseOverlap: 0.84, auxLag: 0.82, complexityPressure: 0.68 },
+            scarNoeme: "M",
+            cureSeq: ["I", "C"],
+          },
+        ],
+      },
+      // 2. Duplicate/subsumed deadwood -> PRUNED
+      {
+        ruleId: "dup_execution_paths",
+        kind: "promote",
+        when: "baseOverlap >= 0.65 && auxLag >= 0.65",
+        candidateNoemes: ["I", "C"],
+        archetype: "PATH_DIVERGENCE_BYPASS",
+        witnesses: [
+          {
+            id: "w_dup",
+            sourceRef: "dup",
+            syndrome: { baseOverlap: 0.84, auxLag: 0.82, complexityPressure: 0.68 },
+            scarNoeme: "M",
+            cureSeq: ["I", "C"],
+          },
+        ],
+      },
+      // 3. Over-broad dogma rule -> VETOED
+      {
+        ruleId: "dogma_always_probe",
+        kind: "promote",
+        when: "true",
+        candidateNoemes: ["P"],
+        witnesses: [],
+      },
+      // 4. Rule failing clean mirror validator -> VETOED
+      {
+        ruleId: "dogma_mirror_fp",
+        kind: "promote",
+        when: "singleMetricPressure >= 0.8 && complexityPressure >= 0.8",
+        candidateNoemes: ["A"],
+        witnesses: [
+          {
+            id: "w_fp",
+            sourceRef: "fp",
+            syndrome: { singleMetricPressure: 0.9, complexityPressure: 0.9 },
+            scarNoeme: "G",
+            cureSeq: ["A"],
+          },
+          {
+            id: "w_fp2",
+            sourceRef: "fp2",
+            syndrome: { singleMetricPressure: 0.9, complexityPressure: 0.9 },
+            scarNoeme: "G",
+            cureSeq: ["A"],
+          },
+        ],
+        cleanMirrorValidator: () => ({ fpCount: 2 }),
+      },
+      // 5. Weak 12th rule under maxRules: 11 -> BLOCKED by Goethe Canopy Cap
+      {
+        ruleId: "weak_extra_rule",
+        kind: "promote",
+        when: "churnRate >= 0.95 && complexityPressure >= 0.95 && edgeTokenRate >= 0.95",
+        candidateNoemes: ["H"],
+        witnesses: [
+          {
+            id: "w_weak",
+            sourceRef: "weak",
+            syndrome: { churnRate: 0.98, complexityPressure: 0.98, edgeTokenRate: 0.98 },
+            scarNoeme: "G",
+            cureSeq: ["H"],
+          },
+        ],
+      },
+    ],
+    { maxRules: 11 },
+  );
+
+  assert.equal(evo.audit.ok, true);
+  assert.equal(evo.canopyStats.beforeCount, 10);
+  assert.equal(evo.canopyStats.afterCount, 11);
+  assert.equal(evo.acceptedRules.length, 1);
+  assert.equal(evo.acceptedRules[0].ruleId, "law_compare_execution_paths");
+
+  const byId = new Map(evo.rejectedRules.map((r) => [r.ruleId, r.reason]));
+  assert.equal(byId.get("dup_execution_paths"), "subsumed_deadwood");
+  assert.equal(byId.get("dogma_always_probe"), "dogma_false_positive_veto");
+  assert.equal(byId.get("dogma_mirror_fp"), "dogma_false_positive_veto");
+  assert.ok(
+    ["canopy_cap_reached", "insufficient_counterfactual_lift"].includes(byId.get("weak_extra_rule")),
+    `Unexpected rejection reason: ${byId.get("weak_extra_rule")}`,
+  );
+});
+
+test("13. Walk-forward 12-snapshot real git time-machine exposes Goethe ceiling (1/6 vs 6/6, 0/6 FP) and audits repos", async () => {
+  const tm = await runPrequentialGitTimeMachineStudy({ repoRoot: process.cwd() });
+
+  assert.equal(tm.snapshotCount, 12);
+  assert.equal(tm.regimes.laws_off.bugsCaught, 0);
+  assert.equal(tm.regimes.laws_off.idealFpCount, 0);
+
+  // Goethe's Single-Spine Ceiling empirically measured: path comparison alone catches 1/6, misses 5/6 single-spine bugs!
+  assert.equal(tm.regimes.quotient_spine_only.bugsCaught, 1);
+  assert.equal(tm.regimes.quotient_spine_only.singleSpineCaught, 0);
+  assert.equal(tm.regimes.quotient_spine_only.idealFpCount, 0);
+
+  // Epoch 0 (80 commits before 3c90748): catches 5/6, misses symlink bypass 3c90748~1
+  assert.equal(tm.regimes.epoch0_before_unification.bugsCaught, 5);
+  assert.equal(tm.regimes.epoch0_before_unification.idealFpCount, 0);
+
+  // Dec 24 frozen LawBook (105 commits) & witness-evolved Epoch 0: 6/6 real bugs caught, 0/6 IDEAL_FP!
+  assert.equal(tm.regimes.dec24_prequential_full.bugsCaught, 6);
+  assert.equal(tm.regimes.dec24_prequential_full.idealFpCount, 0);
+  assert.equal(tm.regimes.epoch0_witness_evolved.bugsCaught, 6);
+  assert.equal(tm.regimes.epoch0_witness_evolved.idealFpCount, 0);
+
+  // Cross-repo auditor: catches planted multi-language hazards & dogfoods concepts/genesis/cognition/ cleanly
+  const tmpRepo = fs.mkdtempSync(path.join(os.tmpdir(), "tts-audit-test-"));
+  try {
+    fs.writeFileSync(
+      path.join(tmpRepo, "entry.mjs"),
+      [
+        'import { fileURLToPath } from "node:url";',
+        'import { resolve } from "node:path";',
+        "try { doWork(); } catch (e) {}",
+        "if (fileURLToPath(import.meta.url) === resolve(process.argv[1])) { main(); }",
+        "const s1 = arr.slice(t, 2 * t).reduce((a, b) => a + b, 0) / Math.max(1, arr.length - 2 * t);",
+        "",
+      ].join("\n"),
+    );
+    fs.writeFileSync(
+      path.join(tmpRepo, "helper.py"),
+      "try:\n    run()\nexcept Exception:\n    pass\n",
+    );
+    const plantedAudit = auditExternalRepository({ targetDir: tmpRepo });
+    const kinds = new Set(plantedAudit.findings.map((f) => f.kind));
+    assert.ok(kinds.has("silent_catch_swallow"), "Expected silent_catch_swallow");
+    assert.ok(kinds.has("raw_argv1_symlink_hazard"), "Expected raw_argv1_symlink_hazard");
+    assert.ok(kinds.has("slice_divisor_remainder_hazard"), "Expected slice_divisor_remainder_hazard");
+    assert.equal(plantedAudit.hygieneViolations, 0);
+  } finally {
+    fs.rmSync(tmpRepo, { recursive: true, force: true });
+  }
+
+  const selfAudit = auditExternalRepository({
+    targetDir: path.join(process.cwd(), "concepts/genesis/cognition"),
+  });
+  assert.equal(selfAudit.hygieneViolations, 0);
+  assert.equal(
+    selfAudit.findingCount,
+    0,
+    `Expected 0 findings on concepts/genesis/cognition, got ${JSON.stringify(selfAudit.findings)}`,
+  );
 });

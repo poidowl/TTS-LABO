@@ -45,10 +45,11 @@ const LAB_DOC_PATHS = Object.freeze([
   "neon/solo02_kawaii/NEON_TO_ASTRA_FINDINGS.md",
 ]);
 
-function parseGitCommits(repoRoot) {
+function parseGitCommits(repoRoot, untilRevision = null) {
+  const revArgs = untilRevision ? [untilRevision] : ["--all"];
   const raw = execFileSync(
     "git",
-    ["log", "--all", "--numstat", "--pretty=format:COMMIT|%H|%P|%ct|%s"],
+    ["log", ...revArgs, "--numstat", "--pretty=format:COMMIT|%H|%P|%ct|%s"],
     { cwd: repoRoot, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 },
   );
   const lines = raw.split(/\r?\n/);
@@ -76,10 +77,11 @@ function parseGitCommits(repoRoot) {
   return commits;
 }
 
-function parsePatchSignals(repoRoot) {
+function parsePatchSignals(repoRoot, untilRevision = null) {
+  const revArgs = untilRevision ? [untilRevision] : ["--all"];
   const raw = execFileSync(
     "git",
-    ["log", "--all", "--unified=0", "-n", "131", "--pretty=format:COMMIT|%H"],
+    ["log", ...revArgs, "--unified=0", "-n", "131", "--pretty=format:COMMIT|%H"],
     { cwd: repoRoot, encoding: "utf8", maxBuffer: 32 * 1024 * 1024 },
   );
   const map = new Map();
@@ -315,14 +317,29 @@ function makeTransition({
   };
 }
 
-function mineLabDocSpecimens(repoRoot) {
+function mineLabDocSpecimens(repoRoot, { untilRevision = null, knownShortHashes = null } = {}) {
   const docsAnalyzed = [];
   const docTransitions = [];
 
   const checkDoc = (relPath) => {
-    const full = path.join(repoRoot, relPath);
-    if (!fs.existsSync(full)) return null;
-    const body = scrubHygieneText(fs.readFileSync(full, "utf8"));
+    let rawText = null;
+    if (untilRevision) {
+      try {
+        rawText = execFileSync("git", ["show", `${untilRevision}:${relPath}`], {
+          cwd: repoRoot,
+          encoding: "utf8",
+          maxBuffer: 8 * 1024 * 1024,
+          stdio: ["ignore", "pipe", "ignore"],
+        });
+      } catch {
+        return null;
+      }
+    } else {
+      const full = path.join(repoRoot, relPath);
+      if (!fs.existsSync(full)) return null;
+      rawText = fs.readFileSync(full, "utf8");
+    }
+    const body = scrubHygieneText(rawText);
     docsAnalyzed.push({ path: relPath, bytes: Buffer.byteLength(body, "utf8"), lines: body.split(/\r?\n/).length });
     return body;
   };
@@ -570,96 +587,107 @@ function mineLabDocSpecimens(repoRoot) {
 
   const hasGuardrails = docsAnalyzed.some((d) => d.path === "GUARDRAILS.md");
   const hasTreasures = docsAnalyzed.some((d) => d.path === "TREASURES.md");
+  const hasCommit = (prefix) => !knownShortHashes || knownShortHashes.has(prefix);
   if (hasGuardrails && hasTreasures) {
     const unificationSyndrome = { baseOverlap: 0.84, auxLag: 0.82, complexityPressure: 0.68 };
-    docTransitions.push(
-      makeTransition({
-        id: "doc_unify_scar_75eca24",
-        sourceType: "lab_doc",
-        sourceRef: "GUARDRAILS.md#75eca24",
-        syndrome: unificationSyndrome,
-        noeme: "M",
-        credit: -0.90,
-        archetype: "PATH_DIVERGENCE_BYPASS",
-        label: "Unification scar (75eca24): duplicate voice path survived smoke tests",
-      }),
-      makeTransition({
-        id: "doc_unify_cure_i_75eca24",
-        sourceType: "lab_doc",
-        sourceRef: "GUARDRAILS.md#75eca24",
-        syndrome: unificationSyndrome,
-        noeme: "I",
-        credit: 0.93,
-        archetype: "PATH_DIVERGENCE_BYPASS",
-        label: "Unification cure (75eca24): isolate diverse input cohort before trusting unification",
-      }),
-      makeTransition({
-        id: "doc_unify_cure_c_75eca24",
-        sourceType: "lab_doc",
-        sourceRef: "GUARDRAILS.md#75eca24",
-        syndrome: unificationSyndrome,
-        gates: { isolated: 1.0 },
-        prefixNoemes: ["I"],
-        noeme: "C",
-        credit: 0.95,
-        archetype: "PATH_DIVERGENCE_BYPASS",
-        label: "Unification cure (75eca24): compare execution spines across inputs and delete duplicate path",
-      }),
-      makeTransition({
-        id: "doc_unify_scar_3c90748",
-        sourceType: "lab_doc",
-        sourceRef: "TREASURES.md#3c90748",
-        syndrome: unificationSyndrome,
-        noeme: "M",
-        credit: -0.90,
-        archetype: "PATH_DIVERGENCE_BYPASS",
-        label: "Unification scar (3c90748): symlink entrypoint exited 0 with empty stdout",
-      }),
-      makeTransition({
-        id: "doc_unify_cure_i_3c90748",
-        sourceType: "lab_doc",
-        sourceRef: "TREASURES.md#3c90748",
-        syndrome: unificationSyndrome,
-        noeme: "I",
-        credit: 0.93,
-        archetype: "PATH_DIVERGENCE_BYPASS",
-        label: "Unification cure (3c90748): isolate direct vs alias invocation cohort",
-      }),
-      makeTransition({
-        id: "doc_unify_cure_c_3c90748",
-        sourceType: "lab_doc",
-        sourceRef: "TREASURES.md#3c90748",
-        syndrome: unificationSyndrome,
-        gates: { isolated: 1.0 },
-        prefixNoemes: ["I"],
-        noeme: "C",
-        credit: 0.95,
-        archetype: "PATH_DIVERGENCE_BYPASS",
-        label: "Unification cure (3c90748): verify aliased invocation enters the canonical dominator spine",
-      }),
-      makeTransition({
-        id: "doc_unify_cure_i_fb9d55b",
-        sourceType: "lab_doc",
-        sourceRef: "GUARDRAILS.md#fb9d55b",
-        syndrome: unificationSyndrome,
-        noeme: "I",
-        credit: 0.93,
-        archetype: "PATH_DIVERGENCE_BYPASS",
-        label: "Unification cure (fb9d55b/972cb7e): isolate probe vs runtime vs comparison input cohort",
-      }),
-      makeTransition({
-        id: "doc_unify_cure_c_fb9d55b",
-        sourceType: "lab_doc",
-        sourceRef: "TREASURES.md#972cb7e",
-        syndrome: unificationSyndrome,
-        gates: { isolated: 1.0 },
-        prefixNoemes: ["I"],
-        noeme: "C",
-        credit: 0.95,
-        archetype: "PATH_DIVERGENCE_BYPASS",
-        label: "Unification cure (fb9d55b/972cb7e): couple probe and comparison modes to one connected renderer spine",
-      }),
-    );
+    if (hasCommit("75eca24")) {
+      docTransitions.push(
+        makeTransition({
+          id: "doc_unify_scar_75eca24",
+          sourceType: "lab_doc",
+          sourceRef: "GUARDRAILS.md#75eca24",
+          syndrome: unificationSyndrome,
+          noeme: "M",
+          credit: -0.90,
+          archetype: "PATH_DIVERGENCE_BYPASS",
+          label: "Unification scar (75eca24): duplicate voice path survived smoke tests",
+        }),
+        makeTransition({
+          id: "doc_unify_cure_i_75eca24",
+          sourceType: "lab_doc",
+          sourceRef: "GUARDRAILS.md#75eca24",
+          syndrome: unificationSyndrome,
+          noeme: "I",
+          credit: 0.93,
+          archetype: "PATH_DIVERGENCE_BYPASS",
+          label: "Unification cure (75eca24): isolate diverse input cohort before trusting unification",
+        }),
+        makeTransition({
+          id: "doc_unify_cure_c_75eca24",
+          sourceType: "lab_doc",
+          sourceRef: "GUARDRAILS.md#75eca24",
+          syndrome: unificationSyndrome,
+          gates: { isolated: 1.0 },
+          prefixNoemes: ["I"],
+          noeme: "C",
+          credit: 0.95,
+          archetype: "PATH_DIVERGENCE_BYPASS",
+          label: "Unification cure (75eca24): compare execution spines across inputs and delete duplicate path",
+        }),
+      );
+    }
+    if (hasCommit("3c90748")) {
+      docTransitions.push(
+        makeTransition({
+          id: "doc_unify_scar_3c90748",
+          sourceType: "lab_doc",
+          sourceRef: "TREASURES.md#3c90748",
+          syndrome: unificationSyndrome,
+          noeme: "M",
+          credit: -0.90,
+          archetype: "PATH_DIVERGENCE_BYPASS",
+          label: "Unification scar (3c90748): symlink entrypoint exited 0 with empty stdout",
+        }),
+        makeTransition({
+          id: "doc_unify_cure_i_3c90748",
+          sourceType: "lab_doc",
+          sourceRef: "TREASURES.md#3c90748",
+          syndrome: unificationSyndrome,
+          noeme: "I",
+          credit: 0.93,
+          archetype: "PATH_DIVERGENCE_BYPASS",
+          label: "Unification cure (3c90748): isolate direct vs alias invocation cohort",
+        }),
+        makeTransition({
+          id: "doc_unify_cure_c_3c90748",
+          sourceType: "lab_doc",
+          sourceRef: "TREASURES.md#3c90748",
+          syndrome: unificationSyndrome,
+          gates: { isolated: 1.0 },
+          prefixNoemes: ["I"],
+          noeme: "C",
+          credit: 0.95,
+          archetype: "PATH_DIVERGENCE_BYPASS",
+          label: "Unification cure (3c90748): verify aliased invocation enters the canonical dominator spine",
+        }),
+      );
+    }
+    if (hasCommit("fb9d55b")) {
+      docTransitions.push(
+        makeTransition({
+          id: "doc_unify_cure_i_fb9d55b",
+          sourceType: "lab_doc",
+          sourceRef: "GUARDRAILS.md#fb9d55b",
+          syndrome: unificationSyndrome,
+          noeme: "I",
+          credit: 0.93,
+          archetype: "PATH_DIVERGENCE_BYPASS",
+          label: "Unification cure (fb9d55b/972cb7e): isolate probe vs runtime vs comparison input cohort",
+        }),
+        makeTransition({
+          id: "doc_unify_cure_c_fb9d55b",
+          sourceType: "lab_doc",
+          sourceRef: "TREASURES.md#972cb7e",
+          syndrome: unificationSyndrome,
+          gates: { isolated: 1.0 },
+          prefixNoemes: ["I"],
+          noeme: "C",
+          credit: 0.95,
+          archetype: "PATH_DIVERGENCE_BYPASS",
+          label: "Unification cure (fb9d55b/972cb7e): couple probe and comparison modes to one connected renderer spine",
+        }),
+      );
+    }
   }
 
   return { docsAnalyzed, docTransitions };
@@ -669,11 +697,16 @@ function mineLabDocSpecimens(repoRoot) {
  * Mine TTS-LABO git commit graph + patch signals + lab markdown specimens
  * into a structured dataset of epistemic transitions (`trainTransitions` & `holdoutTransitions`).
  */
-export function mineTtsLaboCorpus({ repoRoot = process.cwd(), dipoleWindow = 6 } = {}) {
-  const rawCommits = parseGitCommits(repoRoot);
+export function mineTtsLaboCorpus({
+  repoRoot = process.cwd(),
+  dipoleWindow = 6,
+  untilRevision = null,
+} = {}) {
+  const rawCommits = parseGitCommits(repoRoot, untilRevision);
   const excludedSelfCommits = rawCommits.filter((c) => isSelfCognitionCommit(c));
   const commits = rawCommits.filter((c) => !isSelfCognitionCommit(c));
-  const patchMap = parsePatchSignals(repoRoot);
+  const knownShortHashes = untilRevision ? new Set(commits.map((c) => c.shortHash)) : null;
+  const patchMap = parsePatchSignals(repoRoot, untilRevision);
   const commitObs = commits.map((c) => extractCommitObservables(c, patchMap.get(c.hash)));
 
   const transitions = [];
@@ -799,7 +832,10 @@ export function mineTtsLaboCorpus({ repoRoot = process.cwd(), dipoleWindow = 6 }
   }
 
   // 2. Documented lab specimens from markdown records
-  const { docsAnalyzed, docTransitions } = mineLabDocSpecimens(repoRoot);
+  const { docsAnalyzed, docTransitions } = mineLabDocSpecimens(repoRoot, {
+    untilRevision,
+    knownShortHashes,
+  });
   transitions.push(...docTransitions);
 
   // Deterministic 75/25 train/holdout split
@@ -814,6 +850,7 @@ export function mineTtsLaboCorpus({ repoRoot = process.cwd(), dipoleWindow = 6 }
   const cureCount = transitions.filter((t) => t.credit > 0).length;
 
   return {
+    untilRevision: untilRevision || "HEAD",
     commitsAnalyzed: commits.length,
     excludedSelfCommits: excludedSelfCommits.length,
     docsAnalyzed: docsAnalyzed.length,
@@ -822,6 +859,7 @@ export function mineTtsLaboCorpus({ repoRoot = process.cwd(), dipoleWindow = 6 }
     scarCount,
     cureCount,
     summary: {
+      untilRevision: untilRevision || "HEAD",
       commitsAnalyzed: commits.length,
       excludedSelfCommits: excludedSelfCommits.length,
       docsAnalyzed: docsAnalyzed.length,

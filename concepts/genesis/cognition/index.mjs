@@ -80,3 +80,15 @@ export {
   buildThoughtLawSystemPrompt,
   LawGuidedLlmCodingAgent,
 } from "./llm_bridge.mjs";
+
+export {
+  DEFAULT_CLEAN_CONTROL_SYNDROMES,
+  witnessToTransitions,
+  evolveLawBookFromWitnesses,
+} from "./witness_evolver.mjs";
+
+export {
+  HISTORICAL_GIT_SPECIMENS,
+  runPrequentialGitTimeMachineStudy,
+  auditExternalRepository,
+} from "./git_time_machine.mjs";

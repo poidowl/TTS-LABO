@@ -15,13 +15,16 @@
 - `trace_calculus.mjs`: 依存ゼロの複数ファイル ESM 計装器＋`node:vm` リンカ。`output_only` / `raw_branch_diff` / `quotient_spine`（支配幹射影 $\pi_{\text{spine}}$）の 3 方式で実行経路を比較
 - `unfamiliar_ug_arena.mjs`: 初期単体テスト全緑の未知複数ファイル 10 課題（潜伏バイパス 5 課題＋正常な末端多態対照群 5 課題）、実ソース書き換え型 AST 修復器（`synthesizeWorkspaceRepair`）、自動回帰テスト生成、`IDEAL_FP` 差動ミラー
 - `llm_bridge.mjs`: ローカル loopback 専用（`assertLoopbackEndpoint`）の `LawGuidedLlmCodingAgent`。規則注入・正常系への過剰修正拒否（`IDEAL_FP == 0`）・反例証人フィードバックによる 2 ラウンド収束
+- `witness_evolver.mjs`: 反例証人から規則を有界に育てる 4 ゲート進化篩（冗長剪定・反事実リフト＋MDL・`IDEAL_FP == 0` 教条拒否・ゲーテの樹冠上限 `maxRules`）
+- `git_time_machine.mjs`: 実 `TTS-LABO` 履歴 12 スナップショット（修正前 6＋修正後 6）のウォークフォワード時間旅行検証（単一幹天井 `1/6` vs 12/24 凍結規則 `6/6`・`IDEAL_FP = 0/6`）と読み取り専用クロスリポジトリ監査器（`auditExternalRepository`）
 
 ## 実行
 
 ```sh
 node concepts/genesis/cognition/cli.mjs study
 node concepts/genesis/cognition/cli.mjs path-study
-node concepts/genesis/cognition/cli.mjs path-study --json
+node concepts/genesis/cognition/cli.mjs time-machine
+node concepts/genesis/cognition/cli.mjs audit-repo .
 node concepts/genesis/cognition/cli.mjs ablate
 node --test test/genesis_cognition.test.mjs
 ```

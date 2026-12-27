@@ -1447,6 +1447,16 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：バントゥー諸語の音韻論的な検討。スワヒリ語の同一綴り mbaya は修飾する名詞クラスが1・3のとき m が単独音節、9・10のとき mb が音節頭の複合子音になる例を紹介。ここで新規音響計測・聴取試験は行っていない。
   - ラボで試す：同じ mbaya の文字でも mtu/mti に続く場合と nyumba に続く場合で、鼻音の音節境界・長さを変更する読み規則を試す。一律の mb→単一音素・または常に二音節化ではなく、形態情報を使う。
 
+## ナイジェリア・ピジン（Naijá）：文法と声の高さ・長さ
+
+- **New Methods for Exploring Intonosyntax: Introducing an Intonosyntactic Treebank for Nigerian Pidgin** — Strickland et al. (2024), [LREC-COLING 原典](https://aclanthology.org/2024.lrec-main.1068/)・[PDF](https://aclanthology.org/2024.lrec-main.1068.pdf)。
+  - 分かったこと：自発話コーパスの隣接する未来助動詞 go と移動動詞 go の89組中80組で後者の平均F0が高い。単音節の複合語82組と修飾関係549組では、後要素が長くなる傾向に関連（Fisher検定 p=0.048）があり、F0には同様の有意差なし（p=0.636）。探索的な生産データであり、聴取による因果検証ではない。
+  - ラボで試す：同じ音素列の go go で文法役割別のF0を変える条件と長さだけを変える条件を比較する。複合語ではF0を固定して相対持続時間のみを変え、母語話者が区別できるか確かめる。
+- **Tone in Naijá: A prosodic experiment on the realization of copular and imperfective /de/ and its consequences for spelling** — Maria Mazzoli (2022), [著者所属大学の要旨・書誌](https://research.rug.nl/en/publications/tone-in-naij%C3%A1-a-prosodic-experiment-on-the-realization-of-copular/)。
+  - 分かったこと：母語化の度合いが異なるNaijá話者3人の読み上げで、無標の綴り DE でも統語機能による高低の区別が生じたと要旨が報告。実験本文・効果量・知覚試験は未確認。
+  - ラボで試す：存在・所在動詞と不完了標識の /de/ を字面だけで同じ抑揚にせず、文法機能に基づく高さの条件を独立させて検査する。
+- 補足の対立仮説：[Strickland & Lacheret-Dujour, A quantitative approach to Nigerian Pidgin prosody: revisiting tonal analyses（会議要旨）](https://www.universiteitleiden.nl/binaries/content/assets/geesteswetenschappen/lucl/wocl-2024/strickland_lacheretdujour_leidenabstract.pdf) は自発話約5時間で音高差に長さの差も伴うと報告し、声調説に対して強勢説を再検討している。合成ではどちらかに決め打ちせず、高さと時間を独立に操作する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

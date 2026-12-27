@@ -574,7 +574,10 @@ export function transportVoiceLawsByVessel(baseVoiceLaws, relVessel) {
   const newBaseSt = oldBaseSt + relVessel.pitchMeanSt;
   doc.P.base[0] = roundTo(newBaseSt, 4);
 
+  const priorPooled = baseVoiceLaws.P?.modes?.pooled?.knots || null;
+  const priorRise = baseVoiceLaws.P?.modes?.rise?.knots || null;
   for (const modeKey of Object.keys(doc.P.modes)) {
+    if (modeKey === "rise") continue;
     doc.P.modes[modeKey].knots = doc.P.modes[modeKey].knots.map(([st, db], idx) => {
       const tau = idx / 12.0;
       const tail = endingTailBasis(tau);
@@ -583,9 +586,31 @@ export function transportVoiceLawsByVessel(baseVoiceLaws, relVessel) {
         rangeScale * (st - oldBaseSt) +
         relVessel.slopeSt * contourP1(tau) +
         relVessel.bowSt * contourP2(tau) +
-        (modeKey === "rise" ? 0.0 : relVessel.endingSt * tail);
+        relVessel.endingSt * tail;
       return [roundTo(nextSt, 4), db];
     });
+  }
+  if (doc.P.modes.rise?.knots) {
+    const riseKnots = doc.P.modes.rise.knots;
+    const newPooled = doc.P.modes.pooled?.knots;
+    if (
+      Array.isArray(newPooled) &&
+      Array.isArray(priorPooled) &&
+      Array.isArray(priorRise) &&
+      newPooled.length === riseKnots.length &&
+      priorPooled.length === riseKnots.length &&
+      priorRise.length === riseKnots.length
+    ) {
+      doc.P.modes.rise.knots = riseKnots.map(([_st, db], idx) => {
+        const riseLift = rangeScale * (priorRise[idx][0] - priorPooled[idx][0]);
+        return [roundTo(newPooled[idx][0] + riseLift, 4), db];
+      });
+    } else {
+      doc.P.modes.rise.knots = riseKnots.map(([st, db]) => [
+        roundTo(newBaseSt + rangeScale * (st - oldBaseSt), 4),
+        db,
+      ]);
+    }
   }
   if (doc.P.link?.by_phone) {
     for (const sym of Object.keys(doc.P.link.by_phone)) {
@@ -838,6 +863,12 @@ export function adaptVoiceLaws({
   }
 
   // Conjugate Empirical Bayes update on P (contours, register, coupling centres)
+  const priorRiseLift =
+    Array.isArray(doc.P?.modes?.rise?.knots) &&
+    Array.isArray(doc.P?.modes?.pooled?.knots) &&
+    doc.P.modes.rise.knots.length === doc.P.modes.pooled.knots.length
+      ? doc.P.modes.rise.knots.map((rk, k) => rk[0] - doc.P.modes.pooled.knots[k][0])
+      : null;
   if (contours.pooled.length) {
     const nP = contours.pooled.length;
     const wP = nP / (nP + 2.0);
@@ -853,6 +884,12 @@ export function adaptVoiceLaws({
       doc.P.modes.fall.knots = doc.P.modes.pooled.knots.map((x) => x.slice());
     }
     doc.P.base[0] = roundTo(median(doc.P.modes.pooled.knots.map((k) => k[0])), 4);
+    if (!contours.rise.length && doc.P.modes.rise && priorRiseLift) {
+      doc.P.modes.rise.knots = doc.P.modes.pooled.knots.map(([pst], k) => [
+        roundTo(pst + priorRiseLift[k], 4),
+        doc.P.modes.rise.knots[k][1],
+      ]);
+    }
   }
   if (contours.rise.length && doc.P.modes.rise) {
     const nR = contours.rise.length;

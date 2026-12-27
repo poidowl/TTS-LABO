@@ -600,6 +600,11 @@ function evalConstOp(node, childConsts) {
       const hi = Math.max(v[1], v[2]);
       return Math.min(Math.max(v[0], lo), hi);
     }
+    if (node.name === "bell") {
+      const s = Math.max(1e-3, Math.abs(v[2]));
+      const z = (v[0] - v[1]) / s;
+      return Math.exp(-0.5 * z * z);
+    }
     if (node.name === "sin") return Math.sin(v[0]);
     if (node.name === "cos") return Math.cos(v[0]);
     if (node.name === "tan") return Math.tan(v[0]);
@@ -1429,11 +1434,15 @@ function ivSub(aLo, aHi, bLo, bHi) {
   return [aLo - bHi, aHi - bLo];
 }
 
+function extMul(p, q) {
+  return p === 0 || q === 0 ? 0 : p * q;
+}
+
 function ivMul(aLo, aHi, bLo, bHi) {
-  const p1 = aLo * bLo;
-  const p2 = aLo * bHi;
-  const p3 = aHi * bLo;
-  const p4 = aHi * bHi;
+  const p1 = extMul(aLo, bLo);
+  const p2 = extMul(aLo, bHi);
+  const p3 = extMul(aHi, bLo);
+  const p4 = extMul(aHi, bHi);
   return [Math.min(p1, p2, p3, p4), Math.max(p1, p2, p3, p4)];
 }
 
@@ -1488,9 +1497,9 @@ function evalAstPoint(node, varName, x, ctx) {
         return Math.min(Math.max(a[0], lo), hi);
       }
       case "step": return a[0] > 0 ? 1 : 0;
-      case "sigmoid": return 1 / (1 + Math.exp(-Math.max(-60, Math.min(60, a[0]))));
+      case "sigmoid": return 1 / (1 + Math.exp(-Math.max(-40, Math.min(40, a[0]))));
       case "bell": {
-        const w = Math.max(1e-9, Math.abs(a[2]));
+        const w = Math.max(1e-3, Math.abs(a[2]));
         const z = (a[0] - a[1]) / w;
         return Math.exp(-0.5 * z * z);
       }
@@ -1506,21 +1515,99 @@ function evalAstPoint(node, varName, x, ctx) {
   return NaN;
 }
 
+function ivConstDual(c) {
+  return { vLo: c, vHi: c, dLo: 0, dHi: 0, total: Number.isFinite(c), hasJump: false };
+}
+
+function ivSubDual(l, r) {
+  if (!l.total || !r.total) {
+    return { vLo: NaN, vHi: NaN, dLo: NaN, dHi: NaN, total: false, hasJump: l.hasJump || r.hasJump };
+  }
+  const [vLo, vHi] = ivSub(l.vLo, l.vHi, r.vLo, r.vHi);
+  const [dLo, dHi] = ivSub(l.dLo, l.dHi, r.dLo, r.dHi);
+  return { vLo, vHi, dLo, dHi, total: Number.isFinite(vLo) && Number.isFinite(vHi), hasJump: l.hasJump || r.hasJump };
+}
+
+function ivDivDual(l, r) {
+  const hasJump = l.hasJump || r.hasJump;
+  if (!l.total || !r.total || (r.vLo <= 1e-15 && r.vHi >= -1e-15)) {
+    return { vLo: NaN, vHi: NaN, dLo: NaN, dHi: NaN, total: false, hasJump };
+  }
+  const invLo = 1 / r.vHi;
+  const invHi = 1 / r.vLo;
+  const [vLo, vHi] = ivMul(l.vLo, l.vHi, invLo, invHi);
+  const [t1Lo, t1Hi] = ivMul(l.dLo, l.dHi, r.vLo, r.vHi);
+  const [t2Lo, t2Hi] = ivMul(l.vLo, l.vHi, r.dLo, r.dHi);
+  const [numLo, numHi] = ivSub(t1Lo, t1Hi, t2Lo, t2Hi);
+  const [denLo, denHi] = ivSqr(r.vLo, r.vHi);
+  const [dLo, dHi] = ivMul(numLo, numHi, 1 / denHi, 1 / denLo);
+  return { vLo, vHi, dLo, dHi, total: Number.isFinite(vLo) && Number.isFinite(vHi), hasJump };
+}
+
+function ivAbsDual(u) {
+  if (!u.total) return u;
+  let vLo;
+  let vHi;
+  let sLo;
+  let sHi;
+  if (u.vLo >= 0) {
+    vLo = u.vLo;
+    vHi = u.vHi;
+    sLo = u.vHi === 0 ? -1 : 1;
+    sHi = 1;
+  } else if (u.vHi <= 0) {
+    vLo = -u.vHi;
+    vHi = -u.vLo;
+    sLo = -1;
+    sHi = u.vLo === 0 ? 1 : -1;
+  } else {
+    vLo = 0;
+    vHi = Math.max(-u.vLo, u.vHi);
+    sLo = -1;
+    sHi = 1;
+  }
+  const [dLo, dHi] = ivMul(sLo, sHi, u.dLo, u.dHi);
+  return { vLo, vHi, dLo, dHi, total: true, hasJump: u.hasJump };
+}
+
+function ivMinDual(a, b) {
+  const hasJump = a.hasJump || b.hasJump;
+  if (!a.total || !b.total) {
+    return { vLo: NaN, vHi: NaN, dLo: NaN, dHi: NaN, total: false, hasJump };
+  }
+  const vLo = Math.min(a.vLo, b.vLo);
+  const vHi = Math.min(a.vHi, b.vHi);
+  if (a.vHi < b.vLo) return { vLo, vHi, dLo: a.dLo, dHi: a.dHi, total: true, hasJump };
+  if (b.vHi < a.vLo) return { vLo, vHi, dLo: b.dLo, dHi: b.dHi, total: true, hasJump };
+  return { vLo, vHi, dLo: Math.min(a.dLo, b.dLo), dHi: Math.max(a.dHi, b.dHi), total: true, hasJump };
+}
+
+function ivMaxDual(a, b) {
+  const hasJump = a.hasJump || b.hasJump;
+  if (!a.total || !b.total) {
+    return { vLo: NaN, vHi: NaN, dLo: NaN, dHi: NaN, total: false, hasJump };
+  }
+  const vLo = Math.max(a.vLo, b.vLo);
+  const vHi = Math.max(a.vHi, b.vHi);
+  if (a.vLo > b.vHi) return { vLo, vHi, dLo: a.dLo, dHi: a.dHi, total: true, hasJump };
+  if (b.vLo > a.vHi) return { vLo, vHi, dLo: b.dLo, dHi: b.dHi, total: true, hasJump };
+  return { vLo, vHi, dLo: Math.min(a.dLo, b.dLo), dHi: Math.max(a.dHi, b.dHi), total: true, hasJump };
+}
+
 /**
  * Interval + Clarke Subdifferential Forward-Mode Dual Evaluator over `[xLo, xHi]`.
  * Guarantees `v in [vLo, vHi]` and generalized derivative `f'(x) in [dLo, dHi]`
- * for EVERY `x in [xLo, xHi]`.
+ * for EVERY `x in [xLo, xHi]`, propagating partial derivatives across ALL argument slots.
  */
 function evalIntervalDual(node, varName, xLo, xHi, ctx) {
   if (node.kind === "num") {
-    return { vLo: node.value, vHi: node.value, dLo: 0, dHi: 0, total: Number.isFinite(node.value), hasJump: false };
+    return ivConstDual(node.value);
   }
   if (node.kind === "var") {
     if (node.name === varName) {
       return { vLo: xLo, vHi: xHi, dLo: 1, dHi: 1, total: true, hasJump: false };
     }
-    const c = Number(ctx[node.name] ?? 0);
-    return { vLo: c, vHi: c, dLo: 0, dHi: 0, total: Number.isFinite(c), hasJump: false };
+    return ivConstDual(Number(ctx[node.name] ?? 0));
   }
   if (node.kind === "neg") {
     const c = evalIntervalDual(node.child, varName, xLo, xHi, ctx);
@@ -1539,9 +1626,7 @@ function evalIntervalDual(node, varName, xLo, xHi, ctx) {
       return { vLo, vHi, dLo, dHi, total: Number.isFinite(vLo) && Number.isFinite(vHi), hasJump };
     }
     if (node.op === "-") {
-      const [vLo, vHi] = ivSub(l.vLo, l.vHi, r.vLo, r.vHi);
-      const [dLo, dHi] = ivSub(l.dLo, l.dHi, r.dLo, r.dHi);
-      return { vLo, vHi, dLo, dHi, total: Number.isFinite(vLo) && Number.isFinite(vHi), hasJump };
+      return ivSubDual(l, r);
     }
     if (node.op === "*") {
       const [vLo, vHi] = ivMul(l.vLo, l.vHi, r.vLo, r.vHi);
@@ -1551,18 +1636,7 @@ function evalIntervalDual(node, varName, xLo, xHi, ctx) {
       return { vLo, vHi, dLo, dHi, total: Number.isFinite(vLo) && Number.isFinite(vHi), hasJump };
     }
     if (node.op === "/") {
-      if (r.vLo <= 1e-15 && r.vHi >= -1e-15) {
-        return { vLo: NaN, vHi: NaN, dLo: NaN, dHi: NaN, total: false, hasJump };
-      }
-      const invLo = 1 / r.vHi;
-      const invHi = 1 / r.vLo;
-      const [vLo, vHi] = ivMul(l.vLo, l.vHi, invLo, invHi);
-      const [t1Lo, t1Hi] = ivMul(l.dLo, l.dHi, r.vLo, r.vHi);
-      const [t2Lo, t2Hi] = ivMul(l.vLo, l.vHi, r.dLo, r.dHi);
-      const [numLo, numHi] = ivSub(t1Lo, t1Hi, t2Lo, t2Hi);
-      const [denLo, denHi] = ivSqr(r.vLo, r.vHi);
-      const [dLo, dHi] = ivMul(numLo, numHi, 1 / denHi, 1 / denLo);
-      return { vLo, vHi, dLo, dHi, total: Number.isFinite(vLo) && Number.isFinite(vHi), hasJump };
+      return ivDivDual(l, r);
     }
   }
   if (node.kind === "call") {
@@ -1573,80 +1647,42 @@ function evalIntervalDual(node, varName, xLo, xHi, ctx) {
     const hasJump = args.some((a) => a.hasJump);
     const u = args[0];
     if (node.name === "abs") {
-      let vLo;
-      let vHi;
-      let sLo;
-      let sHi;
-      if (u.vLo >= 0) {
-        vLo = u.vLo;
-        vHi = u.vHi;
-        // On [0, +], right-derivative is +1; if strictly 0 everywhere, subdiff is [-1, 1]
-        sLo = u.vHi === 0 ? -1 : 1;
-        sHi = 1;
-      } else if (u.vHi <= 0) {
-        vLo = -u.vHi;
-        vHi = -u.vLo;
-        sLo = -1;
-        sHi = u.vLo === 0 ? 1 : -1;
-      } else {
-        vLo = 0;
-        vHi = Math.max(-u.vLo, u.vHi);
-        sLo = -1;
-        sHi = 1;
-      }
-      const [dLo, dHi] = ivMul(sLo, sHi, u.dLo, u.dHi);
-      return { vLo, vHi, dLo, dHi, total: true, hasJump };
+      return ivAbsDual(u);
     }
     if (node.name === "hinge") {
-      const vLo = Math.max(0, u.vLo);
-      const vHi = Math.max(0, u.vHi);
-      const sLo = u.vLo >= 0 ? (u.vHi === 0 ? 0 : 1) : 0;
-      const sHi = u.vHi <= 0 ? 0 : 1;
-      const [dLo, dHi] = ivMul(sLo, sHi, u.dLo, u.dHi);
-      return { vLo, vHi, dLo, dHi, total: true, hasJump };
+      return ivMaxDual(ivConstDual(0), u);
     }
     if (node.name === "min") {
-      const b = args[1];
-      const vLo = Math.min(u.vLo, b.vLo);
-      const vHi = Math.min(u.vHi, b.vHi);
-      if (u.vHi < b.vLo) return { vLo, vHi, dLo: u.dLo, dHi: u.dHi, total: true, hasJump };
-      if (b.vHi < u.vLo) return { vLo, vHi, dLo: b.dLo, dHi: b.dHi, total: true, hasJump };
-      return { vLo, vHi, dLo: Math.min(u.dLo, b.dLo), dHi: Math.max(u.dHi, b.dHi), total: true, hasJump };
+      return ivMinDual(u, args[1]);
     }
     if (node.name === "max") {
-      const b = args[1];
-      const vLo = Math.max(u.vLo, b.vLo);
-      const vHi = Math.max(u.vHi, b.vHi);
-      if (u.vLo > b.vHi) return { vLo, vHi, dLo: u.dLo, dHi: u.dHi, total: true, hasJump };
-      if (b.vLo > u.vHi) return { vLo, vHi, dLo: b.dLo, dHi: b.dHi, total: true, hasJump };
-      return { vLo, vHi, dLo: Math.min(u.dLo, b.dLo), dHi: Math.max(u.dHi, b.dHi), total: true, hasJump };
+      return ivMaxDual(u, args[1]);
     }
     if (node.name === "clamp") {
-      const loA = args[1];
-      const hiA = args[2];
-      const cLo = Math.min(loA.vLo, hiA.vLo);
-      const cHi = Math.max(loA.vHi, hiA.vHi);
-      const vLo = Math.min(Math.max(u.vLo, cLo), cHi);
-      const vHi = Math.min(Math.max(u.vHi, cLo), cHi);
-      if (u.vHi < cLo || u.vLo > cHi) return { vLo, vHi, dLo: 0, dHi: 0, total: true, hasJump };
-      if (u.vLo > loA.vHi && u.vHi < hiA.vLo) return { vLo, vHi, dLo: u.dLo, dHi: u.dHi, total: true, hasJump };
-      return { vLo, vHi, dLo: Math.min(0, u.dLo), dHi: Math.max(0, u.dHi), total: true, hasJump };
+      // Exact Clarke subdifferential across all 3 arguments (x, lo, hi):
+      // clamp(x, a, b) === min(max(x, min(a, b)), max(a, b))
+      const lo = ivMinDual(args[1], args[2]);
+      const hi = ivMaxDual(args[1], args[2]);
+      return ivMinDual(ivMaxDual(u, lo), hi);
     }
     if (node.name === "step") {
       if (u.vLo > 0) return { vLo: 1, vHi: 1, dLo: 0, dHi: 0, total: true, hasJump };
-      if (u.vHi <= 0 && u.vHi < 0) return { vLo: 0, vHi: 0, dLo: 0, dHi: 0, total: true, hasJump };
-      return { vLo: 0, vHi: 1, dLo: 0, dHi: 0, total: true, hasJump: true };
+      if (u.vHi <= 0) return { vLo: 0, vHi: 0, dLo: 0, dHi: 0, total: true, hasJump };
+      // Stieltjes jump direction delta(u) * u'(x) across u = 0+:
+      const dLo = !u.hasJump && u.dLo >= 0 ? 0 : -Infinity;
+      const dHi = !u.hasJump && u.dHi <= 0 ? 0 : Infinity;
+      return { vLo: 0, vHi: 1, dLo, dHi, total: true, hasJump: true };
     }
     if (node.name === "sigmoid") {
-      const sLo = 1 / (1 + Math.exp(-Math.max(-60, Math.min(60, u.vLo))));
-      const sHi = 1 / (1 + Math.exp(-Math.max(-60, Math.min(60, u.vHi))));
-      // s*(1-s) attains max 0.25 at u=0
+      const uc = ivMinDual(ivMaxDual(u, ivConstDual(-40)), ivConstDual(40));
+      const sLo = 1 / (1 + Math.exp(-uc.vLo));
+      const sHi = 1 / (1 + Math.exp(-uc.vHi));
       const g1 = sLo * (1 - sLo);
       const g2 = sHi * (1 - sHi);
       const gLo = Math.min(g1, g2);
-      const gHi = u.vLo <= 0 && u.vHi >= 0 ? 0.25 : Math.max(g1, g2);
-      const [dLo, dHi] = ivMul(gLo, gHi, u.dLo, u.dHi);
-      return { vLo: sLo, vHi: sHi, dLo, dHi, total: true, hasJump };
+      const gHi = uc.vLo <= 0 && uc.vHi >= 0 ? 0.25 : Math.max(g1, g2);
+      const [dLo, dHi] = ivMul(gLo, gHi, uc.dLo, uc.dHi);
+      return { vLo: sLo, vHi: sHi, dLo, dHi, total: true, hasJump: uc.hasJump };
     }
     if (node.name === "sin") {
       const [vLo, vHi] = ivSin(u.vLo, u.vHi);
@@ -1687,7 +1723,7 @@ function evalIntervalDual(node, varName, xLo, xHi, ctx) {
       if (u.vLo < 0) return { vLo: NaN, vHi: NaN, dLo: NaN, dHi: NaN, total: false, hasJump };
       const vLo = Math.sqrt(u.vLo);
       const vHi = Math.sqrt(u.vHi);
-      if (vLo === 0) return { vLo, vHi, dLo: -Infinity, dHi: Infinity, total: true, hasJump };
+      if (vLo === 0) return { vLo, vHi, dLo: u.dLo >= 0 ? 0 : -Infinity, dHi: u.dHi <= 0 ? 0 : Infinity, total: true, hasJump };
       const [dLo, dHi] = ivMul(1 / (2 * vHi), 1 / (2 * vLo), u.dLo, u.dHi);
       return { vLo, vHi, dLo, dHi, total: true, hasJump };
     }
@@ -1699,20 +1735,24 @@ function evalIntervalDual(node, varName, xLo, xHi, ctx) {
       return { vLo, vHi, dLo, dHi, total: true, hasJump };
     }
     if (node.name === "bell") {
-      const mu = args[1];
-      const w = args[2];
-      if (w.vLo <= 1e-9 && w.vHi >= -1e-9) return { vLo: NaN, vHi: NaN, dLo: NaN, dHi: NaN, total: false, hasJump };
-      const wAbsLo = Math.max(1e-9, w.vLo > 0 ? w.vLo : -w.vHi);
-      const wAbsHi = Math.max(wAbsLo, Math.abs(w.vLo), Math.abs(w.vHi));
-      const [diffLo, diffHi] = ivSub(u.vLo, u.vHi, mu.vLo, mu.vHi);
-      const [zLo, zHi] = ivMul(diffLo, diffHi, 1 / wAbsHi, 1 / wAbsLo);
-      const [z2Lo, z2Hi] = ivSqr(zLo, zHi);
+      // Exact multivariable chain rule across (u, mu, w):
+      // s = max(1e-3, |w|), z = (u - mu) / s, f = exp(-0.5 * z^2)
+      const s = ivMaxDual(ivConstDual(1e-3), ivAbsDual(args[2]));
+      const diff = ivSubDual(u, args[1]);
+      const z = ivDivDual(diff, s);
+      if (!z.total) return z;
+      const [z2Lo, z2Hi] = ivSqr(z.vLo, z.vHi);
       const vLo = Math.exp(-0.5 * z2Hi);
       const vHi = Math.exp(-0.5 * z2Lo);
-      const [zvLo, zvHi] = ivMul(-zHi, -zLo, vLo, vHi);
-      const [gLo, gHi] = ivMul(zvLo, zvHi, 1 / wAbsHi, 1 / wAbsLo);
-      const [dLo, dHi] = ivMul(gLo, gHi, u.dLo, u.dHi);
-      return { vLo, vHi, dLo, dHi, total: true, hasJump };
+      // Exact image of psi'(z) = -z * exp(-0.5 * z^2) on [z.vLo, z.vHi] (extrema strictly at z = +-1)
+      const psiPrime = (zv) => -zv * Math.exp(-0.5 * zv * zv);
+      const cands = [psiPrime(z.vLo), psiPrime(z.vHi)];
+      if (z.vLo <= -1.0 && z.vHi >= -1.0) cands.push(psiPrime(-1.0));
+      if (z.vLo <= 1.0 && z.vHi >= 1.0) cands.push(psiPrime(1.0));
+      const gLo = Math.min(...cands);
+      const gHi = Math.max(...cands);
+      const [dLo, dHi] = ivMul(gLo, gHi, z.dLo, z.dHi);
+      return { vLo, vHi, dLo, dHi, total: Number.isFinite(vLo) && Number.isFinite(vHi), hasJump: hasJump || z.hasJump };
     }
   }
   return { vLo: NaN, vHi: NaN, dLo: NaN, dHi: NaN, total: false, hasJump: false };
@@ -1943,8 +1983,8 @@ export function proveOperatorAxioms({
       if (a * ya < -1e-11 || mid * ym < -1e-11 || b * yb < -1e-11) foundNonPassivePt = true;
       if (a * ya > 1e-11 || mid * ym > 1e-11 || b * yb > 1e-11) foundNonAntiPassivePt = true;
 
-      const subNonDec = iv.hasJump ? yb >= ya - 1e-12 : iv.dLo >= -1e-11;
-      const subNonInc = iv.hasJump ? yb <= ya + 1e-12 : iv.dHi <= 1e-11;
+      const subNonDec = iv.dLo >= -1e-11;
+      const subNonInc = iv.dHi <= 1e-11;
       const [xyLo, xyHi] = ivMul(a, b, iv.vLo, iv.vHi);
       // Mean Value Theorem at 0: if 0 is an endpoint, f(0)=0, and f' >= 0 on [a,b], then x*f(x) = f'(xi)*x^2 >= 0!
       const mvtPassive = zeroFixedPoint && (a === 0 || b === 0) && iv.dLo >= -1e-11;
@@ -1970,11 +2010,7 @@ export function proveOperatorAxioms({
       if (!subNonInc) allNonIncProved = false;
       if (!subPassive) allPassiveProved = false;
       if (!subAntiPassive) allAntiPassiveProved = false;
-      if (iv.hasJump) {
-        if (Math.abs(yb - ya) > 1e-12) lipschitzUpper = Infinity;
-      } else {
-        lipschitzUpper = Math.max(lipschitzUpper, Math.abs(iv.dLo), Math.abs(iv.dHi));
-      }
+      lipschitzUpper = Math.max(lipschitzUpper, Math.abs(iv.dLo), Math.abs(iv.dHi));
     }
 
     // Algebraic parity & idempotence proofs via E-Graph

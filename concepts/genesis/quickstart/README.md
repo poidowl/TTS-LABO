@@ -1,17 +1,17 @@
-# Genesis Quickstart — 二段構え（Bloody Genesis `2.8.1-operators`）
+# Genesis Quickstart — 二段構え（Bloody Genesis `2.8.2-operators`）
 
-96 文・**524.25 秒の純合成音声（人間録音 0 秒）**を倍音／息の 2 系統に完全分離して蒸留した本物の `{ U, A, P }` 規則表（[presets/orphan.voicelaws.json](./presets/orphan.voicelaws.json)）を、**Tier 1（読める玄関: Node.js 20+ のみ）**と **Tier 2（極限凝縮＆ネイティブ: 2,933 B 単一 QR 声ゲノム `GVOX v1`・閉ループ微分可能 `GBC v2` VM・任意 `Blood v0.0.23` 音声鍛造＆盲目逆変換＆本番コード直結 5 モデル形式検証）** の二段構えで提供する Genesis パッケージです。
+96 文・**524.25 秒の純合成音声（人間録音 0 秒）**を倍音／息の 2 系統に完全分離して蒸留した本物の `{ U, A, P }` 規則表（[presets/orphan.voicelaws.json](./presets/orphan.voicelaws.json)）を、**Tier 1（読める玄関: Node.js 20+ のみ）**と **Tier 2（極限凝縮＆ネイティブ: 2,933 B 単一 QR 声ゲノム `GVOX v1`・閉ループ微分可能 `GBC v2` VM・任意 `Blood v0.0.23` 音声鍛造＆盲目逆変換＆本番コード直結 5 モデル有界網羅モデル検査）** の二段構えで提供する Genesis パッケージです。
 
 ## 解決した壁
 
 1. **配布と倫理の壁**: 配布するのは純 JS / 純 Blood コードと、人間録音 0 秒・純合成由来の `orphan.voicelaws.json`、`orphan.gvox.txt`、`orphan.vessel.json`、`hidamari.vessel.json`、`default.lawbook.json` のみ（WASM 0 B、人間録音 0 B、ニューラル重み 0 B）。
 2. **依存の壁**: **Tier 1 に必要なのは Node.js 20 以上だけ（`npm install` 不要）**。**WASM / HuBERT / PyWORLD / C++ コンパイラ / 外部音声ダウンロード / `.venv` すべて不要**で即座に発声します。
 3. **`Sparkless` 本気駆動**: 2 系統分離蒸留した `{ U, A, P }` と真の 5 帯域 `ap5` を標準 `FS01`（132 B/10ms）にコンパイルし、無改造の `concepts/genesis/on_air/sparkless.cjs`（またはゼロ GC ネイティブ Blood 実装）で鳴らします。アクセント核マーカー（`'` / `’` / `ꜜ`）とリー代数フロー（`--flow`）もそのまま使えます。
-4. **4 本柱のフルコース（`2.8.1-operators`・10/10 数理監査完遂版）**:
-   - **代数鍛造所（[../discovery/algebra_forge.mjs](../discovery/algebra_forge.mjs)）**: 厳密 `Z^7` 物理・音声次元型検査（`1.0 * err + vel` や `1.0 * tau + isNucleus` を即遮断）・Union-Find＋合同閉包 `EGraph` 等価飽和・共線ルール統合・マクロ演算子自動発明・区間演算＋Clarke 双対分枝限定法による公理自動証明（`sin(16πx)` 等の格子罠も厳密反証）。
+4. **4 本柱のフルコース（`2.8.2-operators`・10/10 数理監査完遂版）**:
+   - **代数鍛造所（[../discovery/algebra_forge.mjs](../discovery/algebra_forge.mjs)）**: 厳密 `Z^7` 物理・音声次元型検査（`1.0 * err + vel` や `1.0 * tau + isNucleus` を即遮断）・Union-Find＋合同閉包 `EGraph` 等価飽和・共線ルール統合・マクロ演算子自動発明・全引数連鎖律つき区間演算＋Clarke 双対分枝限定法による公理自動証明（`bell`/`clamp`/`step` の全スロット微分と `sin(16πx)` 等の格子罠も厳密判定）。
    - **`GBC v2` 閉ループ微分可能バイトコード VM（[../discovery/bytecode.mjs](../discovery/bytecode.mjs)）**: 32 bit 固定長レジスタ命令 VM 上で 75 ステップ閉ループ ODE / 音声セグメントの前向き双対感度を厳密伝播し、2D Armijo 直線探索・条件ガード `when`・交叉・リング移住・`EGraph` 逆コンパイルを実行。
    - **リー代数接空間 `VesselFlowOp`（[../operators/vessel_flow.mjs](../operators/vessel_flow.mjs)）**: `log`/`exp`/リー括弧/3 次 BCH、シリアライズ可能な群 AST による `then`/`inverse`/`scale(k)` 完全可逆保存、時間変化フロー `say --flow`、盲目 PCM 接空間抽出。
-   - **ネイティブ `Blood v0.0.23`（[blood/](./blood/) / [blood_bridge.mjs](./blood_bridge.mjs)）**: ゼロ GC Sparkless、`std.tasks` 多島並列 `GBC v2` 鍛造（`Z^4` 次元検査＋Armijo 双対勾配降下）、盲目 WAV 逆変換 `Phi^-1`、本番関数を直接網羅実行する 5 モデル BFS＋Tarjan SCC 形式検証＋ミューテーション反証ゲート。
+   - **ネイティブ `Blood v0.0.23`（[blood/](./blood/) / [blood_bridge.mjs](./blood_bridge.mjs)）**: ゼロ GC Sparkless、`std.tasks` 多島並列 `GBC v2` 鍛造（`Z^4` 次元検査＋Armijo 双対勾配降下）、盲目 WAV 逆変換 `Phi^-1`、本番関数を直接網羅実行する 5 モデル有界網羅モデル検査（BFS 安全検査＋Tarjan 終端 SCC ライブロック活性検査＋ミューテーション反証ゲート）。
 
 ## 使い方
 

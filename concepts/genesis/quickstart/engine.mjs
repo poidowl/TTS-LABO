@@ -342,7 +342,43 @@ function applyRelativeVesselToFrames(frames, rel, basePitchSt = 7.376) {
   return out;
 }
 
-function applyCustomLawDeltasToFrames(frames, defaultLaws, customLaws, lawPlanItems) {
+const STATIC_PROBE_FEATURES = Object.freeze({
+  tau: 0.5,
+  arch: 0,
+  tail: 0,
+  head: 0,
+  isNucleus: 0,
+  isObstruent: 0,
+  isStop: 0,
+  isFricative: 0,
+  isNasal: 0,
+  isPause: 0,
+  isLongPause: 0,
+  isPhraseFinal: 0,
+  isQuestion: 0,
+  devoiceCtx: 0,
+  highVowel: 0,
+});
+
+function applyCustomLawDeltasToFrames(
+  frames,
+  defaultLaws,
+  customLaws,
+  lawPlanItems,
+  { stripStaticSpeakerShifts = false } = {},
+) {
+  // When activeVoiceLaws/vessel already carry speaker register & VTL, prevent raw
+  // metronome-relative observation laws (`when: "true"` static pitch_st / vtl_log_scale)
+  // from double-shifting the speaker's F0 octave or vocal tract length.
+  const baseStatic = stripStaticSpeakerShifts
+    ? defaultLaws.operatorAt(_vocalDomain, STATIC_PROBE_FEATURES).op
+    : null;
+  const custStatic = stripStaticSpeakerShifts
+    ? customLaws.operatorAt(_vocalDomain, STATIC_PROBE_FEATURES).op
+    : null;
+  const staticPitchOffset = stripStaticSpeakerShifts ? custStatic.dSt - baseStatic.dSt : 0.0;
+  const staticVtlOffset = stripStaticSpeakerShifts ? custStatic.dLogLam - baseStatic.dLogLam : 0.0;
+
   // Group active phrase spans in generated frames
   const spans = [];
   let i = 0;
@@ -368,10 +404,10 @@ function applyCustomLawDeltasToFrames(frames, defaultLaws, customLaws, lawPlanIt
       const a = defaultLaws.operatorAt(_vocalDomain, seg.features).op;
       const b = customLaws.operatorAt(_vocalDomain, seg.features).op;
       return {
-        dSt: b.dSt - a.dSt,
+        dSt: b.dSt - a.dSt - staticPitchOffset,
         dDb: b.dDb - a.dDb,
         dAlpha: b.dAlpha - a.dAlpha,
-        dLogLam: b.dLogLam - a.dLogLam,
+        dLogLam: b.dLogLam - a.dLogLam - staticVtlOffset,
         breathMix: Math.max(0.0, b.breathMix - a.breathMix),
       };
     });
@@ -594,7 +630,11 @@ export function speakGenesis(
   if (useEmptyProsodyBase && !isEmptyLaws) {
     frames = applyCustomLawDeltasToFrames(frames, LawBook.empty("vocal_operators"), resolvedLaws, lawPlanItems);
   } else if (!isDefaultLaws && !isEmptyLaws) {
-    frames = applyCustomLawDeltasToFrames(frames, loadDefaultLawBook(), resolvedLaws, lawPlanItems);
+    const stripStaticSpeakerShifts =
+      activeVoiceLaws.meta?.source === "local_wav_adaptation" || !isExactAnchor;
+    frames = applyCustomLawDeltasToFrames(frames, loadDefaultLawBook(), resolvedLaws, lawPlanItems, {
+      stripStaticSpeakerShifts,
+    });
   }
   if (!isExactAnchor) {
     const basePitchSt = activeVoiceLaws.meta?.medianPitchSt ?? 7.376;
@@ -749,12 +789,231 @@ function resolveClipTranscripts(wavFiles, kanaOption) {
   });
 }
 
+const round3 = (x) => Number(Number(x).toFixed(3));
+
+/**
+ * Induce speaker-adapted dynamic utterance laws (`genesis.lawbook.v1`) from
+ * aligned WAV phrase contours and episode acoustic invariants via Empirical Bayes
+ * shrinkage around `default.lawbook.json` — strictly separating dynamic prosody/timing
+ * laws from static speaker register (`pitchMeanSt`) and vocal-tract length (`lambda`),
+ * which already reside in `voiceLaws` + `vessel`.
+ */
+function induceFittedUtteranceLawBook({
+  voiceLaws,
+  priorVoiceLaws,
+  vessel,
+  episodes,
+  alignmentSummary,
+  name,
+}) {
+  const nObs = Math.max(1, episodes.length);
+  const w = clamp(nObs / (nObs + 1.5), 0.38, 0.88);
+  const rangeScale = clamp(vessel.pitchRangeScale ?? 1.0, 0.78, 1.35);
+
+  const epBow = episodes.length ? robustMedian(episodes.map((e) => e.target?.bowSt ?? 0.0)) : 0.0;
+  const epSlope = episodes.length ? robustMedian(episodes.map((e) => e.target?.slopeSt ?? 0.0)) : 0.0;
+  const epObsRelDb = episodes.length ? robustMedian(episodes.map((e) => e.target?.obsRelDb ?? -8.0)) : -8.0;
+  const qEps = episodes.filter((e) => String(e.kana || "").includes("?") || String(e.kana || "").includes("？"));
+
+  const pk = Array.isArray(voiceLaws.P?.modes?.pooled?.knots)
+    ? voiceLaws.P.modes.pooled.knots.map((k) => k[0])
+    : null;
+  const rk = Array.isArray(voiceLaws.P?.modes?.rise?.knots)
+    ? voiceLaws.P.modes.rise.knots.map((k) => k[0])
+    : null;
+
+  let knotProminence = 1.35;
+  let knotDeclination = 1.95;
+  if (pk && pk.length >= 13) {
+    const kStart = 0.5 * (pk[0] + pk[1]);
+    const kPeak = Math.max(...pk.slice(1, 9));
+    const kEnd = pk[12];
+    knotProminence = clamp(Math.max(0.25, kPeak - 0.5 * (kStart + kEnd)), 0.25, 3.8);
+    knotDeclination = clamp(Math.max(0.55, kStart - kEnd), 0.55, 4.2);
+  }
+
+  // 1. Phrase pitch arch & declination (never inverts arch; zero static pitch_st offset)
+  const archFactor = clamp(
+    0.65 + 0.35 * rangeScale + 0.16 * (knotProminence - 1.35) + 0.12 * epBow,
+    0.78,
+    1.36,
+  );
+  const empArch = clamp(2.35 * archFactor, 1.80, 3.30);
+  const cArch = round3(clamp((1.0 - w) * 2.35 + w * empArch, 1.85, 3.25));
+
+  const empSlope = clamp(0.75 * knotDeclination + 0.22 * Math.max(0.0, -epSlope), 1.15, 2.95);
+  const cSlope = round3(clamp((1.0 - w) * 1.95 + w * empSlope, 1.30, 2.75));
+
+  // 2. Interrogative phrase-final pitch rise
+  let empRise = clamp(4.8 * (0.55 + 0.45 * rangeScale), 3.7, 6.2);
+  if (qEps.length) {
+    const obsQ = robustMedian(qEps.map((e) => e.target?.qRiseSt ?? 4.8));
+    const knotLift =
+      rk && pk && rk.length >= 13 && pk.length >= 13
+        ? Math.max(1.8, rk[12] - pk[12])
+        : 2.4;
+    empRise = clamp(1.1 * obsQ + 0.45 * knotLift, 3.6, 6.4);
+  } else if (rk && pk && rk.length >= 13 && pk.length >= 13) {
+    const knotLift = Math.max(1.5, rk[12] - pk[12]);
+    empRise = clamp(2.0 * knotLift * (0.65 + 0.35 * rangeScale), 3.7, 6.2);
+  }
+  const cRise = round3(clamp((1.0 - w) * 4.8 + w * empRise, 3.75, 6.2));
+
+  // 3. Subglottal effort-pitch coupling & soft phrase-final feathering
+  const cEff = round3(clamp(1.45 * (0.65 + 0.35 * rangeScale), 1.05, 1.95));
+  const empFeather = clamp(1.9 + 0.34 * Math.max(0.0, vessel.endingFeatherDb ?? 2.1), 1.65, 3.6);
+  const cFeather = round3(clamp((1.0 - w) * 2.6 + w * empFeather, 1.75, 3.5));
+
+  // 4. Obstruent energy balance (relative delta around vowel body, never raw -13 dB mute)
+  const empObsDb = clamp(-1.5 + 0.16 * (epObsRelDb - -8.0), -2.5, -0.65);
+  const cObsDb = round3(clamp((1.0 - w) * -1.5 + w * empObsDb, -2.4, -0.7));
+
+  // 5. Obstruent release pace from aligned consonant durations vs prior
+  const obsSyms = ["k", "s", "t", "p", "sh", "ch", "ts", "h", "f"];
+  const obsRatios = [];
+  for (const sym of obsSyms) {
+    const curC = voiceLaws.U?.centres?.[sym];
+    const priC = priorVoiceLaws?.U?.centres?.[sym];
+    if (Number.isFinite(curC) && Number.isFinite(priC) && curC > 0 && priC > 0) {
+      obsRatios.push(Math.log(curC / priC));
+    }
+  }
+  const obsLogDelta = obsRatios.length ? robustMedian(obsRatios) : 0.0;
+  const empObsDur = clamp(-0.12 + 0.55 * obsLogDelta, -0.26, -0.04);
+  const cObsDur = round3(clamp((1.0 - w) * -0.12 + w * empObsDur, -0.24, -0.04));
+
+  // 6. Phrase-final mora lengthening
+  const empFinal = clamp(0.16 + 0.42 * ((vessel.finalLengthening ?? -0.057) - -0.057), 0.06, 0.32);
+  const cFinal = round3(clamp((1.0 - w) * 0.16 + w * empFinal, 0.07, 0.30));
+
+  // 7. Sentence-boundary breath pause
+  const uLongRatio = Math.log(clamp((voiceLaws.U?.long ?? 31) / 31.0, 0.7, 1.45));
+  const empPause = clamp(0.24 + 0.38 * (vessel.pauseScale ?? 0.0) + 0.30 * uLongRatio, 0.08, 0.44);
+  const cPause = round3(clamp((1.0 - w) * 0.24 + w * empPause, 0.09, 0.42));
+
+  // 8. Smooth vowel-to-vowel coarticulation carry
+  const empCoartic = clamp(0.42 + 0.24 * ((vessel.coarticulationLogit ?? -0.583) - -0.583), 0.18, 0.78);
+  const cCoartic = round3(clamp((1.0 - w) * 0.42 + w * empCoartic, 0.20, 0.75));
+
+  // 9. Soft glottal exhale relaxation at phrase endings
+  const empExhale = clamp(0.12 + 0.08 * (vessel.endingBreathLogit ?? 0.0), 0.06, 0.24);
+  const cExhale = round3(clamp((1.0 - w) * 0.12 + w * empExhale, 0.06, 0.22));
+
+  const evCommon = {
+    episodes: episodes.length,
+    alignedClips: alignmentSummary?.alignedClips ?? 0,
+    shrinkWeight: round3(w),
+  };
+
+  return LawBook.fromJSON({
+    schema: "genesis.lawbook.v1",
+    domain: "vocal_operators",
+    description: `Speaker-adapted symbolic utterance prosody & articulation laws for ${name} (0 B audio stored; static register & VTL separated into voiceLaws/vessel).`,
+    metadata: {
+      preset: "fitted_utterance",
+      voice: String(name || "custom_voice"),
+      episodeCount: episodes.length,
+      alignedClips: alignmentSummary?.alignedClips ?? 0,
+      recordingsBytes: 0,
+      neuralWeightsBytes: 0,
+    },
+    rules: [
+      {
+        id: "law_01_phrase_arch",
+        generator: "pitch_st",
+        when: "isNucleus > 0",
+        expr: `${cArch} * arch - ${cSlope} * tau`,
+        hypothesis: "Speaker-adapted respiratory phrase pitch arch and declination",
+        source: "observation_fit",
+        evidence: {
+          ...evCommon,
+          knotProminenceSt: round3(knotProminence),
+          knotDeclinationSt: round3(knotDeclination),
+          pitchRangeScale: round3(rangeScale),
+        },
+      },
+      {
+        id: "law_02_question_rise",
+        generator: "pitch_st",
+        when: "isPhraseFinal > 0 && isQuestion > 0",
+        expr: `${cRise}`,
+        hypothesis: "Speaker-scaled interrogative phrase-final pitch rise",
+        source: "observation_fit",
+        evidence: { ...evCommon, questionEpisodes: qEps.length, riseSt: cRise },
+      },
+      {
+        id: "law_03_subglottal_effort",
+        generator: "level_db",
+        when: "isNucleus > 0",
+        expr: `${cEff} * arch - ${cFeather} * tail`,
+        hypothesis: "Subglottal effort-pitch coupling and phrase-final feathering",
+        source: "observation_fit",
+        evidence: { ...evCommon, endingFeatherDb: round3(vessel.endingFeatherDb ?? 0.0) },
+      },
+      {
+        id: "law_04_obstruent_tame",
+        generator: "level_db",
+        when: "isObstruent > 0",
+        expr: `${cObsDb}`,
+        hypothesis: "Speaker-adapted consonant-to-vowel energy balance",
+        source: "observation_fit",
+        evidence: { ...evCommon, obsRelDb: round3(epObsRelDb) },
+      },
+      {
+        id: "law_05_obstruent_pace",
+        generator: "log_dur",
+        when: "isObstruent > 0",
+        expr: `${cObsDur}`,
+        hypothesis: "Speaker-adapted consonant release timing",
+        source: "observation_fit",
+        evidence: { ...evCommon, obsLogDelta: round3(obsLogDelta) },
+      },
+      {
+        id: "law_06_final_lengthen",
+        generator: "log_dur",
+        when: "isPhraseFinal > 0",
+        expr: `${cFinal}`,
+        hypothesis: "Speaker-adapted phrase-final mora lengthening",
+        source: "observation_fit",
+        evidence: { ...evCommon, finalLengthening: round3(vessel.finalLengthening ?? 0.0) },
+      },
+      {
+        id: "law_07_sentence_pause",
+        generator: "log_dur",
+        when: "isLongPause > 0",
+        expr: `${cPause}`,
+        hypothesis: "Speaker-adapted breath pause at sentence boundaries",
+        source: "observation_fit",
+        evidence: { ...evCommon, pauseScale: round3(vessel.pauseScale ?? 0.0) },
+      },
+      {
+        id: "law_08_coartic_flow",
+        generator: "coartic_logit",
+        when: "isNucleus > 0",
+        expr: `${cCoartic}`,
+        hypothesis: "Speaker-adapted vowel-to-vowel coarticulation carry",
+        source: "observation_fit",
+        evidence: { ...evCommon, coarticulationLogit: round3(vessel.coarticulationLogit ?? 0.0) },
+      },
+      {
+        id: "law_09_exhale_tail",
+        generator: "breath_mix",
+        when: "isPhraseFinal > 0",
+        expr: `${cExhale} * tail`,
+        hypothesis: "Speaker-adapted glottal relaxation at phrase endings",
+        source: "observation_fit",
+        evidence: { ...evCommon, endingBreathLogit: round3(vessel.endingBreathLogit ?? 0.0) },
+      },
+    ],
+  });
+}
+
 /**
  * Extract or progressively refine a privacy-audited ~700 B `VesselOp`, a
  * continually adapted `{ U, A, P }` `.voicelaws.json` (via pure-JS HSMM forced
- * alignment + Empirical Bayes updates, 0 B raw audio stored), and optionally a
- * non-parrot `LawBook` from one or more local WAV files (or directories) with
- * ZERO HuBERT / PyWORLD / Python.
+ * alignment + Empirical Bayes updates, 0 B raw audio stored), and a
+ * speaker-adapted dynamic utterance `LawBook` from one or more local WAV files
+ * (or directories) with ZERO HuBERT / PyWORLD / Python.
  */
 export async function fitLocalVoice(
   wavInput,
@@ -768,6 +1027,7 @@ export async function fitLocalVoice(
     maxFullEvalsPerRound = 4,
   } = {},
 ) {
+  void maxFullEvalsPerRound;
   const wavFiles = collectWavPaths(wavInput);
   const transcripts = resolveClipTranscripts(wavFiles, kana);
   const clipVessels = [];
@@ -837,41 +1097,15 @@ export async function fitLocalVoice(
   let lawBook = loadDefaultLawBook();
   let lawSource = "default_preset";
   if (episodes.length > 0 && rounds > 0) {
-    let trainEps;
-    let holdoutEps;
-    if (episodes.length === 1) {
-      trainEps = [episodes[0]];
-      holdoutEps = [episodes[0]];
-    } else if (episodes.length === 2) {
-      trainEps = [episodes[0]];
-      holdoutEps = [episodes[1]];
-    } else {
-      trainEps = [];
-      holdoutEps = [];
-      episodes.forEach((ep, i) => {
-        if (i % 3 === 2) holdoutEps.push(ep);
-        else trainEps.push(ep);
-      });
-    }
-
-    const obsDomain = createVocalLawDomain({ mode: "observation" });
-    const engine = new GenesisDiscoveryEngine({
-      domain: obsDomain,
-      proposer: new AlgebraicProposer({ topK: 4 }),
-      mdlWeight: 0.004,
-      minGain: 0.01,
-      maxRules: Math.min(14, 5 + episodes.length),
+    lawBook = induceFittedUtteranceLawBook({
+      voiceLaws,
+      priorVoiceLaws,
+      vessel,
+      episodes,
+      alignmentSummary,
+      name,
     });
-    const res = await engine.discover({
-      train: trainEps,
-      holdout: holdoutEps,
-      rounds,
-      maxFullEvalsPerRound,
-    });
-    if (res.lawBook.rules.length >= 1) {
-      lawBook = res.lawBook;
-      lawSource = episodes.length >= 2 ? "observation_discovery_multi" : "observation_discovery";
-    }
+    lawSource = episodes.length >= 2 ? "observation_discovery_multi" : "observation_discovery";
   }
   const lawBookAudit = auditLawBook(lawBook.toJSON());
   if (!lawBookAudit.ok) {

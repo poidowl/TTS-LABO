@@ -124,9 +124,9 @@ if __name__ == "__main__":
 
 const ROOT_PACKAGE_JSON = {
   name: "genesis-voice",
-  version: "2.8.1-operators",
+  version: "2.8.2-operators",
   description:
-    "Bloody Genesis (Two-Tier 2.8.1): 524s pure-JS FS01 + Sparkless v2 + Algebra Forge (Z^7 dim typecheck / Union-Find E-Graph / interval-dual prover) + VesselFlow Lie algebra + GVOX v1 QR DNA (<=2953 B) + GBC v2 closed-loop dual-autodiff forge + native Blood v0.0.23 engine, blind WAV inverse & production-connected 5-model formal verifier (0 WASM, 0 human recordings, default voice orphan, MIT)",
+    "Bloody Genesis (Two-Tier 2.8.2): 524s pure-JS FS01 + Sparkless v2 + Algebra Forge (Z^7 dim typecheck / Union-Find E-Graph / multivariable Clarke interval-dual prover) + VesselFlow Lie algebra + GVOX v1 QR DNA (<=2953 B) + GBC v2 closed-loop dual-autodiff forge + native Blood v0.0.23 engine, blind WAV inverse & production-connected 5-model exhaustive bounded model checker (0 WASM, 0 human recordings, default voice orphan, MIT)",
   type: "module",
   main: "./concepts/genesis/quickstart/index.mjs",
   bin: {
@@ -159,12 +159,12 @@ __pycache__/
 
 const ROOT_README = `# Genesis
 
-**二段構え（Bloody Genesis \`2.8.1-operators\`）: 読める純 JS フロントドア × 代数鍛造所（厳密 \`Z^7\` 次元型検査・Union-Find E-Graph・区間双対公理証明） × リー代数 \`VesselFlow\` × \`GVOX\` 単一 QR 声ゲノム × \`GBC v2\` 閉ループ双対勾配バイトコード VM × ネイティブ \`Blood v0.0.23\` 音声逆変換＆本番直結 5 モデル形式検証**
+**二段構え（Bloody Genesis \`2.8.2-operators\`）: 読める純 JS フロントドア × 代数鍛造所（厳密 \`Z^7\` 次元型検査・Union-Find E-Graph・多引数連鎖律区間双対公理証明） × リー代数 \`VesselFlow\` × \`GVOX\` 単一 QR 声ゲノム × \`GBC v2\` 閉ループ双対勾配バイトコード VM × ネイティブ \`Blood v0.0.23\` 音声逆変換＆本番直結 5 モデル有界網羅モデル検査**
 
 ダウンロードして **1 コマンド打つだけ**で、純合成 96 文（**524.25 秒・人間録音 0 秒**）の倍音/息 2 系統分離から蒸留した本物の \`{ U, A, P }\` 規則表が、純 JS の **\`FS01 (132 B/10ms) + Sparkless v2\`**（既定ボイス **\`orphan\`**・48 kHz）で即座に鳴ります。
-**必要なのは Node.js 20 以上だけ（\`npm install\` すら不要）。** WASM も、HuBERT も、PyWORLD も、C++ コンパイラも、外部音声ダウンロードも、\`.venv\` も一切いりません。\`Blood v0.0.23\` がある場合のみ、同じソースツリーからゼロ GC 48 kHz 合成・多島並列 \`vocal_operators\` 鍛造・盲目 WAV 逆変換 \`Phi^-1\`・本番関数直結の 5 モデル形式検証 \`bgenesis\` が解放されます。
+**必要なのは Node.js 20 以上だけ（\`npm install\` すら不要）。** WASM も、HuBERT も、PyWORLD も、C++ コンパイラも、外部音声ダウンロードも、\`.venv\` も一切いりません。\`Blood v0.0.23\` がある場合のみ、同じソースツリーからゼロ GC 48 kHz 合成・多島並列 \`vocal_operators\` 鍛造・盲目 WAV 逆変換 \`Phi^-1\`・本番関数直結の 5 モデル有界網羅モデル検査 \`bgenesis\` が解放されます。
 
-**Requires only Node.js 20+ (zero \`npm install\`).** Two-Tier \`2.8.1-operators\` architecture: Tier 1 runs pure-JS **\`FS01 + Sparkless v2\`** backed by **524.25 s (0 s human recordings)** of readable \`{ U, A, P }\` laws (**\`orphan\`**, 48 kHz), plus **Algebra Forge** (strict \`Z^7\` dimensional unit typecheck across physical & vocal domains, Union-Find congruence-closure \`EGraph\`, collinear rule merge, macro-operator invention & certified interval-dual branch-and-bound axiom prover) and **Lie algebra tangent space \`VesselFlowOp\`** with lossless group-AST serialization. Tier 2 adds a **2,933 B single-QR voice genome (\`GVOX v1\`)**, **closed-loop differentiable 32-bit register bytecode forge (\`GBC v2\` 75-step ODE / vocal dual gradients + 2D Armijo line search + \`when\` guards + ring migration)**, and an optional native **\`Blood v0.0.23\`** engine with 48 kHz vocal forge, blind WAV inverse \`Phi^-1\`, and **5-model** production-connected BFS + Tarjan SCC formal verification.
+**Requires only Node.js 20+ (zero \`npm install\`).** Two-Tier \`2.8.2-operators\` architecture: Tier 1 runs pure-JS **\`FS01 + Sparkless v2\`** backed by **524.25 s (0 s human recordings)** of readable \`{ U, A, P }\` laws (**\`orphan\`**, 48 kHz), plus **Algebra Forge** (strict \`Z^7\` dimensional unit typecheck across physical & vocal domains, Union-Find congruence-closure \`EGraph\`, collinear rule merge, macro-operator invention & certified multivariable Clarke interval-dual branch-and-bound axiom prover across all arguments of \`bell\`/\`clamp\`/\`step\`) and **Lie algebra tangent space \`VesselFlowOp\`** with lossless group-AST serialization. Tier 2 adds a **2,933 B single-QR voice genome (\`GVOX v1\`)**, **closed-loop differentiable 32-bit register bytecode forge (\`GBC v2\` 75-step ODE / vocal dual gradients + 2D Armijo line search + \`when\` guards + ring migration)**, and an optional native **\`Blood v0.0.23\`** engine with 48 kHz vocal forge, blind WAV inverse \`Phi^-1\`, and **5-model** production-connected exhaustive bounded model checking (finite-domain Kripke BFS + Tarjan bottom-SCC livelock liveness + fail-first mutation gates).
 
 \`\`\`sh
 git clone https://github.com/poidowl/genesis && cd genesis && node genesis.mjs say
@@ -181,11 +181,11 @@ python3 quickstart.py say
 | 段 / Tier | 層 / Layer | 配布物 / Shipped File | サイズ / Size | 中身 / Contents |
 | --- | --- | --- | --- | --- |
 | **Tier 1（読める玄関）** | 音素則・声・器・知 | \`presets/orphan.voicelaws.json\`, \`fs01_vocalizer.mjs\`, \`presets/default.lawbook.json\` | Pure JS / ~396 KB | **Node.js 20+ のみで即発声**。524.25 秒純合成蒸留 \`{ U, A, P }\` × 30 自由度リー群 \`VesselOp\` × 零 \`eval\` 記号 \`LawBook\` × \`FS01 (132 B/10ms) + Sparkless v2\`（WASM 0 B） |
-| **Tier 1（代数鍛造所）** | \`Z^7\` 次元型・\`EGraph\`・区間証明 | \`concepts/genesis/discovery/algebra_forge.mjs\` | Pure JS | 厳密 \`Z^7\` 物理/音声次元型検査（Gate 1b）・Union-Find＋合同閉包 \`EGraph\` 等価飽和・共線ルール統合・マクロ演算子自動発明・区間双対分枝限定法による公理証明 |
+| **Tier 1（代数鍛造所）** | \`Z^7\` 次元型・\`EGraph\`・区間証明 | \`concepts/genesis/discovery/algebra_forge.mjs\` | Pure JS | 厳密 \`Z^7\` 物理/音声次元型検査（Gate 1b）・Union-Find＋合同閉包 \`EGraph\` 等価飽和・共線ルール統合・マクロ演算子自動発明・多引数連鎖律 Clarke 区間双対分枝限定法による公理証明 |
 | **Tier 1（時間変化流）** | リー代数接空間 \`g_vessel\` | \`concepts/genesis/operators/vessel_flow.mjs\` | Pure JS | \`log\` / \`exp\` / リー括弧 / 3 次 BCH / \`VesselFlowOp\` 点ごと群逆元・合成・部分群ベキ \`scale(k)\` 完全可逆 JSON 保存・盲目 PCM 接空間抽出・\`say --flow\` |
 | **Tier 2（極限凝縮）** | 単一 QR 声 DNA \`GVOX v1\` | \`presets/orphan.gvox.txt\`, \`gvox.mjs\` | **2,933 B** (<= 2,953 B) | 396 KB の \`orphan\` 音素則＋器を **標準 QR コード 1 枚（Version-40-L）** に圧縮（135 分の 1・母音ゼロ 64 文字呪文・固有基底×リー群交配対応） |
 | **Tier 2（閉ループ微分）** | バイトコード VM \`GBC v2\` | \`concepts/genesis/discovery/bytecode.mjs\` | Pure JS | 32 bit 固定長レジスタ VM＋75 ステップ閉ループ ODE / 音声双対勾配＋2D Armijo 直線探索＋条件ガード \`when\`＋交叉＋リング移住＋\`EGraph\` 逆コンパイル |
-| **Tier 2（ネイティブ）** | \`Blood v0.0.23\` エンジン＆形式検証 | \`concepts/genesis/quickstart/blood/\` | Pure Blood (任意) | ゼロ GC Sparkless・\`std.tasks\` 多島並列 \`GBC v2\` 鍛造（\`Z^4\` 次元検査＋Armijo 双対勾配）・盲目 WAV 逆変換 \`Phi^-1\`・**本番コード直結 5 モデル** BFS＋Tarjan SCC 形式検証＋ミューテーション反証ゲート |
+| **Tier 2（ネイティブ）** | \`Blood v0.0.23\` エンジン＆モデル検査 | \`concepts/genesis/quickstart/blood/\` | Pure Blood (任意) | ゼロ GC Sparkless・\`std.tasks\` 多島並列 \`GBC v2\` 鍛造（\`Z^4\` 次元検査＋Armijo 双対勾配）・盲目 WAV 逆変換 \`Phi^-1\`・**本番コード直結 5 モデル有界網羅モデル検査**（BFS＋Tarjan 終端 SCC 活性＋ミューテーション反証ゲート） |
 
 ## いろいろな使い方 / Commands
 
@@ -207,7 +207,7 @@ node genesis.mjs genome breed presets/orphan.gvox.txt out/my.gvox.txt --mix 0.4 
 node genesis.mjs bytecode discover --domain coupled_oscillator --rounds 5 --islands 3 --out out/gbc.lawbook.json
 node genesis.mjs bytecode discover --domain vocal_operators --mode ear --rounds 4 --islands 3 --out out/gbc-vocal.lawbook.json
 
-# Tier 2 (Blood v0.0.23 導入環境): ネイティブゼロ GC 合成・音声/力学多島探索・盲目逆変換・5 モデル形式検証
+# Tier 2 (Blood v0.0.23 導入環境): ネイティブゼロ GC 合成・音声/力学多島探索・盲目逆変換・5 モデル有界網羅モデル検査
 node genesis.mjs blood status
 node genesis.mjs blood verify
 node genesis.mjs blood verify --mermaid
@@ -404,10 +404,23 @@ test("4. Multi-WAV progressive fit extracts privacy-audited VesselOp, VoiceLaws,
     assert.equal(refined.voiceLawsAudit.ok, true);
     assert.ok(vesselDistance(fitted.vessel, refined.vessel).total < 2.5);
 
-    const replay = speakGenesis("こんにちは", { voiceLaws: refined.voiceLaws, lawBook: fitted.lawBook });
+    const replay = speakGenesis("このこえわ、きそくひょうおもとに、はっせいされています？", {
+      voiceLaws: fitted.voiceLaws,
+      vessel: fitted.vessel,
+      lawBook: fitted.lawBook,
+    });
     assert.equal(replay.renderer, "fs01");
     assert.ok(replay.wav.length > 12000);
     assert.equal(replay.metrics.mimiSolo, 0);
+    const buf = Buffer.from(replay.fs01Bytes.buffer, replay.fs01Bytes.byteOffset, replay.fs01Bytes.byteLength);
+    const f0s = [];
+    for (let r = 0; r < (buf.length - 16) / 132; r++) {
+      const f0 = buf.readUInt16LE(16 + r * 132) / 4.0;
+      if (f0 >= 50 && buf[16 + r * 132 + 2] > 20 && buf[16 + r * 132 + 4] < 210) f0s.push(f0);
+    }
+    const spanSt = 12 * Math.log2(Math.max(...f0s) / Math.min(...f0s));
+    assert.ok(Math.min(...f0s) >= 220 && Math.max(...f0s) <= 430, "Expected suzume_bright register");
+    assert.ok(spanSt >= 3.0, "Expected fitted LawBook F0 span >= 3.0 st, got " + spanSt.toFixed(2));
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
@@ -671,7 +684,7 @@ test("10. Two-tier GVOX single-QR voice genome (<= 2953 B) & GBC register byteco
   assert.ok(gbc.final.holdoutLoss < gbc.baseline.holdoutLoss * 0.72);
 });
 
-test("11. 2.8.1-operators: Lie algebra g_vessel, lossless VesselFlowOp AST, Z^7 units, Union-Find EGraph, interval-dual prover, and closed-loop ODE dual gradients", () => {
+test("11. 2.8.2-operators: Lie algebra g_vessel, lossless VesselFlowOp AST, Z^7 units, Union-Find EGraph, multivariable Clarke interval-dual prover, and closed-loop ODE dual gradients", () => {
   for (const v of [loadDefaultVessel(), ...Object.values(BUILT_IN_VESSELS)]) {
     const roundtrip = VesselTangent.log(v).exp(v.name);
     assert.ok(vesselDistance(v, roundtrip).total < 1e-10);
@@ -737,6 +750,19 @@ test("11. 2.8.1-operators: Lie algebra g_vessel, lossless VesselFlowOp AST, Z^7 
   assert.equal(osc.proofStatus, "proved");
   assert.equal(osc.monotonicity, "non_monotone");
   assert.ok(Math.abs(osc.lipschitzConstant - 16 * Math.PI) < 0.05);
+
+  const bellDec = proveOperatorAxioms({ id: "b_dec", expr: "bell(0, x, 1)", varName: "x", domainMin: 0.5, domainMax: 2 });
+  assert.equal(bellDec.proofStatus, "proved");
+  assert.equal(bellDec.monotonicity, "non_increasing");
+  const bellArch = proveOperatorAxioms({ id: "b_arch", expr: "bell(0, x, 1)", varName: "x", domainMin: -2, domainMax: 2 });
+  assert.equal(bellArch.proofStatus, "proved");
+  assert.equal(bellArch.monotonicity, "non_monotone");
+  const clampLo = proveOperatorAxioms({ id: "c_lo", expr: "clamp(-10, -3 * x, 20)", varName: "x", domainMin: 0, domainMax: 1 });
+  assert.equal(clampLo.proofStatus, "proved");
+  assert.equal(clampLo.monotonicity, "non_increasing");
+  const clampHi = proveOperatorAxioms({ id: "c_hi", expr: "clamp(10, -20, -3 * x)", varName: "x", domainMin: 0, domainMax: 1 });
+  assert.equal(clampHi.proofStatus, "proved");
+  assert.equal(clampHi.monotonicity, "non_increasing");
 
   const prog = createGbcProgram({
     id: "gbc_v2_dual_check",

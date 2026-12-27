@@ -1,11 +1,11 @@
-/// Production-Connected Exhaustive Finite-State & Property Verifier (`bgenesis.formal_verify`).
+/// Production-Connected Exhaustive Bounded Model Checker (`bgenesis.formal_verify`).
 ///
-/// Every model executes the REAL production Blood implementations directly (zero disconnected
-/// toy bitmasks or tautologies), projects observed runtime behavior onto a finite Kripke
-/// transition graph analyzed by BFS + iterative Tarjan SCC, and runs a fail-first mutation
-/// gate against an unguarded/weakened execution path:
-///   1. `tokyo_phonology_devoicing_safety` -> `bgenesis.japanese.apply_tokyo_devoicing_on_segs`
-///   2. `sparkless_phrase_reset_liveness`  -> `bgenesis.sparkless.render_fs01_row_into`
+/// Exhaustively explores finite Kripke transition graphs populated by directly executing REAL
+/// production Blood functions (bounded finite-domain model checking, not unbounded theorem proving),
+/// enforcing safety (`unsafe == 0`), deadlock-freedom (`deadlocks == 0`), iterative Tarjan
+/// bottom-SCC recovery liveness (`trapping_sccs == 0`), and fail-first mutation gates:
+///   1. `tokyo_phonology_devoicing_safety` -> `bgenesis.japanese.apply_tokyo_devoicing_on_segs` (648 phrases)
+///   2. `sparkless_phrase_reset_liveness`  -> `bgenesis.sparkless.render_fs01_row_into` (64 48 kHz row steps)
 ///   3. `anti_goodhart_five_gate_sieve`    -> `bgenesis.bytecode_forge.evaluate_sieve_gates` & `bgenesis.vocal_forge.eval_vocal_split`
 ///   4. `dimensional_unit_type_soundness`  -> `bgenesis.bytecode_forge.check_gbc_dimensional_soundness` (all 96 pairs/ops)
 ///   5. `gbc_dual_autodiff_causal_invariance` -> `bgenesis.bytecode_forge.exec_gbc_step_dual` & `eval_episode_dual_scratch`
@@ -24,6 +24,7 @@ pub struct ModelReport {
     pub checked_edges: u64,
     pub deadlocks: u64,
     pub scc_count: u64,
+    pub trapping_sccs: u64,
     pub mutant_caught: bool,
     pub counterexample: str,
 }
@@ -110,10 +111,13 @@ fn verify_kripke_bfs(g: KripkeGraph) -> (bool, u64, u64, u64, u64) {
     (all_safe, states, edges, deadlocks, bad_state)
 }
 
-/// Iterative Tarjan strongly-connected-components (SCC) counter over reachable states.
-fn count_kripke_sccs(g: KripkeGraph) -> u64 {
+/// Iterative Tarjan SCC decomposition + bottom-SCC liveness check over reachable states.
+/// Returns `(scc_count, trapping_sccs)`, where a trapping SCC is any terminal SCC without
+/// a recovery path back to `init_state`'s SCC (catching livelock cycles even when `deadlocks == 0`).
+fn analyze_kripke_sccs(g: KripkeGraph) -> (u64, u64) {
     let index: Vec<i64> = Vec.filled(g.n_states, -1i64)
     let low: Vec<i64> = Vec.filled(g.n_states, 0i64)
+    let comp_id: Vec<i64> = Vec.filled(g.n_states, -1i64)
     let on_stack: Vec<u8> = Vec.filled(g.n_states, 0u8)
     let tarjan_stack: Vec<u64> = Vec.with_capacity(g.n_states)
     let call_node: Vec<u64> = Vec.with_capacity(g.n_states)
@@ -154,10 +158,12 @@ fn count_kripke_sccs(g: KripkeGraph) -> u64 {
             let _ = call_node.pop() ?? 0u64
             let _ = call_edge.pop() ?? 0u64
             if low[v] == index[v] {
+                let cid = scc_cnt.to_i64()
                 scc_cnt += 1u64
                 while tarjan_stack.len() > 0u64 {
                     let w = tarjan_stack.pop() ?? v
                     on_stack[w] = 0u8
+                    comp_id[w] = cid
                     if w == v {
                         break
                     }
@@ -171,7 +177,29 @@ fn count_kripke_sccs(g: KripkeGraph) -> u64 {
             }
         }
     }
-    scc_cnt
+
+    if scc_cnt == 0u64 {
+        return (0u64, 1u64)
+    }
+    let has_out: Vec<bool> = Vec.filled(scc_cnt, false)
+    for u in 0..g.n_states {
+        let cu = comp_id[u]
+        if cu < 0i64 { continue }
+        for ei in 0..g.adj[u].len() {
+            let w = g.adj[u][ei]
+            if w < g.n_states && comp_id[w] >= 0i64 && comp_id[w] != cu {
+                has_out[cu.to_u64()] = true
+            }
+        }
+    }
+    let init_comp = comp_id[g.init_state]
+    let traps: u64 = 0u64
+    for c in 0..scc_cnt {
+        if !has_out[c] && c.to_i64() != init_comp {
+            traps += 1u64
+        }
+    }
+    (scc_cnt, traps)
 }
 
 // ============================================================================
@@ -908,23 +936,56 @@ fn build_dual_autodiff_kripke(use_open_loop_mutant: bool) -> KripkeGraph {
 
 fn evaluate_model(name: str, safe_g: KripkeGraph, mutant_g: KripkeGraph, detail: str) -> ModelReport {
     let (ok, st, ed, dl, bad) = verify_kripke_bfs(safe_g)
-    let (m_ok, _ms, _me, _md, m_bad) = verify_kripke_bfs(mutant_g)
-    let scc = count_kripke_sccs(safe_g)
-    let note = if ok {
+    let (m_ok, _ms, _me, m_dl, m_bad) = verify_kripke_bfs(mutant_g)
+    let (scc, traps) = analyze_kripke_sccs(safe_g)
+    let (_mscc, m_traps) = analyze_kripke_sccs(mutant_g)
+    let safe_passed = ok && dl == 0u64 && traps == 0u64
+    let mut_passed = m_ok && m_dl == 0u64 && m_traps == 0u64
+    let note = if safe_passed {
         "${detail};mutant_caught_state=${m_bad}:${mutant_g.first_note}"
+    } else if traps > 0u64 {
+        "trapping_sccs=${traps}"
     } else {
         "bad_state=${bad}:${safe_g.first_note}"
     }
     ModelReport {
         name: name.clone(),
-        verdict: if ok && dl == 0u64 { .Proved } else { .Violated },
+        verdict: if safe_passed { .Proved } else { .Violated },
         reachable_states: st,
         checked_edges: ed,
         deadlocks: dl,
         scc_count: scc,
-        mutant_caught: !m_ok,
+        trapping_sccs: traps,
+        mutant_caught: !mut_passed,
         counterexample: note,
     }
+}
+
+/// Self-check proving Tarjan bottom-SCC liveness rejects a deadlock-free, safety-clean livelock trap.
+pub fn verify_livelock_trap_rejected() -> bool {
+    let g_clean = new_kripke(4u64, 0u64)
+    add_edge_unique(mut g_clean, 0u64, 1u64)
+    add_edge_unique(mut g_clean, 1u64, 0u64)
+    add_edge_unique(mut g_clean, 0u64, 2u64)
+    add_edge_unique(mut g_clean, 2u64, 3u64)
+    add_edge_unique(mut g_clean, 3u64, 0u64)
+
+    let g_trap = new_kripke(4u64, 0u64)
+    add_edge_unique(mut g_trap, 0u64, 1u64)
+    add_edge_unique(mut g_trap, 1u64, 0u64)
+    add_edge_unique(mut g_trap, 0u64, 2u64)
+    add_edge_unique(mut g_trap, 2u64, 3u64)
+    add_edge_unique(mut g_trap, 3u64, 2u64) // Livelock cycle {2,3}: deadlocks=0, unsafe=0, trapping_sccs=1!
+
+    let rep_clean = evaluate_model("liveness_clean", g_clean, g_trap, "ok")
+    let g_trap2 = new_kripke(4u64, 0u64)
+    add_edge_unique(mut g_trap2, 0u64, 1u64)
+    add_edge_unique(mut g_trap2, 1u64, 0u64)
+    add_edge_unique(mut g_trap2, 0u64, 2u64)
+    add_edge_unique(mut g_trap2, 2u64, 3u64)
+    add_edge_unique(mut g_trap2, 3u64, 2u64)
+    let rep_bad = evaluate_model("liveness_trap", g_trap2, g_trap2, "trap")
+    (rep_clean.verdict is .Proved) && rep_clean.mutant_caught && (rep_bad.verdict is .Violated) && rep_bad.trapping_sccs == 1u64
 }
 
 pub fn verify_all_models() -> Vec<ModelReport> {
@@ -979,16 +1040,19 @@ pub fn verify_all_models() -> Vec<ModelReport> {
 }
 
 pub fn format_reports_json(reports: [ModelReport]) -> str {
-    let b = std.bytes.Bytes.with_capacity(1280u64)
+    let b = std.bytes.Bytes.with_capacity(1540u64)
+    let livelock_self_ok = verify_livelock_trap_rejected()
     b.push_str("{\"ok\":")
-    let all_ok = true
+    let all_ok = livelock_self_ok
     for i in 0..reports.len() {
-        if !(reports[i].verdict is .Proved) || !reports[i].mutant_caught {
+        if !(reports[i].verdict is .Proved) || !reports[i].mutant_caught || reports[i].trapping_sccs != 0u64 {
             all_ok = false
         }
     }
     b.push_str(if all_ok { "true" } else { "false" })
-    b.push_str(",\"engine\":\"bgenesis-formal-verifier-v3-production\",\"models\":[")
+    b.push_str(",\"engine\":\"bgenesis-bounded-model-checker-v4-production\",\"scope\":\"exhaustive_bounded_model_checking\",\"livelockSoundnessSelfCheck\":")
+    b.push_str(if livelock_self_ok { "true" } else { "false" })
+    b.push_str(",\"models\":[")
     for i in 0..reports.len() {
         let r = reports[i]
         b.push_str("{\"name\":\"")
@@ -1003,6 +1067,8 @@ pub fn format_reports_json(reports: [ModelReport]) -> str {
         b.push_u64(r.deadlocks)
         b.push_str(",\"sccCount\":")
         b.push_u64(r.scc_count)
+        b.push_str(",\"trappingSccs\":")
+        b.push_u64(r.trapping_sccs)
         b.push_str(",\"mutantCaught\":")
         b.push_str(if r.mutant_caught { "true" } else { "false" })
         b.push_str(",\"note\":\"")

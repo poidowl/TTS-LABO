@@ -6,7 +6,7 @@
  * When `blood` IS installed, this bridge compiles `out/bgenesis` (inside gitignored
  * `out/`) and exposes native zero-GC Sparkless synthesis, GVOX single-QR genome
  * decoding, multi-island concurrent GBC bytecode discovery, and exhaustive
- * finite-state/Tarjan formal verification.
+ * bounded model checking (finite-domain Kripke BFS + Tarjan bottom-SCC liveness).
  */
 
 import fs from "node:fs";

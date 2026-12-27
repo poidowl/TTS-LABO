@@ -228,8 +228,10 @@ test "exhaustive finite-state model checker proves all 5 Genesis invariants and 
         assert reports[i].mutant_caught
         assert reports[i].reachable_states > 0u64
     }
+    assert bgenesis.formal_verify.verify_livelock_trap_rejected()
     let json = bgenesis.formal_verify.format_reports_json(reports.view_of())
     assert json.contains("Proved")
+    assert json.contains("exhaustive_bounded_model_checking")
     assert json.contains("dimensional_unit_type_soundness")
     assert json.contains("gbc_dual_autodiff_causal_invariance")
 }

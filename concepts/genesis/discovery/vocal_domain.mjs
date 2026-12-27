@@ -561,20 +561,35 @@ function summarizeAcousticTargetsFromFrames(frames) {
   const vSts = [];
   const vLvls = [];
   const oLvls = [];
+  const phraseRuns = [];
+  let curPhraseVSts = [];
+  let inactiveRun = 0;
   let first = -1;
   let last = -1;
   for (let i = 0; i < frames.length; i++) {
     const fr = frames[i];
-    if (!isAct(fr)) continue;
+    if (!isAct(fr)) {
+      inactiveRun++;
+      if (inactiveRun >= 6 && curPhraseVSts.length) {
+        phraseRuns.push(curPhraseVSts);
+        curPhraseVSts = [];
+      }
+      continue;
+    }
+    inactiveRun = 0;
     if (first < 0) first = i;
     last = i;
     if (isV(fr)) {
-      vSts.push(12.0 * Math.log2(Math.max(40.0, fr.hz) / BASE_PITCH_HZ));
+      const st = 12.0 * Math.log2(Math.max(40.0, fr.hz) / BASE_PITCH_HZ);
+      vSts.push(st);
+      curPhraseVSts.push(st);
       vLvls.push(fr.row[140]);
     } else {
       oLvls.push(fr.row[140]);
     }
   }
+  if (curPhraseVSts.length) phraseRuns.push(curPhraseVSts);
+
   const activeSpan = first >= 0 ? Math.max(1, last - first + 1) : 1;
   const meanSt = vSts.length ? vSts.reduce((a, b) => a + b, 0) / vSts.length : 0.0;
   const med = (arr) => {
@@ -585,21 +600,44 @@ function summarizeAcousticTargetsFromFrames(frames) {
   const vLvl = vLvls.length ? med(vLvls) : BASE_LEVEL_DB;
   const oRelDb = oLvls.length ? clamp(med(oLvls) - vLvl, -15.0, 5.0) : -8.0;
 
+  const validRuns = phraseRuns.filter((r) => r.length >= 9);
+  const contourRuns = validRuns.length ? validRuns : vSts.length >= 9 ? [vSts] : [];
   let slopeSt = 0.0;
   let bowSt = 0.0;
-  if (vSts.length >= 9) {
-    const t = Math.floor(vSts.length / 3);
-    const s0 = vSts.slice(0, t).reduce((a, b) => a + b, 0) / t;
-    const s1 = vSts.slice(t, -t).reduce((a, b) => a + b, 0) / Math.max(1, vSts.length - 2 * t);
-    const s2 = vSts.slice(-t).reduce((a, b) => a + b, 0) / t;
-    slopeSt = clamp(s2 - s0, -5.0, 5.0);
-    bowSt = clamp(s1 - 0.5 * (s0 + s2), -4.0, 4.0);
+  if (contourRuns.length) {
+    let slopeAcc = 0.0;
+    let bowAcc = 0.0;
+    for (const run of contourRuns) {
+      const t = Math.floor(run.length / 3);
+      const s0 = run.slice(0, t).reduce((a, b) => a + b, 0) / t;
+      const s1 = run.slice(t, -t).reduce((a, b) => a + b, 0) / Math.max(1, run.length - 2 * t);
+      const s2 = run.slice(-t).reduce((a, b) => a + b, 0) / t;
+      slopeAcc += clamp(s2 - s0, -5.0, 5.0);
+      bowAcc += clamp(s1 - 0.5 * (s0 + s2), -4.0, 4.0);
+    }
+    slopeSt = slopeAcc / contourRuns.length;
+    bowSt = bowAcc / contourRuns.length;
   }
+
+  let qRiseSt = 4.2;
+  const lastRun = phraseRuns.at(-1);
+  if (lastRun && lastRun.length >= 8) {
+    const tailN = Math.max(2, Math.floor(lastRun.length * 0.22));
+    const midLo = Math.floor(lastRun.length * 0.45);
+    const midHi = Math.max(midLo + 1, Math.floor(lastRun.length * 0.75));
+    const tailMean = lastRun.slice(-tailN).reduce((a, b) => a + b, 0) / tailN;
+    const midMean = lastRun.slice(midLo, midHi).reduce((a, b) => a + b, 0) / (midHi - midLo);
+    if (tailMean - midMean > 0.6) {
+      qRiseSt = clamp(tailMean - midMean, 1.8, 7.5);
+    }
+  }
+
   const prof = extractSpeakerProfile(frames, { name: "ObsRef" });
   return {
     meanSt,
     slopeSt,
     bowSt,
+    qRiseSt,
     logLam: Math.log(clamp(prof.lambda / 1.12, 0.72, 1.38)),
     obsRelDb: oRelDb,
     activeSpan,
@@ -676,8 +714,14 @@ export function createVocalLawDomain({ mode = "ear", refPitchHz = BASE_PITCH_HZ 
           const tgtSt = 1.6 * arch - 2.0 * (tau - 0.5) + (s.isQuestion ? 4.2 * (s.tail ?? 0) : 0.0);
           residual = tgtSt - (s.dSt ?? 0.0);
         } else {
+          const t = episode.target || {};
           const curSt = 12.0 * Math.log2(Math.max(40.0, s.hz || refPitchHz) / refPitchHz);
-          residual = (episode.target?.meanSt ?? 0.0) - curSt;
+          const tgtSt =
+            (t.meanSt ?? 0.0) +
+            (t.bowSt ?? 0.0) * arch +
+            (t.slopeSt ?? 0.0) * (tau - 0.5) +
+            (s.isQuestion ? (t.qRiseSt ?? 4.2) * (s.tail ?? 0.0) : 0.0);
+          residual = tgtSt - curSt;
         }
         rows.push({
           tau,

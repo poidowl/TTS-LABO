@@ -305,6 +305,70 @@ test("3. Algebra Forge: strict Z^7 dimensional units (coupled + vocal), Union-Fi
   });
   assert.equal(blackBoxLin.proofStatus, "empirical_unproved");
   assert.equal(blackBoxLin.monotonicity, "unproved");
+
+  // Multivariable Clarke interval-dual chain rule across all argument slots of bell, clamp, and step
+  const bellCenterDec = proveOperatorAxioms({
+    id: "bell_center_dec",
+    expr: "bell(0, x, 1)",
+    varName: "x",
+    domainMin: 0.5,
+    domainMax: 2.0,
+  });
+  assert.equal(bellCenterDec.proofStatus, "proved");
+  assert.equal(bellCenterDec.monotonicity, "non_increasing");
+  assert.ok(Math.abs(bellCenterDec.lipschitzConstant - Math.exp(-0.5)) < 1e-3);
+
+  const bellCenterNonMono = proveOperatorAxioms({
+    id: "bell_center_arch",
+    expr: "bell(0, x, 1)",
+    varName: "x",
+    domainMin: -2.0,
+    domainMax: 2.0,
+  });
+  assert.equal(bellCenterNonMono.proofStatus, "proved");
+  assert.equal(bellCenterNonMono.monotonicity, "non_monotone");
+
+  const clampLoDec = proveOperatorAxioms({
+    id: "clamp_lo_dec",
+    expr: "clamp(-10, -3 * x, 20)",
+    varName: "x",
+    domainMin: 0.0,
+    domainMax: 1.0,
+  });
+  assert.equal(clampLoDec.proofStatus, "proved");
+  assert.equal(clampLoDec.monotonicity, "non_increasing");
+  assert.ok(Math.abs(clampLoDec.lipschitzConstant - 3.0) < 1e-6);
+
+  const clampHiDec = proveOperatorAxioms({
+    id: "clamp_hi_dec",
+    expr: "clamp(10, -20, -3 * x)",
+    varName: "x",
+    domainMin: 0.0,
+    domainMax: 1.0,
+  });
+  assert.equal(clampHiDec.proofStatus, "proved");
+  assert.equal(clampHiDec.monotonicity, "non_increasing");
+  assert.ok(Math.abs(clampHiDec.lipschitzConstant - 3.0) < 1e-6);
+
+  const bellWidthInc = proveOperatorAxioms({
+    id: "bell_width_inc",
+    expr: "bell(1, 0, x)",
+    varName: "x",
+    domainMin: 0.5,
+    domainMax: 2.0,
+  });
+  assert.equal(bellWidthInc.proofStatus, "proved");
+  assert.equal(bellWidthInc.monotonicity, "non_decreasing");
+
+  const stepWiggle = proveOperatorAxioms({
+    id: "step_wiggle",
+    expr: "step(x) - 0.1 * sin(256 * 3.141592653589793 * x)",
+    varName: "x",
+    domainMin: -1.0,
+    domainMax: 1.0,
+  });
+  assert.equal(stepWiggle.proofStatus, "proved");
+  assert.equal(stepWiggle.monotonicity, "non_monotone");
 });
 
 test("4. GBC v2: guarded wire roundtrip, exact closed-loop 75-step ODE dual gradient vs central FD, and multi-island Armijo forge", () => {
@@ -433,14 +497,17 @@ test("5. Native Blood v0.0.23 full course (2.8.1): 11/11 tests, unit-sound coupl
   assert.ok(inv.meanF0Hz > 140 && inv.meanF0Hz < 520, `Unexpected inverted f0: ${inv.meanF0Hz}`);
   assert.equal(auditVesselPrivacy(inv.vessel).ok, true);
 
-  // 5-model production-connected formal verifier + mutation gates
+  // 5-model production-connected exhaustive bounded model checker + Tarjan bottom-SCC liveness + mutation gates
   const ver = verifyWithBlood();
   assert.equal(ver.ok, true);
-  assert.equal(ver.engine, "bgenesis-formal-verifier-v3-production");
+  assert.equal(ver.engine, "bgenesis-bounded-model-checker-v4-production");
+  assert.equal(ver.scope, "exhaustive_bounded_model_checking");
+  assert.equal(ver.livelockSoundnessSelfCheck, true);
   assert.equal(ver.models.length, 5);
   for (const m of ver.models) {
     assert.equal(m.verdict, "Proved");
     assert.equal(m.deadlocks, 0);
+    assert.equal(m.trappingSccs, 0);
     assert.equal(m.mutantCaught, true);
   }
 });

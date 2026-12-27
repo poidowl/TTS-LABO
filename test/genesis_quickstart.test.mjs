@@ -231,6 +231,64 @@ test("4. Multi-WAV progressive fit converges closer than a noisy single clip and
     assert.equal(replay.renderer, "fs01");
     assert.ok(replay.wav.length > 24000);
     assert.equal(replay.metrics.mimiSolo, 0);
+
+    // Regression (#1202): speaking with { voiceLaws, vessel, lawBook } from a transcript-fitted
+    // low voice must NOT double-shift register or flatten/invert phrase arch & question rise
+    const baritoneFit = await fitLocalVoice(noisyPath, {
+      kana: scripts[0],
+      name: "baritone_fit_prosody",
+      rounds: 4,
+    });
+    assert.equal(baritoneFit.lawSource, "observation_discovery");
+    assert.ok(baritoneFit.lawBook.rules.some((r) => r.id === "law_01_phrase_arch"));
+    assert.ok(baritoneFit.lawBook.rules.some((r) => r.id === "law_02_question_rise"));
+
+    const extractVoicedFs01Hz = (res) => {
+      const buf = Buffer.from(res.fs01Bytes.buffer, res.fs01Bytes.byteOffset, res.fs01Bytes.byteLength);
+      const nRows = (buf.length - 16) / 132;
+      const hz = [];
+      for (let r = 0; r < nRows; r++) {
+        const f0 = buf.readUInt16LE(16 + r * 132) / 4.0;
+        const mag = buf[16 + r * 132 + 2];
+        const resQ = buf[16 + r * 132 + 4];
+        if (f0 >= 50 && mag > 20 && resQ < 210) hz.push(f0);
+      }
+      return hz;
+    };
+
+    const barDecl = speakGenesis("このこえわ、きそくひょうおもとに、はっせいされています。", {
+      voiceLaws: baritoneFit.voiceLaws,
+      vessel: baritoneFit.vessel,
+      lawBook: baritoneFit.lawBook,
+    });
+    const barQues = speakGenesis("このこえわ、きそくひょうおもとに、はっせいされています？", {
+      voiceLaws: baritoneFit.voiceLaws,
+      vessel: baritoneFit.vessel,
+      lawBook: baritoneFit.lawBook,
+    });
+    const noRiseDoc = baritoneFit.lawBook.toJSON();
+    noRiseDoc.rules = noRiseDoc.rules.filter((r) => r.id !== "law_02_question_rise");
+    const barNoRise = speakGenesis("このこえわ、きそくひょうおもとに、はっせいされています？", {
+      voiceLaws: baritoneFit.voiceLaws,
+      vessel: baritoneFit.vessel,
+      lawBook: noRiseDoc,
+    });
+
+    const f0Decl = extractVoicedFs01Hz(barDecl);
+    const f0Ques = extractVoicedFs01Hz(barQues);
+    const f0NoRise = extractVoicedFs01Hz(barNoRise);
+    const minDecl = Math.min(...f0Decl);
+    const maxDecl = Math.max(...f0Decl);
+    const spanDeclSt = 12 * Math.log2(maxDecl / minDecl);
+    assert.ok(minDecl >= 115 && maxDecl <= 205, `Expected true baritone register [115..205] Hz, got [${minDecl}, ${maxDecl}]`);
+    assert.ok(spanDeclSt >= 3.2, `Expected lively phrase F0 arch >= 3.2 st, got ${spanDeclSt.toFixed(2)} st`);
+    const tailDecl = f0Decl.slice(-6).reduce((a, b) => a + b, 0) / 6;
+    const tailQues = f0Ques.slice(-6).reduce((a, b) => a + b, 0) / 6;
+    const tailNoRise = f0NoRise.slice(-6).reduce((a, b) => a + b, 0) / 6;
+    assert.ok(tailQues > tailDecl + 6.0, `Expected question tail rise (${tailQues.toFixed(1)} > ${tailDecl.toFixed(1)} + 6 Hz)`);
+    assert.ok(tailQues > tailNoRise + 15.0, `Expected law_02_question_rise ablation drop (${tailQues.toFixed(1)} vs ${tailNoRise.toFixed(1)} Hz)`);
+    assert.equal(barDecl.metrics.mimiSolo, 0);
+    assert.equal(barQues.metrics.mimiSolo, 0);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

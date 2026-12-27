@@ -5,6 +5,7 @@ import {
   BUILT_IN_FLOWS,
   BUILT_IN_VESSELS,
   DEFAULT_SENTENCE,
+  EGraph,
   GBC_GUARD,
   GBC_OP,
   GenesisDiscoveryEngine,
@@ -21,6 +22,7 @@ import {
   auditVesselPrivacy,
   canonicalizeLawExpr,
   checkDimensionalConsistency,
+  computeCoupledEpisodeDualGradient,
   createDiscoveryDomain,
   createGbcDualVmState,
   createGbcProgram,
@@ -114,22 +116,47 @@ test("1. Lie algebra g_vessel: exact log/exp roundtrip, skew-symmetry, Jacobi id
   assert.ok(bchErr1 / bchErrHalf > 14, `Expected O(t^4) ~16x error drop, got ${bchErr1 / bchErrHalf}`);
 });
 
-test("2. VesselFlowOp: pointwise group inverse, TrajectoryOp.throughFlow, speakGenesis --flow, and blind extraction", () => {
+test("2. VesselFlowOp: exact serialization after then/inverse, pointwise subgroup scale(k), TrajectoryOp.throughFlow, and blind extraction", () => {
   const f = BUILT_IN_FLOWS.whisper_attack;
   const g = BUILT_IN_FLOWS.warm_sigh;
-  assert.equal(auditVesselFlowPrivacy(f.toJSON()).ok, true);
-  assert.equal(f.toJSON().schema, VESSEL_FLOW_SCHEMA);
+  const fAnchored = new VesselFlowOp({
+    name: "yorukaze_whisper",
+    base: BUILT_IN_VESSELS.yorukaze,
+    modes: f.modes,
+  });
+  assert.equal(auditVesselFlowPrivacy(fAnchored.toJSON()).ok, true);
+  assert.equal(fAnchored.toJSON().schema, VESSEL_FLOW_SCHEMA);
 
-  const comp = f.then(g);
-  const idFlow = f.then(f.inverse());
+  const comp = fAnchored.then(g);
+  const inv = fAnchored.inverse();
+  const idFlow = fAnchored.then(inv);
+
+  // Audit Regression A: toJSON -> fromJSON after then() / inverse() / scale() preserves 100% of time-varying flow!
+  const compJson = comp.toJSON();
+  const invJson = inv.toJSON();
+  assert.equal(auditVesselFlowPrivacy(compJson).ok, true);
+  assert.equal(auditVesselFlowPrivacy(invJson).ok, true);
+  const compReloaded = VesselFlowOp.fromJSON(compJson);
+  const invReloaded = VesselFlowOp.fromJSON(invJson);
+
   for (const tau of [0.0, 0.2, 0.5, 0.8, 1.0]) {
-    assert.ok(vesselDistance(comp.at(tau), f.at(tau).then(g.at(tau))).total < 1e-11);
+    assert.ok(vesselDistance(comp.at(tau), fAnchored.at(tau).then(g.at(tau))).total < 1e-11);
     assert.ok(vesselDistance(idFlow.at(tau), VesselOp.neutral()).total < 1e-11);
+    assert.ok(vesselDistance(comp.at(tau), compReloaded.at(tau)).total < 1e-6);
+    assert.ok(vesselDistance(inv.at(tau), invReloaded.at(tau)).total < 1e-6);
+
+    // Audit Regression B: scale(k) is exact pointwise 1-parameter Lie subgroup power on non-neutral base
+    assert.ok(vesselDistance(fAnchored.scale(0.42).at(tau), fAnchored.at(tau).scale(0.42)).total < 1e-11);
+    assert.ok(
+      vesselDistance(fAnchored.scale(0.3).then(fAnchored.scale(0.45)).at(tau), fAnchored.scale(0.75).at(tau)).total <
+        1e-11,
+    );
+    assert.ok(vesselDistance(fAnchored.scale(-1).at(tau), inv.at(tau)).total < 1e-11);
   }
 
   // Exact TrajectoryOp.throughFlow invertibility
   const baseTraj = TrajectoryOp.fromKana("あきなのこえ、きこえる？");
-  const roundtrip = baseTraj.throughFlow(f).throughFlow(f.inverse());
+  const roundtrip = baseTraj.throughFlow(fAnchored).throughFlow(fAnchored.inverse());
   assert.equal(baseTraj.hops, roundtrip.hops);
   const sA = baseTraj.evalStates().states;
   const sB = roundtrip.evalStates().states;
@@ -153,22 +180,33 @@ test("2. VesselFlowOp: pointwise group inverse, TrajectoryOp.throughFlow, speakG
   assert.equal(exDoc.modes.length, 3);
 });
 
-test("3. Algebra Forge: dimensional typechecker, e-graph canonicalizer, collinear merge, macro invention, and axiom prover", () => {
+test("3. Algebra Forge: strict Z^7 dimensional units (coupled + vocal), Union-Find EGraph, collinear merge, and certified interval-dual prover", () => {
   const dyn = createDiscoveryDomain("coupled_oscillator");
+  const voc = createDiscoveryDomain("vocal_operators");
+
+  // Audit Hole A: non-zero numeric literals are concrete dimensionless scalars, never wildcard unit erasers!
   assert.equal(checkDimensionalConsistency("err + vel", dyn).ok, false);
+  assert.equal(checkDimensionalConsistency("1.0 * err + vel", dyn).ok, false);
+  assert.equal(checkDimensionalConsistency("0.0 * err + vel", dyn).ok, false);
+  assert.equal(checkDimensionalConsistency("-2.1 * vel - 1.4 * err", dyn).ok, false);
   assert.equal(checkDimensionalConsistency("min(err, swayVel)", dyn).ok, false);
   assert.equal(checkDimensionalConsistency("bell(err, swayVel, 1.0)", dyn).ok, false);
   assert.equal(checkDimensionalConsistency({ when: "err > vel", expr: "1.0" }, dyn).ok, false);
-  assert.equal(checkDimensionalConsistency("-2.1 * vel - 1.4 * err", dyn).ok, true);
-  assert.equal(checkDimensionalConsistency("2.0 * absSway", dyn).ok, true);
+  assert.equal(checkDimensionalConsistency("1.2 * sway - 0.5 * absSway", dyn).ok, true);
+  assert.equal(checkDimensionalConsistency("-2.1 * vel", dyn).ok, true);
 
-  // Sieve Gate 1b rejects dimensionally invalid rule before episode simulation
+  // Vocal domain features carry explicit trajectory vs phonological-gate units
+  assert.equal(checkDimensionalConsistency("1.0 * tau + isNucleus", voc).ok, false);
+  assert.equal(checkDimensionalConsistency("1.2 * arch - 0.4 * tail", voc).ok, true);
+  assert.equal(checkDimensionalConsistency("0.8 * isNucleus - 0.3 * isObstruent", voc).ok, true);
+
+  // Sieve Gate 1b rejects `1.0 * err + vel` before running a single episode
   const engine = new GenesisDiscoveryEngine({ domain: dyn });
   const baseBook = LawBook.empty("coupled_oscillator");
   const baseEval = engine.evaluateSplit(baseBook, defaultEpisodesForDomain("coupled_oscillator").train);
   const bad = engine.sieveCandidate(
     baseBook,
-    { generator: "thrust", when: "true", expr: "err + vel" },
+    { generator: "thrust", when: "true", expr: "1.0 * err + vel" },
     defaultEpisodesForDomain("coupled_oscillator").train,
     defaultEpisodesForDomain("coupled_oscillator").holdout,
     baseEval,
@@ -178,11 +216,23 @@ test("3. Algebra Forge: dimensional typechecker, e-graph canonicalizer, collinea
   assert.equal(bad.accepted, false);
   assert.equal(bad.stage, "dimensional_type");
 
-  // E-graph canonicalization
+  // Audit Hole B: Genuine EGraph with Union-Find e-classes, hashcons, and Nelson-Oppen congruence closure
+  const eg = new EGraph();
+  const idA = eg.add({ kind: "var", name: "a" });
+  const idB = eg.add({ kind: "var", name: "b" });
+  const absA = eg.add({ kind: "call", fn: "abs", children: [idA] });
+  const absB = eg.add({ kind: "call", fn: "abs", children: [idB] });
+  assert.notEqual(eg.find(absA), eg.find(absB));
+  eg.union(idA, idB);
+  eg.rebuild();
+  assert.equal(eg.find(absA), eg.find(absB), "Congruence closure must merge abs(a) and abs(b) without rewrite rules");
+
   const c1 = canonicalizeLawExpr("0 + 1 * x + (y - y) + 1.5 * x");
   const c2 = canonicalizeLawExpr("2.5 * x");
   assert.equal(c1.expr, c2.expr);
   assert.equal(c1.canonicalKey, c2.canonicalKey);
+  assert.equal(canonicalizeLawExpr("2 * x + 2 * y").expr, "2 * (x + y)");
+  assert.equal(canonicalizeLawExpr("2 * (x + y) - 2 * y").expr, "2 * x");
 
   // Collinear rule merge inside LawBook
   const lb = LawBook.fromJSON({
@@ -200,11 +250,11 @@ test("3. Algebra Forge: dimensional typechecker, e-graph canonicalizer, collinea
   assert.equal(simp.droppedRules, 1);
   assert.ok(simp.maxEquivalenceError < 1e-10);
 
-  // Macro-operator invention & automatic axiom proof
-  const invent = inventMacroOperators(dyn, [
-    { expr: "2.0 * (vel / (1 + abs(vel)))" },
-    { expr: "3.5 * (err / (1 + abs(err)))" },
-    { expr: "-1.2 * (sway / (1 + abs(sway)))" },
+  // Macro-operator invention & certified interval-dual axiom proof
+  const invent = inventMacroOperators(voc, [
+    { expr: "2.0 * (tau / (1 + abs(tau)))" },
+    { expr: "3.5 * (arch / (1 + abs(arch)))" },
+    { expr: "-1.2 * (tail / (1 + abs(tail)))" },
   ], { minOccurrences: 2 });
   assert.equal(invent.schema, OPERATOR_ALGEBRA_SCHEMA);
   assert.equal(auditOperatorAlgebra(invent).ok, true);
@@ -216,15 +266,48 @@ test("3. Algebra Forge: dimensional typechecker, e-graph canonicalizer, collinea
     domainMin: -3,
     domainMax: 3,
   });
+  assert.equal(satAxioms.proofStatus, "proved");
   assert.equal(satAxioms.totality, true);
   assert.equal(satAxioms.zeroFixedPoint, true);
   assert.equal(satAxioms.parity, "odd");
   assert.equal(satAxioms.monotonicity, "non_decreasing");
   assert.equal(satAxioms.dissipativity, "passive");
   assert.ok(satAxioms.lipschitzConstant <= 1.01);
+
+  // Audit Hole C: sin(16*pi*x) hits 0 on every k/16 grid point; interval-dual prover certifies non_monotone & exact Lipschitz 16*pi
+  const oscAxioms = proveOperatorAxioms({
+    id: "nyquist_trap",
+    fn: (x) => Math.sin(16 * Math.PI * x),
+    domainMin: -2,
+    domainMax: 2,
+  });
+  assert.equal(oscAxioms.proofStatus, "proved");
+  assert.equal(oscAxioms.monotonicity, "non_monotone");
+  assert.equal(oscAxioms.dissipativity, "indefinite");
+  assert.ok(Math.abs(oscAxioms.lipschitzConstant - 16 * Math.PI) < 0.05);
+
+  // Unparseable black-box closures never claim "proved": refuted or empirical_unproved
+  const hiddenSin = [Math.sin][0];
+  const blackBoxOsc = proveOperatorAxioms({
+    id: "opaque_osc",
+    fn: (x) => { const w = 16 * Math.PI; return hiddenSin(w * x); },
+    domainMin: -2,
+    domainMax: 2,
+  });
+  assert.equal(blackBoxOsc.proofStatus, "refuted");
+  assert.equal(blackBoxOsc.monotonicity, "non_monotone");
+
+  const blackBoxLin = proveOperatorAxioms({
+    id: "opaque_lin",
+    fn: (x) => { const k = 2; return k * x; },
+    domainMin: -2,
+    domainMax: 2,
+  });
+  assert.equal(blackBoxLin.proofStatus, "empirical_unproved");
+  assert.equal(blackBoxLin.monotonicity, "unproved");
 });
 
-test("4. GBC v2: guarded wire roundtrip, exact dual-number autodiff vs central FD, and multi-island forge", () => {
+test("4. GBC v2: guarded wire roundtrip, exact closed-loop 75-step ODE dual gradient vs central FD, and multi-island Armijo forge", () => {
   const prog = createGbcProgram({
     id: "gbc_v2_test",
     generator: "thrust",
@@ -239,7 +322,7 @@ test("4. GBC v2: guarded wire roundtrip, exact dual-number autodiff vs central F
     featureNames: ["err", "vel"],
     guardMode: GBC_GUARD.ABS_GT,
     guardFeat: 0,
-    guardThreshQ: 32, // abs(err) > 0.125
+    guardThreshQ: 32,
   });
   const blob = serializeGbcProgram(prog);
   const back = deserializeGbcProgram(blob, ["err", "vel"]);
@@ -248,35 +331,68 @@ test("4. GBC v2: guarded wire roundtrip, exact dual-number autodiff vs central F
   assert.equal(back.guardThreshQ, 32);
   assert.equal(decompileGbcRule(back).when, "abs(err) > 0.125");
 
-  // Guard blocks small input
   const vmG = createGbcVmState();
   assert.equal(execGbcStep(back, [0.05, 0], vmG), 0);
 
-  // Dual derivative vs central finite difference across 2 causal EMA steps
   const dvm = createGbcDualVmState();
   const s1 = execGbcStepDual(back, [1.0, 0], dvm, 0);
   const s2 = execGbcStepDual(back, [3.0, 0], dvm, 0);
-  // Analytical check:
-  // step1: c0*0.5 + 0.5 = 1.5 -> ema = 0.75, d = 0.5*0.5 = 0.25
-  // step2: c0*0.75 + 0.5 = 2.0 -> ema = 0.5*0.75 + 0.5*2.0 = 1.375, d = 0.5*0.25 + 0.5*0.75 = 0.5
   assert.ok(Math.abs(s1.val - 0.75) < 1e-9);
   assert.ok(Math.abs(s1.dval - 0.25) < 1e-9);
   assert.ok(Math.abs(s2.val - 1.375) < 1e-9);
   assert.ok(Math.abs(s2.dval - 0.5) < 1e-9);
   resetGbcDualVmState(dvm);
 
-  const dyn = discoverBytecodeLaws(
-    createDiscoveryDomain("coupled_oscillator"),
-    defaultEpisodesForDomain("coupled_oscillator"),
-    { rounds: 4, islands: 3, populationPerRound: 48, seed: 108 },
-  );
+  // Closed-loop 75-step ODE dual gradient vs central finite difference
+  const dynDomain = createDiscoveryDomain("coupled_oscillator");
+  const dynEps = defaultEpisodesForDomain("coupled_oscillator");
+  const fNames = Object.keys(dynDomain.features);
+  const odeProg = createGbcProgram({
+    id: "ode_dual_probe",
+    generator: "thrust",
+    insns: [
+      packInsn(GBC_OP.MUL, 25, 16, 2), // c0 * sway
+      packInsn(GBC_OP.MUL, 26, 17, 5), // c1 * absSway
+      packInsn(GBC_OP.ADD, 24, 25, 26),
+    ],
+    consts: [384, -128],
+    outReg: 24,
+    featureNames: fNames,
+  });
+  const hQ = 1; // dc = 1/256
+  const dc = hQ / 256;
+  for (let slot = 0; slot < 2; slot++) {
+    const gMid = computeCoupledEpisodeDualGradient([], odeProg, dynEps.train, slot);
+    const pPlus = createGbcProgram({
+      ...odeProg,
+      consts: odeProg.consts.map((q, idx) => (idx === slot ? q + hQ : q)),
+    });
+    const pMinus = createGbcProgram({
+      ...odeProg,
+      consts: odeProg.consts.map((q, idx) => (idx === slot ? q - hQ : q)),
+    });
+    const lPlus = computeCoupledEpisodeDualGradient([], pPlus, dynEps.train, slot).loss;
+    const lMinus = computeCoupledEpisodeDualGradient([], pMinus, dynEps.train, slot).loss;
+    const fd = (lPlus - lMinus) / (2 * dc);
+    assert.ok(Math.abs(gMid.grad - fd) < 1e-4, `Closed-loop ODE dual grad mismatch on slot ${slot}: ${gMid.grad} vs ${fd}`);
+  }
+
+  const dyn = discoverBytecodeLaws(dynDomain, dynEps, {
+    rounds: 4,
+    islands: 3,
+    populationPerRound: 48,
+    seed: 108,
+  });
   assert.equal(auditLawBook(dyn.lawBook.toJSON()).ok, true);
   assert.ok(dyn.final.holdoutLoss < dyn.baseline.holdoutLoss * 0.65);
   assert.equal(dyn.final.trainFalsifiers.ok, true);
   assert.equal(dyn.final.holdoutFalsifiers.ok, true);
+  for (const r of dyn.lawBook.rules) {
+    assert.equal(checkDimensionalConsistency(r, dynDomain).ok, true, `Rule failed strict unit check: ${r.expr}`);
+  }
 });
 
-test("5. Native Blood v0.0.23 full course: 10/10 tests, vocal GBC v2 forge, blind WAV inverse, and 5-model formal proof", (t) => {
+test("5. Native Blood v0.0.23 full course (2.8.1): 11/11 tests, unit-sound coupled & vocal GBC v2 forge, blind WAV inverse, and 5-model real-code proof", (t) => {
   const st = getBloodStatus();
   if (!st.available) {
     t.skip("Blood toolchain not installed");
@@ -284,7 +400,18 @@ test("5. Native Blood v0.0.23 full course: 10/10 tests, vocal GBC v2 forge, blin
   }
   const bt = runBloodTests();
   assert.equal(bt.ok, true);
-  assert.ok(bt.testOut.includes("passed=10"));
+  assert.ok(bt.testOut.includes("passed=11"));
+
+  const dynDomain = createDiscoveryDomain("coupled_oscillator");
+  const vocDomain = createDiscoveryDomain("vocal_operators");
+
+  const dynDoc = discoverWithBlood({ domain: "coupled_oscillator", rounds: 4, islands: 4, pop: 24, seed: 108 });
+  assert.equal(auditLawBook(dynDoc).ok, true);
+  assert.equal(dynDoc.metadata.falsifiersOk, true);
+  assert.ok(dynDoc.metadata.finalHoldoutLoss < dynDoc.metadata.baseHoldoutLoss * 0.65);
+  for (const r of dynDoc.rules) {
+    assert.equal(checkDimensionalConsistency(r, dynDomain).ok, true, `Blood coupled rule failed JS unit check: ${r.when} => ${r.expr}`);
+  }
 
   // Native 48 kHz vocal_operators discovery -> valid LawBook consumed by speakGenesis
   const vocDoc = discoverWithBlood({ domain: "vocal_operators", rounds: 4, islands: 4, pop: 24, seed: 108 });
@@ -292,6 +419,9 @@ test("5. Native Blood v0.0.23 full course: 10/10 tests, vocal GBC v2 forge, blin
   assert.equal(auditLawBook(vocDoc).ok, true);
   assert.equal(vocDoc.metadata.falsifiersOk, true);
   assert.ok(vocDoc.metadata.finalHoldoutLoss < vocDoc.metadata.baseHoldoutLoss * 0.85);
+  for (const r of vocDoc.rules) {
+    assert.equal(checkDimensionalConsistency(r, vocDomain).ok, true, `Blood vocal rule failed JS unit check: ${r.when} => ${r.expr}`);
+  }
   const spoken = speakGenesis("こんにちは、じぇねしすです。", { lawBook: vocDoc });
   assert.equal(spoken.metrics.mimiSolo, 0);
   assert.equal(spoken.metrics.crossBandLink.status, "COHERENT");
@@ -303,9 +433,10 @@ test("5. Native Blood v0.0.23 full course: 10/10 tests, vocal GBC v2 forge, blin
   assert.ok(inv.meanF0Hz > 140 && inv.meanF0Hz < 520, `Unexpected inverted f0: ${inv.meanF0Hz}`);
   assert.equal(auditVesselPrivacy(inv.vessel).ok, true);
 
-  // 5-model formal verifier + mutation gates
+  // 5-model production-connected formal verifier + mutation gates
   const ver = verifyWithBlood();
   assert.equal(ver.ok, true);
+  assert.equal(ver.engine, "bgenesis-formal-verifier-v3-production");
   assert.equal(ver.models.length, 5);
   for (const m of ver.models) {
     assert.equal(m.verdict, "Proved");

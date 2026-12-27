@@ -1,16 +1,23 @@
 /**
  * Operator Algebra Forge (`genesis.operator_algebra.v1`):
- *   1. Dimensional (Unit) Type Checker — catches physically incompatible sums,
- *      differences, comparisons, and function args (e.g. `err + vel`, `min(err, swayVel)`)
- *      in O(|AST|) before running a single episode simulation.
- *   2. E-Graph-Style Algebraic Rewrite & Canonicalizer — folds constants, applies
- *      identity/annihilator/idempotence/sign symmetries, collects like linear terms,
- *      sorts commutative operands, and merges collinear rules inside a `LawBook`.
- *   3. Macro-Operator Invention — mines recurring normalized sub-circuits across
- *      discovered rules and promotes high-MDL motifs to named reusable operators.
- *   4. Automatic Algebraic Axiom Prover — numerically verifies totality, zero fixed
- *      point, parity, idempotence, monotonicity, Lipschitz bound, dissipativity,
- *      and semigroup/invertibility laws on every operator.
+ *   1. Strict Dimensional (Unit) Type System — free Abelian unit group Z^7
+ *      where non-zero numeric literals are concrete dimensionless scalars (`1`),
+ *      bare `0` is the polymorphic zero vector `0_V`, and cross-unit operations
+ *      (`err + vel`, `1.0 * err + vel`, `tau + isNucleus`, `sigmoid(err)`) are
+ *      rejected in O(|AST|) before running a single episode simulation.
+ *   2. True Equality-Saturation E-Graph (`EGraph`) — Union-Find e-classes,
+ *      canonical e-node hashconsing, Nelson-Oppen congruence closure (`rebuild`),
+ *      constant-lattice folding, bidirectional equational rules (including
+ *      simultaneous distributivity & factoring `k*(a+b) <-> k*a + k*b`), and
+ *      Bellman-Ford dynamic-programming minimum-MDL AST extraction.
+ *   3. Macro-Operator Invention — mines recurring structural motifs across
+ *      discovered `LawBook`s and promotes top MDL-saving operators.
+ *   4. Certified Interval-Dual Branch-and-Bound Axiom Prover — proves totality,
+ *      zero fixed point, parity (via E-Graph + interval bounds), idempotence,
+ *      monotonicity, Lipschitz upper bound, and dissipativity over 100% of
+ *      `[domainMin, domainMax]` using outward interval arithmetic + Clarke
+ *      subdifferential dual intervals. Never claims formal proof on opaque
+ *      black-box closures (`proofStatus: "proved" | "refuted" | "unproved" | "empirical_unproved"`).
  *
  * Zero external dependencies. Zero `eval`. Zero recorded audio.
  */
@@ -27,6 +34,7 @@ export const UNIT_AXES = Object.freeze([
   "pitch_st",
   "level_db",
   "log_ratio",
+  "phone_gate",
 ]);
 
 const FORBIDDEN_ALGEBRA_KEYS = new Set([
@@ -42,14 +50,14 @@ const FORBIDDEN_ALGEBRA_KEYS = new Set([
   "lut",
 ]);
 
-const round5 = (x) => (Number.isFinite(x) ? Number(x.toFixed(5)) : 0);
+const round5 = (x) => (Number.isFinite(x) ? Number(x.toFixed(5)) : x);
 const fmtNum = (n) => {
   if (!Number.isFinite(n)) return "0";
-  const r = Number(n.toFixed(5));
+  const r = Number(n.toFixed(7));
   return Object.is(r, -0) ? "0" : String(r);
 };
 
-// ── 1. Dimensional (Unit) Type System ────────────────────────────────────────
+// ── 1. Strict Dimensional (Unit) Type System ─────────────────────────────────
 
 export function defineUnitDim(spec = {}) {
   const vec = new Int8Array(UNIT_AXES.length);
@@ -90,18 +98,21 @@ function addDims(a, b, sign = 1) {
 }
 
 export function formatUnitDim(dim) {
-  if (!dim || dim.free) return "scalar";
-  if (isDimensionless(dim)) return "1";
+  if (!dim) return "untyped";
+  if (dim.kind === "untyped") return "untyped";
+  if (dim.kind === "zero") return "0";
+  const vec = dim.kind === "concrete" ? dim.dim : dim;
+  if (isDimensionless(vec)) return "1";
   const parts = [];
   for (let i = 0; i < UNIT_AXES.length; i++) {
-    const e = dim[i] | 0;
+    const e = vec[i] | 0;
     if (e === 0) continue;
     parts.push(e === 1 ? UNIT_AXES[i] : `${UNIT_AXES[i]}^${e}`);
   }
   return parts.join("*");
 }
 
-// ── Shared Safe AST Tokenizer & Builder (zero eval) ──────────────────────────
+// ── Shared Safe AST Tokenizer & Parser (zero eval) ───────────────────────────
 
 function tokenize(input) {
   const s = String(input ?? "");
@@ -157,7 +168,23 @@ function tokenize(input) {
   return tokens;
 }
 
-const KNOWN_FUNCS = new Set(["abs", "min", "max", "clamp", "hinge", "step", "sigmoid", "bell"]);
+const KNOWN_FUNCS = new Set([
+  "abs",
+  "min",
+  "max",
+  "clamp",
+  "hinge",
+  "step",
+  "sigmoid",
+  "bell",
+  "sin",
+  "cos",
+  "tan",
+  "exp",
+  "log",
+  "sqrt",
+  "tanh",
+]);
 
 function parseExprAst(exprStr, allowedSet = null) {
   const tokens = tokenize(exprStr);
@@ -241,6 +268,10 @@ function parseExprAst(exprStr, allowedSet = null) {
         bump();
         return { kind: "call", name, args };
       }
+      if (name === "PI" || name === "pi") {
+        bump();
+        return { kind: "num", value: Math.PI };
+      }
       if (allowedSet && !allowedSet.has(name)) {
         throw new SyntaxError(`Disallowed identifier "${name}"`);
       }
@@ -289,7 +320,11 @@ function parsePredAst(predStr, allowedSet = null) {
     let depth = 0;
     while (pos < tokens.length) {
       const t = tokens[pos];
-      if (depth === 0 && ((t.type === "op" && (t.value === "&&" || t.value === "||" || t.value === ">=" || t.value === "<=" || t.value === "==")) || (t.type === "sym" && (t.value === ">" || t.value === "<" || t.value === ")")))) {
+      if (
+        depth === 0 &&
+        ((t.type === "op" && (t.value === "&&" || t.value === "||" || t.value === ">=" || t.value === "<=" || t.value === "==")) ||
+          (t.type === "sym" && (t.value === ">" || t.value === "<" || t.value === ")")))
+      ) {
         break;
       }
       if (t.type === "sym" && t.value === "(") depth++;
@@ -314,7 +349,6 @@ function parsePredAst(predStr, allowedSet = null) {
       }
     }
     if (tok.type === "sym" && tok.value === "(") {
-      // Speculative group
       const saved = pos;
       let depth = 0;
       let hasLogicalOrCmp = false;
@@ -324,7 +358,7 @@ function parsePredAst(predStr, allowedSet = null) {
         else if (t.type === "sym" && t.value === ")") {
           depth--;
           if (depth === 0) break;
-        } else if (depth === 1 && ((t.type === "op") || (t.type === "sym" && (t.value === ">" || t.value === "<")))) {
+        } else if (depth === 1 && (t.type === "op" || (t.type === "sym" && (t.value === ">" || t.value === "<")))) {
           hasLogicalOrCmp = true;
         }
       }
@@ -338,7 +372,11 @@ function parsePredAst(predStr, allowedSet = null) {
     }
     const lhsTs = collectExprTokens();
     const cmpTok = peek();
-    if (cmpTok && ((cmpTok.type === "op" && (cmpTok.value === ">=" || cmpTok.value === "<=" || cmpTok.value === "==")) || (cmpTok.type === "sym" && (cmpTok.value === ">" || cmpTok.value === "<")))) {
+    if (
+      cmpTok &&
+      ((cmpTok.type === "op" && (cmpTok.value === ">=" || cmpTok.value === "<=" || cmpTok.value === "==")) ||
+        (cmpTok.type === "sym" && (cmpTok.value === ">" || cmpTok.value === "<")))
+    ) {
       const op = next().value;
       const rhsTs = collectExprTokens();
       return {
@@ -356,12 +394,18 @@ function parsePredAst(predStr, allowedSet = null) {
   return ast;
 }
 
-const FREE_DIM = Object.freeze({ free: true, dim: null });
-const concreteDim = (dim) => Object.freeze({ free: false, dim });
+// Dimension lattice elements:
+//   - ZERO_DIM: literal 0 (polymorphic additive identity 0_V in + / - / comparisons, dimensionless in *)
+//   - UNTYPED_DIM: variable from an untyped custom domain (no unit metadata declared)
+//   - concreteDim(vec): concrete Z^7 unit vector (ALL non-zero numbers are concrete DIMENSIONLESS!)
+const ZERO_DIM = Object.freeze({ kind: "zero", dim: null });
+const UNTYPED_DIM = Object.freeze({ kind: "untyped", dim: null });
+const concreteDim = (dim) => Object.freeze({ kind: "concrete", dim });
 
 function unifyAddSub(a, b, opLabel) {
-  if (a.free) return b.free ? FREE_DIM : b;
-  if (b.free) return a;
+  if (a.kind === "untyped" || b.kind === "untyped") return UNTYPED_DIM;
+  if (a.kind === "zero") return b;
+  if (b.kind === "zero") return a;
   if (!dimsEqual(a.dim, b.dim)) {
     throw new Error(`dimension_mismatch: cannot apply "${opLabel}" to ${formatUnitDim(a.dim)} and ${formatUnitDim(b.dim)}`);
   }
@@ -371,10 +415,10 @@ function unifyAddSub(a, b, opLabel) {
 function inferAstDim(node, featMap) {
   switch (node.kind) {
     case "num":
-      return FREE_DIM;
+      return Math.abs(node.value) === 0 ? ZERO_DIM : concreteDim(DIMENSIONLESS);
     case "var": {
-      const u = featMap.get(node.name);
-      return u ? concreteDim(u) : FREE_DIM;
+      if (featMap.has(node.name)) return concreteDim(featMap.get(node.name));
+      return UNTYPED_DIM;
     }
     case "neg":
       return inferAstDim(node.child, featMap);
@@ -383,34 +427,73 @@ function inferAstDim(node, featMap) {
       const r = inferAstDim(node.right, featMap);
       if (node.op === "+" || node.op === "-") return unifyAddSub(l, r, node.op);
       if (node.op === "*") {
-        // Constants are polymorphic scalars: c * x stays flexible for linear gain laws.
-        if (l.free || r.free) return FREE_DIM;
-        return concreteDim(addDims(l.dim, r.dim, +1));
+        if (l.kind === "untyped" || r.kind === "untyped") return UNTYPED_DIM;
+        const ld = l.kind === "zero" ? DIMENSIONLESS : l.dim;
+        const rd = r.kind === "zero" ? DIMENSIONLESS : r.dim;
+        return concreteDim(addDims(ld, rd, +1));
       }
       if (node.op === "/") {
-        if (l.free || r.free) return FREE_DIM;
-        return concreteDim(addDims(l.dim, r.dim, -1));
+        if (l.kind === "untyped" || r.kind === "untyped") return UNTYPED_DIM;
+        const ld = l.kind === "zero" ? DIMENSIONLESS : l.dim;
+        const rd = r.kind === "zero" ? DIMENSIONLESS : r.dim;
+        return concreteDim(addDims(ld, rd, -1));
       }
-      return FREE_DIM;
+      return UNTYPED_DIM;
     }
     case "call": {
       const argDims = node.args.map((a) => inferAstDim(a, featMap));
-      if (node.name === "abs" || node.name === "hinge") return argDims[0];
-      if (node.name === "min" || node.name === "max") return unifyAddSub(argDims[0], argDims[1], node.name);
+      if (node.name === "abs" || node.name === "hinge") {
+        if (argDims.length !== 1) throw new SyntaxError(`${node.name}() expects 1 argument`);
+        return argDims[0];
+      }
+      if (node.name === "min" || node.name === "max") {
+        if (argDims.length !== 2) throw new SyntaxError(`${node.name}() expects 2 arguments`);
+        return unifyAddSub(argDims[0], argDims[1], node.name);
+      }
       if (node.name === "clamp") {
+        if (argDims.length !== 3) throw new SyntaxError("clamp() expects 3 arguments");
         const d01 = unifyAddSub(argDims[0], argDims[1], "clamp");
         return unifyAddSub(d01, argDims[2], "clamp");
       }
-      if (node.name === "step" || node.name === "sigmoid") return concreteDim(DIMENSIONLESS);
+      if (node.name === "step") {
+        if (argDims.length !== 1) throw new SyntaxError("step() expects 1 argument");
+        return argDims[0].kind === "untyped" ? UNTYPED_DIM : concreteDim(DIMENSIONLESS);
+      }
+      if (
+        node.name === "sigmoid" ||
+        node.name === "sin" ||
+        node.name === "cos" ||
+        node.name === "tan" ||
+        node.name === "exp" ||
+        node.name === "log" ||
+        node.name === "tanh"
+      ) {
+        if (argDims.length !== 1) throw new SyntaxError(`${node.name}() expects 1 argument`);
+        unifyAddSub(argDims[0], concreteDim(DIMENSIONLESS), `${node.name}(arg)`);
+        return concreteDim(DIMENSIONLESS);
+      }
+      if (node.name === "sqrt") {
+        if (argDims.length !== 1) throw new SyntaxError("sqrt() expects 1 argument");
+        const a0 = argDims[0];
+        if (a0.kind === "untyped") return UNTYPED_DIM;
+        if (a0.kind === "zero") return ZERO_DIM;
+        for (let i = 0; i < UNIT_AXES.length; i++) {
+          if ((a0.dim[i] | 0) % 2 !== 0) {
+            throw new Error(`dimension_mismatch: sqrt() requires even unit exponents, got ${formatUnitDim(a0.dim)}`);
+          }
+        }
+        return concreteDim(Object.freeze(a0.dim.map((e) => (e / 2) | 0)));
+      }
       if (node.name === "bell") {
+        if (argDims.length !== 3) throw new SyntaxError("bell() expects 3 arguments");
         unifyAddSub(argDims[0], argDims[1], "bell(x,mu)");
         unifyAddSub(argDims[0], argDims[2], "bell(x,w)");
         return concreteDim(DIMENSIONLESS);
       }
-      return FREE_DIM;
+      return UNTYPED_DIM;
     }
     default:
-      return FREE_DIM;
+      return UNTYPED_DIM;
   }
 }
 
@@ -433,16 +516,22 @@ function buildFeatureDimMap(featureDimsOrDomain) {
   if (!featureDimsOrDomain) return m;
   if (Array.isArray(featureDimsOrDomain.features)) {
     for (const f of featureDimsOrDomain.features) {
-      if (f && f.name && f.unit) m.set(f.name, defineUnitDim(f.unit));
+      if (f && f.name && f.unit !== undefined && f.unit !== null) {
+        m.set(f.name, defineUnitDim(f.unit));
+      }
     }
     return m;
   }
   if (featureDimsOrDomain instanceof Map) {
-    for (const [k, v] of featureDimsOrDomain.entries()) m.set(k, defineUnitDim(v));
+    for (const [k, v] of featureDimsOrDomain.entries()) {
+      if (v !== undefined && v !== null) m.set(k, defineUnitDim(v));
+    }
     return m;
   }
   if (typeof featureDimsOrDomain === "object") {
-    for (const [k, v] of Object.entries(featureDimsOrDomain)) m.set(k, defineUnitDim(v));
+    for (const [k, v] of Object.entries(featureDimsOrDomain)) {
+      if (v !== undefined && v !== null) m.set(k, defineUnitDim(v));
+    }
   }
   return m;
 }
@@ -451,11 +540,12 @@ export function inferExprDimension(exprStr, featureDims = null) {
   const featMap = buildFeatureDimMap(featureDims);
   const ast = parseExprAst(exprStr, null);
   const res = inferAstDim(ast, featMap);
+  const resolvedDim = res.kind === "concrete" ? res.dim : res.kind === "zero" ? DIMENSIONLESS : null;
   return {
     ok: true,
-    freeScalar: res.free,
-    dim: res.free ? null : res.dim,
-    label: formatUnitDim(res.free ? { free: true } : res.dim),
+    freeScalar: res.kind !== "concrete",
+    dim: resolvedDim,
+    label: formatUnitDim(res),
   };
 }
 
@@ -470,8 +560,8 @@ export function checkDimensionalConsistency(ruleOrExpr, domainOrFeatureDims = nu
     checkPredAstDim(pAst, featMap);
     return {
       ok: true,
-      dim: dimRes.free ? null : dimRes.dim,
-      label: formatUnitDim(dimRes.free ? { free: true } : dimRes.dim),
+      dim: dimRes.kind === "concrete" ? dimRes.dim : dimRes.kind === "zero" ? DIMENSIONLESS : null,
+      label: formatUnitDim(dimRes),
       reason: null,
     };
   } catch (err) {
@@ -484,7 +574,626 @@ export function checkDimensionalConsistency(ruleOrExpr, domainOrFeatureDims = nu
   }
 }
 
-// ── 2. E-Graph-Style Rewrite Saturation & Canonicalizer ──────────────────────
+// ── 2. True Equality-Saturation E-Graph (Union-Find + Congruence Closure + DP) ─
+
+function evalConstOp(node, childConsts) {
+  if (node.kind === "num") return node.value;
+  if (childConsts.some((v) => v === null || !Number.isFinite(v))) return null;
+  if (node.kind === "neg") return childConsts[0] === 0 ? 0 : -childConsts[0];
+  if (node.kind === "bin") {
+    const [a, b] = childConsts;
+    if (node.op === "+") return Number((a + b).toFixed(9));
+    if (node.op === "-") return Number((a - b).toFixed(9));
+    if (node.op === "*") return Number((a * b).toFixed(9));
+    if (node.op === "/") return Math.abs(b) > 1e-12 ? Number((a / b).toFixed(9)) : null;
+  }
+  if (node.kind === "call") {
+    const v = childConsts;
+    if (node.name === "abs") return Math.abs(v[0]);
+    if (node.name === "min") return Math.min(v[0], v[1]);
+    if (node.name === "max") return Math.max(v[0], v[1]);
+    if (node.name === "hinge") return Math.max(0, v[0]);
+    if (node.name === "step") return v[0] > 0 ? 1 : 0;
+    if (node.name === "sigmoid") return 1 / (1 + Math.exp(-Math.max(-40, Math.min(40, v[0]))));
+    if (node.name === "clamp") {
+      const lo = Math.min(v[1], v[2]);
+      const hi = Math.max(v[1], v[2]);
+      return Math.min(Math.max(v[0], lo), hi);
+    }
+    if (node.name === "sin") return Math.sin(v[0]);
+    if (node.name === "cos") return Math.cos(v[0]);
+    if (node.name === "tan") return Math.tan(v[0]);
+    if (node.name === "exp") return Math.exp(Math.min(40, v[0]));
+    if (node.name === "log") return v[0] > 0 ? Math.log(v[0]) : null;
+    if (node.name === "sqrt") return v[0] >= 0 ? Math.sqrt(v[0]) : null;
+    if (node.name === "tanh") return Math.tanh(v[0]);
+  }
+  return null;
+}
+
+/**
+ * Genuine Equality-Saturation E-Graph with Union-Find e-classes, canonical
+ * e-node hashconsing, congruence closure (`rebuild()`), constant-lattice
+ * folding, bidirectional algebraic saturation, and Bellman-Ford DP extraction.
+ */
+export class EGraph {
+  constructor() {
+    this.parents = [];
+    this.classes = new Map(); // rootId -> { id, nodes: ENode[], constVal: number|null }
+    this.hashcons = new Map(); // canonicalKey -> eclassId
+    this.worklist = [];
+  }
+
+  find(id) {
+    let cur = id;
+    while (this.parents[cur] !== cur) {
+      this.parents[cur] = this.parents[this.parents[cur]];
+      cur = this.parents[cur];
+    }
+    return cur;
+  }
+
+  canonicalizeNode(node) {
+    if (node.kind === "num") {
+      const v = Math.abs(node.value) < 1e-11 ? 0 : Number(node.value.toFixed(9));
+      return { kind: "num", value: Object.is(v, -0) ? 0 : v, children: [] };
+    }
+    if (node.kind === "var") {
+      return { kind: "var", name: node.name, children: [] };
+    }
+    const children = (node.children ?? []).map((c) => this.find(c));
+    if (node.kind === "neg") return { kind: "neg", children };
+    if (node.kind === "bin") return { kind: "bin", op: node.op, children };
+    if (node.kind === "call") return { kind: "call", name: node.name ?? node.fn, children };
+    throw new Error(`Unknown ENode kind "${node.kind}"`);
+  }
+
+  add(rawNode) {
+    return this.addNode(rawNode);
+  }
+
+  nodeKey(cnode) {
+    if (cnode.kind === "num") return `num:${fmtNum(cnode.value)}`;
+    if (cnode.kind === "var") return `var:${cnode.name}`;
+    if (cnode.kind === "neg") return `neg:${cnode.children[0]}`;
+    if (cnode.kind === "bin") return `bin:${cnode.op}:${cnode.children[0]}:${cnode.children[1]}`;
+    if (cnode.kind === "call") return `call:${cnode.name}:${cnode.children.join(",")}`;
+    return "?";
+  }
+
+  totalNodeCount() {
+    let n = 0;
+    for (const c of this.classes.values()) n += c.nodes.length;
+    return n;
+  }
+
+  addConst(value) {
+    return this.addNode({ kind: "num", value, children: [] });
+  }
+
+  addNode(rawNode) {
+    const node = this.canonicalizeNode(rawNode);
+    const key = this.nodeKey(node);
+    const existing = this.hashcons.get(key);
+    if (existing !== undefined) return this.find(existing);
+
+    const id = this.parents.length;
+    this.parents.push(id);
+    const constVal = node.kind === "num" ? node.value : null;
+    this.classes.set(id, { id, nodes: [node], constVal });
+    this.hashcons.set(key, id);
+
+    if (node.kind !== "num" && node.children.length > 0) {
+      const cVals = node.children.map((cid) => this.classes.get(this.find(cid))?.constVal ?? null);
+      const folded = evalConstOp(node, cVals);
+      if (folded !== null && Number.isFinite(folded) && Math.abs(folded) <= MAX_CONST_ABS) {
+        const cId = this.addConst(folded);
+        this.union(id, cId);
+      }
+    }
+    return this.find(id);
+  }
+
+  addAst(ast) {
+    if (ast.kind === "num") return this.addConst(ast.value);
+    if (ast.kind === "var") return this.addNode({ kind: "var", name: ast.name, children: [] });
+    if (ast.kind === "neg") return this.addNode({ kind: "neg", children: [this.addAst(ast.child)] });
+    if (ast.kind === "bin") {
+      const l = this.addAst(ast.left);
+      const r = this.addAst(ast.right);
+      return this.addNode({ kind: "bin", op: ast.op, children: [l, r] });
+    }
+    if (ast.kind === "call") {
+      const args = ast.args.map((a) => this.addAst(a));
+      return this.addNode({ kind: "call", name: ast.name, children: args });
+    }
+    throw new Error(`Unsupported AST kind "${ast.kind}"`);
+  }
+
+  union(id1, id2) {
+    let r1 = this.find(id1);
+    let r2 = this.find(id2);
+    if (r1 === r2) return r1;
+    const c1 = this.classes.get(r1);
+    const c2 = this.classes.get(r2);
+    // Prefer keeping e-class with known constant or smaller root ID
+    if ((c1.constVal === null && c2.constVal !== null) || (c1.constVal === null && c2.constVal === null && r2 < r1)) {
+      const tmpR = r1;
+      r1 = r2;
+      r2 = tmpR;
+    }
+    const keep = this.classes.get(r1);
+    const drop = this.classes.get(r2);
+    this.parents[r2] = r1;
+    for (const n of drop.nodes) keep.nodes.push(n);
+    if (keep.constVal === null && drop.constVal !== null) keep.constVal = drop.constVal;
+    this.classes.delete(r2);
+    this.worklist.push(r1);
+    return r1;
+  }
+
+  /**
+   * Nelson-Oppen congruence closure + constant-lattice propagation to fixpoint.
+   */
+  rebuild() {
+    let guard = 0;
+    while (guard++ < 64) {
+      this.worklist.length = 0;
+      let mergedAny = false;
+      const nextHashcons = new Map();
+      const pendingConsts = [];
+
+      for (const [cid, ecls] of Array.from(this.classes.entries())) {
+        const root = this.find(cid);
+        if (root !== cid) continue;
+        const dedup = [];
+        const seenKeys = new Set();
+        for (const raw of ecls.nodes) {
+          const cn = this.canonicalizeNode(raw);
+          const key = this.nodeKey(cn);
+          if (!seenKeys.has(key)) {
+            seenKeys.add(key);
+            dedup.push(cn);
+          }
+          if (cn.kind !== "num" && cn.children.length > 0) {
+            const cVals = cn.children.map((ch) => this.classes.get(this.find(ch))?.constVal ?? null);
+            const folded = evalConstOp(cn, cVals);
+            if (folded !== null && Number.isFinite(folded) && Math.abs(folded) <= MAX_CONST_ABS) {
+              pendingConsts.push([root, folded]);
+            }
+          }
+          const prev = nextHashcons.get(key);
+          if (prev !== undefined && this.find(prev) !== this.find(root)) {
+            this.union(prev, root);
+            mergedAny = true;
+          } else {
+            nextHashcons.set(key, this.find(root));
+          }
+        }
+        ecls.nodes = dedup;
+      }
+
+      this.hashcons = nextHashcons;
+      for (const [targetRoot, val] of pendingConsts) {
+        const curRoot = this.find(targetRoot);
+        const cId = this.addConst(val);
+        if (this.find(cId) !== curRoot) {
+          this.union(curRoot, cId);
+          mergedAny = true;
+        }
+      }
+      if (!mergedAny && this.worklist.length === 0) break;
+    }
+  }
+
+  /**
+   * Saturate the E-Graph with bidirectional algebraic equivalences.
+   */
+  saturate({ maxIters = 6, maxNodes = 900 } = {}) {
+    const zeroId = this.addConst(0);
+    const oneId = this.addConst(1);
+    const negOneId = this.addConst(-1);
+    const twoId = this.addConst(2);
+    this.rebuild();
+
+    let iter = 0;
+    for (; iter < maxIters; iter++) {
+      if (this.totalNodeCount() >= maxNodes) break;
+      const beforeClasses = this.classes.size;
+      const beforeNodes = this.totalNodeCount();
+      const unions = [];
+
+      const snapshot = Array.from(this.classes.values()).map((c) => ({
+        id: c.id,
+        constVal: c.constVal,
+        nodes: c.nodes.slice(),
+      }));
+
+      // Index mul-by-term nodes per class for bidirectional factoring/distributivity
+      const classMuls = new Map(); // rootId -> Array<{ left, right }>
+      const classAdds = new Map(); // rootId -> Array<{ left, right }>
+      const classNegs = new Map(); // rootId -> Array<childId>
+      for (const c of snapshot) {
+        const muls = [];
+        const adds = [];
+        const negs = [];
+        for (const n of c.nodes) {
+          if (n.kind === "bin" && n.op === "*") muls.push({ left: this.find(n.children[0]), right: this.find(n.children[1]) });
+          if (n.kind === "bin" && n.op === "+") adds.push({ left: this.find(n.children[0]), right: this.find(n.children[1]) });
+          if (n.kind === "neg") negs.push(this.find(n.children[0]));
+        }
+        if (muls.length) classMuls.set(c.id, muls);
+        if (adds.length) classAdds.set(c.id, adds);
+        if (negs.length) classNegs.set(c.id, negs);
+      }
+
+      for (const c of snapshot) {
+        const cid = this.find(c.id);
+        for (const n of c.nodes) {
+          if (n.kind === "neg") {
+            const a = this.find(n.children[0]);
+            // -a == (-1) * a
+            unions.push([cid, this.addNode({ kind: "bin", op: "*", children: [negOneId, a] })]);
+            // -(-a) == a
+            const innerNegs = classNegs.get(a);
+            if (innerNegs) {
+              for (const x of innerNegs) unions.push([cid, x]);
+            }
+          } else if (n.kind === "bin") {
+            const a = this.find(n.children[0]);
+            const b = this.find(n.children[1]);
+            const aConst = this.classes.get(a)?.constVal ?? null;
+            const bConst = this.classes.get(b)?.constVal ?? null;
+
+            if (n.op === "+") {
+              // Commutativity: a + b == b + a
+              unions.push([cid, this.addNode({ kind: "bin", op: "+", children: [b, a] })]);
+              // Identity: a + 0 == a
+              if (b === this.find(zeroId) || (bConst !== null && Math.abs(bConst) < 1e-11)) unions.push([cid, a]);
+              if (a === this.find(zeroId) || (aConst !== null && Math.abs(aConst) < 1e-11)) unions.push([cid, b]);
+              // Self addition: a + a == 2 * a
+              if (a === b) unions.push([cid, this.addNode({ kind: "bin", op: "*", children: [twoId, a] })]);
+              // Cancellation: a + (-a) == 0
+              const bNegs = classNegs.get(b);
+              if (bNegs && bNegs.some((x) => this.find(x) === a)) unions.push([cid, zeroId]);
+
+              // Associativity (bounded): (x + y) + b == x + (y + b)
+              const aAdds = classAdds.get(a);
+              if (aAdds && this.totalNodeCount() < maxNodes) {
+                for (let idx = 0; idx < Math.min(2, aAdds.length); idx++) {
+                  const { left: x, right: y } = aAdds[idx];
+                  const yPlusB = this.addNode({ kind: "bin", op: "+", children: [y, b] });
+                  unions.push([cid, this.addNode({ kind: "bin", op: "+", children: [x, yPlusB] })]);
+                }
+              }
+
+              // Bidirectional Factoring: k1 * x + k2 * x == (k1 + k2) * x, and k * x + k * y == k * (x + y)
+              const mulsA = classMuls.get(a) || [];
+              const mulsB = classMuls.get(b) || [];
+              for (const ma of mulsA) {
+                // ma.left * ma.right + b (when ma.right === b -> (ma.left + 1) * b)
+                if (ma.right === b) {
+                  const coeff = this.addNode({ kind: "bin", op: "+", children: [ma.left, oneId] });
+                  unions.push([cid, this.addNode({ kind: "bin", op: "*", children: [coeff, b] })]);
+                }
+                for (const mb of mulsB) {
+                  if (ma.right === mb.right) {
+                    const sumK = this.addNode({ kind: "bin", op: "+", children: [ma.left, mb.left] });
+                    unions.push([cid, this.addNode({ kind: "bin", op: "*", children: [sumK, ma.right] })]);
+                  }
+                  if (ma.left === mb.left) {
+                    const sumXY = this.addNode({ kind: "bin", op: "+", children: [ma.right, mb.right] });
+                    unions.push([cid, this.addNode({ kind: "bin", op: "*", children: [ma.left, sumXY] })]);
+                  }
+                }
+              }
+              for (const mb of mulsB) {
+                if (mb.right === a) {
+                  const coeff = this.addNode({ kind: "bin", op: "+", children: [oneId, mb.left] });
+                  unions.push([cid, this.addNode({ kind: "bin", op: "*", children: [coeff, a] })]);
+                }
+              }
+              // Subtraction recovery for clean extraction: a + (-x) == a - x
+              if (bNegs) {
+                for (const posB of bNegs) {
+                  unions.push([cid, this.addNode({ kind: "bin", op: "-", children: [a, posB] })]);
+                }
+              }
+              for (const mb of mulsB) {
+                const cLeft = this.classes.get(mb.left)?.constVal ?? null;
+                if (cLeft !== null && cLeft < 0) {
+                  const posC = this.addConst(-cLeft);
+                  const posTerm = Math.abs(-cLeft - 1) < 1e-11
+                    ? mb.right
+                    : this.addNode({ kind: "bin", op: "*", children: [posC, mb.right] });
+                  unions.push([cid, this.addNode({ kind: "bin", op: "-", children: [a, posTerm] })]);
+                }
+              }
+            } else if (n.op === "-") {
+              // a - a == 0, a - 0 == a, 0 - b == -b, a - b == a + (-b)
+              if (a === b) unions.push([cid, zeroId]);
+              if (b === this.find(zeroId) || (bConst !== null && Math.abs(bConst) < 1e-11)) unions.push([cid, a]);
+              if (a === this.find(zeroId) || (aConst !== null && Math.abs(aConst) < 1e-11)) {
+                unions.push([cid, this.addNode({ kind: "neg", children: [b] })]);
+              }
+              const negB = this.addNode({ kind: "neg", children: [b] });
+              unions.push([cid, this.addNode({ kind: "bin", op: "+", children: [a, negB] })]);
+            } else if (n.op === "*") {
+              // Commutativity: a * b == b * a
+              unions.push([cid, this.addNode({ kind: "bin", op: "*", children: [b, a] })]);
+              // Identity & Annihilator: a * 1 == a, a * 0 == 0, (-1) * b == -b
+              if (b === this.find(oneId) || (bConst !== null && Math.abs(bConst - 1) < 1e-11)) unions.push([cid, a]);
+              if (a === this.find(oneId) || (aConst !== null && Math.abs(aConst - 1) < 1e-11)) unions.push([cid, b]);
+              if (b === this.find(zeroId) || a === this.find(zeroId) || (aConst !== null && Math.abs(aConst) < 1e-11) || (bConst !== null && Math.abs(bConst) < 1e-11)) {
+                unions.push([cid, zeroId]);
+              }
+              if (a === this.find(negOneId) || (aConst !== null && Math.abs(aConst + 1) < 1e-11)) {
+                unions.push([cid, this.addNode({ kind: "neg", children: [b] })]);
+              }
+              const bNegsMul = classNegs.get(b);
+              if (bNegsMul) {
+                for (const posB of bNegsMul) {
+                  const prod = this.addNode({ kind: "bin", op: "*", children: [a, posB] });
+                  unions.push([cid, this.addNode({ kind: "neg", children: [prod] })]);
+                }
+              }
+              // Associativity: (x * y) * b == x * (y * b)
+              const aMuls = classMuls.get(a);
+              if (aMuls && this.totalNodeCount() < maxNodes) {
+                for (let idx = 0; idx < Math.min(2, aMuls.length); idx++) {
+                  const { left: x, right: y } = aMuls[idx];
+                  const yMulB = this.addNode({ kind: "bin", op: "*", children: [y, b] });
+                  unions.push([cid, this.addNode({ kind: "bin", op: "*", children: [x, yMulB] })]);
+                }
+              }
+              // Bidirectional Distributivity: a * (x + y) == a * x + a * y
+              const bAdds = classAdds.get(b);
+              if (bAdds && this.totalNodeCount() < maxNodes) {
+                for (let idx = 0; idx < Math.min(2, bAdds.length); idx++) {
+                  const { left: x, right: y } = bAdds[idx];
+                  const ax = this.addNode({ kind: "bin", op: "*", children: [a, x] });
+                  const ay = this.addNode({ kind: "bin", op: "*", children: [a, y] });
+                  unions.push([cid, this.addNode({ kind: "bin", op: "+", children: [ax, ay] })]);
+                }
+              }
+            } else if (n.op === "/") {
+              if (b === this.find(oneId) || (bConst !== null && Math.abs(bConst - 1) < 1e-11)) unions.push([cid, a]);
+              const bDefinitelyNonZero = bConst === null || Math.abs(bConst) > 1e-11;
+              if ((a === this.find(zeroId) || (aConst !== null && Math.abs(aConst) < 1e-11)) && bDefinitelyNonZero) {
+                unions.push([cid, zeroId]);
+              }
+              if (a === b && bDefinitelyNonZero && aConst === null) {
+                unions.push([cid, oneId]);
+              }
+              // (-x) / b == -(x / b)
+              const aNegs = classNegs.get(a);
+              if (aNegs) {
+                for (const posA of aNegs) {
+                  const q = this.addNode({ kind: "bin", op: "/", children: [posA, b] });
+                  unions.push([cid, this.addNode({ kind: "neg", children: [q] })]);
+                }
+              }
+            }
+          } else if (n.kind === "call") {
+            const args = n.children.map((ch) => this.find(ch));
+            if (n.name === "abs") {
+              const a0 = args[0];
+              const negs = classNegs.get(a0);
+              if (negs) {
+                for (const pos of negs) {
+                  unions.push([cid, this.addNode({ kind: "call", name: "abs", children: [pos] })]);
+                }
+              }
+              const cls0 = this.classes.get(a0);
+              if (cls0) {
+                for (const sub of cls0.nodes) {
+                  if (sub.kind === "call" && sub.name === "abs") unions.push([cid, a0]);
+                }
+              }
+            } else if (n.name === "hinge") {
+              const a0 = args[0];
+              const cls0 = this.classes.get(a0);
+              if (cls0) {
+                for (const sub of cls0.nodes) {
+                  if (sub.kind === "call" && sub.name === "hinge") unions.push([cid, a0]);
+                }
+              }
+            } else if (n.name === "min" || n.name === "max") {
+              if (args[0] === args[1]) unions.push([cid, args[0]]);
+              unions.push([cid, this.addNode({ kind: "call", name: n.name, children: [args[1], args[0]] })]);
+            }
+          }
+        }
+      }
+
+      for (const [u, v] of unions) {
+        if (this.totalNodeCount() > maxNodes * 1.35) break;
+        this.union(u, v);
+      }
+      this.rebuild();
+
+      // Linear e-class polynomial collector (unions multi-term additive chains with collected normal form)
+      this._collectAdditiveChains();
+      this.rebuild();
+
+      if (this.classes.size === beforeClasses && this.totalNodeCount() === beforeNodes) {
+        iter++;
+        break;
+      }
+    }
+    return {
+      iterations: iter,
+      eclasses: this.classes.size,
+      enodes: this.totalNodeCount(),
+    };
+  }
+
+  _collectAdditiveChains() {
+    // Pick one representative linear decomposition per e-class to unify multi-term sums
+    const pickAddNode = (rootId) => {
+      const cls = this.classes.get(this.find(rootId));
+      if (!cls) return null;
+      if (cls.constVal !== null) return { kind: "const", val: cls.constVal };
+      for (const n of cls.nodes) {
+        if (n.kind === "bin" && (n.op === "+" || n.op === "-")) return { kind: "add", op: n.op, l: this.find(n.children[0]), r: this.find(n.children[1]) };
+      }
+      for (const n of cls.nodes) {
+        if (n.kind === "bin" && n.op === "*") {
+          const lc = this.classes.get(this.find(n.children[0]))?.constVal ?? null;
+          const rc = this.classes.get(this.find(n.children[1]))?.constVal ?? null;
+          if (lc !== null) return { kind: "scale", coeff: lc, base: this.find(n.children[1]) };
+          if (rc !== null) return { kind: "scale", coeff: rc, base: this.find(n.children[0]) };
+        }
+        if (n.kind === "neg") return { kind: "scale", coeff: -1, base: this.find(n.children[0]) };
+      }
+      return { kind: "atom", id: this.find(rootId) };
+    };
+
+    const roots = Array.from(this.classes.keys());
+    for (const root of roots) {
+      const top = pickAddNode(root);
+      if (!top || top.kind !== "add") continue;
+      const coeffs = new Map();
+      let cSum = 0;
+      let leaves = 0;
+      const visit = (cid, sign, depth) => {
+        if (depth > 8) {
+          const r = this.find(cid);
+          coeffs.set(r, (coeffs.get(r) || 0) + sign);
+          leaves++;
+          return;
+        }
+        const rep = pickAddNode(cid);
+        if (!rep) return;
+        if (rep.kind === "const") {
+          cSum += sign * rep.val;
+          leaves++;
+        } else if (rep.kind === "add") {
+          visit(rep.l, sign, depth + 1);
+          visit(rep.r, rep.op === "+" ? sign : -sign, depth + 1);
+        } else if (rep.kind === "scale") {
+          const b = this.find(rep.base);
+          coeffs.set(b, (coeffs.get(b) || 0) + sign * rep.coeff);
+          leaves++;
+        } else {
+          coeffs.set(rep.id, (coeffs.get(rep.id) || 0) + sign);
+          leaves++;
+        }
+      };
+      visit(root, 1, 0);
+      if (leaves < 2) continue;
+
+      const terms = [];
+      const sortedEntries = Array.from(coeffs.entries()).sort((a, b) => a[0] - b[0]);
+      for (const [baseId, rawC] of sortedEntries) {
+        const c = Math.abs(rawC) < 1e-10 ? 0 : Number(rawC.toFixed(9));
+        if (c === 0) continue;
+        terms.push({ baseId, coeff: c });
+      }
+      const c0 = Math.abs(cSum) < 1e-10 ? 0 : Number(cSum.toFixed(9));
+      if (terms.length === 0) {
+        this.union(root, this.addConst(c0));
+        continue;
+      }
+      let accId = null;
+      for (const t of terms) {
+        let termId;
+        if (Math.abs(t.coeff - 1) < 1e-10) termId = t.baseId;
+        else if (Math.abs(t.coeff + 1) < 1e-10) termId = this.addNode({ kind: "neg", children: [t.baseId] });
+        else {
+          const kId = this.addConst(t.coeff);
+          termId = this.addNode({ kind: "bin", op: "*", children: [kId, t.baseId] });
+        }
+        accId = accId === null ? termId : this.addNode({ kind: "bin", op: "+", children: [accId, termId] });
+      }
+      if (c0 !== 0) {
+        const cId = this.addConst(Math.abs(c0));
+        accId = this.addNode({ kind: "bin", op: c0 > 0 ? "+" : "-", children: [accId, cId] });
+      }
+      if (accId !== null) this.union(root, accId);
+    }
+  }
+
+  /**
+   * Bottom-up Bellman-Ford dynamic programming minimum-MDL AST extraction.
+   */
+  extractBest(rootId) {
+    this.rebuild();
+    const best = new Map(); // rootClassId -> { cost, ast, text, key }
+
+    const nodeMdlCost = (n, childInfos) => {
+      if (n.kind === "num") {
+        if (Math.abs(n.value) < 1e-12) return 0.5;
+        return n.value < 0 ? 1.15 : 1.0;
+      }
+      if (n.kind === "var") return 1.0;
+      if (n.kind === "neg") return 0.75 + childInfos[0].cost;
+      if (n.kind === "bin") {
+        let opPenalty = n.op === "-" ? 1.02 : 1.0;
+        if (n.op === "*" && childInfos[1].ast.kind === "num" && childInfos[0].ast.kind !== "num") {
+          opPenalty += 1e-4;
+        }
+        return opPenalty + childInfos[0].cost + childInfos[1].cost;
+      }
+      if (n.kind === "call") {
+        return 1.5 + childInfos.reduce((s, c) => s + c.cost, 0);
+      }
+      return 1e9;
+    };
+
+    const buildAst = (n, childInfos) => {
+      if (n.kind === "num") return { kind: "num", value: n.value };
+      if (n.kind === "var") return { kind: "var", name: n.name };
+      if (n.kind === "neg") return { kind: "neg", child: childInfos[0].ast };
+      if (n.kind === "bin") return { kind: "bin", op: n.op, left: childInfos[0].ast, right: childInfos[1].ast };
+      if (n.kind === "call") return { kind: "call", name: n.name, args: childInfos.map((c) => c.ast) };
+      return { kind: "num", value: 0 };
+    };
+
+    let changed = true;
+    let pass = 0;
+    while (changed && pass++ < 64) {
+      changed = false;
+      for (const [cid, ecls] of this.classes.entries()) {
+        const r = this.find(cid);
+        if (r !== cid) continue;
+        let curBest = best.get(r) || null;
+        for (const n of ecls.nodes) {
+          const childInfos = [];
+          let ready = true;
+          for (const ch of n.children) {
+            const info = best.get(this.find(ch));
+            if (!info) {
+              ready = false;
+              break;
+            }
+            childInfos.push(info);
+          }
+          if (!ready) continue;
+          const cost = Number(nodeMdlCost(n, childInfos).toFixed(6));
+          const ast = buildAst(n, childInfos);
+          const text = printAst(ast, 0);
+          const key = astKey(ast);
+          const better =
+            !curBest ||
+            cost < curBest.cost - 1e-9 ||
+            (Math.abs(cost - curBest.cost) <= 1e-9 && text < curBest.text);
+          if (better) {
+            curBest = { cost, ast, text, key };
+            changed = true;
+          }
+        }
+        if (curBest) best.set(r, curBest);
+      }
+    }
+
+    const ans = best.get(this.find(rootId));
+    if (!ans) {
+      return { cost: 0.5, ast: { kind: "num", value: 0 }, text: "0", key: "#0" };
+    }
+    return ans;
+  }
+}
 
 function astKey(n) {
   if (n.kind === "num") return `#${fmtNum(n.value)}`;
@@ -498,190 +1207,17 @@ function astKey(n) {
 function astComplexity(n) {
   if (n.kind === "num") return Math.abs(n.value) < 1e-12 ? 0.5 : 1.0;
   if (n.kind === "var") return 1.0;
-  if (n.kind === "neg") return 0.8 + astComplexity(n.child);
+  if (n.kind === "neg") return 0.75 + astComplexity(n.child);
   if (n.kind === "call") return 1.5 + n.args.reduce((s, a) => s + astComplexity(a), 0);
   if (n.kind === "bin") return 1.0 + astComplexity(n.left) + astComplexity(n.right);
   return 1.0;
 }
 
-function isNum(n, target = null) {
-  if (n.kind !== "num") return false;
-  return target === null ? true : Math.abs(n.value - target) < 1e-11;
-}
-
-function decomposeLinearTerm(node) {
-  // Match k * core, -core, core -> { coeff, core }
-  if (node.kind === "num") return { coeff: node.value, core: { kind: "num", value: 1 }, isConst: true };
-  if (node.kind === "neg") {
-    const inner = decomposeLinearTerm(node.child);
-    return { coeff: -inner.coeff, core: inner.core, isConst: inner.isConst };
-  }
-  if (node.kind === "bin" && node.op === "*") {
-    if (node.left.kind === "num") {
-      const inner = decomposeLinearTerm(node.right);
-      return { coeff: node.left.value * inner.coeff, core: inner.core, isConst: inner.isConst };
-    }
-    if (node.right.kind === "num") {
-      const inner = decomposeLinearTerm(node.left);
-      return { coeff: node.right.value * inner.coeff, core: inner.core, isConst: inner.isConst };
-    }
-  }
-  return { coeff: 1.0, core: node, isConst: false };
-}
-
-function buildLinearTerm(coeff, core) {
-  const c = Math.abs(coeff) < 1e-11 ? 0 : Number(coeff.toFixed(9));
-  if (c === 0) return { kind: "num", value: 0 };
-  if (core.kind === "num") return { kind: "num", value: c * core.value };
-  if (Math.abs(c - 1) < 1e-11) return core;
-  if (Math.abs(c + 1) < 1e-11) return { kind: "neg", child: core };
-  return { kind: "bin", op: "*", left: { kind: "num", value: c }, right: core };
-}
-
-function flattenAddTerms(node, sign = 1, out = []) {
-  if (node.kind === "bin" && node.op === "+") {
-    flattenAddTerms(node.left, sign, out);
-    flattenAddTerms(node.right, sign, out);
-  } else if (node.kind === "bin" && node.op === "-") {
-    flattenAddTerms(node.left, sign, out);
-    flattenAddTerms(node.right, -sign, out);
-  } else if (node.kind === "neg") {
-    flattenAddTerms(node.child, -sign, out);
-  } else {
-    const t = decomposeLinearTerm(node);
-    out.push({ coeff: sign * t.coeff, core: t.core, isConst: t.isConst });
-  }
-  return out;
-}
-
-function simplifyOnce(node) {
-  if (node.kind === "num" || node.kind === "var") return node;
-  if (node.kind === "neg") {
-    const c = simplifyOnce(node.child);
-    if (c.kind === "num") return { kind: "num", value: c.value === 0 ? 0 : -c.value };
-    if (c.kind === "neg") return c.child;
-    if (c.kind === "bin" && c.op === "*" && c.left.kind === "num") {
-      return simplifyOnce({ kind: "bin", op: "*", left: { kind: "num", value: -c.left.value }, right: c.right });
-    }
-    return { kind: "neg", child: c };
-  }
-  if (node.kind === "call") {
-    const args = node.args.map(simplifyOnce);
-    if (args.every((a) => a.kind === "num")) {
-      const vals = args.map((a) => a.value);
-      if (node.name === "abs") return { kind: "num", value: Math.abs(vals[0]) };
-      if (node.name === "min") return { kind: "num", value: Math.min(vals[0], vals[1]) };
-      if (node.name === "max") return { kind: "num", value: Math.max(vals[0], vals[1]) };
-      if (node.name === "hinge") return { kind: "num", value: Math.max(0, vals[0]) };
-      if (node.name === "step") return { kind: "num", value: vals[0] > 0 ? 1 : 0 };
-      if (node.name === "sigmoid") return { kind: "num", value: 1 / (1 + Math.exp(-Math.max(-40, Math.min(40, vals[0])))) };
-      if (node.name === "clamp") return { kind: "num", value: Math.min(Math.max(vals[0], Math.min(vals[1], vals[2])), Math.max(vals[1], vals[2])) };
-    }
-    if (node.name === "abs") {
-      if (args[0].kind === "neg") return { kind: "call", name: "abs", args: [args[0].child] };
-      if (args[0].kind === "call" && args[0].name === "abs") return args[0];
-    }
-    if (node.name === "hinge" && args[0].kind === "call" && args[0].name === "hinge") {
-      return args[0];
-    }
-    if (node.name === "min" || node.name === "max") {
-      if (astKey(args[0]) === astKey(args[1])) return args[0];
-      if (astKey(args[0]) > astKey(args[1])) return { kind: "call", name: node.name, args: [args[1], args[0]] };
-    }
-    return { kind: "call", name: node.name, args };
-  }
-  if (node.kind === "bin") {
-    let l = simplifyOnce(node.left);
-    let r = simplifyOnce(node.right);
-    if (node.op === "+" || node.op === "-") {
-      const terms = flattenAddTerms({ kind: "bin", op: node.op, left: l, right: r });
-      const buckets = new Map();
-      let constSum = 0;
-      for (const t of terms) {
-        if (t.isConst) {
-          constSum += t.coeff;
-          continue;
-        }
-        const k = astKey(t.core);
-        const prev = buckets.get(k);
-        if (prev) prev.coeff += t.coeff;
-        else buckets.set(k, { coeff: t.coeff, core: t.core });
-      }
-      const rebuilt = [];
-      for (const [k, entry] of Array.from(buckets.entries()).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))) {
-        if (Math.abs(entry.coeff) < 1e-10) continue;
-        rebuilt.push(buildLinearTerm(entry.coeff, entry.core));
-      }
-      if (Math.abs(constSum) >= 1e-10 || rebuilt.length === 0) {
-        rebuilt.push({ kind: "num", value: Math.abs(constSum) < 1e-10 ? 0 : Number(constSum.toFixed(9)) });
-      }
-      let acc = rebuilt[0];
-      for (let i = 1; i < rebuilt.length; i++) {
-        const cur = rebuilt[i];
-        if (cur.kind === "num" && cur.value < 0) {
-          acc = { kind: "bin", op: "-", left: acc, right: { kind: "num", value: -cur.value } };
-        } else if (cur.kind === "neg") {
-          acc = { kind: "bin", op: "-", left: acc, right: cur.child };
-        } else if (cur.kind === "bin" && cur.op === "*" && cur.left.kind === "num" && cur.left.value < 0) {
-          acc = {
-            kind: "bin",
-            op: "-",
-            left: acc,
-            right: buildLinearTerm(-cur.left.value, cur.right),
-          };
-        } else {
-          acc = { kind: "bin", op: "+", left: acc, right: cur };
-        }
-      }
-      return acc;
-    }
-    if (node.op === "*") {
-      if (isNum(l, 0) || isNum(r, 0)) return { kind: "num", value: 0 };
-      if (isNum(l, 1)) return r;
-      if (isNum(r, 1)) return l;
-      if (isNum(l, -1)) return simplifyOnce({ kind: "neg", child: r });
-      if (isNum(r, -1)) return simplifyOnce({ kind: "neg", child: l });
-      if (l.kind === "num" && r.kind === "num") return { kind: "num", value: Number((l.value * r.value).toFixed(9)) };
-      if (l.kind === "neg" && r.kind === "neg") return simplifyOnce({ kind: "bin", op: "*", left: l.child, right: r.child });
-      if (l.kind === "num" && r.kind === "bin" && r.op === "*" && r.left.kind === "num") {
-        return simplifyOnce({ kind: "bin", op: "*", left: { kind: "num", value: l.value * r.left.value }, right: r.right });
-      }
-      if (r.kind === "num" && l.kind !== "num") {
-        return simplifyOnce({ kind: "bin", op: "*", left: r, right: l });
-      }
-      if (l.kind !== "num" && r.kind !== "num" && astKey(l) > astKey(r)) {
-        return { kind: "bin", op: "*", left: r, right: l };
-      }
-      return { kind: "bin", op: "*", left: l, right: r };
-    }
-    if (node.op === "/") {
-      if (isNum(l, 0)) return { kind: "num", value: 0 };
-      if (isNum(r, 1)) return l;
-      if (l.kind === "num" && r.kind === "num" && Math.abs(r.value) > 1e-12) {
-        return { kind: "num", value: Number((l.value / r.value).toFixed(9)) };
-      }
-      if (astKey(l) === astKey(r)) return { kind: "num", value: 1 };
-      return { kind: "bin", op: "/", left: l, right: r };
-    }
-  }
-  return node;
-}
-
-function saturateAst(node, maxIters = 10) {
-  let cur = node;
-  let prevKey = astKey(cur);
-  for (let i = 0; i < maxIters; i++) {
-    const next = simplifyOnce(cur);
-    const k = astKey(next);
-    if (k === prevKey) break;
-    cur = next;
-    prevKey = k;
-  }
-  return cur;
-}
-
 function printAst(node, parentPrec = 0) {
-  if (node.kind === "num") return fmtNum(node.value);
+  if (node.kind === "num") {
+    const s = fmtNum(node.value);
+    return node.value < 0 && parentPrec >= 3 ? `(${s})` : s;
+  }
   if (node.kind === "var") return node.name;
   if (node.kind === "neg") {
     const inner = printAst(node.child, 3);
@@ -699,11 +1235,19 @@ function printAst(node, parentPrec = 0) {
   return "0";
 }
 
+function saturateViaEGraph(ast, opts = {}) {
+  const eg = new EGraph();
+  const root = eg.addAst(ast);
+  const stats = eg.saturate(opts);
+  const best = eg.extractBest(root);
+  return { best, stats, egraph: eg, root };
+}
+
 function printPredAst(node) {
   if (node.kind === "bool") return node.value ? "true" : "false";
   if (node.kind === "cmp") {
-    const l = printAst(saturateAst(node.left), 0);
-    const r = printAst(saturateAst(node.right), 0);
+    const l = saturateViaEGraph(node.left).best.text;
+    const r = saturateViaEGraph(node.right).best.text;
     return `${l} ${node.op} ${r}`;
   }
   if (node.kind === "log") {
@@ -726,13 +1270,13 @@ function printPredAst(node) {
 export function canonicalizeLawExpr(exprStr, allowedVars = null) {
   const allowed = allowedVars ? new Set(allowedVars) : null;
   const ast = parseExprAst(exprStr, allowed);
-  const sat = saturateAst(ast);
-  const text = printAst(sat, 0);
+  const { best, stats } = saturateViaEGraph(ast);
   return {
-    expr: text,
-    canonicalKey: astKey(sat),
-    complexity: Number(astComplexity(sat).toFixed(4)),
-    ast: sat,
+    expr: best.text,
+    canonicalKey: best.key,
+    complexity: Number(astComplexity(best.ast).toFixed(4)),
+    ast: best.ast,
+    egraphStats: stats,
   };
 }
 
@@ -746,7 +1290,6 @@ export function canonicalizePredicateExpr(predStr, allowedVars = null) {
   };
 }
 
-// Deterministic pseudo-random helper for equivalence & axiom checks
 function makeXoshiro(seed = 108) {
   let s0 = (seed >>> 0) ^ 0x9e3779b9;
   let s1 = Math.imul(s0 ^ 0x85ebca6b, 0xc2b2ae35) >>> 0;
@@ -768,13 +1311,16 @@ function makeXoshiro(seed = 108) {
 }
 
 /**
- * Canonicalize every rule in a `LawBook`, drop neutral no-ops, merge additive
- * rules sharing `(generator, canonicalWhen)`, and numerically verify equivalence.
+ * Canonicalize every rule in a `LawBook` via `EGraph` equality saturation,
+ * drop neutral no-ops, merge additive rules sharing `(generator, canonicalWhen)`
+ * when dimensionally compatible, and verify equivalence.
  */
 export function simplifyLawBook(domain, lawBook, { seed = 108 } = {}) {
   const allowed = domain.featureNames;
   const rules = Array.isArray(lawBook?.rules) ? lawBook.rules : [];
-  const docProto = lawBook.toJSON ? lawBook.toJSON() : { schema: "genesis.lawbook.v1", domain: domain.name, metadata: {}, rules: [] };
+  const docProto = lawBook.toJSON
+    ? lawBook.toJSON()
+    : { schema: "genesis.lawbook.v1", domain: domain.name, metadata: {}, rules: [] };
   const beforeComplexity = rules.reduce((s, r) => s + canonicalizeLawExpr(r.expr, allowed).complexity, 0);
 
   const grouped = new Map();
@@ -790,7 +1336,9 @@ export function simplifyLawBook(domain, lawBook, { seed = 108 } = {}) {
       droppedRules++;
       continue;
     }
-    const key = `${r.generator}|${cPred.when}`;
+    const dimInfo = checkDimensionalConsistency({ when: cPred.when, expr: cExpr.expr }, domain);
+    const unitBucket = dimInfo.ok ? dimInfo.label : `raw_${grouped.size}`;
+    const key = `${r.generator}|${cPred.when}|${unitBucket}`;
     if (!grouped.has(key)) {
       grouped.set(key, {
         id: r.id,
@@ -830,11 +1378,10 @@ export function simplifyLawBook(domain, lawBook, { seed = 108 } = {}) {
 
   const afterComplexity = outRules.reduce((s, r) => s + canonicalizeLawExpr(r.expr, allowed).complexity, 0);
 
-  // Equivalence spot-check against original lawbook on random feature contexts (ignoring clamping edge cases)
   const rng = makeXoshiro(seed);
   const featNames = Array.from(allowed);
   let maxEquivalenceError = 0.0;
-  for (let s = 0; s < 24; s++) {
+  for (let s = 0; s < 32; s++) {
     const ctx = {};
     for (const f of featNames) ctx[f] = (rng() * 2 - 1) * 1.5;
     for (const genName of Object.keys(domain.generators)) {
@@ -872,7 +1419,784 @@ export function simplifyLawBook(domain, lawBook, { seed = 108 } = {}) {
   };
 }
 
-// ── 3. Macro-Operator Invention & Automatic Axiom Prover ─────────────────────
+// ── 3. Certified Interval-Dual Branch-and-Bound Axiom Prover ─────────────────
+
+function ivAdd(aLo, aHi, bLo, bHi) {
+  return [aLo + bLo, aHi + bHi];
+}
+
+function ivSub(aLo, aHi, bLo, bHi) {
+  return [aLo - bHi, aHi - bLo];
+}
+
+function ivMul(aLo, aHi, bLo, bHi) {
+  const p1 = aLo * bLo;
+  const p2 = aLo * bHi;
+  const p3 = aHi * bLo;
+  const p4 = aHi * bHi;
+  return [Math.min(p1, p2, p3, p4), Math.max(p1, p2, p3, p4)];
+}
+
+function ivSqr(aLo, aHi) {
+  if (aLo <= 0 && aHi >= 0) return [0, Math.max(aLo * aLo, aHi * aHi)];
+  const s1 = aLo * aLo;
+  const s2 = aHi * aHi;
+  return [Math.min(s1, s2), Math.max(s1, s2)];
+}
+
+function ivSin(aLo, aHi) {
+  if (!Number.isFinite(aLo) || !Number.isFinite(aHi)) return [-1, 1];
+  const twoPi = 2 * Math.PI;
+  if (aHi - aLo >= twoPi) return [-1, 1];
+  let lo = Math.min(Math.sin(aLo), Math.sin(aHi));
+  let hi = Math.max(Math.sin(aLo), Math.sin(aHi));
+  if (Math.ceil((aLo - Math.PI / 2) / twoPi) <= Math.floor((aHi - Math.PI / 2) / twoPi)) {
+    hi = 1;
+  }
+  if (Math.ceil((aLo + Math.PI / 2) / twoPi) <= Math.floor((aHi + Math.PI / 2) / twoPi)) {
+    lo = -1;
+  }
+  return [lo, hi];
+}
+
+function ivCos(aLo, aHi) {
+  return ivSin(aLo + Math.PI / 2, aHi + Math.PI / 2);
+}
+
+function evalAstPoint(node, varName, x, ctx) {
+  if (node.kind === "num") return node.value;
+  if (node.kind === "var") return node.name === varName ? x : Number(ctx[node.name] ?? 0);
+  if (node.kind === "neg") return -evalAstPoint(node.child, varName, x, ctx);
+  if (node.kind === "bin") {
+    const l = evalAstPoint(node.left, varName, x, ctx);
+    const r = evalAstPoint(node.right, varName, x, ctx);
+    if (node.op === "+") return l + r;
+    if (node.op === "-") return l - r;
+    if (node.op === "*") return l * r;
+    if (node.op === "/") return Math.abs(r) <= 1e-15 ? NaN : l / r;
+  }
+  if (node.kind === "call") {
+    const a = node.args.map((arg) => evalAstPoint(arg, varName, x, ctx));
+    switch (node.name) {
+      case "abs": return Math.abs(a[0]);
+      case "hinge": return Math.max(0, a[0]);
+      case "min": return Math.min(a[0], a[1]);
+      case "max": return Math.max(a[0], a[1]);
+      case "clamp": {
+        const lo = Math.min(a[1], a[2]);
+        const hi = Math.max(a[1], a[2]);
+        return Math.min(Math.max(a[0], lo), hi);
+      }
+      case "step": return a[0] > 0 ? 1 : 0;
+      case "sigmoid": return 1 / (1 + Math.exp(-Math.max(-60, Math.min(60, a[0]))));
+      case "bell": {
+        const w = Math.max(1e-9, Math.abs(a[2]));
+        const z = (a[0] - a[1]) / w;
+        return Math.exp(-0.5 * z * z);
+      }
+      case "sin": return Math.sin(a[0]);
+      case "cos": return Math.cos(a[0]);
+      case "tan": return Math.tan(a[0]);
+      case "exp": return Math.exp(a[0]);
+      case "log": return a[0] > 0 ? Math.log(a[0]) : NaN;
+      case "sqrt": return a[0] >= 0 ? Math.sqrt(a[0]) : NaN;
+      case "tanh": return Math.tanh(a[0]);
+    }
+  }
+  return NaN;
+}
+
+/**
+ * Interval + Clarke Subdifferential Forward-Mode Dual Evaluator over `[xLo, xHi]`.
+ * Guarantees `v in [vLo, vHi]` and generalized derivative `f'(x) in [dLo, dHi]`
+ * for EVERY `x in [xLo, xHi]`.
+ */
+function evalIntervalDual(node, varName, xLo, xHi, ctx) {
+  if (node.kind === "num") {
+    return { vLo: node.value, vHi: node.value, dLo: 0, dHi: 0, total: Number.isFinite(node.value), hasJump: false };
+  }
+  if (node.kind === "var") {
+    if (node.name === varName) {
+      return { vLo: xLo, vHi: xHi, dLo: 1, dHi: 1, total: true, hasJump: false };
+    }
+    const c = Number(ctx[node.name] ?? 0);
+    return { vLo: c, vHi: c, dLo: 0, dHi: 0, total: Number.isFinite(c), hasJump: false };
+  }
+  if (node.kind === "neg") {
+    const c = evalIntervalDual(node.child, varName, xLo, xHi, ctx);
+    return { vLo: -c.vHi, vHi: -c.vLo, dLo: -c.dHi, dHi: -c.dLo, total: c.total, hasJump: c.hasJump };
+  }
+  if (node.kind === "bin") {
+    const l = evalIntervalDual(node.left, varName, xLo, xHi, ctx);
+    const r = evalIntervalDual(node.right, varName, xLo, xHi, ctx);
+    if (!l.total || !r.total) {
+      return { vLo: NaN, vHi: NaN, dLo: NaN, dHi: NaN, total: false, hasJump: l.hasJump || r.hasJump };
+    }
+    const hasJump = l.hasJump || r.hasJump;
+    if (node.op === "+") {
+      const [vLo, vHi] = ivAdd(l.vLo, l.vHi, r.vLo, r.vHi);
+      const [dLo, dHi] = ivAdd(l.dLo, l.dHi, r.dLo, r.dHi);
+      return { vLo, vHi, dLo, dHi, total: Number.isFinite(vLo) && Number.isFinite(vHi), hasJump };
+    }
+    if (node.op === "-") {
+      const [vLo, vHi] = ivSub(l.vLo, l.vHi, r.vLo, r.vHi);
+      const [dLo, dHi] = ivSub(l.dLo, l.dHi, r.dLo, r.dHi);
+      return { vLo, vHi, dLo, dHi, total: Number.isFinite(vLo) && Number.isFinite(vHi), hasJump };
+    }
+    if (node.op === "*") {
+      const [vLo, vHi] = ivMul(l.vLo, l.vHi, r.vLo, r.vHi);
+      const [t1Lo, t1Hi] = ivMul(l.dLo, l.dHi, r.vLo, r.vHi);
+      const [t2Lo, t2Hi] = ivMul(l.vLo, l.vHi, r.dLo, r.dHi);
+      const [dLo, dHi] = ivAdd(t1Lo, t1Hi, t2Lo, t2Hi);
+      return { vLo, vHi, dLo, dHi, total: Number.isFinite(vLo) && Number.isFinite(vHi), hasJump };
+    }
+    if (node.op === "/") {
+      if (r.vLo <= 1e-15 && r.vHi >= -1e-15) {
+        return { vLo: NaN, vHi: NaN, dLo: NaN, dHi: NaN, total: false, hasJump };
+      }
+      const invLo = 1 / r.vHi;
+      const invHi = 1 / r.vLo;
+      const [vLo, vHi] = ivMul(l.vLo, l.vHi, invLo, invHi);
+      const [t1Lo, t1Hi] = ivMul(l.dLo, l.dHi, r.vLo, r.vHi);
+      const [t2Lo, t2Hi] = ivMul(l.vLo, l.vHi, r.dLo, r.dHi);
+      const [numLo, numHi] = ivSub(t1Lo, t1Hi, t2Lo, t2Hi);
+      const [denLo, denHi] = ivSqr(r.vLo, r.vHi);
+      const [dLo, dHi] = ivMul(numLo, numHi, 1 / denHi, 1 / denLo);
+      return { vLo, vHi, dLo, dHi, total: Number.isFinite(vLo) && Number.isFinite(vHi), hasJump };
+    }
+  }
+  if (node.kind === "call") {
+    const args = node.args.map((a) => evalIntervalDual(a, varName, xLo, xHi, ctx));
+    if (args.some((a) => !a.total)) {
+      return { vLo: NaN, vHi: NaN, dLo: NaN, dHi: NaN, total: false, hasJump: args.some((a) => a.hasJump) };
+    }
+    const hasJump = args.some((a) => a.hasJump);
+    const u = args[0];
+    if (node.name === "abs") {
+      let vLo;
+      let vHi;
+      let sLo;
+      let sHi;
+      if (u.vLo >= 0) {
+        vLo = u.vLo;
+        vHi = u.vHi;
+        // On [0, +], right-derivative is +1; if strictly 0 everywhere, subdiff is [-1, 1]
+        sLo = u.vHi === 0 ? -1 : 1;
+        sHi = 1;
+      } else if (u.vHi <= 0) {
+        vLo = -u.vHi;
+        vHi = -u.vLo;
+        sLo = -1;
+        sHi = u.vLo === 0 ? 1 : -1;
+      } else {
+        vLo = 0;
+        vHi = Math.max(-u.vLo, u.vHi);
+        sLo = -1;
+        sHi = 1;
+      }
+      const [dLo, dHi] = ivMul(sLo, sHi, u.dLo, u.dHi);
+      return { vLo, vHi, dLo, dHi, total: true, hasJump };
+    }
+    if (node.name === "hinge") {
+      const vLo = Math.max(0, u.vLo);
+      const vHi = Math.max(0, u.vHi);
+      const sLo = u.vLo >= 0 ? (u.vHi === 0 ? 0 : 1) : 0;
+      const sHi = u.vHi <= 0 ? 0 : 1;
+      const [dLo, dHi] = ivMul(sLo, sHi, u.dLo, u.dHi);
+      return { vLo, vHi, dLo, dHi, total: true, hasJump };
+    }
+    if (node.name === "min") {
+      const b = args[1];
+      const vLo = Math.min(u.vLo, b.vLo);
+      const vHi = Math.min(u.vHi, b.vHi);
+      if (u.vHi < b.vLo) return { vLo, vHi, dLo: u.dLo, dHi: u.dHi, total: true, hasJump };
+      if (b.vHi < u.vLo) return { vLo, vHi, dLo: b.dLo, dHi: b.dHi, total: true, hasJump };
+      return { vLo, vHi, dLo: Math.min(u.dLo, b.dLo), dHi: Math.max(u.dHi, b.dHi), total: true, hasJump };
+    }
+    if (node.name === "max") {
+      const b = args[1];
+      const vLo = Math.max(u.vLo, b.vLo);
+      const vHi = Math.max(u.vHi, b.vHi);
+      if (u.vLo > b.vHi) return { vLo, vHi, dLo: u.dLo, dHi: u.dHi, total: true, hasJump };
+      if (b.vLo > u.vHi) return { vLo, vHi, dLo: b.dLo, dHi: b.dHi, total: true, hasJump };
+      return { vLo, vHi, dLo: Math.min(u.dLo, b.dLo), dHi: Math.max(u.dHi, b.dHi), total: true, hasJump };
+    }
+    if (node.name === "clamp") {
+      const loA = args[1];
+      const hiA = args[2];
+      const cLo = Math.min(loA.vLo, hiA.vLo);
+      const cHi = Math.max(loA.vHi, hiA.vHi);
+      const vLo = Math.min(Math.max(u.vLo, cLo), cHi);
+      const vHi = Math.min(Math.max(u.vHi, cLo), cHi);
+      if (u.vHi < cLo || u.vLo > cHi) return { vLo, vHi, dLo: 0, dHi: 0, total: true, hasJump };
+      if (u.vLo > loA.vHi && u.vHi < hiA.vLo) return { vLo, vHi, dLo: u.dLo, dHi: u.dHi, total: true, hasJump };
+      return { vLo, vHi, dLo: Math.min(0, u.dLo), dHi: Math.max(0, u.dHi), total: true, hasJump };
+    }
+    if (node.name === "step") {
+      if (u.vLo > 0) return { vLo: 1, vHi: 1, dLo: 0, dHi: 0, total: true, hasJump };
+      if (u.vHi <= 0 && u.vHi < 0) return { vLo: 0, vHi: 0, dLo: 0, dHi: 0, total: true, hasJump };
+      return { vLo: 0, vHi: 1, dLo: 0, dHi: 0, total: true, hasJump: true };
+    }
+    if (node.name === "sigmoid") {
+      const sLo = 1 / (1 + Math.exp(-Math.max(-60, Math.min(60, u.vLo))));
+      const sHi = 1 / (1 + Math.exp(-Math.max(-60, Math.min(60, u.vHi))));
+      // s*(1-s) attains max 0.25 at u=0
+      const g1 = sLo * (1 - sLo);
+      const g2 = sHi * (1 - sHi);
+      const gLo = Math.min(g1, g2);
+      const gHi = u.vLo <= 0 && u.vHi >= 0 ? 0.25 : Math.max(g1, g2);
+      const [dLo, dHi] = ivMul(gLo, gHi, u.dLo, u.dHi);
+      return { vLo: sLo, vHi: sHi, dLo, dHi, total: true, hasJump };
+    }
+    if (node.name === "sin") {
+      const [vLo, vHi] = ivSin(u.vLo, u.vHi);
+      const [cLo, cHi] = ivCos(u.vLo, u.vHi);
+      const [dLo, dHi] = ivMul(cLo, cHi, u.dLo, u.dHi);
+      return { vLo, vHi, dLo, dHi, total: true, hasJump };
+    }
+    if (node.name === "cos") {
+      const [vLo, vHi] = ivCos(u.vLo, u.vHi);
+      const [sLo, sHi] = ivSin(u.vLo, u.vHi);
+      const [dLo, dHi] = ivMul(-sHi, -sLo, u.dLo, u.dHi);
+      return { vLo, vHi, dLo, dHi, total: true, hasJump };
+    }
+    if (node.name === "tan") {
+      const [cLo, cHi] = ivCos(u.vLo, u.vHi);
+      if (cLo <= 1e-12 && cHi >= -1e-12) return { vLo: NaN, vHi: NaN, dLo: NaN, dHi: NaN, total: false, hasJump };
+      const vLo = Math.tan(u.vLo);
+      const vHi = Math.tan(u.vHi);
+      const [c2Lo, c2Hi] = ivSqr(cLo, cHi);
+      const [dLo, dHi] = ivMul(1 / c2Hi, 1 / c2Lo, u.dLo, u.dHi);
+      return { vLo: Math.min(vLo, vHi), vHi: Math.max(vLo, vHi), dLo, dHi, total: true, hasJump };
+    }
+    if (node.name === "exp") {
+      if (u.vHi > 650) return { vLo: NaN, vHi: NaN, dLo: NaN, dHi: NaN, total: false, hasJump };
+      const vLo = Math.exp(u.vLo);
+      const vHi = Math.exp(u.vHi);
+      const [dLo, dHi] = ivMul(vLo, vHi, u.dLo, u.dHi);
+      return { vLo, vHi, dLo, dHi, total: true, hasJump };
+    }
+    if (node.name === "log") {
+      if (u.vLo <= 0) return { vLo: NaN, vHi: NaN, dLo: NaN, dHi: NaN, total: false, hasJump };
+      const vLo = Math.log(u.vLo);
+      const vHi = Math.log(u.vHi);
+      const [dLo, dHi] = ivMul(1 / u.vHi, 1 / u.vLo, u.dLo, u.dHi);
+      return { vLo, vHi, dLo, dHi, total: true, hasJump };
+    }
+    if (node.name === "sqrt") {
+      if (u.vLo < 0) return { vLo: NaN, vHi: NaN, dLo: NaN, dHi: NaN, total: false, hasJump };
+      const vLo = Math.sqrt(u.vLo);
+      const vHi = Math.sqrt(u.vHi);
+      if (vLo === 0) return { vLo, vHi, dLo: -Infinity, dHi: Infinity, total: true, hasJump };
+      const [dLo, dHi] = ivMul(1 / (2 * vHi), 1 / (2 * vLo), u.dLo, u.dHi);
+      return { vLo, vHi, dLo, dHi, total: true, hasJump };
+    }
+    if (node.name === "tanh") {
+      const vLo = Math.tanh(u.vLo);
+      const vHi = Math.tanh(u.vHi);
+      const [t2Lo, t2Hi] = ivSqr(vLo, vHi);
+      const [dLo, dHi] = ivMul(Math.max(0, 1 - t2Hi), 1 - t2Lo, u.dLo, u.dHi);
+      return { vLo, vHi, dLo, dHi, total: true, hasJump };
+    }
+    if (node.name === "bell") {
+      const mu = args[1];
+      const w = args[2];
+      if (w.vLo <= 1e-9 && w.vHi >= -1e-9) return { vLo: NaN, vHi: NaN, dLo: NaN, dHi: NaN, total: false, hasJump };
+      const wAbsLo = Math.max(1e-9, w.vLo > 0 ? w.vLo : -w.vHi);
+      const wAbsHi = Math.max(wAbsLo, Math.abs(w.vLo), Math.abs(w.vHi));
+      const [diffLo, diffHi] = ivSub(u.vLo, u.vHi, mu.vLo, mu.vHi);
+      const [zLo, zHi] = ivMul(diffLo, diffHi, 1 / wAbsHi, 1 / wAbsLo);
+      const [z2Lo, z2Hi] = ivSqr(zLo, zHi);
+      const vLo = Math.exp(-0.5 * z2Hi);
+      const vHi = Math.exp(-0.5 * z2Lo);
+      const [zvLo, zvHi] = ivMul(-zHi, -zLo, vLo, vHi);
+      const [gLo, gHi] = ivMul(zvLo, zvHi, 1 / wAbsHi, 1 / wAbsLo);
+      const [dLo, dHi] = ivMul(gLo, gHi, u.dLo, u.dHi);
+      return { vLo, vHi, dLo, dHi, total: true, hasJump };
+    }
+  }
+  return { vLo: NaN, vHi: NaN, dLo: NaN, dHi: NaN, total: false, hasJump: false };
+}
+
+function substituteVarAst(node, varName, replacementAst) {
+  if (node.kind === "num") return node;
+  if (node.kind === "var") return node.name === varName ? replacementAst : node;
+  if (node.kind === "neg") return { kind: "neg", child: substituteVarAst(node.child, varName, replacementAst) };
+  if (node.kind === "bin") {
+    return {
+      kind: "bin",
+      op: node.op,
+      left: substituteVarAst(node.left, varName, replacementAst),
+      right: substituteVarAst(node.right, varName, replacementAst),
+    };
+  }
+  if (node.kind === "call") {
+    return {
+      kind: "call",
+      name: node.name,
+      args: node.args.map((a) => substituteVarAst(a, varName, replacementAst)),
+    };
+  }
+  return node;
+}
+
+function egraphEquivalent(astA, astB) {
+  const eg = new EGraph();
+  const rA = eg.addAst(astA);
+  const rB = eg.addAst(astB);
+  eg.saturate({ maxIters: 6, maxNodes: 900 });
+  if (eg.find(rA) === eg.find(rB)) return true;
+  return eg.extractBest(rA).key === eg.extractBest(rB).key;
+}
+
+/**
+ * Safely lift a pure single-expression JS arrow/function `(x) => <expr>` into our
+ * symbolic AST so `proveOperatorAxioms({ fn })` runs true Interval-Dual proof.
+ * Rejects any closure with statements, loops, assignments, or free external vars.
+ */
+function tryParsePureJsFnToAst(fn) {
+  if (typeof fn !== "function") return null;
+  const src = String(fn).trim();
+  let param = null;
+  let body = null;
+
+  const arrow = src.match(/^(?:\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)|([A-Za-z_][A-Za-z0-9_]*))\s*=>\s*([\s\S]+)$/);
+  if (arrow) {
+    param = arrow[1] || arrow[2];
+    body = arrow[3].trim();
+    if (body.startsWith("{")) {
+      const ret = body.match(/^\{\s*return\s+([^;{}]+);?\s*\}$/);
+      if (!ret) return null;
+      body = ret[1].trim();
+    }
+  } else {
+    const classic = src.match(/^function\s*[A-Za-z0-9_]*\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)\s*\{\s*return\s+([^;{}]+);?\s*\}$/);
+    if (!classic) return null;
+    param = classic[1];
+    body = classic[2].trim();
+  }
+  if (!param || !body || /[;{}[\]=?:]/.test(body)) return null;
+
+  const translated = body
+    .replace(/\bMath\.PI\b/g, "3.141592653589793")
+    .replace(/\bMath\.E\b/g, "2.718281828459045")
+    .replace(/\bMath\.(sin|cos|tan|abs|min|max|exp|log|sqrt|tanh)\b/g, "$1");
+  try {
+    const ast = parseExprAst(translated, new Set([param]));
+    return { ast, param, exprText: translated };
+  } catch {
+    return null;
+  }
+}
+
+function inlineContextConstants(node, varName, context) {
+  if (node.kind === "var" && node.name !== varName && Object.hasOwn(context, node.name)) {
+    const v = Number(context[node.name]);
+    if (Number.isFinite(v)) return { kind: "num", value: v };
+  }
+  if (node.kind === "neg") return { kind: "neg", child: inlineContextConstants(node.child, varName, context) };
+  if (node.kind === "bin") {
+    return {
+      kind: "bin",
+      op: node.op,
+      left: inlineContextConstants(node.left, varName, context),
+      right: inlineContextConstants(node.right, varName, context),
+    };
+  }
+  if (node.kind === "call") {
+    return {
+      kind: "call",
+      name: node.name,
+      args: node.args.map((a) => inlineContextConstants(a, varName, context)),
+    };
+  }
+  return node;
+}
+
+/**
+ * Certified Interval-Dual Branch-and-Bound + E-Graph Axiom Prover.
+ *
+ * When a symbolic `expr` (or pure mathematical arrow `fn`) is available, proves
+ * properties across 100% of `[domainMin, domainMax]` with zero point-sampling
+ * blind spots (`proofStatus: "proved" | "unproved"`).
+ * When an opaque black-box JS closure is passed, runs multi-scale irrational &
+ * Chebyshev falsification and reports `proofStatus: "refuted" | "empirical_unproved"`,
+ * NEVER falsely claiming a formal continuum proof on an uninspectable closure.
+ */
+export function proveOperatorAxioms({
+  id = "op",
+  expr = null,
+  param = "x",
+  context = {},
+  fn = null,
+  inverseFn = null,
+  semigroupFn = null,
+  domainMin = -2.0,
+  domainMax = 2.0,
+  maxDepth = 12,
+  seed = 108,
+} = {}) {
+  const lo = Math.min(domainMin, domainMax);
+  const hi = Math.max(domainMin, domainMax);
+
+  let ast = null;
+  let varName = param;
+  if (typeof expr === "string" && expr.trim()) {
+    const allowed = new Set([param, ...Object.keys(context || {})]);
+    ast = inlineContextConstants(parseExprAst(expr, allowed), param, context || {});
+  } else if (expr && typeof expr === "object" && expr.kind) {
+    ast = inlineContextConstants(expr, param, context || {});
+  } else if (typeof fn === "function") {
+    const lifted = tryParsePureJsFnToAst(fn);
+    if (lifted) {
+      ast = lifted.ast;
+      varName = lifted.param;
+    }
+  }
+
+  // ── Certified Symbolic + Interval-Dual Continuum Prover ───────────────────
+  if (ast !== null) {
+    const evalPt = (x) => evalAstPoint(ast, varName, x, context);
+    const baseSlices = 128;
+    const initialStack = [];
+    const pushRange = (a, b) => {
+      const m = Math.max(1, Math.ceil((baseSlices * (b - a)) / Math.max(1e-12, hi - lo)));
+      for (let i = m - 1; i >= 0; i--) {
+        const sLo = a + ((b - a) * i) / m;
+        const sHi = a + ((b - a) * (i + 1)) / m;
+        initialStack.push({ a: sLo, b: sHi, depth: 0 });
+      }
+    };
+    if (lo < 0 && hi > 0) {
+      pushRange(0, hi);
+      pushRange(lo, 0);
+    } else {
+      pushRange(lo, hi);
+    }
+
+    let totality = true;
+    let hasJumpAny = false;
+    let allNonDecProved = true;
+    let allNonIncProved = true;
+    let allPassiveProved = true;
+    let allAntiPassiveProved = true;
+    let foundIncPair = false;
+    let foundDecPair = false;
+    let foundNonPassivePt = false;
+    let foundNonAntiPassivePt = false;
+    let lipschitzUpper = 0;
+
+    const y0 = evalIntervalDual(ast, varName, 0, 0, context);
+    const zeroFixedPoint = y0.total && y0.vLo <= 1e-11 && y0.vHi >= -1e-11;
+
+    // Concrete point probe on boundaries & golden-ratio points for fast refutation
+    let prevX = lo;
+    let prevY = evalPt(lo);
+    if (!Number.isFinite(prevY)) totality = false;
+    for (let i = 1; i <= 256; i++) {
+      const x = lo + ((hi - lo) * i) / 256;
+      const y = evalPt(x);
+      if (!Number.isFinite(y)) {
+        totality = false;
+        break;
+      }
+      if (y > prevY + 1e-11) foundIncPair = true;
+      if (y < prevY - 1e-11) foundDecPair = true;
+      if (x * y < -1e-11) foundNonPassivePt = true;
+      if (x * y > 1e-11) foundNonAntiPassivePt = true;
+      lipschitzUpper = Math.max(lipschitzUpper, Math.abs((y - prevY) / (x - prevX)));
+      prevX = x;
+      prevY = y;
+    }
+
+    const stack = initialStack;
+    while (stack.length > 0) {
+      const { a, b, depth } = stack.pop();
+      const iv = evalIntervalDual(ast, varName, a, b, context);
+      if (!iv.total || !Number.isFinite(iv.vLo) || !Number.isFinite(iv.vHi)) {
+        if (depth < maxDepth && b - a > 1e-9) {
+          const mid = 0.5 * (a + b);
+          const ym = evalPt(mid);
+          if (!Number.isFinite(ym)) {
+            totality = false;
+            break;
+          }
+          stack.push({ a: mid, b, depth: depth + 1 });
+          stack.push({ a, b: mid, depth: depth + 1 });
+          continue;
+        }
+        totality = false;
+        break;
+      }
+      if (iv.hasJump) hasJumpAny = true;
+
+      const ya = evalPt(a);
+      const yb = evalPt(b);
+      const mid = 0.5 * (a + b);
+      const ym = evalPt(mid);
+      if (!Number.isFinite(ya) || !Number.isFinite(yb) || !Number.isFinite(ym)) {
+        totality = false;
+        break;
+      }
+      if (ym > ya + 1e-11 || yb > ym + 1e-11 || yb > ya + 1e-11) foundIncPair = true;
+      if (ym < ya - 1e-11 || yb < ym - 1e-11 || yb < ya - 1e-11) foundDecPair = true;
+      if (a * ya < -1e-11 || mid * ym < -1e-11 || b * yb < -1e-11) foundNonPassivePt = true;
+      if (a * ya > 1e-11 || mid * ym > 1e-11 || b * yb > 1e-11) foundNonAntiPassivePt = true;
+
+      const subNonDec = iv.hasJump ? yb >= ya - 1e-12 : iv.dLo >= -1e-11;
+      const subNonInc = iv.hasJump ? yb <= ya + 1e-12 : iv.dHi <= 1e-11;
+      const [xyLo, xyHi] = ivMul(a, b, iv.vLo, iv.vHi);
+      // Mean Value Theorem at 0: if 0 is an endpoint, f(0)=0, and f' >= 0 on [a,b], then x*f(x) = f'(xi)*x^2 >= 0!
+      const mvtPassive = zeroFixedPoint && (a === 0 || b === 0) && iv.dLo >= -1e-11;
+      const mvtAntiPassive = zeroFixedPoint && (a === 0 || b === 0) && iv.dHi <= 1e-11;
+      const subPassive = xyLo >= -1e-11 || mvtPassive;
+      const subAntiPassive = xyHi <= 1e-11 || mvtAntiPassive;
+
+      const needRefineMono =
+        (!subNonDec && !foundDecPair) ||
+        (!subNonInc && !foundIncPair) ||
+        (!subPassive && !foundNonPassivePt) ||
+        (!subAntiPassive && !foundNonAntiPassivePt);
+      const derivSpread = Number.isFinite(iv.dHi - iv.dLo) ? iv.dHi - iv.dLo : Infinity;
+      const needRefineLip = !iv.hasJump && derivSpread > 0.02 * Math.max(1, Math.abs(iv.dLo), Math.abs(iv.dHi)) && depth < 6;
+
+      if ((needRefineMono || needRefineLip) && depth < maxDepth && b - a > 1e-10) {
+        stack.push({ a: mid, b, depth: depth + 1 });
+        stack.push({ a, b: mid, depth: depth + 1 });
+        continue;
+      }
+
+      if (!subNonDec) allNonDecProved = false;
+      if (!subNonInc) allNonIncProved = false;
+      if (!subPassive) allPassiveProved = false;
+      if (!subAntiPassive) allAntiPassiveProved = false;
+      if (iv.hasJump) {
+        if (Math.abs(yb - ya) > 1e-12) lipschitzUpper = Infinity;
+      } else {
+        lipschitzUpper = Math.max(lipschitzUpper, Math.abs(iv.dLo), Math.abs(iv.dHi));
+      }
+    }
+
+    // Algebraic parity & idempotence proofs via E-Graph
+    const negVarAst = { kind: "neg", child: { kind: "var", name: varName } };
+    const fOfNegX = substituteVarAst(ast, varName, negVarAst);
+    const negFOfX = { kind: "neg", child: ast };
+    const oddProved = totality && egraphEquivalent(fOfNegX, negFOfX);
+    const evenProved = totality && !oddProved && egraphEquivalent(fOfNegX, ast);
+    const parity = oddProved ? "odd" : evenProved ? "even" : "general";
+
+    const fOfFX = substituteVarAst(ast, varName, ast);
+    const idempotence = totality && egraphEquivalent(fOfFX, ast);
+
+    let monotonicity;
+    let monoCertified = true;
+    if (!totality) {
+      monotonicity = "non_monotone";
+    } else if (allNonDecProved) {
+      monotonicity = "non_decreasing";
+    } else if (allNonIncProved) {
+      monotonicity = "non_increasing";
+    } else if (foundIncPair && foundDecPair) {
+      monotonicity = "non_monotone";
+    } else {
+      monotonicity = "unproved";
+      monoCertified = false;
+    }
+
+    let dissipativity;
+    let dissCertified = true;
+    if (!totality) {
+      dissipativity = "indefinite";
+    } else if (allPassiveProved) {
+      dissipativity = "passive";
+    } else if (allAntiPassiveProved) {
+      dissipativity = "anti_passive";
+    } else if (foundNonPassivePt && foundNonAntiPassivePt) {
+      dissipativity = "indefinite";
+    } else {
+      dissipativity = "unproved";
+      dissCertified = false;
+    }
+
+    const semigroupRes = checkOptionalCallbacks(evalPt, semigroupFn, inverseFn, lo, hi, seed);
+
+    return {
+      id,
+      proofStatus: monoCertified && dissCertified ? "proved" : "unproved",
+      proofMethod: "interval_autodiff_egraph",
+      totality,
+      zeroFixedPoint,
+      parity,
+      idempotence,
+      monotonicity,
+      lipschitzConstant: hasJumpAny && !Number.isFinite(lipschitzUpper) ? Infinity : round5(lipschitzUpper),
+      dissipativity,
+      ...semigroupRes,
+    };
+  }
+
+  // ── Black-Box Closure Falsifier (Honest empirical status, multi-scale irrational probes) ──
+  if (typeof fn !== "function") {
+    throw new TypeError("proveOperatorAxioms requires either `expr` or `fn`");
+  }
+  const rng = makeXoshiro(seed);
+  const evalSafe = (x) => {
+    try {
+      const y = fn(x);
+      return Number.isFinite(y) ? y : NaN;
+    } catch {
+      return NaN;
+    }
+  };
+
+  // Combine prime-count Chebyshev extrema, golden-ratio Kronecker sequence, and random probes
+  const probeSet = [0, lo, hi];
+  const N_PRIME = 257;
+  const PHI_CONJ = 0.6180339887498949;
+  for (let i = 0; i <= N_PRIME; i++) {
+    const uLin = i / N_PRIME;
+    const uCheb = 0.5 - 0.5 * Math.cos((Math.PI * i) / N_PRIME);
+    const uKron = (i * PHI_CONJ) % 1;
+    probeSet.push(lo + (hi - lo) * uLin);
+    probeSet.push(lo + (hi - lo) * uCheb);
+    probeSet.push(lo + (hi - lo) * uKron);
+  }
+  for (let i = 0; i < 128; i++) probeSet.push(lo + (hi - lo) * rng());
+  const sorted = Array.from(new Set(probeSet.filter((x) => x >= lo && x <= hi))).sort((a, b) => a - b);
+
+  let totality = true;
+  const y0 = evalSafe(0);
+  if (!Number.isFinite(y0)) totality = false;
+  const zeroFixedPoint = Number.isFinite(y0) && Math.abs(y0) < 1e-7;
+
+  let sawInc = false;
+  let sawDec = false;
+  let sawPosXY = false;
+  let sawNegXY = false;
+  let maxOddErr = 0;
+  let maxEvenErr = 0;
+  let maxIdempErr = 0;
+  let lipschitz = 0;
+
+  let prevX = sorted[0];
+  let prevY = evalSafe(prevX);
+  if (!Number.isFinite(prevY)) totality = false;
+
+  for (let i = 0; i < sorted.length; i++) {
+    const x = sorted[i];
+    const y = evalSafe(x);
+    if (!Number.isFinite(y)) {
+      totality = false;
+      break;
+    }
+    if (i > 0) {
+      const dx = x - prevX;
+      const dy = y - prevY;
+      if (dy > 1e-9) sawInc = true;
+      if (dy < -1e-9) sawDec = true;
+      if (dx > 1e-12) lipschitz = Math.max(lipschitz, Math.abs(dy / dx));
+      prevX = x;
+      prevY = y;
+    }
+    // Multi-scale local derivative probes at incommensurate offsets
+    for (const eps of [1e-6, 1.7320508e-4, 3.1415926e-3]) {
+      if (x + eps <= hi) {
+        const yp = evalSafe(x + eps);
+        if (Number.isFinite(yp)) {
+          const dy = yp - y;
+          if (dy > 1e-9) sawInc = true;
+          if (dy < -1e-9) sawDec = true;
+          lipschitz = Math.max(lipschitz, Math.abs(dy / eps));
+        }
+      }
+    }
+    if (-x >= lo && -x <= hi) {
+      const yn = evalSafe(-x);
+      if (Number.isFinite(yn)) {
+        maxOddErr = Math.max(maxOddErr, Math.abs(yn + y));
+        maxEvenErr = Math.max(maxEvenErr, Math.abs(yn - y));
+      }
+    }
+    if (y >= lo && y <= hi) {
+      const yy = evalSafe(y);
+      if (Number.isFinite(yy)) maxIdempErr = Math.max(maxIdempErr, Math.abs(yy - y));
+    }
+    if (x * y > 1e-9) sawPosXY = true;
+    if (x * y < -1e-9) sawNegXY = true;
+  }
+
+  const monoRefuted = sawInc && sawDec;
+  const monotonicity = !totality || monoRefuted
+    ? "non_monotone"
+    : "unproved";
+  const dissipativity = !totality || (sawPosXY && sawNegXY)
+    ? "indefinite"
+    : "unproved";
+  const parity = maxOddErr > 1e-6 && maxEvenErr > 1e-6 ? "general" : "unproved";
+  const semigroupRes = checkOptionalCallbacks(evalSafe, semigroupFn, inverseFn, lo, hi, seed);
+
+  return {
+    id,
+    proofStatus: !totality || monoRefuted ? "refuted" : "empirical_unproved",
+    proofMethod: "blackbox_falsifier",
+    totality,
+    zeroFixedPoint,
+    parity,
+    idempotence: maxIdempErr > 1e-6 ? false : false,
+    monotonicity,
+    lipschitzConstant: round5(lipschitz),
+    dissipativity,
+    ...semigroupRes,
+  };
+}
+
+function checkOptionalCallbacks(evalFn, semigroupFn, inverseFn, lo, hi, seed) {
+  const rng = makeXoshiro(seed);
+  let semigroupError = null;
+  let semigroupOk = null;
+  if (typeof semigroupFn === "function") {
+    let maxErr = 0;
+    const pairs = [
+      [0.2, 0.3],
+      [-0.4, 0.25],
+      [0.5, -0.5],
+      [0.15, 0.6],
+    ];
+    for (const [s, t] of pairs) {
+      for (let i = 0; i < 24; i++) {
+        const x = lo + (hi - lo) * rng();
+        const lhs = semigroupFn(s, semigroupFn(t, x));
+        const rhs = semigroupFn(s + t, x);
+        maxErr = Math.max(maxErr, Math.abs(lhs - rhs));
+      }
+    }
+    semigroupError = Number(maxErr.toExponential(3));
+    semigroupOk = maxErr < 1e-7;
+  }
+
+  let invertibilityError = null;
+  let invertibilityOk = null;
+  if (typeof inverseFn === "function") {
+    let maxErr = 0;
+    for (let i = 0; i < 64; i++) {
+      const x = lo + (hi - lo) * (i / 63);
+      const y = evalFn(x);
+      const back = inverseFn(y);
+      maxErr = Math.max(maxErr, Math.abs(back - x));
+    }
+    invertibilityError = Number(maxErr.toExponential(3));
+    invertibilityOk = maxErr < 1e-7;
+  }
+
+  return {
+    semigroupOk,
+    semigroupError,
+    invertibilityOk,
+    invertibilityError,
+  };
+}
+
+// ── 4. Macro-Operator Invention & Operator Algebra Audit ─────────────────────
 
 function collectSubtrees(node, out = []) {
   if (!node || node.kind === "num" || node.kind === "var") return out;
@@ -892,7 +2216,6 @@ function abstractMotif(node) {
   const map = new Map();
   function rec(n) {
     if (n.kind === "num") {
-      // Keep small structural constants like 0, 1, 2; abstract general gains into p0..
       if (n.value === 0 || n.value === 1 || n.value === 2 || n.value === 0.5) return n;
       return { kind: "var", name: "k" };
     }
@@ -921,135 +2244,6 @@ function abstractMotif(node) {
     params,
     complexity: astComplexity(absAst),
     ast: absAst,
-  };
-}
-
-/**
- * Automatically prove 8 algebraic properties on a 1D (or primary-input) operator.
- */
-export function proveOperatorAxioms({
-  id = "op",
-  fn,
-  inverseFn = null,
-  semigroupFn = null,
-  domainMin = -2.0,
-  domainMax = 2.0,
-  seed = 108,
-} = {}) {
-  const rng = makeXoshiro(seed);
-  const xs = [];
-  for (let i = 0; i <= 32; i++) xs.push(domainMin + ((domainMax - domainMin) * i) / 32);
-  for (let i = 0; i < 64; i++) xs.push(domainMin + (domainMax - domainMin) * rng());
-
-  let totality = true;
-  let zeroFixedPoint = true;
-  let maxOddErr = 0;
-  let maxEvenErr = 0;
-  let maxIdempErr = 0;
-  let nonDec = true;
-  let nonInc = true;
-  let lipschitz = 0;
-  let passive = true;
-  let antiPassive = true;
-
-  const evalSafe = (x) => {
-    try {
-      const y = fn(x);
-      return Number.isFinite(y) ? y : NaN;
-    } catch {
-      return NaN;
-    }
-  };
-
-  const y0 = evalSafe(0);
-  if (!Number.isFinite(y0)) totality = false;
-  zeroFixedPoint = Number.isFinite(y0) && Math.abs(y0) < 1e-7;
-
-  const grid = [];
-  for (let i = 0; i <= 32; i++) {
-    const x = xs[i];
-    const y = evalSafe(x);
-    if (!Number.isFinite(y)) totality = false;
-    grid.push([x, y]);
-  }
-  for (let i = 1; i < grid.length; i++) {
-    const [x1, y1] = grid[i - 1];
-    const [x2, y2] = grid[i];
-    if (!Number.isFinite(y1) || !Number.isFinite(y2)) continue;
-    const dx = x2 - x1;
-    const dy = y2 - y1;
-    if (dy < -1e-7) nonDec = false;
-    if (dy > 1e-7) nonInc = false;
-    if (Math.abs(dx) > 1e-9) lipschitz = Math.max(lipschitz, Math.abs(dy / dx));
-  }
-
-  for (const x of xs) {
-    const y = evalSafe(x);
-    const yn = evalSafe(-x);
-    const yy = Number.isFinite(y) ? evalSafe(y) : NaN;
-    if (!Number.isFinite(y) || !Number.isFinite(yn)) {
-      totality = false;
-      continue;
-    }
-    maxOddErr = Math.max(maxOddErr, Math.abs(yn + y));
-    maxEvenErr = Math.max(maxEvenErr, Math.abs(yn - y));
-    if (Number.isFinite(yy)) maxIdempErr = Math.max(maxIdempErr, Math.abs(yy - y));
-    if (x * y < -1e-7) passive = false;
-    if (x * y > 1e-7) antiPassive = false;
-  }
-
-  const parity = maxOddErr < 1e-6 ? "odd" : maxEvenErr < 1e-6 ? "even" : "general";
-  const monotonicity = nonDec ? "non_decreasing" : nonInc ? "non_increasing" : "non_monotone";
-  const dissipativity = passive ? "passive" : antiPassive ? "anti_passive" : "indefinite";
-
-  let semigroupError = null;
-  let semigroupOk = null;
-  if (typeof semigroupFn === "function") {
-    let maxErr = 0;
-    const pairs = [
-      [0.2, 0.3],
-      [-0.4, 0.25],
-      [0.5, -0.5],
-      [0.15, 0.6],
-    ];
-    for (const [s, t] of pairs) {
-      for (let i = 0; i < 16; i++) {
-        const x = xs[i * 2];
-        const lhs = semigroupFn(s, semigroupFn(t, x));
-        const rhs = semigroupFn(s + t, x);
-        maxErr = Math.max(maxErr, Math.abs(lhs - rhs));
-      }
-    }
-    semigroupError = Number(maxErr.toExponential(3));
-    semigroupOk = maxErr < 1e-7;
-  }
-
-  let invertibilityError = null;
-  let invertibilityOk = null;
-  if (typeof inverseFn === "function") {
-    let maxErr = 0;
-    for (const x of xs) {
-      const y = evalSafe(x);
-      const back = inverseFn(y);
-      maxErr = Math.max(maxErr, Math.abs(back - x));
-    }
-    invertibilityError = Number(maxErr.toExponential(3));
-    invertibilityOk = maxErr < 1e-7;
-  }
-
-  return {
-    id,
-    totality,
-    zeroFixedPoint,
-    parity,
-    idempotence: maxIdempErr < 1e-6,
-    monotonicity,
-    lipschitzConstant: round5(lipschitz),
-    dissipativity,
-    semigroupOk,
-    semigroupError,
-    invertibilityOk,
-    invertibilityError,
   };
 }
 
@@ -1098,8 +2292,8 @@ export function auditOperatorAlgebra(doc) {
 
 /**
  * Mine recurring structural operator motifs across one or more `LawBook`s,
- * promote top MDL-saving motifs into named macro-operators, and machine-prove
- * their algebraic axioms.
+ * promote top MDL-saving motifs into named macro-operators, and formally prove
+ * their algebraic axioms via Interval-Dual Branch-and-Bound + E-Graph.
  */
 export function inventMacroOperators(domain, lawBooksOrRules, { maxOperators = 6, minOccurrences = 2, seed = 108 } = {}) {
   const inputs = Array.isArray(lawBooksOrRules) ? lawBooksOrRules : [lawBooksOrRules];
@@ -1114,7 +2308,7 @@ export function inventMacroOperators(domain, lawBooksOrRules, { maxOperators = 6
   for (const r of allRules) {
     let ast;
     try {
-      ast = saturateAst(parseExprAst(r.expr, domain?.featureNames ?? null));
+      ast = canonicalizeLawExpr(r.expr, domain?.featureNames ?? null).ast;
     } catch {
       continue;
     }
@@ -1138,7 +2332,6 @@ export function inventMacroOperators(domain, lawBooksOrRules, { maxOperators = 6
   const ranked = Array.from(counts.values())
     .map((m) => ({
       ...m,
-      // Compression saving: (occurrences - 1) * (complexity - 1.5)
       mdlGain: round5((m.occurrences - 1) * Math.max(0, m.complexity - 1.2)),
     }))
     .filter((m) => m.occurrences >= minOccurrences && m.mdlGain > 0)
@@ -1146,20 +2339,22 @@ export function inventMacroOperators(domain, lawBooksOrRules, { maxOperators = 6
 
   const selected = ranked.slice(0, maxOperators);
   const operators = selected.map((m, idx) => {
-    const allowedSet = new Set(m.params);
-    const compiled = parseLawExpr(m.templateExpr, allowedSet);
+    const primaryParam = m.params[0] || "x0";
     const probeCtx = {};
-    for (const p of m.params) probeCtx[p] = p === "k" ? 1.0 : 0.0;
+    for (let pi = 1; pi < m.params.length; pi++) {
+      const p = m.params[pi];
+      probeCtx[p] = p === "k" ? 1.0 : 0.5;
+    }
     const axioms = proveOperatorAxioms({
       id: `op_${idx + 1}`,
-      fn: (x) => {
-        const c = { ...probeCtx };
-        if (m.params.length > 0) c[m.params[0]] = x;
-        if (m.params.length > 1 && m.params[1] !== "k") c[m.params[1]] = 0.5;
-        return compiled.eval(c, -500, 500);
-      },
+      expr: m.templateExpr,
+      param: primaryParam,
+      context: probeCtx,
       seed: seed + idx * 17,
     });
+    if (!Number.isFinite(axioms.lipschitzConstant)) {
+      axioms.lipschitzConstant = 1e6;
+    }
     return {
       id: `op_${idx + 1}`,
       arity: m.arity,

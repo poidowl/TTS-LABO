@@ -18,7 +18,15 @@
  */
 
 import { LAWBOOK_SCHEMA, LawBook, LawRule, auditLawBook } from "./core.mjs";
-import { canonicalizeLawExpr, checkDimensionalConsistency, simplifyLawBook } from "./algebra_forge.mjs";
+import {
+  canonicalizeLawExpr,
+  checkDimensionalConsistency,
+  defineUnitDim,
+  dimsEqual,
+  isDimensionless,
+  simplifyLawBook,
+} from "./algebra_forge.mjs";
+import { parseKanaSegments } from "./vocal_domain.mjs";
 
 export const GBC_SCHEMA = "genesis.gbc.v1";
 export const GBC_MAGIC = 0x31434247; // "GBC1" LE
@@ -236,6 +244,7 @@ export function createGbcDualVmState() {
     vals: new Float64Array(GBC_N_REGS),
     dvals: new Float64Array(GBC_N_REGS),
     prevFeat: new Float64Array(16),
+    dPrevFeat: new Float64Array(16),
     emaState: new Float64Array(GBC_N_REGS),
     dEmaState: new Float64Array(GBC_N_REGS),
     hasPrev: false,
@@ -246,6 +255,7 @@ export function resetGbcDualVmState(vm) {
   vm.vals.fill(0);
   vm.dvals.fill(0);
   vm.prevFeat.fill(0);
+  vm.dPrevFeat.fill(0);
   vm.emaState.fill(0);
   vm.dEmaState.fill(0);
   vm.hasPrev = false;
@@ -254,14 +264,23 @@ export function resetGbcDualVmState(vm) {
 /**
  * Execute one causal step of a `GBC` program with exact forward-mode dual-number
  * derivative `dout / d(const[wrtConstIdx])` (zero heap allocations per step).
+ * Accepts optional `featDvals` for closed-loop ODE/trajectory tangent propagation.
  */
-export function execGbcStepDual(prog, featVec, vm, wrtConstIdx = 0, minOut = -16.0, maxOut = 16.0) {
+export function execGbcStepDual(
+  prog,
+  featVec,
+  vm,
+  wrtConstIdx = 0,
+  minOut = -16.0,
+  maxOut = 16.0,
+  featDvals = null,
+) {
   const r = vm.vals;
   const dr = vm.dvals;
   const nF = Math.min(16, featVec.length);
   for (let i = 0; i < nF; i++) {
     r[i] = Number.isFinite(featVec[i]) ? featVec[i] : 0.0;
-    dr[i] = 0.0;
+    dr[i] = featDvals && i < featDvals.length && Number.isFinite(featDvals[i]) ? featDvals[i] : 0.0;
   }
   for (let i = nF; i < 16; i++) {
     r[i] = 0.0;
@@ -277,7 +296,10 @@ export function execGbcStepDual(prog, featVec, vm, wrtConstIdx = 0, minOut = -16
   }
 
   if (!evalGuard(prog, featVec)) {
-    for (let i = 0; i < nF; i++) vm.prevFeat[i] = r[i];
+    for (let i = 0; i < nF; i++) {
+      vm.prevFeat[i] = r[i];
+      vm.dPrevFeat[i] = dr[i];
+    }
     vm.hasPrev = true;
     return { val: clamp(0.0, minOut, maxOut), dval: 0.0 };
   }
@@ -350,7 +372,7 @@ export function execGbcStepDual(prog, featVec, vm, wrtConstIdx = 0, minOut = -16
       case GBC_OP.DIFF_PREV: {
         const idx = sA & 15;
         val = vm.hasPrev ? r[idx] - vm.prevFeat[idx] : 0.0;
-        dval = 0.0;
+        dval = vm.hasPrev ? dr[idx] - vm.dPrevFeat[idx] : 0.0;
         break;
       }
       case GBC_OP.EMA_PREV: {
@@ -375,7 +397,10 @@ export function execGbcStepDual(prog, featVec, vm, wrtConstIdx = 0, minOut = -16
     }
   }
 
-  for (let i = 0; i < nF; i++) vm.prevFeat[i] = r[i];
+  for (let i = 0; i < nF; i++) {
+    vm.prevFeat[i] = r[i];
+    vm.dPrevFeat[i] = dr[i];
+  }
   vm.hasPrev = true;
   const rawOut = r[prog.outReg];
   const rawD = dr[prog.outReg];
@@ -704,6 +729,26 @@ export function compileSimpleRuleToGbc(rule, featureNames) {
   });
 }
 
+function isFeatureDimensionless(domain, featIdx) {
+  const u = domain.features?.[featIdx]?.unit;
+  if (u === undefined || u === null) return true;
+  return isDimensionless(defineUnitDim(u));
+}
+
+function pickSameUnitFeature(domain, featIdx, nF, rng) {
+  const uA = domain.features?.[featIdx]?.unit;
+  if (uA === undefined || uA === null) return Math.floor(rng() * nF);
+  const dA = defineUnitDim(uA);
+  const peers = [];
+  for (let j = 0; j < nF; j++) {
+    const uB = domain.features?.[j]?.unit;
+    if (uB !== undefined && uB !== null && dimsEqual(dA, defineUnitDim(uB))) {
+      peers.push(j);
+    }
+  }
+  return peers.length > 0 ? peers[Math.floor(rng() * peers.length)] : featIdx;
+}
+
 function randomCandidateProgram(domain, genName, featureNames, rng, roundIdx) {
   const nF = Math.min(16, featureNames.length);
   const fIdx = () => Math.floor(rng() * nF);
@@ -721,7 +766,7 @@ function randomCandidateProgram(domain, genName, featureNames, rng, roundIdx) {
   const shape = Math.floor(rng() * 7);
   const insns = [];
   const fa = fIdx();
-  const fb = fIdx();
+  let fb = fIdx();
 
   let guardMode = 0;
   let guardFeat = 0;
@@ -729,13 +774,17 @@ function randomCandidateProgram(domain, genName, featureNames, rng, roundIdx) {
   if (rng() < 0.35 && nF > 0) {
     guardMode = 1 + Math.floor(rng() * 3); // GT, LT, ABS_GT
     guardFeat = fIdx();
-    const threshOpts = [0, 32, 64, 128]; // 0, 0.125, 0.25, 0.5
-    guardThreshQ = threshOpts[Math.floor(rng() * threshOpts.length)];
+    if (isFeatureDimensionless(domain, guardFeat)) {
+      const threshOpts = [0, 32, 64, 128];
+      guardThreshQ = threshOpts[Math.floor(rng() * threshOpts.length)];
+    } else {
+      guardThreshQ = 0;
+    }
   }
 
-  if (shape === 0) {
+  if (shape === 0 && guardMode !== 0) {
     insns.push(packInsn(GBC_OP.MOV, 24, 16, 0));
-  } else if (shape === 1) {
+  } else if (shape <= 1) {
     insns.push(packInsn(GBC_OP.MUL, 24, 16, fa));
   } else if (shape === 2) {
     insns.push(packInsn(GBC_OP.POS_GATE, 24, fa, 16));
@@ -746,10 +795,15 @@ function randomCandidateProgram(domain, genName, featureNames, rng, roundIdx) {
     insns.push(packInsn(GBC_OP.MUL, 25, fa, fb));
     insns.push(packInsn(GBC_OP.MUL, 24, 16, 25));
   } else if (shape === 5) {
-    insns.push(packInsn(GBC_OP.SMOOTH_SAT, 25, fa, 0));
+    if (isFeatureDimensionless(domain, fa)) {
+      insns.push(packInsn(GBC_OP.SMOOTH_SAT, 25, fa, 0));
+    } else {
+      insns.push(packInsn(GBC_OP.ABS, 25, fa, 0));
+    }
     insns.push(packInsn(GBC_OP.MUL, 24, 16, 25));
   } else {
-    // 2-term linear combination: c0 * fa + c1 * fb
+    // 2-term linear combination with dimensionally unified features: c0 * fa + c1 * fb
+    fb = pickSameUnitFeature(domain, fa, nF, rng);
     insns.push(packInsn(GBC_OP.MUL, 25, 16, fa));
     insns.push(packInsn(GBC_OP.MUL, 26, 17, fb));
     insns.push(packInsn(GBC_OP.ADD, 24, 25, 26));
@@ -801,7 +855,9 @@ function mutateProgram(prog, rng, domain, cIdx = 0) {
   if (rng() < 0.18 && prog.featureNames.length > 0) {
     guardMode = rng() < 0.4 ? 0 : (1 + Math.floor(rng() * 3));
     guardFeat = Math.floor(rng() * Math.min(16, prog.featureNames.length));
-    guardThreshQ = [0, 32, 64, 128][Math.floor(rng() * 4)];
+    guardThreshQ = isFeatureDimensionless(domain, guardFeat)
+      ? [0, 32, 64, 128][Math.floor(rng() * 4)]
+      : 0;
   }
   return createGbcProgram({
     id: prog.id,
@@ -816,39 +872,257 @@ function mutateProgram(prog, rng, domain, cIdx = 0) {
   });
 }
 
-function probeDualSensitivity(prog, domain, train, slot) {
-  const vm = createGbcDualVmState();
-  const fNames = prog.featureNames;
-  const featVec = new Array(Math.min(16, fNames.length)).fill(0);
-  const gen = domain.generators[prog.generator];
-  let sumD = 0;
-  let sumAbsD = 0;
-  const stepEps = 0.05;
-  for (let i = 0; i < Math.min(4, train.length); i++) {
-    const ep = train[i];
-    if (ep && typeof ep.x0 === "number") {
-      featVec[0] = ep.x0;
-      if (featVec.length > 1) featVec[1] = ep.v0 ?? 0;
-      if (featVec.length > 2) featVec[2] = ep.sway0 ?? 0;
-      if (featVec.length > 5) featVec[5] = Math.abs(ep.sway0 ?? 0);
-    } else {
-      featVec[0] = 0.25 + 0.2 * i;
-      if (featVec.length > 1) featVec[1] = Math.sin(Math.PI * featVec[0]);
-      if (featVec.length > 2) featVec[2] = featVec[0] > 0.7 ? 0.5 : 0.0;
+/**
+ * Exact closed-loop forward-mode dual-number ODE sensitivity `d(meanLoss) / d(const[slot])`
+ * across multi-step `coupled_oscillator` episodes (zero finite differences).
+ */
+export function computeCoupledEpisodeDualGradient(basePrograms, candProg, episodes, slot = 0) {
+  if (!episodes || episodes.length === 0) return { loss: 0, grad: 0 };
+  const baseVms = basePrograms.map(() => createGbcDualVmState());
+  const candVm = createGbcDualVmState();
+  const fVal = new Float64Array(6);
+  const fDval = new Float64Array(6);
+
+  let sumLoss = 0.0;
+  let sumGrad = 0.0;
+
+  for (let ei = 0; ei < episodes.length; ei++) {
+    const ep = episodes[ei];
+    const dt = Number.isFinite(ep.dt) ? ep.dt : 0.04;
+    const totalSteps = Number.isFinite(ep.steps) ? ep.steps : 75;
+    const target = Number.isFinite(ep.target) ? ep.target : 0.0;
+    const surgeStart = Number.isFinite(ep.surgeStart) ? ep.surgeStart : 10;
+    const surgeEnd = Number.isFinite(ep.surgeEnd) ? ep.surgeEnd : 24;
+    const surgeAmp = Number.isFinite(ep.surgeAmp) ? ep.surgeAmp : 1.0;
+    const surgeAfter40 = Number.isFinite(ep.surgeAfter40) ? ep.surgeAfter40 : 0.0;
+
+    let x = Number.isFinite(ep.x0) ? ep.x0 : 0.8;
+    let dx = 0.0;
+    let v = Number.isFinite(ep.v0) ? ep.v0 : -0.3;
+    let dv = 0.0;
+    let sway = Number.isFinite(ep.sway0) ? ep.sway0 : 0.15;
+    let dsway = 0.0;
+    let swayVel = Number.isFinite(ep.swayVel0) ? ep.swayVel0 : 0.0;
+    let dswayVel = 0.0;
+
+    for (let bi = 0; bi < baseVms.length; bi++) resetGbcDualVmState(baseVms[bi]);
+    resetGbcDualVmState(candVm);
+
+    let sqErr = 0.0;
+    let dSqErr = 0.0;
+    let cnt = 0;
+
+    for (let step = 0; step < totalSteps; step++) {
+      const baseSurge = step >= surgeStart && step < surgeEnd ? surgeAmp : 0.0;
+      const surge = baseSurge + (step >= 40 ? surgeAfter40 : 0.0);
+      const err = x - target;
+      const derr = dx;
+      const absSway = Math.abs(sway);
+      const dabsSway = sway > 0 ? dsway : sway < 0 ? -dsway : 0.0;
+
+      fVal[0] = err; fVal[1] = v; fVal[2] = sway; fVal[3] = swayVel; fVal[4] = surge; fVal[5] = absSway;
+      fDval[0] = derr; fDval[1] = dv; fDval[2] = dsway; fDval[3] = dswayVel; fDval[4] = 0.0; fDval[5] = dabsSway;
+
+      let rawThrust = 0.0;
+      let dRawThrust = 0.0;
+      let rawDamp = 0.0;
+      let dRawDamp = 0.0;
+
+      for (let bi = 0; bi < basePrograms.length; bi++) {
+        const bp = basePrograms[bi];
+        if (bp.generator === "thrust") {
+          const o = execGbcStepDual(bp, fVal, baseVms[bi], -1, -16.0, 16.0, fDval);
+          rawThrust += o.val;
+          dRawThrust += o.dval;
+        } else {
+          const o = execGbcStepDual(bp, fVal, baseVms[bi], -1, 0.0, 8.0, fDval);
+          if (o.val > 0.0) {
+            rawDamp += o.val;
+            dRawDamp += o.dval;
+          }
+        }
+      }
+      if (candProg.generator === "thrust") {
+        const o = execGbcStepDual(candProg, fVal, candVm, slot, -16.0, 16.0, fDval);
+        rawThrust += o.val;
+        dRawThrust += o.dval;
+      } else {
+        const o = execGbcStepDual(candProg, fVal, candVm, slot, 0.0, 8.0, fDval);
+        if (o.val > 0.0) {
+          rawDamp += o.val;
+          dRawDamp += o.dval;
+        }
+      }
+
+      const thrust = clamp(rawThrust, -16.0, 16.0);
+      const dThrust = rawThrust > -16.0 && rawThrust < 16.0 ? dRawThrust : 0.0;
+      const damp = clamp(rawDamp, 0.0, 8.0);
+      const dDamp = rawDamp > 0.0 && rawDamp < 8.0 ? dRawDamp : 0.0;
+
+      const aCar = -1.4 * err - 0.15 * err * err * err + 0.9 * sway + surge * (1.1 + 0.45 * v) - thrust;
+      const daCar = (-1.4 - 0.45 * err * err) * derr + 0.9 * dsway + 0.45 * surge * dv - dThrust;
+
+      const aSway = -4.2 * sway - 0.25 * swayVel + 0.65 * thrust - (0.35 + damp) * swayVel + 0.5 * surge;
+      const daSway = -4.2 * dsway - 0.25 * dswayVel + 0.65 * dThrust - (0.35 + damp) * dswayVel - dDamp * swayVel;
+
+      const vRaw = v + dt * aCar;
+      const vNext = clamp(vRaw, -80.0, 80.0);
+      const dvNext = vRaw > -80.0 && vRaw < 80.0 ? dv + dt * daCar : 0.0;
+
+      const xRaw = x + dt * vNext;
+      const xNext = clamp(xRaw, -200.0, 200.0);
+      const dxNext = xRaw > -200.0 && xRaw < 200.0 ? dx + dt * dvNext : 0.0;
+
+      const svRaw = swayVel + dt * aSway;
+      const svNext = clamp(svRaw, -80.0, 80.0);
+      const dsvNext = svRaw > -80.0 && svRaw < 80.0 ? dswayVel + dt * daSway : 0.0;
+
+      const sRaw = sway + dt * svNext;
+      const sNext = clamp(sRaw, -20.0, 20.0);
+      const dsNext = sRaw > -20.0 && sRaw < 20.0 ? dsway + dt * dsvNext : 0.0;
+
+      if (step >= 18) {
+        const eN = xNext - target;
+        const deN = dxNext;
+        sqErr += eN * eN + 0.14 * vNext * vNext + 0.85 * sNext * sNext + 0.08 * svNext * svNext;
+        dSqErr += 2.0 * (eN * deN + 0.14 * vNext * dvNext + 0.85 * sNext * dsNext + 0.08 * svNext * dsvNext);
+        cnt++;
+      }
+
+      x = xNext; dx = dxNext;
+      v = vNext; dv = dvNext;
+      sway = sNext; dsway = dsNext;
+      swayVel = svNext; dswayVel = dsvNext;
     }
-    const { dval } = execGbcStepDual(prog, featVec, vm, slot, gen.min, gen.max);
-    sumD += dval;
-    sumAbsD += Math.abs(dval);
+
+    const epLoss = cnt > 0 ? Math.sqrt(sqErr / cnt) : 0.0;
+    const epGrad = cnt > 0 && epLoss > 1e-12 ? dSqErr / (2.0 * cnt * epLoss) : 0.0;
+    sumLoss += epLoss;
+    sumGrad += epGrad;
   }
-  return sumAbsD > 1e-8 ? (sumD >= 0 ? stepEps : -stepEps) : 0;
+
+  return {
+    loss: sumLoss / episodes.length,
+    grad: sumGrad / episodes.length,
+  };
+}
+
+function computeVocalEpisodeDualGradient(curBook, candProg, domain, episodes, slot = 0) {
+  if (!episodes || episodes.length === 0) return { loss: 0, grad: 0 };
+  const candVm = createGbcDualVmState();
+  const fNames = domain.features.map((f) => f.name);
+  const featVec = new Float64Array(Math.min(16, fNames.length));
+  const gen = domain.generators[candProg.generator];
+  let sumGrad = 0.0;
+  let epCount = 0;
+
+  for (const ep of episodes) {
+    if (!ep?.kana) continue;
+    resetGbcDualVmState(candVm);
+    const items = parseKanaSegments(ep.kana);
+    let dPros = 0; let nSeg = 0;
+    let dBurst = 0; let nObs = 0;
+    let dTail = 0; let nTail = 0;
+    let dCarry = 0; let nNuc = 0;
+    let dRhy = 0; let nRhy = 0;
+
+    for (const item of items) {
+      if (item.kind === "pause") {
+        for (let fi = 0; fi < featVec.length; fi++) featVec[fi] = Number(item.features[fNames[fi]] ?? 0);
+        const baseOp = curBook.operatorAt(domain, item.features).op;
+        const o = execGbcStepDual(candProg, featVec, candVm, slot, gen.min, gen.max);
+        if (candProg.generator === "log_dur") {
+          const dLogDur = baseOp.dLogDur + o.val;
+          const tgt = item.features.isLongPause ? 0.45 : 0.0;
+          const sgn = dLogDur > tgt ? 1 : dLogDur < tgt ? -1 : 0;
+          dRhy += (sgn * o.dval) / 0.45;
+        }
+        nRhy++;
+        continue;
+      }
+      for (const seg of item.segments) {
+        const sf = seg.features;
+        for (let fi = 0; fi < featVec.length; fi++) featVec[fi] = Number(sf[fNames[fi]] ?? 0);
+        const baseOp = curBook.operatorAt(domain, sf).op;
+        const o = execGbcStepDual(candProg, featVec, candVm, slot, gen.min, gen.max);
+        nSeg++;
+
+        if (candProg.generator === "pitch_st") {
+          const dSt = baseOp.dSt + o.val;
+          const tgtSt = 1.6 * sf.arch - 2.0 * (sf.tau - 0.5) + (sf.isQuestion ? 4.2 * sf.tail : 0.0);
+          const sgn = dSt > tgtSt ? 1 : dSt < tgtSt ? -1 : 0;
+          dPros += (sgn * o.dval) / 3.0;
+        } else if (candProg.generator === "level_db") {
+          const dDb = baseOp.dDb + o.val;
+          if (sf.isObstruent) {
+            if (-25.0 + dDb > -33.5) dBurst += o.dval / 8.0;
+          }
+          if (sf.tail > 0.25) {
+            const tgtTail = -4.5 * sf.tail;
+            const sgn = dDb > tgtTail ? 1 : dDb < tgtTail ? -1 : 0;
+            dTail += (sgn * o.dval) / 4.5;
+          }
+        } else if (candProg.generator === "coartic_logit") {
+          if (sf.isNucleus) {
+            const z = clamp(baseOp.dCoartic + o.val, -20, 20);
+            const ez = Math.exp(z);
+            const p0 = 0.06;
+            const denom = 1 - p0 + p0 * ez;
+            const carry = (p0 * ez) / denom;
+            const dCarryDz = (p0 * (1 - p0) * ez) / (denom * denom);
+            const sgn = carry > 0.34 ? 1 : carry < 0.34 ? -1 : 0;
+            dCarry += (sgn * dCarryDz * o.dval) / 0.34;
+          }
+        } else if (candProg.generator === "log_dur") {
+          const dLogDur = baseOp.dLogDur + o.val;
+          if (sf.isObstruent) {
+            const sgn = dLogDur > -0.35 ? 1 : dLogDur < -0.35 ? -1 : 0;
+            dRhy += (sgn * o.dval) / 0.35;
+          }
+          if (sf.isPhraseFinal) {
+            const sgn = dLogDur > 0.28 ? 1 : dLogDur < 0.28 ? -1 : 0;
+            dRhy += (sgn * o.dval) / 0.28;
+          }
+        }
+        if (sf.isObstruent) { nObs++; nRhy++; }
+        if (sf.tail > 0.25) nTail++;
+        if (sf.isNucleus) nNuc++;
+        if (sf.isPhraseFinal) nRhy++;
+      }
+    }
+
+    const epGrad =
+      0.32 * (nObs ? dBurst / nObs : 0) +
+      0.18 * (nTail ? dTail / nTail : 0) +
+      0.18 * (nNuc ? dCarry / nNuc : 0) +
+      0.32 * (nSeg ? dPros / nSeg : 0) +
+      0.26 * (nRhy ? dRhy / nRhy : 0);
+    sumGrad += epGrad;
+    epCount++;
+  }
+  return { loss: 0, grad: epCount > 0 ? sumGrad / epCount : 0 };
+}
+
+function computeDomainDualGradientVec(domain, curPrograms, curBook, candProg, train) {
+  if (domain.name === "coupled_oscillator") {
+    const g0 = computeCoupledEpisodeDualGradient(curPrograms, candProg, train, 0);
+    const g1 = computeCoupledEpisodeDualGradient(curPrograms, candProg, train, 1);
+    return { loss: g0.loss, g0: g0.grad, g1: g1.grad };
+  }
+  if (domain.name === "vocal_operators") {
+    const g0 = computeVocalEpisodeDualGradient(curBook, candProg, domain, train, 0);
+    const g1 = computeVocalEpisodeDualGradient(curBook, candProg, domain, train, 1);
+    return { loss: 0, g0: g0.grad, g1: g1.grad };
+  }
+  return { loss: 0, g0: 0, g1: 0 };
 }
 
 /**
  * Evolutionary Differentiable Register Bytecode Discovery (`GBC v2` -> Decompiled `genesis.lawbook.v1`).
  *
- * Uses multi-island search, ring elite migration, DAG/guard crossover, dual-number
- * sensitivity-guided constant tuning across `consts[0..1]`, and the full Anti-Goodhart
- * sieve + Gate 1b dimensional check + e-graph simplification.
+ * Uses multi-island search, ring elite migration, DAG/guard crossover, closed-loop
+ * dual-number gradient descent (`dLoss / dConsts[0..1]`) with Armijo backtracking
+ * line search, and the full Anti-Goodhart sieve + Gate 1b dimensional check + E-Graph.
  */
 export function discoverBytecodeLaws(domain, episodes, opts = {}) {
   const train = episodes.train ?? [];
@@ -897,6 +1171,7 @@ export function discoverBytecodeLaws(domain, episodes, opts = {}) {
       const tr = evalBook(nextBook, train);
       const gain = baseTrain.meanLoss - tr.meanLoss;
       if (!Number.isFinite(gain)) return null;
+      if (!runFalsifiers(nextBook, train, tr).ok) return null;
       return { prog: cand, rule, nextBook, tr, gain };
     } catch {
       return null;
@@ -913,7 +1188,7 @@ export function discoverBytecodeLaws(domain, episodes, opts = {}) {
   const islandElites = new Array(islands).fill(null);
 
   for (let round = 1; round <= rounds && curPrograms.length < maxRules; round++) {
-    let best = null;
+    const pool = [];
     const popPerIsland = Math.max(4, Math.ceil(populationPerRound / islands));
 
     for (let isl = 0; isl < islands; isl++) {
@@ -925,65 +1200,109 @@ export function discoverBytecodeLaws(domain, episodes, opts = {}) {
         if (prevElite && prevElite.generator === genName && i === 0) {
           cand = crossoverGbcPrograms(prevElite, cand, rng);
         }
-        const scored = tryCompileAndScore(curBook, cand, round);
-        if (scored && (!islBest || scored.gain > islBest.gain)) islBest = scored;
+        const fastDomain = domain.name !== "vocal_operators";
+        let scored = tryCompileAndScore(curBook, cand, round);
+        if (fastDomain && (!scored || scored.gain <= 0)) {
+          const flippedConsts = Int16Array.from(cand.consts);
+          flippedConsts[0] = clamp(-flippedConsts[0], -32767, 32767);
+          flippedConsts[1] = clamp(-flippedConsts[1], -32767, 32767);
+          const flipped = createGbcProgram({ ...cand, consts: flippedConsts });
+          const scFlip = tryCompileAndScore(curBook, flipped, round);
+          if (scFlip && scFlip.gain > 0) scored = scFlip;
+        }
+        if (scored && scored.gain > 0) {
+          pool.push(scored);
+          if (!islBest || scored.gain > islBest.gain) islBest = scored;
+        }
       }
       if (islBest) {
         islandElites[isl] = islBest.prog;
-        if (!best || islBest.gain > best.gain) best = islBest;
       }
     }
 
-    if (!best) {
+    if (pool.length === 0) {
       history.push({ round, accepted: false, reason: "no_improving_candidate" });
       continue;
     }
 
-    // Dual-sensitivity guided sign & coordinate refinement on consts[0..1]
-    for (let slot = 0; slot < 2; slot++) {
-      const dir = probeDualSensitivity(best.prog, domain, train, slot);
-      if (dir !== 0) {
-        for (const stepScale of [-4, -2, -1, 1, 2, 4]) {
-          const consts = Int16Array.from(best.prog.consts);
-          consts[slot] = clamp(consts[slot] + Math.round(stepScale * 96 * Math.sign(dir)), -32767, 32767);
-          const nudged = createGbcProgram({ ...best.prog, consts });
-          const sc = tryCompileAndScore(curBook, nudged, round);
-          if (sc && sc.gain > best.gain) best = sc;
+    pool.sort((a, b) => b.gain - a.gain);
+    const maxFinalists = domain.name === "vocal_operators" ? 1 : 8;
+    const gdSteps = domain.name === "vocal_operators" ? 2 : 4;
+    const mutSteps = domain.name === "vocal_operators" ? 4 : 6;
+    const finalists = pool.slice(0, maxFinalists);
+    let acceptedWinner = null;
+    let lastRejectReason = "no_finalist";
+
+    for (let fi = 0; fi < finalists.length; fi++) {
+      let candBest = finalists[fi];
+
+      // Closed-loop 2D dual-number gradient descent with Armijo backtracking line search
+      for (let gdIter = 0; gdIter < gdSteps; gdIter++) {
+        const { g0, g1 } = computeDomainDualGradientVec(domain, curPrograms, curBook, candBest.prog, train);
+        const gNorm = Math.hypot(g0, g1);
+        if (!Number.isFinite(gNorm) || gNorm < 1e-7) break;
+        const curLoss = candBest.tr.meanLoss;
+        const u0 = -g0 / gNorm;
+        const u1 = -g1 / gNorm;
+        const alpha0 = clamp((0.65 * Math.max(0.05, curLoss)) / gNorm, 0.08, 4.0);
+        const c0 = candBest.prog.consts[0] / GBC_CONST_SCALE;
+        const c1 = candBest.prog.consts[1] / GBC_CONST_SCALE;
+        let stepImproved = false;
+        for (const scale of [1.0, 0.5, 0.25, 2.0]) {
+          const alpha = alpha0 * scale;
+          const consts = Int16Array.from(candBest.prog.consts);
+          consts[0] = clamp(Math.round((c0 + alpha * u0) * GBC_CONST_SCALE), -32767, 32767);
+          consts[1] = clamp(Math.round((c1 + alpha * u1) * GBC_CONST_SCALE), -32767, 32767);
+          if (consts[0] === candBest.prog.consts[0] && consts[1] === candBest.prog.consts[1]) continue;
+          const stepped = createGbcProgram({ ...candBest.prog, consts });
+          const sc = tryCompileAndScore(curBook, stepped, round);
+          if (sc && sc.tr.meanLoss <= curLoss - 1e-4 * Math.min(alpha * gNorm, 0.05) && sc.gain > candBest.gain) {
+            candBest = sc;
+            stepImproved = true;
+            break;
+          }
         }
+        if (!stepImproved) break;
+      }
+
+      for (let m = 0; m < mutSteps; m++) {
+        const slot = m < 4 ? 0 : 1;
+        const mutated = mutateProgram(candBest.prog, rng, domain, slot);
+        const sc = tryCompileAndScore(curBook, mutated, round);
+        if (sc && sc.gain > candBest.gain) candBest = sc;
+      }
+
+      // Full 5-stage Anti-Goodhart sieve
+      const compiled = candBest.rule.compile(domain);
+      const threshold = minGain + mdlWeight * compiled.totalComplexity;
+      if (candBest.gain < threshold) {
+        lastRejectReason = `train_mdl (${candBest.gain.toFixed(4)} < ${threshold.toFixed(4)})`;
+        continue;
+      }
+      const ho = holdout.length ? evalBook(candBest.nextBook, holdout) : { meanLoss: 0, results: [] };
+      const hoGain = baseHoldout.meanLoss - ho.meanLoss;
+      if (holdout.length > 0 && (!Number.isFinite(hoGain) || hoGain <= 0)) {
+        lastRejectReason = `holdout_regressed (${hoGain.toFixed(4)})`;
+        continue;
+      }
+      const trFals = runFalsifiers(candBest.nextBook, train, candBest.tr);
+      const hoFals = holdout.length ? runFalsifiers(candBest.nextBook, holdout, ho) : { ok: true, failedIds: [] };
+      if (!trFals.ok || !hoFals.ok) {
+        lastRejectReason = `falsifier (${[...trFals.failedIds, ...hoFals.failedIds].join(",")})`;
+        continue;
+      }
+
+      if (!acceptedWinner || candBest.gain > acceptedWinner.gain) {
+        acceptedWinner = candBest;
       }
     }
-    for (let m = 0; m < 12; m++) {
-      const slot = m < 8 ? 0 : 1;
-      const mutated = mutateProgram(best.prog, rng, domain, slot);
-      const sc = tryCompileAndScore(curBook, mutated, round);
-      if (sc && sc.gain > best.gain) best = sc;
-    }
 
-    // Full 5-stage Anti-Goodhart sieve
-    const compiled = best.rule.compile(domain);
-    const threshold = minGain + mdlWeight * compiled.totalComplexity;
-    if (best.gain < threshold) {
-      history.push({ round, accepted: false, reason: `train_mdl (${best.gain.toFixed(4)} < ${threshold.toFixed(4)})` });
-      continue;
-    }
-    const ho = holdout.length ? evalBook(best.nextBook, holdout) : { meanLoss: 0, results: [] };
-    const hoGain = baseHoldout.meanLoss - ho.meanLoss;
-    if (holdout.length > 0 && (!Number.isFinite(hoGain) || hoGain <= 0)) {
-      history.push({ round, accepted: false, reason: `holdout_regressed (${hoGain.toFixed(4)})` });
-      continue;
-    }
-    const trFals = runFalsifiers(best.nextBook, train, best.tr);
-    const hoFals = holdout.length ? runFalsifiers(best.nextBook, holdout, ho) : { ok: true, failedIds: [] };
-    if (!trFals.ok || !hoFals.ok) {
-      history.push({
-        round,
-        accepted: false,
-        reason: `falsifier (${[...trFals.failedIds, ...hoFals.failedIds].join(",")})`,
-      });
+    if (!acceptedWinner) {
+      history.push({ round, accepted: false, reason: lastRejectReason });
       continue;
     }
 
-    curPrograms.push({ ...best.prog, id: `gbc_${curPrograms.length + 1}` });
+    curPrograms.push({ ...acceptedWinner.prog, id: `gbc_${curPrograms.length + 1}` });
     curBook = decompileGbcToLawBook(domain.name, curPrograms, {
       discoveryEngine: "gbc_v2_autodiff_vm",
       rounds,
@@ -996,9 +1315,9 @@ export function discoverBytecodeLaws(domain, episodes, opts = {}) {
       accepted: true,
       id: curPrograms.at(-1).id,
       bytes: curPrograms.at(-1).byteLength,
-      when: best.rule.when,
-      decompiled: best.rule.expr,
-      generator: best.rule.generator,
+      when: acceptedWinner.rule.when,
+      decompiled: acceptedWinner.rule.expr,
+      generator: acceptedWinner.rule.generator,
       trainLoss: Number(baseTrain.meanLoss.toFixed(5)),
       holdoutLoss: Number(baseHoldout.meanLoss.toFixed(5)),
     });

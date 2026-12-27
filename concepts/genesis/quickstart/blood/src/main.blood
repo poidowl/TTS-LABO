@@ -338,12 +338,12 @@ fn cmd_genome_inspect(args: [str]) -> u8 needs { std.sys.Fs, std.sys.Stdio } {
 pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
     let args = std.os.args()
     if args.len() == 0u64 || args[0].eq("help") || args[0].eq("--help") {
-        let _ = print_line("bgenesis 2.8.0-operators (Blood 0.0.23) — say | decode-fs01 | discover | invert | verify | genome-inspect | version")
+        let _ = print_line("bgenesis 2.8.1-operators (Blood 0.0.23) — say | decode-fs01 | discover | invert | verify | genome-inspect | version")
         return 0u8
     }
     let cmd = args[0]
     if cmd.eq("version") {
-        let _ = print_line("bgenesis 2.8.0-operators (Blood 0.0.23)")
+        let _ = print_line("bgenesis 2.8.1-operators (Blood 0.0.23)")
         return 0u8
     }
     if cmd.eq("say") {

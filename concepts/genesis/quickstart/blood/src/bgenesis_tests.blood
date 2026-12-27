@@ -294,3 +294,92 @@ test "native Blood blind WAV inverse recovers voiced f0 and emits privacy-audite
     assert inv.vessel_json.contains("genesis.vessel.v1")
     assert inv.vessel_json.len() <= 800u64
 }
+
+test "closed-loop 75-step ODE dual gradient matches central finite difference and Z^4 units reject 1.0*err+vel" {
+    // 1. Strict Z^4 unit typing rejects `1.0 * err + 1.0 * vel` and `1.0 * tau + 1.0 * isNucleus`
+    let bad_insns: Vec<u32> = Vec.with_capacity(3u64)
+    bad_insns.push(bgenesis.bytecode_forge.pack_insn(bgenesis.bytecode_forge.GBC_OP_MUL, 25u32, 16u32, 0u32))
+    bad_insns.push(bgenesis.bytecode_forge.pack_insn(bgenesis.bytecode_forge.GBC_OP_MUL, 26u32, 17u32, 1u32))
+    bad_insns.push(bgenesis.bytecode_forge.pack_insn(bgenesis.bytecode_forge.GBC_OP_ADD, 24u32, 25u32, 26u32))
+    let c2: Vec<i16> = Vec.filled(8u64, 0i16)
+    c2[0] = 256i16
+    c2[1] = 256i16
+    let bad_coupled = bgenesis.bytecode_forge.GbcProgram {
+        generator: 0u8,
+        out_reg: 24u8,
+        guard_mode: 0u8,
+        guard_feat: 0u8,
+        guard_thresh_q: 0i16,
+        insns: bad_insns,
+        consts: c2,
+    }
+    assert !bgenesis.bytecode_forge.check_gbc_dimensional_soundness(bad_coupled, bgenesis.bytecode_forge.DOMAIN_COUPLED)
+
+    let bad_voc_insns: Vec<u32> = Vec.with_capacity(3u64)
+    bad_voc_insns.push(bgenesis.bytecode_forge.pack_insn(bgenesis.bytecode_forge.GBC_OP_MUL, 25u32, 16u32, 0u32))
+    bad_voc_insns.push(bgenesis.bytecode_forge.pack_insn(bgenesis.bytecode_forge.GBC_OP_MUL, 26u32, 17u32, 4u32))
+    bad_voc_insns.push(bgenesis.bytecode_forge.pack_insn(bgenesis.bytecode_forge.GBC_OP_ADD, 24u32, 25u32, 26u32))
+    let bad_vocal = bgenesis.bytecode_forge.GbcProgram {
+        generator: 0u8,
+        out_reg: 24u8,
+        guard_mode: 0u8,
+        guard_feat: 0u8,
+        guard_thresh_q: 0i16,
+        insns: bad_voc_insns,
+        consts: bad_coupled.consts.clone(),
+    }
+    assert !bgenesis.bytecode_forge.check_gbc_dimensional_soundness(bad_vocal, bgenesis.bytecode_forge.DOMAIN_VOCAL)
+
+    // 2. Homogeneous `1.5 * sway + 0.5 * absSway` passes Z^4 unit typing AND closed-loop 75-step ODE dual gradient matches central FD!
+    let ok_insns: Vec<u32> = Vec.with_capacity(3u64)
+    ok_insns.push(bgenesis.bytecode_forge.pack_insn(bgenesis.bytecode_forge.GBC_OP_MUL, 25u32, 16u32, 2u32))
+    ok_insns.push(bgenesis.bytecode_forge.pack_insn(bgenesis.bytecode_forge.GBC_OP_MUL, 26u32, 17u32, 5u32))
+    ok_insns.push(bgenesis.bytecode_forge.pack_insn(bgenesis.bytecode_forge.GBC_OP_ADD, 24u32, 25u32, 26u32))
+    let cm: Vec<i16> = Vec.filled(8u64, 0i16)
+    cm[0] = 384i16
+    cm[1] = 128i16
+    let ok_prog = bgenesis.bytecode_forge.GbcProgram {
+        generator: 0u8,
+        out_reg: 24u8,
+        guard_mode: 0u8,
+        guard_feat: 0u8,
+        guard_thresh_q: 0i16,
+        insns: ok_insns,
+        consts: cm,
+    }
+    assert bgenesis.bytecode_forge.check_gbc_dimensional_soundness(ok_prog, bgenesis.bytecode_forge.DOMAIN_COUPLED)
+
+    let train = bgenesis.bytecode_forge.default_train_episodes()
+    let r_mid: Vec<bgenesis.bytecode_forge.GbcProgram> = Vec.with_capacity(1u64)
+    r_mid.push(bgenesis.bytecode_forge.clone_program(ok_prog))
+    let (l_mid, g0, g1, _gok) = bgenesis.bytecode_forge.eval_split_dual_grad(r_mid.view_of(), train.view_of(), 0u64)
+    assert std.f64.is_finite(l_mid)
+
+    let h = 1.0 / bgenesis.bytecode_forge.GBC_CONST_SCALE
+    let r_p0: Vec<bgenesis.bytecode_forge.GbcProgram> = Vec.with_capacity(1u64)
+    let p0 = bgenesis.bytecode_forge.clone_program(ok_prog)
+    p0.consts[0] = 385i16
+    r_p0.push(move p0)
+    let r_m0: Vec<bgenesis.bytecode_forge.GbcProgram> = Vec.with_capacity(1u64)
+    let m0 = bgenesis.bytecode_forge.clone_program(ok_prog)
+    m0.consts[0] = 383i16
+    r_m0.push(move m0)
+    let (lp0, _okp0) = bgenesis.bytecode_forge.eval_split(r_p0.view_of(), train.view_of())
+    let (lm0, _okm0) = bgenesis.bytecode_forge.eval_split(r_m0.view_of(), train.view_of())
+    let fd0 = (lp0 - lm0) / (2.0 * h)
+    assert std.f64.abs(g0 - fd0) < 1e-4
+
+    let r_p1: Vec<bgenesis.bytecode_forge.GbcProgram> = Vec.with_capacity(1u64)
+    let p1 = bgenesis.bytecode_forge.clone_program(ok_prog)
+    p1.consts[1] = 129i16
+    r_p1.push(move p1)
+    let r_m1: Vec<bgenesis.bytecode_forge.GbcProgram> = Vec.with_capacity(1u64)
+    let m1 = bgenesis.bytecode_forge.clone_program(ok_prog)
+    m1.consts[1] = 127i16
+    r_m1.push(move m1)
+    let (lp1, _okp1) = bgenesis.bytecode_forge.eval_split(r_p1.view_of(), train.view_of())
+    let (lm1, _okm1) = bgenesis.bytecode_forge.eval_split(r_m1.view_of(), train.view_of())
+    let fd1 = (lp1 - lm1) / (2.0 * h)
+    assert std.f64.abs(g1 - fd1) < 1e-4
+}
+

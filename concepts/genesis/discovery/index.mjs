@@ -89,6 +89,7 @@ export {
   decompileGbcToLawBook,
   compileSimpleRuleToGbc,
   crossoverGbcPrograms,
+  computeCoupledEpisodeDualGradient,
   discoverBytecodeLaws,
 } from "./bytecode.mjs";
 
@@ -97,6 +98,7 @@ export {
   MAX_ALGEBRA_BYTES,
   UNIT_AXES,
   DIMENSIONLESS,
+  EGraph,
   defineUnitDim,
   isDimensionless,
   dimsEqual,

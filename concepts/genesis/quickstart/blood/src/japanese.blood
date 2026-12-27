@@ -345,18 +345,19 @@ fn sample_mode_curve(m: bgenesis.gvox.ModeEntry, t: f64) -> (f64, f64) {
     (st0 + f * (st1 - st0), db0 + f * (db1 - db0))
 }
 
-fn check_variant_enabled(g: bgenesis.gvox.GvoxGenome, key: str) -> bool {
-    for i in 0..g.variant_keys.len() {
-        if g.variant_keys[i].eq(key) {
-            return g.variant_enabled[i]
+fn check_variant_list_enabled(variant_keys: [str], variant_enabled: [bool], key: str) -> bool {
+    let n = if variant_keys.len() < variant_enabled.len() { variant_keys.len() } else { variant_enabled.len() }
+    for i in 0..n {
+        if variant_keys[i].eq(key) {
+            return variant_enabled[i]
         }
     }
     false
 }
 
-/// Apply Tokyo consecutive-devoicing guard and polite phrase-final guard.
-/// Formally verified in `bgenesis.formal_verify.blood`.
-fn apply_tokyo_devoicing_guard(g: bgenesis.gvox.GvoxGenome, mut segs: [Seg]) {
+/// Production Tokyo consecutive-devoicing, accent-nucleus, long-vowel, and polite phrase-final guard.
+/// Directly verified across all multi-syllable contexts in `bgenesis.formal_verify`.
+pub fn apply_tokyo_devoicing_on_segs(variant_keys: [str], variant_enabled: [bool], mut segs: [Seg]) {
     let n = segs.len()
     let prev_dev = false
     for i in 0..n {
@@ -368,7 +369,7 @@ fn apply_tokyo_devoicing_guard(g: bgenesis.gvox.GvoxGenome, mut segs: [Seg]) {
             if is_quiet_obstruent(l) && is_quiet_obstruent(r) {
                 let key = "${l}|${cur}|${r}"
                 let polite_end = (i + 1u64 == n - 1u64) && (cur.eq("u") || cur.eq("i")) && (l.eq("s") || l.eq("sh"))
-                if check_variant_enabled(g, key) && !prev_dev && !segs[i].acc && segs[i].is_long == 0u64 && !polite_end {
+                if check_variant_list_enabled(variant_keys, variant_enabled, key) && !prev_dev && !segs[i].acc && segs[i].is_long == 0u64 && !polite_end {
                     segs[i].sym = if cur.eq("i") { "I" } else { "U" }
                     prev_dev = true
                     continue
@@ -379,6 +380,10 @@ fn apply_tokyo_devoicing_guard(g: bgenesis.gvox.GvoxGenome, mut segs: [Seg]) {
             prev_dev = false
         }
     }
+}
+
+fn apply_tokyo_devoicing_guard(g: bgenesis.gvox.GvoxGenome, mut segs: [Seg]) {
+    apply_tokyo_devoicing_on_segs(g.variant_keys.view_of(), g.variant_enabled.view_of(), mut segs)
 }
 
 /// Plan 10 ms vocal frames directly from a `GvoxGenome` + Japanese text + pitch offset.

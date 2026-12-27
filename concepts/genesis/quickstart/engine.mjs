@@ -602,7 +602,7 @@ export function speakGenesis(
   }
   const activeFlow = flow ? resolveVesselFlow(flow) : null;
   let flowAudit = null;
-  if (activeFlow && (activeFlow.modes.length > 0 || activeFlow._evalAt)) {
+  if (activeFlow && !activeFlow.isNeutral()) {
     flowAudit = auditVesselFlowPrivacy(activeFlow.toJSON());
     if (!flowAudit.ok) {
       throw new Error(`VesselFlow privacy audit failed: ${flowAudit.errors.join("; ")}`);

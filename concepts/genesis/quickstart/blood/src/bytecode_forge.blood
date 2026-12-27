@@ -62,10 +62,14 @@ pub struct GbcVm {
     pub has_prev: bool,
 }
 
+pub const DOMAIN_COUPLED: u8 = 0u8
+pub const DOMAIN_VOCAL: u8 = 1u8
+
 pub struct GbcDualVm {
     pub vals: Vec<f64>,
     pub dvals: Vec<f64>,
     pub prev_feat: Vec<f64>,
+    pub d_prev_feat: Vec<f64>,
     pub ema_state: Vec<f64>,
     pub d_ema_state: Vec<f64>,
     pub has_prev: bool,
@@ -85,6 +89,7 @@ pub fn new_dual_vm() -> GbcDualVm {
         vals: Vec.filled(GBC_N_REGS, 0.0),
         dvals: Vec.filled(GBC_N_REGS, 0.0),
         prev_feat: Vec.filled(16u64, 0.0),
+        d_prev_feat: Vec.filled(16u64, 0.0),
         ema_state: Vec.filled(GBC_N_REGS, 0.0),
         d_ema_state: Vec.filled(GBC_N_REGS, 0.0),
         has_prev: false,
@@ -111,8 +116,128 @@ pub fn reset_dual_vm(mut vm: GbcDualVm) {
     }
     for i in 0..16u64 {
         vm.prev_feat[i] = 0.0
+        vm.d_prev_feat[i] = 0.0
     }
     vm.has_prev = false
+}
+
+fn pack_unit4(len_e: i32, time_e: i32, ang_e: i32, gate_e: i32) -> i32 {
+    ((len_e + 16i32) << 18i32) | ((time_e + 16i32) << 12i32) | ((ang_e + 16i32) << 6i32) | (gate_e + 16i32)
+}
+
+fn add_unit4(a: i32, b: i32, sign: i32) -> i32 {
+    let a0 = ((a >> 18i32) & 63i32) - 16i32
+    let a1 = ((a >> 12i32) & 63i32) - 16i32
+    let a2 = ((a >> 6i32) & 63i32) - 16i32
+    let a3 = (a & 63i32) - 16i32
+    let b0 = ((b >> 18i32) & 63i32) - 16i32
+    let b1 = ((b >> 12i32) & 63i32) - 16i32
+    let b2 = ((b >> 6i32) & 63i32) - 16i32
+    let b3 = (b & 63i32) - 16i32
+    pack_unit4(a0 + sign * b0, a1 + sign * b1, a2 + sign * b2, a3 + sign * b3)
+}
+
+pub fn feature_unit_code(domain_id: u8, feat_idx: u64) -> i32 {
+    if domain_id == DOMAIN_COUPLED {
+        if feat_idx == 0u64 { pack_unit4(1i32, 0i32, 0i32, 0i32) }        // err: length
+        else if feat_idx == 1u64 { pack_unit4(1i32, -1i32, 0i32, 0i32) }  // vel: length * time^-1
+        else if feat_idx == 2u64 { pack_unit4(0i32, 0i32, 1i32, 0i32) }   // sway: angle
+        else if feat_idx == 3u64 { pack_unit4(0i32, -1i32, 1i32, 0i32) }  // swayVel: angle * time^-1
+        else if feat_idx == 4u64 { pack_unit4(1i32, -2i32, 0i32, 0i32) }  // surge: length * time^-2
+        else { pack_unit4(0i32, 0i32, 1i32, 0i32) }                       // absSway: angle
+    } else {
+        // DOMAIN_VOCAL: 0..3 (tau, arch, tail, head) dimensionless; 4+ phonological gates
+        if feat_idx < 4u64 { pack_unit4(0i32, 0i32, 0i32, 0i32) }
+        else { pack_unit4(0i32, 0i32, 0i32, 1i32) }
+    }
+}
+
+/// Strict free-Abelian Z^4 dimensional unit soundness check on a GBC v2 program.
+/// Non-zero constants are concrete dimensionless scalars (`1`), so cross-unit sums
+/// such as `1.0 * err + vel` or `1.0 * tau + isNucleus` are rejected.
+pub fn check_gbc_dimensional_soundness(prog: GbcProgram, domain_id: u8) -> bool {
+    let dimless = pack_unit4(0i32, 0i32, 0i32, 0i32)
+    if prog.guard_mode != GBC_GUARD_ALWAYS && prog.guard_thresh_q != 0i16 {
+        let gu = feature_unit_code(domain_id, (prog.guard_feat & 15u8).to_u64())
+        if gu != dimless {
+            return false
+        }
+    }
+    // kind: 0 = polymorphic zero literal 0_V, 1 = concrete unit
+    let kinds: Vec<u8> = Vec.filled(GBC_N_REGS, 0u8)
+    let units: Vec<i32> = Vec.filled(GBC_N_REGS, dimless)
+    for i in 0..16u64 {
+        kinds[i] = 1u8
+        units[i] = feature_unit_code(domain_id, i)
+    }
+    let n_c = if prog.consts.len() < 8u64 { prog.consts.len() } else { 8u64 }
+    for i in 0..n_c {
+        if prog.consts[i] == 0i16 {
+            kinds[16u64 + i] = 0u8
+            units[16u64 + i] = dimless
+        } else {
+            kinds[16u64 + i] = 1u8
+            units[16u64 + i] = dimless
+        }
+    }
+
+    for pc in 0..prog.insns.len() {
+        let word = prog.insns[pc]
+        let op = (word >> 24u32) & 255u32
+        let dst_raw = ((word >> 16u32) & 255u32).to_u64()
+        let dst = if dst_raw >= 24u64 && dst_raw < 32u64 { dst_raw } else { 24u64 }
+        let s_a = ((word >> 8u32) & 31u32).to_u64()
+        let s_b = (word & 31u32).to_u64()
+        let ka = kinds[s_a]
+        let ua = units[s_a]
+        let kb = kinds[s_b]
+        let ub = units[s_b]
+
+        if op == GBC_OP_MOV || op == GBC_OP_NEG || op == GBC_OP_ABS || op == GBC_OP_DIFF_PREV {
+            kinds[dst] = ka
+            units[dst] = ua
+        } else if op == GBC_OP_EMA_PREV {
+            if kinds[dst] == 1u8 && ka == 1u8 && units[dst] != ua {
+                return false
+            }
+            kinds[dst] = if ka == 1u8 { 1u8 } else { kinds[dst] }
+            units[dst] = if ka == 1u8 { ua } else { units[dst] }
+        } else if op == GBC_OP_ADD || op == GBC_OP_SUB || op == GBC_OP_MIN || op == GBC_OP_MAX {
+            if ka == 1u8 && kb == 1u8 && ua != ub {
+                return false
+            }
+            if ka == 1u8 {
+                kinds[dst] = 1u8
+                units[dst] = ua
+            } else {
+                kinds[dst] = kb
+                units[dst] = ub
+            }
+        } else if op == GBC_OP_MUL {
+            let ea = if ka == 1u8 { ua } else { dimless }
+            let eb = if kb == 1u8 { ub } else { dimless }
+            kinds[dst] = 1u8
+            units[dst] = add_unit4(ea, eb, 1i32)
+        } else if op == GBC_OP_DIV_SAFE {
+            let ea = if ka == 1u8 { ua } else { dimless }
+            let eb = if kb == 1u8 { ub } else { dimless }
+            kinds[dst] = 1u8
+            units[dst] = add_unit4(ea, eb, -1i32)
+        } else if op == GBC_OP_POS_GATE || op == GBC_OP_NEG_GATE {
+            kinds[dst] = kb
+            units[dst] = ub
+        } else if op == GBC_OP_SMOOTH_SAT {
+            // x / (1 + |x|) adds dimensionless 1 to |x| -> requires dimensionless input!
+            if ka == 1u8 && ua != dimless {
+                return false
+            }
+            kinds[dst] = 1u8
+            units[dst] = dimless
+        } else {
+            return false
+        }
+    }
+    true
 }
 
 pub fn eval_guard(prog: GbcProgram, feats: [f64]) -> bool {
@@ -134,13 +259,13 @@ pub fn eval_guard(prog: GbcProgram, feats: [f64]) -> bool {
     true
 }
 
-/// Strictly zero-allocation forward-mode dual-number causal step execution.
-/// Returns `(output, d_output / d_const[wrt_const_idx])`.
-pub fn exec_gbc_step_dual(
+fn exec_gbc_step_dual_core(
     prog: GbcProgram,
     feats: [f64],
+    use_dfeats: bool,
+    dfeats: [f64],
     mut vm: GbcDualVm,
-    wrt_const_idx: u64,
+    wrt_const_idx: i64,
     min_out: f64,
     max_out: f64,
 ) -> (f64, f64) requires min_out <= max_out {
@@ -148,7 +273,8 @@ pub fn exec_gbc_step_dual(
     for i in 0..n_f {
         let fv = feats[i]
         vm.vals[i] = if std.f64.is_finite(fv) { fv } else { 0.0 }
-        vm.dvals[i] = 0.0
+        let dfv = if use_dfeats && i < dfeats.len() { dfeats[i] } else { 0.0 }
+        vm.dvals[i] = if std.f64.is_finite(dfv) { dfv } else { 0.0 }
     }
     for i in n_f..16u64 {
         vm.vals[i] = 0.0
@@ -157,7 +283,7 @@ pub fn exec_gbc_step_dual(
     let n_c = if prog.consts.len() < 8u64 { prog.consts.len() } else { 8u64 }
     for i in 0..n_c {
         vm.vals[16u64 + i] = prog.consts[i].to_f64() / GBC_CONST_SCALE
-        vm.dvals[16u64 + i] = if i == wrt_const_idx { 1.0 } else { 0.0 }
+        vm.dvals[16u64 + i] = if wrt_const_idx >= 0i64 && i == wrt_const_idx.to_u64() { 1.0 } else { 0.0 }
     }
     for i in 24..28u64 {
         vm.vals[i] = 0.0
@@ -165,7 +291,10 @@ pub fn exec_gbc_step_dual(
     }
 
     if !eval_guard(prog, feats) {
-        for i in 0..n_f { vm.prev_feat[i] = vm.vals[i] }
+        for i in 0..n_f {
+            vm.prev_feat[i] = vm.vals[i]
+            vm.d_prev_feat[i] = vm.dvals[i]
+        }
         vm.has_prev = true
         return (bgenesis.math_dsp.clamp_f64(0.0, min_out, max_out), 0.0)
     }
@@ -222,7 +351,7 @@ pub fn exec_gbc_step_dual(
         } else if op == GBC_OP_DIFF_PREV {
             let f_idx = s_a & 15u64
             val = if vm.has_prev { vm.vals[f_idx] - vm.prev_feat[f_idx] } else { 0.0 }
-            dval = 0.0
+            dval = if vm.has_prev { vm.dvals[f_idx] - vm.d_prev_feat[f_idx] } else { 0.0 }
         } else if op == GBC_OP_EMA_PREV {
             val = 0.5 * vm.ema_state[dst] + 0.5 * a
             dval = 0.5 * vm.d_ema_state[dst] + 0.5 * da
@@ -250,6 +379,7 @@ pub fn exec_gbc_step_dual(
     }
     for i in 0..n_f {
         vm.prev_feat[i] = vm.vals[i]
+        vm.d_prev_feat[i] = vm.dvals[i]
     }
     vm.has_prev = true
     let out_idx = if prog.out_reg >= 24u8 && prog.out_reg < 32u8 { prog.out_reg.to_u64() } else { 24u64 }
@@ -258,6 +388,32 @@ pub fn exec_gbc_step_dual(
     if raw_y < min_out { return (min_out, 0.0) }
     if raw_y > max_out { return (max_out, 0.0) }
     (raw_y, raw_dy)
+}
+
+/// Strictly zero-allocation closed-loop forward-mode dual-number step execution.
+/// Propagates both parameter seed `wrt_const_idx` (`-1` for none) and state sensitivities `dfeats`.
+pub fn exec_gbc_step_dual_state(
+    prog: GbcProgram,
+    feats: [f64],
+    dfeats: [f64],
+    mut vm: GbcDualVm,
+    wrt_const_idx: i64,
+    min_out: f64,
+    max_out: f64,
+) -> (f64, f64) requires min_out <= max_out {
+    exec_gbc_step_dual_core(prog, feats, true, dfeats, mut vm, wrt_const_idx, min_out, max_out)
+}
+
+/// Strictly zero-allocation open-loop forward-mode dual-number causal step execution.
+pub fn exec_gbc_step_dual(
+    prog: GbcProgram,
+    feats: [f64],
+    mut vm: GbcDualVm,
+    wrt_const_idx: u64,
+    min_out: f64,
+    max_out: f64,
+) -> (f64, f64) requires min_out <= max_out {
+    exec_gbc_step_dual_core(prog, feats, false, feats, mut vm, wrt_const_idx.to_i64(), min_out, max_out)
 }
 
 /// Strictly zero-allocation causal step execution for a GBC v2 register program.
@@ -503,6 +659,182 @@ pub fn eval_split(rules: [GbcProgram], eps: [DynamicsEpisode]) -> (f64, bool) {
     eval_split_scratch(rules, eps, mut feats, mut vms)
 }
 
+/// Exact closed-loop 75-step forward-mode dual sensitivity rollout of the coupled 2-DOF ODE
+/// with respect to `consts[slot]` (`c_slot = q_slot / 256.0`) of `rules[rule_idx]`.
+pub fn eval_episode_dual_scratch(
+    rules: [GbcProgram],
+    ep: DynamicsEpisode,
+    rule_idx: u64,
+    slot: u64,
+    mut feats: [f64],
+    mut dfeats: [f64],
+    mut dvms: [GbcDualVm],
+) -> (f64, f64, bool) {
+    let dt = 0.04
+    let x = ep.x0_milli.to_f64() / 1000.0
+    let dx: f64 = 0.0
+    let v = ep.v0_milli.to_f64() / 1000.0
+    let dv: f64 = 0.0
+    let sway = ep.sway0_milli.to_f64() / 1000.0
+    let dsway: f64 = 0.0
+    let sway_vel = ep.sway_vel0_milli.to_f64() / 1000.0
+    let dsway_vel: f64 = 0.0
+    let surge_amp = ep.surge_amp_milli.to_f64() / 1000.0
+    let surge_after = ep.surge_after40_milli.to_f64() / 1000.0
+
+    let sq_err: f64 = 0.0
+    let dsq_err: f64 = 0.0
+    let cnt: u64 = 0u64
+    let energy: f64 = 0.0
+    let max_force: f64 = 0.0
+    let max_jerk: f64 = 0.0
+    let max_sway = std.f64.abs(sway)
+    let prev_thrust: f64 = 0.0
+
+    for r in 0..rules.len() {
+        reset_dual_vm(mut dvms[r])
+    }
+
+    for step in 0..ep.steps {
+        let base_surge = if step >= ep.surge_start && step < ep.surge_end { surge_amp } else { 0.0 }
+        let surge = base_surge + if step >= 40u64 { surge_after } else { 0.0 }
+        feats[0] = x
+        feats[1] = v
+        feats[2] = sway
+        feats[3] = sway_vel
+        feats[4] = surge
+        feats[5] = std.f64.abs(sway)
+
+        dfeats[0] = dx
+        dfeats[1] = dv
+        dfeats[2] = dsway
+        dfeats[3] = dsway_vel
+        dfeats[4] = 0.0
+        dfeats[5] = if sway > 0.0 { dsway } else if sway < 0.0 { -dsway } else { 0.0 }
+
+        let thrust: f64 = 0.0
+        let dthrust: f64 = 0.0
+        let damp: f64 = 0.0
+        let ddamp: f64 = 0.0
+        for ri in 0..rules.len() {
+            let wrt = if ri == rule_idx { slot.to_i64() } else { -1i64 }
+            if rules[ri].generator == 0u8 {
+                let (y, dy) = exec_gbc_step_dual_state(rules[ri], feats, dfeats, mut dvms[ri], wrt, -16.0, 16.0)
+                thrust += y
+                dthrust += dy
+            } else {
+                let (y, dy) = exec_gbc_step_dual_state(rules[ri], feats, dfeats, mut dvms[ri], wrt, 0.0, 8.0)
+                if y > 0.0 {
+                    damp += y
+                    ddamp += dy
+                }
+            }
+        }
+        if thrust < -16.0 {
+            thrust = -16.0
+            dthrust = 0.0
+        } else if thrust > 16.0 {
+            thrust = 16.0
+            dthrust = 0.0
+        }
+        if damp < 0.0 {
+            damp = 0.0
+            ddamp = 0.0
+        } else if damp > 8.0 {
+            damp = 8.0
+            ddamp = 0.0
+        }
+
+        let a_car = -1.4 * x - 0.15 * x * x * x + 0.9 * sway + surge * (1.1 + 0.45 * v) - thrust
+        let da_car = (-1.4 - 0.45 * x * x) * dx + 0.9 * dsway + (0.45 * surge) * dv - dthrust
+        let a_sway = -4.2 * sway - 0.25 * sway_vel + 0.65 * thrust - (0.35 + damp) * sway_vel + 0.5 * surge
+        let da_sway = -4.2 * dsway - (0.60 + damp) * dsway_vel - ddamp * sway_vel + 0.65 * dthrust
+
+        let raw_vn = v + dt * a_car
+        let v_next = bgenesis.math_dsp.clamp_f64(raw_vn, -80.0, 80.0)
+        let dv_next = if raw_vn < -80.0 || raw_vn > 80.0 { 0.0 } else { dv + dt * da_car }
+
+        let raw_xn = x + dt * v_next
+        let x_next = bgenesis.math_dsp.clamp_f64(raw_xn, -200.0, 200.0)
+        let dx_next = if raw_xn < -200.0 || raw_xn > 200.0 { 0.0 } else { dx + dt * dv_next }
+
+        let raw_svn = sway_vel + dt * a_sway
+        let sv_next = bgenesis.math_dsp.clamp_f64(raw_svn, -80.0, 80.0)
+        let dsv_next = if raw_svn < -80.0 || raw_svn > 80.0 { 0.0 } else { dsway_vel + dt * da_sway }
+
+        let raw_sn = sway + dt * sv_next
+        let s_next = bgenesis.math_dsp.clamp_f64(raw_sn, -20.0, 20.0)
+        let ds_next = if raw_sn < -20.0 || raw_sn > 20.0 { 0.0 } else { dsway + dt * dsv_next }
+
+        if step >= 18u64 {
+            sq_err += x_next * x_next + 0.14 * v_next * v_next + 0.85 * s_next * s_next + 0.08 * sv_next * sv_next
+            dsq_err += 2.0 * x_next * dx_next + 0.28 * v_next * dv_next + 1.70 * s_next * ds_next + 0.16 * sv_next * dsv_next
+            cnt += 1u64
+        }
+        energy += (std.f64.abs(thrust) + 0.35 * damp) * dt
+        if std.f64.abs(thrust) > max_force { max_force = std.f64.abs(thrust) }
+        let jerk = std.f64.abs(thrust - prev_thrust)
+        if jerk > max_jerk { max_jerk = jerk }
+        prev_thrust = thrust
+        if std.f64.abs(s_next) > max_sway { max_sway = std.f64.abs(s_next) }
+
+        x = x_next
+        dx = dx_next
+        v = v_next
+        dv = dv_next
+        sway = s_next
+        dsway = ds_next
+        sway_vel = sv_next
+        dsway_vel = dsv_next
+    }
+
+    let loss = if cnt > 0u64 { std.f64.sqrt(sq_err / cnt.to_f64()) } else { 99.0 }
+    let dloss = if cnt > 0u64 && loss > 1e-12 { dsq_err / (2.0 * cnt.to_f64() * loss) } else { 0.0 }
+    let ok = energy <= 5.5 && max_force <= 8.5 && max_jerk <= 3.6 && max_sway <= 1.25 && std.f64.is_finite(loss)
+    (loss, dloss, ok)
+}
+
+fn eval_split_dual_grad_scratch(
+    rules: [GbcProgram],
+    eps: [DynamicsEpisode],
+    rule_idx: u64,
+    mut feats: [f64],
+    mut dfeats: [f64],
+    mut dvms: [GbcDualVm],
+) -> (f64, f64, f64, bool) {
+    if eps.len() == 0u64 {
+        return (0.0, 0.0, 0.0, true)
+    }
+    let total_loss: f64 = 0.0
+    let total_g0: f64 = 0.0
+    let total_g1: f64 = 0.0
+    let ok = true
+    for i in 0..eps.len() {
+        let (l0, g0, ok0) = eval_episode_dual_scratch(rules, eps[i], rule_idx, 0u64, mut feats, mut dfeats, mut dvms)
+        let (_l1, g1, _ok1) = eval_episode_dual_scratch(rules, eps[i], rule_idx, 1u64, mut feats, mut dfeats, mut dvms)
+        total_loss += l0
+        total_g0 += g0
+        total_g1 += g1
+        if !ok0 { ok = false }
+    }
+    let inv_n = 1.0 / eps.len().to_f64()
+    (total_loss * inv_n, total_g0 * inv_n, total_g1 * inv_n, ok)
+}
+
+pub fn eval_split_dual_grad(
+    rules: [GbcProgram],
+    eps: [DynamicsEpisode],
+    rule_idx: u64,
+) -> (f64, f64, f64, bool) {
+    let feats: Vec<f64> = Vec.filled(6u64, 0.0)
+    let dfeats: Vec<f64> = Vec.filled(6u64, 0.0)
+    let dvms: Vec<GbcDualVm> = Vec.with_capacity(rules.len())
+    for _r in 0..rules.len() {
+        dvms.push(new_dual_vm())
+    }
+    eval_split_dual_grad_scratch(rules, eps, rule_idx, mut feats, mut dfeats, mut dvms)
+}
+
 pub fn check_causal_prefix_invariance(rules: [GbcProgram]) -> bool {
     let feats: Vec<f64> = Vec.filled(6u64, 0.0)
     let vms: Vec<GbcVm> = Vec.with_capacity(rules.len())
@@ -514,6 +846,55 @@ pub fn check_causal_prefix_invariance(rules: [GbcProgram]) -> bool {
     let ra = eval_episode_scratch(rules, ep_a, mut feats, mut vms)
     let rb = eval_episode_scratch(rules, ep_b, mut feats, mut vms)
     std.f64.abs(ra.loss - rb.loss) <= 1e-12
+}
+
+/// Production 5-Gate Anti-Goodhart Sieve evaluator on real coupled-oscillator episodes.
+/// Returns furthest gate passed (`0..5`, where `5 == Admitted`).
+pub fn evaluate_sieve_gates(prog: GbcProgram, enforce_falsifiers: bool) -> u64 {
+    // Gate 1: AST / Bytecode structural & register bounds validity
+    if prog.insns.len() == 0u64 || prog.insns.len() > 16u64 || prog.consts.len() < 2u64 {
+        return 0u64
+    }
+    if prog.out_reg < 24u8 || prog.out_reg >= 32u8 || prog.generator > 1u8 || prog.guard_mode > 3u8 {
+        return 0u64
+    }
+    for pc in 0..prog.insns.len() {
+        let w = prog.insns[pc]
+        let op = (w >> 24u32) & 255u32
+        let dst = (w >> 16u32) & 255u32
+        if op > GBC_OP_EMA_PREV || dst < 24u32 || dst >= 32u32 {
+            return 0u64
+        }
+    }
+    // Gate 2: Strict Z^4 dimensional unit soundness
+    if !check_gbc_dimensional_soundness(prog, DOMAIN_COUPLED) {
+        return 1u64
+    }
+    // Gate 3: Real train MDL improvement over empty baseline
+    let train = default_train_episodes()
+    let holdout = default_holdout_episodes()
+    let empty: Vec<GbcProgram> = Vec.new()
+    let (base_tr, _b_tok) = eval_split(empty.view_of(), train.view_of())
+    let (base_ho, _b_hok) = eval_split(empty.view_of(), holdout.view_of())
+    let single: Vec<GbcProgram> = Vec.with_capacity(1u64)
+    single.push(clone_program(prog))
+    let (tr_loss, tr_ok) = eval_split(single.view_of(), train.view_of())
+    let mdl_margin = 0.01 + 0.002 * prog.insns.len().to_f64()
+    if !(tr_loss + mdl_margin < base_tr) {
+        return 2u64
+    }
+    // Gate 4: Real holdout generalization gain
+    let (ho_loss, ho_ok) = eval_split(single.view_of(), holdout.view_of())
+    if !(ho_loss < base_ho) {
+        return 3u64
+    }
+    // Gate 5: Anti-Goodhart falsifiers (energy, max_force, max_jerk, max_sway) & causal prefix invariance
+    if enforce_falsifiers {
+        if !(tr_ok && ho_ok && check_causal_prefix_invariance(single.view_of())) {
+            return 4u64
+        }
+    }
+    5u64
 }
 
 fn feature_name(idx: u32) -> str {
@@ -583,6 +964,10 @@ pub fn decompile_program_expr(prog: GbcProgram) -> str {
         if op0 == GBC_OP_MUL && op1 == GBC_OP_MUL {
             return "${c0}*(${feature_name(sa0)}*${feature_name(sb0)})"
         }
+        if op0 == GBC_OP_ABS && op1 == GBC_OP_MUL {
+            let fn0 = feature_name(sa0)
+            return "${c0}*abs(${fn0})"
+        }
         if op0 == GBC_OP_SMOOTH_SAT && op1 == GBC_OP_MUL {
             let fn0 = feature_name(sa0)
             return "${c0}*(${fn0}/(1+abs(${fn0})))"
@@ -625,9 +1010,9 @@ fn random_candidate(mut rng: bgenesis.math_dsp.Xoshiro, gen: u8) -> GbcProgram {
     if bgenesis.math_dsp.xoshiro_next_f64(mut rng) < 0.3 {
         guard_mode = (1u32 + ((bgenesis.math_dsp.xoshiro_next_f64(mut rng) * 3.0).floor().to_u32() % 3u32)).to_u8()
         guard_feat = ((bgenesis.math_dsp.xoshiro_next_f64(mut rng) * 6.0).floor().to_u32() % 6u32).to_u8()
-        let th_pick = (bgenesis.math_dsp.xoshiro_next_f64(mut rng) * 4.0).floor().to_u32() % 4u32
-        guard_thresh_q = if th_pick == 0u32 { 0i16 } else if th_pick == 1u32 { 32i16 } else if th_pick == 2u32 { 64i16 } else { 128i16 }
-        consts[7] = guard_thresh_q
+        // All 6 coupled-oscillator features are dimensional, so only polymorphic 0_V threshold is unit-valid
+        guard_thresh_q = 0i16
+        consts[7] = 0i16
     }
 
     let insns: Vec<u32> = Vec.with_capacity(3u64)
@@ -637,7 +1022,7 @@ fn random_candidate(mut rng: bgenesis.math_dsp.Xoshiro, gen: u8) -> GbcProgram {
         insns.push(pack_insn(GBC_OP_MUL, 25u32, fa, fb))
         insns.push(pack_insn(GBC_OP_MUL, 24u32, 16u32, 25u32))
     } else if shape == 2u32 {
-        insns.push(pack_insn(GBC_OP_SMOOTH_SAT, 25u32, fa, 0u32))
+        insns.push(pack_insn(GBC_OP_ABS, 25u32, fa, 0u32))
         insns.push(pack_insn(GBC_OP_MUL, 24u32, 16u32, 25u32))
     } else if shape == 3u32 {
         insns.push(pack_insn(GBC_OP_MUL, 25u32, 16u32, fb))
@@ -645,8 +1030,10 @@ fn random_candidate(mut rng: bgenesis.math_dsp.Xoshiro, gen: u8) -> GbcProgram {
     } else if shape == 4u32 {
         insns.push(pack_insn(GBC_OP_POS_GATE, 24u32, fa, 16u32))
     } else {
+        // Pair dimensionally identical features (e.g., sway & absSway) in 2-term linear sums
+        let fb_same = if fa == 2u32 { 5u32 } else if fa == 5u32 { 2u32 } else { fa }
         insns.push(pack_insn(GBC_OP_MUL, 25u32, 16u32, fa))
-        insns.push(pack_insn(GBC_OP_MUL, 26u32, 17u32, fb))
+        insns.push(pack_insn(GBC_OP_MUL, 26u32, 17u32, fb_same))
         insns.push(pack_insn(GBC_OP_ADD, 24u32, 25u32, 26u32))
     }
     GbcProgram {
@@ -680,17 +1067,8 @@ pub struct IslandWinner {
     pub holdout_loss: f64,
 }
 
-fn probe_dual_dir(prog: GbcProgram, slot: u64) -> f64 {
-    let dvm = new_dual_vm()
-    let f: Vec<f64> = Vec.filled(6u64, 0.0)
-    f[0] = 0.85
-    f[1] = -0.2
-    f[2] = 0.18
-    f[3] = 0.0
-    f[4] = 1.1
-    f[5] = 0.18
-    let (_y, dy) = exec_gbc_step_dual(prog, f.view_of(), mut dvm, slot, -16.0, 16.0)
-    dy
+fn clamp_q_const(v: i32) -> i32 {
+    if v < -4096i32 { -4096i32 } else if v > 4096i32 { 4096i32 } else { v }
 }
 
 fn run_one_island(
@@ -709,14 +1087,19 @@ fn run_one_island(
     let best_train = base_train_loss
     let best_hold = base_holdout_loss
     let feats: Vec<f64> = Vec.filled(6u64, 0.0)
+    let dfeats: Vec<f64> = Vec.filled(6u64, 0.0)
     let vms: Vec<GbcVm> = Vec.with_capacity(base_rules.len() + 1u64)
+    let dvms: Vec<GbcDualVm> = Vec.with_capacity(base_rules.len() + 1u64)
     let trial: Vec<GbcProgram> = Vec.with_capacity(base_rules.len() + 1u64)
     for j in 0..base_rules.len() {
         vms.push(new_vm())
+        dvms.push(new_dual_vm())
         trial.push(clone_program(base_rules[j]))
     }
     vms.push(new_vm())
+    dvms.push(new_dual_vm())
     trial.push(clone_program(best_prog))
+    let r_slot = base_rules.len()
 
     for i in 0..pop_size {
         let gen = if (i + island_id) % 2u64 == 0u64 { 0u8 } else { 1u8 }
@@ -724,51 +1107,87 @@ fn run_one_island(
         if best_found && i % 5u64 == 4u64 && cand.generator == best_prog.generator {
             cand = crossover_programs(best_prog, cand, mut rng)
         }
-        trial[base_rules.len()] = clone_program(cand)
+        if !check_gbc_dimensional_soundness(cand, DOMAIN_COUPLED) {
+            continue
+        }
+        trial[r_slot] = clone_program(cand)
         let (tr_loss, tr_ok) = eval_split_scratch(trial.view_of(), train, mut feats, mut vms)
         if tr_ok && tr_loss + 0.01 < best_train {
-            // Dual-sensitivity guided search + coordinate refinement across consts[0..1]
+            // Exact closed-loop 2D ODE dual-gradient descent with Armijo backtracking line search
             let cur_tr = tr_loss
             let cur_best_q0 = cand.consts[0].to_i32()
             let cur_best_q1 = cand.consts[1].to_i32()
-            let dy0 = probe_dual_dir(cand, 0u64)
-            if std.f64.abs(dy0) > 1e-6 {
-                let sgn = if dy0 > 0.0 { 1i32 } else { -1i32 }
-                for step_k in 0..4u64 {
-                    let delta = if step_k == 0u64 { -256i32 * sgn } else if step_k == 1u64 { -96i32 * sgn } else if step_k == 2u64 { 96i32 * sgn } else { 256i32 * sgn }
-                    let nq = cur_best_q0 + delta
-                    if nq >= -4096i32 && nq <= 4096i32 {
-                        trial[base_rules.len()].consts[0] = nq.to_i16()
-                        let (m_loss, m_ok) = eval_split_scratch(trial.view_of(), train, mut feats, mut vms)
-                        if m_ok && m_loss < cur_tr {
-                            cur_tr = m_loss
-                            cur_best_q0 = nq
-                        }
+
+            for _gd in 0..3u64 {
+                trial[r_slot].consts[0] = cur_best_q0.to_i16()
+                trial[r_slot].consts[1] = cur_best_q1.to_i16()
+                let (base_l, g0, g1, g_ok) = eval_split_dual_grad_scratch(
+                    trial.view_of(),
+                    train,
+                    r_slot,
+                    mut feats,
+                    mut dfeats,
+                    mut dvms,
+                )
+                if !g_ok { break }
+                let gnorm_sq = g0 * g0 + g1 * g1
+                if !(gnorm_sq > 1e-12) || !std.f64.is_finite(gnorm_sq) { break }
+                let gnorm = std.f64.sqrt(gnorm_sq)
+                // Normalize step when gradient is steep while preserving exact (-g0, -g1) direction
+                let inv_scale = if gnorm > 1.0 { 1.0 / gnorm } else { 1.0 }
+                let alpha = 2.4
+                let accepted = false
+                for _ls in 0..5u64 {
+                    let step_c0 = -alpha * inv_scale * g0
+                    let step_c1 = -alpha * inv_scale * g1
+                    let nq0 = clamp_q_const(cur_best_q0 + (step_c0 * GBC_CONST_SCALE).round().to_i32())
+                    let nq1 = clamp_q_const(cur_best_q1 + (step_c1 * GBC_CONST_SCALE).round().to_i32())
+                    if nq0 == cur_best_q0 && nq1 == cur_best_q1 {
+                        break
                     }
+                    let dc0 = (nq0 - cur_best_q0).to_f64() / GBC_CONST_SCALE
+                    let dc1 = (nq1 - cur_best_q1).to_f64() / GBC_CONST_SCALE
+                    let dir_deriv = g0 * dc0 + g1 * dc1
+                    trial[r_slot].consts[0] = nq0.to_i16()
+                    trial[r_slot].consts[1] = nq1.to_i16()
+                    let (m_loss, m_ok) = eval_split_scratch(trial.view_of(), train, mut feats, mut vms)
+                    let armijo_rhs = base_l + (if dir_deriv < 0.0 { 1e-4 * dir_deriv } else { 0.0 })
+                    if m_ok && m_loss < cur_tr && m_loss <= armijo_rhs {
+                        cur_tr = m_loss
+                        cur_best_q0 = nq0
+                        cur_best_q1 = nq1
+                        accepted = true
+                        break
+                    }
+                    alpha *= 0.5
                 }
-                trial[base_rules.len()].consts[0] = cur_best_q0.to_i16()
+                if !accepted { break }
             }
-            for _m in 0..10u64 {
-                let slot = if _m < 7u64 { 0u64 } else { 1u64 }
-                let delta = ((bgenesis.math_dsp.xoshiro_next_f64(mut rng) * 2.0 - 1.0) * 640.0).round().to_i32()
+
+            // Fine Q8.8 quantization coordinate polish around gradient optimum
+            trial[r_slot].consts[0] = cur_best_q0.to_i16()
+            trial[r_slot].consts[1] = cur_best_q1.to_i16()
+            for _m in 0..6u64 {
+                let slot = if _m < 4u64 { 0u64 } else { 1u64 }
+                let delta = ((bgenesis.math_dsp.xoshiro_next_f64(mut rng) * 2.0 - 1.0) * 192.0).round().to_i32()
                 let base_q = if slot == 0u64 { cur_best_q0 } else { cur_best_q1 }
                 let next_q = base_q + delta
                 if next_q < -4096i32 || next_q > 4096i32 {
                     continue
                 }
-                trial[base_rules.len()].consts[slot] = next_q.to_i16()
+                trial[r_slot].consts[slot] = next_q.to_i16()
                 let (m_loss, m_ok) = eval_split_scratch(trial.view_of(), train, mut feats, mut vms)
                 if m_ok && m_loss < cur_tr {
                     cur_tr = m_loss
                     if slot == 0u64 { cur_best_q0 = next_q } else { cur_best_q1 = next_q }
                 } else {
-                    trial[base_rules.len()].consts[slot] = base_q.to_i16()
+                    trial[r_slot].consts[slot] = base_q.to_i16()
                 }
             }
             cand.consts[0] = cur_best_q0.to_i16()
             cand.consts[1] = cur_best_q1.to_i16()
-            trial[base_rules.len()].consts[0] = cand.consts[0]
-            trial[base_rules.len()].consts[1] = cand.consts[1]
+            trial[r_slot].consts[0] = cand.consts[0]
+            trial[r_slot].consts[1] = cand.consts[1]
             let (ho_loss, ho_ok) = eval_split_scratch(trial.view_of(), holdout, mut feats, mut vms)
             if ho_ok && ho_loss < base_holdout_loss && check_causal_prefix_invariance(trial.view_of()) {
                 best_found = true

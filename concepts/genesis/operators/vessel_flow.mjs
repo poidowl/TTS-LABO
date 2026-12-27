@@ -17,7 +17,7 @@
 
 import { CAVITY_OMEGA0, SR } from "./algebra.mjs";
 import { invertWaveformToOperators, resampleTo48k } from "./inverse.mjs";
-import { N_CAVITY_MODES, VesselOp, auditVesselPrivacy } from "./vessel.mjs";
+import { N_CAVITY_MODES, VesselOp, auditVesselPrivacy, vesselDistance } from "./vessel.mjs";
 
 export const VESSEL_FLOW_SCHEMA = "genesis.vessel_flow.v1";
 
@@ -360,24 +360,24 @@ export class VesselTangent {
   }
 
   toJSON() {
-    const r = (v, d = 5) => {
+    const r = (v, d = 7) => {
       const x = Number(v.toFixed(d));
       return Object.is(x, -0) ? 0 : x;
     };
     const out = {};
-    if (Math.abs(this.uLambda) > 1e-8) out.uLambda = r(this.uLambda);
-    if (Math.abs(this.uAlpha) > 1e-8) out.uAlpha = r(this.uAlpha);
-    if (Math.abs(this.uC0) > 1e-8) out.uC0 = r(this.uC0);
-    if (this.uCavityCos.some((v) => Math.abs(v) > 1e-8)) out.uCavityCos = this.uCavityCos.map((v) => r(v, 4));
-    if (this.uCavitySin.some((v) => Math.abs(v) > 1e-8)) out.uCavitySin = this.uCavitySin.map((v) => r(v, 4));
-    if (this.uSigma.some((v) => Math.abs(v) > 1e-8)) out.uSigma = this.uSigma.map((v) => r(v, 4));
-    if (Math.abs(this.uDepth) > 1e-8) out.uDepth = r(this.uDepth, 4);
-    if (Math.abs(this.uPitchRange) > 1e-8) out.uPitchRange = r(this.uPitchRange);
+    if (Math.abs(this.uLambda) > 1e-9) out.uLambda = r(this.uLambda);
+    if (Math.abs(this.uAlpha) > 1e-9) out.uAlpha = r(this.uAlpha);
+    if (Math.abs(this.uC0) > 1e-9) out.uC0 = r(this.uC0);
+    if (this.uCavityCos.some((v) => Math.abs(v) > 1e-9)) out.uCavityCos = this.uCavityCos.map((v) => r(v));
+    if (this.uCavitySin.some((v) => Math.abs(v) > 1e-9)) out.uCavitySin = this.uCavitySin.map((v) => r(v));
+    if (this.uSigma.some((v) => Math.abs(v) > 1e-9)) out.uSigma = this.uSigma.map((v) => r(v));
+    if (Math.abs(this.uDepth) > 1e-9) out.uDepth = r(this.uDepth);
+    if (Math.abs(this.uPitchRange) > 1e-9) out.uPitchRange = r(this.uPitchRange);
     for (const k of PITCH_TANGENT_KEYS) {
-      if (Math.abs(this[k]) > 1e-8) out[k] = r(this[k], 4);
+      if (Math.abs(this[k]) > 1e-9) out[k] = r(this[k]);
     }
     for (const k of ADDITIVE_TANGENT_KEYS) {
-      if (Math.abs(this[k]) > 1e-8) out[k] = r(this[k], 4);
+      if (Math.abs(this[k]) > 1e-9) out[k] = r(this[k]);
     }
     return out;
   }
@@ -389,6 +389,130 @@ export class VesselTangent {
 }
 
 const ZERO_TANGENT = new VesselTangent({ name: "0" });
+
+function isNeutralBase(v) {
+  return vesselDistance(v, VesselOp.neutral()).total < 1e-11;
+}
+
+function freezeModes(modes = []) {
+  return Object.freeze(
+    modes.map((m, idx) =>
+      Object.freeze({
+        envelope: String(m.envelope || "arch"),
+        weight: Number(m.weight ?? 1.0),
+        cycles: Number(m.cycles ?? 4.0),
+        tangent: m.tangent instanceof VesselTangent ? m.tangent : VesselTangent.fromJSON(m.tangent, `m${idx}`),
+      }),
+    ),
+  );
+}
+
+function serializeModes(modes) {
+  const r = (v, d = 7) => {
+    const x = Number(Number(v).toFixed(d));
+    return Object.is(x, -0) ? 0 : x;
+  };
+  return modes.map((m) => {
+    const entry = {
+      envelope: m.envelope,
+      weight: r(m.weight),
+      tangent: m.tangent.toJSON(),
+    };
+    if (m.envelope === "vibrato") entry.cycles = r(m.cycles, 4);
+    return entry;
+  });
+}
+
+function isNeutralFlowNode(node) {
+  return node.op === "leaf" && node.modes.length === 0 && isNeutralBase(node.base);
+}
+
+function evalFlowNode(node, t, label = "flow") {
+  if (node.op === "leaf") {
+    if (node.modes.length === 0) return node.base;
+    let xi = ZERO_TANGENT;
+    for (const m of node.modes) {
+      const w = m.weight * evalFlowEnvelope(m.envelope, t, m.cycles);
+      if (Math.abs(w) > 1e-12) xi = xi.add(m.tangent.scale(w));
+    }
+    const expShift = xi.exp(`${label}@${t.toFixed(2)}`);
+    return isNeutralBase(node.base) ? expShift : node.base.then(expShift);
+  }
+  if (node.op === "seq") {
+    let acc = evalFlowNode(node.items[0], t, label);
+    for (let i = 1; i < node.items.length; i++) {
+      acc = acc.then(evalFlowNode(node.items[i], t, label));
+    }
+    return acc;
+  }
+  if (node.op === "inv") {
+    return evalFlowNode(node.child, t, label).inverse();
+  }
+  if (node.op === "pow") {
+    return evalFlowNode(node.child, t, label).scale(node.k);
+  }
+  throw new Error(`Unknown flow AST op "${node.op}"`);
+}
+
+function serializeFlowNode(node) {
+  const r = (v, d = 7) => {
+    const x = Number(Number(v).toFixed(d));
+    return Object.is(x, -0) ? 0 : x;
+  };
+  if (node.op === "leaf") {
+    const out = { op: "leaf", modes: serializeModes(node.modes) };
+    if (!isNeutralBase(node.base)) out.base = node.base.toJSON();
+    return out;
+  }
+  if (node.op === "seq") {
+    return { op: "seq", items: node.items.map(serializeFlowNode) };
+  }
+  if (node.op === "inv") {
+    return { op: "inv", child: serializeFlowNode(node.child) };
+  }
+  if (node.op === "pow") {
+    return { op: "pow", k: r(node.k), child: serializeFlowNode(node.child) };
+  }
+  throw new Error(`Cannot serialize unknown flow AST op "${node.op}"`);
+}
+
+function deserializeFlowNode(raw) {
+  if (!raw || typeof raw !== "object") {
+    throw new Error("Flow expr node must be an object");
+  }
+  if (raw.op === "leaf") {
+    return Object.freeze({
+      op: "leaf",
+      base: raw.base ? VesselOp.fromJSON(raw.base) : VesselOp.neutral(),
+      modes: freezeModes(raw.modes || []),
+    });
+  }
+  if (raw.op === "seq") {
+    if (!Array.isArray(raw.items) || raw.items.length === 0) {
+      throw new Error("Flow seq node requires non-empty items array");
+    }
+    return Object.freeze({
+      op: "seq",
+      items: Object.freeze(raw.items.map(deserializeFlowNode)),
+    });
+  }
+  if (raw.op === "inv") {
+    return Object.freeze({
+      op: "inv",
+      child: deserializeFlowNode(raw.child),
+    });
+  }
+  if (raw.op === "pow") {
+    const k = Number(raw.k);
+    if (!Number.isFinite(k)) throw new Error("Flow pow node requires finite exponent k");
+    return Object.freeze({
+      op: "pow",
+      k,
+      child: deserializeFlowNode(raw.child),
+    });
+  }
+  throw new Error(`Unknown flow expr op "${raw.op}"`);
+}
 
 const FLOW_ENVELOPES = Object.freeze({
   const: () => 1.0,
@@ -418,8 +542,29 @@ export function evalFlowEnvelope(name, tau, cycles = 4.0) {
   return fn(tau, cycles);
 }
 
+function auditModesArray(modes, prefix, errors) {
+  if (!Array.isArray(modes)) {
+    errors.push(`${prefix}modes must be an array`);
+    return 0;
+  }
+  if (modes.length > 4) {
+    errors.push(`${prefix}modes exceeds mode cap (${modes.length} > 4)`);
+    return modes.length;
+  }
+  for (let i = 0; i < modes.length; i++) {
+    const m = modes[i];
+    if (!m || !Object.hasOwn(FLOW_ENVELOPES, m.envelope)) {
+      errors.push(`${prefix}modes[${i}]: unknown envelope "${m?.envelope}"`);
+    }
+    if (!Number.isFinite(Number(m?.weight ?? 1))) {
+      errors.push(`${prefix}modes[${i}]: non-finite weight`);
+    }
+  }
+  return modes.length;
+}
+
 /**
- * Audit a serialized `genesis.vessel_flow.v1` JSON document.
+ * Audit a serialized `genesis.vessel_flow.v1` JSON document (elementary or algebraic `expr` tree).
  */
 export function auditVesselFlowPrivacy(doc) {
   const errors = [];
@@ -429,26 +574,60 @@ export function auditVesselFlowPrivacy(doc) {
   if (doc.schema !== VESSEL_FLOW_SCHEMA) {
     errors.push(`Expected schema "${VESSEL_FLOW_SCHEMA}", got "${doc.schema}"`);
   }
-  if (doc.base) {
-    const baseAudit = auditVesselPrivacy(doc.base);
-    if (!baseAudit.ok) {
-      for (const e of baseAudit.errors) errors.push(`base: ${e}`);
+
+  let totalModes = 0;
+  let exprNodes = 0;
+
+  function auditExpr(node, path) {
+    exprNodes++;
+    if (exprNodes > 24) {
+      errors.push(`Flow expr exceeds 24 AST nodes at ${path}`);
+      return;
     }
+    if (!node || typeof node !== "object" || Array.isArray(node)) {
+      errors.push(`Invalid flow expr node at ${path}`);
+      return;
+    }
+    if (node.op === "leaf") {
+      if (node.base) {
+        const ba = auditVesselPrivacy(node.base);
+        if (!ba.ok) {
+          for (const e of ba.errors) errors.push(`${path}.base: ${e}`);
+        }
+      }
+      totalModes += auditModesArray(node.modes, `${path}.`, errors);
+      return;
+    }
+    if (node.op === "seq") {
+      if (!Array.isArray(node.items) || node.items.length === 0 || node.items.length > 8) {
+        errors.push(`${path}.items must be a non-empty array of <= 8 nodes`);
+        return;
+      }
+      for (let i = 0; i < node.items.length; i++) auditExpr(node.items[i], `${path}.items[${i}]`);
+      return;
+    }
+    if (node.op === "inv") {
+      auditExpr(node.child, `${path}.child`);
+      return;
+    }
+    if (node.op === "pow") {
+      if (!Number.isFinite(Number(node.k))) errors.push(`${path}.k must be finite`);
+      auditExpr(node.child, `${path}.child`);
+      return;
+    }
+    errors.push(`Unknown flow expr op "${node.op}" at ${path}`);
   }
-  if (!Array.isArray(doc.modes)) {
-    errors.push("Flow modes must be an array");
-  } else if (doc.modes.length > 4) {
-    errors.push(`Flow exceeds mode cap (${doc.modes.length} > 4)`);
+
+  if (doc.expr !== undefined) {
+    auditExpr(doc.expr, "expr");
   } else {
-    for (let i = 0; i < doc.modes.length; i++) {
-      const m = doc.modes[i];
-      if (!m || !Object.hasOwn(FLOW_ENVELOPES, m.envelope)) {
-        errors.push(`modes[${i}]: unknown envelope "${m?.envelope}"`);
-      }
-      if (!Number.isFinite(Number(m?.weight ?? 1))) {
-        errors.push(`modes[${i}]: non-finite weight`);
+    if (doc.base) {
+      const baseAudit = auditVesselPrivacy(doc.base);
+      if (!baseAudit.ok) {
+        for (const e of baseAudit.errors) errors.push(`base: ${e}`);
       }
     }
+    totalModes = auditModesArray(doc.modes, "", errors);
   }
 
   function walk(node, path) {
@@ -484,14 +663,18 @@ export function auditVesselFlowPrivacy(doc) {
 
   return {
     ok: errors.length === 0,
-    modeCount: Array.isArray(doc.modes) ? doc.modes.length : 0,
+    modeCount: totalModes,
     byteLength,
     errors,
   };
 }
 
 /**
- * Smooth, pointwise-invertible curve `tau in [0, 1] -> VesselOp` generated in g_vessel.
+ * Smooth, pointwise-invertible curve `tau in [0, 1] -> VesselOp` in the Lie group
+ * `C^infty([0, 1], G_vessel)`.
+ *
+ * Closed under `then()`, `inverse()`, `scale(k)`, AND `toJSON()` / `fromJSON()` via
+ * an explicit algebraic flow AST (`leaf | seq | inv | pow`).
  */
 export class VesselFlowOp {
   constructor({
@@ -499,23 +682,30 @@ export class VesselFlowOp {
     modes = [],
     name = "neutral_flow",
     description = "",
-    _evalAt = null,
+    _node = null,
   } = {}) {
-    this.base = base instanceof VesselOp ? base : VesselOp.fromJSON(base);
-    this.modes = Object.freeze(
-      modes.map((m, idx) =>
-        Object.freeze({
-          envelope: String(m.envelope || "arch"),
-          weight: Number(m.weight ?? 1.0),
-          cycles: Number(m.cycles ?? 4.0),
-          tangent: m.tangent instanceof VesselTangent ? m.tangent : VesselTangent.fromJSON(m.tangent, `m${idx}`),
-        }),
-      ),
-    );
+    if (_node) {
+      this._node = _node;
+      this.base = _node.op === "leaf" ? _node.base : evalFlowNode(_node, 0.0, name);
+      this.modes = _node.op === "leaf" ? _node.modes : Object.freeze([]);
+    } else {
+      const resolvedBase = base instanceof VesselOp ? base : VesselOp.fromJSON(base);
+      const frozenModes = freezeModes(modes);
+      this.base = resolvedBase;
+      this.modes = frozenModes;
+      this._node = Object.freeze({
+        op: "leaf",
+        base: resolvedBase,
+        modes: frozenModes,
+      });
+    }
     this.name = String(name);
     this.description = String(description);
-    this._evalAt = _evalAt;
     Object.freeze(this);
+  }
+
+  isNeutral() {
+    return isNeutralFlowNode(this._node);
   }
 
   /**
@@ -523,82 +713,152 @@ export class VesselFlowOp {
    */
   at(tau) {
     const t = clamp(Number(tau), 0.0, 1.0);
-    if (this._evalAt) return this._evalAt(t);
-    if (this.modes.length === 0) return this.base;
-    let xi = ZERO_TANGENT;
-    for (const m of this.modes) {
-      const w = m.weight * evalFlowEnvelope(m.envelope, t, m.cycles);
-      if (Math.abs(w) > 1e-12) xi = xi.add(m.tangent.scale(w));
-    }
-    return this.base.then(xi.exp(`${this.name}@${t.toFixed(2)}`));
+    return evalFlowNode(this._node, t, this.name);
   }
 
   /**
    * Exact pointwise group composition: `(f.then(g)).at(tau) === f.at(tau).then(g.at(tau))`.
+   * Preserves full time-varying structure under `toJSON()` / `fromJSON()`.
    */
   then(other) {
-    const self = this;
+    const rhs = other instanceof VesselFlowOp ? other : VesselFlowOp.fromJSON(other);
+    if (this.isNeutral()) return rhs;
+    if (rhs.isNeutral()) return this;
+    const leftItems = this._node.op === "seq" ? this._node.items : [this._node];
+    const rightItems = rhs._node.op === "seq" ? rhs._node.items : [rhs._node];
     return new VesselFlowOp({
-      base: self.base.then(other.base),
-      modes: [],
-      name: `${self.name} ▷ ${other.name}`,
-      description: `Composed flow (${self.name} then ${other.name})`,
-      _evalAt: (tau) => self.at(tau).then(other.at(tau)),
+      _node: Object.freeze({
+        op: "seq",
+        items: Object.freeze([...leftItems, ...rightItems]),
+      }),
+      name: `${this.name} ▷ ${rhs.name}`,
+      description: `Composed flow (${this.name} then ${rhs.name})`,
     });
   }
 
   /**
-   * Exact pointwise inverse: `f.then(f.inverse()).at(tau) === VesselOp.neutral()`.
+   * Exact pointwise group inverse: `f.then(f.inverse()).at(tau) === VesselOp.neutral()`.
+   * Preserves full time-varying structure under `toJSON()` / `fromJSON()`.
    */
   inverse() {
-    const self = this;
+    if (this.isNeutral()) return this;
+    if (this._node.op === "inv") {
+      return new VesselFlowOp({
+        _node: this._node.child,
+        name: `(${this.name})⁻¹`,
+        description: `Inverse of ${this.name}`,
+      });
+    }
+    if (this._node.op === "leaf") {
+      if (isNeutralBase(this._node.base)) {
+        // Pure tangent exponential: (exp(xi(tau)))^-1 = exp(-xi(tau))
+        return new VesselFlowOp({
+          base: VesselOp.neutral(),
+          modes: this._node.modes.map((m) => ({ ...m, weight: -m.weight })),
+          name: `(${this.name})⁻¹`,
+          description: `Inverse of ${this.name}`,
+        });
+      }
+      if (this._node.modes.length === 0) {
+        return new VesselFlowOp({
+          base: this._node.base.inverse(),
+          modes: [],
+          name: `(${this.name})⁻¹`,
+          description: `Inverse of ${this.name}`,
+        });
+      }
+    }
     return new VesselFlowOp({
-      base: self.base.inverse(),
-      modes: [],
-      name: `(${self.name})⁻¹`,
-      description: `Inverse of ${self.name}`,
-      _evalAt: (tau) => self.at(tau).inverse(),
+      _node: Object.freeze({
+        op: "inv",
+        child: this._node,
+      }),
+      name: `(${this.name})⁻¹`,
+      description: `Inverse of ${this.name}`,
     });
   }
 
   /**
-   * Linear tangent scaling of all modes around identity.
+   * Exact pointwise 1-parameter Lie subgroup power:
+   *   `f.scale(k).at(tau) === f.at(tau).scale(k) === exp(k * log(f.at(tau)))`.
+   *
+   * Satisfies:
+   *   - `f.scale(s).then(f.scale(t)).at(tau) === f.scale(s + t).at(tau)`
+   *   - `f.scale(-1).at(tau) === f.inverse().at(tau)`
+   *   - Lossless `toJSON()` / `fromJSON()` roundtrip for all elementary and composed flows.
    */
   scale(k) {
     const kk = Number(k);
-    if (!this._evalAt) {
+    if (!Number.isFinite(kk)) {
+      throw new RangeError(`VesselFlowOp.scale requires a finite number, got ${k}`);
+    }
+    if (Math.abs(kk) < 1e-15 || this.isNeutral()) {
       return new VesselFlowOp({
-        base: this.base.scale(kk),
-        modes: this.modes.map((m) => ({ ...m, weight: m.weight * kk })),
+        base: VesselOp.neutral(),
+        modes: [],
+        name: `${this.name}^0.00`,
+        description: this.description,
+      });
+    }
+    if (Math.abs(kk - 1.0) < 1e-15) return this;
+    if (Math.abs(kk + 1.0) < 1e-15) return this.inverse();
+
+    if (this._node.op === "leaf") {
+      if (isNeutralBase(this._node.base)) {
+        // Pure single-exponential flow: (exp(xi(tau)))^k = exp(k * xi(tau)) identically!
+        return new VesselFlowOp({
+          base: VesselOp.neutral(),
+          modes: this._node.modes.map((m) => ({ ...m, weight: m.weight * kk })),
+          name: `${this.name}^${kk.toFixed(2)}`,
+          description: this.description,
+        });
+      }
+      if (this._node.modes.length === 0) {
+        return new VesselFlowOp({
+          base: this._node.base.scale(kk),
+          modes: [],
+          name: `${this.name}^${kk.toFixed(2)}`,
+          description: this.description,
+        });
+      }
+    }
+    if (this._node.op === "inv") {
+      return new VesselFlowOp({
+        _node: Object.freeze({
+          op: "pow",
+          k: -kk,
+          child: this._node.child,
+        }),
         name: `${this.name}^${kk.toFixed(2)}`,
         description: this.description,
       });
     }
-    const self = this;
     return new VesselFlowOp({
-      base: self.base.scale(kk),
-      modes: [],
-      name: `${self.name}^${kk.toFixed(2)}`,
-      _evalAt: (tau) => VesselTangent.log(self.at(tau)).scale(kk).exp(),
+      _node: Object.freeze({
+        op: "pow",
+        k: kk,
+        child: this._node,
+      }),
+      name: `${this.name}^${kk.toFixed(2)}`,
+      description: this.description,
     });
   }
 
   toJSON() {
-    const r = (v, d = 5) => Number(Number(v).toFixed(d));
+    if (this._node.op === "leaf") {
+      return {
+        schema: VESSEL_FLOW_SCHEMA,
+        name: this.name,
+        description: this.description,
+        base: this._node.base.toJSON(),
+        modes: serializeModes(this._node.modes),
+      };
+    }
     return {
       schema: VESSEL_FLOW_SCHEMA,
       name: this.name,
       description: this.description,
-      base: this.base.toJSON(),
-      modes: this.modes.map((m) => {
-        const entry = {
-          envelope: m.envelope,
-          weight: r(m.weight, 4),
-          tangent: m.tangent.toJSON(),
-        };
-        if (m.envelope === "vibrato") entry.cycles = r(m.cycles, 3);
-        return entry;
-      }),
+      expr: serializeFlowNode(this._node),
     };
   }
 
@@ -606,6 +866,13 @@ export class VesselFlowOp {
     const audit = auditVesselFlowPrivacy(doc);
     if (!audit.ok) {
       throw new Error(`VesselFlow privacy audit failed: ${audit.errors.join("; ")}`);
+    }
+    if (doc.expr !== undefined) {
+      return new VesselFlowOp({
+        _node: deserializeFlowNode(doc.expr),
+        name: doc.name ?? "custom_flow",
+        description: doc.description ?? "",
+      });
     }
     return new VesselFlowOp({
       base: doc.base ? VesselOp.fromJSON(doc.base) : VesselOp.neutral(),

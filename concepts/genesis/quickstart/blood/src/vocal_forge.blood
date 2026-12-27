@@ -64,7 +64,7 @@ fn make_seg(
     }
 }
 
-fn build_train_segs() -> Vec<VocalSeg> {
+pub fn build_train_segs() -> Vec<VocalSeg> {
     let s: Vec<VocalSeg> = Vec.with_capacity(20u64)
     // Phrase 1: statement CV stream (o-h-a-y-o-u)
     s.push(make_seg(0.10, 1.0, 0.0, 0.0, 0.0, 0.0))
@@ -88,7 +88,7 @@ fn build_train_segs() -> Vec<VocalSeg> {
     s
 }
 
-fn build_holdout_segs() -> Vec<VocalSeg> {
+pub fn build_holdout_segs() -> Vec<VocalSeg> {
     let s: Vec<VocalSeg> = Vec.with_capacity(12u64)
     // Unseen declarative phrase
     s.push(make_seg(0.12, 0.0, 1.0, 0.0, 0.0, 0.0))
@@ -146,12 +146,15 @@ fn vocal_gen_bounds(gen: u8) -> (f64, f64) {
     else { (0.0, 0.9) }
 }
 
-fn eval_vocal_split(
+pub fn eval_vocal_split(
     rules: [bgenesis.bytecode_forge.GbcProgram],
     segs: [VocalSeg],
     mut feats: [f64],
     mut vms: [bgenesis.bytecode_forge.GbcVm],
 ) -> (f64, bool) {
+    for r in 0..rules.len() {
+        bgenesis.bytecode_forge.reset_vm(mut vms[r])
+    }
     let sq_err: f64 = 0.0
     let nuc_db_sum: f64 = 0.0
     let nuc_count: f64 = 0.0
@@ -203,6 +206,85 @@ fn eval_vocal_split(
     let ok = mean_nuc_db >= -6.0 && max_breath <= 0.45 && max_db <= 6.0 && std.f64.is_finite(sq_err)
     let loss = if segs.len() > 0u64 { std.f64.sqrt(sq_err / (segs.len().to_f64() * 3.8)) } else { 99.0 }
     (loss, ok)
+}
+
+/// Exact analytical forward-mode dual gradient `d(vocal_loss) / d(c_0)` for `rules[rule_idx]`.
+pub fn eval_vocal_split_dual_grad(
+    rules: [bgenesis.bytecode_forge.GbcProgram],
+    segs: [VocalSeg],
+    rule_idx: u64,
+    mut feats: [f64],
+    mut dvms: [bgenesis.bytecode_forge.GbcDualVm],
+) -> (f64, f64, bool) {
+    for r in 0..rules.len() {
+        bgenesis.bytecode_forge.reset_dual_vm(mut dvms[r])
+    }
+    let sq_err: f64 = 0.0
+    let dsq_err: f64 = 0.0
+    let nuc_db_sum: f64 = 0.0
+    let nuc_count: f64 = 0.0
+    let max_breath: f64 = 0.0
+    let max_db: f64 = -99.0
+
+    for i in 0..segs.len() {
+        let seg = segs[i]
+        fill_seg_feats(seg, mut feats)
+        let p_st: f64 = 0.0
+        let dp_st: f64 = 0.0
+        let p_db: f64 = 0.0
+        let dp_db: f64 = 0.0
+        let p_dur: f64 = 0.0
+        let dp_dur: f64 = 0.0
+        let p_co: f64 = 0.0
+        let dp_co: f64 = 0.0
+        let p_br: f64 = 0.0
+        let dp_br: f64 = 0.0
+
+        for ri in 0..rules.len() {
+            let g = rules[ri].generator
+            let (lo, hi) = vocal_gen_bounds(g)
+            let wrt = if ri == rule_idx { 0u64 } else { 99u64 }
+            let (val, dval) = bgenesis.bytecode_forge.exec_gbc_step_dual(rules[ri], feats, mut dvms[ri], wrt, lo, hi)
+            if g == 0u8 { p_st += val; dp_st += dval }
+            else if g == 1u8 { p_db += val; dp_db += dval }
+            else if g == 2u8 { p_dur += val; dp_dur += dval }
+            else if g == 3u8 { p_co += val; dp_co += dval }
+            else { p_br += val; dp_br += dval }
+        }
+        if p_st < -12.0 { p_st = -12.0; dp_st = 0.0 } else if p_st > 12.0 { p_st = 12.0; dp_st = 0.0 }
+        if p_db < -18.0 { p_db = -18.0; dp_db = 0.0 } else if p_db > 12.0 { p_db = 12.0; dp_db = 0.0 }
+        if p_dur < -0.8 { p_dur = -0.8; dp_dur = 0.0 } else if p_dur > 0.8 { p_dur = 0.8; dp_dur = 0.0 }
+        if p_co < -4.0 { p_co = -4.0; dp_co = 0.0 } else if p_co > 4.0 { p_co = 4.0; dp_co = 0.0 }
+        if p_br < 0.0 { p_br = 0.0; dp_br = 0.0 } else if p_br > 0.9 { p_br = 0.9; dp_br = 0.0 }
+
+        if seg.is_nucleus > 0.5 {
+            nuc_db_sum += p_db
+            nuc_count += 1.0
+        }
+        if p_br > max_breath { max_breath = p_br }
+        if p_db > max_db { max_db = p_db }
+
+        let e_st = (p_st - seg.target_st) / 3.0
+        let de_st = dp_st / 3.0
+        let e_db = (p_db - seg.target_db) / 6.0
+        let de_db = dp_db / 6.0
+        let e_dur = (p_dur - seg.target_dur) / 0.35
+        let de_dur = dp_dur / 0.35
+        let e_co = (p_co - seg.target_coartic) / 1.8
+        let de_co = dp_co / 1.8
+        let e_br = (p_br - seg.target_breath) / 0.2
+        let de_br = dp_br / 0.2
+
+        sq_err += e_st * e_st + e_db * e_db + 0.8 * e_dur * e_dur + 0.6 * e_co * e_co + 0.4 * e_br * e_br
+        dsq_err += 2.0 * e_st * de_st + 2.0 * e_db * de_db + 1.6 * e_dur * de_dur + 1.2 * e_co * de_co + 0.8 * e_br * de_br
+    }
+
+    let mean_nuc_db = if nuc_count > 0.0 { nuc_db_sum / nuc_count } else { 0.0 }
+    let ok = mean_nuc_db >= -6.0 && max_breath <= 0.45 && max_db <= 6.0 && std.f64.is_finite(sq_err)
+    let denom = segs.len().to_f64() * 3.8
+    let loss = if segs.len() > 0u64 { std.f64.sqrt(sq_err / denom) } else { 99.0 }
+    let dloss = if segs.len() > 0u64 && loss > 1e-12 { dsq_err / (2.0 * denom * loss) } else { 0.0 }
+    (loss, dloss, ok)
 }
 
 fn verify_acoustic_render_ok() -> bool {
@@ -325,6 +407,11 @@ pub struct VocalIslandWinner {
     pub holdout_loss: f64,
 }
 
+fn clamp_vocal_q(nq: i32, gen: u8) -> i32 {
+    let lo = if gen == 4u8 { 0i32 } else { -4096i32 }
+    if nq < lo { lo } else if nq > 4096i32 { 4096i32 } else { nq }
+}
+
 fn run_vocal_island(
     island_id: u64,
     seed: u32,
@@ -342,37 +429,78 @@ fn run_vocal_island(
     let best_ho = base_ho
     let feats: Vec<f64> = Vec.filled(N_VOCAL_FEATS, 0.0)
     let vms: Vec<bgenesis.bytecode_forge.GbcVm> = Vec.with_capacity(base_rules.len() + 1u64)
+    let dvms: Vec<bgenesis.bytecode_forge.GbcDualVm> = Vec.with_capacity(base_rules.len() + 1u64)
     let trial: Vec<bgenesis.bytecode_forge.GbcProgram> = Vec.with_capacity(base_rules.len() + 1u64)
     for j in 0..base_rules.len() {
         vms.push(bgenesis.bytecode_forge.new_vm())
+        dvms.push(bgenesis.bytecode_forge.new_dual_vm())
         trial.push(bgenesis.bytecode_forge.clone_program(base_rules[j]))
     }
     vms.push(bgenesis.bytecode_forge.new_vm())
+    dvms.push(bgenesis.bytecode_forge.new_dual_vm())
     trial.push(bgenesis.bytecode_forge.clone_program(best_prog))
+    let r_slot = base_rules.len()
 
     for i in 0..pop_size {
         let gen = ((i + island_id) % 5u64).to_u8()
         let cand = random_vocal_candidate(mut rng, gen)
-        trial[base_rules.len()] = bgenesis.bytecode_forge.clone_program(cand)
+        if !bgenesis.bytecode_forge.check_gbc_dimensional_soundness(cand, bgenesis.bytecode_forge.DOMAIN_VOCAL) {
+            continue
+        }
+        trial[r_slot] = bgenesis.bytecode_forge.clone_program(cand)
         let (tr_loss, tr_ok) = eval_vocal_split(trial.view_of(), train, mut feats, mut vms)
         if tr_ok && tr_loss + 0.005 < best_tr {
             let cur_tr = tr_loss
             let cur_q = cand.consts[0].to_i32()
-            let scale_span = if gen == 1u8 { 512.0 } else if gen == 2u8 || gen == 4u8 { 48.0 } else { 256.0 }
-            for _m in 0..10u64 {
+            let base_lr = if gen == 1u8 { 24.0 } else if gen == 2u8 || gen == 4u8 { 1.6 } else { 8.0 }
+
+            // Continuous analytical dual-gradient descent with Armijo backtracking line search
+            for _gd in 0..3u64 {
+                trial[r_slot].consts[0] = cur_q.to_i16()
+                let (base_l, g0, g_ok) = eval_vocal_split_dual_grad(trial.view_of(), train, r_slot, mut feats, mut dvms)
+                if !g_ok || std.f64.abs(g0) <= 1e-9 || !std.f64.is_finite(g0) {
+                    break
+                }
+                let alpha = base_lr
+                let accepted = false
+                for _ls in 0..5u64 {
+                    let step_c = -alpha * g0
+                    let nq = clamp_vocal_q(cur_q + (step_c * bgenesis.bytecode_forge.GBC_CONST_SCALE).round().to_i32(), gen)
+                    if nq == cur_q { break }
+                    let dc = (nq - cur_q).to_f64() / bgenesis.bytecode_forge.GBC_CONST_SCALE
+                    let dir_deriv = g0 * dc
+                    trial[r_slot].consts[0] = nq.to_i16()
+                    let (ml, mok) = eval_vocal_split(trial.view_of(), train, mut feats, mut vms)
+                    let armijo_rhs = base_l + (if dir_deriv < 0.0 { 1e-4 * dir_deriv } else { 0.0 })
+                    if mok && ml < cur_tr && ml <= armijo_rhs {
+                        cur_tr = ml
+                        cur_q = nq
+                        accepted = true
+                        break
+                    }
+                    alpha *= 0.5
+                }
+                if !accepted { break }
+            }
+
+            let scale_span = if gen == 1u8 { 192.0 } else if gen == 2u8 || gen == 4u8 { 24.0 } else { 96.0 }
+            trial[r_slot].consts[0] = cur_q.to_i16()
+            for _m in 0..5u64 {
                 let d = ((bgenesis.math_dsp.xoshiro_next_f64(mut rng) * 2.0 - 1.0) * scale_span).round().to_i32()
                 let nq = cur_q + d
                 if nq < -4096i32 || nq > 4096i32 { continue }
                 if gen == 4u8 && nq < 0i32 { continue }
-                trial[base_rules.len()].consts[0] = nq.to_i16()
+                trial[r_slot].consts[0] = nq.to_i16()
                 let (ml, mok) = eval_vocal_split(trial.view_of(), train, mut feats, mut vms)
                 if mok && ml < cur_tr {
                     cur_tr = ml
                     cur_q = nq
+                } else {
+                    trial[r_slot].consts[0] = cur_q.to_i16()
                 }
             }
             cand.consts[0] = cur_q.to_i16()
-            trial[base_rules.len()].consts[0] = cand.consts[0]
+            trial[r_slot].consts[0] = cand.consts[0]
             let (ho_loss, ho_ok) = eval_vocal_split(trial.view_of(), holdout, mut feats, mut vms)
             if ho_ok && ho_loss < base_ho {
                 best_found = true

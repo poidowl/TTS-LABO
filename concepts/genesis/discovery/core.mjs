@@ -129,6 +129,7 @@ export function defineDomain(spec) {
       neutral: Number(g.neutral ?? 0.0),
       description: String(g.description || ""),
       binaryHint: Boolean(g.binaryHint),
+      unit: g.unit !== undefined && g.unit !== null ? Object.freeze({ ...g.unit }) : null,
       toOp: g.toOp,
     });
   }

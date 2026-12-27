@@ -1433,6 +1433,20 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：有気判定では破裂から有声開始までの長さだけでなく、母音開始部の周期音と息漏れの特徴が有効。マラーティー語20人の平均では歯音 /t̪/–/t̪ʰ/ のVOT 17→56 ms、反り舌 /ʈ/–/ʈʰ/ は12→47 ms。有声の反り舌では9→16 ms（Table 7 b）、H1–H2 3.1→12.2 dB。ヒンディー語発音評価への転用も検証したが、合成音の母語話者聴取成績とは異なる。
   - ラボで試す：同じ調音位置の4種の破裂音で、有気長と母音冒頭の息漏れ成分を独立に変え、母語話者の最小対識別と波形を別々に記録する。ヒンディー語とマラーティー語の数値をそのまま共有しない。
 
+## テルグ語の反り舌とスワヒリ語の鼻音境界 / Telugu retroflexion and Swahili prenasalization
+
+- **[Non-quantal aspects of consonant production: a study of retroflex consonants](https://doi.org/10.1016/S0095-4470(19)30828-9)**（Ladefoged・Bhaskararao、Journal of Phonetics 1983、公開要旨確認）
+  - 何がわかった：ヒンディー語・テルグ語・タミル語の舌のX線画像を比較し、ヒンディー語の反り舌破裂音よりドラヴィダ系2言語で舌先が後ろへ反ると報告。同じIPAの反り舌記号でも調音位置は連続的に異なりうる。要旨のみで話者数・個別数値は未確認。
+  - ラボで試す：テルグ語用の反り舌の音響目標をヒンディー語から丸写しせず、前後母音の共鳴移行と破裂位置を個別に変えて母語話者に比較してもらう。
+
+- **[The effects of native language on Indian English sounds and timing patterns](https://doi.org/10.1016/j.wocn.2013.07.004)**（Sirsa・Redford、Journal of Phonetics 2013、[著者版](https://spl.uoregon.edu/spl/files/2024/10/SirsaRedford_2012_JPhon__final.pdf)）
+  - 何がわかった：デリー出身ヒンディー語7人・ハイデラバード出身テルグ語7人が同内容の文を母語と英語で朗読。母語では二音節語のV1/V2長さの傾向が逆（ヒンディー語V2長め、テルグ語V1長め）。母音末F3−F2の分析では反り舌の /ʈ/ と /ɖ/ の差の方向も異なる傾向（言語背景×言語×子音の交互作用）。これは限定標本であり全ての語の強勢規則ではない。
+  - ラボで試す：言語間で一律の強勢・反り舌規則を使わず、同じ母音と子音で母音長、次に母音末のF3/F2移行を独立に比較し、聞き取りを採点する。
+
+- **[Prenasalization and the IPA](https://escholarship.org/uc/item/9d93t9t9)**（Mwita、UCLA Working Papers in Phonetics 106、2007、[本文 §2.1・4.1](https://escholarship.org/content/qt9d93t9t9/qt9d93t9t9.pdf)）
+  - 何がわかった：バントゥー諸語の音韻論的な検討。スワヒリ語の同一綴り mbaya は修飾する名詞クラスが1・3のとき m が単独音節、9・10のとき mb が音節頭の複合子音になる例を紹介。ここで新規音響計測・聴取試験は行っていない。
+  - ラボで試す：同じ mbaya の文字でも mtu/mti に続く場合と nyumba に続く場合で、鼻音の音節境界・長さを変更する読み規則を試す。一律の mb→単一音素・または常に二音節化ではなく、形態情報を使う。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

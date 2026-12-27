@@ -1572,6 +1572,20 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：口語・文語タミルの朗読と英語対照（各群5人）では、音節構造の違いに伴う時間配分の差があり、一部の指標で群内の個人差が言語間差を上回った。休止の扱いにも指標が敏感。要旨のみ確認、合成やkawaiiの評価ではない。
   - ラボで試す：同じ話者規則で口語と文語の文を合成し、音節構造に応じる時間規則だけ変える。休止込みと休止除外の時間評価を分ける。
 
+## 韓国語：子音は直後の母音で聞き分けられる
+
+- **[Is Explicit Phonetic Knowledge Worth It for Whisper? Cue Weighting and Knowledge Injection for the Korean Lenis-Aspirated-Fortis Contrast](https://arxiv.org/abs/2612.41034)**（Park・Hwang、2026年12月24日プレプリント、[本文 §6–7](https://arxiv.org/html/2612.41034v1)、[コード・刺激一覧](https://doi.org/10.5281/zenodo.25226881)）
+  - 何がわかった：休止後の語頭141項目の確認セット（各モデル4,573刺激）で、発声開始までの時間と直後母音の音高を独立操作。Whisper small・large-v3・turboの標準化した音高重みは0.61、0.61、0.66で時間重みより大きい。対象子音の混同は全文字誤りの最大1.01%で、10時間データで音素分類やF0を追加学習しても明確な改善はなかった。人間の聴取実験ではなく、確率付きASRの二択評価。合成の明瞭さやkawaiiは未検証。
+  - ラボで試す：Genesis韓国語の平音・激音の対を、破裂から発声までの時間と後続母音F0だけ独立に変えて生成。ASRの二択確率と母語話者の聞き取りを別々に測り、全文の平均認識率だけでは見えない音素混同を拾う。
+
+- **[Voice quality distinctions of the three-way stop contrast under prosodic strengthening in Korean](https://doi.org/10.13064/KSSS.2024.16.1.017)**（Jang・Kim・Cho、Phonetics and Speech Sciences 2024、[本文 §3–4](https://www.eksss.org/archive/view_article?pid=pss-16-1-17)）
+  - 何がわかった：韓国語母語12人の発話測定で、後続母音の息漏れの指標は平音＞激音＞濃音。焦点による強調と韻律境界でその差が変化し、測定したH1*–A1*は3区別が特に明瞭だった。発話の観測であり、聴取に息漏れがどれだけ寄与するかは未測定。
+  - ラボで試す：同じ母音の音高・共鳴・発声開始時間を固定して息漏れ規則だけを平音・激音・濃音の後で変え、識別率と声質の評定を分ける。全体の息っぽさを一律調整しない。
+
+- **[Perceptual Cue Weighting Matters in Real-Time Integration of Acoustic Information During Spoken Word Recognition](https://doi.org/10.1111/cogs.70026)**（Kim・Tremblay・Cho、Cognitive Science 2024、[本文](https://onlinelibrary.wiley.com/doi/full/10.1111/cogs.70026)）
+  - 何がわかった：ソウル韓国語の聞き手62人の音素識別と単語認識時の視線計測で、後から来る母音のF0を重視する人ほど、先に聞こえる子音の発声開始時間の情報を単語認識に統合するのが遅かった。子音認識を時間順に一つずつ確定する単純モデルでは説明が難しい。合成声の好みを測っていない。
+  - ラボで試す：MIMI/Genesisの韓国語で、子音だけで確定する判定と直後母音の先読みを許す判定を同じ刺激で比較し、平音・激音の混同と判定遅延の両方を記録する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

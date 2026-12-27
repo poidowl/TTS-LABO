@@ -120,7 +120,7 @@ function split(text, stationTargets) {
   if (!parts.length || moras.length) throw Error("かなを入力してください");
   return parts;
 }
-function plan(text, { U, A, P, moraNotes }, options, speed, direction, variants, fixed, station) {
+function plan(text, { U, A, P, moraNotes }, options, speed, direction, variants, fixed, station, questions) {
   if (!(speed >= 0.5 && speed <= 2) || !["auto", "level", "pooled", "rise", "fall"].includes(direction))
     throw Error("速度か抑揚指定が範囲外です");
   if (!/^(U?A?P?)$/.test(options)) throw Error("操作は U A P の順で指定してください");
@@ -216,6 +216,16 @@ function plan(text, { U, A, P, moraNotes }, options, speed, direction, variants,
         fixed || Math.max(2, even(hops / speed)),
       );
     });
+    // A question is a score instruction, not another timed phone.
+    if (bound === "?" && direction === "auto" && options.includes("P")) {
+      for (let j = timeline.length - 1; j >= 0 && timeline[j].group === group; j--) {
+        const e = timeline[j];
+        if (vowel(e.requested) && vowel(e.symbol)) {
+          questions.push(e);
+          break;
+        }
+      }
+    }
     if (group < parts.length - 1) {
       let end = "。.!?".includes(bound);
       const gap = options.includes("U") ? U[end ? "long" : "short"] : end ? 55 : 20;
@@ -312,7 +322,8 @@ export function generate(
   if (link) gain += P.link.slope * offset;
   if (fixed != null && (!Number.isInteger(fixed) || fixed < 2 || fixed > 40))
     throw Error("Invalid fixed duration");
-  const events = plan(text, model, options, speed, direction, variants, fixed, station);
+  const questions = [];
+  const events = plan(text, model, options, speed, direction, variants, fixed, station, questions);
   const frames = [];
   for (let start = 0; start < events.length; ) {
     const e0 = events[start];
@@ -347,7 +358,25 @@ export function generate(
     start = end;
   }
   if (model.moraNotes) applyPitch(events, frames);
+  questionTail(questions, frames);
   return { events, frames };
+}
+
+// Apply after learned mora pitch. Keep an existing rise, otherwise ease
+// towards a relative target over at most the last 120 ms of the vowel.
+function questionTail(questions, frames) {
+  for (const e of questions) {
+    const end = e.hi - 1, start = Math.max(e.lo, end - 11);
+    if (start >= end) continue;
+    const base = frames[start].hz;
+    const rise = Math.min(4, (end - start) * 0.5);
+    if (frames[end].hz >= base * 2 ** (0.75 * rise / 12)) continue;
+    for (let i = start + 1; i <= end; i++) {
+      const t = (i - start) / (end - start);
+      const ease = t * t * (3 - 2 * t);
+      frames[i].hz = base * 2 ** (rise * ease / 12);
+    }
+  }
 }
 
 // Each vowel predicts three positions. Never join a pitch contour across

@@ -1506,7 +1506,7 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - ラボで試す：同じ音素と音高・音量・響きで強勢音節の長さだけをずらし、dúvida/duvida のような対の聞き分けを検証する。
 
 - **[Pistas Acústicas e a Percepção do acento lexical em Português Brasileiro](https://revistas.pucsp.br/index.php/intercambio/article/download/17692/14017/47233)**（Fontes、Intercâmbio 27、2013、本文）
-  - 何がわかった：サンパウロの男性1人による válido/valido/validou の3型を各10回録音、PSOLA操作9刺激を30人が聴取。中強勢型から先頭強勢型への長さの移植では先頭を選んだ割合83%だが、先頭型から中強勢型に長さを移植しても93%が先頭を選択。長さだけでは全対立を移せず、母音の共鳴パターンも手掛かりと著者は解釈する。1話者・単一語系列の制約あり。
+  - 何がわかった：サンパウロの男性1人による VAlido/vaLIdo/valiDO（論文表記）の3型を各10回録音、PSOLA操作9刺激を30人が聴取。中強勢型から先頭強勢型への長さの移植では先頭を選んだ割合83%だが、先頭型から中強勢型に長さを移植しても93%が先頭を選択。長さだけでは全対立を移せず、母音の共鳴パターンも手掛かりと著者は解釈する。1話者・単一語系列の制約あり。
   - ラボで試す：一つの既存の強勢混同対につき、同じ発声器で A=旧規則、B=母音長だけ、C=Bから母音の響きだけ修正をブラインド比較。語の識別と自然さを別評価する。
 
 - **[Phonetic and phonological vowel reduction in Brazilian Portuguese](https://doi.org/10.1515/phon-2021-2012)**（Oh、Phonetica 2021、[著者公開本文](https://sejinoh.ws.gc.cuny.edu/files/2021/09/Oh_VR_in_BP_Phonetica.pdf)）

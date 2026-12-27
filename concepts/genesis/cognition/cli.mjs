@@ -7,7 +7,8 @@
  *   study [--json]                Run full mine -> discover -> train -> 5-agent benchmark -> ablation lab
  *   path-study [--json]           Run 10-workspace execution-path quotient & IDEAL_FP differential mirror
  *   time-machine [--json]         Run walk-forward 12-snapshot real git time-machine & Canopy evolution
- *   audit-repo [dir] [--json]     Run read-only cross-repo ThoughtLaw structural hazard scanner
+ *   salvo [--json]                Run the 3-volley salvo (live fixes, polyglot Blood 2.8.0/2.8.2, single-spine surgeon)
+ *   audit-repo [dir] [--json]     Run read-only polyglot ThoughtLaw structural hazard scanner
  *   mine [--json]                 Mine TTS-LABO git history & lab docs into struggle dipoles
  *   discover [--json]             Discover counterfactual ThoughtLawBook vs naive imitation baseline
  *   ablate [--json]               Print surgical leave-one-law-out & structural ablation matrix
@@ -21,12 +22,30 @@ import {
   runPrequentialGitTimeMachineStudy,
 } from "./git_time_machine.mjs";
 import { auditThoughtLawBook, discoverThoughtLaws, induceNaiveImitationLaws } from "./law_inducer.mjs";
+import { runThreeVolleySalvo } from "./single_spine_surgeon.mjs";
 import { runExecutionPathUnificationStudy } from "./unfamiliar_ug_arena.mjs";
 
 const args = process.argv.slice(2);
 const cmd = args[0] || "study";
 const asJson = args.includes("--json");
 const positionalArgs = args.slice(1).filter((a) => !a.startsWith("--"));
+
+function printSalvoSummary(sv) {
+  console.log("=== TTS Three-Volley Salvo (斉射三連) ===");
+  const v1 = sv.volley1_realFixes;
+  console.log(
+    `  [Volley 1] Real Symlink Fixes: sync_akina=${v1.syncAkinaSymlinkOk ? "PASS" : "FAIL"}  eval_recipe=${v1.evalRecipeSymlinkOk ? "PASS" : "FAIL"}  TTS-LABO findings=${v1.ttsLaboFindings} (quotientedTeardowns=${v1.ttsLaboQuotientedTeardowns})`,
+  );
+  const v2 = sv.volley2_polyglotBloodAndTeardown;
+  console.log(
+    `  [Volley 2] Polyglot Blood Proof Check: 2.8.0 disconnected=${v2.blood280DisconnectedFindings}  2.8.2 disconnected=${v2.blood282DisconnectedFindings}  filesScanned=${v2.filesScanned}`,
+  );
+  const v3Off = sv.volley3_singleSpineSurgeon.conditions.laws_off;
+  const v3On = sv.volley3_singleSpineSurgeon.conditions.laws_active;
+  console.log(
+    `  [Volley 3] Single-Spine AST Surgeon: laws_off=${v3Off.healedAndPassed}/${v3Off.defectiveCount} (FP=${v3Off.idealFpCount}/${v3Off.cleanCount})  laws_active=${v3On.healedAndPassed}/${v3On.defectiveCount} (witnessReg=${v3On.witnessRegressionsVerified}/${v3On.defectiveCount}, FP=${v3On.idealFpCount}/${v3On.cleanCount}, F1=${v3On.f1.toFixed(3)})`,
+  );
+}
 
 function printTimeMachineSummary(tm) {
   console.log("=== Walk-Forward Prequential Git Time-Machine (12 Real Snapshots) ===");
@@ -47,7 +66,7 @@ function printTimeMachineSummary(tm) {
 function printRepoAuditSummary(audit) {
   console.log(`=== Cross-Repo ThoughtLaw Audit: ${audit.targetDir} ===`);
   console.log(
-    `git=${audit.isGitRepo ? `${audit.commitCount} commits` : "no"}  filesScanned=${audit.filesScanned}  hygieneViolations=${audit.hygieneViolations}  findings=${audit.findingCount}`,
+    `git=${audit.isGitRepo ? `${audit.commitCount} commits` : "no"}  filesScanned=${audit.filesScanned}  hygieneViolations=${audit.hygieneViolations}  quotientedTeardowns=${audit.quotientedTeardowns ?? 0}  findings=${audit.findingCount}`,
   );
   const exts = Object.entries(audit.byExtension).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}:${v}`).join(" ");
   if (exts) console.log(`  extensions: ${exts}`);
@@ -141,6 +160,13 @@ if (cmd === "mine") {
   } else {
     printTimeMachineSummary(tm);
   }
+} else if (cmd === "salvo") {
+  const sv = runThreeVolleySalvo({ repoRoot: process.cwd() });
+  if (asJson) {
+    console.log(JSON.stringify(sv, null, 2));
+  } else {
+    printSalvoSummary(sv);
+  }
 } else if (cmd === "audit-repo") {
   const targetDir = positionalArgs[0] || process.cwd();
   const corpus = mineTtsLaboCorpus({ repoRoot: process.cwd() });
@@ -159,6 +185,6 @@ if (cmd === "mine") {
     printStudySummary(study);
   }
 } else {
-  console.error(`Unknown command "${cmd}". Use: study | path-study | time-machine | audit-repo [dir] | mine | discover | ablate | critique [--json]`);
+  console.error(`Unknown command "${cmd}". Use: study | path-study | time-machine | salvo | audit-repo [dir] | mine | discover | ablate | critique [--json]`);
   process.exit(1);
 }

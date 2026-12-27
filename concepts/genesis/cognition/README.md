@@ -16,7 +16,9 @@
 - `unfamiliar_ug_arena.mjs`: 初期単体テスト全緑の未知複数ファイル 10 課題（潜伏バイパス 5 課題＋正常な末端多態対照群 5 課題）、実ソース書き換え型 AST 修復器（`synthesizeWorkspaceRepair`）、自動回帰テスト生成、`IDEAL_FP` 差動ミラー
 - `llm_bridge.mjs`: ローカル loopback 専用（`assertLoopbackEndpoint`）の `LawGuidedLlmCodingAgent`。規則注入・正常系への過剰修正拒否（`IDEAL_FP == 0`）・反例証人フィードバックによる 2 ラウンド収束
 - `witness_evolver.mjs`: 反例証人から規則を有界に育てる 4 ゲート進化篩（冗長剪定・反事実リフト＋MDL・`IDEAL_FP == 0` 教条拒否・ゲーテの樹冠上限 `maxRules`）
-- `git_time_machine.mjs`: 実 `TTS-LABO` 履歴 12 スナップショット（修正前 6＋修正後 6）のウォークフォワード時間旅行検証（単一幹天井 `1/6` vs 12/24 凍結規則 `6/6`・`IDEAL_FP = 0/6`）と読み取り専用クロスリポジトリ監査器（`auditExternalRepository`）
+- `git_time_machine.mjs`: 実 `TTS-LABO` 履歴 12 スナップショット（修正前 6＋修正後 6）のウォークフォワード時間旅行検証（単一幹天井 `1/6` vs 12/24 凍結規則 `6/6`・`IDEAL_FP = 0/6`）
+- `polyglot_auditor.mjs`: `.mjs/.cjs/.js/.ts`・`.py`・`.rs`・`.blood` の 4 言語レキサー除去＋べき等後始末商写像（`node.stop()` 等を誤検知しない）＋7 検出器（2.8.0 `formal_verify.blood` 孤立証明も検知）
+- `single_spine_surgeon.mjs`: 単一幹の 4 欠陥（symlink CLI・余り 3 分割平均・末尾ピーク先読み・無言 `catch`）を規則駆動 AST 変換で自動修復し、正常対照 4 件で `IDEAL_FP = 0` を維持する `salvo` ランナー
 
 ## 実行
 
@@ -24,6 +26,7 @@
 node concepts/genesis/cognition/cli.mjs study
 node concepts/genesis/cognition/cli.mjs path-study
 node concepts/genesis/cognition/cli.mjs time-machine
+node concepts/genesis/cognition/cli.mjs salvo
 node concepts/genesis/cognition/cli.mjs audit-repo .
 node concepts/genesis/cognition/cli.mjs ablate
 node --test test/genesis_cognition.test.mjs

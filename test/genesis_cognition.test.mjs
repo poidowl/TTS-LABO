@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
@@ -24,6 +24,7 @@ import {
   analyzeWorkspaceExecutionPaths,
   auditCognitiveVessel,
   auditExternalRepository,
+  auditSourceContent,
   auditThoughtLawBook,
   createCodingChallenges,
   createUnfamiliarMultiFileWorkspaces,
@@ -38,6 +39,8 @@ import {
   runCognitiveFeasibilityStudy,
   runExecutionPathUnificationStudy,
   runPrequentialGitTimeMachineStudy,
+  runSingleSpineHealingStudy,
+  runThreeVolleySalvo,
   trainNeuralNoemePolicy,
   verifyNeuralGradientsFiniteDiff,
 } from "../concepts/genesis/cognition/index.mjs";
@@ -657,4 +660,141 @@ test("13. Walk-forward 12-snapshot real git time-machine exposes Goethe ceiling 
     0,
     `Expected 0 findings on concepts/genesis/cognition, got ${JSON.stringify(selfAudit.findings)}`,
   );
+});
+
+test("14. Volley 1: Fixed TTS-LABO symlink CLI entrypoints work via symlink and live audit-repo reports 0 findings", () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "tts-v1-test-"));
+  try {
+    const syncLink = path.join(tmpDir, "sync_link.mjs");
+    fs.symlinkSync(path.resolve("tools/sync_akina.mjs"), syncLink);
+    const d1 = spawnSync(process.execPath, ["tools/sync_akina.mjs"], { encoding: "utf8", timeout: 5000 });
+    const l1 = spawnSync(process.execPath, [syncLink], { encoding: "utf8", timeout: 5000 });
+    assert.equal(d1.status, 0);
+    assert.equal(l1.status, 0);
+    assert.equal(l1.stdout, d1.stdout);
+    assert.match(l1.stdout.trim(), /^AKINA [0-9a-f]{40}$/);
+
+    const evalSrc = fs.readFileSync("neon/eval_recipe.mjs", "utf8");
+    assert.ok(evalSrc.includes("export function isMainEntry") && evalSrc.includes("realpathSync"));
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+
+  const corpus = mineTtsLaboCorpus({ repoRoot: process.cwd() });
+  const laws = discoverThoughtLaws(corpus);
+  const repoAudit = auditExternalRepository({ targetDir: process.cwd(), thoughtLawBook: laws });
+  assert.equal(repoAudit.findingCount, 0, `Expected 0 findings on TTS-LABO after Volley 1+2, got ${JSON.stringify(repoAudit.findings)}`);
+  // desk-ui.js:110 and replay/player.js:66 (build_pages.mjs:438 is inside a template literal string, stripped by lexer)
+  assert.equal(repoAudit.quotientedTeardowns, 2);
+  assert.equal(repoAudit.documentedFallbacks, 1);
+});
+
+test("15. Volley 2: Polyglot 4-language auditor catches .mjs/.py/.rs/historical-.blood defects with 0 false positives", () => {
+  // JS: documented fallback rationale is transparently accounted for; trivial `/* ok */` is still flagged
+  const jsDoc = auditSourceContent({
+    relPath: "doc_fallback.mjs",
+    content: "try { canonicalize(expr); } catch { // Keep raw decompiled expression when bounds exceeded\n}\n",
+  });
+  assert.equal(jsDoc.findingCount, 0);
+  assert.equal(jsDoc.documentedFallbacks, 1);
+
+  const jsTrivial = auditSourceContent({
+    relPath: "trivial_catch.mjs",
+    content: "try { parseConfig(); } catch { /* ok */ }\n",
+  });
+  assert.equal(jsTrivial.findingCount, 1);
+  assert.equal(jsTrivial.findings[0].kind, "silent_catch_swallow");
+
+  // Python: catches except:pass (non-teardown) and mutable default; ignores teardown & string literals
+  const pyBad = auditSourceContent({
+    relPath: "bad.py",
+    content: [
+      's = "def foo(x=[]): pass"',
+      "def collect(items=[]):",
+      "    try:",
+      "        parse_item(items)",
+      "    except ValueError:",
+      "        pass",
+      "    try:",
+      "        sock.close()",
+      "    except OSError:",
+      "        pass",
+      "",
+    ].join("\n"),
+  });
+  const pyKinds = new Set(pyBad.findings.map((f) => f.kind));
+  assert.ok(pyKinds.has("python_mutable_default_leak"));
+  assert.ok(pyKinds.has("python_except_pass_swallow"));
+  assert.equal(pyBad.findings.length, 2);
+  assert.equal(pyBad.quotientedTeardowns, 1);
+
+  // Rust: catches assert!(true) & silent parse discard; preserves lifetimes `'a` and string literals
+  const rsBad = auditSourceContent({
+    relPath: "bad.rs",
+    content: [
+      "fn borrow<'a>(s: &'a str) -> &'a str {",
+      '    let _note = "assert!(true)";',
+      "    let _ = s.parse::<u32>();",
+      "    assert!(true);",
+      "    s",
+      "}",
+      "",
+    ].join("\n"),
+  });
+  const rsKinds = new Set(rsBad.findings.map((f) => f.kind));
+  assert.ok(rsKinds.has("rust_tautological_assertion"));
+  assert.ok(rsKinds.has("rust_silent_parse_discard"));
+  assert.equal(rsBad.findings.length, 2);
+
+  // Real historical Blood 2.8.0 formal_verify.blood IS caught; HEAD 2.8.2 is clean!
+  const blood280 = execFileSync(
+    "git",
+    ["show", "5a2fc81~1:concepts/genesis/quickstart/blood/src/formal_verify.blood"],
+    { encoding: "utf8", maxBuffer: 8 * 1024 * 1024 },
+  );
+  const res280 = auditSourceContent({
+    relPath: "concepts/genesis/quickstart/blood/src/formal_verify.blood",
+    content: blood280,
+  });
+  assert.equal(
+    res280.findings.filter((f) => f.kind === "disconnected_blood_formal_verify").length,
+    1,
+  );
+
+  const blood282 = fs.readFileSync("concepts/genesis/quickstart/blood/src/formal_verify.blood", "utf8");
+  const res282 = auditSourceContent({
+    relPath: "concepts/genesis/quickstart/blood/src/formal_verify.blood",
+    content: blood282,
+  });
+  assert.equal(res282.findingCount, 0);
+});
+
+test("16. Volley 3: Single-spine metamorphic AST surgeon heals 4/4 defects with 0/4 IDEAL_FP and cli.mjs salvo matches", () => {
+  const corpus = mineTtsLaboCorpus({ repoRoot: process.cwd() });
+  const laws = discoverThoughtLaws(corpus);
+  const study = runSingleSpineHealingStudy({ thoughtLawBook: laws });
+
+  assert.equal(study.conditions.laws_off.healedAndPassed, 0);
+  assert.equal(study.conditions.laws_off.idealFpCount, 0);
+
+  assert.equal(study.conditions.laws_active.healedAndPassed, 4);
+  assert.equal(study.conditions.laws_active.witnessRegressionsVerified, 4);
+  assert.equal(study.conditions.laws_active.idealFpCount, 0);
+  assert.equal(study.conditions.laws_active.f1, 1);
+
+  const directSalvo = runThreeVolleySalvo({ repoRoot: process.cwd() });
+  assert.equal(directSalvo.volley1_realFixes.ttsLaboFindings, 0);
+  assert.equal(directSalvo.volley2_polyglotBloodAndTeardown.blood280DisconnectedFindings, 1);
+  assert.equal(directSalvo.volley2_polyglotBloodAndTeardown.blood282DisconnectedFindings, 0);
+
+  const cliSalvo = JSON.parse(
+    execFileSync(process.execPath, ["concepts/genesis/cognition/cli.mjs", "salvo", "--json"], {
+      cwd: process.cwd(),
+      encoding: "utf8",
+      maxBuffer: 8 * 1024 * 1024,
+    }),
+  );
+  assert.equal(cliSalvo.volley3_singleSpineSurgeon.conditions.laws_active.f1, 1);
+  assert.equal(cliSalvo.volley1_realFixes.syncAkinaSymlinkOk, true);
+  assert.equal(cliSalvo.volley1_realFixes.evalRecipeSymlinkOk, true);
 });

@@ -92,3 +92,16 @@ export {
   runPrequentialGitTimeMachineStudy,
   auditExternalRepository,
 } from "./git_time_machine.mjs";
+
+export {
+  stripCommentsAndStrings,
+  isIdempotentTeardownTry,
+  auditSourceContent,
+} from "./polyglot_auditor.mjs";
+
+export {
+  healSingleSpineSource,
+  createSingleSpineHealingBenchmarks,
+  runSingleSpineHealingStudy,
+  runThreeVolleySalvo,
+} from "./single_spine_surgeon.mjs";

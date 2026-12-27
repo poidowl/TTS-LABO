@@ -26,12 +26,12 @@ import { pathToFileURL } from "node:url";
 import { mineTtsLaboCorpus } from "./corpus_miner.mjs";
 import { EpistemicState } from "./epistemic_algebra.mjs";
 import { ThoughtLawBook, discoverThoughtLaws } from "./law_inducer.mjs";
-import { hasHygieneViolation, scrubHygieneText } from "./noemes.mjs";
+import { auditExternalRepository } from "./polyglot_auditor.mjs";
 import { evolveLawBookFromWitnesses } from "./witness_evolver.mjs";
 
 const SNAPSHOT_PATHS = Object.freeze(["package.json", "src", "neon", "concepts"]);
-const AUDIT_EXT_RE = /\.(mjs|cjs|js|ts|py|rs|blood)$/i;
-const SKIP_DIRS = new Set([".git", "node_modules", "target", "out", "dist", "__pycache__"]);
+
+export { auditExternalRepository };
 
 async function withExtractedSnapshot(repoRoot, revision, fn) {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "tts-git-snap-"));
@@ -350,155 +350,5 @@ export async function runPrequentialGitTimeMachineStudy({ repoRoot = process.cwd
       rejectedRules: evolution.rejectedRules,
     },
     regimes,
-  };
-}
-
-function listCandidateFiles(targetDir) {
-  try {
-    const out = execFileSync("git", ["ls-files"], {
-      cwd: targetDir,
-      encoding: "utf8",
-      maxBuffer: 16 * 1024 * 1024,
-      stdio: ["ignore", "pipe", "ignore"],
-    });
-    return out
-      .split(/\r?\n/)
-      .map((s) => s.trim())
-      .filter((rel) => rel && AUDIT_EXT_RE.test(rel));
-  } catch {
-    const found = [];
-    const walk = (dir) => {
-      for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
-        if (SKIP_DIRS.has(ent.name)) continue;
-        const full = path.join(dir, ent.name);
-        if (ent.isDirectory()) walk(full);
-        else if (AUDIT_EXT_RE.test(ent.name)) found.push(path.relative(targetDir, full));
-      }
-    };
-    walk(targetDir);
-    return found.sort();
-  }
-}
-
-/**
- * Read-only cross-repository structural hazard scanner grounded in `ThoughtLawBook`.
- */
-export function auditExternalRepository({ targetDir = process.cwd(), thoughtLawBook = null } = {}) {
-  const absTarget = path.resolve(targetDir);
-  if (!fs.existsSync(absTarget)) {
-    throw new Error(`Target directory not found: "${absTarget}"`);
-  }
-
-  let isGitRepo = false;
-  let commitCount = 0;
-  try {
-    const cnt = execFileSync("git", ["rev-list", "--count", "HEAD"], {
-      cwd: absTarget,
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
-    }).trim();
-    isGitRepo = true;
-    commitCount = Number(cnt) || 0;
-  } catch {
-    isGitRepo = false;
-  }
-
-  const activeRuleIds = new Set(thoughtLawBook ? thoughtLawBook.rules.map((r) => r.id) : [
-    "taboo_no_silent_fallback",
-    "law_compare_execution_paths",
-    "law_probe_causal_and_grid",
-  ]);
-
-  const files = listCandidateFiles(absTarget);
-  const byExtension = {};
-  const findings = [];
-  let hygieneViolations = 0;
-
-  const argvNeedle = "fileURLToPath" + "(import.meta.url)";
-  const resolveNeedle = "resolve" + "(process.argv[1])";
-  const sliceNeedle = ".slice" + "(t, 2 * t)";
-  const denomNeedle = "length - 2 * t";
-  const jsCatchRe = new RegExp("catch\\s*\\([^)]*\\)\\s*\\{\\s*\\}");
-  const jsBareCatchRe = new RegExp("catch\\s*\\{\\s*\\}");
-  const pyExceptPassRe = new RegExp("^\\s*except\\b[^:]*:\\s*pass\\s*$");
-
-  for (const rel of files) {
-    const ext = path.extname(rel).toLowerCase() || "(none)";
-    byExtension[ext] = (byExtension[ext] || 0) + 1;
-
-    const full = path.join(absTarget, rel);
-    if (!fs.existsSync(full)) continue;
-    let content;
-    try {
-      const stat = fs.statSync(full);
-      if (stat.size > 1024 * 1024) continue;
-      content = fs.readFileSync(full, "utf8");
-    } catch {
-      continue;
-    }
-
-    if (hasHygieneViolation(content)) hygieneViolations++;
-
-    const lines = content.split(/\r?\n/);
-    for (let idx = 0; idx < lines.length; idx++) {
-      const line = lines[idx];
-      const trimmed = line.trim();
-      if (!trimmed || trimmed.startsWith("//") || trimmed.startsWith("#") || trimmed.startsWith("*")) {
-        continue;
-      }
-
-      if (
-        activeRuleIds.has("taboo_no_silent_fallback") &&
-        (jsCatchRe.test(line) || jsBareCatchRe.test(line) || (ext === ".py" && pyExceptPassRe.test(line)))
-      ) {
-        findings.push({
-          kind: "silent_catch_swallow",
-          lawId: "taboo_no_silent_fallback",
-          file: rel,
-          line: idx + 1,
-          snippet: scrubHygieneText(trimmed.slice(0, 100)),
-        });
-      }
-
-      if (
-        activeRuleIds.has("law_compare_execution_paths") &&
-        line.includes(argvNeedle) &&
-        line.includes(resolveNeedle) &&
-        !content.includes("realpathSync")
-      ) {
-        findings.push({
-          kind: "raw_argv1_symlink_hazard",
-          lawId: "law_compare_execution_paths",
-          file: rel,
-          line: idx + 1,
-          snippet: scrubHygieneText(trimmed.slice(0, 100)),
-        });
-      }
-
-      if (
-        activeRuleIds.has("law_probe_causal_and_grid") &&
-        line.includes(sliceNeedle) &&
-        line.includes(denomNeedle)
-      ) {
-        findings.push({
-          kind: "slice_divisor_remainder_hazard",
-          lawId: "law_probe_causal_and_grid",
-          file: rel,
-          line: idx + 1,
-          snippet: scrubHygieneText(trimmed.slice(0, 100)),
-        });
-      }
-    }
-  }
-
-  return {
-    targetDir: absTarget,
-    isGitRepo,
-    commitCount,
-    filesScanned: files.length,
-    byExtension,
-    hygieneViolations,
-    findingCount: findings.length,
-    findings,
   };
 }

@@ -1457,6 +1457,20 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - ラボで試す：存在・所在動詞と不完了標識の /de/ を字面だけで同じ抑揚にせず、文法機能に基づく高さの条件を独立させて検査する。
 - 補足の対立仮説：[Strickland & Lacheret-Dujour, A quantitative approach to Nigerian Pidgin prosody: revisiting tonal analyses（会議要旨）](https://www.universiteitleiden.nl/binaries/content/assets/geesteswetenschappen/lucl/wocl-2024/strickland_lacheretdujour_leidenabstract.pdf) は自発話約5時間で音高差に長さの差も伴うと報告し、声調説に対して強勢説を再検討している。合成ではどちらかに決め打ちせず、高さと時間を独立に操作する。
 
+## 視覚音声：あご・唇・舌の独立制御
+
+- **[Using graphics to study the perception of speech-in-noise, and vice versa](https://www.isca-archive.org/avsp_2005/hill05_avsp.html)**（Hill・Vatikiotis-Bateson、AVSP 2005、[本文](https://www.isca-archive.org/avsp_2005/hill05_avsp.pdf)）
+  - 何がわかった：日本語話者1人の収録を用い抽象的な箱顔の頭・顎・口をそれぞれON/OFFした16人の雑音下聴取実験で、口の動きあり58%、なし52%（かな正答率）。顎・頭だけの動きには同様の有意な改善なし。特定の映像・音声雑音条件であり、顎が自然さに不要という証明ではない。
+  - ラボで試す：同じ合成音・口パクで顎の輪郭のみ固定／可動に切り替え、自然さと音声の聞き取りを別々に比較する。
+
+- **[JALI: An Animator-Centric Viseme Model for Expressive Lip Synchronization](https://doi.org/10.1145/2897824.2925984)**（Edwardsほか、SIGGRAPH 2016、[著者本文・映像](https://www.dgp.toronto.edu/~elf/jali.html)）
+  - 何がわかった：話し方の見た目を顎の上下と唇・顔の筋肉の活動という2軸にし、音素の視覚形状を補間して共同調音を扱う。音声生成法ではなく映像生成手法。歯に唇を当てる /f v/ や狭い顎間隔の摩擦音を区別する。
+  - ラボで試す：既存の発声規則・時刻を基に、口の縦開きとは別の顎軌跡を持たせた映像だけの試作と固定顎を比較。閉唇を崩さず、顎の形／唇の形の違いを確認する。
+
+- **[Synthetic faces generated with the facial action coding system or deep neural networks improve speech-in-noise perception, but not as much as real faces](https://doi.org/10.3389/fnins.2024.1379988)**（Yuほか、Frontiers in Neuroscience 2024、[原典](https://www.frontiersin.org/journals/neuroscience/articles/10.3389/fnins.2024.1379988/full)）
+  - 何がわかった：米国の61人、英単語64語・雑音−12dB。正答率は音声のみ10%、実写顔59%、筋肉動作モデル29%、ニューラル顔30%。 /θ ð f v/ で合成顔の弱さが目立ち、4音改善による29→43%はモデル予測であり実験結果ではない。
+  - ラボで試す：英語版の同一音声に口だけ／歯唇・舌の動きも含む映像を重ね、最小対の聞き取りと見た目の評価を別々に測る。可読なモデルでも可視調音が不足しうる反例。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

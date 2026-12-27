@@ -1423,6 +1423,16 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：ハノイの男性4人の録音・EGGによる予備研究。文末助詞 đã（ngã）と ạ（nặng）では、驚きが平叙より声門の締まりや不規則振動を早める傾向。苛立ちでは語末にも強い締まりが加わる傾向。語彙声調と演技が同じ声質変数を共有しうるが、全語・全話者への一般化や聴取改善を証明していない。
   - ラボで試す：声調を保持したまま、同じ文末助詞の声門化の開始時点だけをずらした平叙／驚き候補を比較する。発声規則にF0とは別の声門化の時点を持たせ、語義と演技の評価を分ける。
 
+## マラーティー語の有気音と息漏れ声 / Marathi aspiration and breathy phonation
+
+- **[Capturing Breathy Voice: Durational Measures of Oral Stops in Marathi](https://doi.org/10.17161/KWPL.1808.10495)**（Berkson、Kansas Working Papers in Linguistics 2012、[本文](https://journals.ku.edu/kwpl/article/download/17156/15431/41571)）
+  - 何がわかった：母語話者6人の語頭・母音 /a/ 前の破裂音を分析。両唇音では破裂後の明瞭なF2までの平均時間は無声無気17 ms、有声無気12 ms、息漏れ有声131 ms。周期振動が明瞭になるまででは息漏れ有声22 ms。6人中5人は /pʰ/ を [f] と発音し、/pʰ/ 値は1人の限定例。産出研究で、時間単独の知覚評価ではない。
+  - ラボで試す：有声有気音で破裂→周期の再開と、息漏れ→明瞭な母音への移行を別の時刻として記述する。有声無気と対にし、声の周期を維持したまま息漏れだけを変えて聴く。
+
+- **[Detection of Phonemic Aspiration for Spoken Hindi Pronunciation Evaluation](https://doi.org/10.1016/j.wocn.2015.11.001)**（Patil・Rao、Journal of Phonetics 2016、[著者版・Table 6–7](https://www.ee.iitb.ac.in/daplab/publications/2016/VP_PR_Phonetics_2016.pdf)）
+  - 何がわかった：有気判定では破裂から有声開始までの長さだけでなく、母音開始部の周期音と息漏れの特徴が有効。マラーティー語20人の平均では歯音 /t̪/–/t̪ʰ/ のVOT 17→56 ms、反り舌 /ʈ/–/ʈʰ/ は12→47 ms。有声の反り舌では9→16 ms（Table 7 b）、H1–H2 3.1→12.2 dB。ヒンディー語発音評価への転用も検証したが、合成音の母語話者聴取成績とは異なる。
+  - ラボで試す：同じ調音位置の4種の破裂音で、有気長と母音冒頭の息漏れ成分を独立に変え、母語話者の最小対識別と波形を別々に記録する。ヒンディー語とマラーティー語の数値をそのまま共有しない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

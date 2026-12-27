@@ -1656,6 +1656,20 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：大ポーランド地域の自然発話64人の語末 /ɔ̃/ を分析。次の語が閉鎖音で始まり間に休止がないと [ɔm] になる傾向が強かった。通常からその文脈に現れやすい語が他でも鼻閉鎖化するかは結論未確定。地域変異であり全国規範とはしない。
   - ラボで試す：語末鼻母音の規則に、口腔母音の後に鼻音化した渡り音を置く基本形と、直後の閉鎖音・休止の有無で鼻閉鎖へ変える地域別候補を分ける。同じ単語で次語の前の休止のみを変えて聴き比べる。
 
+## ウルドゥー語：閉鎖の有声化と送気、母音規則の地域差
+
+- **[Acoustic cues in production and perception of the four-way stop laryngeal contrast in Hindi and Urdu](https://doi.org/10.1016/j.wocn.2020.100979)**（Schertz・Khan、Journal of Phonetics 2020、[出版社要旨・導入](https://www.sciencedirect.com/science/article/abs/pii/S009544702030070X)）
+  - 何がわかった：カナダ在住のヒンディー・ウルドゥー語話者の産出と4種閉鎖音の識別課題。閉鎖中の有声周期と破裂後の送気が揃うと有声有気音に分類されるが、一方を欠いても息漏れを伴う声質で補える。両言語はこの研究で統合分析。人数・全本文未確認。
+  - ラボで試す：/b p bʱ pʰ/ で閉鎖中の発声を固定し、破裂後の息漏れと周期成分が同時に鳴る区間だけを変える。息漏れを一律に非周期雑音へ置き換えない。母語話者4択、F0は固定。
+
+- **[Urdu Vowel System and Perception of English Vowels by Punjabi-Urdu Speakers](https://kar.kent.ac.uk/80850/)**（Rehman、University of Kent 博士論文 2019、公開著者稿）
+  - 何がわかった：パキスタン・パンジャーブのウルドゥー語の母音産出とイギリス英語母音の知覚を比較。長短の区別があり、対象地域では半広前舌・半広後舌母音が認められず、中央母音の音響空間にも特徴があった。言語間の音響近似だけでは知覚分類を予測できなかった。要旨確認、人数未確認、他地域全般への一般化不可。
+  - ラボで試す：英語の母音目標の単純移植を対照に、ウルドゥー語の地域別母音目標表を作る。母音長と声質は揃え、F1/F2目標のみを変えた母語話者識別を測る。
+
+- **[Review of the Phonological System of Contemporary Urdu Spoken in Pakistan](https://doi.org/10.1080/17549507.2024.2324905)**（Ambreen・To、International Journal of Speech-Language Pathology 2025、[公開要旨](https://pubmed.ncbi.nlm.nih.gov/38978267/)）
+  - 何がわかった：21研究を横断したレビューで、現代パキスタンのウルドゥー語について子音38、母音23、二重母音15と6種類の音節構造をまとめた。語中の重子音、語末短母音の制約も報告。要旨のみ確認、著者の整理であり個別話者の全音素が確定したとは扱わない。
+  - ラボで試す：提案された音素在庫とGenesisの規則表を照合するチェック表を作り、特に語中重子音と語末母音の最小対を別枠で確かめる。表の数字だけで既存音声を変更しない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

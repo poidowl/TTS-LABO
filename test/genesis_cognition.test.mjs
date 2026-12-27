@@ -41,6 +41,17 @@ import {
   runPrequentialGitTimeMachineStudy,
   runSingleSpineHealingStudy,
   runThreeVolleySalvo,
+  ExecutableNoemeRegistry,
+  FrozenLlmHorizonAgent,
+  buildRecursiveNoemeGenerations,
+  buildTotalityFalsifierSuite,
+  computeTheoreticalHorizonGain,
+  createFrozenProgramScorer,
+  createUnseenHorizonBenchmarks,
+  distillTrajectoryToNoeme,
+  runChapter2FalsificationSuite,
+  runRecursiveHorizonStudy,
+  runSurgicalNoemeAblation,
   trainNeuralNoemePolicy,
   verifyNeuralGradientsFiniteDiff,
 } from "../concepts/genesis/cognition/index.mjs";
@@ -798,3 +809,351 @@ test("16. Volley 3: Single-spine metamorphic AST surgeon heals 4/4 defects with 
   assert.equal(cliSalvo.volley1_realFixes.syncAkinaSymlinkOk, true);
   assert.equal(cliSalvo.volley1_realFixes.evalRecipeSymlinkOk, true);
 });
+
+let cachedCh2Gens = null;
+let cachedCh2Study = null;
+function getCh2Gens() {
+  if (!cachedCh2Gens) cachedCh2Gens = buildRecursiveNoemeGenerations();
+  return cachedCh2Gens;
+}
+function getCh2Study() {
+  if (!cachedCh2Study) {
+    const generations = getCh2Gens();
+    const horizonStudy = runRecursiveHorizonStudy({ generations });
+    const surgicalAblation = runSurgicalNoemeAblation({
+      generations,
+      fullSummary: horizonStudy.regimes.gen3_recursive_full,
+    });
+    const falsification = runChapter2FalsificationSuite({ generations });
+    cachedCh2Study = { generations, horizonStudy, surgicalAblation, falsification };
+  }
+  return cachedCh2Study;
+}
+
+test("17. Chapter 2: Bitwise-frozen weights, Tier-1 trajectory distillation, and 24-vector totality/duplicate contract", () => {
+  const { generations, horizonStudy } = getCh2Study();
+  const { scorer, discoveryLog } = generations;
+
+  // Neural scorer weights are bitwise frozen and reject post-freeze training
+  assert.equal(scorer.frozen, true);
+  assert.equal(horizonStudy.frozenWeightIntegrity.ok, true);
+  assert.equal(horizonStudy.frozenWeightIntegrity.maxAbsWeightDelta, 0);
+  assert.equal(horizonStudy.frozenWeightIntegrity.beforeDigest, horizonStudy.frozenWeightIntegrity.afterDigest);
+  assert.throws(() => scorer.trainStep([], 0.1));
+
+  // Totality falsifier suite has 24 adversarial vectors
+  assert.equal(buildTotalityFalsifierSuite().length, 24);
+
+  // All 4 Tier-1 horizon tasks compress 4..6 ops & 2..3 live registers -> 1 op & 1 register
+  assert.equal(discoveryLog.tier1Distilled.length, 4);
+  const expectedTier1Ids = ["N1_RANGE_NORM", "N1_REL_DRAWDOWN", "N1_SHOCK_RATIO", "N1_TRANSIENT_GAP"];
+  for (const id of expectedTier1Ids) {
+    const item = discoveryLog.tier1Distilled.find((x) => x.noemeId === id);
+    assert.ok(item, `Missing Tier-1 distilled Noeme ${id}`);
+    assert.equal(item.accepted, true);
+    assert.ok(item.compression.beforeOpCount >= 4 && item.compression.beforeOpCount <= 6);
+    assert.equal(item.compression.afterOpCount, 1);
+    assert.ok(item.compression.beforePeakLiveRegisters >= 2 && item.compression.beforePeakLiveRegisters <= 3);
+    assert.equal(item.compression.afterPeakLiveRegisters, 1);
+  }
+
+  // Contract verifier rejects a non-total NaN-producing operator
+  const freshReg = new ExecutableNoemeRegistry();
+  freshReg.register({
+    id: "UNSAFE_RAW_DIV",
+    name: "Unsafe division without denominator guard",
+    tier: 0,
+    origin: "primitive",
+    arity: 2,
+    fn: (a, b) => {
+      const out = new Float64Array(a.length);
+      for (let i = 0; i < a.length; i++) out[i] = a[i] / b[i];
+      return out;
+    },
+  });
+  const badTotality = distillTrajectoryToNoeme({
+    id: "BAD_DIV_ZERO",
+    tier: 1,
+    steps: [{ out: 1, opId: "UNSAFE_RAW_DIV", args: [0, 0] }],
+    registry: freshReg,
+  });
+  assert.equal(badTotality.accepted, false);
+  assert.equal(badTotality.reason, "failed_totality_falsifier");
+
+  // Contract verifier rejects observational duplicates of existing operators
+  const dupRes = distillTrajectoryToNoeme({
+    id: "DUP_RUNNING_MAX",
+    tier: 1,
+    steps: [
+      { out: 1, opId: "runningMax", args: [0] },
+      { out: 2, opId: "runningMax", args: [1] },
+    ],
+    registry: new ExecutableNoemeRegistry(),
+  });
+  assert.equal(dupRes.accepted, false);
+  assert.equal(dupRes.reason, "duplicate_observational_noeme");
+  assert.equal(dupRes.duplicateOf, "runningMax");
+
+  // Also reject re-distilling an already acquired Noeme in Σ_1
+  const rangeNormItem = discoveryLog.tier1Distilled.find((x) => x.noemeId === "N1_RANGE_NORM");
+  const dupAcquired = distillTrajectoryToNoeme({
+    id: "DUP_RANGE_NORM",
+    tier: 1,
+    steps: rangeNormItem.steps,
+    registry: generations.registries.sigma1.clone(),
+  });
+  assert.equal(dupAcquired.accepted, false);
+  assert.equal(dupAcquired.reason, "duplicate_observational_noeme");
+  assert.equal(dupAcquired.duplicateOf, "N1_RANGE_NORM");
+
+  // Freshly constructed scorer preserves identical digest determinism
+  const freshScorer = createFrozenProgramScorer();
+  assert.equal(freshScorer.verifyFrozenIntegrity().frozenDigest, horizonStudy.frozenWeightIntegrity.beforeDigest);
+});
+
+test("18. Chapter 2: Basis inexpressibility certificates and combinator Noeme invention solve unseen Tier-2B holdouts", () => {
+  const { generations, horizonStudy } = getCh2Study();
+  const invs = generations.discoveryLog.tier2bInvented;
+  assert.equal(invs.length, 2);
+
+  const bidir = invs.find((x) => x.noemeId === "N2_INV_BIDIR_CEIL");
+  assert.ok(bidir);
+  assert.equal(bidir.baselineSolved, false);
+  assert.equal(bidir.certificate.certificate, "CAUSAL_CONE_INSUFFICIENCY");
+  assert.equal(bidir.combinatorSpec.kind, "symmetricPinchMin");
+  assert.equal(bidir.combinatorSpec.baseOpId, "runningMax");
+  assert.equal(generations.registries.sigma2.get("N2_INV_BIDIR_CEIL").invariants.reverseSensitive, true);
+
+  const cubic = invs.find((x) => x.noemeId === "N2_INV_CUBIC_PROX");
+  assert.ok(cubic);
+  assert.equal(cubic.baselineSolved, false);
+  assert.equal(cubic.certificate.certificate, "FINITE_DAG_RESIDUAL_BARRIER");
+  assert.equal(cubic.combinatorSpec.kind, "bisectOddCubic");
+  assert.equal(cubic.combinatorSpec.alpha, 1);
+  assert.equal(generations.registries.sigma2.get("N2_INV_CUBIC_PROX").invariants.nonlinearCurvature, true);
+
+  // Unseen length-16 Tier-2B holdouts jump from 0/2 in Σ_1 to 2/2 in Σ_2
+  assert.equal(horizonStudy.regimes.gen1_distilled.byCohort.tier2b_basis_invention.solved, 0);
+  assert.equal(horizonStudy.regimes.gen2_with_invention.byCohort.tier2b_basis_invention.solved, 2);
+});
+
+test("19. Chapter 2: 7-regime speedup vs horizon separation and 4-class cascading surgical Noeme ablation", () => {
+  const { horizonStudy, surgicalAblation } = getCh2Study();
+  const r = horizonStudy.regimes;
+  const hm = horizonStudy.horizonMetrics;
+
+  // Exact 7-regime unseen length-16 holdout ladder
+  assert.equal(r.frozen_baseline_1x.solvedCount, 4);
+  assert.equal(r.frozen_overtime_20x.solvedCount, 4);
+  assert.equal(r.frozen_overtime_20x_unbounded_window.solvedCount, 4);
+  assert.equal(r.tier0_speedup_macros.solvedCount, 4);
+  assert.equal(r.gen1_distilled.solvedCount, 6);
+  assert.equal(r.gen2_with_invention.solvedCount, 8);
+  assert.equal(r.gen3_recursive_full.solvedCount, 10);
+
+  // Strict distinction: speedup (M0) & 20x overtime give +0 horizon delta; Σ_1..Σ_3 expand horizon +2, +4, +6
+  assert.equal(hm.overtime20xDelta, 0);
+  assert.equal(r.frozen_overtime_20x_unbounded_window.solvedCount - r.frozen_baseline_1x.solvedCount, 0);
+  assert.equal(hm.tier0HorizonDelta, 0);
+  assert.ok(hm.tier0U0SpeedupRatio >= 2.5, `Expected M0 speedup >= 2.5x, got ${hm.tier0U0SpeedupRatio}`);
+  assert.equal(hm.gen1HorizonDelta, 2);
+  assert.equal(hm.gen2HorizonDelta, 4);
+  assert.equal(hm.gen3HorizonDelta, 6);
+
+  // 4-class surgical Noeme ablation with transitive dependency cascade
+  assert.equal(surgicalAblation.fullSolvedCount, 10);
+  const byId = new Map(surgicalAblation.ablations.map((a) => [a.id, a]));
+
+  const abM0 = byId.get("ablate_m0_speedup_macros");
+  assert.equal(abM0.classification, "SPEEDUP_LOSS_ONLY");
+  assert.equal(abM0.solvedCount, 10);
+  assert.ok(abM0.u0ExpansionDelta > 0);
+
+  const abN1One = byId.get("ablate_n1_range_norm");
+  assert.equal(abN1One.classification, "HORIZON_COLLAPSE");
+  assert.equal(abN1One.solvedCount, 7);
+  assert.ok(abN1One.transitivelyDisabled.includes("N2_COMP_PROX_CALM_FLOW"));
+
+  const abN1All = byId.get("ablate_all_n1_horizon");
+  assert.equal(abN1All.classification, "HORIZON_COLLAPSE");
+  assert.equal(abN1All.solvedCount, 6);
+  assert.ok(abN1All.transitivelyDisabled.includes("N2_COMP_PROX_CALM_FLOW"));
+
+  const abInv = byId.get("ablate_n2_invented_basis");
+  assert.equal(abInv.classification, "BASIS_COLLAPSE");
+  assert.equal(abInv.solvedCount, 6);
+  assert.ok(abInv.transitivelyDisabled.includes("N2_COMP_BASIN_RATIO"));
+  assert.ok(abInv.transitivelyDisabled.includes("N2_COMP_PROX_CALM_FLOW"));
+
+  const abComp = byId.get("ablate_n2_composite_recursive");
+  assert.equal(abComp.classification, "RECURSION_DEPTH_COLLAPSE");
+  assert.equal(abComp.solvedCount, 8);
+  assert.ok(abComp.lostTaskIds.length === 2 && abComp.lostTaskIds.every((id) => id.startsWith("u3_")));
+});
+
+test("20. Chapter 2: FrozenLlmHorizonAgent loopback security, Σ_0 failure, Σ_3 holdout success, and ablation collapse", async () => {
+  assert.throws(
+    () => new FrozenLlmHorizonAgent({ endpointUrl: "https://api.openai.com/v1/chat/completions" }),
+  );
+
+  const { registries } = getCh2Gens();
+  const u3Task = createUnseenHorizonBenchmarks().find((t) => t.id === "u3_coupled_equilibrium_governor");
+  assert.ok(u3Task);
+
+  const server = http.createServer((req, res) => {
+    const chunks = [];
+    req.on("data", (c) => chunks.push(c));
+    req.on("end", () => {
+      const body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+      const sysMsg = body.messages[0]?.content || "";
+      const userMsg = body.messages.find((m) => m.role === "user")?.content || "";
+      const hasFullTools =
+        sysMsg.includes("N2_COMP_BASIN_RATIO") &&
+        sysMsg.includes("N2_COMP_PROX_CALM_FLOW") &&
+        sysMsg.includes("N1_RANGE_NORM");
+
+      let reply;
+      if (hasFullTools) {
+        reply = {
+          steps: [
+            { out: 1, opId: "N2_COMP_BASIN_RATIO", args: [0] },
+            { out: 2, opId: "N2_COMP_PROX_CALM_FLOW", args: [0] },
+            { out: 3, opId: "vecMul", args: [1, 2] },
+            { out: 4, opId: "N1_RANGE_NORM", args: [3] },
+          ],
+          rationale: "Composed Tier-2 and Tier-1 external Noemes inside H=6, W=3 window",
+        };
+      } else if (userMsg.includes("Round: 1")) {
+        // Round 1 without external Noemes overflows the frozen H=6 turn window
+        reply = {
+          steps: [
+            { out: 1, opId: "runningMax", args: [0] },
+            { out: 2, opId: "runningMin", args: [0] },
+            { out: 3, opId: "vecSub", args: [1, 2] },
+            { out: 4, opId: "vecSub", args: [0, 2] },
+            { out: 5, opId: "safeRatio", args: [4, 3] },
+            { out: 6, opId: "diff1", args: [0] },
+            { out: 7, opId: "vecAbs", args: [6] },
+            { out: 8, opId: "vecMul", args: [5, 7] },
+            { out: 9, opId: "clampUnit", args: [8] },
+          ],
+          rationale: "Attempted primitive expansion overflows maxHorizon=6",
+        };
+      } else {
+        // Round 2 fits window but cannot approximate Tier-3 equilibrium governor
+        reply = {
+          steps: [
+            { out: 1, opId: "runningMax", args: [0] },
+            { out: 2, opId: "vecSub", args: [1, 0] },
+            { out: 3, opId: "clampUnit", args: [2] },
+          ],
+          rationale: "Primitive fallback under frozen horizon",
+        };
+      }
+
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify(reply) } }] }));
+    });
+  });
+
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    const { port } = server.address();
+    const agent = new FrozenLlmHorizonAgent({
+      endpointUrl: `http://127.0.0.1:${port}/v1/chat/completions`,
+      maxHorizon: 6,
+      maxLiveRegisters: 3,
+      maxRounds: 2,
+    });
+
+    const resSigma0 = await agent.solveTask(u3Task, registries.sigma0);
+    assert.equal(resSigma0.solved, false);
+    assert.equal(resSigma0.reason, "residual_mismatch");
+
+    const resSigma3 = await agent.solveTask(u3Task, registries.sigma3);
+    assert.equal(resSigma3.solved, true);
+    assert.ok(resSigma3.holdoutMaxError <= 1e-6);
+    assert.equal(resSigma3.complexity.opCount, 4);
+    assert.ok(resSigma3.complexity.peakLiveRegisters <= 3);
+
+    const ablated = registries.sigma3.withoutNoemes(["N2_COMP_BASIN_RATIO"]).registry;
+    const resAblated = await agent.solveTask(u3Task, ablated);
+    assert.equal(resAblated.solved, false);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("21. Chapter 2: 3-regime collapse falsifier, phase equation classification, and vocabulary hygiene", () => {
+  const { falsification } = getCh2Study();
+  assert.equal(falsification.allThreeFailuresDemonstrated, true);
+
+  // Regime 1: Branching dilution collapse vs Canopy gating preservation
+  const bd = falsification.branchingDilution;
+  assert.equal(bd.collapsedBelowBaseline, true);
+  assert.equal(bd.gatedPreserved, true);
+  assert.deepEqual(
+    bd.sweep.map((s) => s.ungated_flat_vocabulary.solved),
+    [4, 1, 0, 0],
+  );
+  assert.deepEqual(
+    bd.sweep.map((s) => s.canopy_signature_gated.solved),
+    [4, 4, 4, 4],
+  );
+
+  // Regime 2: Monotonic error compounding collapse for leaky unverified macros
+  const lc = falsification.leakyCompounding;
+  assert.equal(lc.allSunnyDevPassed, true);
+  assert.equal(lc.strictMonotonicCollapse, true);
+  assert.equal(lc.verifiedStaysPerfect, true);
+  assert.deepEqual(
+    lc.rows.map((row) => row.leakyEdgeRate),
+    [0.375, 0.125, 0],
+  );
+  assert.deepEqual(
+    lc.rows.map((row) => row.verifiedEdgeRate),
+    [1, 1, 1],
+  );
+
+  // Regime 3: Kolmogorov incompressibility wall
+  const iw = falsification.incompressibilityWall;
+  assert.equal(iw.wallConfirmed, true);
+  assert.equal(iw.unseenSolvedBaseline, 0);
+  assert.equal(iw.unseenSolvedWithOracles, 0);
+  assert.equal(iw.unseenCompressionRatio, 1);
+
+  // Phase equation classifies all 4 canonical regimes accurately
+  const regimes = falsification.phaseSamples.map((p) => p.regime);
+  assert.deepEqual(regimes, [
+    "SUPERCRITICAL_EXPANSION",
+    "SUBCRITICAL_DILUTION_COLLAPSE",
+    "ABSTRACTION_ROT_COLLAPSE",
+    "INCOMPRESSIBLE_STAGNATION",
+  ]);
+  const directPhase = computeTheoreticalHorizonGain({
+    baseBranching: 12,
+    activeMacros: 6,
+    compressionRatio: 4.5,
+    leakRate: 0,
+    recursionFanIn: 2,
+    recursionDepth: 3,
+  });
+  assert.equal(directPhase.expandsHorizon, true);
+
+  // Hygiene & forbidden 2-kanji token check across all Chapter 2 files
+  const bannedTwoKanji = String.fromCharCode(0x672a, 0x6765);
+  const ch2Files = [
+    "concepts/genesis/cognition/noeme_inventor.mjs",
+    "concepts/genesis/cognition/horizon_arena.mjs",
+    "concepts/genesis/cognition/collapse_falsifier.mjs",
+    "concepts/genesis/cognition/cli.mjs",
+    "concepts/genesis/cognition/index.mjs",
+    "concepts/genesis/cognition/README.md",
+  ];
+  for (const rel of ch2Files) {
+    const text = fs.readFileSync(rel, "utf8");
+    assert.equal(hasHygieneViolation(text), false, `Hygiene violation in ${rel}`);
+    assert.equal(text.includes(bannedTwoKanji), false, `Restricted 2-kanji term in ${rel}`);
+  }
+});
+

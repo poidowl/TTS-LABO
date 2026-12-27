@@ -105,3 +105,44 @@ export {
   runSingleSpineHealingStudy,
   runThreeVolleySalvo,
 } from "./single_spine_surgeon.mjs";
+
+export {
+  EXECUTABLE_NOEME_SCHEMA,
+  PRIMITIVE_OPERATOR_BASIS,
+  PRIMITIVE_OP_MAP,
+  buildTotalityFalsifierSuite,
+  isVectorFinite,
+  maxAbsDiffVectors,
+  evaluateMaxErrorOnCohort,
+  canonicalizeSsaSteps,
+  compileSsaProgram,
+  computeProgramComplexity,
+  profileOperatorInvariants,
+  ExecutableNoemeRegistry,
+  buildTargetContext,
+  extractCandidateFeatures,
+  FrozenProgramScorer,
+  createFrozenProgramScorer,
+  FrozenHorizonSynthesizer,
+  distillTrajectoryToNoeme,
+  detectBasisInexpressibility,
+  inventNewNoeme,
+} from "./noeme_inventor.mjs";
+
+export {
+  createDiscoveryCurriculum,
+  createUnseenHorizonBenchmarks,
+  buildRecursiveNoemeGenerations,
+  runRecursiveHorizonStudy,
+  runSurgicalNoemeAblation,
+  FrozenLlmHorizonAgent,
+} from "./horizon_arena.mjs";
+
+export {
+  computeTheoreticalHorizonGain,
+  runBranchingDilutionFalsifier,
+  runLeakyAbstractionCompoundingFalsifier,
+  runIncompressibilityWallFalsifier,
+  runChapter2FalsificationSuite,
+  runGenesisCognitionChapter2,
+} from "./collapse_falsifier.mjs";

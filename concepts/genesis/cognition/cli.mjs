@@ -8,6 +8,7 @@
  *   path-study [--json]           Run 10-workspace execution-path quotient & IDEAL_FP differential mirror
  *   time-machine [--json]         Run walk-forward 12-snapshot real git time-machine & Canopy evolution
  *   salvo [--json]                Run the 3-volley salvo (live fixes, polyglot Blood 2.8.0/2.8.2, single-spine surgeon)
+ *   chapter2 [--json]             Run Chapter 2: recursive Noeme invention, horizon vs speedup, ablation & collapse falsifiers
  *   audit-repo [dir] [--json]     Run read-only polyglot ThoughtLaw structural hazard scanner
  *   mine [--json]                 Mine TTS-LABO git history & lab docs into struggle dipoles
  *   discover [--json]             Discover counterfactual ThoughtLawBook vs naive imitation baseline
@@ -16,6 +17,7 @@
  */
 
 import { buildAcousticGenesisCritique, runCognitiveFeasibilityStudy } from "./ablation_lab.mjs";
+import { runGenesisCognitionChapter2 } from "./collapse_falsifier.mjs";
 import { mineTtsLaboCorpus } from "./corpus_miner.mjs";
 import {
   auditExternalRepository,
@@ -29,6 +31,49 @@ const args = process.argv.slice(2);
 const cmd = args[0] || "study";
 const asJson = args.includes("--json");
 const positionalArgs = args.slice(1).filter((a) => !a.startsWith("--"));
+
+function printChapter2Summary(c2) {
+  const hs = c2.horizonStudy;
+  const fwi = hs.frozenWeightIntegrity;
+  const hm = hs.horizonMetrics;
+  console.log("=== Genesis Cognition Chapter 2: Recursive Noeme Invention & Collapse Boundary ===");
+  console.log(
+    `Frozen Scorer Integrity: ok=${fwi.ok ? "PASS" : "FAIL"}  maxAbsWeightDelta=${fwi.maxAbsWeightDelta}  digest=${String(fwi.afterDigest).slice(0, 16)}...`,
+  );
+  console.log("\n--- 7-Regime Unseen Holdout Ladder (10 length-16 sealed tasks) ---");
+  for (const [key, r] of Object.entries(hs.regimes)) {
+    console.log(
+      `  ${key.padEnd(38)} solved=${String(r.solvedCount).padStart(2)}/${r.totalTasks}  u0MeanExp=${r.u0MeanExpansions.toFixed(1).padStart(6)}  totalExp=${String(r.totalExpansions).padStart(7)}`,
+    );
+  }
+  console.log(
+    `Speedup vs Horizon: M0 u0 speedup=${hm.tier0U0SpeedupRatio}x (deltaSolved=${hm.tier0HorizonDelta})  20x overtime delta=${hm.overtime20xDelta}  Gen1=${hm.gen1HorizonDelta >= 0 ? "+" : ""}${hm.gen1HorizonDelta}  Gen2=${hm.gen2HorizonDelta >= 0 ? "+" : ""}${hm.gen2HorizonDelta}  Gen3=${hm.gen3HorizonDelta >= 0 ? "+" : ""}${hm.gen3HorizonDelta}`,
+  );
+  console.log("\n--- Basis Invention Certificates ---");
+  for (const inv of hs.discoveryLog.tier2bInvented) {
+    console.log(
+      `  ${inv.noemeId.padEnd(22)} cert=${inv.certificate.certificate}  spec=${inv.combinatorSpec.kind}(${inv.combinatorSpec.baseOpId ?? inv.combinatorSpec.alpha ?? ""})  equivOps=${inv.primitiveEquivOps}`,
+    );
+  }
+  console.log("\n--- Surgical Multi-Tier Noeme Ablation (full=" + c2.surgicalAblation.fullSolvedCount + "/" + c2.surgicalAblation.totalTasks + ") ---");
+  for (const row of c2.surgicalAblation.ablations) {
+    const cascade = row.transitivelyDisabled.length > 0 ? ` cascade=[${row.transitivelyDisabled.join(",")}]` : "";
+    console.log(
+      `  ${row.id.padEnd(32)} ${row.solvedCount}/${row.totalTasks} (${row.deltaSolved})  class=${row.classification}${cascade}`,
+    );
+  }
+  const fl = c2.falsification;
+  console.log("\n--- 3-Regime Collapse Falsification Suite (allThree=" + (fl.allThreeFailuresDemonstrated ? "PASS" : "FAIL") + ") ---");
+  console.log(
+    `  1. branching_dilution_collapse    collapsed=${fl.branchingDilution.collapsedBelowBaseline}  gatedPreserved=${fl.branchingDilution.gatedPreserved}  budget=${fl.branchingDilution.budget}`,
+  );
+  console.log(
+    `  2. error_compounding_collapse     monotonic=${fl.leakyCompounding.strictMonotonicCollapse}  verifiedPerfect=${fl.leakyCompounding.verifiedStaysPerfect}  rates=[${fl.leakyCompounding.rows.map((r) => `L${r.depth}:${r.leakyEdgeRate}`).join(", ")}]`,
+  );
+  console.log(
+    `  3. kolmogorov_incompressibility   confirmed=${fl.incompressibilityWall.wallConfirmed}  unseen=${fl.incompressibilityWall.unseenSolvedBaseline}->${fl.incompressibilityWall.unseenSolvedWithOracles}  c=${fl.incompressibilityWall.unseenCompressionRatio}`,
+  );
+}
 
 function printSalvoSummary(sv) {
   console.log("=== TTS Three-Volley Salvo (斉射三連) ===");
@@ -167,6 +212,13 @@ if (cmd === "mine") {
   } else {
     printSalvoSummary(sv);
   }
+} else if (cmd === "chapter2") {
+  const c2 = runGenesisCognitionChapter2();
+  if (asJson) {
+    console.log(JSON.stringify(c2, null, 2));
+  } else {
+    printChapter2Summary(c2);
+  }
 } else if (cmd === "audit-repo") {
   const targetDir = positionalArgs[0] || process.cwd();
   const corpus = mineTtsLaboCorpus({ repoRoot: process.cwd() });
@@ -185,6 +237,6 @@ if (cmd === "mine") {
     printStudySummary(study);
   }
 } else {
-  console.error(`Unknown command "${cmd}". Use: study | path-study | time-machine | salvo | audit-repo [dir] | mine | discover | ablate | critique [--json]`);
+  console.error(`Unknown command "${cmd}". Use: study | path-study | time-machine | salvo | chapter2 | audit-repo [dir] | mine | discover | ablate | critique [--json]`);
   process.exit(1);
 }

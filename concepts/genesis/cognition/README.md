@@ -19,6 +19,9 @@
 - `git_time_machine.mjs`: 実 `TTS-LABO` 履歴 12 スナップショット（修正前 6＋修正後 6）のウォークフォワード時間旅行検証（単一幹天井 `1/6` vs 12/24 凍結規則 `6/6`・`IDEAL_FP = 0/6`）
 - `polyglot_auditor.mjs`: `.mjs/.cjs/.js/.ts`・`.py`・`.rs`・`.blood` の 4 言語レキサー除去＋べき等後始末商写像（`node.stop()` 等を誤検知しない）＋7 検出器（2.8.0 `formal_verify.blood` 孤立証明も検知）
 - `single_spine_surgeon.mjs`: 単一幹の 4 欠陥（symlink CLI・余り 3 分割平均・末尾ピーク先読み・無言 `catch`）を規則駆動 AST 変換で自動修復し、正常対照 4 件で `IDEAL_FP = 0` を維持する `salvo` ランナー
+- `noeme_inventor.mjs`: 第二章の実行可能考素代数（$\Sigma_0$ の 12 プリミティブ・24 ベクトル `/F/` 全域検証器・ビット完全凍結 `FrozenProgramScorer`・Zero-GC Meet-in-the-Middle DAG 合成器 `FrozenHorizonSynthesizer`・表現不能証明書と高階コンビネータ発明 `inventNewNoeme`）
+- `horizon_arena.mjs`: 4 世代再帰蒸留（$\Sigma_0 \to \Sigma_1 \to \Sigma_2 \to \Sigma_3$）、未知長 16 封印ホールドアウト 10 問 × 7 レジーム検証、4 クラス外科的アブレーション、loopback 専用 `FrozenLlmHorizonAgent`
+- `collapse_falsifier.mjs`: 再帰的考素発明が崩壊する 3 境界（分岐希釈・不完全抽象の誤差複合・Kolmogorov 圧縮不能壁）の理論相図と反証実験＋`runGenesisCognitionChapter2`
 
 ## 実行
 
@@ -27,6 +30,7 @@ node concepts/genesis/cognition/cli.mjs study
 node concepts/genesis/cognition/cli.mjs path-study
 node concepts/genesis/cognition/cli.mjs time-machine
 node concepts/genesis/cognition/cli.mjs salvo
+node concepts/genesis/cognition/cli.mjs chapter2
 node concepts/genesis/cognition/cli.mjs audit-repo .
 node concepts/genesis/cognition/cli.mjs ablate
 node --test test/genesis_cognition.test.mjs

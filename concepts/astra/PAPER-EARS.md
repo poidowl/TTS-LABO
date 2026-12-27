@@ -96,6 +96,7 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **ラボで試す:** 同じ台詞を名前を隠して2本出し、「アニメらしい」と「自分は好き」を別に答えてもらう。
 
 - [Mandai et al. (CHI 2025), *Super Kawaii Vocalics*](https://arxiv.org/abs/2507.06235) — 合成音声・ゲームキャラクター声で、音高と共鳴の調整がかわいさに効く範囲は声によって違った。高い・幼い・かわいいを同じ尺度にしない。
+  - [Table 1・Phase 1の設計](https://arxiv.org/html/2507.06235v1#S4.T1)：基準・F0とF1–F3を同時に±3半音・F1–F3だけ±3半音。F0だけを動かす条件はこの表にない。Phase 1は日本語の5声を日本で募集した各50人が評価、全フェーズ512人を英語話者の結果とは扱わない。最初の実験ではオリジナル声でF0のみ／共鳴のみを別比較し、良かった規則は別の声・未知文へ固定したまま転用して一般性を確認する。
 
 - **[Kawaii Game Vocalics: How Audio and Visual Stimuli Influence Kawaii, Gender, and Age Perceptions of Game Characters](https://doi.org/10.1080/10447318.2026.2725398)**（Wang・Seaborn・Nam・Kato、2026）
   - **何がわかった:** 日本のゲームキャラ18体を使った調査で、声のみのときより静止画を添えたときのほうが、選ばれた3体の声がかわいいと評定された（§6.6.1）。別々の回答者群の比較で、絵なら何でも効く、配信でも同じ、とは言えない。
@@ -1522,6 +1523,12 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 - **[Perceptual and acoustic characteristics of pop-out voice](https://doi.org/10.1121/10.0043783)**（Tajima、Amano、Kitahara、Yoneyama、Maki、Kawahara、Kondo、Yamakawa、JASA 2026、[所属機関公開要旨](https://waseda.elsevierpure.com/en/publications/perceptual-and-acoustic-characteristics-of-pop-out-voice/)）
   - 何がわかった：同音量の日本語文を複数人の雑談雑音に重ねた聴取で、目立つと評定された声は日本語話者・日本語を知らない英語話者の両方で検出しやすく、母語話者では明瞭度も高い傾向。0.85–4.0 kHzの相対電力が目立ちやすさに関連した。要旨のみ確認、人数・効果量未確認、帯域増幅の因果実証ではない。
   - ラボで試す：同じ声の当該帯域だけをわずかに変え、全体音量を揃えた静かな条件と配信の雑音中の条件で検出率・語の聞き取り・刺激感・かわいさを分ける。目立つ＝かわいいとは扱わない。
+
+## 聞こえる笑顔：音高を変えずに響きだけを変える
+
+- **[Uncovering mental representations of smiled speech using reverse correlation](https://doi.org/10.1121/1.5020989)**（Ponsot・Arias・Aucouturier、JASA 2018、[著者公開本文](https://neuro-team-femto.github.io/articles/2018/Ponsot_JASA_2018.pdf)）
+  - 何がわかった：成人10人、男性1人の一定F0の /a/ の500ms区間にランダムな周波数別ゲインを加えた二択聴取600試行/人（うち100反復）。笑顔に聞こえる条件の共鳴はF1・F2周辺の周波数上昇、F2–F4周辺の増幅と関連。単一話者・単一母音・笑顔の知覚であって、かわいさや英語の明瞭性を測っていない。
+  - ラボで試す：由来が明確な自前の声で同じF0・時間・音量を保ち、/a/ の共鳴だけを調整。笑顔に聞こえるか、かわいいか、母音を正しく聴けるかを別々に確認。選ばれた一つの規則を別の自前声・未知文にも変更せず適用し、一般性を評価する。他母音を一律移動させない。
 
 ## 比較を始める前に / Before listening
 

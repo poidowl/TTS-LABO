@@ -1,4 +1,19 @@
-# TTS-LABO · 声をファイルに、ファイルを声に
+# TTS · Thinking Theory Synthesis
+
+**声の Genesis が録音から発声規則を探すように、開発履歴から、次の一手を選ぶ規則を探せるか。**
+
+このブランチでは、開発中の判断を変える一手を仮に「考素」 *Noeme* と呼びます。
+コミットや実験記録から追えるのは、何を試し、何が変わったか。判断の理由が記録にないときは、仮説として扱います。
+
+たとえば「発声器をひとつにする」という依頼で、全ての声が鳴っても、ある声だけ別の発声計画を通ることがあります。
+ここで試したい規則は「共通化を確かめるときは、入力ごとに実行経路を比べる」。
+この規則を入れたときと外したときで、初めて見る別の課題でも分岐の見落としが減るか、余計な指摘が増えないかを調べます。
+
+*Can a rule learned from one debugging history help a coding agent catch a mistake in an unfamiliar task?*
+
+---
+
+## TTS-LABO · 声をファイルに、ファイルを声に
 
 **声をどこまで削っても、同じひと言に聞こえる？**  
 **How much of a voice can you leave out before the ear notices?**

@@ -1,7 +1,8 @@
 /**
- * Public exports for Genesis Cognition (`concepts/genesis/cognition`).
- * Extends Genesis from acoustic vocalization laws to non-commutative
- * problem-solving thought laws discovered from human + multi-LLM struggle records.
+ * Public exports for TTS — Thinking Theory Synthesis / 思考理論合成
+ * (`concepts/genesis/cognition`). Extends Genesis from acoustic vocalization
+ * laws to non-commutative problem-solving thought laws discovered from human
+ * + multi-LLM struggle records.
  */
 
 export {

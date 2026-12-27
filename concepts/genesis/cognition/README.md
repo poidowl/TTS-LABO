@@ -1,6 +1,6 @@
-# Genesis Cognition — 音響規則から思考規則への拡張
+# TTS — Thinking Theory Synthesis / 思考理論合成（Genesis Cognition）
 
-`TTS-LABO` における人間と複数 LLM（Carbon / Neon / Astra）の **131 コミット＋10 実験文書（苦闘の記録）** を「思考の WAV」として採掘し、**非可換・反事実の思考音素（Noeme）代数** から問題解決規則（`genesis.thought_lawbook.v1`）と純 JS ニューラル方策（`NeuralNoemePolicy`）を抽出し、**非音声 JS コーディング課題 6 問** への汎化・過去失敗の再現・留一除去アブレーションを検証する実験系です。
+`TTS-LABO` の **`TTS` ブランチ**（**Thinking Theory Synthesis / 思考理論合成**）における実験系です。人間と複数 LLM（Carbon / Neon / Astra）の **131 コミット＋10 実験文書（苦闘の記録）** を「思考の WAV」として採掘し、**非可換・反事実の思考音素（Noeme）代数** から問題解決規則（`genesis.thought_lawbook.v1`）と純 JS ニューラル方策（`NeuralNoemePolicy`）を抽出し、**非音声 JS コーディング課題 6 問** への汎化・過去失敗の再現・留一除去アブレーションを検証します。
 
 ## 構成
 

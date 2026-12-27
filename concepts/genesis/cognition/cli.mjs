@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * CLI for Genesis Cognition (`concepts/genesis/cognition/cli.mjs`).
+ * CLI for TTS — Thinking Theory Synthesis / 思考理論合成
+ * (`concepts/genesis/cognition/cli.mjs`).
  *
  * Commands:
  *   study [--json]     Run full mine -> discover -> train -> 5-agent benchmark -> ablation lab
@@ -19,7 +20,7 @@ const cmd = args[0] || "study";
 const asJson = args.includes("--json");
 
 function printStudySummary(study) {
-  console.log("=== Genesis Cognition Feasibility Study ===");
+  console.log("=== TTS (Thinking Theory Synthesis) Feasibility Study ===");
   const s = study.corpusSummary;
   console.log(
     `Corpus: ${s.commitsAnalyzed} commits, ${s.docsAnalyzed} lab docs, ${s.dipolesFound} struggle dipoles, ${s.totalTransitions} transitions (train=${s.trainCount}, holdout=${s.holdoutCount}, scars=${s.scarCount}, cures=${s.cureCount})`,

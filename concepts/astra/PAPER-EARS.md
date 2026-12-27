@@ -1471,6 +1471,20 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：米国の61人、英単語64語・雑音−12dB。正答率は音声のみ10%、実写顔59%、筋肉動作モデル29%、ニューラル顔30%。 /θ ð f v/ で合成顔の弱さが目立ち、4音改善による29→43%はモデル予測であり実験結果ではない。
   - ラボで試す：英語版の同一音声に口だけ／歯唇・舌の動きも含む映像を重ね、最小対の聞き取りと見た目の評価を別々に測る。可読なモデルでも可視調音が不足しうる反例。
 
+## インドネシア語：弱母音と語・句の強調を分ける
+
+- **[The status of schwa in Indonesian: Evidence from a naturalistic corpus](https://doi.org/10.1075/la.250.17coh)**（Cohn・Kurniawan、2018、出版社公開要旨）
+  - 何がわかった：ジャカルタ口語の自然発話コーパスでは、区別に関わるシュワの実現が一定でなく、音韻・形態・綴り・話し方の複数条件による省略として説明される。標準語の規範発音と区別する。本文の話者数・効果量は未確認。
+  - ラボで試す：同じ語を標準発音で全部残す条件と、口語の選択的省略条件で比較する。全ての /ə/ を一律に短くするのではなく、語形・話し方による差を可読な規則として保持する。
+
+- **[Prosodic prominence in a stressless language: An acoustic investigation of Indonesian](https://doi.org/10.1017/S0022226721000141)**（Athanasopoulou・Vogel・Pincus、2021、出版社公開要旨）
+  - 何がわかった：標準インドネシア語の発声データで高さ・長さ・強さ・母音の響きから語単位の強勢を探したが確認できず、情報焦点に伴うイントネーション句境界の音響変化を報告。本文・標本数・効果量は未確認。
+  - ラボで試す：語ごとに一定の山を加える条件と、句の焦点・境界だけで高さや長さを変える条件を分け、母語話者の聞き取りと自然さを別々に評価する。
+
+- **[Gesture, prosodic prominence and stresslessness in Indonesian](https://doi.org/10.1017/langcog.2025.10043)**（Farinella・Kaland・Kaufman、Language and Cognition 2025、[本文](https://www.cambridge.org/core/journals/language-and-cognition/article/gesture-prosodic-prominence-and-stresslessness-in-indonesian/25F57747B9A23A87818A6588D1DD4C19)）
+  - 何がわかった：地域アクセントを持つ標準語の公開映像4話者。アンボン2人では手振りが語末から2番目の音節に多く対応し（句中75%, 約80%、句末72%, 約90%）、ジャワの1人では句末の最終音節に71%。クパン1人は中間。地域差・手振りの結びつきは示されるが、語強勢の確証や人による聴取試験ではない。
+  - ラボで試す：言語名だけで単一のペナルティメート強勢を決めず、句・語の強調を分離する。まず同じ台詞と音素で句境界の長さだけ変え、地域ごとに評価する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

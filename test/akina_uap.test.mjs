@@ -239,3 +239,24 @@ test("a question after an exclamation selects rise without adding a pause", () =
   assert.equal(plan("！？", { direction: "pooled" }).events.find(e => e.group === 0).mode, "pooled");
   assert.deepEqual(generate("きいて！？", model).events, generate("きいて！", model).events);
 });
+
+test("question boundary acts after learned pitch, within its voiced vowel only", () => {
+  const note = v => ({ v, vc:"-", t:12, pre:0, p:[3, 1, -1] });
+  const table = { ...model, moraNotes: [note("a"), note("i")] };
+  const run = (s, opts) => generate(s, table, opts);
+  const plain = run("あい。"), asked = run("あい？");
+  assert.deepEqual(run("あい?"), asked);
+  assert.deepEqual(run("あい！"), plain);
+  const last = asked.events.find(e => e.symbol === "i");
+  assert.equal(last.symbol, "i");
+  assert.deepEqual(asked.frames.slice(0,last.lo), plain.frames.slice(0,last.lo));
+  assert.deepEqual(asked.frames.slice(last.hi), plain.frames.slice(last.hi));
+  assert.deepEqual(asked.frames.map(f => f?.row), plain.frames.map(f => f?.row));
+  assert.ok(asked.frames[last.hi-1].hz > asked.frames[last.lo].hz * 1.2);
+  assert.deepEqual(run("あい?", {direction:"pooled"}), plain);
+  const mixed = run("あ？い。");
+  const a = mixed.events.find(e => e.symbol === "a");
+  assert.ok(mixed.frames[a.hi - 1].hz > mixed.frames[a.lo].hz);
+  const up = generate("あ？", {...model,moraNotes:[{...note("a"),p:[0,4,8]}]});
+  assert.equal(up.frames.filter(Boolean).at(-1).hz, 220 * 2 ** (8 / 12));
+});

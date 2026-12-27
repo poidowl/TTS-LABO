@@ -1698,6 +1698,20 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：成人男女と男女児計90人の5母音（/i e a o u/）を文中無意味語で録音。F2/F1の比は母音の区別に有用だが、年齢・性別をまたぐとカテゴリーが重なった。聴覚尺度Barkへの変換で話者間差が減り母音間差が増えた。要旨確認、聞き取りや好みの評価ではない。
   - ラボで試す：異なる話者の声色を学んでも5母音の目標が重ならないか、Hzによる比とBark尺度で別々に検査する。声色の小型化・かわいさと音素識別を混同しない。
 
+## ルーマニア語：強勢中央母音と語末口蓋化
+
+- **[An Acoustic Study of Romanian Stressed Vowels with Special Reference to Mid Central [ɨ] and [ə]](https://doi.org/10.3390/languages10010012)**（Recasens・Sánchez-Miret、Languages 2025、[公開本文](https://www.mdpi.com/2226-471x/10/1/12)）
+  - 何がわかった：6話者の7強勢母音を子音環境別、実在語・無意味語別に測定。中央母音 [ɨ] と [ə] はF1の重なりがほぼなく、[ɨ] は短くF2変動が大きい。[ə] は中母音並みの長さ。自然発話で同等の分離が保たれるとは限らない。
+  - ラボで試す：中央母音を単一の曖昧母音に統合せず、長さ・F0・共鳴の他成分を固定しF1の2目標のみ変えた最小対を作る。ルーマニア語母語話者に聞き分けを試す。
+
+- **[Palatalization in Romanian—Acoustic properties and perception](https://doi.org/10.1016/j.wocn.2011.08.001)**（Spinu・Vogel・Bunnell、Journal of Phonetics 2012、[著者稿公開ページ](https://academicworks.cuny.edu/kb_pubs/162/)）
+  - 何がわかった：母語31話者の4調音位置の摩擦音を分析、その刺激を聴取した研究。非口蓋化・口蓋化の音響差と知覚差は唇音・舌背音で舌端系より大きかった。要旨確認、聴取人数未確認。摩擦音の結果であり閉鎖音すべてに一般化しない。
+  - ラボで試す：語末の綴字 -i に対する口蓋化規則を明示し、摩擦音の調音位置別に同一の調音補正量と個別補正量を比較する。独立した母音 /i/ が必ず鳴る設計は対照に限定する。
+
+- **[Investigating the status of a rare cross-linguistic contrast: The case of Romanian palatalized postalveolars](https://doi.org/10.1121/1.5024350)**（Spinu、JASA 2018、[公開要旨](https://pubmed.ncbi.nlm.nih.gov/29604669/)）
+  - 何がわかった：後部歯茎摩擦音の口蓋化対立を産出31人、別の聴取31人で調査。27人の産出で音響的分離を確認、聴取は中程度の感度。完全な同音化とも完全な識別ともいえない。要旨確認。
+  - ラボで試す：/ʃ/ と /ʃʲ/ の出し分けを保持し、合成音でどの程度識別できるかを母語話者に試す。全般ASRが同じ綴りを返すことだけで対立規則を削除しない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

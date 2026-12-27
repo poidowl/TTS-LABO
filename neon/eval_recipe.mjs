@@ -117,8 +117,17 @@ export function evaluateRecipe(recipe, opts = {}) {
   };
 }
 
+export function isMainEntry(metaUrl, argv1) {
+  if (!argv1) return false;
+  try {
+    return fs.realpathSync(fileURLToPath(metaUrl)) === fs.realpathSync(argv1);
+  } catch {
+    return false;
+  }
+}
+
 // CLI エントリ
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isMainEntry(import.meta.url, process.argv[1])) {
   const args = process.argv.slice(2);
   let recipePath = DEFAULT_RECIPE;
   let wavOut = null;

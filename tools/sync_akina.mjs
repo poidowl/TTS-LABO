@@ -3,7 +3,7 @@
 // and refuse to overwrite a hand edit, even if it was already staged.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, lstatSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
 
@@ -48,7 +48,16 @@ function update(commit) {
   writeFileSync(lock, JSON.stringify({ commit, sha256 }, null, 2) + "\n");
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+export function mainEntry(metaUrl, argv1) {
+  if (!argv1) return false;
+  try {
+    return realpathSync(fileURLToPath(metaUrl)) === realpathSync(argv1);
+  } catch {
+    return false;
+  }
+}
+
+if (mainEntry(import.meta.url, process.argv[1])) {
   if (process.argv.length > 3) throw Error("node tools/sync_akina.mjs [AKINA_COMMIT]");
   if (process.argv[2]) update(process.argv[2]);
   console.log("AKINA", verify());

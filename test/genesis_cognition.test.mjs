@@ -49,7 +49,10 @@ import {
   createFrozenProgramScorer,
   createUnseenHorizonBenchmarks,
   distillTrajectoryToNoeme,
+  WUKONG_INSCRIPTION,
+  auditRepositoryWithDyckNoemes,
   runChapter2FalsificationSuite,
+  runGenesisCognitionChapter3,
   runRecursiveHorizonStudy,
   runSurgicalNoemeAblation,
   trainNeuralNoemePolicy,
@@ -1156,4 +1159,130 @@ test("21. Chapter 2: 3-regime collapse falsifier, phase equation classification,
     assert.equal(text.includes(bannedTwoKanji), false, `Restricted 2-kanji term in ${rel}`);
   }
 });
+
+let cachedCh3Study = null;
+function getCh3Study() {
+  if (!cachedCh3Study) {
+    cachedCh3Study = runGenesisCognitionChapter3({
+      repoRoot: process.cwd(),
+      generations: getCh2Gens(),
+    });
+  }
+  return cachedCh3Study;
+}
+
+test("22. Chapter 3 (Finger 1): Raw atomic scalar bytecode VM synthesizes 5/5 laws (3 new) with zero templates", () => {
+  const f1 = getCh3Study().finger1_rawBytecodeGenesis;
+  assert.equal(f1.zeroPrebakedTemplates, true);
+  assert.equal(f1.solvedCount, 5);
+  assert.equal(f1.totalTasks, 5);
+  assert.equal(f1.newLawsSolved, 3);
+
+  for (const item of f1.synthesized) {
+    assert.equal(item.solved, true, `Expected raw VM synthesis pass for ${item.id}`);
+    assert.ok(item.holdout16MaxError <= 1e-6, `Expected h16 <= 1e-6 for ${item.id}`);
+    assert.ok(item.holdout23MaxError <= 1e-6, `Expected h23 <= 1e-6 for ${item.id}`);
+  }
+  const drag = f1.synthesized.find((x) => x.id === "VM_INV_QUAD_DRAG_ROOT");
+  const bellman = f1.synthesized.find((x) => x.id === "VM_INV_BELLMAN_HORIZON_REGRET");
+  assert.ok(drag && drag.skeleton === "monotone_root");
+  assert.ok(bellman && bellman.skeleton === "fold_scan");
+});
+
+test("23. Chapter 3 (Finger 2): Self-audit detects 3 crutches; Type-2 Dyck-1 jumps 0/4 -> 4/4 (0/4 FP) on nested braces", () => {
+  const f2 = getCh3Study().finger2_chomskyDyckCodeAudit;
+  assert.equal(f2.selfAudit.crutchesFound, 3);
+  const crutchIds = new Set(f2.selfAudit.crutches.map((c) => c.id));
+  assert.ok(crutchIds.has("PREBAKED_COMBINATOR_CLOSURES"));
+  assert.ok(crutchIds.has("CHOMSKY_TYPE3_FLAT_BRACE_REGEX"));
+  assert.ok(crutchIds.has("FIXED_LENGTH12_FINITE_TOTALITY_ORACLE"));
+
+  assert.equal(f2.benchmark.chapter1Type3.truePositives, 0);
+  assert.equal(f2.benchmark.chapter1Type3.f1, 0);
+  assert.equal(f2.benchmark.chapter3Type2Dyck.truePositives, 4);
+  assert.equal(f2.benchmark.chapter3Type2Dyck.idealFpCount, 0);
+  assert.equal(f2.benchmark.chapter3Type2Dyck.f1, 1);
+
+  assert.equal(f2.cognitionSelfScan.findingCount, 0);
+  assert.equal(f2.cognitionSelfScan.hygieneViolations, 0);
+  assert.ok(f2.ttsLaboScan.documentedFallbacks >= 4);
+  assert.ok(f2.ttsLaboScan.nestedTryPairsInspected >= 30);
+});
+
+test("24. Chapter 3 (Finger 3): 3 Trojans slip past static 24-vector suite (0/3 caught) but CEGIV catches 3/3 (0 false rejections)", () => {
+  const f3 = getCh3Study().finger3_trojanVsAdversarialCegiv;
+  assert.equal(f3.trojansTested, 3);
+  assert.equal(f3.staticGateSlippedCount, 3);
+  assert.equal(f3.staticGateCaughtCount, 0);
+  assert.equal(f3.cegivCaughtCount, 3);
+  assert.equal(f3.genuineFalseRejections, 0);
+  assert.equal(f3.allTrojansExposedAndCaught, true);
+  assert.ok(f3.genuineNoemesChecked >= 15);
+});
+
+test("25. Chapter 3 (Finger 4): 4-level Gödel-Rice diagonalization tower marks every finger and absorbs each witness next step", () => {
+  const f4 = getCh3Study().finger4_godelDiagonalizationTower;
+  assert.equal(f4.levels, 4);
+  assert.equal(f4.inscription, WUKONG_INSCRIPTION);
+  assert.equal(f4.allFingersMarked, true);
+  assert.equal(f4.everyMarkAbsorbedNextStep, true);
+  assert.equal(f4.finalVerifierName, "CEGIV_V4");
+  for (const round of f4.rounds) {
+    assert.equal(round.passedCurrentVerifier, true);
+    assert.equal(round.pillarTriggered, true);
+    assert.equal(round.caughtByNextVerifier, true);
+    assert.ok(round.minLinfSeparation >= 1.5);
+  }
+});
+
+test("26. Chapter 3 (Finger 5): CEGIV quotient laws reject Nyquist illusion, prune expansions, and lift Σ_4 to 12/12 (ΔW=0)", () => {
+  const f5 = getCh3Study().finger5_metaQuotientTier4Horizon;
+  assert.equal(f5.frozenWeightIntegrity.ok, true);
+  assert.equal(f5.frozenWeightIntegrity.maxAbsWeightDelta, 0);
+
+  const q = f5.quotientDiscovery;
+  assert.ok(q.lawCount >= 20);
+  assert.equal(q.subSelfAnnihilates, true);
+  assert.equal(q.commonSubtrahendCancels, true);
+  assert.equal(q.fakeNyquistIdentityRejected, true);
+  assert.ok(q.fakeNyquistMaxDiff > 0.25);
+
+  const l = f5.ladder12Unseen;
+  assert.equal(l.sigma0_108000_li.solvedCount, 4);
+  assert.equal(l.sigma3_chapter2_ceiling.solvedCount, 10);
+  assert.equal(l.sigma4_unquotiented.solvedCount, 12);
+  assert.equal(l.sigma4_meta_quotient.solvedCount, 12);
+  assert.ok(l.sigma4_meta_quotient.prunedByQuotient > 0);
+  assert.ok(l.sigma4_meta_quotient.tier4Expansions < l.sigma4_unquotiented.tier4Expansions);
+  assert.ok(l.sigma4_meta_quotient.tasks.every((t) => t.primitiveEquivOps >= 115 && t.holdoutMaxError <= 1e-5));
+});
+
+test("27. Chapter 3: Unified fiveFingersMarked verdict, Dyck self-audit clean, and vocabulary hygiene gate", () => {
+  const c3 = getCh3Study();
+  assert.equal(c3.fiveFingersMarked, true);
+  assert.equal(c3.inscription, WUKONG_INSCRIPTION);
+
+  const dyckSelf = auditRepositoryWithDyckNoemes({
+    targetDir: path.join(process.cwd(), "concepts/genesis/cognition"),
+  });
+  assert.equal(dyckSelf.findingCount, 0);
+  assert.equal(dyckSelf.hygieneViolations, 0);
+
+  const bannedTwoKanji = String.fromCharCode(0x672a, 0x6765);
+  const ch3Files = [
+    "concepts/genesis/cognition/noeme_vm.mjs",
+    "concepts/genesis/cognition/dyck_code_noemes.mjs",
+    "concepts/genesis/cognition/adversarial_verifier.mjs",
+    "concepts/genesis/cognition/godel_finger_lab.mjs",
+    "concepts/genesis/cognition/cli.mjs",
+    "concepts/genesis/cognition/index.mjs",
+    "concepts/genesis/cognition/README.md",
+  ];
+  for (const rel of ch3Files) {
+    const text = fs.readFileSync(rel, "utf8");
+    assert.equal(hasHygieneViolation(text), false, `Hygiene violation in ${rel}`);
+    assert.equal(text.includes(bannedTwoKanji), false, `Restricted 2-kanji term in ${rel}`);
+  }
+});
+
 

@@ -22,6 +22,10 @@
 - `noeme_inventor.mjs`: 第二章の実行可能考素代数（$\Sigma_0$ の 12 プリミティブ・24 ベクトル `/F/` 全域検証器・ビット完全凍結 `FrozenProgramScorer`・Zero-GC Meet-in-the-Middle DAG 合成器 `FrozenHorizonSynthesizer`・表現不能証明書と高階コンビネータ発明 `inventNewNoeme`）
 - `horizon_arena.mjs`: 4 世代再帰蒸留（$\Sigma_0 \to \Sigma_1 \to \Sigma_2 \to \Sigma_3$）、未知長 16 封印ホールドアウト 10 問 × 7 レジーム検証、4 クラス外科的アブレーション、loopback 専用 `FrozenLlmHorizonAgent`
 - `collapse_falsifier.mjs`: 再帰的考素発明が崩壊する 3 境界（分岐希釈・不完全抽象の誤差複合・Kolmogorov 圧縮不能壁）の理論相図と反証実験＋`runGenesisCognitionChapter2`
+- `noeme_vm.mjs`: 第三章・第 1 指。事前テンプレートゼロの原子スカラバイトコード VM（`ADD/SUB/MUL/DIV_SAFE/MIN/MAX/ABS/NEG`）で双方向走査・反因果 Bellman 後悔・陰的単調根（3 次近接・2 次流体抵抗）を合成し、封印長 16 および素数長 23 で検証
+- `dyck_code_noemes.mjs`: 第三章・第 2 指。第 1・2 章自身の松葉杖 3 件の自己監査と、Chomsky Type-2 プッシュダウン Dyck-1 スタック機械＋強化レキサー（Rust `b'...'`/`'\xNN'`/`'\u{...}'` 対応）・Promise `.catch(() => {})`・反射恒真アサーション検出
+- `adversarial_verifier.mjs`: 第三章・第 3 指。静的 24 ベクトル長 12 スイートをすり抜ける 3 種のトロイの木馬（長 15 爆弾・Nyquist 格子幻影・連続極多様体）と、多長境界・Weyl 無理数格子外・適応極探索の 3 段能動反証器 `AdversarialCegivVerifier`
+- `godel_finger_lab.mjs`: 第三章・第 4〜5 指。4 段ゲーデル＝ライス対角化タワー（`齊天大聖 到此一遊` 刻印と次段吸収）、CEGIV 検証済み代数的商則の自己発見（Nyquist 偽恒等式を拒否）、`Σ4`（最大 143 原始等価 ops）12/12 到達と `runGenesisCognitionChapter3`
 
 ## 実行
 
@@ -31,6 +35,7 @@ node concepts/genesis/cognition/cli.mjs path-study
 node concepts/genesis/cognition/cli.mjs time-machine
 node concepts/genesis/cognition/cli.mjs salvo
 node concepts/genesis/cognition/cli.mjs chapter2
+node concepts/genesis/cognition/cli.mjs chapter3
 node concepts/genesis/cognition/cli.mjs audit-repo .
 node concepts/genesis/cognition/cli.mjs ablate
 node --test test/genesis_cognition.test.mjs

@@ -146,3 +146,45 @@ export {
   runChapter2FalsificationSuite,
   runGenesisCognitionChapter2,
 } from "./collapse_falsifier.mjs";
+
+export {
+  NOEME_VM_SCHEMA,
+  NOEME_VM_OPCODES,
+  evalScalarBytecode,
+  formatScalarBytecode,
+  compileFoldScanVm,
+  compileBidirReduceVm,
+  isStrictlyMonotonePsi,
+  compileMonotoneRootVm,
+  synthesizeFromRawBytecode,
+  refQuadDragRootExact,
+  refBellmanHorizonRegret,
+  runRawBytecodeGenesisStudy,
+} from "./noeme_vm.mjs";
+
+export {
+  DYCK_AUDITOR_SCHEMA,
+  stripCommentsAndStringsV2,
+  computeDyckBraceSpans,
+  auditSourceWithDyckNoemes,
+  auditRepositoryWithDyckNoemes,
+  auditOwnCognitionPalm,
+  runChomskyDyckCodeStudy,
+} from "./dyck_code_noemes.mjs";
+
+export {
+  ADVERSARIAL_VERIFIER_SCHEMA,
+  buildStaticGateTrojans,
+  AdversarialCegivVerifier,
+  runTrojanVsCegivStudy,
+} from "./adversarial_verifier.mjs";
+
+export {
+  CHAPTER3_SCHEMA,
+  WUKONG_INSCRIPTION,
+  forgeWukongFingerMark,
+  runGodelFingerDiagonalizationTower,
+  discoverVerifiedAlgebraicQuotientLaws,
+  runMetaDistilledTier4Study,
+  runGenesisCognitionChapter3,
+} from "./godel_finger_lab.mjs";

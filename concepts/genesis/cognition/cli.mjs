@@ -9,6 +9,7 @@
  *   time-machine [--json]         Run walk-forward 12-snapshot real git time-machine & Canopy evolution
  *   salvo [--json]                Run the 3-volley salvo (live fixes, polyglot Blood 2.8.0/2.8.2, single-spine surgeon)
  *   chapter2 [--json]             Run Chapter 2: recursive Noeme invention, horizon vs speedup, ablation & collapse falsifiers
+ *   chapter3 [--json]             Run Chapter 3 (alias: wukong): 108,000-li self-audit & Five-Fingers inscriptions
  *   audit-repo [dir] [--json]     Run read-only polyglot ThoughtLaw structural hazard scanner
  *   mine [--json]                 Mine TTS-LABO git history & lab docs into struggle dipoles
  *   discover [--json]             Discover counterfactual ThoughtLawBook vs naive imitation baseline
@@ -23,6 +24,7 @@ import {
   auditExternalRepository,
   runPrequentialGitTimeMachineStudy,
 } from "./git_time_machine.mjs";
+import { runGenesisCognitionChapter3 } from "./godel_finger_lab.mjs";
 import { auditThoughtLawBook, discoverThoughtLaws, induceNaiveImitationLaws } from "./law_inducer.mjs";
 import { runThreeVolleySalvo } from "./single_spine_surgeon.mjs";
 import { runExecutionPathUnificationStudy } from "./unfamiliar_ug_arena.mjs";
@@ -166,6 +168,35 @@ function printStudySummary(study) {
   if (study.executionPathStudy) printPathStudySummary(study.executionPathStudy);
 }
 
+function printChapter3Summary(c3) {
+  console.log(`=== Genesis Cognition Chapter 3: 108,000-li Five-Fingers (${c3.inscription}) ===`);
+  console.log(`fiveFingersMarked=${c3.fiveFingersMarked ? "PASS" : "FAIL"}`);
+  const f1 = c3.finger1_rawBytecodeGenesis;
+  console.log(
+    `  [Finger 1] Raw Bytecode VM       ${f1.solvedCount}/${f1.totalTasks} (new=${f1.newLawsSolved}, zeroTemplates=${f1.zeroPrebakedTemplates})`,
+  );
+  for (const s of f1.synthesized) {
+    console.log(`             - ${s.id.padEnd(30)} ${s.skeleton} h16=${s.holdout16MaxError} h23=${s.holdout23MaxError}`);
+  }
+  const f2 = c3.finger2_chomskyDyckCodeAudit;
+  console.log(
+    `  [Finger 2] Self-Audit & Dyck-1   crutches=${f2.selfAudit.crutchesFound}  T3_F1=${f2.benchmark.chapter1Type3.f1} -> T2_F1=${f2.benchmark.chapter3Type2Dyck.f1} (FP=${f2.benchmark.chapter3Type2Dyck.idealFpCount}/4)  cogSelf=${f2.cognitionSelfScan.findingCount}  TTS_docFB=${f2.ttsLaboScan.documentedFallbacks}`,
+  );
+  const f3 = c3.finger3_trojanVsAdversarialCegiv;
+  console.log(
+    `  [Finger 3] Trojans vs CEGIV      staticSlipped=${f3.staticGateSlippedCount}/${f3.trojansTested}  cegivCaught=${f3.cegivCaughtCount}/${f3.trojansTested}  falseRej=${f3.genuineFalseRejections}`,
+  );
+  const f4 = c3.finger4_godelDiagonalizationTower;
+  console.log(
+    `  [Finger 4] Godel-Rice Tower      levels=${f4.levels}  allMarked=${f4.allFingersMarked}  absorbed=${f4.everyMarkAbsorbedNextStep}  final=${f4.finalVerifierName}`,
+  );
+  const f5 = c3.finger5_metaQuotientTier4Horizon;
+  const l = f5.ladder12Unseen;
+  console.log(
+    `  [Finger 5] Meta-Quotient Sigma4  ΔW=${f5.frozenWeightIntegrity.maxAbsWeightDelta}  laws=${f5.quotientDiscovery.lawCount} (fakeNyquistRej=${f5.quotientDiscovery.fakeNyquistIdentityRejected})  12-task: S0@108k=${l.sigma0_108000_li.solvedCount}/12  S3=${l.sigma3_chapter2_ceiling.solvedCount}/12  S4_Q=${l.sigma4_meta_quotient.solvedCount}/12 (pruned=${l.sigma4_meta_quotient.prunedByQuotient}, -${l.sigma4_meta_quotient.expansionReductionPct}%)`,
+  );
+}
+
 if (cmd === "mine") {
   const corpus = mineTtsLaboCorpus({ repoRoot: process.cwd() });
   console.log(JSON.stringify(asJson ? corpus : { summary: corpus.summary, docInventory: corpus.docInventory }, null, 2));
@@ -219,6 +250,13 @@ if (cmd === "mine") {
   } else {
     printChapter2Summary(c2);
   }
+} else if (cmd === "chapter3" || cmd === "wukong") {
+  const c3 = runGenesisCognitionChapter3({ repoRoot: process.cwd() });
+  if (asJson) {
+    console.log(JSON.stringify(c3, null, 2));
+  } else {
+    printChapter3Summary(c3);
+  }
 } else if (cmd === "audit-repo") {
   const targetDir = positionalArgs[0] || process.cwd();
   const corpus = mineTtsLaboCorpus({ repoRoot: process.cwd() });
@@ -237,6 +275,6 @@ if (cmd === "mine") {
     printStudySummary(study);
   }
 } else {
-  console.error(`Unknown command "${cmd}". Use: study | path-study | time-machine | salvo | chapter2 | audit-repo [dir] | mine | discover | ablate | critique [--json]`);
+  console.error(`Unknown command "${cmd}". Use: study | path-study | time-machine | salvo | chapter2 | chapter3 | wukong | audit-repo [dir] | mine | discover | ablate | critique [--json]`);
   process.exit(1);
 }

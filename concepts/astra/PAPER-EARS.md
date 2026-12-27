@@ -1684,6 +1684,20 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：アテネ・テッサロニキの読み上げと自然発話で、無強勢 /i u/ の極端な短縮、無声化、脱落を、関連する段階として分析。音の環境と強勢音節との位置関係が重要で、早口なら一律に消えるとはいえない。公開抜粋のみ、人数・閾値未確認。
   - ラボで試す：同じ語の無強勢 /i u/ を短縮する版とその短縮区間を無声化する版を分け、隣接子音と強勢位置別の最小対を聴取する。消失は最初から既定値としない。
 
+## 現代ヘブライ語：語強勢の長さと文末境界、話者別母音
+
+- **[The acoustic correlates of lexical stress in Israeli Hebrew](https://doi.org/10.1016/j.wocn.2016.01.003)**（Silber-Varod・Sagi・Amir、Journal of Phonetics 2016、[公開要旨](https://www.sciencedirect.com/science/article/abs/pii/S0095447016000048)）
+  - 何がわかった：語強勢だけ異なる34最小対を文中に配置し、男女各15人、計2,040発話を測定。回帰モデルで説明された分散80%のうち全分散に対して母音長77%、強度・F0各1.5%と報告された。産出測定であり、この割合が知覚での重みという意味ではない。要旨確認。
+  - ラボで試す：F0・強度を固定して強勢に伴う母音長のみを変え、語末強勢と次末強勢の母語話者による最小対識別を測る。
+
+- **[Word stress at utterance-final position: An acoustic study on Hebrew read sentences](https://doi.org/10.1163/18776930-01401002)**（Silber-Varod・Amir、Brill’s Journal of Afroasiatic Languages and Linguistics 2022、[研究機関要旨](https://cris.iucc.ac.il/en/publications/word-stress-at-utterance-final-position-an-acoustic-study-on-hebr/)）
+  - 何がわかった：強勢の位置だけが異なる2音節語を使った52文の文末位置で、強勢母音が長く、発話末のF0低下は語末強勢・次末強勢の両方で同程度だった。要旨のみ、話者数と知覚効果未確認。
+  - ラボで試す：語強勢による長さと文末のF0境界を別のコンパイル規則にし、強勢位置が同じ語を文中・文末に置いた比較を作る。文末下降を語強勢移動と同一視しない。
+
+- **[The Hebrew vowel system: raw and normalized acoustic data](https://doi.org/10.1177/00238309000430030401)**（Most・Amir・Tobin、Language and Speech 2000、[公開要旨](https://pubmed.ncbi.nlm.nih.gov/11216297/)）
+  - 何がわかった：成人男女と男女児計90人の5母音（/i e a o u/）を文中無意味語で録音。F2/F1の比は母音の区別に有用だが、年齢・性別をまたぐとカテゴリーが重なった。聴覚尺度Barkへの変換で話者間差が減り母音間差が増えた。要旨確認、聞き取りや好みの評価ではない。
+  - ラボで試す：異なる話者の声色を学んでも5母音の目標が重ならないか、Hzによる比とBark尺度で別々に検査する。声色の小型化・かわいさと音素識別を混同しない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

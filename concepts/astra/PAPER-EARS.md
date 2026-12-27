@@ -1726,6 +1726,20 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：フィンランド語母語話者・ロシア語母語のL2話者・非話者の比較で、音の長さだけを手掛かりとした音韻境界効果は母語話者で確認され、長期接触のL2話者の一部も長短のカテゴリーを獲得。人数・細部は本文未確認。
   - ラボで何を一つ試す：母音長だけを段階変更した音の判定を母語話者と非母語話者に別集計し、ASRや学習者の聞こえを母語者の境界と混同しない。
 
+### チェコ語：母音長の響きと ř の振動・発声（2026-12-28）
+
+- **[Spectrum as a perceptual cue to vowel length in Czech, a quantity language](https://doi.org/10.1121/1.5128223)**（Podlipský・Chládková・Šimáčková、JASA 2019、[公開要旨](https://pubmed.ncbi.nlm.nih.gov/31671996/)）
+  - 何がわかった：チェコ語の2地域で母音長の知覚に時間だけでなくスペクトルも効き、高母音以外でも効果。ボヘミア側の聞き手はモラヴィア側より概してスペクトル依存度が高い。人数・詳細は本文未確認。
+  - ラボで何を一つ試す：母音の長短時間を固定し、/ɪ/–/iː/ のF1/F2差だけON/OFF。地域別母語者の長短判断を測る。
+
+- **[Czech trills revisited: An ultrasound EGG and acoustic study](https://doi.org/10.1017/S0025100313000339)**（Howson・Komova・Gick、JIPA 2014、[公開要旨](https://www.cambridge.org/core/journals/journal-of-the-international-phonetic-association/article/abs/czech-trills-revisited-an-ultrasound-egg-and-acoustic-study/9363B9EC12EBF0D2B1515C38E402D40A)）
+  - 何がわかった：超音波・EGG・音響で /r/ と /ř/ の違いを調べ、舌の高さより声帯の開きが頑健な手掛かりと示唆。本文・人数は未確認。
+  - ラボで何を一つ試す：巻き舌の断続と共鳴を固定し、声帯開放に相当する息／周期成分の比だけ変え、/r/ 対 /r̝/ の識別を確認。
+
+- **[On Some Quantitative Properties of Czech ř in Newsreading](https://doi.org/10.1159/000359960)**（Pavlík、Phonetica 2014、[公開要旨](https://www.degruyterbrill.com/document/doi/10.1159/000359960/html)）
+  - 何がわかった：ニュース朗読での ř は舌接触1回が最頻で、多回接触は極めて稀。連続発話の結果であり、会話や単独音節への一般化・人数は本文未確認。
+  - ラボで何を一つ試す：摩擦区間と総時間を維持した ř の接触回数を1対3にして、語内位置別の自然さと音素識別を別々に聞く。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

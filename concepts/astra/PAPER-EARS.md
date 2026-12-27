@@ -1712,6 +1712,20 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：後部歯茎摩擦音の口蓋化対立を産出31人、別の聴取31人で調査。27人の産出で音響的分離を確認、聴取は中程度の感度。完全な同音化とも完全な識別ともいえない。要旨確認。
   - ラボで試す：/ʃ/ と /ʃʲ/ の出し分けを保持し、合成音でどの程度識別できるかを母語話者に試す。全般ASRが同じ綴りを返すことだけで対立規則を削除しない。
 
+### フィンランド語：長短・語頭モーラと声の高さ（2026-12-28）
+
+- **[On durational correlates of word stress in Finnish](https://doi.org/10.1016/S0095-4470(03)00005-6)**（Suomi・Ylitalo、Journal of Phonetics 2004、[公開要旨・導入](https://www.sciencedirect.com/science/article/abs/pii/S0095447003000056)）
+  - 何がわかった：語頭2モーラの区間が長くなる傾向。CV.CVの第2母音は無強勢でも第2モーラなら長く、CVV.CV等では短い。第2モーラが子音なら有声子音のみ長くなる。本文全体は未確認。
+  - ラボで何を一つ試す：フィンランド語のCV.CV対CVV.CVで、母音の長短指定を保持したまま第2母音の位置依存時間規則だけON/OFF。強勢を一律に母音延長へ写さず、聞き分けを確認。
+
+- **[Real-Time Correlates of Phonological Quantity Reveal Unity of Tonal and Non-Tonal Languages](https://doi.org/10.1371/journal.pone.0012603)**（Järvikivi・Vainio・Aalto、PLOS ONE 2010、[公開本文・Audio S1–S4](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0012603)）
+  - 何がわかった：ヘルシンキ大の学生19人の長短判定と30人の語彙判断で、第1母音の時間だけでなく下降F0が長母音の判定・語認識を助けた。第2母音が長いと第1母音が長いとの判定は減少。実験音声の再合成、母音長が中心。
+  - ラボで何を一つ試す：sika/siikaの母音時間と声質を固定し、第1母音のF0を平坦対下降にして聞き分ける。声の個性や自然さの点数とは別の実験。
+
+- **[The perception of phonological quantity based on durational cues by native speakers, second-language users and nonspeakers of Finnish](https://doi.org/10.1177/00238309050480030401)**（Ylinen・Shestakova・Alku・Huotilainen、Language and Speech 2005、[公開要旨](https://pubmed.ncbi.nlm.nih.gov/16416940/)）
+  - 何がわかった：フィンランド語母語話者・ロシア語母語のL2話者・非話者の比較で、音の長さだけを手掛かりとした音韻境界効果は母語話者で確認され、長期接触のL2話者の一部も長短のカテゴリーを獲得。人数・細部は本文未確認。
+  - ラボで何を一つ試す：母音長だけを段階変更した音の判定を母語話者と非母語話者に別集計し、ASRや学習者の聞こえを母語者の境界と混同しない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

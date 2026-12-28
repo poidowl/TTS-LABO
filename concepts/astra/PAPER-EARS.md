@@ -1971,6 +1971,15 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 - **[Tonal and durational correlates of accent in contexts of downstep in Lekeitio Basque](https://doi.org/10.1017/S0025100303001294)（Elordieta & Hualde、2003）**｜何がわかった：5話者のLekeitio方言では、前の語のアクセントで後の音高変動が縮むときも、アクセント音節からの下降が残った。音節を延ばす効果は5人中2人だけ。要旨確認、全バスク語の韻律規則にはできない。
   - ラボで何を一つ試す：先行アクセント後だけ後続F0の振幅を縮め、下降の位置を維持する規則と下降を消す規則の聴き比べ。音節長は固定。
 
+### アフリカーンス語：母音の地域差と有声・無声の手がかり（2026-12-29）
+
+- **[Plosive voicing in Afrikaans: Differential cue weighting and tonogenesis](https://doi.org/10.1016/j.wocn.2017.09.009)（Coetzeeら、2018、[著者所属大学の研究紹介](https://lsa.umich.edu/linguistics/news-events/all-news/recent-news/pam-beddor--andries-coetzee--and-will-styler-publish-plosive-voi.html)）**｜何がわかった：/b d/後の母音F0は/p t/後より約50Hz低く、歴史的有声子音の実際の有声率は高齢群約55%、若年群約15%。聴取でも若い群は閉鎖中の有声への依存が弱い。論文要旨・大学の著者研究紹介確認、本文と人数は未確認。音高そのものの言語対立化を示唆し、全方言一律ではない。
+  - ラボで何を一つ試す：語頭破裂音の有声・無声と直後母音の音高を独立に2×2で切り替え、母語話者の年代別識別を測る。
+- **[The vowel system of Genadendal Afrikaans: An exploratory study](https://www.litnet.co.za/vowel-system-genadendal-afrikaans-exploratory-study/)（Wissing、2017）**｜何がわかった：Genadendalの若年・高齢各4人と標準語話者1人、122語。Genadendalの短/ɑ/129msと長/a/211msは音色が近く、/u/ F2は若年803Hz、高齢936Hzで、標準語についての既報より後舌寄り。詳細な英語要旨確認、聴取評価なし、標準語比較は1人。 
+  - ラボで何を一つ試す：同じ声の/u/のF2だけを変えて、標準語向け・Genadendal向け規則を分ける。
+- **[Vowel duration in Afrikaans: the influence of postvocalic consonant voicing and syllable structure](https://doi.org/10.1121/1.404270)（Wissing、1992）**｜何がわかった：母音は有声阻害音前で無声阻害音前より長くなった。開音節か閉音節か単独の効果は認められず、開音節内でも後続子音の有声による長さ増加傾向。要旨確認、人数・効果量・聴取成績は未確認。
+  - ラボで何を一つ試す：語頭・母音を固定して後続有声性に応じた母音長補正だけを加え、無補正との自然さ比較。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

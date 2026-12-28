@@ -1856,6 +1856,15 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 - **[The intonation of Banyumas Javanese](https://sprosig.org/sp2006/contents/papers/PS7-19_0208.pdf)（Stoel、2006）**｜何がわかった：Banyumas方言1話者、約350問答と即興物語。語アクセントではなく句境界音調で焦点終端の上昇下降／下降上昇を記述する提案。既存の語強勢分析に異論があり、全方言の確定則ではない。本文確認。
   - ラボで何を一つ試す：同一文で語ごとの強勢を固定せず、焦点句の境界曲線だけを移動する聴き比べ。Banyumas母語話者による焦点の同定で評価。
 
+### ネパール語：有声・有気の4系列と鼻母音
+
+- **[Nepali](https://doi.org/10.1017/S0025100309990181)（Khatiwada、2009）**｜何がわかった：東部標準語の主話者1名と母音測定5名（男性）のIPA記述。口母音6種と鼻母音5種（/o/に音韻的鼻母音対立なし）、正書法の長短/i u/は通常発音では対立しない。母音開始の息・F0は先行有気音でも変わる。本文、原典の音声付録あり（未試聴）。
+  - ラボで何を一つ試す：鼻母音と鼻子音近傍の一時的鼻化を別の制御にして、同一母音の鼻腔結合ON/OFFの最小対を評価。
+- **[Realization and representation of Nepali laryngeal contrasts: Voiced aspirates and laryngeal realism](https://www.sciencedirect.com/science/article/abs/pii/S0095447018300597)（Schwarz・Sonderegger・Goad、2019）**｜何がわかった：インド・シッキムのネパール語の4系列の破裂音を、語頭・母音間、速度条件で音響分析。有声有気音では声帯振動と開度の特徴を独立記述する必要があり、母音間の振動維持では有声性が優勢。公開本文抜粋確認、人数・効果量未確認。
+  - ラボで何を一つ試す：閉鎖中の周期成分、破裂後の息、母音冒頭の息を独立させた4系列を、速さ固定で比較。
+- **[The learnability of the Nepali four way stop-voicing contrast: Three categories are learnable despite hypo-articulation, but the fourth is adrift](https://www.internationalphoneticassociation.org/icphs-proceedings/ICPhS2019/papers/ICPhS_1218.pdf)（Benders・Demuth、2019）**｜何がわかった：シドニー在住ネパール語母語の母親16名の乳幼児向け発話935トークン、軟口蓋4音各1語。破裂前後の振動時刻だけを使う判別分析では3系列89%以上、有声有気/gʱ/は1%。GMMも4系列を分離できず。計算モデルであって乳児の実測聴取ではない。
+  - ラボで何を一つ試す：MIMIに破裂前後時間のみを与えた推定と、後続母音の息・F0を加える推定を同じ保持音源で比較し、未知分類を明記。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

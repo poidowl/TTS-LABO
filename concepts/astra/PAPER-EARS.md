@@ -1838,6 +1838,15 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：普通話優勢の学習者40人・母語対照40人、香港の母語聴取者32人が学習者の数字4種160録音を評定。多重比較補正後に有意だったのは母音長のみで、luk6は長いほど評定低下、baat3は逆。cat1・sap6では有意な指標なし。相関研究、文字提示あり、実際の聞き取り正答率ではない。
   - ラボで何を一つ試す：末子音を固定したままluk6・baat3の母音長だけ個別に掃引し、母語者の聞き取りと話者らしさを分けて評定。全入声音節の一律短縮を避ける。
 
+### デンマーク語：stød（声の締まり）を音節と同期させる
+
+- **[Stød Timing and Domain in Danish](https://doi.org/10.3390/languages7010050)（Peña、2022）**｜何がわかった：コペンハーゲン周辺の母語話者9名、単音節の文中読み1872トークンから1212採用（stød 1014）。高めのF0は音節の母音開始、声帯の不規則振動・低F0を伴う後半は母音と後続共鳴子音を合わせた区間の中央付近に同期。明瞭な境界の取れない発話等を除外した発声研究で、聴取実験ではない。
+  - ラボで何を一つ試す：音素単独の固定パラメータにせず、音節の共鳴区間の中央に締まりの開始を置く案と、子音境界へ固定する案を同じ音高・長さで比較。母語話者のstød有無判定を採る。
+- **[Stød and Length in Standard Danish: Experiments in Laboratory Phonology](https://www.internationalphoneticassociation.org/icphs-proceedings/ICPhS2003/papers/p15_0455.pdf)（Grønnum・Basbøll、2003）**｜何がわかった：5話者の20語をstødを使う81人が聴取。聞こえるstødの開始位置を指定する課題では5語が偶然水準、残る15語は母音開始側に偏り、音響上の二段階を耳がそのまま区切っていない。2003年のコペンハーゲン語資料、本文確認。
+  - ラボで何を一つ試す：発声の開始点測定と、母語話者が語を区別できるかの試験を別にする。jitterの開始時刻だけを正解指標にしない。
+- **[What’s in a name? An investigation of first and second language speakers’ productions of Danish stød prosody using forms of the word navn ‘name’](https://journals.lub.lu.se/LWPL/en/article/view/30315)（Berthelsen、2026-06-10）**｜何がわかった：初級語navnの2語形を用いた小規模L1/L2発声比較で、学習者にも母語話者に似たstødの有無双方が現れ、長さ・F0・強度・HNRの使い方は一様でない。公開要旨確認、人数・個別効果量未確認。
+  - ラボで何を一つ試す：同じ語のstødあり／なしについて声の締まりだけ切り替え、単に音が低いかではなく語形を区別できるかをデンマーク語母語話者に問う。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

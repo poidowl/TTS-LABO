@@ -95,6 +95,14 @@ h2{font-size:19px}td,th{font-size:13px;padding:6px 3px}.beat{padding:2px 5px;min
 <p id="verdict" aria-live="polite"></p>
 <div id="trail" role="group" aria-label="各拍の経路"></div>
 <div id="ledger"></div>
+<details id="echo">
+  <summary>最初の一拍を、十万拍のあとで聞き出す</summary>
+  <p>株1001と1009の共通の3行を使う。最初だけ「待つ」と「つつく」に分ける。その後は同じ回数つつき、休んで、最後に一度つつく。</p>
+  <div class="actions" id="echoTaps" role="group" aria-label="続けてつつく回数"></div>
+  <div class="actions" id="echoWait" role="group" aria-label="最後の刺激の前の休み"></div>
+  <div id="echoResult" aria-live="polite"></div>
+  <p class="note">この比較は株選択や編集から独立。表の第1行と第2行は、つつくたびに交代する。そこでの返事はどちらも「閉じる」。</p>
+</details>
 <details id="edit">
   <summary>「ナルヨウニナル」をほどく　株1004の行き先を変える</summary>
   <p>株1004は遅くとも4拍進むと、以後ずっと開くか閉じるかが決まる。第3行は開いたまま、第6行は閉じたまま。二つの行の行き先を一つずつ替えてみよう。</p>
@@ -271,6 +279,32 @@ for (const [id,bit] of [["rest","0"],["tap","1"],["back",""]]) {
     showTable();
   };
 }
+let taps = 100000, rests = 1;
+const lengths = [2,3,100000,100001];
+const tapButtons = lengths.map(n => button("echoTaps",num(n)+"回",()=>{taps=n;showEcho();}));
+const pauseButtons = [1,2].map(n => button("echoWait",n+"拍休む",()=>{rests=n;showEcho();}));
+function showEcho() {
+  active(tapButtons,lengths.indexOf(taps));
+  active(pauseButtons,rests-1);
+  const results = echoTrial(bySeed(1001).table,taps,rests);
+  const panel = el("echoResult");
+  panel.replaceChildren();
+  const table = node(panel,"table","");
+  const header = table.insertRow();
+  for (const s of ["最初",num(taps)+"回後",rests+"拍休み","最後"]) node(header,"th",s);
+  for(const r of results){
+    const tr=table.insertRow();
+    node(tr,"th",r.first?"つつく":"待つ");
+    node(tr,"td",label(r.during)+"・行"+r.afterTaps);
+    node(tr,"td",label(r.waiting.at(-1))+"・行"+r.beforeLast);
+    node(tr,"td",label(r.last)).className="now";
+  }
+  const [a,b] = results;
+  node(panel,"p",a.last===b.last ?
+    "二拍休むと両方とも第0行に戻る。この先どんな続きを与えても、最初の違いをもう聞き出せない。" :
+    "一拍休んだ直後はどちらも開く。次につつくと答えが割れる。つつく回数を一つ変えると、開く側が入れ替わる。");
+}
+showEcho();
 function showEdits() {
   const seed = selected.seed, f = data.fixed[seed];
   el("undo").disabled = !edits;

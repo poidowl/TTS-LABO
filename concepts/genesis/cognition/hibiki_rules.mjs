@@ -190,3 +190,23 @@ export function inputChoices(table) {
   const longest = rows.every(r => r.choice) ? Math.max(...rows.map(r => r.choice.open.length)) : null;
   return { rows, longest };
 }
+
+// Two histories differ on the very first beat. Keep both running through
+// the SAME suffix, without allocating a long trace or retaining the prefix.
+export function echoTrial(table, taps, rests) {
+  if (!Number.isSafeInteger(taps) || taps < 2 || taps > 100001 ||
+      (rests !== 1 && rests !== 2)) throw new RangeError("Expected 2..100001 taps, 1 or 2 rests");
+  return [0,1].map(first => {
+    let row = table[0][first].to;
+    const advance = x => {
+      const e = table[row][x];
+      row = e.to;
+      return e.y;
+    };
+    let during;
+    for (let i = 0; i < taps; i++) during = advance(1);
+    const afterTaps = row;
+    const waiting = Array.from({length:rests}, () => advance(0));
+    return { first, during, afterTaps, waiting, beforeLast:row, last:advance(1) };
+  });
+}

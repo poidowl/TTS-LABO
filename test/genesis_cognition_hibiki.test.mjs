@@ -269,3 +269,26 @@ test("同じ拍数で違いを出す。自動的に交互に鳴るだけの時�
     }
   }
 });
+
+test("十万拍後にも最初の違いが読める。一拍休むと割れ、二拍休むと行が合流", async () => {
+  const { echoTrial } = await import("../concepts/genesis/cognition/hibiki_rules.mjs");
+  const table = compactBook(plan.rows[0].book).rows.map(s => s.edges);
+  for (const row of table) assert.equal(table[row[0].to][0].to,0);
+  for (const i of [1,2]) assert.deepEqual(table[i][1], {y:1,to:3-i});
+  for (const taps of [2,3,100000,100001]) for (const rests of [1,2]) {
+    for (const t of echoTrial(table,taps,rests)) {
+      const word = t.first + "1".repeat(taps) + "0".repeat(rests);
+      assert.equal(t.during,1);
+      assert.deepEqual(t.waiting,Array(rests).fill(0));
+      assert.equal(t.last, rests===1 ? (t.first ^ (taps%2)) : 0);
+      if(rests===2) assert.equal(t.beforeLast,0);
+      for(const {w} of [seeds[0],seeds[8]]) {
+        assert.equal(readPlant(w,word.slice(0,-rests)), t.during);
+        assert.equal(readPlant(w,word), 0);
+        assert.equal(readPlant(w,word+"1"),t.last);
+      }
+    }
+  }
+  assert.throws(()=>echoTrial(table,Infinity,1));
+  assert.throws(()=>echoTrial(table,2,0));
+});

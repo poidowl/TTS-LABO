@@ -1899,6 +1899,15 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 - **[The Effects of Duration and Sonority on Contour Tone Distribution—Typological Survey and Formal Analysis](https://linguistics.ucla.edu/general/dissertations/Zhang.2001.pdf)（Zhang、2001、博士論文 §4.2.2.3）**｜何がわかった：ハウサ語母語話者1名、阻害音終止CVOの17語×5回。高調97ms、低調87ms、下降調109msの母音長平均。別の各3語比較では下降幅がCVO 20Hz、長母音CVV 41Hz、母音長は107ms対247ms。本文確認、単一話者の語読みで一般値や知覚閾値ではない。
   - ラボで何を一つ試す：下降調を各音節の絶対Hz曲線で一律に生成せず、短母音＋阻害音終止と長母音の別規則を持つ。まず時間を固定した下降幅の比較を母語者の語同定で評価。
 
+### ヨルバ語：高・中・低の声調は固定ピッチではない
+
+- **[Downstep and high raising: interacting factors in Yoruba tone production](https://doi.org/10.1016/S0095-4470(02)00098-0)（Laniran・Clements、2003）**｜何がわかった：4話者の発声比較。高・低が交互に続くと高が段階的に低下する一方、低の直前では高を引き上げ、中調の帯域へ落ち込むのを抑える。全話者で高の再設定を観察し、遠い下降の先取りは一部話者のみ。本文確認。
+  - ラボで何を一つ試す：H/M/Lの基本高さを固定し、下降の累積と再設定だけを切り替えた連続発話を母語者に聞き比べてもらう。
+- **[CV Coarticulation in Yoruba - A Tonal Language](https://www.internationalphoneticassociation.org/icphs-proceedings/ICPhS2011/OnlineProceedings/RegularSession/Agwuele/Agwuele.pdf)（Agwuele・Sussman、2011）**｜何がわかった：成人男性母語話者5名、各72トークンの発声。主に中・低調を比較し、F2開始点の声調による変化は有意でなかった。/gb/の子音から母音への共鳴遷移は/b d g/と異なる。本文確認、高調全般への一般化不可。
+  - ラボで何を一つ試す：同じCVで声調を変えてもF2の遷移規則を保つ対照を設け、/gb/は独立の遷移として確認。
+- **[Perception of Syntagmatic Tone Intervals in Ìgbò and Yorùbá](https://doi.org/10.21437/TAL.2016-23)（Carter-Ényì・Carter-Ényì、2016）**｜何がわかった：ナイジェリアの参加者計1409名が2言語いずれかを評価、ヨルバ語405刺激・イボ語452刺激。2話者の発声の音高を半音刻みで操作した絵2択。上下方向の違いは変化幅のみの違いより明確に同定された。本文確認、ヨルバ語の音節内曲線は統制せず、人数は両言語合計。
+  - ラボで何を一つ試す：語の音素・時間・響きを固定して、同方向の小幅／大幅な下降と上昇／下降の対を別に測る。声調の曲線形状を変える実験は別に行う。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

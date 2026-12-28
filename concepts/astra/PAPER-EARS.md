@@ -1935,6 +1935,15 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 - **[Acceptability of the Kazakh Velar and Uvular Distribution](https://doi.org/10.3765/56cczh62)（Yawney、2026）**｜何がわかった：母語話者による無意味語の2つの容認度課題。語末の軟口蓋音／口蓋垂音では調音位置より有声・無声条件を優先する傾向、接辞付きの活用形では位置条件も重視された。公開要旨確認、人数・刺激数未確認。自然音声合成の聴取評価ではない。
   - ラボで何を一つ試す：語末／母音始まり接辞の境界で有声化を別規則にして、同一母音の/k q/と/g ɢ/など位置対立とは独立に評価する。借用語は例外集合で検証。
 
+### 声質の聴取閾値：揺れ、息ノイズ、推定誤差を一緒くたにしない
+
+- **[Integrated Software for Analysis and Synthesis of Voice Quality](https://pmc.ncbi.nlm.nih.gov/articles/PMC3719850/)（Kreiman・Antoñanzas-Barroso・Gerratt、2010）**｜何がわかった：逆フィルタで取り出した声門波形をLFモデルで近似し、倍音ごとの振幅・傾斜、雑音スペクトル（区分線形近似・100タップFIR）、F0、声道の響きを編集して原声と照合するUCLAの非ニューラル実験器。高F0でF1が低い場合（女性・子供の/i/等）はF1を第1倍音と誤認し得る。聴感で修正したH1-H2が未修正値から最大27dB違う例も報告。本文確認、当時の実装は10kHz・声道共鳴の時間変化不可、連続TTSではない。
+  - ラボで何を一つ試す：同じ高音/i/を既知のF1値で生成して分析器に戻し、F1とH1の誤認を切り分ける。成功したパラメータだけでなく耳による反例も保持。
+- **[Perception of aperiodicity in pathological voice](https://doi.org/10.1121/1.1858351)（Kreiman・Gerratt、2005、[本文](https://escholarship.org/content/qt8dr06327/qt8dr06327.pdf)）**｜何がわかった：実験2は正常聴力18名、8種の声×5系列、各800試行の同異判断。雑音がある場合、試した最大3%の周期揺れ（jitter）でも信頼できる識別はできず、振幅揺れ（shimmer）は雑音ありで1.99dB相当が75%識別の目安。雑音対信号比の判断はより一致した。本文確認、1秒の病的声質模擬刺激・一度だけの聴取であり、一般の自然さやkawaiiの閾値ではない。
+  - ラボで何を一つ試す：同じ声の雑音スペクトルを固定してjitterだけを変更し、さらに雑音有／無で同異判断を別実施。測定値の差をそのまま聴感の改善と扱わない。
+- **[Some difference limens for the perception of breathiness](https://doi.org/10.1121/1.2208457)（Shrivastav・Sapienza、2006）**｜何がわかった：聴力正常の若年成人10名、Klatt合成による男女各3種の母音系列で息漏れ感の識別を測定。比較的通常の声では息ノイズを最大20dB、強い息漏れ声を基準にすると約11dB増やす必要があり、高周波に雑音が集中する声では閾値が小さかった。公開要旨確認、話者・条件で異なる。
+  - ラボで何を一つ試す：息ノイズ量とその周波数分布を別々に操作し、同じ声のA/Bで差を認識できる範囲から調べる。固定dBの全声共通規則は仮説にとどめる。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

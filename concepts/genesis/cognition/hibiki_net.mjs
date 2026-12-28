@@ -33,14 +33,26 @@ export function readPlant(w, word) {
 
 // Only immediately after beat 1. Even a rest moves the state away from zero.
 export function intervene(w, word, mask = 0) {
+  return patch(w, word, 1, mask);
+}
+
+// An intervention on the state after "cut" beats. The counterfactual follows
+// the same plant from reset through exactly "cut" rests. No retraining.
+export function patch(w, word, cut, mask) {
   checkWord(word);
   if (!Number.isInteger(mask) || mask < 0 || mask > 3) throw new RangeError("mask must be 0..3");
-  const rest = step(w, [0, 0], 0);
-  let h = step(w, [0, 0], Number(word[0]));
-  if (mask & 1) h[0] = rest[0];
-  if (mask & 2) h[1] = rest[1];
-  const points = [h];
-  for (let i = 1; i < word.length; i++) points.push(h = step(w, h, Number(word[i])));
+  if (!Number.isInteger(cut) || cut < 1 || cut > word.length) throw new RangeError("Invalid beat");
+  const points = [];
+  let h = [0, 0], rest = [0, 0];
+  for (let i = 0; i < word.length; i++) {
+    h = step(w, h, Number(word[i]));
+    if (i < cut) rest = step(w, rest, 0);
+    if (i + 1 === cut) {
+      if (mask & 1) h[0] = rest[0];
+      if (mask & 2) h[1] = rest[1];
+    }
+    points.push(h);
+  }
   const p = score(w, h);
   return { points, p, closed: Number(p > 0.5) };
 }

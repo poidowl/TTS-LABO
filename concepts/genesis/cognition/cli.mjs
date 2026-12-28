@@ -13,6 +13,7 @@
  *   nareri [anything]             ナレリ壱号
  *   tsugeru scene... [--carry kana] [--model name | --prompt | --reply json] [--json]  Show one kana inscription
  *   shinwa [verse...] [--sign | --carry kana] [--head] [--json]   Lend a story to one coding decision
+ *   hibiki [--train] [--html file.html] [--json] | --table seed   Learn and verify readable neural responses
  *   tameshi [--json] [--html file.html]   Replay twelve tasks and audit the tests themselves
  *   hoshi [--json]                Compare learned, fixed and uniform questions
  *   socrates csv [--json] [--html file.html]   Test rho and motion on DCC verbs
@@ -291,6 +292,14 @@ if (cmd === "tsugeru") {
     console.error(error.message);
     process.exitCode = 1;
   }
+} else if (cmd === "hibiki") {
+  try {
+    const { showHibiki } = await import("./hibiki_cli.mjs");
+    showHibiki(args.slice(1));
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+  }
 } else if (cmd === "tameshi") {
   try {
     const { showTameshi } = await import("./tameshi_cli.mjs");
@@ -449,6 +458,6 @@ if (cmd === "tsugeru") {
     printStudySummary(study);
   }
 } else {
-  console.error(`Unknown command "${cmd}". Use: study | path-study | time-machine | salvo | chapter2 | chapter3 | wukong | nareri | tsugeru | shinwa | tameshi | hoshi | utagau | yamato | hodoku | hodoku-history dirA dirB | audit-repo [dir] | mine | discover | ablate | critique [--json]`);
+  console.error(`Unknown command "${cmd}". Use: study | path-study | time-machine | salvo | chapter2 | chapter3 | wukong | nareri | tsugeru | shinwa | hibiki | tameshi | hoshi | utagau | yamato | hodoku | hodoku-history dirA dirB | audit-repo [dir] | mine | discover | ablate | critique [--json]`);
   process.exit(1);
 }

@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>同じ返事、違う中身？ ｜ ヒビキの温室</title>
+<style>
+:root{--ink:#123e32;--paper:#f8f6eb;--gold:#ffd398;--soft:#e6eddb;--line:#becbb8;--red:#983717;--gray:#435b51;--white:#fffdf6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.65 system-ui,sans-serif}
+main{width:min(940px,93%);margin:auto;padding:16px 0 40px}
+header,footer,.row,.actions{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}
+header,footer{font:600 12px/1.7 monospace;letter-spacing:.09em;padding:10px 0;border-block:1px solid var(--ink)}
+h1,h2,h3,p{margin:0}h1{font:700 clamp(26px,5vw,43px)/1.45 Georgia,serif;letter-spacing:.035em;margin:16px 0 0}
+h2{font-size:21px}h3{font-size:17px}small,.note{font-size:14px;color:var(--gray)}
+button,input,select{color:inherit;font:inherit;min-width:0}
+button,select{cursor:pointer;padding:7px 13px;border:1px solid #97b09e;border-radius:8px;background:var(--white)}
+button:hover,select:hover{background:var(--soft)}
+button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #bd521b;outline-offset:2px}
+button:disabled{cursor:default;opacity:.55}hr{border:0;border-top:1px solid var(--line);margin:20px 0 14px}
+.actions{justify-content:flex-start;margin:8px 0;gap:7px}
+.pad{background:var(--soft);border-radius:12px;padding:15px 18px;margin:14px 0}
+#scenes{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:18px 0 8px}
+#scenes button{padding:10px;font-weight:600}#scenes small{display:block;font-size:13px;color:inherit;opacity:.88;font-weight:400}
+#twins{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.specimen{display:grid;gap:3px 12px;grid-template-columns:minmax(64px,105px) 1fr;align-items:center;background:var(--white);padding:13px 18px;border:1px solid var(--line);border-radius:14px}
+.specimen strong{font-size:25px;line-height:1.4}.specimen svg{grid-row:span 3;width:100%;height:86px}
+.specimen small{line-height:1.4}.specimen.shut{background:#ffecd4;border-color:#e9b28c}
+.shut strong,.warn{color:var(--red)}
+#compare{background:var(--ink);color:var(--white);border-radius:10px;padding:12px 16px;margin:10px 0}
+#compare b{color:var(--gold);font-size:18px;margin-right:12px}
+#stimulus{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap;margin:6px 0}
+.beat{display:grid;place-items:center;min-width:42px;font:600 14px/1.7 monospace;border:1px solid var(--line);background:var(--white);padding:3px 8px;border-radius:7px}
+.beat em{font:600 12px/1.5 system-ui;color:var(--gray)}
+#stimulus .needle{display:grid;place-items:center;color:var(--red);font-weight:600;font-size:14px;padding-inline:2px}
+#interventions button{flex:1;white-space:nowrap}#interventions button[aria-pressed=true]{background:#974120;border-color:#974120}
+details{border-top:1px solid var(--line);padding:9px 0;margin:8px 0}summary{cursor:pointer;font-weight:600}details p{margin:7px 0;font-size:14px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;text-align:left;font-size:14px}
+td,th{border-bottom:1px solid var(--line);padding:6px 8px}th{font-size:13px}
+td.now{background:#ffe0b6;box-shadow:inset 3px 0 #ae521c}
+#ledger{margin:13px 0}
+#probe{font:20px monospace;letter-spacing:.12em;width:min(100%,460px);border:1px solid var(--line);border-radius:6px;padding:8px}
+#verdict{font-size:18px;font-weight:650}#trail{display:flex;gap:5px;flex-wrap:wrap;margin:10px 0}
+#trail button{font-size:14px;padding:6px 10px;line-height:1.65}#trail small{color:inherit;display:block;font-size:12px}
+#trail .miss{outline:2px solid #ab441c;outline-offset:-2px}
+#ledger .note{margin-top:5px}#pick{font-weight:650}#grid{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;margin-top:12px}
+.plant{padding:4px 1px;font:13px monospace;position:relative;background:#f1f4e5}
+.plant svg{display:block;margin:auto;width:100%;height:48px}
+.plant.shut{color:var(--red);background:#ffe5ca;border-color:#eecda8}
+.plant[aria-pressed=true]{color:var(--ink);background:#fff;outline:2px solid var(--ink);outline-offset:1px}
+#allGaps{gap:5px}#allGaps button{font-size:14px;padding:6px 10px}
+#under{display:flex;gap:9px;margin-top:8px;flex-wrap:wrap}
+#under .plant{min-width:75px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 monospace}
+footer{margin-top:10px;letter-spacing:.04em}#twoCount{font-size:16px;font-weight:650}
+@media(max-width:650px){
+main{padding-top:6px}header{letter-spacing:0;font-size:11px}.pad{padding:10px 12px}
+#scenes{gap:5px}#scenes button{padding:8px 2px;font-size:14px}#scenes small{font-size:11px}
+#twins{gap:7px}.specimen{display:flex;flex-direction:column;text-align:center;padding:9px 3px;gap:2px}.specimen svg{height:62px}.specimen strong{font-size:20px}
+#interventions button{font-size:14px;padding:7px 3px}#interventions{gap:4px}
+#grid{grid-template-columns:repeat(6,1fr);gap:5px}.plant svg{height:36px}.plant{font-size:12px}
+.note,small{font-size:13px}body{font-size:15px}.row{gap:6px}#compare{font-size:14px}#compare b{display:block}
+h2{font-size:19px}td,th{font-size:13px;padding:6px 3px}.beat{padding:2px 5px;min-width:32px}
+#stimulus{gap:5px}#stimulus .needle{font-size:12px}button{padding:7px 9px}#trail button{padding:5px 8px}
+}
+</style>
+<main>
+<header><span>GENESIS　／　ヒビキの温室　02</span><span>情報のカビ</span></header>
+<h1>同じ返事、違う中身？</h1>
+<p>同じ12問を覚えた小さなニューラル。つついても待っても見分けられない二株を、どう見分ける？</p>
+<div id="scenes" role="group" aria-label="比較する二株"></div>
+<div class="pad">
+  <h3 id="instruction"></h3>
+  <div id="stimulus"></div>
+  <p id="explain" class="note"></p>
+  <div id="interventions" class="actions" role="group" aria-label="差し替える成分"></div>
+  <button id="switch" hidden></button>
+</div>
+<div id="twins" aria-live="polite"></div>
+<div id="compare"></div>
+<details>
+  <summary>「同じ」と言える範囲は？</summary>
+  <p id="scope"></p>
+  <p>開閉は最後のスコアが0.5を超えたかで決める。スコアそのものは別々。各株は内部に二つの数 A と B を持つ。片方の置換では通常の入力で現れない組み合わせも作れる。A と B は成分の名前。役割は決めつけない。</p>
+  <div id="patches"></div>
+</details>
+<hr>
+<div class="row"><h2>規則表だけで動かす</h2><label>株 <select id="pick"></select></label></div>
+<p>入力は左から。下の表の第0行から、休みなら左、つつくなら右の欄へ。各拍を押すと使った欄に色がつく。</p>
+<div class="actions">
+  <input id="probe" value="111" maxlength="64" autocomplete="off" spellcheck="false" aria-label="入力列 休む0 つつく1">
+  <button id="tap">1 つつく</button><button id="rest">0 待つ</button><button id="back">一拍戻す</button>
+  <button id="counter"></button>
+</div>
+<p id="verdict" aria-live="polite"></p>
+<div id="trail" role="group" aria-label="各拍の経路"></div>
+<div id="ledger"></div>
+<details id="edit">
+  <summary>「ナルヨウニナル」をほどく　株1004の行き先を変える</summary>
+  <p>株1004は遅くとも4拍進むと、以後ずっと開くか閉じるかが決まる。第3行は開いたまま、第6行は閉じたまま。二つの行の行き先を一つずつ替えてみよう。</p>
+  <div class="actions"><button id="tryEdit">株1004で二か所を替える</button><button id="undo">書き換えを戻す</button></div>
+  <p class="note">変更するのは規則表のコピー。学習済みの株と、上の二株の比較はそのまま。株を切り替えると変更は消える。</p>
+  <div id="picker"></div>
+  <p id="reportEdit" aria-live="polite"></p>
+  <div id="fork"></div>
+</details>
+<div class="actions"><button id="save">この株の規則表を保存</button><button id="example">比較の入力に戻す</button></div>
+<details>
+  <summary>規則表をどう読んだ？</summary>
+  <p>１〜８拍の全510列を一列ずつ与えて、最後の開閉だけを記録。続けて何をしても同じ答えになる履歴を、観測した範囲でまとめて表にした。候補が複数なら先に作った行を採用。先の入力で返事が一致する行はさらにまとめた。</p>
+  <p id="coverage"></p>
+  <p>二株の実験で行う記憶の置換は、規則表の入力にはない。ここでは常に、最初からそのまま進んだ場合を再生する。</p>
+</details>
+<hr>
+<h2>二度つつく間を変える</h2>
+<p>すべて同じ12問で育てた32株。うち全問正解の29株で、どこまで「待つ」を許すか。株を選ぶと上の表も替わる。</p>
+<div id="allGaps" class="actions" role="group" aria-label="二度つつく間の拍数"></div>
+<div class="row"><b id="pattern"></b><span id="twoCount"></span></div>
+<div id="grid"></div>
+<div id="individual" class="pad">
+  <h3 id="individualTitle"></h3>
+  <div id="oneMasks" class="actions" role="group" aria-label="一株の一拍目を変更"></div>
+  <div id="response"></div>
+  <p class="note">最初の一拍直後にだけ、その株の記憶を休んだ場合の値に置き換える。上の29株は置換前のまま。</p>
+</div>
+<details><summary>見本を覚えきれなかった3株も残す</summary><div id="under"></div></details>
+<details><summary>教えた12問と選択中の株の11個の係数</summary><pre id="raw"></pre></details>
+<details>
+ <summary>長い入力で規則を試す</summary>
+ <p id="stats"></p>
+ <table><thead><tr><th>方法</th><th>一致率</th><th>全件一致の株数</th></tr></thead><tbody id="methods"></tbody></table>
+ <p>以前に見た列を除き、9〜16拍を全列挙した。規則表の評価はニューラルとの開閉の一致。これはハエトリソウに着想を得た数値実験で、生物のしくみを再現するものではない。</p>
+</details>
+<footer><span>TTS-LABO　／　Thinking Theory Synthesis</span><span>通信なし　・　端末内で計算</span></footer>
+</main>
+<script>
+"use strict";
+/* HIBIKI_ENGINE */
+const data = __HIBIKI_DATA__;
+const plantBody='<path d="M32 50 Q37 43 32 29 M32 46 Q18 46 14 38 Q28 37 32 46 M34 43 Q39 34 50 35 Q44 43 34 43" stroke="#336848" fill="#609745" stroke-width="2" stroke-linecap="round"/>'
+const plantOpen='<g fill="#7aac50" stroke="#296454" stroke-width="1.7" stroke-linejoin="round"><path d="M32 34 Q8 41 7 12 Q27 11 32 34 M32 34 Q56 41 57 12 Q37 11 32 34"/><path fill="none" d="M11 12l-2-5 M18 13l-1-6 M24 17v-6 M53 12l2-5 M46 13l1-6 M40 17v-6 M32 34L12 17 M32 34L52 17"/></g>'
+const plantClosed='<g stroke="#973d27" stroke-width="1.8" fill="#ee8946" stroke-linejoin="round"><path d="M31 35 Q10 14 32 6 Q54 14 33 35Z"/><path fill="none" d="M32 6V34 M28 11l7 4-7 5 7 4-7 3"/></g>'
+const el = id => document.getElementById(id);
+const node = (parent,tag,text) => {
+  const n = document.createElement(tag);
+  n.textContent = text;
+  parent.append(n);
+  return n;
+};
+const button = (id,text,fn) => {
+  const b = node(el(id),"button",text);
+  b.onclick = fn;
+  return b;
+};
+const active = (list,index) => list.forEach((b,i) => b.setAttribute("aria-pressed",i===index));
+const label = y => y ? "閉じる" : "開く";
+const glyph = word => [...word].map(x => x==="1" ? "●" : "・").join("");
+const plant = y => '<svg viewBox="0 0 64 53" aria-hidden="true">' + plantBody +
+  (y ? plantClosed : plantOpen) + '</svg>';
+const bySeed = seed => data.rows.find(row => row.seed === Number(seed));
+const masks = ["そのまま","Aだけ","Bだけ","両方"];
+const num = n => n.toLocaleString("ja-JP");
+let scene = 0, mask = 0, natural = true;
+let selected = data.rows[0], gap = 2, oneMask = 0, edits = null;
+const scenes = data.pairs.map((pair,i) => {
+  const b = button("scenes",["三拍の秘密","もう一組","九拍目の差"][i],() => {
+    scene = i;
+    mask = 0;
+    natural = true;
+    resetExample();
+  });
+  node(b,"small",pair.seeds.join(" ＆ "));
+  return b;
+});
+const interventions = masks.map((s,i) => button("interventions",s,() => { mask = i; showPair(); }));
+el("switch").onclick = () => {
+  natural = !natural;
+  mask = 0;
+  resetExample();
+};
+function currentWord() {
+  const p = data.pairs[scene];
+  return natural && p.firstSplit ? p.firstSplit.x : p.witness.x;
+}
+function resetExample() {
+  el("probe").value = currentWord();
+  selectPlant(data.pairs[scene].seeds[0]);
+  showPair();
+}
+function showPair() {
+  active(scenes,scene);
+  active(interventions,mask);
+  const pair = data.pairs[scene], { cut, outcomes } = pair.witness;
+  const x = currentWord(), split = Boolean(pair.firstSplit && natural);
+  el("interventions").style.display = split ? "none" : "flex";
+  el("switch").hidden = !pair.firstSplit;
+  el("switch").textContent = split ? "この二株も途中で記憶を替える" : "九拍目の差に戻る";
+  el("stimulus").replaceChildren();
+  [...x].forEach((bit,i) => {
+    if (i === cut && !split) node(el("stimulus"),"span",mask ? "↓ " + masks[mask] + " 置換" : "↓ ここで操作").className = "needle";
+    const b = node(el("stimulus"),"div",bit==="1" ? "●" : "・");
+    b.className = "beat";
+    node(b,"em",bit==="1"?"つつく":"待つ");
+  });
+  el("instruction").textContent = split ? "八拍までは全問同じ。九拍目、どうなる？" :
+    cut+"拍目の直後に、記憶を替える";
+  el("explain").textContent = split ? "印は左から順に進む。記憶には触れない。" :
+    "最初の"+cut+"拍を休んだ時の値を使う。"+
+    (mask===0 ? "「"+(outcomes[0][1]!==outcomes[1][1]?"A":"B")+"だけ」を押してみよう。" : "残りの入力は二株とも同じ。");
+  el("twins").replaceChildren();
+  const bits = pair.seeds.map(seed => {
+    const m = bySeed(seed), v = patch(m.w,x,split ? 1 : cut,split ? 0 : mask);
+    const b = node(el("twins"),"div","");
+    b.className = "specimen" + (v.closed ? " shut" : "");
+    b.innerHTML = plant(v.closed);
+    node(b,"b","株 "+seed);
+    node(b,"strong",label(v.closed));
+    node(b,"small","スコア "+v.p.toFixed(5)).title = String(v.p);
+    return v.closed;
+  });
+  const same = bits[0] === bits[1];
+  el("compare").replaceChildren();
+  node(el("compare"),"b",same ? "同じ返事" : "ここで割れた");
+  const counts = outcomes.map(y => y[1]+y[2]);
+  const note = split ? "通常の入力だけで初めて開閉が分かれた。" :
+    mask === 0 ? (pair.provedSame ? "この二株は、外から何拍つついても待っても開閉が同じ。" :
+      "この入力では、どちらも同じ答えを返す。") :
+    mask === 3 ? "両方を替えると最初の"+cut+"拍をすべて休んだ場合と同じ。" :
+      "AだけとBだけの二通りで閉じる回数は、株"+pair.seeds[0]+"が"+counts[0]+"回、株"+pair.seeds[1]+"が"+counts[1]+"回。";
+  node(el("compare"),"span",note);
+  el("scope").textContent = pair.provedSame ?
+    "初期状態をゼロにして、0と1だけを与える。同じ"+bySeed(pair.seeds[0]).table.length+"行の規則で両株を動かせる。保存された係数を実数として扱い、どの長さでも判定が合うことを区間で検証した。画面の数値は近似計算。" :
+    "８拍までは全510列で二株の開閉が一致した。９拍で割れるので、短い観測から得た表には限界がある。";
+  el("patches").replaceChildren();
+  if (!split) {
+    const table = node(el("patches"),"table","");
+    const head = table.insertRow();
+    for (const s of ["株", ...masks]) node(head,"th",s);
+    outcomes.forEach((bits,i) => {
+      const tr = table.insertRow();
+      node(tr,"td",pair.seeds[i]);
+      bits.forEach((y,j) => { if (j===mask) node(tr,"td",label(y)).className="now"; else node(tr,"td",label(y)); });
+    });
+  }
+}
+function selectPlant(seed) {
+  selected = bySeed(seed);
+  edits = null;
+  showEdits();
+  el("pick").value = String(seed);
+  oneMask = 0;
+  showTable();
+  garden();
+}
+for (const r of data.rows) el("pick").add(new Option(r.seed+(r.fit?"":"・未達"),r.seed));
+el("pick").onchange = event => selectPlant(event.target.value);
+el("probe").oninput = () => showTable();
+el("example").onclick = () => { el("probe").value=currentWord(); showTable(); };
+el("save").onclick = () => {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(edits ?? selected.table,null,2)+"\n"], {type:"application/json"}));
+  const link = document.createElement("a");
+  link.download = "hibiki-"+selected.seed+(edits?"-edited":"")+".json";
+  link.href = url;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+};
+for (const [id,bit] of [["rest","0"],["tap","1"],["back",""]]) {
+  el(id).onclick = () => {
+    const q = el("probe");
+    q.value = bit ? (q.value+bit).slice(0,64) : q.value.slice(0,-1);
+    showTable();
+  };
+}
+function showEdits() {
+  const seed = selected.seed, f = data.fixed[seed];
+  el("undo").disabled = !edits;
+  el("save").textContent = edits ? "変更した表を保存" : "この株の規則表を保存";
+  const box = el("picker");
+  box.replaceChildren();
+  el("reportEdit").textContent = "";
+  el("fork").replaceChildren();
+  if (!f || !f.exits) return;
+  for (const lock of f.locks) {
+    const row = node(box, "div", "");
+    row.className = "actions";
+    const bit = node(row,"select","");
+    bit.setAttribute("aria-label","第"+lock.row+"行の入力");
+    for(const name of ["0 待つ","1 つつく"]) bit.add(new Option(name,bit.length));
+    node(row,"span","で "+label(lock.y)+" →");
+    const target = node(row,"select","");
+    target.setAttribute("aria-label","第"+lock.row+"行の行き先");
+    for(let i=0;i<selected.table.length;i++) target.add(new Option("第"+i+"行",i));
+    const to = edits?.[lock.row] ?? selected.table[lock.row];
+    bit.value = String(Math.max(0,to.findIndex(e=>e.to!==lock.row)));
+    target.value = String(to[Number(bit.value)].to);
+    const update = () => {
+      edits ??= JSON.parse(JSON.stringify(selected.table));
+      edits[lock.row] = selected.table[lock.row].map(e=>({...e}));
+      edits[lock.row][Number(bit.value)].to = Number(target.value);
+      el("undo").disabled = false;
+      el("save").textContent = "変更した表を保存";
+      showTable();
+    };
+    bit.onchange=target.onchange=update;
+    row.prepend("第"+lock.row+"行 ");
+  }
+}
+el("tryEdit").onclick = () => {
+  const seed = 1004;
+  selectPlant(seed);
+  const option = data.fixed[seed].exits.best[0];
+  edits = JSON.parse(JSON.stringify(selected.table));
+  for(const e of option.edits) edits[e.row][e.x].to = e.to;
+  el("probe").value=option.example;
+  showEdits();
+  showTable();
+};
+el("undo").onclick=()=>{edits=null;showEdits();showTable()};
+function showTable() {
+  const r = selected, q = el("probe").value, counter = r.audit.first;
+  const edges = edits ?? r.table;
+  if (edits) {
+    const d = measureEdit(r.table, edits);
+    const { rows, longest } = inputChoices(edits);
+    const fork = el("fork");
+    fork.replaceChildren();
+    if (longest) {
+      const { row, after, choice } = rows.find(s => s.choice.open.length === longest);
+      node(fork,"p","どの行からも "+longest+" 拍以内に、同じ拍数で開閉を選べる。"+
+        (after ? after+" で第"+row+"行まで進み、" : "第0行から、")+"続きを選んでみよう。");
+      const actions = node(fork,"div","");
+      actions.className = "actions";
+      for (const [text,tail] of [["開く",choice.open], ["閉じる",choice.shut]]) {
+        const test = node(actions,"button",text+"　"+after+" ＋ "+tail);
+        test.onclick = () => {
+          el("probe").value = after + tail;
+          showTable();
+        };
+      }
+    }
+    el("reportEdit").textContent = "見本 "+(12-d.missed.length)+"/12 正解。８拍までの510通りで "+d.changed+" 件変化。"+
+      (d.first?"最初の違いは "+d.first+"。":"")+
+      (d.locks.length?"開閉が固定される行あり。":longest?"":"時間だけで開閉が決まる行あり。")+
+      "　"+(q&&/^[01]{1,64}$/.test(q)?"入力 "+q+" では "+label(followTable(r.table,q).at(-1).y)+" → "+label(followTable(edges,q).at(-1).y):"");
+  }
+  el("counter").textContent = counter ? "最初の外れを試す" : "間隔説の外れを試す";
+  el("counter").hidden = Boolean(edits) || (!counter && !r.miss);
+  el("counter").onclick = () => { el("probe").value=counter ? counter.x : r.miss[0]; showTable(); };
+  el("tap").disabled = el("rest").disabled = q.length >= 64;
+  el("back").disabled = !q;
+  el("ledger").replaceChildren();
+  el("trail").replaceChildren();
+  el("coverage").textContent = "株"+r.seed+"の書き換え前の規則表"+"の長い入力での不一致は"+num(r.audit.falseOpen + r.audit.falseClose)+" / "+num(data.n)+"件。"+
+    (r.verified ? "実数の式で任意長の一致も確認済み。" : "任意長の一致は確認していない。");
+  if (!/^[01]{1,64}$/.test(q)) {
+    el("verdict").textContent = "0と1で1〜64拍を入力してね。";
+    return;
+  }
+  const path = followTable(edges,q);
+  const run = patch(r.w,q,1,0), actual = run.points.map(h => Number(score(r.w,h)>.5));
+  const trail = path.map((s,i) => {
+    const b=button("trail",String(i+1)+"　"+(s.x?"●":"・"),()=>markBeat(i));
+    node(b,"small",s.row+" → "+s.to);
+    if (s.y !== actual[i]) { b.className="miss"; node(b,"small","不一致"); }
+    return b;
+  });
+  const table=node(el("ledger"),"table","");
+  const header=table.insertRow();
+  for(const s of ["今の行","0　待つ","1　つつく"]) node(header,"th",s);
+  edges.forEach((entries,i)=>{
+    const tr=table.insertRow();
+    node(tr,"th",i);
+    entries.forEach((t,j)=>{
+      const td = node(tr,"td",label(t.y)+" → "+t.to);
+      if(t.to!==r.table[i][j].to) node(td,"small","　変更");
+    });
+  });
+  const diagnosis=node(el("ledger"),"p","");diagnosis.className="note";
+  function markBeat(i) {
+    active(trail,i);
+    const s=path[i];
+    table.querySelector(".now")?.classList.remove("now");
+    table.rows[s.row+1].cells[1+s.x].classList.add("now");
+    el("verdict").textContent=(i+1)+"拍目　"+(edits?"変更した表は":"表は")+label(s.y)+" ／ 株は"+label(actual[i]);
+    el("verdict").className=s.y===actual[i]?"":"warn";
+    diagnosis.textContent = r.gap === null ? "間隔の仮説は見本と矛盾して保留。" :
+      "「前の刺激から空白が"+r.gap+"拍以内の刺激で閉じる」と仮定すると、この拍は「"+label(gapAnswer(r.gap,q.slice(0,i+1)))+"」。";
+  }
+  markBeat(q.length-1);
+}
+const bed=data.rows.map(r=>button(r.fit?"grid":"under","",()=>{
+  el("probe").value="1"+"0".repeat(gap)+"1"; selectPlant(r.seed);
+}));
+const gaps=Array.from({length:12},(_,i)=>button("allGaps",i+"拍",()=>{gap=i;oneMask=0;garden();}));
+const changes=masks.map((s,i)=>button("oneMasks",s,()=>{oneMask=i;garden();}));
+function garden() {
+  active(gaps,gap);
+  active(changes,oneMask);
+  const x="1"+"0".repeat(gap)+"1";
+  el("pattern").textContent=glyph(x)+"　"+(lessons.some(([q])=>q===x)?"見本あり":"教えてない");
+  let closed=0;
+  data.rows.forEach((r,i)=>{
+    const y=readPlant(r.w,x), b=bed[i];
+    closed+=r.fit ? y : 0;
+    b.className="plant"+(y?" shut":"");
+    b.setAttribute("aria-pressed",r.seed===selected.seed);
+    b.setAttribute("aria-label","株"+r.seed+" "+label(y));
+    b.title=r.seed+"　"+label(y);
+    b.innerHTML=plant(y)+r.seed;
+  });
+  el("twoCount").textContent="閉じる "+closed+" 株　開く "+(data.summary.fit.size-closed)+" 株";
+  el("individualTitle").textContent="株 "+selected.seed+(selected.fit?"":" ・未達");
+  const a=intervene(selected.w,x), b=intervene(selected.w,x,oneMask);
+  const desc=r=>label(r.closed)+"　"+r.p.toFixed(5);
+  el("response").textContent=oneMask ? desc(a)+" → "+desc(b) : desc(b);
+  el("raw").textContent="株 "+selected.seed+"　入力 ／ 見本 ／ スコア\n"+
+    lessons.map(([q,y])=>q.padEnd(8)+label(y)+"　"+intervene(selected.w,q).p).join("\n")+
+    "\n\n再帰4・入力2・バイアス2・出力2・出力バイアス1\n"+selected.w.join("  ");
+}
+el("stats").textContent="全問正解の"+data.summary.fit.size+"株に各"+num(data.n)+"列を与えた。";
+for(const [id,s] of [["book","読んだ規則表"],["suffix","末尾8拍"],["gap","刺激の間隔"],["open","常に開く"]]){
+  const r=data.summary.fit.methods[id],tr=el("methods").insertRow();
+  node(tr,"td",s);
+  node(tr,"td",((r.n-r.falseOpen-r.falseClose)/r.n*100).toFixed(2)+"%");
+  node(tr,"td",r.exact.length);
+}
+resetExample();
+</script>
+</html>

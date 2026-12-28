@@ -68,3 +68,125 @@ export function learnBook(observations, depth) {
   }
   return { book, ambiguous, fallback, distinctions };
 }
+
+// From a Moore table to a Mealy table. Only future replies count: output on
+// an edge, then forget the distinction between origins with identical futures.
+// Give all pairs of retained rows a shortest nonempty distinguishing word.
+export function compactBook(book) {
+  let group = book.map(() => 0);
+  for (;;) {
+    const names = new Map();
+    const refined = book.map(r => {
+      const key = r.next.map(i => book[i].y + "/" + group[i]).join(",");
+      if (!names.has(key)) names.set(key, names.size);
+      return names.get(key);
+    });
+    if (group.every((x,i) => refined[i] === x)) break;
+    group = refined;
+  }
+  const rows = Array.from(new Set(group), id => {
+    const sources = group.flatMap((g,i) => g === id ? [i] : []);
+    const edges = book[sources[0]].next.map(i => ({ y: book[i].y, to: group[i] }));
+    return { sources, edges };
+  });
+  function separate(a,b) {
+    const queue = [[a,b,""]], seen = new Set();
+    for (const [i,j,prefix] of queue) {
+      if (i === j || seen.has(i + "/" + j)) continue;
+      seen.add(i + "/" + j);
+      for (const x of [0,1]) {
+        const l = rows[i].edges[x], r = rows[j].edges[x];
+        if (l.y !== r.y) return prefix + x;
+        queue.push([l.to,r.to,prefix+x]);
+      }
+    }
+    throw new Error("Unseparated rows");
+  }
+  const witnesses = [];
+  for (let i = 1; i < rows.length; i++) for (let j = 0; j < i; j++) {
+    witnesses.push({ i, j, word: separate(i,j) });
+  }
+  return { rows, witnesses };
+}
+
+export function followTable(rows, word, start = 0) {
+  if (typeof word !== "string" || !/^[01]+$/.test(word)) throw new TypeError("Expected a binary word");
+  const route = [];
+  let row = start;
+  for (const x of word) {
+    const { y, to } = rows[row][Number(x)];
+    route.push({ row, x: Number(x), y, to });
+    row = to;
+  }
+  return route;
+}
+
+// Mark rows whose future output is independent of the ENTIRE continuation.
+// For each label take the greatest set closed under both possible inputs.
+// A shortest path from reset to each such row is a reproducible witness.
+// If the undecided subgraph is acyclic, find the last possible decision beat.
+export function fixedFutures(table) {
+  const fixed = new Map();
+  for (const y of [0, 1]) {
+    const keep = new Set(table.keys());
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const i of keep) {
+        if (table[i].some(e => e.y !== y || !keep.has(e.to))) {
+          keep.delete(i);
+          changed = true;
+        }
+      }
+    }
+    for (const i of keep) fixed.set(i, y);
+  }
+  const paths = new Map([[0,""]]);
+  for (const [i,prefix] of paths) {
+    table[i].forEach(({ to },bit) => {
+      if (!paths.has(to)) paths.set(to, prefix + bit);
+    });
+  }
+  const locks = [...fixed].filter(([i]) => paths.has(i)).map(([i, y]) =>
+    ({ row: i, after: paths.get(i), y }));
+  const depth = new Map();
+  function last(i) {
+    if (fixed.has(i)) return 0;
+    if (!depth.has(i)) {
+      depth.set(i, Infinity);
+      depth.set(i, 1 + Math.max(...table[i].map(e => last(e.to))));
+    }
+    return depth.get(i);
+  }
+  const n = last(0);
+  return { locks, latest: Number.isFinite(n) ? n : null };
+}
+
+// A clock that alternates forever has no constant future, yet it ignores its
+// input. Look for equal-length continuations that elicit OPPOSITE answers.
+// Search pairs of states in lockstep, remembering one shortest path per pair.
+// If there is none, the future can depend on the clock but not the input.
+export function inputChoices(table) {
+  const paths = new Map([[0, ""]]);
+  for (const [i, prefix] of paths) table[i].forEach(({ to }, x) => {
+    if (!paths.has(to)) paths.set(to, prefix + x);
+  });
+  function choice(start) {
+    const queue = [[start, start, "", ""]], seen = new Set([start + "/" + start]);
+    for (const [i, j, a, b] of queue) {
+      for (const x of [0, 1]) for (const y of [0, 1]) {
+        const l = table[i][x], r = table[j][y];
+        if (l.y !== r.y) return l.y ? { open: b + y, shut: a + x } : { open: a + x, shut: b + y };
+        const key = l.to + "/" + r.to;
+        if (!seen.has(key)) {
+          seen.add(key);
+          queue.push([l.to, r.to, a + x, b + y]);
+        }
+      }
+    }
+    return null;
+  }
+  const rows = Array.from(paths, ([row, after]) => ({ row, after, choice: choice(row) }));
+  const longest = rows.every(r => r.choice) ? Math.max(...rows.map(r => r.choice.open.length)) : null;
+  return { rows, longest };
+}

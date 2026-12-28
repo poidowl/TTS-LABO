@@ -13,6 +13,8 @@
 
 **[ホシ　ノ　ウミ　ヘ](concepts/genesis/cognition/HOSHI_NO_UMI.md)**　用意した問いに二つの世界が同じ答えを返すとき、何を問えば違いが見えるか。その問いの作り方を、次の世界へ持っていけるか。
 
+**[ヒビキの温室　情報のカビ](concepts/genesis/cognition/HIBIKI.md)**　小さなニューラル二株が、どれだけ待ってもつついても同じ返事をする。その規則を3行で書く。途中で記憶を一つ替えて、二株の違いを見る。
+
 **[モノナス　モノナシ　ナレリ](concepts/genesis/cognition/NARERI.md)**　同じ七音しか返さないナレリ壱号と、問いを作る TTS。固定順から増えた一勝と、無作為に届かなかった初航海。
 
 **[ツゲル](concepts/genesis/cognition/TSUGERU.md)**　道に迷って受け取った「ミチ」の二文字だけを、次の場面の LLM に手渡す。

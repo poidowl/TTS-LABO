@@ -17,6 +17,8 @@
 
 **[ツゲル](concepts/genesis/cognition/TSUGERU.md)**　道に迷って受け取った「ミチ」の二文字だけを、次の場面の LLM に手渡す。
 
+**[ウタガウ](concepts/genesis/cognition/UTAGAU.md)**　ワカッタをハンパに戻す。四つの記録を残したまま別の説明を作り、次に何を聞けばよいかを決める。
+
 ---
 
 ## TTS-LABO · 声をファイルに、ファイルを声に

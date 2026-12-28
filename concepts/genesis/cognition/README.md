@@ -6,6 +6,8 @@
 
 **[ツゲル](TSUGERU.md)**　道に迷って受け取った「ミチ」の二文字だけを、次の場面の LLM に手渡す。
 
+**[ウタガウ](UTAGAU.md)**　ワカッタをハンパに戻す。四つの記録を残したまま別の説明を作り、次に何を聞けばよいかを決める。
+
 `TTS-LABO` の **`TTS` ブランチ**（**Thinking Theory Synthesis / 思考理論合成**）における実験系です。人間と複数 LLM（Carbon / Neon / Astra）の **131 コミット＋10 実験文書（苦闘の記録）** を「思考の WAV」として採掘し、**非可換・反事実の考素（思考音素 / Noeme）代数** から問題解決規則（`genesis.thought_lawbook.v1`）と純 JS ニューラル方策（`NeuralNoemePolicy`）を抽出し、**非音声 JS コーディング課題 6 問** への汎化・過去失敗の再現・留一除去アブレーションを検証します。
 
 ## 構成
@@ -101,7 +103,7 @@ node --test test/genesis_cognition_yamato.test.mjs
 node concepts/genesis/cognition/build_yamato.mjs /tmp/yamato.html
 ```
 
-かな一字で働きを呼ぶ実験言語。字への割り当てはこの試作用に決めた。日本語の語源説や自然言語解析は含まない。
+かな一字、または「ウタガウ」の一語で働きを呼ぶ実験言語。字への割り当てはこの試作用に決めた。日本語の語源説や自然言語解析は含まない。
 考素は第一章の `EpistemicOperator` へ渡す。声を記述する AKINA には手を加えない。
 ブラウザ実験は最後のコマンドで作ったファイルを開くと、外部通信なしで動く。
 
@@ -126,6 +128,7 @@ node concepts/genesis/cognition/build_yamato.mjs /tmp/yamato.html
 | 音 | 働き |
 |---|---|
 | イ・レ・テ | 見本の受領・観測の照合・途中記録 |
+| ウタガウ | 観測に合う別の説明を追加する。課題が渡す [doubt](UTAGAU.md) を使う |
 | ワ・ミ | I 分離・P 探査。これらは実験の候補入力にも作用する |
 | ソ・ハ・ヌ・フ | F 反証・B 挟撃・A 除去・H 保留試験 |
 | ト・ツ・ヘ | R 捉え直し・C 連動・S 重複除去 |

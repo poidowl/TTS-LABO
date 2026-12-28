@@ -25,11 +25,21 @@ h2{font-size:17px;font-weight:700}.n{font:600 13px ui-monospace,monospace;color:
 footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:20px;font-size:12px;color:var(--sub)}[hidden]{display:none!important}
 @media(max-width:770px){.grid{grid-template-columns:1fr;gap:12px}main{padding-top:14px}.logo svg{width:36px;height:36px}header>.tag{display:none}nav button{padding:7px 8px;font-size:13px}nav{padding:10px 0;gap:4px}#explain{min-height:0}#trace button{width:35px}textarea{min-height:93px}.rule{margin:14px 0 9px}.actions button{padding:8px 5px}}
 @media(max-width:400px){#lex{grid-template-columns:1fr}button{padding:9px}#trace{gap:4px}#trace button{width:32px}}
+#trace button.phrase{width:auto;padding-inline:10px}
+#scene{font:700 clamp(18px,2vw,22px)/1.6 var(--serif);margin:12px 0}
+#given{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:14px}
+#given span{border-bottom:1px solid var(--line);padding:5px 0}
+#fuda .row{margin:14px 0 8px}#toggle{padding:5px 10px;font-size:13px}
+#forecast{background:var(--fog);color:#123c39;border-radius:8px;padding:14px 16px;margin:14px 0}
+#probe{font:700 20px/1.6 var(--serif)}#predictions div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-top:1px solid #c3d8d2;margin-top:8px;padding-top:8px}
+#predictions b{white-space:nowrap}#reveal,#again{margin-top:12px;width:100%}#observed{color:var(--red);font-weight:700;overflow-wrap:anywhere}
+@media(max-width:770px){.fuda #right{grid-row:1}#forecast{padding:12px}#predictions{font-size:14px}}
+@media(max-width:355px){#given{grid-template-columns:1fr}}
 </style>
 <main>
 <header><div class="logo"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="1" y="1" width="46" height="46" rx="8" fill="#af361e"/><path d="M21 8h6M9 15h30M14 21h20M14 27h20M15 33h18v7H15z" stroke="#fffef9" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
 <div><h1>ヤマトコトバ</h1><div class="tag">GENESIS　/　考素の実験室</div></div></div><span class="tag">THINKING THEORY SYNTHESIS　 ·　 0.1</span></header>
-<nav aria-label="例題"><button>イワレテ ミレバ</button><button>一音をつくる</button><button>順序を返す</button></nav>
+<nav aria-label="例題"><button>イワレテ ミレバ</button><button>一音をつくる</button><button>順序を返す</button><button id="doubtTab">ウタガウ</button></nav>
 <div class="grid">
 <section>
 <div class="row"><h2><label for="source"><span class="n">01</span>かなで手順を書く</label></h2><span class="tag">EDIT</span></div>
@@ -43,6 +53,22 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-
 </section>
 <section id="right">
 <div class="row"><h2 id="topic">どこまでが「オレ版」？</h2><span id="status" aria-live="polite"></span></div>
+<div id="fuda" hidden>
+<p id="scene">「まだ見たことがないところへ」</p>
+<p class="small">同じ一文に添えた札 → Qwen が選んだ語</p>
+<div id="given"></div>
+<div class="row"><h2 id="alternatives"></h2><button id="toggle"></button></div>
+<p id="doubtText"></p>
+<div id="forecast" hidden>
+<p id="probe"></p>
+<div id="predictions"></div>
+<button class="primary" id="reveal">レ　Qwen の実測を見る</button>
+</div>
+<p id="observed" aria-live="polite"></p>
+<button id="again" class="primary" hidden>もう一度疑う</button>
+<details id="repeat" hidden><summary>この説明は全55件に合う？</summary><p id="check"></p></details>
+<p class="hint">Qwen2.5 の実験記録を再生。札の読みと合わず発行を保留した場合も、モデルが選んだ語を表示する。</p>
+</div>
 <div id="field">
 <div class="seed"><span class="yes">○</span><span>失敗したやつも見せてや。</span><span class="no">×</span><span>成功例だけを見せてください。</span></div>
 <div id="log"></div>
@@ -62,44 +88,119 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-
 <!-- importmap -->
 <script type="module">
 import { runYamato, YAMATO } from "./yamato.mjs";
-import { questions, voiceOrView } from "./yamato_cases.mjs";
+import { questions, voiceOrView, fudaTrial, fudaSign, fudaWord, fudaSource, auditFuda } from "./yamato_cases.mjs";
 const $ = id => document.getElementById(id);
+const withDoubt="イレテ ウタガウ ミレバ", withoutDoubt="イレテ ミレバ", twice=fudaSource;
 const examples = [
  ["イワレテ　ミレバ\nミレバ「シ「SO!!」」「シ「まだ」」","一音ごとに働きがある。ミで問いを選び、レで答えを受け、バで一つに絞れたかを判定する。"],
  ["ナ「ホ」「ミレバ」\nイワレテ　ホ　ホ","ナで「ミレバ」に「ホ」と名をつけた。ホを呼ぶたびに、同じ手順がその時の候補に働く。"],
- ["ユ「ソ」「ト」","ソは反例を置く。トは捉え直す。ユが二つの手順の順番を入れ替える。"]
+ ["ユ「ソ」「ト」","ソは反例を置く。トは捉え直す。ユが二つの手順の順番を入れ替える。"],
+ [withDoubt,"イレテで見本を照合し、ウタガウで別の説明を探す。ミで予測が割れる札を選び、レで実測を読み、バで一つに絞れたかを調べる。"]
 ];
 const tabs = [...document.querySelectorAll("nav button")];
-let index=0, replies=[], lastSource="", run;
+const isFuda=()=>tabs[index]===$("doubtTab");
+let index=0, replies=[], lastSource="", run, revealed=0;
 const statuses={idle:"考素のみ",received:"見本を受領",unique:"一つに決定",ask:"回答待ち",unresolved:"未決着",contradiction:"該当なし"};
 function select(i){
   const event=run.trace[i];
   [...$("trace").children].forEach((b,j)=>b.setAttribute("aria-pressed",String(i===j)));
   if(!event){$("explain").textContent="";return}
-  const detail=event.probe?questions[event.probe.x]:event.measured?questions[event.measured.x]+" → "+(event.measured.y[0]?"○":"×"):event.name||event.text||"";
+  const question=x=>isFuda()?fudaSign(x):questions[x];
+  const answer=y=>isFuda()?fudaWord(y):y[0]?"○":"×";
+  const detail=event.probe?question(event.probe.x):event.measured?question(event.measured.x)+" → "+answer(event.measured.y):
+    event.doubt?.added?.length?"追加　"+event.doubt.added.join(" ／ "):event.name||event.text||"";
   $("explain").textContent=(i+1)+"手目　"+event.token+"　"+event.label+"　"+detail+"　"+(event.status==="idle"?"":statuses[event.status]);
 }
 function render(){
   $("error").textContent="";
-  try {run=runYamato($("source").value,voiceOrView(replies))}
+  const fuda=isFuda();
+  document.querySelector(".grid").classList.toggle("fuda",fuda);
+  const task=fuda?fudaTrial(revealed):voiceOrView(replies);
+  try {run=runYamato($("source").value,task)}
   catch(err){$("error").textContent=err.message;$("right").hidden=true;$("trace").replaceChildren();$("count").textContent="";$("explain").textContent="";return}
   lastSource=$("source").value;
   $("right").hidden=false;
   const {result,state,trace}=run;
   const active=result.status!=="idle";
-  $("topic").textContent=active?"どこまでが「オレ版」？":"考素の実行結果";
-  $("field").hidden=!active;
-  $("status").textContent=statuses[result.status];
+  $("topic").textContent=!active?"考素の実行結果":fuda?"別の説明はつく？":"どこまでが「オレ版」？";
+  $("field").hidden=!active||fuda;
+  $("fuda").hidden=!active||!fuda;
+  $("status").textContent=fuda&&result.probe?"予測を比較中":statuses[result.status];
   $("trace").replaceChildren();
   $("count").textContent=trace.length+" 手";
   trace.forEach((e,i)=>{
     const b=document.createElement("button");
     b.append(e.token);
+    if(e.token.length>1)b.className="phrase";
     const id=document.createElement("span");id.textContent=e.id||"·";b.append(id);
     b.setAttribute("aria-label",(i+1)+"手目 "+e.token+" "+e.label);
     b.onclick=()=>select(i);$("trace").append(b);
   });
   select(result.probe?trace.findLastIndex(e=>e.probe):trace.length-1);
+  const lastProbe=trace.findLastIndex(e=>e.probe);
+  const canReply=lastProbe>=0 && trace.slice(lastProbe+1).some(e=>e.op==="レ" && e.status==="ask");
+  if(active && fuda)renderFuda(task,lastProbe,canReply);
+  if(active && !fuda)renderVoice(canReply);
+  $("report").textContent=run.output.join("　");
+  $("signals").hidden=fuda && active;
+  $("signals").textContent="考素列　"+(state.trace.join(" → ")||"なし");
+  if(!active){
+    const base=runYamato("ソト").state;
+    $("signals").textContent+="\nモデル内の負債　"+state.epistemicDebt+"\n比較用　ソ → ト の負債　"+base.epistemicDebt+"\n\nCarbonの規則で計算した内部値。人の賢さを測った値ではありません。";
+  }
+  $("details").textContent=JSON.stringify(run,null,2);
+}
+function renderFuda(task,lastProbe,canReply){
+  const {trace,result}=run;
+  $("given").replaceChildren();
+  for(const {x,y} of task.given){
+    const line=document.createElement("span");
+    line.textContent=fudaSign(x)+" → "+fudaWord(y);$("given").append(line);
+  }
+  const added=trace.flatMap(e=>e.doubt?.added??[]);
+  const second=added.length>1;
+  $("toggle").hidden=![withDoubt,withoutDoubt,twice].includes(lastSource);
+  $("toggle").textContent=lastSource===twice?"一度目に戻す":lastSource===withDoubt?"ウタガウを外す":"ウタガウを戻す";
+  $("alternatives").textContent=second?"二度目のウタガウ":added.length?"仮説　1 → 2":"仮説　1";
+  $("doubtText").textContent=second?"カミでも「未知」が出た。では「ミ」を含まない札なら必ず「橋」になる？":
+    "「未知」が出るのはミチとウミの二枚だけ。"+
+    (added.length?"そう思ったけど、二枚に共通する「ミ」に反応したのかも。":"この仮説で四つの記録を説明できる。次の問いは出てこない。");
+  if(![withDoubt, withoutDoubt, twice].includes(lastSource)){
+    $("alternatives").textContent="今残っている説明";
+    $("doubtText").textContent=result.remaining.join(" ／ ") || "該当なし";
+  }
+  const probe=trace[lastProbe]?.probe;
+  const measured=trace.slice(lastProbe+1).find(e=>e.measured)?.measured;
+  $("again").hidden=!(lastSource===withDoubt && measured && result.status==="unique");
+  $("repeat").hidden=!(second && measured && lastSource===twice);
+  $("repeat").open=false;
+  if(!$("repeat").hidden){
+    const {records,conflicts}=auditFuda();
+    const sign=conflicts[0]?.sign;
+    const replies=records.filter(r=>r.sign===sign).map(r=>r.observed);
+    $("check").textContent="11条件を5周。"+records.length+"件のうち"+conflicts.length+"件は予測と違った。"+sign+"の返事は順に「"+replies.join("、")+"」。札だけでは答えが一つに決まらない。";
+  }
+  $("forecast").hidden=!probe;
+  $("observed").textContent=added.length&&!probe?"ミで予測が割れる札を探せる。":"";
+  if(!probe)return;
+  $("probe").textContent="「"+fudaSign(probe.x)+"」を渡したら？";
+  $("predictions").replaceChildren();
+  for(const {ids,y} of probe.predictions){
+    const row=document.createElement("div"),pred=document.createElement("b");
+    pred.textContent="「"+fudaWord(y)+"」";
+    row.append(ids.join(" ／ "),pred);$("predictions").append(row);
+  }
+  $("reveal").disabled=!measured&&!canReply;
+  $("reveal").textContent=measured?"実測を伏せて戻す":canReply?"レ　Qwen の実測を見る":"レを足すと実測を読める";
+  if(measured){
+    const verdict=result.status==="contradiction"?"どちらの予測とも違った。":
+      result.status==="unique"?"ここまでで残る仮説は『"+result.remaining[0]+"』。":"まだ一つには絞れない。";
+    $("observed").textContent="実測は「"+fudaWord(measured.y)+"」。"+verdict+
+      (second?"アメに「ミ」はない。ほかの記録も照らし合わせよう。":"ほかの札でも通るだろうか。");
+  }
+}
+function renderVoice(canReply){
+  const {result,trace}=run;
   $("log").replaceChildren();
   for (const e of trace.filter(e=>e.measured)) {
     const line=document.createElement("div");
@@ -107,7 +208,6 @@ function render(){
   }
   $("question").hidden=!result.probe;
   $("quote").textContent=result.probe?questions[result.probe.x]:"";
-  const canReply=trace.some(e=>e.op==="レ" && e.status==="ask");
   $("accept").disabled=$("reject").disabled=!canReply;
   $("prompt").textContent=canReply?"第"+(replies.length+1)+"問　これもオレ版？":"レを足して実行すると返答できる";
   $("list").replaceChildren();
@@ -122,17 +222,17 @@ function render(){
   }
   $("remaining").textContent="残る仮説　"+result.remaining.length+" / 4";
   $("back").disabled=!replies.length;
-  $("report").textContent=run.output.join("　");
-  $("signals").textContent="考素列　"+(state.trace.join(" → ")||"なし");
-  if(!active){
-    const base=runYamato("ソト").state;
-    $("signals").textContent+="\nモデル内の負債　"+state.epistemicDebt+"\n比較用　ソ → ト の負債　"+base.epistemicDebt+"\n\nCarbonの規則で計算した内部値。人の賢さを測った値ではありません。";
-  }
-  $("details").textContent=JSON.stringify(run,null,2);
 }
-function load(i){index=i;replies=[];tabs.forEach((tab,j)=>tab.setAttribute("aria-pressed",String(i===j)));$("source").value=examples[i][0];$("tip").textContent=examples[i][1];render()}
+function load(i){index=i;replies=[];revealed=0;tabs.forEach((tab,j)=>tab.setAttribute("aria-pressed",String(i===j)));$("source").value=examples[i][0];$("tip").textContent=examples[i][1];render()}
 tabs.forEach((tab,i)=>tab.onclick=()=>load(i));
-$("exec").onclick=()=>{replies=[];render()};
+$("exec").onclick=()=>{replies=[];revealed=0;render()};
+$("reveal").onclick=()=>{revealed+=run.result.probe?1:-1;render()};
+$("again").onclick=()=>{$("source").value=twice;render()};
+$("toggle").onclick=()=>{
+  revealed=lastSource===twice?1:0;
+  $("source").value=lastSource===withDoubt?withoutDoubt:withDoubt;
+  render();
+};
 $("reset").onclick=()=>load(index);
 function changed(){
   if($("source").value!==lastSource){$("right").hidden=true;$("trace").replaceChildren();$("count").textContent="";$("explain").textContent="編集後は「実行する」で開始。";$("error").textContent=""}
@@ -150,6 +250,6 @@ for (const [k,v] of Object.entries(YAMATO)){
   };
   $("lex").append(b);
 }
-load(0);
+load(location.hash==="#utagau" || (!location.hash && document.body.dataset.start==="utagau") ? tabs.indexOf($("doubtTab")) : 0);
 </script>
 </html>

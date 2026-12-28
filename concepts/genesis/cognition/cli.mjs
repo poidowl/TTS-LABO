@@ -13,7 +13,8 @@
  *   nareri [anything]             ナレリ壱号
  *   tsugeru scene... [--carry kana] [--model name | --prompt | --reply json] [--json]  Show one kana inscription
  *   hoshi [--json]                Compare learned, fixed and uniform questions
- *   yamato [source] [--reply=10] [--json]   Run a kana noeme program
+ *   utagau [--json]              Replay two rounds of doubt and check all readings
+ *   yamato [source] [--reply=10 | --fuda] [--json]   Run a kana noeme program
  *   hodoku [--json]               Keep tied programs, ask a separating question, and exchange learned registers
  *   hodoku-history dirA dirB     Cross corpus content with split assignments in two local checkouts (JSON)
  *   audit-repo [dir] [--json]     Run read-only polyglot ThoughtLaw structural hazard scanner
@@ -43,7 +44,7 @@ import { nareri } from "./nareri.mjs";
 import { runHoshi } from "./hoshi.mjs";
 import { blindPairs } from "./hoshi_pairs.mjs";
 import { runYamato } from "./yamato.mjs";
-import { questions, voiceOrView } from "./yamato_cases.mjs";
+import { questions, voiceOrView, fudaTrial, fudaSign, fudaWord, fudaSource, fudaScene, auditFuda } from "./yamato_cases.mjs";
 
 const args = process.argv.slice(2);
 const cmd = args[0] || "study";
@@ -293,23 +294,42 @@ if (cmd === "tsugeru") {
   const report = runHoshi(blindPairs);
   if (asJson) console.log(JSON.stringify(report, null, 2));
   else printHoshi(report);
+} else if (cmd === "utagau") {
+  const run = runYamato(fudaSource, fudaTrial(true));
+  const audit = auditFuda();
+  if (asJson) console.log(JSON.stringify({ scene: fudaScene, source: fudaSource, run, audit }, null, 2));
+  else {
+    console.log(fudaSource, "　", fudaScene, "　Qwen の記録から");
+    for (const e of run.trace) {
+      if (e.doubt) console.log("ウタガウ", e.doubt.before.join(" ／ "), "に加えて", e.doubt.added.join(" ／ "));
+      if (e.probe) console.log("ミ", fudaSign(e.probe.x), "→", e.probe.predictions.map(p => p.ids.join("・") + "なら" + fudaWord(p.y)).join(" ／ "));
+      if (e.measured) console.log("レ", fudaSign(e.measured.x), "→", fudaWord(e.measured.y));
+    }
+    console.log("残った説明", audit.hypothesis, "　全記録", audit.records.length, "件中、矛盾", audit.conflicts.length, "件");
+    for (const r of audit.conflicts) console.log(r.round + "周目", r.sign, "予測", r.prediction, "実測", r.observed);
+  }
 } else if (cmd === "yamato") {
   try {
-    if (args.slice(1).some(a => a.startsWith("--") && a !== "--json" && !a.startsWith("--reply="))) {
-      throw new Error("使える指定は --json と --reply= です");
+    const fuda = args.includes("--fuda");
+    if (args.slice(1).some(a => a.startsWith("--") && a !== "--json" && a !== "--fuda" && !a.startsWith("--reply="))) {
+      throw new Error("使える指定は --json、--fuda、--reply= です");
     }
-    const source = positionalArgs.join(" ") || "イワレテ ミレバ ミレバ";
+    if (fuda && args.some(a => a.startsWith("--reply="))) throw new Error("--fuda は実測を使うので --reply= と併用できません");
+    const source = positionalArgs.join(" ") || (fuda ? fudaSource : "イワレテ ミレバ ミレバ");
     const bits = args.find(a => a.startsWith("--reply="))?.slice(8) ?? "";
     if (!/^[01]*$/.test(bits)) throw new Error("--reply= には 1 と 0 で回答してください");
-    const run = runYamato(source, voiceOrView([...bits].map(Number)));
+    const run = runYamato(source, fuda ? fudaTrial(true) : voiceOrView([...bits].map(Number)));
     if (asJson) console.log(JSON.stringify(run, null, 2));
     else {
       console.log(source);
       for (const e of run.trace) {
-        console.log(e.token, e.id || "·", e.label, e.probe ? questions[e.probe.x] : e.measured ?
-          (e.measured.y[0] ? "はい" : "いいえ") : e.text ?? e.name ?? "");
+        console.log(e.token, e.id || "·", e.label, e.probe ? (fuda ? fudaSign(e.probe.x) : questions[e.probe.x]) : e.measured ?
+          (fuda ? fudaWord(e.measured.y) : e.measured.y[0] ? "はい" : "いいえ") : e.doubt?.added.join(" ／ ") ?? e.text ?? e.name ?? "");
       }
-      if (run.result.status === "ask") console.log("これもオレ版？", questions[run.result.probe.x]);
+      if (run.result.status === "ask") {
+        if (fuda) for (const p of run.result.probe.predictions) console.log(p.ids.join(" ／ "), "→", fudaWord(p.y));
+        else console.log("これもオレ版？", questions[run.result.probe.x]);
+      }
       console.log("候補", run.result.remaining.join(" ／ ") || "該当なし");
     }
   } catch (error) {
@@ -402,6 +422,6 @@ if (cmd === "tsugeru") {
     printStudySummary(study);
   }
 } else {
-  console.error(`Unknown command "${cmd}". Use: study | path-study | time-machine | salvo | chapter2 | chapter3 | wukong | nareri | tsugeru | hoshi | yamato | hodoku | hodoku-history dirA dirB | audit-repo [dir] | mine | discover | ablate | critique [--json]`);
+  console.error(`Unknown command "${cmd}". Use: study | path-study | time-machine | salvo | chapter2 | chapter3 | wukong | nareri | tsugeru | hoshi | utagau | yamato | hodoku | hodoku-history dirA dirB | audit-repo [dir] | mine | discover | ablate | critique [--json]`);
   process.exit(1);
 }

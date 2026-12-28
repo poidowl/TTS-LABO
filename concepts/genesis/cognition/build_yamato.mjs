@@ -8,7 +8,9 @@ for (const mod of ["noemes", "epistemic_algebra", "distinguish", "yamato", "yama
   const source = read(mod + ".mjs").replaceAll('from "./', 'from "lab/');
   imports["lab/" + mod + ".mjs"] = "data:text/javascript;base64," + Buffer.from(source).toString("base64");
 }
-const page = read("yamato_lab.html").replace('<!-- importmap -->',
+const page = read("yamato_lab.html")
+  .replace("<main>", process.argv.includes("--utagau") ? '<body data-start="utagau"><main>' : "<main>")
+  .replace('<!-- importmap -->',
   '<script type="importmap">' + JSON.stringify({ imports }) + '</script>')
   .replaceAll('from "./', 'from "lab/');
 writeFileSync(file, page, { flag: "wx" });

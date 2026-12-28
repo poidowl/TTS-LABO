@@ -7,6 +7,7 @@ const calls = {
   イ: ["見本を受け取る"], レ: ["観測を照らし合わせる"], テ: ["ここまでを記録する"],
   バ: ["一つに決まったかで分ける"], ナ: ["手順に名をつける"], ヨ: ["名を呼ぶ"],
   ユ: ["二つの手順を入れ替えて実行"], シ: ["言葉を示す"],
+  ウタガウ: ["観測を残して別の説明を探す"],
   ソ: ["反例を先に置く", "F"], ワ: ["一つだけ変える", "I"], ハ: ["両側から挟む", "B"],
   ミ: ["違いが出る問いを選ぶ", "P"], ヌ: ["一つ抜いて調べる", "A"], フ: ["伏せた試験を開く", "H"],
   ト: ["捉え直す", "R"], ツ: ["二つの動きをつなぐ", "C"], ヘ: ["重なりを減らす", "S"],
@@ -66,7 +67,10 @@ export function compileYamato(source) {
         break;
       }
       const at = pos;
-      const op = kana(text[pos++]);
+      // Preserve programs that already use ウ as a user-defined one-kana call.
+      const phrase = !shorthand.has("ウ") && kana(text.slice(pos, pos + 4)) === "ウタガウ";
+      const op = phrase ? "ウタガウ" : kana(text[pos]);
+      pos += phrase ? 4 : 1;
       if (shorthand.has(op)) {
         code.push({ op: "ヨ", name: op, token: op, at });
         continue;
@@ -76,7 +80,7 @@ export function compileYamato(source) {
       if (op === "ナ" || op === "ヨ") node.name = literal(true);
       if (op === "シ") node.text = literal(false);
       if (op === "ナ") {
-        if (Object.hasOwn(YAMATO, node.name)) fail("その音はすでにあります「" + node.name + "」", at);
+        if (node.name.length === 1 && Object.hasOwn(YAMATO, node.name)) fail("その音はすでにあります「" + node.name + "」", at);
         if (node.name.length === 1) shorthand.add(node.name);
         node.body = block(depth + 1);
       }
@@ -98,7 +102,8 @@ export function compileYamato(source) {
  * Carbon's algebra runs alongside the evidence. Model scores never select an answer. */
 export function runYamato(source, task = {}) {
   const program = compileYamato(source);
-  const { given = [], candidates = [], pool = [], answer = null, tol = 1e-9 } = task;
+  const { given = [], pool = [], answer = null, tol = 1e-9, doubt } = task;
+  const candidates = [...(task.candidates ?? [])];
   const names = new Map(), stack = [], trace = [], output = [], observations = [];
   const seen = given.map(({ x, y }) => ({ x: vector(x), y: vector(y) }));
   const inputs = pool.map(vector);
@@ -120,7 +125,7 @@ export function runYamato(source, task = {}) {
     for (const node of code) {
       if (paused) return;
       // A second query cannot overtake an unanswered one. Replay with a longer reply list.
-      if (node.op === "ミ" && pending) {
+      if ((node.op === "ミ" || node.op === "ウタガウ") && pending) {
         paused = true;
         return;
       }
@@ -157,6 +162,43 @@ export function runYamato(source, task = {}) {
           }
           compare();
           break;
+        case "ウタガウ": {
+          if (!received) fail("まずイで見本を受け取ってください");
+          if (typeof doubt !== "function") fail("この課題には別の説明を作る手順がありません。御札の例は --fuda またはウタガウのタブで試せます");
+          compare();
+          const [current] = result.remaining;
+          const audit = event.doubt = { before: [...result.remaining], added: [], rejected: [] };
+          if (result.status !== "unique") {
+            audit.reason = result.status;
+            break;
+          }
+          // A generator sees copies of the evidence, never the oracle or future replies.
+          const evidence = observations.map(({ x, y }) => ({ x: x.slice(), y: y.slice() }));
+          const proposed = doubt({ current, observations: evidence });
+          if (!Array.isArray(proposed) || proposed.length > 64) fail("提案は一度に64本までの配列です");
+          const allowed = inputs.filter(permitted);
+          const accepted = [candidates.find(c => c.id === current)];
+          for (const alt of proposed) {
+            if (!alt || typeof alt.id !== "string" || !alt.id || typeof alt.fn !== "function") fail("提案に名と予測関数が必要です");
+            let reason;
+            if (candidates.some(c => c.id === alt.id)) reason = "duplicate";
+            else if (!distinguish([alt], observations, [], { tol }).remaining.length) reason = "contradiction";
+            else if (accepted.some(c => !distinguish([c, alt], observations, allowed, { tol }).probe)) {
+              reason = "inseparable";
+            }
+            if (reason) audit.rejected.push({ id: alt.id, reason });
+            else {
+              candidates.push(alt);
+              accepted.push(alt);
+              audit.added.push(alt.id);
+            }
+          }
+          if (audit.added.length) {
+            decided = null;
+            compare();
+          }
+          break;
+        }
         case "ミ":
           if (!candidates.length && !seen.length) break; // Pure noeme composition
           if (!received) fail("まずイで見本を受け取ってください");

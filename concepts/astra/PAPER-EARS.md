@@ -1892,6 +1892,13 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 - **[Effect of Vowel Context on the Recognition of Initial Consonants in Kannada](https://doi.org/10.7874/jao.2017.00122)（Kalaiah・Bhat、2017）**｜何がわかった：12母語話者の840 CV発話を正常聴力の若年成人17名が14択で識別。/i/の後続条件が最も難しく、/ʈ t d/は母音間で21ポイント超の正答率差。/n m/などは差が小さい。本文確認、雑音のない単音節・選択肢あり。
   - ラボで何を一つ試す：MIMIの反り舌・歯音識別をCV5母音別の混同行列で評価し、特に/i u/で母音への遷移を改善する。平均ASR値だけでなく母語者の同定を分ける。
 
+### ハウサ語：喉と口の動作の同期、下降調の時間制約
+
+- **[Vertical larynx actions and intergestural timing stability in Hausa ejectives and implosives](https://doi.org/10.1515/phon-2023-0052)（Oh・Byrd・Goldstein・Narayanan、2024）**｜何がわかった：北部ナイジェリア出身の母語話者3名のリアルタイムMRI。放出音は肺気流による対音より大きな喉頭上下運動を示すが、入破音と通常の子音の違いは動きの大きさより口腔閉鎖との時間関係に現れる。本文確認、直接の気圧測定・聴取評価ではない。
+  - ラボで何を一つ試す：/ɓ b/・/ɗ d/で閉鎖時間や母音を固定し、閉鎖中の喉頭動作に対応する周期成分の変化時刻だけをずらした規則表を比較。放出音と同一の規則にしない。
+- **[The Effects of Duration and Sonority on Contour Tone Distribution—Typological Survey and Formal Analysis](https://linguistics.ucla.edu/general/dissertations/Zhang.2001.pdf)（Zhang、2001、博士論文 §4.2.2.3）**｜何がわかった：ハウサ語母語話者1名、阻害音終止CVOの17語×5回。高調97ms、低調87ms、下降調109msの母音長平均。別の各3語比較では下降幅がCVO 20Hz、長母音CVV 41Hz、母音長は107ms対247ms。本文確認、単一話者の語読みで一般値や知覚閾値ではない。
+  - ラボで何を一つ試す：下降調を各音節の絶対Hz曲線で一律に生成せず、短母音＋阻害音終止と長母音の別規則を持つ。まず時間を固定した下降幅の比較を母語者の語同定で評価。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

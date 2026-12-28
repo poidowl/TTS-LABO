@@ -1962,6 +1962,15 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 - **[Mappila Malayalam](https://doi.org/10.1017/S0025100326101121)（Thesni & Punnoose、2026-10-01、IPA Illustration）**｜何がわかった：Malappuram出身50–65歳の女性3人、絵・読文・会話。標準語にある有気破裂音がこの変種には見られず、語中重子音の閉鎖時間は長く、弱勢母音の短縮・中央化も観測。本文・音声資料への参照確認、実際の試聴なし。マラヤーラム語全体の規則ではない。
   - ラボで何を一つ試す：標準語とMappilaの設定を分け、同じ借用語の有気・無気だけを変える。母語話者評価と方言ラベルを分離する。
 
+### バスク語：摩擦音3種とアクセント（2026-12-29）
+
+- **[Moments of moments: Acoustic phonetic character and within-category variability of the Basque three-sibilant contrast](https://www.internationalphoneticassociation.org/icphs-proceedings/ICPhS2019/papers/ICPhS_1877.pdf)（Jaggers & Baese-Berk、ICPhS 2019）**｜何がわかった：バスク語母語・スペイン語との二言語話者28人、無意味CV、3摩擦音1379トークン。計5音響指標の判別分析ではスペクトル重心が有意（x 7200、s 7507、z 7780Hz）。中央のsは変動も小さい。英語27人の比較あり、本文確認。ただし知覚実験ではなく、性別・話者差や録音帯域にも依存する。
+  - ラボで何を一つ試す：3摩擦音のノイズ重心を相対位置で制御し、中央カテゴリだけ分散を狭める。話者・母音を固定して母語話者の3択識別を試す。
+- **[A classroom study on the perception and production of Basque sibilant fricatives by native speakers of English](https://doi.org/10.1387/asju.25918)（Beristain、2025公開）**｜何がわかった：初級バスク語履修者（英語母語）10人、バスク語母語対照2人、授業5週目の朗読とABX識別。二つの歯茎摩擦音の識別が他の組より難しく、発音でも英語のsに寄る傾向。要旨確認、小標本・L2学習者であって母語話者の一般的な弁別閾値ではない。
+  - ラボで何を一つ試す：上の3種を同じ母音で合成し、バスク語母語話者と他言語話者で別々にABXを集計する。
+- **[Tonal and durational correlates of accent in contexts of downstep in Lekeitio Basque](https://doi.org/10.1017/S0025100303001294)（Elordieta & Hualde、2003）**｜何がわかった：5話者のLekeitio方言では、前の語のアクセントで後の音高変動が縮むときも、アクセント音節からの下降が残った。音節を延ばす効果は5人中2人だけ。要旨確認、全バスク語の韻律規則にはできない。
+  - ラボで何を一つ試す：先行アクセント後だけ後続F0の振幅を縮め、下降の位置を維持する規則と下降を消す規則の聴き比べ。音節長は固定。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

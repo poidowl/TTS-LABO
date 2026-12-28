@@ -1908,6 +1908,15 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 - **[Perception of Syntagmatic Tone Intervals in Ìgbò and Yorùbá](https://doi.org/10.21437/TAL.2016-23)（Carter-Ényì・Carter-Ényì、2016）**｜何がわかった：ナイジェリアの参加者計1409名が2言語いずれかを評価、ヨルバ語405刺激・イボ語452刺激。2話者の発声の音高を半音刻みで操作した絵2択。上下方向の違いは変化幅のみの違いより明確に同定された。本文確認、ヨルバ語の音節内曲線は統制せず、人数は両言語合計。
   - ラボで何を一つ試す：語の音素・時間・響きを固定して、同方向の小幅／大幅な下降と上昇／下降の対を別に測る。声調の曲線形状を変える実験は別に行う。
 
+### アムハラ語：放出音は一律に強い破裂音・短いVOTとは限らない
+
+- **[Acoustic characteristics of ejectives in Amharic](https://doi.org/10.21437/Interspeech.2009-648)（Seid・Rajendran・Yegnanarayana、2009）**｜何がわかった：母語話者男性1名（34歳）の単語読み、各語12回中最初と最後を除外。放出音の閉鎖が長く、口の閉鎖解放から周期的な発声までの時間（VOT）が短い傾向。線形予測残差とゼロ周波数フィルタで境界を測定。本文確認、単一話者の結果。
+  - ラボで何を一つ試す：MIMIで口の閉鎖解放と周期音の開始を別のイベントとして保存し、VOTだけを変えた対を評価。
+- **[Revisiting glottalic production mechanisms: Evidence from phonological and non-phonological ejectives in real-time MRI](https://edoc.ub.uni-muenchen.de/36800/)（Price、2025、博士論文第3章）**｜何がわかった：ドイツ在住のアムハラ語母語話者11名（女性4名）、対象語271、分析2624音（両唇音除外）。/tʼ kʼ/では喉頭上昇を確認。先行研究とは逆にVOTが通常の無声破裂音より長く、単子音で＋8.47ms、長子音で＋15.13ms、語中では有意差なし。口の閉鎖時間には有意な差なし。本文・表3.5確認、MRI内発話で知覚評価ではない。
+  - ラボで何を一つ試す：VOT短縮を放出音の必須規則とせず、同じ/t/と/k/の閉鎖長・母音を固定したVOT短／長の対を音素同定で比較。喉頭操作の検証は別に行う。
+- **[Gemination in Amharic: Examination of the Duration of Amharic Consonants](https://ejol.aau.edu.et/index.php/EJOLL/article/view/1118)（Derib Ado Jekale、2017巻・ウェブ掲載2021）**｜何がわかった：母語話者3名の単語読み。長子音は短子音の約2倍になり得るが語末は語中より長い。長子音に限った有声・無声の長さの差は有意ではない。公開要旨確認、話者別の数値未確認。
+  - ラボで何を一つ試す：長短の指定を音素列から消さず、まず同じ子音で語中と語末の長さを独立に変更して聴取評価。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

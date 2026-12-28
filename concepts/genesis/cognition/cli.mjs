@@ -11,6 +11,7 @@
  *   chapter2 [--json]             Run Chapter 2: recursive Noeme invention, horizon vs speedup, ablation & collapse falsifiers
  *   chapter3 [--json]             Run Chapter 3 (alias: wukong): 108,000-li self-audit & Five-Fingers inscriptions
  *   hodoku [--json]               Keep tied programs, ask a separating question, and exchange learned registers
+ *   hodoku-history dirA dirB     Cross corpus content with split assignments in two local checkouts (JSON)
  *   audit-repo [dir] [--json]     Run read-only polyglot ThoughtLaw structural hazard scanner
  *   mine [--json]                 Mine TTS-LABO git history & lab docs into struggle dipoles
  *   discover [--json]             Discover counterfactual ThoughtLawBook vs naive imitation baseline
@@ -27,6 +28,7 @@ import {
 } from "./git_time_machine.mjs";
 import { runGenesisCognitionChapter3 } from "./godel_finger_lab.mjs";
 import { runHodokuStudy } from "./hodoku.mjs";
+import { auditHistorySplits } from "./hodoku_history.mjs";
 import { auditThoughtLawBook, discoverThoughtLaws, induceNaiveImitationLaws } from "./law_inducer.mjs";
 import { runThreeVolleySalvo } from "./single_spine_surgeon.mjs";
 import { runExecutionPathUnificationStudy } from "./unfamiliar_ug_arena.mjs";
@@ -228,6 +230,10 @@ if (cmd === "hodoku") {
   const study = runHodokuStudy();
   if (asJson) console.log(JSON.stringify(study, null, 2));
   else printHodoku(study);
+} else if (cmd === "hodoku-history") {
+  if (positionalArgs.length !== 2) throw new Error("Expected two local repository paths");
+  const [a, b] = positionalArgs.map(repoRoot => mineTtsLaboCorpus({ repoRoot }));
+  console.log(JSON.stringify(auditHistorySplits(a, b), null, 2));
 } else if (cmd === "mine") {
   const corpus = mineTtsLaboCorpus({ repoRoot: process.cwd() });
   console.log(JSON.stringify(asJson ? corpus : { summary: corpus.summary, docInventory: corpus.docInventory }, null, 2));
@@ -306,6 +312,6 @@ if (cmd === "hodoku") {
     printStudySummary(study);
   }
 } else {
-  console.error(`Unknown command "${cmd}". Use: study | path-study | time-machine | salvo | chapter2 | chapter3 | wukong | hodoku | audit-repo [dir] | mine | discover | ablate | critique [--json]`);
+  console.error(`Unknown command "${cmd}". Use: study | path-study | time-machine | salvo | chapter2 | chapter3 | wukong | hodoku | hodoku-history dirA dirB | audit-repo [dir] | mine | discover | ablate | critique [--json]`);
   process.exit(1);
 }

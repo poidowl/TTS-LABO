@@ -191,3 +191,4 @@ export {
 } from "./godel_finger_lab.mjs";
 
 export { distinguish, inferScanCandidates, runHodokuStudy } from "./hodoku.mjs";
+export { auditHistorySplits, crossHistorySplits } from "./hodoku_history.mjs";

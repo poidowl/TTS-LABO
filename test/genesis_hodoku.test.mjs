@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import vm from "node:vm";
 import {
-  compileFoldScanVm, createCodingChallenges, distinguish, inferScanCandidates,
+  compileFoldScanVm, createCodingChallenges, crossHistorySplits, distinguish, inferScanCandidates,
   matchingFoldPrograms, runHodokuStudy, synthesizeFromRawBytecode,
 } from "../concepts/genesis/cognition/index.mjs";
 
@@ -107,4 +107,17 @@ test("One extra observation identifies the memory source and leaves the initiali
     assert.ok(c.trials.every(t => t.x.length >= 7 && t.outputs.length === 2));
     assert.ok(c.maxError < 1e-9);
   }
+});
+
+test("Split exchange swaps only shared assignments, preserving content, row order and unique rows", () => {
+  const a = [{ id: "p", value: 1 }, { id: "q", value: 2 }, { id: "r", value: 3 }];
+  const b = [{ id: "q", value: 4 }, { id: "p", value: 5 }, { id: "s", value: 6 }];
+  const left = { allTransitions: a, trainTransitions: [a[0], a[2]], holdoutTransitions: [a[1]] };
+  const right = { allTransitions: b, trainTransitions: [b[0]], holdoutTransitions: [b[1], b[2]] };
+  const result = crossHistorySplits(left, right, s => s.trainTransitions.map(t => t.value));
+  assert.deepEqual(result.moved, ["p", "q"]);
+  assert.deepEqual(result.A, { rows: 3, own: [1, 3], swapped: [2, 3] });
+  assert.deepEqual(result.B, { rows: 3, own: [4], swapped: [5] });
+  assert.throws(() => crossHistorySplits(left, { ...right, holdoutTransitions: b }, () => 0), /repeated/);
+  assert.throws(() => crossHistorySplits(left, { ...right, allTransitions: a }, () => 0), /partition/);
 });

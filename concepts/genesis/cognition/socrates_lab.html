@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ソクラテスと、二枚の札｜Genesis・ウタガウ</title>
+<style>
+:root{--ink:#1a302d;--pale:#5a6963;--paper:#faf7ee;--line:#d9d6c8;--sea:#006856;--rust:#a13e23}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.7 system-ui,sans-serif}
+main{width:min(920px,92%);margin:auto;padding:26px 0}header,.row,.brand{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header{border-block:2px solid var(--ink);padding:9px 0;font-size:12px;letter-spacing:.14em;font-weight:700}.brand{gap:10px}
+h1,h2{line-height:1.4;margin:0;font-family:Georgia,"Yu Mincho",serif;text-wrap:balance}h1{font-size:clamp(25px,4.7vw,44px);margin-top:28px}h2{font-size:clamp(21px,3vw,26px)}
+p{margin:7px 0}button,select{font:inherit;cursor:pointer;color:inherit;border:1px solid var(--ink);border-radius:7px;background:#fffef9;padding:8px 15px}
+button:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d78021;outline-offset:4px}
+#cards{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:15px 0}.card{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px 9px;min-height:140px;gap:5px;border:1px solid #9daba2;box-shadow:0 3px 0 #dcdace}
+.card strong{font:normal clamp(22px,5vw,46px)/1.45 Georgia,serif;overflow-wrap:anywhere;max-width:100%}.card small{color:var(--pale);overflow-wrap:anywhere;max-width:100%}
+.card:not(:disabled):hover,.card[data-move=yes]{border-color:var(--sea);background:#e3f1e9;box-shadow:0 3px 0 var(--sea)}
+.card:disabled{cursor:default;opacity:1}.card b{font-size:13px}.card[data-move=yes] b,.accent,a{color:var(--sea)}
+#next{background:var(--ink);color:white;padding:7px 18px}#next:disabled{opacity:.43;cursor:default}#answer{flex:1;font-weight:600;font-size:15px}
+section{margin-top:24px;padding:21px 0;border-top:1px solid var(--line)}select{font-weight:600;padding:5px 12px}.note,footer,details{font-size:14px;color:var(--pale)}
+table{border-collapse:collapse;width:100%;table-layout:fixed;text-align:center;margin:16px 0 12px}th{font-size:14px;line-height:1.6}td{font:600 29px/1.5 Georgia,serif;border-bottom:5px solid currentColor}
+th+th,td+td{border-left:5px solid var(--paper)}th:first-child,td:first-child{color:var(--sea)}th:last-child,td:last-child{color:var(--rust)}
+#verdict{font-weight:700}summary{cursor:pointer;color:var(--ink);font-weight:600}footer{border-top:1px solid var(--line);padding:14px 0;font-size:12px}
+@media(max-width:580px){#cards{gap:8px}.card{min-height:110px}.card small,th{font-size:12px}header{font-size:10px;letter-spacing:.05em}#answer{flex-basis:100%}.row{gap:8px}#next{width:100%}main{padding:14px 0}body{font-size:15px}}
+</style>
+<main>
+<header><span class="brand"><svg width="60" height="18" viewBox="0 0 60 18" aria-hidden="true"><path d="M0 16H18V2H5V10H12M18 16H38V2H25V10H32M38 16H58V2H45V10H52" fill="none" stroke="#006856" stroke-width="3"/></svg>GENESIS　ウタガウ</span><span>ΚΡΑΤΥΛΟΣ　426c–e</span></header>
+<h1>ソクラテスと、二枚の札</h1>
+<p>ソクラテスは、舌が震える <b class="accent" lang="grc">ρ</b> ローに「動き」を見た。同じ長さの動詞を二つ並べたら、どっちが「動き」の仲間やろ？</p>
+<div id="cards"></div>
+<div class="row"><div id="answer" role="status"></div><button type="button" id="next" disabled>次の二枚　→</button></div>
+<section>
+<div class="row"><h2>全組の集計を一字ずつ見る</h2><label>試す字　<select id="letter"></select></label></div>
+<p class="note" id="scope"></p>
+<table aria-label="選んだ字がどちらの札にあるか"><thead><tr><th>勝ち<br>動きの札だけ</th><th>保留<br>両方にある・両方にない</th><th>負け<br>もう片方だけ</th></tr></thead>
+<tbody><tr><td id="wins"></td><td id="ties"></td><td id="losses"></td></tr></tbody></table>
+<div aria-live="polite"><p id="verdict"></p><p class="note" id="detail"></p></div>
+<details><summary>「動き」の決め方と、偶然の見積もり方</summary>
+<p>ディキンソン大学の語彙表で Movement に分類された動詞を「動き」とした。μένω「とどまる」や παύω「止める」も入る。英訳に動作が含まれても、別の分類ならもう片方の札に入る。見出しの最初の語からアクセント・気息などの記号を除き、同じ文字数で組める全ペアを比較した。</p>
+<p>一つの動詞が何度も登場する。そこで、語の長さごとに「動き」の語数を保って分類を割り振り直し、ρ の勝ち数と負け数の差が今回以上になる割合を計算した。各ペアを独立の試合とは数えない。</p>
+<p>調べたのは綴りと現代の語彙分類の関係。古代の発音や命名の由来、個々の話者の気持ちまでは決められない。</p>
+</details>
+</section>
+<footer><a href="https://github.com/PerseusDL/canonical-greekLit/blob/master/data/tlg0059/tlg005/tlg0059.tlg005.perseus-grc2.xml#L1570-L1572">プラトン『クラテュロス』426c–e</a> に着想を得た実験。<br>
+語彙と分類は <a href="https://dcc.dickinson.edu/greek-core-list">Dickinson College Commentaries, Greek Core List</a> より。Dickinson College のデータを抽出して対に組み、加工した語彙データも同じ <a href="https://dcc.dickinson.edu/terms-use">CC BY-SA</a> で共有します。</footer>
+</main>
+<script>
+"use strict";
+const lab = __LAB_JSON__;
+const get = id => document.getElementById(id);
+const letter = get("letter"), next = get("next"), cards = get("cards"), answer = get("answer");
+const has = (word, glyph) => word.normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().replaceAll("ς","σ").includes(glyph);
+let index = lab.probe, revealed = false, deck = [];
+for (const x of lab.letters) letter.add(new Option(x.letter + (x.letter === "ρ" ? "　事前予測" : "　探索"),x.letter));
+letter.value = "ρ";
+get("scope").textContent = "比較候補の動詞 " + lab.verbs + " 語のうち「動き」は " + lab.movements + " 語。" + lab.compared + " 語で組めた全 " + lab.pairs.length + " 組を比べる。";
+function tally(){
+  const {letter:g,wins,losses,ties} = lab.letters.find(x => x.letter === letter.value);
+  for(const [id,n] of Object.entries({wins,losses,ties})) get(id).textContent = n;
+  get("verdict").textContent = g + " が片方だけにある " + (wins+losses) + " 組では、" +
+    (wins === losses ? "勝ち負けは同数。" : Math.abs(wins-losses) + " 組ぶん、" + (wins>losses ? "動きの側が多い。" : "動き以外の側が多い。"));
+  get("detail").textContent = g === "ρ" ? "文字数をそろえたまま分類を無作為に入れ替えると、この差以上に「動き」の側に偏る確率は " +
+    Number((lab.p*100).toPrecision(4)) + "％。この語彙表では、ρ の差は偶然でも珍しくない。" :
+    "上の二択は ρ のまま。ここで選んだ字は後から試したもの。よく当たる字を後で選んでも、予測が当たったとは言えない。";
+}
+function deal(){
+  const pair = lab.pairs[index], leftIsMove = Math.random()<.5;
+  revealed = false; cards.replaceChildren(); next.disabled = true;
+  answer.textContent = (index === lab.probe ? "ウタガウが選んだ一語と、同じ長さの一語。" : "") + "「動き」だと思う札を押してみて。";
+  for (const isMove of [leftIsMove,!leftIsMove]) {
+    const b = document.createElement("button"), word = document.createElement("strong");
+    b.className = "card"; word.lang = "grc"; word.textContent = isMove ? pair.move : pair.other;
+    b.append(word); cards.append(b);
+    b.onclick = () => {
+      if (revealed) return;
+      revealed = true;
+      for (const [i,card] of [...cards.children].entries()){
+        const move = i===0 ? leftIsMove : !leftIsMove;
+        card.disabled = true; card.dataset.move = move ? "yes" : "no";
+        const tag = document.createElement("b"), gloss = document.createElement("small");
+        tag.textContent = (card === b ? "選択　" : "") + (move ? "動き" : "別の分類");
+        const jp = {"ἄγω":"導く・運ぶ", "χρή":"〜すべきだ"};
+        gloss.lang = jp[card.querySelector("strong").textContent] ? "ja" : "en";
+        gloss.textContent = jp[card.querySelector("strong").textContent] ?? (move ? pair.moveGloss : pair.otherGloss);
+        card.prepend(tag); card.append(gloss);
+      }
+      const a = has(pair.move,"ρ"), c = has(pair.other,"ρ");
+      answer.textContent = (isMove ? "当たり。 " : "もう片方やった。 ") + (a===c ? (a ? "両方に ρ がある。" : "両方とも ρ がない。") + "一字では選べない。" : a ? "ρ は「動き」のほうにある。" : "ρ は「動き」のほうにない。予測が外れた。");
+      if (index === lab.probe) answer.textContent += "　「例だけ」なら χρή は動きに入らず、「ρ があれば」なら入る。この一問は前者の予測どおり。";
+      next.disabled = lab.pairs.length < 2; next.focus({preventScroll:true});
+    };
+  }
+}
+next.onclick = () => {
+  if(!deck.length) deck = lab.pairs.map((_,i)=>i).filter(i=>i!==index);
+  index = deck.splice(Math.floor(Math.random()*deck.length),1)[0];
+  deal(); cards.firstElementChild.focus({preventScroll:true});
+};
+letter.onchange = tally;
+tally(); deal();
+</script>
+</html>

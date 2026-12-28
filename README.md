@@ -19,6 +19,8 @@
 
 **[ウタガウ](concepts/genesis/cognition/UTAGAU.md)**　ワカッタをハンパに戻す。四つの記録を残したまま別の説明を作り、次に何を聞けばよいかを決める。
 
+**[ソクラテスと「ウタガウ」](concepts/genesis/cognition/SOCRATES.md)**　ρ のある動詞に動きは多いか。『クラテュロス』の例を外し、古代ギリシャ語の語彙表で試す。
+
 ---
 
 ## TTS-LABO · 声をファイルに、ファイルを声に

@@ -13,6 +13,7 @@
  *   nareri [anything]             ナレリ壱号
  *   tsugeru scene... [--carry kana] [--model name | --prompt | --reply json] [--json]  Show one kana inscription
  *   hoshi [--json]                Compare learned, fixed and uniform questions
+ *   socrates csv [--json] [--html file.html]   Test rho and motion on DCC verbs
  *   utagau [--json]              Replay two rounds of doubt and check all readings
  *   yamato [source] [--reply=10 | --fuda] [--json]   Run a kana noeme program
  *   hodoku [--json]               Keep tied programs, ask a separating question, and exchange learned registers
@@ -284,6 +285,14 @@ async function showShirushi(argv) {
 if (cmd === "tsugeru") {
   try {
     await showShirushi(args.slice(1));
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+  }
+} else if (cmd === "socrates") {
+  try {
+    const { showSocrates } = await import("./socrates_cli.mjs");
+    showSocrates(args.slice(1));
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

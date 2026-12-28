@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ヤマトコトバ　考素の実験室</title>
+<style>
+:root{--bg:#f6f3eb;--paper:#fffef9;--ink:#202724;--sub:#606762;--line:#d7d7cb;--red:#af361e;--soft:#f9e5d9;--green:#145852;--fog:#deeee8;--serif:"Yu Mincho","Noto Serif CJK JP",serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 system-ui,"Noto Sans CJK JP",sans-serif}main{width:min(1100px,93%);margin:auto;padding:24px 0 40px}
+button,textarea{font:inherit;color:inherit}button{cursor:pointer;border:1px solid var(--line);background:var(--paper);border-radius:6px;padding:8px 15px;font-weight:600}button:hover{border-color:var(--green);background:var(--fog);color:var(--green)}:focus-visible{outline:3px solid #cd8127;outline-offset:3px}button:disabled{opacity:.4;cursor:default}h1,h2,p{margin:0}header,.row,.actions,.logo,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,.row{justify-content:space-between}header{border-bottom:2px solid var(--ink);padding-bottom:17px}
+.logo{gap:14px}header svg{width:45px;height:45px}h1{font:700 clamp(22px,4vw,32px)/1.25 var(--serif);letter-spacing:.1em}
+.small,small,summary,.key{font-size:13px;color:var(--sub)}.tag{font:600 11px/1.4 ui-monospace,monospace;letter-spacing:.12em;color:var(--sub)}
+nav{gap:6px;padding:18px 0}nav button{font-size:14px;padding:6px 13px;background:transparent;border-color:transparent}button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.grid{display:grid;grid-template-columns:1.15fr 1fr;gap:18px;align-items:start}section{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:clamp(15px,2.4vw,26px);min-width:0}
+h2{font-size:17px;font-weight:700}.n{font:600 13px ui-monospace,monospace;color:var(--red);margin-right:9px}.primary{background:var(--green);color:white;border-color:var(--green)}.mainbtn{background:var(--red);border-color:var(--red);color:white;letter-spacing:.08em}textarea{width:100%;display:block;resize:vertical;padding:13px 16px;font:600 clamp(18px,2.2vw,23px)/1.9 var(--serif);letter-spacing:.05em;border-radius:7px;border:1px solid #c9cbbe;background:#fbfaf4;min-height:110px;margin:15px 0 10px;overflow-wrap:anywhere}
+#tip{margin:10px 0 0;font-size:14px;color:var(--sub)}.rule{border-top:1px solid var(--line);margin:20px 0 14px}
+#trace{display:flex;flex-wrap:wrap;gap:6px;margin-top:13px}#trace button{position:relative;padding:4px 0;width:39px;font:600 21px/1.3 var(--serif)}#trace button span{display:block;font:500 10px/1.5 monospace}#trace button[aria-pressed=true]{background:var(--soft);color:var(--red);border-color:var(--red)}
+#explain{font-size:14px;margin-top:13px;min-height:47px;overflow-wrap:anywhere}summary{cursor:pointer;font-weight:600;padding:8px 0}details{margin-top:10px}#lex{display:grid;grid-template-columns:1fr 1fr;gap:5px}#lex button{text-align:left;font-size:12px;font-weight:400;padding:6px}#lex b{font:700 17px var(--serif);margin-right:5px}
+#right{border-top:4px solid var(--green)}.seed{display:grid;grid-template-columns:auto 1fr;column-gap:9px;row-gap:4px;margin:13px 0 19px;font-size:14px}.yes{color:var(--green);font-weight:700}.no{color:var(--red);font-weight:700}
+#question{background:var(--fog);border-radius:8px;padding:19px;color:#123c39;margin:14px 0}#quote{font:700 clamp(19px,2.4vw,25px)/1.65 var(--serif);margin:9px 0 15px;overflow-wrap:anywhere}.actions button{flex:1}.actions{gap:8px}
+#list{list-style:none;margin:10px 0 0;padding:0}#list li{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding:8px 0;gap:8px}#list li.discarded{color:var(--sub);text-decoration:line-through}#list li b{font-size:12px;white-space:nowrap}#list li.winner{font-weight:700;color:var(--green)}.hint{margin-top:11px;font-size:13px;color:var(--sub)}
+#report{color:var(--red);font-weight:600;overflow-wrap:anywhere;white-space:pre-wrap}#report:not(:empty){margin:12px 0}
+#signals{background:var(--bg);padding:12px;margin-top:14px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+#log{font-size:13px;margin-bottom:12px}#status{font-size:13px;font-weight:700;color:var(--green)}
+#details{white-space:pre-wrap;font:13px/1.6 monospace;overflow-wrap:anywhere;max-height:240px;overflow:auto}
+footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:20px;font-size:12px;color:var(--sub)}[hidden]{display:none!important}
+@media(max-width:770px){.grid{grid-template-columns:1fr;gap:12px}main{padding-top:14px}.logo svg{width:36px;height:36px}header>.tag{display:none}nav button{padding:7px 8px;font-size:13px}nav{padding:10px 0;gap:4px}#explain{min-height:0}#trace button{width:35px}textarea{min-height:93px}.rule{margin:14px 0 9px}.actions button{padding:8px 5px}}
+@media(max-width:400px){#lex{grid-template-columns:1fr}button{padding:9px}#trace{gap:4px}#trace button{width:32px}}
+</style>
+<main>
+<header><div class="logo"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="1" y="1" width="46" height="46" rx="8" fill="#af361e"/><path d="M21 8h6M9 15h30M14 21h20M14 27h20M15 33h18v7H15z" stroke="#fffef9" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+<div><h1>ヤマトコトバ</h1><div class="tag">GENESIS　/　考素の実験室</div></div></div><span class="tag">THINKING THEORY SYNTHESIS　 ·　 0.1</span></header>
+<nav aria-label="例題"><button>イワレテ ミレバ</button><button>一音をつくる</button><button>順序を返す</button></nav>
+<div class="grid">
+<section>
+<div class="row"><h2><label for="source"><span class="n">01</span>かなで手順を書く</label></h2><span class="tag">EDIT</span></div>
+<textarea id="source" rows="2" spellcheck="false" autocapitalize="off"></textarea>
+<div class="row"><button class="mainbtn" id="exec">▶　実行する</button><button id="reset">例に戻す</button></div>
+<p id="tip"></p><p id="error" role="alert" class="no"></p>
+<div class="rule"></div>
+<div class="row"><h2><span class="n">02</span>実行した順にたどる</h2><span id="count" class="tag"></span></div>
+<div id="trace"></div><div id="explain" aria-live="polite"></div>
+<details><summary>音を選んでコードに足す</summary><div id="lex"></div></details>
+</section>
+<section id="right">
+<div class="row"><h2 id="topic">どこまでが「オレ版」？</h2><span id="status" aria-live="polite"></span></div>
+<div id="field">
+<div class="seed"><span class="yes">○</span><span>失敗したやつも見せてや。</span><span class="no">×</span><span>成功例だけを見せてください。</span></div>
+<div id="log"></div>
+<div id="question"><div id="prompt"></div><p id="quote"></p>
+<div class="actions"><button class="primary" id="accept">これもオレ版</button><button id="reject">ちゃう</button></div></div>
+<div class="row"><h2 id="remaining"></h2><button id="back">一つ戻す</button></div>
+<ul id="list"></ul>
+<p class="hint">口調と考えを別々に動かす、四つの仮説の実験。最初の○と×、文の分類はあらかじめ決めてある。</p>
+</div>
+<p id="report" aria-live="polite"></p>
+<div id="signals"></div>
+<details><summary>計算の内訳を見る</summary><pre id="details"></pre></details>
+</section>
+</div>
+<footer><span>音と働きの対応はこの実験用の仮説です。</span><span>端末内で実行　・　外部送信なし</span></footer>
+</main>
+<!-- importmap -->
+<script type="module">
+import { runYamato, YAMATO } from "./yamato.mjs";
+import { questions, voiceOrView } from "./yamato_cases.mjs";
+const $ = id => document.getElementById(id);
+const examples = [
+ ["イワレテ　ミレバ\nミレバ「シ「SO!!」」「シ「まだ」」","一音ごとに働きがある。ミで問いを選び、レで答えを受け、バで一つに絞れたかを判定する。"],
+ ["ナ「ホ」「ミレバ」\nイワレテ　ホ　ホ","ナで「ミレバ」に「ホ」と名をつけた。ホを呼ぶたびに、同じ手順がその時の候補に働く。"],
+ ["ユ「ソ」「ト」","ソは反例を置く。トは捉え直す。ユが二つの手順の順番を入れ替える。"]
+];
+const tabs = [...document.querySelectorAll("nav button")];
+let index=0, replies=[], lastSource="", run;
+const statuses={idle:"考素のみ",received:"見本を受領",unique:"一つに決定",ask:"回答待ち",unresolved:"未決着",contradiction:"該当なし"};
+function select(i){
+  const event=run.trace[i];
+  [...$("trace").children].forEach((b,j)=>b.setAttribute("aria-pressed",String(i===j)));
+  if(!event){$("explain").textContent="";return}
+  const detail=event.probe?questions[event.probe.x]:event.measured?questions[event.measured.x]+" → "+(event.measured.y[0]?"○":"×"):event.name||event.text||"";
+  $("explain").textContent=(i+1)+"手目　"+event.token+"　"+event.label+"　"+detail+"　"+(event.status==="idle"?"":statuses[event.status]);
+}
+function render(){
+  $("error").textContent="";
+  try {run=runYamato($("source").value,voiceOrView(replies))}
+  catch(err){$("error").textContent=err.message;$("right").hidden=true;$("trace").replaceChildren();$("count").textContent="";$("explain").textContent="";return}
+  lastSource=$("source").value;
+  $("right").hidden=false;
+  const {result,state,trace}=run;
+  const active=result.status!=="idle";
+  $("topic").textContent=active?"どこまでが「オレ版」？":"考素の実行結果";
+  $("field").hidden=!active;
+  $("status").textContent=statuses[result.status];
+  $("trace").replaceChildren();
+  $("count").textContent=trace.length+" 手";
+  trace.forEach((e,i)=>{
+    const b=document.createElement("button");
+    b.append(e.token);
+    const id=document.createElement("span");id.textContent=e.id||"·";b.append(id);
+    b.setAttribute("aria-label",(i+1)+"手目 "+e.token+" "+e.label);
+    b.onclick=()=>select(i);$("trace").append(b);
+  });
+  select(result.probe?trace.findLastIndex(e=>e.probe):trace.length-1);
+  $("log").replaceChildren();
+  for (const e of trace.filter(e=>e.measured)) {
+    const line=document.createElement("div");
+    line.textContent=(e.measured.y[0]?"○　":"×　")+questions[e.measured.x];$("log").append(line);
+  }
+  $("question").hidden=!result.probe;
+  $("quote").textContent=result.probe?questions[result.probe.x]:"";
+  const canReply=trace.some(e=>e.op==="レ" && e.status==="ask");
+  $("accept").disabled=$("reject").disabled=!canReply;
+  $("prompt").textContent=canReply?"第"+(replies.length+1)+"問　これもオレ版？":"レを足して実行すると返答できる";
+  $("list").replaceChildren();
+  for(const {id} of voiceOrView().candidates){
+    const li=document.createElement("li");li.textContent=id;
+    const pred=result.probe?.predictions.find(p=>p.ids.includes(id));
+    const b=document.createElement("b");
+    if(!result.remaining.includes(id))li.className="discarded";
+    else if(pred) b.textContent=pred.y[0]?"○ と予測":"× と予測";
+    else if(result.status==="unique"){li.className="winner";b.textContent="残った仮説"}
+    li.append(b);$("list").append(li);
+  }
+  $("remaining").textContent="残る仮説　"+result.remaining.length+" / 4";
+  $("back").disabled=!replies.length;
+  $("report").textContent=run.output.join("　");
+  $("signals").textContent="考素列　"+(state.trace.join(" → ")||"なし");
+  if(!active){
+    const base=runYamato("ソト").state;
+    $("signals").textContent+="\nモデル内の負債　"+state.epistemicDebt+"\n比較用　ソ → ト の負債　"+base.epistemicDebt+"\n\nCarbonの規則で計算した内部値。人の賢さを測った値ではありません。";
+  }
+  $("details").textContent=JSON.stringify(run,null,2);
+}
+function load(i){index=i;replies=[];tabs.forEach((tab,j)=>tab.setAttribute("aria-pressed",String(i===j)));$("source").value=examples[i][0];$("tip").textContent=examples[i][1];render()}
+tabs.forEach((tab,i)=>tab.onclick=()=>load(i));
+$("exec").onclick=()=>{replies=[];render()};
+$("reset").onclick=()=>load(index);
+function changed(){
+  if($("source").value!==lastSource){$("right").hidden=true;$("trace").replaceChildren();$("count").textContent="";$("explain").textContent="編集後は「実行する」で開始。";$("error").textContent=""}
+  else render();
+}
+$("source").oninput=changed;
+$("back").onclick=()=>{replies.pop();render()};
+$("accept").onclick=()=>{replies.push(1);render()};
+$("reject").onclick=()=>{replies.push(0);render()};
+for (const [k,v] of Object.entries(YAMATO)){
+  const b=document.createElement("button"), bold=document.createElement("b");bold.textContent=k;b.append(bold,v.label);
+  b.onclick=()=>{
+    const t=$("source"), token=({ナ:"ナ「ホ」「ミレバ」",ヨ:"ヨ「ホ」",シ:"シ「SO!!」",ユ:"ユ「ソ」「ト」"})[k]||k;
+    t.setRangeText(token,t.selectionStart,t.selectionEnd,"end");t.focus();changed();
+  };
+  $("lex").append(b);
+}
+load(0);
+</script>
+</html>

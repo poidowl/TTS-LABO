@@ -15,6 +15,8 @@
  */
 
 import { createHash } from "node:crypto";
+import { isVectorFinite, maxAbsDiffVectors } from "./distinguish.mjs";
+export { isVectorFinite, maxAbsDiffVectors };
 
 export const EXECUTABLE_NOEME_SCHEMA = "genesis.executable_noeme_library.v2";
 const EPS_DENOM = 1e-9;
@@ -313,26 +315,6 @@ export function buildTotalityFalsifierSuite(length = 12) {
 }
 
 const TOTALITY_SUITE_12 = buildTotalityFalsifierSuite(12);
-
-export function isVectorFinite(v) {
-  if (!(v instanceof Float64Array || Array.isArray(v))) return false;
-  for (let i = 0; i < v.length; i++) {
-    if (!Number.isFinite(v[i])) return false;
-  }
-  return true;
-}
-
-export function maxAbsDiffVectors(a, b) {
-  const n = Math.min(a.length, b.length);
-  if (a.length !== b.length) return Infinity;
-  let m = 0;
-  for (let i = 0; i < n; i++) {
-    const d = Math.abs(a[i] - b[i]);
-    if (!Number.isFinite(d)) return Infinity;
-    if (d > m) m = d;
-  }
-  return m;
-}
 
 export function evaluateMaxErrorOnCohort(fn, inputs, targets) {
   let worst = 0;

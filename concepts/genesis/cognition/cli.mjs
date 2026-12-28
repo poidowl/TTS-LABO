@@ -10,6 +10,7 @@
  *   salvo [--json]                Run the 3-volley salvo (live fixes, polyglot Blood 2.8.0/2.8.2, single-spine surgeon)
  *   chapter2 [--json]             Run Chapter 2: recursive Noeme invention, horizon vs speedup, ablation & collapse falsifiers
  *   chapter3 [--json]             Run Chapter 3 (alias: wukong): 108,000-li self-audit & Five-Fingers inscriptions
+ *   yamato [source] [--reply=10] [--json]   Run a kana noeme program
  *   hodoku [--json]               Keep tied programs, ask a separating question, and exchange learned registers
  *   hodoku-history dirA dirB     Cross corpus content with split assignments in two local checkouts (JSON)
  *   audit-repo [dir] [--json]     Run read-only polyglot ThoughtLaw structural hazard scanner
@@ -32,6 +33,9 @@ import { auditHistorySplits } from "./hodoku_history.mjs";
 import { auditThoughtLawBook, discoverThoughtLaws, induceNaiveImitationLaws } from "./law_inducer.mjs";
 import { runThreeVolleySalvo } from "./single_spine_surgeon.mjs";
 import { runExecutionPathUnificationStudy } from "./unfamiliar_ug_arena.mjs";
+
+import { runYamato } from "./yamato.mjs";
+import { questions, voiceOrView } from "./yamato_cases.mjs";
 
 const args = process.argv.slice(2);
 const cmd = args[0] || "study";
@@ -226,7 +230,30 @@ function printHodoku({ calibration, sources, crossed }) {
   }
 }
 
-if (cmd === "hodoku") {
+if (cmd === "yamato") {
+  try {
+    if (args.slice(1).some(a => a.startsWith("--") && a !== "--json" && !a.startsWith("--reply="))) {
+      throw new Error("使える指定は --json と --reply= です");
+    }
+    const source = positionalArgs.join(" ") || "イワレテ ミレバ ミレバ";
+    const bits = args.find(a => a.startsWith("--reply="))?.slice(8) ?? "";
+    if (!/^[01]*$/.test(bits)) throw new Error("--reply= には 1 と 0 で回答してください");
+    const run = runYamato(source, voiceOrView([...bits].map(Number)));
+    if (asJson) console.log(JSON.stringify(run, null, 2));
+    else {
+      console.log(source);
+      for (const e of run.trace) {
+        console.log(e.token, e.id || "·", e.label, e.probe ? questions[e.probe.x] : e.measured ?
+          (e.measured.y[0] ? "はい" : "いいえ") : e.text ?? e.name ?? "");
+      }
+      if (run.result.status === "ask") console.log("これもオレ版？", questions[run.result.probe.x]);
+      console.log("候補", run.result.remaining.join(" ／ ") || "該当なし");
+    }
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+  }
+} else if (cmd === "hodoku") {
   const study = runHodokuStudy();
   if (asJson) console.log(JSON.stringify(study, null, 2));
   else printHodoku(study);
@@ -312,6 +339,6 @@ if (cmd === "hodoku") {
     printStudySummary(study);
   }
 } else {
-  console.error(`Unknown command "${cmd}". Use: study | path-study | time-machine | salvo | chapter2 | chapter3 | wukong | hodoku | hodoku-history dirA dirB | audit-repo [dir] | mine | discover | ablate | critique [--json]`);
+  console.error(`Unknown command "${cmd}". Use: study | path-study | time-machine | salvo | chapter2 | chapter3 | wukong | yamato | hodoku | hodoku-history dirA dirB | audit-repo [dir] | mine | discover | ablate | critique [--json]`);
   process.exit(1);
 }

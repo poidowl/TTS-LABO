@@ -192,3 +192,5 @@ export {
 
 export { distinguish, inferScanCandidates, runHodokuStudy } from "./hodoku.mjs";
 export { auditHistorySplits, crossHistorySplits } from "./hodoku_history.mjs";
+export { compileYamato, runYamato, YAMATO } from "./yamato.mjs";
+export { voiceOrView } from "./yamato_cases.mjs";

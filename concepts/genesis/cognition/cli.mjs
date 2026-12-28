@@ -10,6 +10,8 @@
  *   salvo [--json]                Run the 3-volley salvo (live fixes, polyglot Blood 2.8.0/2.8.2, single-spine surgeon)
  *   chapter2 [--json]             Run Chapter 2: recursive Noeme invention, horizon vs speedup, ablation & collapse falsifiers
  *   chapter3 [--json]             Run Chapter 3 (alias: wukong): 108,000-li self-audit & Five-Fingers inscriptions
+ *   nareri [anything]             ナレリ壱号
+ *   hoshi [--json]                Compare learned, fixed and uniform questions
  *   yamato [source] [--reply=10] [--json]   Run a kana noeme program
  *   hodoku [--json]               Keep tied programs, ask a separating question, and exchange learned registers
  *   hodoku-history dirA dirB     Cross corpus content with split assignments in two local checkouts (JSON)
@@ -34,6 +36,9 @@ import { auditThoughtLawBook, discoverThoughtLaws, induceNaiveImitationLaws } fr
 import { runThreeVolleySalvo } from "./single_spine_surgeon.mjs";
 import { runExecutionPathUnificationStudy } from "./unfamiliar_ug_arena.mjs";
 
+import { nareri } from "./nareri.mjs";
+import { runHoshi } from "./hoshi.mjs";
+import { blindPairs } from "./hoshi_pairs.mjs";
 import { runYamato } from "./yamato.mjs";
 import { questions, voiceOrView } from "./yamato_cases.mjs";
 
@@ -230,7 +235,30 @@ function printHodoku({ calibration, sources, crossed }) {
   }
 }
 
-if (cmd === "yamato") {
+function printHoshi({ baseline, rules, demo, trials, summary }) {
+  console.log("モノナス　モノナシ　ナレリ");
+  console.log(baseline);
+  console.log("\n問いの作り方", rules.map(steps => steps.join(" → ")).join(" ／ "));
+  for (const t of [demo, ...trials]) {
+    const { probe } = t.learned;
+    const prefix = t === demo ? "見本" : "試験";
+    const verdict = probe ? probe.predictions.map(p => p.ids.join("/") + " " + JSON.stringify(p.y)).join("　")
+      : t.splits ? "見落とし" : "全域で同じ";
+    console.log(prefix, t.title, t.seed.join(""), "→", probe?.x.join("") ?? "保留", verdict);
+  }
+  console.log("\n区別できる", summary.separable, "組のうち　固定順", summary.fixed,
+    "　学習後", summary.learned, "　無作為の期待値", summary.randomExpected);
+  console.log("固定順から増えた組", summary.gained, "　失った組", summary.lost,
+    "　保留", summary.abstained, "　うち全域で同じ", summary.correctAbstentions);
+}
+
+if (cmd === "nareri") {
+  console.log(nareri());
+} else if (cmd === "hoshi") {
+  const report = runHoshi(blindPairs);
+  if (asJson) console.log(JSON.stringify(report, null, 2));
+  else printHoshi(report);
+} else if (cmd === "yamato") {
   try {
     if (args.slice(1).some(a => a.startsWith("--") && a !== "--json" && !a.startsWith("--reply="))) {
       throw new Error("使える指定は --json と --reply= です");
@@ -339,6 +367,6 @@ if (cmd === "yamato") {
     printStudySummary(study);
   }
 } else {
-  console.error(`Unknown command "${cmd}". Use: study | path-study | time-machine | salvo | chapter2 | chapter3 | wukong | yamato | hodoku | hodoku-history dirA dirB | audit-repo [dir] | mine | discover | ablate | critique [--json]`);
+  console.error(`Unknown command "${cmd}". Use: study | path-study | time-machine | salvo | chapter2 | chapter3 | wukong | nareri | hoshi | yamato | hodoku | hodoku-history dirA dirB | audit-repo [dir] | mine | discover | ablate | critique [--json]`);
   process.exit(1);
 }

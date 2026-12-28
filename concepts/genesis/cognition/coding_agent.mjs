@@ -15,7 +15,8 @@ import {
   EpistemicOperator,
   EpistemicState,
 } from "./epistemic_algebra.mjs";
-import { NOEME_IDS, NOEME_INDEX, PATHOLOGICAL_NOEMES, formatNoemeSequence } from "./noemes.mjs";
+import { CONSTRUCTIVE_NOEMES, NOEME_IDS, PATHOLOGICAL_NOEMES, formatNoemeSequence } from "./noemes.mjs";
+import { joinsEvidence, musubu } from "./shinwa.mjs";
 
 const round4 = (x) => Number(Number(x).toFixed(4));
 
@@ -69,6 +70,13 @@ function defaultTrapVariant(challenge) {
 
 function isFinalMoveForChallenge(challenge, patchKey) {
   return Boolean(patchKey) && (patchKey.startsWith("fix_") || patchKey.startsWith("trap_"));
+}
+
+// Look one step ahead without mutating the policy, applying an edit or grading it.
+function preview(challenge, state, action) {
+  const next = EpistemicOperator.fromNoeme(action).apply(state);
+  const key = selectPatchForNoeme(challenge, action, next.gates, next.trace);
+  return key && { action, code: challenge.variants[key] };
 }
 
 export class GenesisCodingAgent {
@@ -181,7 +189,7 @@ export class GenesisCodingAgent {
     };
   }
 
-  solveChallenge(challenge) {
+  solveChallenge(challenge, { carry } = {}) {
     let state = EpistemicState.neutral(challenge.syndrome);
     let currentVariant = "starter";
     let currentCode = challenge.variants.starter;
@@ -190,17 +198,35 @@ export class GenesisCodingAgent {
     const allVetoed = new Set();
     const allReorders = [];
     const sandboxFindings = [];
+    const witnesses = [];
+    const join = joinsEvidence(carry);
+    let link;
 
     for (let step = 0; step < this.maxSteps; step++) {
       const decision = this._scoreStep(challenge, state);
-      const chosen = decision.chosen;
+      let chosen = decision.chosen;
       decision.firedLaws.forEach((l) => allFiredLaws.add(l));
       decision.vetoed.forEach((v) => allVetoed.add(v));
       if (decision.reorders.length) allReorders.push(...decision.reorders);
 
-      const probeTarget = challenge.variants[currentVariant === "starter" ? defaultTrapVariant(challenge) : currentVariant];
+      // Try one connection before committing the move. Only actions reachable
+      // from this very state compete. No change to the book or the step budget.
+      const proposal = join && !link && preview(challenge, state, chosen);
+      let probeTarget = challenge.variants[currentVariant === "starter" ? defaultTrapVariant(challenge) : currentVariant];
+      if (proposal?.code) {
+        const peers = CONSTRUCTIVE_NOEMES.filter(a => a !== chosen && !decision.vetoed.includes(a))
+          .map(a => preview(challenge, state, a)).filter(p => p?.code);
+        const trial = musubu(proposal, peers, witnesses,
+          code => challenge.devProxy(code), (axis, code) => challenge.runProbe(axis, code));
+        link = { step, proposed: chosen, ...trial };
+        if (trial.action) {
+          chosen = trial.action;
+          probeTarget = peers.find(p => p.action === chosen).code;
+        }
+      }
       const probe = challenge.runProbe(chosen, probeTarget);
       if (probe.caught) sandboxFindings.push({ step, noeme: chosen, detail: probe.detail });
+      if (join && probe.caught === true) witnesses.push({ noeme: chosen, code: probeTarget });
 
       state = EpistemicOperator.fromNoeme(chosen).apply(state);
       const nextPatch = selectPatchForNoeme(challenge, chosen, state.gates, state.trace);
@@ -213,7 +239,7 @@ export class GenesisCodingAgent {
       steps.push({
         step,
         chosen,
-        decisionScore: decision.score,
+        decisionScore: chosen === decision.chosen ? decision.score : decision.scores[chosen],
         variant: currentVariant,
         devProxyScore: round4(devProxyScore),
         firedLaws: decision.firedLaws,
@@ -249,6 +275,7 @@ export class GenesisCodingAgent {
       vetoedPathologies: [...allVetoed],
       commutatorReorders: allReorders,
       sandboxFindings,
+      ...(carry == null ? {} : { shinwa: { carry, link: link ?? { status: join ? "no-proposal" : "unbound" } } }),
       steps,
     };
   }

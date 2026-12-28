@@ -12,6 +12,7 @@
  *   chapter3 [--json]             Run Chapter 3 (alias: wukong): 108,000-li self-audit & Five-Fingers inscriptions
  *   nareri [anything]             ナレリ壱号
  *   tsugeru scene... [--carry kana] [--model name | --prompt | --reply json] [--json]  Show one kana inscription
+ *   shinwa [verse...] [--sign | --carry kana] [--head] [--json]   Lend a story to one coding decision
  *   hoshi [--json]                Compare learned, fixed and uniform questions
  *   socrates csv [--json] [--html file.html]   Test rho and motion on DCC verbs
  *   utagau [--json]              Replay two rounds of doubt and check all readings
@@ -289,6 +290,14 @@ if (cmd === "tsugeru") {
     console.error(error.message);
     process.exitCode = 1;
   }
+} else if (cmd === "shinwa") {
+  try {
+    const { showShinwa } = await import("./shinwa_cli.mjs");
+    await showShinwa(args.slice(1));
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+  }
 } else if (cmd === "socrates") {
   try {
     const { showSocrates } = await import("./socrates_cli.mjs");
@@ -431,6 +440,6 @@ if (cmd === "tsugeru") {
     printStudySummary(study);
   }
 } else {
-  console.error(`Unknown command "${cmd}". Use: study | path-study | time-machine | salvo | chapter2 | chapter3 | wukong | nareri | tsugeru | hoshi | utagau | yamato | hodoku | hodoku-history dirA dirB | audit-repo [dir] | mine | discover | ablate | critique [--json]`);
+  console.error(`Unknown command "${cmd}". Use: study | path-study | time-machine | salvo | chapter2 | chapter3 | wukong | nareri | tsugeru | shinwa | hoshi | utagau | yamato | hodoku | hodoku-history dirA dirB | audit-repo [dir] | mine | discover | ablate | critique [--json]`);
   process.exit(1);
 }

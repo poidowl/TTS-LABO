@@ -197,4 +197,5 @@ export { voiceOrView, fudaTrial, fudaSource, fudaSign, fudaWord, fudaScene, audi
 export { nareri } from "./nareri.mjs";
 export { runHoshi, learnQuestions, generateQuestions, ask, hear } from "./hoshi.mjs";
 export { makeTsugeruTrial, tsugeru } from "./tsugeru.mjs";
+export { kuniumi, tellShinwa, joinsEvidence } from "./shinwa.mjs";
 export { compareGreek, askRho, readVerbs } from "./socrates.mjs";

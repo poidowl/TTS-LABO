@@ -1847,6 +1847,15 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 - **[What’s in a name? An investigation of first and second language speakers’ productions of Danish stød prosody using forms of the word navn ‘name’](https://journals.lub.lu.se/LWPL/en/article/view/30315)（Berthelsen、2026-06-10）**｜何がわかった：初級語navnの2語形を用いた小規模L1/L2発声比較で、学習者にも母語話者に似たstødの有無双方が現れ、長さ・F0・強度・HNRの使い方は一様でない。公開要旨確認、人数・個別効果量未確認。
   - ラボで何を一つ試す：同じ語のstødあり／なしについて声の締まりだけ切り替え、単に音が低いかではなく語形を区別できるかをデンマーク語母語話者に問う。
 
+### ジャワ語：破裂音の後の母音と息・響きの連動
+
+- **[Acoustic Correlates of the Javanese Light vs. Heavy Distinction: A Large-Scale Corpus Study](https://www.internationalphoneticassociation.org/icphs-proceedings/ICPhS2023/full_papers/1004.pdf)（Xu・Wilson、ICPhS 2023）**｜何がわかった：ジョグジャカルタのNgoko、185,000発話超・1,000人超のコーパスから語頭破裂音と後続母音を36,000トークン超分析。軽・重系列とも主に無声だが、重系列の後で母音のH1*-H2*が大きく、F1が低くF2が高い。声帯振動の有無と声門開度は分離し得る。本文確認、聴取評価ではない。
+  - ラボで何を一つ試す：p/b、t/d、k/gの閉鎖振動を単純切替せず、後続母音の息量を独立トグルし、次にF1/F2の文脈変化とVOTを別々に比較。方言・母音条件を固定する。
+- **[The role of larynx height in the Javanese tense ~ lax stop contrast](https://doi.org/10.1075/la.167.03bru)（Brunelle、2010）**｜何がわかった：2名の喉頭内視鏡映像（1994年収録）の再解析で弛緩系列の喉頭下降を観察。単純な有声／無声に還元できない調音仮説。出版社要旨確認、少人数で一般化不可。
+  - ラボで何を一つ試す：同じ息・F0のまま、重系列後の母音の共鳴周波数だけを変更してどの程度聞こえ方が変わるか確認。
+- **[The intonation of Banyumas Javanese](https://sprosig.org/sp2006/contents/papers/PS7-19_0208.pdf)（Stoel、2006）**｜何がわかった：Banyumas方言1話者、約350問答と即興物語。語アクセントではなく句境界音調で焦点終端の上昇下降／下降上昇を記述する提案。既存の語強勢分析に異論があり、全方言の確定則ではない。本文確認。
+  - ラボで何を一つ試す：同一文で語ごとの強勢を固定せず、焦点句の境界曲線だけを移動する聴き比べ。Banyumas母語話者による焦点の同定で評価。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

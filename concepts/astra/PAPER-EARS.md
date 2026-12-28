@@ -1782,6 +1782,20 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：後舌母音の後に中立母音がある語幹の接尾辞は語ごとに前舌・後舌・揺れがあるが、中立母音の数と最後の母音の高さに関係する傾向を母語者の新語試験でも確認。音響・音声合成研究ではなく語形規則の研究。人数・本文未確認。
   - ラボで何を一つ試す：接尾辞を生成する場合、例外の語彙表と透明な選択規則を分け、未知語で母語者評価する。既に綴りが与えられたTTSで母音調和を根拠に文字を書き換えない。
 
+### スウェーデン語：母音の長短・声道の動き・語アクセント（2026-12-28）
+
+- **[The acoustic characteristics of Swedish vowels](https://doi.org/10.1515/phon-2024-0011)**（Anna Persson、Phonetica 2024、[公開本文 §2–3](https://www.degruyterbrill.com/document/doi/10.1515/phon-2024-0011/html)、[SwehVd資料](https://osf.io/ruxnb/)）
+  - 何がわかった：ストックホルム周辺の母語話者41人・7,529母音の最終分析。長短母音は長さだけでなくF1・F2も違い、/yː/ と [ʏ] ではF3を加えると分類上特に有用。長い [eː]・[oː] は母音内の響きの移動も明瞭だった。産出データの識別度であり聴取試験ではない。
+  - ラボで何を一つ試す：/yː/ と [ʏ] のF1・F2・持続時間を固定した条件でF3の対立だけON/OFFし、母語者の聞き分けを測る。録音データを配布版へ取り込む必要はない。
+
+- **[Exploring Multidimensionality: Acoustic and Articulatory Correlates of Swedish Word Accents](https://doi.org/10.21437/Interspeech.2017-1502)**（Svensson Lundmark・Ambrazaitis・Ewald、Interspeech 2017、[公開要旨](https://www.isca-archive.org/interspeech_2017/lundmark17_interspeech.html)）
+  - 何がわかった：南部スウェーデン語の14人の音響・調音実験（舌運動の予備2人）。語アクセント2では強勢直後の子音が長く、アクセント1ではきしみ声が強かった。舌の母音目標に達する時刻もアクセント2の方が早い。南部方言の結果で、聴取への寄与は未確定。
+  - ラボで何を一つ試す：音高の形と子音長を固定し、アクセント別の声門パルス規則だけON/OFFして聞き分けと声質の好みを分けて検証する。
+
+- **[Segmental durations as a correlate of Swedish word accents: Evidence from Stockholm and Scania Swedish](https://journals.lub.lu.se/LWPL/en/article/view/23267)**（Ambrazaitis・Tronnier、Fonetik 2021、[公開要旨](https://journals.lub.lu.se/LWPL/en/article/view/23267)）
+  - 何がわかった：24人、2地域の発話で焦点と句末位置を統制。アクセント2の強勢母音と直後の子音が、アクセント1より長かった。2方言で共通する産出上の傾向で、要旨のみ確認。
+  - ラボで何を一つ試す：同じ語のF0曲線を固定し、強勢母音・直後子音のアクセント別時間配分だけ切替え、対立の識別率と自然さを別に測る。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

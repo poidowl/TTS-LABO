@@ -1810,6 +1810,20 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：男女各1人の6持続母音の矢状断MRIで舌と唇を計測。著者定義の舌体狭窄位置指標はF1と正、舌先狭窄位置指標はF2と負の相関。別室での5秒持続音を分析しており、少人数・実会話とは異なる。
   - ラボで何を一つ試す：同じ音源で舌体に対応する声道狭窄位置を一つ動かし、F1の応答を可視化。論文の測定指標とモデル座標の対応を先に明示し、自然発声の一般則と即断しない。
 
+### ノルウェー語：語アクセントの時刻と焦点、発話・知覚の違い（2026-12-28）
+
+- **[The Effect of Focus and Phrase Position on East Norwegian Lexical Tonal Accents](https://doi.org/10.1159/000453270)**（Kelly・Smiljanić、Phonetica 2017、[公開本文](https://scholarworks.aub.edu.lb/server/api/core/bitstreams/7acf6b00-b000-4f39-8f0c-121a5155f441/content)）
+  - 何がわかった：トロンデラーグ方言の母語話者10人、実験1で600発話を予定し14発話を除外。両語アクセントの高→低の形は共通だが時刻が異なり、対比焦点ではアクセント2の山が遅くなる。句末では強勢母音が短く、最終母音が長くなる。産出の実験でありノルウェー語全方言へ一般化しない。
+  - ラボで何を一つ試す：語アクセントのF0振幅・音素・長さを固定し、山谷の相対時刻だけ切り替えて方言母語者の語識別を確かめる。句末・焦点は別試験にする。
+
+- **[Perception of the Lexical Accent Contrast in One Variety of East Norwegian](https://doi.org/10.1177/0023830917714014)**（Kelly・Smiljanić、Language and Speech 2018、[公開本文](https://scholarworks.aub.edu.lb/server/api/core/bitstreams/c780183e-77b2-4fb9-89b2-fc4bbbbfdd58/content)）
+  - 何がわかった：同方言の聴取者24人中21人を分析、F0操作37種類。低点の時刻単独よりも初期の高点の時刻と下降開始の時刻の寄与が大きかった。低点の高さとの交互作用もある。主に1語の録音を変形した語識別であり音質・好みの試験ではない。
+  - ラボで何を一つ試す：同じ合成語で高点時刻だけ6段階変化させ、語識別曲線をとる。谷の時刻・高さの検証と分け、発声規則に採る前に聴取で確かめる。
+
+- **[Quantitative Modeling of Norwegian Tonal Accents in Different Focus Conditions](https://www.isca-archive.org/speechprosody_2010/mixdorff10_speechprosody.html)**（Mixdorff・Andreeva・Koreman、Speech Prosody 2010、[公開本文](https://www.isca-archive.org/speechprosody_2010/mixdorff10_speechprosody.pdf)）
+  - 何がわかった：都市東部ノルウェー語8人の2最小対を含む読み上げを藤崎モデルで近似し、語アクセント・焦点に応じてアクセント指令時刻と振幅が変化。ほとんどの話者は正の指令だけで近似できた。発話F0のモデル化で、知覚評価やTTS全体の検証ではない。
+  - ラボで何を一つ試す：語アクセントと句のF0変化を別の読める指令表に置き、句アクセントの振幅だけ変更して試聴。発音・声質と混ぜず、最小対と焦点の聞き分けを別記録する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

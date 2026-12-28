@@ -1980,6 +1980,15 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 - **[Vowel duration in Afrikaans: the influence of postvocalic consonant voicing and syllable structure](https://doi.org/10.1121/1.404270)（Wissing、1992）**｜何がわかった：母音は有声阻害音前で無声阻害音前より長くなった。開音節か閉音節か単独の効果は認められず、開音節内でも後続子音の有声による長さ増加傾向。要旨確認、人数・効果量・聴取成績は未確認。
   - ラボで何を一つ試す：語頭・母音を固定して後続有声性に応じた母音長補正だけを加え、無補正との自然さ比較。
 
+### 英語の綴りから発音へ：独立G2Pの評価（2026-12-29）
+
+- **[Algorithms for Grapheme-Phoneme Translation for English and French](https://aclanthology.org/J97-4001/)（Divay & Vitale、1997、[本文 §7](https://aclanthology.org/J97-4001.pdf)）**｜何がわかった：英語約1500規則を形態素・綴りのパターンで実装。複雑な多音節語1676語では例外辞書なしで94.9%、Brownコーパス19,837語では辞書命中36.99%を含む完全一致64.37%。残りは1音素違い19.69%または強勢誤り18.33%。本文確認、データの差による成績差が大きく独立試作の直接比較ではない。
+  - ラボで何を一つ試す：独立実装の規則オンリー・独自例外併用を別々に採点し、語頭/語尾・形態素境界・強勢位置のどこを誤ったか集計する。論文の規則表や辞書自体は移植しない。
+- **[Variations in the use of simple and context-sensitive grapheme-phoneme correspondences in English and German developing readers](https://doi.org/10.1007/s11881-019-00189-3)（Schmalzら、2020、[本文](https://pmc.ncbi.nlm.nih.gov/articles/PMC7403165/)）**｜何がわかった：豪州英語児61人、独語児55人、別英語児17人の反復実験。明示教育されない周辺綴りの手掛かりも小学2年頃から使い、同じ無意味語でも読みが変動。学年・読字能力とともに変動が減る。本文確認、方言・発達段階依存の読み課題であり一意の正解辞書ではない。
+  - ラボで何を一つ試す：母音の直前と直後を一文字ずつ変えた自作無意味語について、どの文脈規則が発火したか可視化し、母語話者の複数の許容読みを残す。
+- **[Cues to stress in English spelling](https://doi.org/10.1016/j.jml.2020.104089)（Treimanら、2020）**｜何がわかった：二音節無意味語の4行動実験と実在3061語の分析。語頭子音が多いほど第一音節強勢が増え、語末子音数・接頭辞らしい綴り・文の文法的な位置も判断に関係。要旨・著者所属機関の記録確認、人数と具体的精度は未確認。統計的傾向で例外のない規則ではない。
+  - ラボで何を一つ試す：音素変換は固定し、2音節語の強勢推定だけを語頭・語末の子音数と接頭辞の手掛かりで変え、強勢一致率を別集計。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

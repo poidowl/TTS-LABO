@@ -1883,6 +1883,15 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 - **[Distinguishing breathy consonants and vowels in Gujarati](https://doi.org/10.1515/jsall-2019-2011)（Esposito・Khan・Berkson・Nelson、2019）**｜何がわかった：通常声・息漏れ母音・有声有気子音の3語を自由分類、AX弁別、絵による同定で評価。強い息は知覚されても、子音と母音のどちらに属するかが混同され、弱い息漏れ母音は通常声にも聞こえた。産出3系列を再現しても知覚3系列は保証されない。公開要旨確認、人数未確認。
   - ラボで何を一つ試す：母語話者による3択の語同定と息の強さ評定を分離し、MIMIの音響分類だけで音素を確定しない。
 
+### カンナダ語：舌の反り、閉鎖時間と隣接母音の聞こえを分ける
+
+- **[An MRI-based articulatory analysis of the Kannada dental-retroflex contrast](https://doi.org/10.1017/S0025100323000221)（Kochetovほか、オンライン2023・冊子2024）**｜何がわかった：女性2名、23子音×5母音文脈の無意味語、静止MRI。非摩擦音の反り舌は舌先が後方へ動くが舌の後部まで一律に後退するわけではない。/ʂ/は別の舌配置。本文・付録案内確認、持続姿勢であり自然会話や全話者の一般値ではない。
+  - ラボで何を一つ試す：舌先位置によるF3の変化と舌全体の後退による母音変化を独立化し、同じ母音で反り舌のあり／なしを比較。
+- **[Length in Kannada alveolar and retroflex laterals: A preliminary acoustic study](https://www2.ninjal.ac.jp/past-projects/phonology/GemConHP_Kochetov.pdf)（Kochetov、GemCon 2015）**｜何がわかった：男性10名中9名を分析。歯茎側音/l/・/lː/の平均82・182ms、反り舌/ɭ/・/ɭː/は57・160ms。長短比2.22・2.81。先行母音の短縮は9人中5人にみられたが統計的に一律とはいえない。会議資料本文確認、発声計測。
+  - ラボで何を一つ試す：長子音倍率を一律2倍に固定せず、側音2種類の長短対を別に持つ。まず子音長だけ変更し、先行母音は固定。
+- **[Effect of Vowel Context on the Recognition of Initial Consonants in Kannada](https://doi.org/10.7874/jao.2017.00122)（Kalaiah・Bhat、2017）**｜何がわかった：12母語話者の840 CV発話を正常聴力の若年成人17名が14択で識別。/i/の後続条件が最も難しく、/ʈ t d/は母音間で21ポイント超の正答率差。/n m/などは差が小さい。本文確認、雑音のない単音節・選択肢あり。
+  - ラボで何を一つ試す：MIMIの反り舌・歯音識別をCV5母音別の混同行列で評価し、特に/i u/で母音への遷移を改善する。平均ASR値だけでなく母語者の同定を分ける。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

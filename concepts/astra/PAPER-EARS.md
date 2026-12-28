@@ -1768,6 +1768,20 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：音高・振幅・時間を測った古い研究では、強勢の長さの印象は強勢音節自体の延長でなく直前音節の短縮でも生じると報告。人数・実験詳細は未確認で、現代の韻律分析と同一視しない。
   - ラボで何を一つ試す：同じ語の音高・振幅を固定し、直前音節の時間だけ短くした版と無変更版を聴き比べ、強勢位置の判定が変わるか調べる。
 
+### ハンガリー語：強勢と長短の分離・母音調和の例外（2026-12-28）
+
+- **[Acoustic properties of prominence in Hungarian and the Functional Load Hypothesis](https://doi.org/10.1075/atoh.14.11vog)**（Vogel・Athanasopoulou・Pincus、Approaches to Hungarian 14、2015、[公開要旨](https://www.benjamins.com/catalog/atoh.14.11vog)）
+  - 何がわかった：母音長が意味を区別するハンガリー語のコーパスでは、強勢と焦点を示す主な音響特徴はいずれもF0だが、その現れ方は異なる。一方、母音長対立も残る。人数・本文未確認。
+  - ラボで何を一つ試す：短母音と長母音の時間を固定し、語頭強勢のF0目標だけON/OFF。語彙の長短識別を損なわず強勢が聞こえるかを母語者で確認。
+
+- **[Mondathangsúlyos és hangsúlytalan helyzetű magánhangzók néhány artikulációs és akusztikai jellemzője a magyarban](https://doi.org/10.15775/Beszkut.2018.85-109)**（Markó・Bartók・Gráczi・Deme・Csapó、Beszédkutatás 2018、[公開要旨](https://ojs.mtak.hu/index.php/beszkut/article/view/1010)）
+  - 何がわかった：強調された /ɒ i/ は長くなったが /u/ は有意差なし。声門開放率（OQ）の強調による変化は男女・母音で異なり、全母音に同じ声質変化を当てはめられない。人数・本文未確認。
+  - ラボで何を一つ試す：同じ声・同じF0と長さで、/ɒ/ の強調時の開放率規則だけON/OFF。強勢と声質の聞こえを別々に確認し、方向・値は実測から定める。
+
+- **[Stochastic phonological knowledge: the case of Hungarian vowel harmony](https://doi.org/10.1017/S0952675706000765)**（Hayes・Cziráky Londe、Phonology 2006、[公開要旨](https://www.cambridge.org/core/journals/phonology/article/abs/stochastic-phonological-knowledge-the-case-of-hungarian-vowel-harmony/52E4EE2D969BC9777EB511550F0771FE)）
+  - 何がわかった：後舌母音の後に中立母音がある語幹の接尾辞は語ごとに前舌・後舌・揺れがあるが、中立母音の数と最後の母音の高さに関係する傾向を母語者の新語試験でも確認。音響・音声合成研究ではなく語形規則の研究。人数・本文未確認。
+  - ラボで何を一つ試す：接尾辞を生成する場合、例外の語彙表と透明な選択規則を分け、未知語で母語者評価する。既に綴りが与えられたTTSで母音調和を根拠に文字を書き換えない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

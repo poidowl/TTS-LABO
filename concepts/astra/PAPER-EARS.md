@@ -1824,6 +1824,20 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：都市東部ノルウェー語8人の2最小対を含む読み上げを藤崎モデルで近似し、語アクセント・焦点に応じてアクセント指令時刻と振幅が変化。ほとんどの話者は正の指令だけで近似できた。発話F0のモデル化で、知覚評価やTTS全体の検証ではない。
   - ラボで何を一つ試す：語アクセントと句のF0変化を別の読める指令表に置き、句アクセントの振幅だけ変更して試聴。発音・声質と混ぜず、最小対と焦点の聞き分けを別記録する。
 
+### 広東語：六声の終盤・疑問文・入声音節の時間長（2026-12-28）
+
+- **[Perceptual correlates of Cantonese tones](https://doi.org/10.1016/j.wocn.2005.10.003)**（Khouw・Ciocca、Journal of Phonetics 2007、[出版社資料](https://www.sciencedirect.com/science/article/pii/S0095447005000586)）
+  - 何がわかった：24語の六声最小対を10話者が読み、専門10人・非専門20人が語を識別。母音を8区間に分けたうち第6–7区間のF0変化が曲線声調の識別に強く関係、平坦3声は平均F0が区別に寄与。孤立CV語であり連続発話・合成評価ではない。
+  - ラボで何を一つ試す：声質・音素長・平均F0を固定して母音後半の傾きだけ変え、六声の混同行列を測る。高上昇と低上昇の区別を別に見る。
+
+- **[Effect of intonation on Cantonese lexical tones](https://doi.org/10.1121/1.2363927)**（Ma・Ciocca・Whitehill、JASA 2006、[公開本文](https://hub.hku.hk/bitstream/10722/45327/1/121210.pdf?accept=1)）
+  - 何がわかった：母語20話者の産出と、うち男女各1人の録音に対する母語12人の知覚。疑問文末では六声すべて上昇し、33・21・23・22が25（高上昇）にしばしば誤認された。前後文脈は識別を助けるが誤認を解消し切れなかった。
+  - ラボで何を一つ試す：日本語用疑問符上昇を声調言語へそのまま移さず、広東語の同一声調について文末上昇規則だけON/OFF。疑問の認識と音節の声調識別を別に記録し比較する。
+
+- **[Mapping Out the Acoustic Predictors for the Perceived Accentedness and Comprehensibility of Cantonese Checked Syllables](https://doi.org/10.3390/app162110607)**（Pan・Yang・Zou・Han、Applied Sciences 2026-10-27、[公開本文](https://www.mdpi.com/2076-3417/16/21/10607)）
+  - 何がわかった：普通話優勢の学習者40人・母語対照40人、香港の母語聴取者32人が学習者の数字4種160録音を評定。多重比較補正後に有意だったのは母音長のみで、luk6は長いほど評定低下、baat3は逆。cat1・sap6では有意な指標なし。相関研究、文字提示あり、実際の聞き取り正答率ではない。
+  - ラボで何を一つ試す：末子音を固定したままluk6・baat3の母音長だけ個別に掃引し、母語者の聞き取りと話者らしさを分けて評定。全入声音節の一律短縮を避ける。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

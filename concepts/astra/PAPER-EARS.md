@@ -1754,6 +1754,20 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：3音節語の語末を音素条件を揃えて比較すると、語境界による延長とは独立にリズム強勢による母音延長を確認。第1音節が語彙強勢の語内でも同じ種類の第3母音は第2母音より長い。人数等は本文の該当部分未確認。
   - ラボで何を一つ試す：三音節語の主強勢・句末条件は固定し、語末副強勢の時間係数だけON/OFF。語境界とリズムの規則を別々に評価。
 
+### タガログ語：声門閉鎖と句境界・強勢の時間配分（2026-12-28）
+
+- **[The realization of prosodically-conditioned segmental alternations in Tagalog](https://doi.org/10.21437/SpeechProsody.2026-171)**（Farinella、Speech Prosody 2026、[公開本文](https://www.isca-archive.org/speechprosody_2026/farinella26_speechprosody.pdf)）
+  - 何がわかった：母語話者10人中4人の予備解析、2,170母音。文末では語末声門閉鎖の有無による声質差が大きく、文中でも小差が残る。後舌母音の開きは同じ境界規則では説明できず変動する。完全な削除・一律の母音低化は支持されない。
+  - ラボで何を一つ試す：語末 /ʔ/ について同じ母音長とF0のまま句中・句末の閉鎖前声質規則だけ切替え、H1*-H2*とHNRを補助に母語者の対立識別を確認。
+
+- **[Accentual phrases in Tagalog intonation and their loose relation to word prosody](https://doi.org/10.3765/plsa.v10i1.5966)**（Farinella・Jun、PLSA 2025、[公開要旨](https://journals.linguisticsociety.org/proceedings/index.php/PLSA/article/view/5966)）
+  - 何がわかった：語より大きい三階層の韻律句を提案。句頭の音調は語の強勢音節に揃う場合と、無強勢の句頭音節に揃う場合がある。予備分析で人数・本文未確認。
+  - ラボで何を一つ試す：同一語列の強勢・音素・時間を固定し、句頭F0目標の位置だけ句頭音節対強勢音節に切替え、聞き分けと自然さを分けて評価。
+
+- **[Some Remarks on Tagalog Accents: Physical Accents vs. Psychological Accents](https://doi.org/10.20495/tak.15.1_79)**（Moriguchi、東南アジア研究 1977、[公開要旨](https://www.jstage.jst.go.jp/article/tak/15/1/15_KJ00000133218/_article/-char/en)）
+  - 何がわかった：音高・振幅・時間を測った古い研究では、強勢の長さの印象は強勢音節自体の延長でなく直前音節の短縮でも生じると報告。人数・実験詳細は未確認で、現代の韻律分析と同一視しない。
+  - ラボで何を一つ試す：同じ語の音高・振幅を固定し、直前音節の時間だけ短くした版と無変更版を聴き比べ、強勢位置の判定が変わるか調べる。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

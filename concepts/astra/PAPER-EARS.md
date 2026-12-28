@@ -1740,6 +1740,20 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：ニュース朗読での ř は舌接触1回が最頻で、多回接触は極めて稀。連続発話の結果であり、会話や単独音節への一般化・人数は本文未確認。
   - ラボで何を一つ試す：摩擦区間と総時間を維持した ř の接触回数を1対3にして、語内位置別の自然さと音素識別を別々に聞く。
 
+### ウクライナ語：中舌母音・強勢と響きの時間変化（2026-12-28）
+
+- **[High Central Vowels in Polish, Ukrainian and Russian](https://doi.org/10.1017/S0025100325000040)**（Cavar・Rudman・Nagaraj・Peters、JIPA 2025、[公開本文・音声例](https://www.cambridge.org/core/journals/journal-of-the-international-phonetic-association/article/high-central-vowels-in-polish-ukrainian-and-russian/9906E40A78422064BBD804C0C735043E)）
+  - 何がわかった：3言語計28人の超音波調音分析で、高中舌寄りの対応母音はポーランド語で前方、ロシア語で後方、ウクライナ語でその中間かつ個人差が大きかった。英語との二言語使用者であり、音響の統計検証には制約。
+  - ラボで何を一つ試す：同じ音素記号から作る /ɨ/ 相当母音の舌背位置（またはF2目標）のみ言語別に変え、母語者の母音識別・訛りを比較。F2の実測値はこの調音研究から捏造しない。
+
+- **[An Acoustic Study of Vowel Undershoot in a System with Several Degrees of Prominence](https://doi.org/10.21437/Interspeech.2019-1806)**（Mołczanow・B. Łukaszewicz・A. Łukaszewicz、Interspeech 2019、[公開要旨](https://www.isca-archive.org/interspeech_2019/moczanow19_interspeech.html)）
+  - 何がわかった：ウクライナ語母語者4人の予備研究では、全データ統合時に短縮とF1目標未到達が強く関連したが、位置・話者別では主強勢とリズム強勢位置に相関が見られなかった。
+  - ラボで何を一つ試す：母音短縮は維持し、強勢位置でF1目標の保持だけON/OFF。非強勢の短縮を全母音・全位置への一律中央化にしない。
+
+- **[Word-final rhythmic prominence in Ukrainian](https://doi.org/10.21437/SpeechProsody.2024-58)**（B. Łukaszewicz・Mołczanow、Speech Prosody 2024、[公開要旨](https://www.isca-archive.org/speechprosody_2024/lukaszewicz24_speechprosody.html)・[本文PDF](https://www.isca-archive.org/speechprosody_2024/lukaszewicz24_speechprosody.pdf)）
+  - 何がわかった：3音節語の語末を音素条件を揃えて比較すると、語境界による延長とは独立にリズム強勢による母音延長を確認。第1音節が語彙強勢の語内でも同じ種類の第3母音は第2母音より長い。人数等は本文の該当部分未確認。
+  - ラボで何を一つ試す：三音節語の主強勢・句末条件は固定し、語末副強勢の時間係数だけON/OFF。語境界とリズムの規則を別々に評価。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

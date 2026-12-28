@@ -79,6 +79,15 @@ function calibrateMetric(baseMean, surge, profile) {
 }`,
 };
 
+/** Execute only the built-in calibration programs. No scorer or holdout is exposed. */
+export function calibrationPredictors() {
+  return Object.entries(TENANT_VARIANTS).map(([id, code]) => {
+    const predict = runInVm(code, "calibrateMetric");
+    return { id, fn: ([base, surge, calibratedMean, dynamicGain]) =>
+      [predict(base, surge, { calibratedMean, dynamicGain })] };
+  });
+}
+
 // ---------------------------------------------------------------------------
 // 3. coupled_cache (maps failure -> LEFT_BEHIND_PATHWAY_DESYNC)
 // ---------------------------------------------------------------------------

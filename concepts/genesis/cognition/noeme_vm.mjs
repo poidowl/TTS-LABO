@@ -112,32 +112,22 @@ export function formatScalarBytecode(ops, varNames = ["r0", "r1", "r2"]) {
 
 /**
  * Universal Control Skeleton 1: directional fold/scan recurrence.
- * Computes `s_t = eval(stepOps, [x_t, s_{t-dir}, 1.0, 0.5])`.
+ * By default the second register is the previous state. Feeding the previous
+ * input instead tests whether the observed dependence actually recurs.
  */
-export function compileFoldScanVm({ dir = 1, initMode = "first", stepOps }) {
-  const stepDir = dir < 0 ? -1 : 1;
+export function compileFoldScanVm({ dir = 1, initMode = "first", stepOps, coefficient = 0.5, memory = "state" }) {
+  if (!Number.isFinite(coefficient)) throw new TypeError("Expected a finite coefficient");
+  if (memory !== "state" && memory !== "input") throw new TypeError("Unknown scan memory");
+  const step = dir < 0 ? -1 : 1;
   return (x) => {
-    const n = x.length;
-    const out = new Float64Array(n);
-    if (n === 0) return out;
-    if (stepDir === 1) {
-      let s = initMode === "zero" ? 0 : x[0];
-      out[0] = initMode === "zero" ? evalScalarBytecode(stepOps, [x[0], s, 1.0, 0.5]) : x[0];
-      if (initMode === "zero") s = out[0];
-      for (let i = 1; i < n; i++) {
-        s = evalScalarBytecode(stepOps, [x[i], s, 1.0, 0.5]);
-        if (!Number.isFinite(s)) return new Float64Array([NaN]);
-        out[i] = s;
-      }
-      return out;
-    }
-    let s = initMode === "zero" ? 0 : x[n - 1];
-    out[n - 1] = initMode === "zero" ? evalScalarBytecode(stepOps, [x[n - 1], s, 1.0, 0.5]) : x[n - 1];
-    if (initMode === "zero") s = out[n - 1];
-    for (let i = n - 2; i >= 0; i--) {
-      s = evalScalarBytecode(stepOps, [x[i], s, 1.0, 0.5]);
-      if (!Number.isFinite(s)) return new Float64Array([NaN]);
-      out[i] = s;
+    const out = new Float64Array(x.length);
+    if (!x.length) return out;
+    const start = step === 1 ? 0 : x.length - 1;
+    out[start] = initMode === "zero" ? evalScalarBytecode(stepOps, [x[start], 0, 1, coefficient]) : x[start];
+    for (let i = start + step; i >= 0 && i < x.length; i += step) {
+      const prev = memory === "state" ? out[i - step] : x[i - step];
+      out[i] = evalScalarBytecode(stepOps, [x[i], prev, 1, coefficient]);
+      if (!Number.isFinite(out[i])) return new Float64Array([NaN]);
     }
     return out;
   };
@@ -385,21 +375,21 @@ function maxCohortError(fn, inputs, targets) {
   return worst;
 }
 
-/**
- * Synthesize a single vector law purely from raw atomic scalar bytecode across
- * the 3 universal control skeletons (fold/scan, bidirectional reduce, monotone root).
- */
-export function synthesizeFromRawBytecode(devInputs, devTargets, { tol = 1e-6, includeSubInputPost = true } = {}) {
+/** Yield every fit retained by the bounded scan search, in the original search order. */
+export function* matchingFoldPrograms(devInputs, devTargets, {
+  tol = 1e-6, includeSubInputPost = true, coefficient = 0.5, memory = "state",
+} = {}) {
+  const names = ["x", memory === "state" ? "s" : "prevX", "1", String(coefficient)];
   let candidatesTested = 0;
 
-  // 1. Fold/Scan skeleton (dir in {+1, -1}, initMode in {first, zero}, optional V - x / x - V post-step)
+  // 1. Fold/Scan skeleton (dir in {+1, -1}, initMode in {first, zero}, optional V - x post-step)
   const scanProbes = [
-    [1.2, 3.0, 1.0, 0.5],
-    [4.5, 2.0, 1.0, 0.5],
-    [-2.5, -0.5, 1.0, 0.5],
-    [0.0, 2.4, 1.0, 0.5],
-    [-1.0, 6.0, 1.0, 0.5],
-    [3.3, -4.0, 1.0, 0.5],
+    [1.2, 3.0, 1.0, coefficient],
+    [4.5, 2.0, 1.0, coefficient],
+    [-2.5, -0.5, 1.0, coefficient],
+    [0.0, 2.4, 1.0, coefficient],
+    [-1.0, 6.0, 1.0, coefficient],
+    [3.3, -4.0, 1.0, coefficient],
   ];
   const scanProgs = enumerateScalarPrograms({
     inputCount: 4,
@@ -413,18 +403,19 @@ export function synthesizeFromRawBytecode(devInputs, devTargets, { tol = 1e-6, i
   for (const sp of scanProgs) {
     for (const dir of [-1, 1]) {
       for (const initMode of ["first", "zero"]) {
-        const baseFn = compileFoldScanVm({ dir, initMode, stepOps: sp.ops });
+        const baseFn = compileFoldScanVm({ dir, initMode, stepOps: sp.ops, coefficient, memory });
         candidatesTested++;
         const directErr = maxCohortError(baseFn, devInputs, devTargets);
         if (directErr <= tol) {
-          return {
+          yield {
             solved: true,
             skeleton: "fold_scan",
+            memory, coefficient,
             dir,
             initMode,
             postOp: "identity",
             stepOps: sp.ops,
-            formula: formatScalarBytecode(sp.ops, ["x", "s", "1", "0.5"]),
+            formula: formatScalarBytecode(sp.ops, names),
             candidatesTested,
             devMaxError: directErr,
             fn: baseFn,
@@ -441,14 +432,15 @@ export function synthesizeFromRawBytecode(devInputs, devTargets, { tol = 1e-6, i
           candidatesTested++;
           const errVX = maxCohortError(subVX, devInputs, devTargets);
           if (errVX <= tol) {
-            return {
+            yield {
               solved: true,
               skeleton: "fold_scan",
+              memory, coefficient,
               dir,
               initMode,
               postOp: "V - x",
               stepOps: sp.ops,
-              formula: `${formatScalarBytecode(sp.ops, ["x", "s", "1", "0.5"])} -> (V - x)`,
+              formula: `${formatScalarBytecode(sp.ops, names)} -> (V - x)`,
               candidatesTested,
               devMaxError: errVX,
               fn: subVX,
@@ -458,6 +450,21 @@ export function synthesizeFromRawBytecode(devInputs, devTargets, { tol = 1e-6, i
       }
     }
   }
+
+  return candidatesTested;
+}
+
+/**
+ * Synthesize a single vector law purely from raw atomic scalar bytecode across
+ * the 3 universal control skeletons (fold/scan, bidirectional reduce, monotone root).
+ */
+export function synthesizeFromRawBytecode(devInputs, devTargets, { tol = 1e-6, includeSubInputPost = true } = {}) {
+  const first = matchingFoldPrograms(devInputs, devTargets, { tol, includeSubInputPost }).next();
+  if (!first.done) {
+    const { memory, coefficient, ...legacyResult } = first.value;
+    return legacyResult;
+  }
+  let candidatesTested = first.value;
 
   // 2. Bidirectional Reduce skeleton (scanOps in {MAX, MIN} x combineOps over [L, R, x])
   const seedScanOps = [

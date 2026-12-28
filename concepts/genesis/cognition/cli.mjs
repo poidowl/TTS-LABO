@@ -10,6 +10,7 @@
  *   salvo [--json]                Run the 3-volley salvo (live fixes, polyglot Blood 2.8.0/2.8.2, single-spine surgeon)
  *   chapter2 [--json]             Run Chapter 2: recursive Noeme invention, horizon vs speedup, ablation & collapse falsifiers
  *   chapter3 [--json]             Run Chapter 3 (alias: wukong): 108,000-li self-audit & Five-Fingers inscriptions
+ *   hodoku [--json]               Keep tied programs, ask a separating question, and exchange learned registers
  *   audit-repo [dir] [--json]     Run read-only polyglot ThoughtLaw structural hazard scanner
  *   mine [--json]                 Mine TTS-LABO git history & lab docs into struggle dipoles
  *   discover [--json]             Discover counterfactual ThoughtLawBook vs naive imitation baseline
@@ -25,6 +26,7 @@ import {
   runPrequentialGitTimeMachineStudy,
 } from "./git_time_machine.mjs";
 import { runGenesisCognitionChapter3 } from "./godel_finger_lab.mjs";
+import { runHodokuStudy } from "./hodoku.mjs";
 import { auditThoughtLawBook, discoverThoughtLaws, induceNaiveImitationLaws } from "./law_inducer.mjs";
 import { runThreeVolleySalvo } from "./single_spine_surgeon.mjs";
 import { runExecutionPathUnificationStudy } from "./unfamiliar_ug_arena.mjs";
@@ -197,7 +199,36 @@ function printChapter3Summary(c3) {
   );
 }
 
-if (cmd === "mine") {
+function printHodoku({ calibration, sources, crossed }) {
+  const { seed, before, after, holdout } = calibration;
+  console.log("ほどく ── 同点の二案に、次は何を聞く？");
+  console.log("基準値・増分・計上済みの基準値・倍率の順");
+  console.log("見本", seed.x, "→", seed.y[0], "   変更する一か所を四候補から選ぶ");
+  console.log("選んだ入力", before.probe.x);
+  for (const { ids, y } of before.probe.predictions) console.log("  " + ids.join(", "), "→", y[0]);
+  console.log("計上済みの値は二度足さない、という仕様で残る案", after.remaining);
+  for (const h of holdout) console.log("  " + h.id, "見本の点数", h.dev, "別条件の検査", h.passed ? "合格" : "不合格");
+  console.log("\n記憶するものと、覚えておく強さを別々に取り出す");
+  for (const [i, s] of sources.entries()) {
+    console.log(i === 0 ? "A" : "B", "長さ2の見本", s.observed.length, "件。次に試す入力", s.before.probe.x);
+    for (const { ids, y } of s.before.probe.predictions) {
+      const program = s.candidates.find(c => c.id === ids[0]);
+      const memory = program.memory === "state" ? "直前の出力" : "直前の入力";
+      console.log(" ", memory, program.formula, "→", y, ids.some(id => s.after.remaining.includes(id)) ? "← 観測と一致" : "");
+    }
+    console.log("  区別できずに残った実装", s.after.remaining.length, "本");
+  }
+  for (const [i, c] of crossed.entries()) {
+    console.log(i === 0 ? "Aの記憶 × Bの係数" : "Bの記憶 × Aの係数", c.coefficient,
+      "未使用の系列", c.passed + "/" + c.trials.length, "最大絶対誤差", c.maxError);
+  }
+}
+
+if (cmd === "hodoku") {
+  const study = runHodokuStudy();
+  if (asJson) console.log(JSON.stringify(study, null, 2));
+  else printHodoku(study);
+} else if (cmd === "mine") {
   const corpus = mineTtsLaboCorpus({ repoRoot: process.cwd() });
   console.log(JSON.stringify(asJson ? corpus : { summary: corpus.summary, docInventory: corpus.docInventory }, null, 2));
 } else if (cmd === "discover") {
@@ -275,6 +306,6 @@ if (cmd === "mine") {
     printStudySummary(study);
   }
 } else {
-  console.error(`Unknown command "${cmd}". Use: study | path-study | time-machine | salvo | chapter2 | chapter3 | wukong | audit-repo [dir] | mine | discover | ablate | critique [--json]`);
+  console.error(`Unknown command "${cmd}". Use: study | path-study | time-machine | salvo | chapter2 | chapter3 | wukong | hodoku | audit-repo [dir] | mine | discover | ablate | critique [--json]`);
   process.exit(1);
 }

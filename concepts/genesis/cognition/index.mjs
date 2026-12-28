@@ -156,6 +156,7 @@ export {
   compileBidirReduceVm,
   isStrictlyMonotonePsi,
   compileMonotoneRootVm,
+  matchingFoldPrograms,
   synthesizeFromRawBytecode,
   refQuadDragRootExact,
   refBellmanHorizonRegret,
@@ -188,3 +189,5 @@ export {
   runMetaDistilledTier4Study,
   runGenesisCognitionChapter3,
 } from "./godel_finger_lab.mjs";
+
+export { distinguish, inferScanCandidates, runHodokuStudy } from "./hodoku.mjs";

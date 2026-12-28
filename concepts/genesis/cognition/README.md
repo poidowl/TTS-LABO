@@ -40,3 +40,34 @@ node concepts/genesis/cognition/cli.mjs audit-repo .
 node concepts/genesis/cognition/cli.mjs ablate
 node --test test/genesis_cognition.test.mjs
 ```
+
+## ほどく ── 同点の解をどう見分けるか
+
+```sh
+node concepts/genesis/cognition/cli.mjs hodoku
+node concepts/genesis/cognition/cli.mjs hodoku --json
+node --test test/genesis_hodoku.test.mjs
+```
+
+第一章の補正課題で、見本ではどちらも 115 を返す二つの実装に、次は何を聞くか。
+四つの入力を一つずつ変えると、計上済みの基準値を動かしたときだけ 115 と 215 に割れる。
+ここまでが候補の予測から得た情報。「計上済みの基準値を再加算しない」という仕様を別途与えて選び、
+選んだ後で従来の保留試験に照らす。異なる予測が出ることだけで正誤は決まらない。
+
+`distinguish(candidates, observations, pool, { tol })` は、純粋関数の候補 `{ id, fn }`、観測済みの
+`{ x, y }`、試せる入力ベクトルの一覧を受け取る。既知の出力と最大絶対誤差が tol 以内の候補を残す。
+入力一覧に対する予測が完全に一致する実装はひとまとめに数え、ID は全件保持する。
+予測の最大絶対差が 2 × tol を超える組を最も多く作る入力を返す。同数なら短い入力、次に一覧の先頭を優先する。
+観測を一つ加えて再度呼び出せる。候補なしは `contradiction`、残り一本は `unique`、
+識別入力ありは `ask`、複数残って質問が作れない場合は `unresolved`。未決着でも候補を捨てず次の入力一覧で再検討できる。
+いずれも与えた候補と入力の範囲での判定で、数学的な同値性や知性の尺度は主張しない。
+
+第三章の VM では、`matchingFoldPrograms` が既存の探索順で一致した走査プログラムを列挙する。
+既存の `synthesizeFromRawBytecode` は従来どおり最初の解を返す。スカラー式は最長二命令、標本での重複除去と上限は従来どおり。
+`inferScanCandidates` には人が「直前の入力か、直前の出力か」という軸と、単位パルスへの二点目の応答を係数候補にする仮定を与える。
+任意の入力からの一般的な係数推定には未対応。
+
+実験では、二つの合成系列をそれぞれ長さ 2 の六例で見せ、長さ 2〜4 の単位パルス九本から一つを選ばせる。
+長さ 3 で記憶の出どころを識別できても、同じ予測をする初期化二通りは残す。
+係数だけを交換し、残った全実装を長さ 7〜30 の各一系列で検査する。正解は別実装の直接畳み込みで計算する。
+JSON には見本、質問候補、各実装、選んだ質問への予測と観測、交換後の全検査系列・全出力・誤差を収録。

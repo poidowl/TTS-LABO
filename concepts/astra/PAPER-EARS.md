@@ -1917,6 +1917,15 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 - **[Gemination in Amharic: Examination of the Duration of Amharic Consonants](https://ejol.aau.edu.et/index.php/EJOLL/article/view/1118)（Derib Ado Jekale、2017巻・ウェブ掲載2021）**｜何がわかった：母語話者3名の単語読み。長子音は短子音の約2倍になり得るが語末は語中より長い。長子音に限った有声・無声の長さの差は有意ではない。公開要旨確認、話者別の数値未確認。
   - ラボで何を一つ試す：長短の指定を音素列から消さず、まず同じ子音で語中と語末の長さを独立に変更して聴取評価。
 
+### ビルマ語（ミャンマー語）：声調を音高・長さ・声質に分ける
+
+- **[Myanmar text-to-speech system with rule-based tone synthesis](https://doi.org/10.1250/ast.32.174)（Win・Takara、2011）**｜何がわかった：5話者の180単音節で声調を分析し、音節中央のF0と長さを正規化して直線的な曲線で合成。母語話者3名の4択（各方式240刺激）は男性声95.8%（要旨95.6%と本文不一致）、女性声97.8%。原音100%、分析合成98.8%。本文確認、声調同定に限る。800超の録音由来半音節のケプストラムを保存する非ニューラル分析合成で、完全な調音規則による波形生成とは異なる。
+  - ラボで何を一つ試す：声調以外の声色・音節を固定し、話者基準の相対F0と長さの規則を一変数ずつ変更。母語者の4択で誤りの組を確認。
+- **[Perceptual Cues to Lexical Tone in Burmese](https://journals.linguisticsociety.org/proceedings/index.php/ExtendedAbs/article/download/557/468/618)（Gruber、2011、会議資料）**｜何がわかった：女性1名の2音節×3発声種類を基に、長さ3種×音高曲線12種の216再合成刺激＋自然音等24、母語話者10名の声調4択。きしむ声（creaky）は多くのF0・長さ条件で同じ声調と判断され、息漏れ声と通常声では主にF0・長さで区別。回帰では発声種類単独でも回答の46.9%を説明。本文確認、単一話者の録音加工で生合成とは異なる。
+  - ラボで何を一つ試す：同じF0・音節時間に対して周期の不規則性だけを変更し、きしむ声が声調認識を動かすか聞き比べる。
+- **[Tone and Intonation in Burmese](https://www.internationalphoneticassociation.org/icphs-proceedings/ICPhS2003/p15_1289.html)（Watkins、2003）**｜何がわかった：ラジオニュース読み約200音節のF0計測。文末の低→上昇イントネーションを含めると典型的な声調の音高パターンだけでは分類困難。公開要旨確認、話者数未確認、日常会話・聴取評価ではない。
+  - ラボで何を一つ試す：語彙声調と文末の上昇を別レイヤーとし、同じ文を文中／文末に置いたときの声調同定を比較。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

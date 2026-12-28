@@ -1874,6 +1874,15 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 - **[When No Speech Norms Exist: Observations From Sinhala](https://doi.org/10.1044/2024_AJSLP-23-00359)（Hettiarachchiほか、2024）**｜何がわかった：3地域の定型発達の3～6歳児102名の絵カード発話。前鼻音化破裂音が鼻音成分を失うなど、英語の基準では拾いにくい年齢依存の発音過程を観察。公開要旨確認、成人声・kawaiiの評価ではない。
   - ラボで何を一つ試す：前鼻音化破裂音の鼻閉鎖区間だけ短縮したMIMI最小対を持ち、成人規則の認識ミスと発達的変異を別々に扱う。
 
+### グジャラート語：息の量だけでなく、どこで息が混ざるか
+
+- **[The phonetics of contrastive phonation in Gujarati](https://www.sciencedirect.com/science/article/abs/pii/S0095447012000514)（Khan、2012）**｜何がわかった：母語話者10名（男性3、女性7）の文中の通常声／息漏れ母音を9時点で測定。倍音間の強度比は母音全体で区別に役立つ一方、雑音関連の4指標が明確に区別するのは母音中央付近。公開要旨・本文抜粋確認、聴取評価ではない。
+  - ラボで何を一つ試す：同じ母音・音高・長さで周期成分の傾きを固定し、息の非周期成分を中央集中／一定の2条件に変えて聴く。
+- **[Contrastive breathiness across consonants and vowels: A comparative study of Gujarati and White Hmong](https://doi.org/10.1017/S0025100312000047)（Esposito・Khan、2012）**｜何がわかった：グジャラート語と白モン語の音響・声帯接触測定で、子音に属する息漏れは母音由来より早く強く現れる共通傾向。公開要旨確認、人数・効果量未確認。別言語同士の絶対量の一致を意味しない。
+  - ラボで何を一つ試す：子音直後の息と母音自体の息を別の時間包絡として記述し、息の最大位置だけ冒頭／中央に動かす。
+- **[Distinguishing breathy consonants and vowels in Gujarati](https://doi.org/10.1515/jsall-2019-2011)（Esposito・Khan・Berkson・Nelson、2019）**｜何がわかった：通常声・息漏れ母音・有声有気子音の3語を自由分類、AX弁別、絵による同定で評価。強い息は知覚されても、子音と母音のどちらに属するかが混同され、弱い息漏れ母音は通常声にも聞こえた。産出3系列を再現しても知覚3系列は保証されない。公開要旨確認、人数未確認。
+  - ラボで何を一つ試す：母語話者による3択の語同定と息の強さ評定を分離し、MIMIの音響分類だけで音素を確定しない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

@@ -1953,6 +1953,15 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 - **[Validating a psychoacoustic model of voice quality](https://doi.org/10.1121/10.0003331)（Kreimanら、2021、[著者公開本文](https://pages.ucsd.edu/~mgarellek/files/Kreiman_etal_2021_JASA.pdf)）**｜何がわかった：正常・病的各100、計200声の分析合成で原声との区別を調査。別実験は24声×4種類の低次元化に対し、声源の4領域の一つを落とすたび原声との聴感一致が悪化。本文・要旨確認。元音のF0・振幅軌跡を使用した持続声の分析合成で、任意テキストの発話能力やかわいさではない。
   - ラボで何を一つ試す：Kawaii等の既存の声1種を用い、現在の規則表から特定の帯域の自由度だけ除いた音を原音との同異判定で比較。サイズ削減に必要な知覚証拠を得る。
 
+### マラヤーラム語：長母音・重子音・地域差（2026-12-29）
+
+- **[Acoustical Measurements of Distinctive Vowel Quantity in Malayalam](https://doi.org/10.1177/002383097401700110)（Velayudhan & Howie、1974）**｜何がわかった：2話者の単独母音・連続発話をスペクトログラムで分析。同じ環境の長母音は短母音のおよそ2倍、長子音の前では長短とも母音が短縮。要旨のみ確認、聴取実験・方言間の普遍性は未確認。
+  - ラボで何を一つ試す：同じ話者・母音で後続子音の長短だけを切り替え、母音の絶対長固定と環境依存短縮を比較する。
+- **[Phonetic Implementation of Geminates in Malayalam Nouns](https://www.phon.ox.ac.uk/jcoleman/Local%26Simpson1999.pdf)（Local & Simpson、ICPhS 1999）**｜何がわかった：男性1話者の35の2音節名詞、単独4回・文中2回録音、報告は単独語。母音間の鼻音・側音の平均52ms対175ms（単子音対重子音）。子音の長さ以外に前後の母音の長さや音色も異なった。本文確認、単一話者の記述で知覚十分条件ではない。
+  - ラボで何を一つ試す：同一音素列で子音時間のみ延ばした条件と、周囲の母音への遷移規則も変えた条件を比較し、母語話者の長短識別を測る。
+- **[Mappila Malayalam](https://doi.org/10.1017/S0025100326101121)（Thesni & Punnoose、2026-10-01、IPA Illustration）**｜何がわかった：Malappuram出身50–65歳の女性3人、絵・読文・会話。標準語にある有気破裂音がこの変種には見られず、語中重子音の閉鎖時間は長く、弱勢母音の短縮・中央化も観測。本文・音声資料への参照確認、実際の試聴なし。マラヤーラム語全体の規則ではない。
+  - ラボで何を一つ試す：標準語とMappilaの設定を分け、同じ借用語の有気・無気だけを変える。母語話者評価と方言ラベルを分離する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

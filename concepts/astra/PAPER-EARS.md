@@ -1865,6 +1865,15 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 - **[The learnability of the Nepali four way stop-voicing contrast: Three categories are learnable despite hypo-articulation, but the fourth is adrift](https://www.internationalphoneticassociation.org/icphs-proceedings/ICPhS2019/papers/ICPhS_1218.pdf)（Benders・Demuth、2019）**｜何がわかった：シドニー在住ネパール語母語の母親16名の乳幼児向け発話935トークン、軟口蓋4音各1語。破裂前後の振動時刻だけを使う判別分析では3系列89%以上、有声有気/gʱ/は1%。GMMも4系列を分離できず。計算モデルであって乳児の実測聴取ではない。
   - ラボで何を一つ試す：MIMIに破裂前後時間のみを与えた推定と、後続母音の息・F0を加える推定を同じ保持音源で比較し、未知分類を明記。
 
+### シンハラ語：長短母音・鼻音化・強勢を独立させる
+
+- **[Japanese listeners' perception of phonemic vowel length distinction in Sinhala](https://pubs.aip.org/asa/jasa/article/158/4_Supplement/A407/3391007/Japanese-listeners-perception-of-phonemic-vowel)（Goonetilleke・Wilson、2025、ASA会議要旨）**｜何がわかった：シンハラ語話者12名、48語（6母音×4長短対）、576サンプルの単語読みで長母音は短母音の約2.4–2.8倍。日本語聞き手の識別成績および/æ/の困難さは確認できた要旨抜粋では仮説の段階。原典の会議要旨のみ、全文未確認。
+  - ラボで何を一つ試す：同じ声・母音・文脈で長短比2.2/2.5/2.8を比較し、シンハラ語母語話者の長短同定で測る。日本語話者だけで最適化しない。
+- **[A Phonetic and Phonological Approach to Stress in Sinhala Verbs](https://www.linguistics.ucsb.edu/sites/default/files/sitefiles/research/papers/17/Nash_vol17.pdf)（Nash、Santa Barbara Papers in Linguistics 17）**｜何がわかった：動詞の音響分析で強勢に強度と時間の組合せが関連し、語頭と重音節に強勢を置く傾向を記述。特定話者・速度の実測例で非終端開音節の母音89.7 ms、重子音前55.6 ms。本文確認、一般的な規範値ではない。
+  - ラボで何を一つ試す：F0を固定し、重子音前の母音長だけ変えた対を生成。語の意味を変える長短母音と強勢に伴う長さ変更を混同しない。
+- **[When No Speech Norms Exist: Observations From Sinhala](https://doi.org/10.1044/2024_AJSLP-23-00359)（Hettiarachchiほか、2024）**｜何がわかった：3地域の定型発達の3～6歳児102名の絵カード発話。前鼻音化破裂音が鼻音成分を失うなど、英語の基準では拾いにくい年齢依存の発音過程を観察。公開要旨確認、成人声・kawaiiの評価ではない。
+  - ラボで何を一つ試す：前鼻音化破裂音の鼻閉鎖区間だけ短縮したMIMI最小対を持ち、成人規則の認識ミスと発達的変異を別々に扱う。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

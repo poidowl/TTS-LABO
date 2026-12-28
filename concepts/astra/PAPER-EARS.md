@@ -1796,6 +1796,20 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：24人、2地域の発話で焦点と句末位置を統制。アクセント2の強勢母音と直後の子音が、アクセント1より長かった。2方言で共通する産出上の傾向で、要旨のみ確認。
   - ラボで何を一つ試す：同じ語のF0曲線を固定し、強勢母音・直後子音のアクセント別時間配分だけ切替え、対立の識別率と自然さを別に測る。
 
+### マレー語：語強勢の検証・方言別母音・舌形状（2026-12-28）
+
+- **[How Words can be Misleading: A Study of Syllable Timing and ‘Stress’ in Malay](https://thelinguistics-journal.com/articles/2008-v3-n2-a05/)**（Mohd Don・Knowles・Yong、The Linguistics Journal 2008、公開要旨）
+  - 何がわかった：母語話者女性2人の孤立111語では語末から2番目の強勢に見えたが、より広い文脈を含めるとその解釈が崩れ、著者らは語強勢なしと結論。少人数で本文は未確認。他のマレー諸変種まで一律に外挿しない。
+  - ラボで何を一つ試す：孤立語だけでなく句中・句末の同一語を用意し、語単位の固定強勢規則だけON/OFF。句の自然さと単語の聞き取りを別に評価する。
+
+- **[Formant Characteristics of Malay Vowels of Perlis, Kelantan and Terengganu](https://doi.org/10.32890/jict2019.18.4.11)**（Jamil・Ramli・Ardi、JICT 2019、[公開要旨](https://e-journal.uum.edu.my/index.php/jict/article/view/12324)）
+  - 何がわかった：3地域の男女の自然会話から8母音についてF1–F4を測定。KelantanとTerengganuのF1–F2配置は似て広がり、Perlisでは狭い領域に集中した。人数・本文未確認、識別聴取試験ではない。
+  - ラボで何を一つ試す：話者とF0・時間を固定し、方言別の母音F1–F2目標表だけ交換。母語者の方言らしさ・音素識別を比較し、単なる声の高さの差と区別。
+
+- **[A magnetic resonance imaging study on the articulatory and acoustic speech parameters of Malay vowels](https://doi.org/10.1186/1475-925X-13-103)**（Zourmandほか、BioMedical Engineering Online 2014、[公開本文・舌形状図](https://pmc.ncbi.nlm.nih.gov/articles/PMC4115483/)）
+  - 何がわかった：男女各1人の6持続母音の矢状断MRIで舌と唇を計測。著者定義の舌体狭窄位置指標はF1と正、舌先狭窄位置指標はF2と負の相関。別室での5秒持続音を分析しており、少人数・実会話とは異なる。
+  - ラボで何を一つ試す：同じ音源で舌体に対応する声道狭窄位置を一つ動かし、F1の応答を可視化。論文の測定指標とモデル座標の対応を先に明示し、自然発声の一般則と即断しない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

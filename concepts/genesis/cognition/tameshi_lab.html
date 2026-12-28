@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>どの検査を信じる？｜Genesis・アソビ タメシ</title>
+<style>
+:root{--ink:#1a3533;--light:#51635f;--paper:#f8f5eb;--line:#cfcfc1;--green:#006255;--red:#a43e24;--gold:#fcd58b}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.65 system-ui,sans-serif}
+main{width:min(890px,93%);margin:auto;padding:22px 0 36px}header,.row,footer{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+header,footer{border-block:1px solid var(--ink);letter-spacing:.1em;font:600 12px/1.7 monospace;padding:9px 0}h1,h2{font-family:Georgia,serif;line-height:1.4}h1{font-size:clamp(27px,6vw,43px);margin:18px 0 2px}h2{margin:8px 0;font-size:22px}p{margin:6px 0 12px}
+button,select{font:inherit;cursor:pointer;border-radius:6px;border:1px solid #99a39a;background:#fffdf5;color:var(--ink);padding:8px 13px}
+button.jump{color:var(--green);padding:2px 0;background:none;text-decoration:underline;text-underline-offset:3px;border:none}button:hover{border-color:var(--green)}:focus-visible{outline:3px solid #c65a12;outline-offset:3px}
+button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:18px 0 7px}.tabs b,.tabs span{display:block}.tabs span{opacity:.86;font-size:13px}
+table{border-collapse:collapse;width:100%;text-align:center;margin-bottom:12px;font-variant-numeric:tabular-nums}
+th{font-size:14px;font-weight:600}th,td{padding:7px 3px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}td{font-weight:650}td:first-child{font-weight:400}.plus{color:var(--green)}.minus{color:var(--red)}
+small,details,footer,.note{color:var(--light);font-size:14px}section{padding:15px 0;border-top:1px solid var(--line);margin-top:18px}
+select{max-width:100%}#case{flex:1;width:min(100%,340px);font-weight:600}#start{max-width:144px}
+#spec{font-size:15px;margin:12px 0}#evidence{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}
+.check{border:1px solid var(--line);border-radius:8px;background:#fffdf7;padding:11px 15px;min-width:0;overflow-wrap:anywhere}
+.check b{display:block}.check mark{padding:2px 7px;margin-left:7px;border-radius:4px;background:#fce3ca;color:#843513;font-size:12px}
+code{font:14px/1.65 monospace;white-space:pre-wrap;overflow-wrap:anywhere}.check code{display:block}.check .note{margin-top:5px}
+#decision{background:var(--ink);border-radius:8px;padding:14px 17px;color:#fffdf4;margin-top:10px}
+#decision .row{font-weight:600}#decision p{margin:5px 0 0;color:#e1eee7;font-size:14px}#decision b{color:var(--gold)}
+#judge{display:grid;grid-template-columns:1fr 1fr;gap:14px}#judge div+div{border-left:1px solid #6d8680;padding-left:16px}
+#judge b{font:600 20px/1.65 system-ui;display:block}summary{cursor:pointer;font-weight:600;padding:9px 0}details div{overflow-wrap:anywhere}
+details code{display:block;border-top:1px solid var(--line);padding:9px 0}footer{margin-top:14px;font-size:12px;letter-spacing:.01em}
+@media(max-width:560px){main{width:92%;padding-top:12px}body{font-size:15px}header{letter-spacing:0;font-size:11px}.tabs button{font-size:14px;padding:8px 3px}.tabs span{font-size:11px}
+th{font-size:12px}td{font-size:14px}#case,#start{width:100%;max-width:100%;flex:auto}#judge{gap:8px}#judge b{font-size:16px}#judge div+div{padding-left:10px}#decision{padding:12px}.note{font-size:13px}}
+</style>
+<main>
+<header><span>GENESIS　／　思考理論合成</span><span>アソビ　タメシ　01</span></header>
+<h1>どの検査を信じる？</h1>
+<p>初案が落ちた検査だけをほかの案に試すのが「札」。ほかの案に全項目を試すのが「全検査」。同じ12問で、検査の答えを替えてみよう。</p>
+<div class="tabs" role="group" aria-label="手元の検査を切り替える">
+<button data-set="original"><b>昔のまま</b><span>初回の記録</span></button>
+<button data-set="excluded"><b>3件を外す</b><span>追試・判断を保留</span></button>
+<button data-set="reviewed"><b>3件を直す</b><span>追試・今の仕様</span></button></div>
+<div id="report" aria-live="polite">
+<table><thead><tr><th>方法</th><th>改善</th><th>悪化</th><th>正答数</th><th>追加検査</th></tr></thead>
+<tbody id="summary"></tbody></table>
+<p id="mean" class="note"></p></div>
+<section>
+<h2>初案を一つ選んで追う</h2>
+<div class="row"><select id="case" aria-label="問題"></select><select id="start" aria-label="初案"></select></div>
+<p class="note">見どころは <button class="jump" data-pick="bike_rental">正解を壊す自転車</button> と <button class="jump" data-pick="receipt_tax">見落とす弁当</button></p>
+<p id="spec"></p>
+<div id="evidence"></div>
+<div id="decision" aria-live="polite"><div id="judge"></div><p id="why"></p></div>
+<details><summary>追試　初案が通った検査も使うと？</summary>
+<p id="extraSummary"></p><div id="extra"></div>
+</details>
+<details><summary>最終試験の入力と答えを開く</summary><div id="examples"></div></details>
+</section>
+<p class="note">同点の各案を一度ずつ初案にして、全12問で29通り。正答は別に用意した試験をその問で全件通した案。手元の検査で一案に絞れなければ初案のまま。比較しているのは候補を選び直す一手です。</p>
+<p class="note">札は「タラン・アマル・ムスブ」。三語の働きは人が設計しました。古い検査を意図的に混ぜています。3件の食い違いは、初回の採点後、別の読み手が今の仕様から検査の答えを出して見つけました。</p>
+<footer><span>TTS-LABO　／　5974f71</span><span>実行記録の再生　・　通信なし</span></footer>
+</main>
+<script>
+const data=__TAMESHI__;
+const el=id=>document.getElementById(id),select=el("case"),start=el("start");
+const pretty=x=>JSON.stringify(x),tabs=[...document.querySelectorAll("[data-set]")];
+let key="original";
+const option=(value,s)=>new Option(s,value);
+const out=(p,tag,text,css="")=>{const n=document.createElement(tag);n.textContent=text;n.className=css;p.append(n);return n};
+const labels={original:"初回",excluded:"追試",reviewed:"追試"};
+const find=()=>data[key].rows.find(row=>row.id===select.value);
+function report(){
+ const r=data[key],n=r.starts,sum=el("summary");sum.replaceChildren();
+ for(const t of tabs)t.setAttribute("aria-pressed",String(t.dataset.set===key));
+ const initial=r.myth.kept+r.myth.lost;
+ for(const [name,method] of [["初案",null],["札",r.myth],["全検査",r.exhaustive]]){
+  const row=out(sum,"tr","");out(row,"td",name);
+  out(row,"td",method?method.gained:"—","plus");out(row,"td",method?method.lost:"—","minus");
+  out(row,"td",(method?method.kept+method.gained:initial)+" / "+n);out(row,"td",method?method.extra:0);
+ }
+ const pct=x=>(x*100).toFixed(2)+"%";
+ el("mean").textContent=labels[key]+"　各問を同じ重みで数えた正解率　初案 "+pct(r.myth.meanBefore)+"　札 "+pct(r.myth.meanAfter)+"　全検査 "+pct(r.exhaustive.meanAfter);
+ detail();
+}
+function detail(){
+ const r=find(),t=r.trials.find(o=>o.first===start.value),a=t.first;
+ el("spec").textContent=r.spec;
+ const checks=el("evidence");checks.replaceChildren();
+ const old=data.original.rows.find(row=>row.id===r.id);
+ for(const [i,c] of old.checks.entries()){
+  const diff=data.differences.find(d=>d.id===r.id&&d.i===i);
+  const j=r.checks.findIndex(x=>x.name===c.name);
+  const card=out(checks,"div","","check");
+  const heading=out(card,"b",c.name);
+  if(diff)out(heading,"mark",key==="original"?"旧仕様":j<0?"除外":"更新");
+  out(card,"code","入力　"+pretty(c.input));
+  out(card,"code",diff?"旧　"+pretty(c.expected)+"　今　"+pretty(diff.reviewed):"期待　"+pretty(c.expected));
+  if(j<0){out(card,"div","この検査を使わない","note");continue}
+  const line=out(card,"div","","note");
+  for(const entry of t.matrix){
+   const {actual,ok}=entry.outcomes[j];
+   out(line,"span",entry.action+" "+pretty(actual)+(ok?" ✓　":" ×　"),ok?"plus":"minus");
+  }
+  const used=t.myth.link.checks?.some(v=>v.axis===j);
+  out(card,"div",used?"札で再検査":"札では再検査せず","note");
+ }
+ const judge=el("judge");judge.replaceChildren();
+ for(const [name,m] of [["札",t.myth],["全検査",t.exhaustive]]){
+  const b=out(judge,"div",name+"　追加 "+m.extra+" 回");
+  const next=m.selected;
+  out(b,"b",a+" → "+next+"　"+(r.final[next].ok?"正解":"誤答"));
+ }
+ const bad=r.final[a].ok && !r.final[t.myth.selected].ok;
+ el("why").textContent=bad?"札は正しい案を退けた。初案が落ちた検査は、今の仕様と食い違う。":
+ t.myth.link.status==="unresolved"&&t.exhaustive.selected!==a?"落ちた検査だけでは二案残る。初案が通った検査も使うと、一案に絞れる。":
+ t.myth.link.status==="unresolved"?"再検査を通る案が複数あるため、札は初案を維持。":
+ t.myth.link.status==="no-witness"?"初案は手元の検査をすべて通過。札は手を変えない。":
+ "札の再検査を通ったのは "+t.myth.selected+" 案だけ。初案の最終成績は"+(r.final[a].ok?"正解。":"誤答。");
+ const f=data.followups[key],follow=f.rows.find(row=>row.id===r.id).trials.find(v=>v.first===a);
+ const extra=el("extra");extra.replaceChildren();
+ el("extraSummary").textContent="全29通りで、札の後に残った案だけを再検査すると追加 "+f.completed.extra+" 回。最初から順に試して一度落ちた案を打ち切ると "+f.short.extra+" 回。全検査と違う選択はそれぞれ "+f.completed.disagreements+" 件と "+f.short.disagreements+" 件。";
+ for(const [name,method] of [["札の後、通過項目を確認",follow.completed],["順に試して失敗で打ち切る",follow.short]]){
+  out(extra,"b",name+"　"+a+" → "+method.selected+"　追加 "+method.extra+" 回");
+  out(extra,"code",method.tried.map(p=>p.action+"　"+r.checks[p.i].name+(p.ok?" ✓":" ×")).join("\n")||"ここで新たに試す項目なし");
+ }
+ out(extra,"p","札の後の回数には、札そのものの再検査を含む。全案を試す前に初案が全項目を通ったときは、どちらも即終了。","note");
+ const examples=el("examples");examples.replaceChildren();
+ r.holdout.forEach(([x,y],i)=>out(examples,"code","入力　"+pretty(x)+"\n正解　"+pretty(y)+"\n"+Object.entries(r.final).map(([id,f])=>id+"　"+pretty(f.outcomes[i].actual)+(f.outcomes[i].ok?" ✓":" ×")).join("\n")));
+}
+function changeTask(){
+ const r=find();
+ start.replaceChildren(...r.trials.map(t=>option(t.first,"初案 "+t.first)));
+ const original=data.original.rows.find(row=>row.id===r.id);
+ const best=original.trials.find(t=>r.final[t.first].ok&&!r.final[t.myth.selected].ok)
+  ??original.trials.find(t=>!r.final[t.first].ok);
+ if(best)start.value=best.first;
+ report();
+}
+data.original.rows.forEach((r,i)=>select.add(option(r.id,(i+1)+"　"+r.title)));
+select.value="bike_rental";select.onchange=changeTask;start.onchange=detail;
+for(const b of document.querySelectorAll("[data-pick]"))b.onclick=()=>{
+ if(b.dataset.pick==="bike_rental")key="original";
+ select.value=b.dataset.pick;changeTask();
+};
+for(const t of tabs)t.onclick=()=>{key=t.dataset.set;report()};
+changeTask();
+</script></html>

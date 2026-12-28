@@ -196,3 +196,4 @@ export { compileYamato, runYamato, YAMATO } from "./yamato.mjs";
 export { voiceOrView } from "./yamato_cases.mjs";
 export { nareri } from "./nareri.mjs";
 export { runHoshi, learnQuestions, generateQuestions, ask, hear } from "./hoshi.mjs";
+export { makeTsugeruTrial, tsugeru } from "./tsugeru.mjs";

@@ -11,6 +11,7 @@
  *   chapter2 [--json]             Run Chapter 2: recursive Noeme invention, horizon vs speedup, ablation & collapse falsifiers
  *   chapter3 [--json]             Run Chapter 3 (alias: wukong): 108,000-li self-audit & Five-Fingers inscriptions
  *   nareri [anything]             ナレリ壱号
+ *   tsugeru scene... [--carry kana] [--model name | --prompt | --reply json] [--json]  Show one kana inscription
  *   hoshi [--json]                Compare learned, fixed and uniform questions
  *   yamato [source] [--reply=10] [--json]   Run a kana noeme program
  *   hodoku [--json]               Keep tied programs, ask a separating question, and exchange learned registers
@@ -36,6 +37,8 @@ import { auditThoughtLawBook, discoverThoughtLaws, induceNaiveImitationLaws } fr
 import { runThreeVolleySalvo } from "./single_spine_surgeon.mjs";
 import { runExecutionPathUnificationStudy } from "./unfamiliar_ug_arena.mjs";
 
+import { parseArgs } from "node:util";
+import { makeTsugeruTrial, tsugeru } from "./tsugeru.mjs";
 import { nareri } from "./nareri.mjs";
 import { runHoshi } from "./hoshi.mjs";
 import { blindPairs } from "./hoshi_pairs.mjs";
@@ -252,7 +255,39 @@ function printHoshi({ baseline, rules, demo, trials, summary }) {
     "　保留", summary.abstained, "　うち全域で同じ", summary.correctAbstentions);
 }
 
-if (cmd === "nareri") {
+async function showShirushi(argv) {
+  const { values, positionals: scenes } = parseArgs({
+    args: argv, allowPositionals: true,
+    options: {
+      model: { type: "string" }, endpoint: { type: "string" },
+      carry: { type: "string" }, prompt: { type: "boolean" }, reply: { type: "string" }, json: { type: "boolean" },
+    },
+  });
+  if ([values.prompt, values.reply, values.model].filter(v => v !== undefined).length !== 1 ||
+      (values.endpoint !== undefined && !values.model)) {
+    throw new Error("tsugeru 場面… に --model モデル名、--prompt、--reply JSON のどれか一つを指定してください");
+  }
+  let result;
+  if (values.model !== undefined) {
+    result = await tsugeru(scenes, values);
+  } else {
+    const trial = makeTsugeruTrial(scenes, values);
+    if (values.prompt) return console.log(JSON.stringify(trial.prompts, null, 2));
+    result = trial.read(JSON.parse(values.reply));
+  }
+  if (values.json) console.log(JSON.stringify(result, null, 2));
+  else if (result.shirushi) console.log(result.shirushi);
+  else console.error("保留　" + result.status);
+}
+
+if (cmd === "tsugeru") {
+  try {
+    await showShirushi(args.slice(1));
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+  }
+} else if (cmd === "nareri") {
   console.log(nareri());
 } else if (cmd === "hoshi") {
   const report = runHoshi(blindPairs);
@@ -367,6 +402,6 @@ if (cmd === "nareri") {
     printStudySummary(study);
   }
 } else {
-  console.error(`Unknown command "${cmd}". Use: study | path-study | time-machine | salvo | chapter2 | chapter3 | wukong | nareri | hoshi | yamato | hodoku | hodoku-history dirA dirB | audit-repo [dir] | mine | discover | ablate | critique [--json]`);
+  console.error(`Unknown command "${cmd}". Use: study | path-study | time-machine | salvo | chapter2 | chapter3 | wukong | nareri | tsugeru | hoshi | yamato | hodoku | hodoku-history dirA dirB | audit-repo [dir] | mine | discover | ablate | critique [--json]`);
   process.exit(1);
 }

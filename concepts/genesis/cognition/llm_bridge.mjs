@@ -52,12 +52,14 @@ function parseLlmJsonResponse(text) {
   return parsed;
 }
 
-function postJsonLoopback(urlObj, bodyObj, timeoutMs = 4000) {
+export function postJsonLoopback(endpoint, bodyObj, timeoutMs = 4000) {
+  const urlObj = assertLoopbackEndpoint(endpoint);
   const payload = Buffer.from(JSON.stringify(bodyObj), "utf8");
   return new Promise((resolve, reject) => {
     const req = http.request(
       {
-        hostname: urlObj.hostname,
+        hostname: urlObj.hostname.replace(/^\[|\]$/g, ""),
+        agent: false,
         port: urlObj.port || 80,
         path: urlObj.pathname || "/v1/chat/completions",
         method: "POST",
@@ -69,7 +71,13 @@ function postJsonLoopback(urlObj, bodyObj, timeoutMs = 4000) {
       },
       (res) => {
         const chunks = [];
-        res.on("data", (c) => chunks.push(c));
+        let bytes = 0;
+        res.on("error", reject);
+        res.on("data", (c) => {
+          bytes += c.length;
+          if (bytes > 512000) return req.destroy(new Error("LLM response exceeded 512 KB cap"));
+          chunks.push(c);
+        });
         res.on("end", () => {
           const text = Buffer.concat(chunks).toString("utf8");
           if (res.statusCode < 200 || res.statusCode >= 300) {

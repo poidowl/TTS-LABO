@@ -15,6 +15,8 @@
 
 **[モノナス　モノナシ　ナレリ](concepts/genesis/cognition/NARERI.md)**　同じ七音しか返さないナレリ壱号と、問いを作る TTS。固定順から増えた一勝と、無作為に届かなかった初航海。
 
+**[ツゲル](concepts/genesis/cognition/TSUGERU.md)**　道に迷って受け取った「ミチ」の二文字だけを、次の場面の LLM に手渡す。
+
 ---
 
 ## TTS-LABO · 声をファイルに、ファイルを声に

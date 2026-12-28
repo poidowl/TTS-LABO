@@ -98,3 +98,5 @@ node --test test/genesis_cognition_hoshi.test.mjs
 > ナルヨウニナル
 
 さて、次はどう聞こう。
+
+**[ツゲル](TSUGERU.md)**　道に迷って受け取った「ミチ」の二文字だけを、次の場面の LLM に手渡す。

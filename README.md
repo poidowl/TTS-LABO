@@ -11,6 +11,8 @@
 
 *Can a rule learned from one debugging history help a coding agent catch a mistake in an unfamiliar task?*
 
+**[ホシ　ノ　ウミ　ヘ](concepts/genesis/cognition/HOSHI_NO_UMI.md)**　用意した問いに二つの世界が同じ答えを返すとき、何を問えば違いが見えるか。その問いの作り方を、次の世界へ持っていけるか。
+
 ---
 
 ## TTS-LABO · 声をファイルに、ファイルを声に

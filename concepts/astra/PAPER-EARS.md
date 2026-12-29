@@ -2137,6 +2137,20 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：ニューラル123MパラメータのFastConformer、35,000時間事前学習・約507時間の追加学習。JSUT、Common Voice 16.1、TEDxJP-10K、FLEURS-ja、SPREDS-D1の五つで外部LMなし・共通文字正規化（NFKC、数詞変換、非文字除去）。平均CERは著者モデル12.4%、Whisper large-v3 10.7%、日本語Parakeet 10.0%、ReazonSpeech NeMo-v2 14.1%。著者モデルの個別結果はJSUT9.17%、TEDx12.36%、会議17.58%。GPU速度をM6のCPU速度と直接比べない。Common Voiceの音声利用条件を個別確認、評価と声クローン用途を区別する。
   - ラボで何を一つ試す：利用条件を満たす同一の未学習生声評価セットでMIMI、非ニューラル旧方式、既存ニューラルASRのCER・音素誤り・保留率・時間・RSSを別々に測定。かな列と漢字混じり文字列は異なる評価欄にし、外部LMの有無・同音異義の解決も明示する。
 
+## 雑音の中で「聞こえなかった」と「そこには声がなかった」を分ける：非ニューラルASR
+
+- **[Robust automatic speech recognition with missing and unreliable acoustic data](https://www.ee.columbia.edu/~dpwe/papers/CookeGJV01-mdasr.pdf)（Cooke・Green・Josifovski・Vizinho、2001）**
+  - 何がわかった：英語連続数字TIDigitsの240発話、64 ERB帯域・10ms間隔、単語HMM 12種・各8状態・10混合。局所SNRで汚れた帯域を選別し、観測された総エネルギーを上限とする積分（bounded marginalisation）で認識。ヘリコプター雑音+5dBでは上限なし64%→上限あり88%、工場雑音+5dBでは40%→59%（表5・6、推定マスク）。証拠がない区間の候補尤度が均等になる方式は、静かな区間にも存在しない数字を挿入した（§5.2）。本文確認、閉じた数字語彙で自由会話ではない。
+  - ラボで何を一つ試す：MIMIの帯域別信頼度で距離計算から汚れた帯域を除く版と、候補の帯域電力が観測上限を超えたら罰する版を同じ混合音で比較。無音・息・短い破裂音で誤挿入、保留、正答を別集計。合成前の正解雑音を参照した理想マスクは診断上限に限る。
+
+- **[Power-Normalized Cepstral Coefficients (PNCC) for Robust Speech Recognition](https://www.cs.cmu.edu/~robust/Papers/KimStern16.pdf)（Kim・Stern、2016）**
+  - 何がわかった：Sphinx 3.8、bigram LM、RM1の1600学習／600評価発話とWSJ0 5k語。40帯域gammatone、25.6ms窓・10ms間隔、環境推定50–120ms、非対称雑音抑制、時間マスキング、1/15乗圧縮。RM1でMFCCに対する同程度の認識精度を得るSNR差は白色雑音約12–13dB、街頭約8dB、音楽・競合話者各約3.5dB。特徴抽出演算量の推算はMFCC比約1.33倍。本文確認、古典認識器の英語ベンチでありMIMIや実機速度への保証ではない。
+  - ラボで何を一つ試す：現行60特徴の圧縮だけを変更した比較から始め、雑音床推定・時間マスキングは別試験（論文の圧縮段にもgammatoneと平均電力正規化が含まれ、単独効果とは断定しない）。清音・雑音条件それぞれ同一WAVで誤りと保留・時間を記録。
+
+- **[A glimpsing model of speech perception in noise](https://doi.org/10.1121/1.2166600)（Cooke、2006、[本文](https://personal.utdallas.edu/~assmann/hcs6367/cooke06.pdf)）**
+  - 何がわかった：男性5話者の英語/aCa/16子音・160評価刺激、12種の雑踏包絡で変調した雑音（全体SNR −6dB）、正常聴力12人とGMM-HMM比較。局所SNR>3dBの見える領域の割合と条件別聴取成績の相関0.955。最も人に合うモデルは平均57.5%、人57.7%だが、鼻音や有声性の手掛かりに大差。本文確認、マスクは混合前の信号から計算、実環境のマスク推定能力も未知話者への一般化も示していない。
+  - ラボで何を一つ試す：同じ日本語VCVに時間変調した雑音を足し、見えている帯域だけの認識と周期性・母音遷移を残す版を比較。平均正答率だけでなく子音群別の混同と保留を確認。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

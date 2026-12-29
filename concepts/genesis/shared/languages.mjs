@@ -4,6 +4,7 @@ import { generate } from "../../akina/neon/algebra.mjs";
 import { articulate } from "../english/instrument.mjs";
 import { planEnglish } from "../english/prosody.mjs";
 import { romancePlan, romanceVowel } from "./romance.mjs";
+import { planGerman } from "../german/plan.mjs";
 import { demoModel } from "./demo-model.mjs";
 
 const japanese = demoModel();
@@ -12,8 +13,11 @@ export const samples = Object.freeze({
   en: "Good morning. How are you?",
   es: "Buenos días. ¿Cómo estás?",
   ca: "Bon dia. Com estàs?",
+  de: "Guten Morgen. Wie geht es dir?",
 });
-export const languages = Object.keys(samples);
+// Keep the four speaker sources and the default loopback study unchanged.
+export const languages = ["ja", "en", "es", "ca"];
+export const destinations = Object.keys(samples);
 const inventory = {
   ja: /^[aiueo]$/, es: /^[aeiou]$/, ca: /^[aeiouEO@]$/,
   en: /^(?:AA|AE|AH|AO|AW|AY|EH|ER|EY|IH|IY|OW|OY|UH|UW)[012]$/,
@@ -35,13 +39,14 @@ export function reference(lang, key) {
 }
 
 export function plan(lang, text = samples[lang]) {
-  if (!languages.includes(lang)) throw Error("Unsupported output language");
+  if (!destinations.includes(lang)) throw Error("Unsupported output language");
   let score;
   if (lang === "ja") score = generate(text, japanese);
   else if (lang === "en") {
     score = planEnglish(text, {pitch: 220});
     score.frames = articulate(score.events);
-  } else score = romancePlan(lang, text);
+  } else if (lang === "de") score = planGerman(text);
+  else score = romancePlan(lang, text);
   const events = score.events.map(e => ({
     phone: e.group === -1 || e.phone === "SIL" ? "SIL"
       : lang === "en" ? e.phone + (e.stress ?? "") : e.requested,

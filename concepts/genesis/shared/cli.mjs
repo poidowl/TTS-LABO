@@ -2,7 +2,7 @@
 import {parseArgs} from "node:util";
 import {existsSync, mkdirSync, readFileSync, writeFileSync, realpathSync} from "node:fs";
 import {dirname, resolve, join} from "node:path";
-import {languages, samples} from "./languages.mjs";
+import {destinations, languages, samples} from "./languages.mjs";
 import {fitSpeaker, validate, neutral} from "./profile.mjs";
 import {exampleSpeaker, speak} from "./voice.mjs";
 
@@ -26,10 +26,10 @@ function run() {
   if (v.help) return console.log(
     "node concepts/genesis/shared/cli.mjs --demo --out /private/new-directory\n"+
     "Choose one of --demo | --neutral | --voice voice.json | --source lang=file [--source lang=file ...]\n"+
-    "Optional --control lang=file --baseline lang=file for the same language, --lang ja|en|es|ca [--text sentence]");
+    "Optional --control lang=file --baseline lang=file for the same language, --lang ja|en|es|ca|de [--text sentence]");
   if ([v.demo,v.neutral,v.voice,v.source].filter(x => x !== undefined).length !== 1 ||
       !v.out || (v.control && !v.source) || (v.text !== undefined && !v.lang) ||
-      (v.lang !== undefined && !languages.includes(v.lang))) throw Error("Invalid arguments. See --help");
+      (v.lang !== undefined && !destinations.includes(v.lang))) throw Error("Invalid arguments. See --help");
   const out = resolve(v.out);
   if (existsSync(out)) throw Error("Use a new output directory");
   for (let dir=realpathSync(dirname(out));;dir=dirname(dir)) {

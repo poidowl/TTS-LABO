@@ -44,7 +44,7 @@ function station(t) {
   const model = structuredClone(rules);
   const { A, U } = model;
   A.memory.glide = A.memory.other;
-  for (const [s, like] of Object.entries({o:"e",u:"a",n:"d",r:"d",g:"k",s:"sh",m:"d"}))
+  for (const [s, like] of Object.entries({o:"e",u:"a",n:"d",r:"d",g:"k",s:"sh",m:"d",h:"sh",z:"sh"}))
     for (const bag of [A.targets,A.counts,U.centres]) bag[s] = bag[like];
   model.moraPlan = {version:1,weights:{p:{"*":[0,0,0]},u:{"*":[Math.log(5)],roleV:[Math.log(2)]}}};
   return (text, slope = unit.slope, hz = 220) => {
@@ -58,6 +58,10 @@ function station(t) {
         continue;
       }
       if (!ph) phrases.push(ph = { accent: 1, moras: [] });
+      if (m.type === "sokuon") {
+        ph.moras.push({text:"ッ", vowel:"cl", consonant:null});
+        continue;
+      }
       const name = String.fromCharCode(m.k.charCodeAt(0) + 96);
       ph.moras.push({text:name, vowel:m.syms.at(-1), consonant:m.syms.length > 1 ? m.syms[0] : null});
     }
@@ -66,7 +70,7 @@ function station(t) {
     const voice = {model,unit:{...unit,slope}};
     const control = renderLine({...request,direction:{}}, voice);
     const live = renderLine(request,voice);
-    return {live,control};
+    return {live,control,request,voice};
   };
 }
 
@@ -98,6 +102,81 @@ test("actual AKINA steps reach FS01 and PCM, preserving phones, rows, level and 
   }
   assert.equal(live.state.want, 0);
   assert.deepEqual(control.state.intonation, {});
+});
+
+test("only an observed prediction drives the reaction, preserving the station clock", t => {
+  const pair = station(t);
+  for (const text of ["あたった！","あれ、はずれた。"]) {
+    const {live,request,voice} = pair(text);
+    const react = (actual, count) => renderLine({...request, myna:{guess:1,actual,count,seen:8}},voice);
+    const hit = react(1,2), miss = react(12,2);
+    assert.equal(live.score.info.myna, undefined);
+    for (const line of [hit,miss]) {
+      assert.equal(line.state.want, 0);
+      assert.equal(line.score.info.yamato, undefined);
+      assert.equal(line.score.info.myna.expected, 0.25);
+      assert.deepEqual(line.marks, live.marks);
+      assert.deepEqual(line.gaps, live.gaps);
+      assert.equal(line.pcm.length, live.pcm.length);
+      assert.deepEqual(line.score.events.map(e => e.symbol), live.score.events.map(e => e.symbol));
+      assert.ok(!line.fs01.equals(live.fs01));
+    }
+    assert.equal(hit.state.valence, 1);
+    assert.equal(miss.state.valence, -1);
+    assert.equal(hit.state.arousal, 0.75);
+    assert.equal(miss.state.arousal, 0.25);
+    assert.equal(hit.score.info.myna.scoopSt, 0);
+    assert.equal(miss.score.info.myna.scoopSt, 0.5);
+    const certain = react(1,8), surprise = react(12,8);
+    assert.equal(certain.state.valence, 1);
+    assert.equal(certain.state.arousal, 0);
+    assert.ok(hit.score.info.requested.gain > certain.score.info.requested.gain);
+    assert.ok(miss.score.info.requested.gain < surprise.score.info.requested.gain);
+    assert.ok(!certain.fs01.equals(hit.fs01));
+    assert.ok(!surprise.fs01.equals(miss.fs01));
+    assert.ok(!hit.fs01.equals(miss.fs01));
+    const after = renderLine(request,voice);
+    assert.ok(after.fs01.equals(live.fs01));
+    assert.deepEqual(after.pcm,live.pcm);
+  }
+});
+
+test("miss adds only N_SCOOP on the last vowel to the appraisal and never doubles a question", t => {
+  const pair = station(t);
+  for (const text of ["あれ、はずれた。","できたか。","できたか？","できたか?","なん。"]) {
+    const {request,voice} = pair(text);
+    const miss = renderLine({...request,myna:{guess:12,actual:1,count:2,seen:4}},voice);
+    const plain = renderLine({...request,direction:{valence:-1,arousal:0.5}},voice);
+    const {cEnd,end} = plain.marks.at(-1);
+    const budget = /[？?]|ん。/u.test(text) ? 0 : 1;
+    assert.equal(miss.score.info.yamato,undefined);
+    assert.equal(miss.score.info.myna.scoopSt,budget);
+    assert.equal(miss.fs01.equals(plain.fs01),budget === 0);
+    plain.score.frames.forEach((a,i) => {
+      const b = miss.score.frames[i];
+      if (i < cEnd || i >= end) return assert.deepEqual(a,b);
+      const u = (i - cEnd + 0.5) / (end - cEnd);
+      const rise = budget * Math.max(0,(u - 0.12) / 0.88) ** 2.2;
+      assert.equal(b.shift,a.shift + rise);
+      assert.equal(b.hz,a.hz * 2 ** (rise / 12));
+      assert.equal(b.db,a.db);
+      assert.deepEqual(b.row,a.row);
+    });
+  }
+});
+
+test("prediction evidence must be complete, exclusive and supported by this station", t => {
+  const {request,voice} = station(t)("あたった！");
+  const valid = {guess:1,actual:2,count:2,seen:3};
+  for (const myna of [undefined,null,[],true,{}, {guess:1,actual:2,count:2}, {...valid,won:true},
+    ...["guess","actual","count","seen"].flatMap(k =>
+      [0,-1,1.5,"2",NaN,Infinity,Number.MAX_SAFE_INTEGER+1].map(x => ({...valid,[k]:x}))),
+    {...valid,guess:13},{...valid,actual:13},{...valid,count:1},{...valid,count:4}])
+    assert.throws(() => renderLine({...request,myna},voice),/mismatch/);
+  const req = {...request,myna:valid};
+  assert.throws(() => renderLine({...req,direction:{}},voice),/mismatch/);
+  assert.throws(() => renderLine(req,{model:rules,unit}),/mismatch/);
+  assert.throws(() => renderLine(req,voice,undefined,"dm02"),/mismatch/);
 });
 
 test("question punctuation, unlicensed text, zero units and unannotated voices stay unchanged", t => {

@@ -1,7 +1,7 @@
 // The station, not the dialogue simulator, owns the text, channel and floor.
 // Every mark comes from the same directed phone run as the sound.
 import { expressVowels, vesselDb } from "./vowel-expression.mjs";
-import { writeAkina, directAkina } from "./yamato-akina.mjs";
+import { writeAkina, directAkina, directMyna } from "./yamato-akina.mjs";
 import { readNotes } from "./reading.mjs";
 import { encode132 } from "../algebra/desk-engine.mjs";
 import { planUtterance, encode8 } from "../../akina/neon/score.mjs";
@@ -171,7 +171,7 @@ function friction(score, A) {
 }
 
 export function planLine(request, { model, unit }, format = "fs01") {
-  fields(request, ["text", "moras", "direction"]);
+  fields(request, ["text", "moras", "direction", "myna"]);
   const { text, moras, direction = {} } = request;
   const expected = source(text, moras);
   fields(direction, ["want", "doubt", "arousal", "valence", "focus"]);
@@ -185,6 +185,15 @@ export function planLine(request, { model, unit }, format = "fs01") {
   // An explicit profile is bound to the approved private laws. Never
   // mutate the loaded model or accept notes via a station request.
   const annotated = Object.hasOwn(model, "moraPlan");
+  const reaction = Object.hasOwn(request, "myna");
+  if (reaction) {
+    check(annotated && format === "fs01" && !Object.hasOwn(request, "direction"));
+    const keys = ["guess", "actual", "count", "seen"];
+    fields(request.myna, keys);
+    check(keys.every(k => Object.hasOwn(request.myna, k) && Number.isSafeInteger(request.myna[k])));
+    const { guess, actual, count, seen } = request.myna;
+    check(guess >= 1 && guess <= 12 && actual >= 1 && actual <= 12 && count >= 2 && count <= seen);
+  }
   let vessel;
   if (Object.hasOwn(model, "vesselResidual")) {
     check(annotated && format === "fs01");
@@ -196,11 +205,13 @@ export function planLine(request, { model, unit }, format = "fs01") {
   }
   const reading = text.replaceAll("…", "。");
   const voice = { model, unit };
-  const decisions = annotated && !Object.hasOwn(request, "direction")
+  const decisions = annotated && !reaction && !Object.hasOwn(request, "direction")
     ? writeAkina(text, expected, unit, model.moraNotes) : [];
-  const { score, state } = decisions.length
-    ? directAkina(reading, voice, decisions)
-    : planUtterance(reading, voice, { station: true }, { ...direction, focus });
+  const { score, state } = reaction
+    ? directMyna(reading, voice, request.myna)
+    : decisions.length
+      ? directAkina(reading, voice, decisions)
+      : planUtterance(reading, voice, { station: true }, { ...direction, focus });
   if (!score.events.some((e) => isCore(e) && e.spelling !== "cl")) throw Error("No vocal nucleus");
   const fricativeFrames = format === "fs01" && !annotated ? friction(score, model.A) : undefined;
   if (annotated && format === "fs01") expressVowels(score, state, unit, vessel);

@@ -82,3 +82,34 @@ export function directAkina(text, { model, unit }, decisions) {
   score.info.yamato = { program, decisions };
   return { score, state };
 }
+
+// The station owns the wording and supplies the prediction made before
+// observing the outcome. No keyword lookup or state shared between lines.
+export function directMyna(text, { model, unit }, { guess, actual, count, seen }) {
+  const won = guess === actual, expected = count / seen;
+  const { state } = step(fresh(), {
+    type: "result", text, expected, won, want: 0, value: won ? 1 : -1,
+  }, timebase(unit));
+  const score = direct(state, model, unit, "P", false, { station: true });
+  const reaction = { won, expected, scoopSt: 0 };
+  score.info.myna = reaction;
+  // Borrow only the N_SCOOP curve from 2058232. Keep the station's clock
+  // and the existing questionTail. No second rise or shift on a consonant.
+  const last = score.events.findLast(e => e.group >= 0);
+  if (!won && !/[?？]/u.test(text) && last && ["a", "i", "u", "e", "o"].includes(last.symbol)) {
+    const budget = Math.min(unit.slope / 2, 2) * state.arousal;
+    const tail = score.frames.slice(last.lo, last.hi);
+    const shifts = tail.map((_, i) => {
+      const u = (i + 0.5) / tail.length;
+      return budget * Math.max(0, (u - 0.12) / 0.88) ** 2.2;
+    });
+    if (tail.every((frame, i) => frame.hz * 2 ** (shifts[i] / 12) <= 850)) {
+      reaction.scoopSt = budget;
+      tail.forEach((frame, i) => {
+        frame.shift += shifts[i];
+        frame.hz *= 2 ** (shifts[i] / 12);
+      });
+    }
+  }
+  return { score, state };
+}

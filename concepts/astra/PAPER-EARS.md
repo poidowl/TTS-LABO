@@ -2255,6 +2255,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった:** 音素の置換・挿入・削除ごとに55の調音特徴の差を費用として列挙できる発音評価。フィンランド語母語10–12歳の英語発声、試験4,313件、人間の採点との相関は固定重み0.31、学習した重み0.47、SVM0.52（外れ値205件を除いた場合0.36/0.54/0.61）。音素認識は多言語ニューラルCTC（母語テストPER約50%）、評価側のみ説明可能であり、教師1名・主に単語・韻律評価なし。
   - **ラボで何を一つ試す:** 正誤PERを残したまま、MIMIの誤認ごとに有声性・調音位置・様式・長短の差を列挙する別レポートを作る。点数を良く見せるための置換重みにはせず、同一判定を人間が追試できる形にする。
 
+- **[Automatic speech recognition for children](https://doi.org/10.21437/Eurospeech.1997-623)（Potamianos・Narayanan・Lee、1997、[本文 §2・表1–2](https://www.isca-archive.org/eurospeech_1997/potamianos97b_eurospeech.pdf)）**
+  - **何がわかった:** 成人3,026名と10–17歳1,234名の電話数字列で古典GMM-HMMを学習し、6–17歳501名の2,656数字列で試験。初回認識から推定した周波数倍率と線形バイアスによる話者補正で、成人HMMの数字誤り15.9→8.7%、子供HMM 6.7→4.9%、混合7.6→5.6%。補正推定に平均3.5数字。さらに年齢別モデルを尤度で選ぶと相対約10%改善。6–9歳では成人水準に届かず、単純な周波数倍率の限界も示唆。数字列・限定句・電話帯域の結果で、自由発話のPERやニューラルとの比較ではない。
+  - **ラボで何を一つ試す:** MIMIで同じ音素表に対し未見話者の短い登録音声から周波数倍率と帯域バイアスを別々に推定し、登録と別の発話で無補正・補正・年齢群表を比較。登録時間、誤り率、表のバイト数、CPU時間を記録し、年齢ラベルの提供なしで評価する。
+
+- **[Speaker Normalization through Constrained MLLR Based Transforms](https://doi.org/10.21437/Interspeech.2004-9)（Giuliani・Gerosa・Brugnara、2004、[本文 §2–3・表1–3](https://www.isca-archive.org/interspeech_2004/giuliani04_interspeech.pdf)）**
+  - **何がわかった:** 39次元音響特徴を話者ごとの行列とオフセットで共通空間に写し、性別共通のGMM-HMMを学習。英語WSJ 57h、H1/H2各10話者213/215文で、無補正WER 12.9/6.8%→行列補正11.0/5.6%、周波数倍率との併用10.5/5.5%。伊語ChildIt 7–13歳、学習129名8h、評価42名2.5hでは15.1→11.4%（周波数倍率のみ13.4%）。別マイクS5ではモデル直接適応8.4%が行列補正11.2%より良い。評価話者の発話集合から初回認識を使い補正を推定する方式、単語辞書・3-gram併用。少量登録で同じ改善が得られるとは限らない。
+  - **ラボで何を一つ試す:** R9の周波数補正と、既存特徴の対角または低次元アフィン補正を同じ音素表で比較し、補正値だけで話者追加できるか検証。未見話者で登録音声と試験発話を分け、録音環境の違いも別軸にする。
+
+- **[Automatic estimation of the first two subglottal resonances in children's speech with application to speaker normalization in limited-data conditions](https://doi.org/10.21437/Interspeech.2012-388)（Arsikere・Leung・Lulich・Alwan、2012、[本文 §2–4・図2](https://www.isca-archive.org/interspeech_2012/arsikere12_interspeech.pdf)）**
+  - **何がわかった:** F0とF1–F3の関係から声門下共鳴Sg1/Sg2を推定する古典的手法（7–18歳、推定器学習25名・評価9名、RMS誤差55/144Hz）。別のTIDIGITSで成人男性55名のモノフォンGMM-HMMを子供50名へ適用、無補正WER37.6%。数字1つの登録音声から共鳴比で周波数軸を補正すると尤度探索型VTLNより平均誤りが少なく、登録語依存も小さかった（p<0.05）。数字認識に限定、子供の高F0によるフォルマント誤検出が残る。
+  - **ラボで何を一つ試す:** 未見話者の短い有声区間から話者補正の候補倍率を推定し、R9の探索候補を減らせるか比較。合成既知値で高F0の誤推定を測り、精度とCPU計算量の両方を記録する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

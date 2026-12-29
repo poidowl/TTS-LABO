@@ -1,0 +1,34 @@
+{
+  "inputs": {
+    "cvdev.tsv": "d99973e6e617ce318b74b75d5ce0c585007600a15c83536a46d19b4b40016702",
+    "cv_dev.tar": "81891e712b1866e293aca099a9a049223bdcf621dfa1c1fa6b43b3e709034fe2"
+  },
+  "clients": 880,
+  "eligible_clients": 790,
+  "panels": {
+    "reserveA": {
+      "clips": 224,
+      "distinct_clients": 224,
+      "phones": 7964,
+      "seconds": 892.488,
+      "phones_sha256": "b9012e6ef1c0c1eb58063053458581f74084b5593f085f8dc44e38c984eb9999",
+      "references_sha256": "2d639358ea192b8acc2ed074563f6c52c373666941cc78803fcf128ec79c92c4"
+    },
+    "reserveB": {
+      "clips": 224,
+      "distinct_clients": 224,
+      "phones": 7421,
+      "seconds": 869.052,
+      "phones_sha256": "29bf55ea1956d90fb2ff43382ed58332436c319aa564d1504a95b16bd10e15ee",
+      "references_sha256": "f0c991ba7dcde3e3f83f5eed6204b3268ed345de32ce8c67b75d8ea302e1b15f"
+    },
+    "reserveC": {
+      "clips": 224,
+      "distinct_clients": 224,
+      "phones": 8007,
+      "seconds": 883.08,
+      "phones_sha256": "41a332bcfa53016460967ddefdb0d1a7cd7851cb6c3e5eec5c91c3bb14178511",
+      "references_sha256": "bbcf83d57bae45e72f5af872f76ebe109ef6b4c4b41eb0ea24c362c97fc07563"
+    }
+  }
+}

@@ -2010,6 +2010,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - わかったこと：自然発話に合わせて音素単位の調音パラメータと遷移時間・速度を最適化するanalysis-by-synthesis。異なる声道形状が近いスペクトルを生む非一意性を指摘し、主要変数と粗密の複数誤差基準を使った。
   - ラボで一つ試す：近い音が出たとき、その数値が唯一の原因だと決めず、独立した変更で同等の知覚結果が得られるか検証する。
 
+- **[CLUSTERGEN: a statistical parametric synthesizer using trajectory modeling](https://www.isca-archive.org/interspeech_2006/black06_interspeech.html)** — Alan W. Black（2006、[全文](https://www.cs.cmu.edu/~awb/papers/is2006/IS061394.PDF)）。
+  - わかったこと：Festival/FestVox 用のニューラル以前の学習型TTS。書き起こし付き録音から3状態/音素のHMMで境界、5 msごとの24 MFCC+F0を決定木で予測しMLSAで波形に戻す。英語CMU ARCTIC SLTは全1132文約56分、59文を評価に分離。主要比較は既知の継続時間を用いるMCDで、全自動TTSの明瞭度や好みの検証ではない。
+  - ラボで一つ試す：教師録音の量を固定して、文脈決定木とGenesisの明示的U/A/P補正で未学習音素連鎖をどう一般化するか比較する。台本あり学習とMIMI無台本学習、生成器のサイズ、規則編集の粒度を分けて記録する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

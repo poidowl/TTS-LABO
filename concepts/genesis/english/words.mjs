@@ -323,3 +323,4 @@ export function readEnglish(text, {
   }
   return words;
 }
+export const hasEnglishWord = key => lexicon.has(key);

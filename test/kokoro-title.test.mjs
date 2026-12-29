@@ -67,3 +67,26 @@ test("German compounds use independent roots and the learned phone clock",()=>{
   const other=planGerman("Über dem Meer sind wir zu Hause.");
   assert.ok(other.frames.some(f=>f && f.row.every(Number.isFinite)));
 });
+import {renderWords,dictionarySpans} from "../concepts/genesis/kokoro/title.mjs";
+test("English requires a whole dictionary token and its exact station reading",()=>{
+  const hello="エイチイーエルエルオー", world="ダブリューオーアールエルディー";
+  const make=text=>({text,moras:text.match(/[ァ-ヶ][ャュョァィゥェォ]?|ー/gu)});
+  const line=make("ア、"+hello+"ア"+world+"、ア");
+  const r=renderWords(line,"あ、HeLLoあWORLD、あ",voice);
+  assert.equal(r.phones.map(e=>e.phone).join(" "),"HH EH L OW W ER L D");
+  assert.equal(r.marks.length,line.moras.length);
+  for(const [i,m] of r.marks.entries()){
+    assert.ok(m.start<m.end && (!i || r.marks[i-1].end<=m.start));
+    assert.equal(Buffer.from(line.text).subarray(m.from,m.to).toString(),line.moras[i]);
+  }
+  for(const c of ["hellox","hello2","hello_id","xhello","unknown","hello’s","ähello","helloHELLO"])
+    assert.equal(renderWords(line,c,voice),undefined);
+  assert.equal(renderWords({...line,myna:{}},"hello",voice),undefined);
+  assert.equal(renderWords(make("ア"),"hello",voice),undefined);
+  assert.equal(renderWords(make(hello+hello),"hello",voice),undefined);
+  assert.equal(dictionarySpans("ＨｅＬＬｏ Qxz hello",make(hello+"キューエックスゼット"+hello).moras).length,2);
+  const shared=make(hello+"エックス"+hello).moras;
+  assert.deepEqual(dictionarySpans("helloX hello",shared).map(x=>x.hi),[shared.length]);
+  assert.equal(dictionarySpans("three",make("スリー").moras).length,1);
+  assert.equal(dictionarySpans("Mac PC",make("マックピーシー").moras).length,0);
+});

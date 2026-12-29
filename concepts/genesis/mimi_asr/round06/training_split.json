@@ -1,0 +1,14 @@
+{
+  "sources": {
+    "cvtrain.tsv": "977235eadb45e0b45b0ed5c3687c60b85b3a572f89f5cad12ce84dcbf183bd1d",
+    "cvtest.tsv": "11b2ee424381fe08d9a9eabaca1e138866b009f06da4846dafac1bc79f26ce8f"
+  },
+  "archive": "debd6436cab57702b1686916b43232c07655bd0414a07be8bb0a108171e3d591",
+  "clients": 556,
+  "max_extra": 24,
+  "clips": 3261,
+  "phones": 127846,
+  "seconds": 14017.128,
+  "phones_sha256": "a7d2ee97af791a7208f28ad95c7aa9849e3494f7415bae9429025d7db460a4c7",
+  "references_sha256": "6eab086a92bdf9b4047eb99d57de03966ce8600285377929d893acd109ffe6a0"
+}

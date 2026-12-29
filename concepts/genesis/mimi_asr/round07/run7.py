@@ -9,7 +9,7 @@ from pathlib import Path
 
 from corrupt import assignments, controls, save
 from listen5 import digest
-from listen7 import HERE, PLANS, reader
+from listen7 import HERE, reader
 from pcm7 import precise
 from run_panel import source, validate
 
@@ -41,17 +41,17 @@ def items(work, part, spec, tmp):
             yield path.name, path, part, h, h
 
 
-def run(engine, base, part):
+def run(engine, base, part, folder="pred7"):
     start = time.process_time()
     spec = engine.design()
-    dest = base / "pred7" / (part + ".json")
+    dest = base / folder / (part + ".json")
     dest.parent.mkdir(parents=True, exist_ok=True)
     if dest.exists():
         raise FileExistsError(dest)
     out = {}
     with tempfile.TemporaryDirectory() as tmp:
         for key, p, kind, original, actual in items(base, part, spec, Path(tmp)):
-            pred, guard, mode = engine.hear(p, tuple(PLANS))
+            pred, guard, mode = engine.hear(p, tuple(spec["plans"]))
             if key in out:
                 raise ValueError("duplicate key")
             out[key] = {

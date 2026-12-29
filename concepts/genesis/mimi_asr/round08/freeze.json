@@ -1,0 +1,84 @@
+{
+  "R6": "2222473e5248e2183a115d28645f59f89ac77514d6fea5d6d1b125a247779c5d",
+  "pairs_sha256": "bc6ac78dff955c8adb7257a8632910105f57a08cac2c8ef179b7dcd6a556a044",
+  "benchmark": "cv9",
+  "primary": "original",
+  "comparison": [
+    "R8",
+    "R6"
+  ],
+  "metric": "pooled (S+D+I)/reference phones",
+  "secondary": [
+    "mixed",
+    "nonspeech"
+  ],
+  "plans": {
+    "R4": [
+      false,
+      "R4"
+    ],
+    "R6": [
+      false,
+      "R6"
+    ],
+    "front_only": [
+      true,
+      "R6"
+    ],
+    "pairs_only": [
+      true,
+      "pair"
+    ],
+    "no_support": [
+      true,
+      "charge"
+    ],
+    "no_pairs": [
+      true,
+      "support"
+    ],
+    "no_front": [
+      false,
+      "full"
+    ],
+    "R8": [
+      true,
+      "full"
+    ]
+  },
+  "bootstrap": {
+    "seed": 122908,
+    "resamples": 20000,
+    "unit": "recording",
+    "paired": true
+  },
+  "snr_db": 10,
+  "noise_seed": 122908,
+  "code": {
+    "listen8.py": "f73c9c897800b612cbac3f6a2d4cef422c31ba42330e89e4668b75bb214d2a6e",
+    "transitions8.py": "cbbcd73c407057551c934ef0043ff3827f301f5394bb22e109c915d46109566d",
+    "foreground8.py": "b9cdca7168ca7a8ec31a8d89d653536703cdcdb188f5c28d027207b5e1257be3",
+    "posterior8.py": "8e798f797cf7550bce86247d4d9c3745d2f10ef3201590b248be19de51881521",
+    "posterior8.cpp": "9c14d528b1744be5acf74a0ecbf1dd3fdf409f49047ede895ecb89b8bf2df610",
+    "../round07/background7.py": "41cb0188f22775785d8654010d1364031b2453f8656d15d3a84e4ee9f8b33ee5",
+    "../round07/corrupt.py": "8f457bb168e539c4b473ca5b0a9f192d249401dd2b541f7254ac808b3bba814c",
+    "../round07/pcm7.py": "c58f4f3e3a2a549b6866e099173d0aa45827deaeca05933ada2dfa0f6a51afbd",
+    "../round07/run7.py": "70938ba1a9a1d3861377564c124ffee5b9bf6d7c82c5c316b0550b65d7b6caf3",
+    "run8.py": "a00d83e6e0d497700eecd4a8fc73b8b42f5646b8ec7680d815dcc10f3a7ea07d",
+    "../round06/listen6.py": "47939ad8fb91174ec7e7189a4eac4d24b89bd5c8108e54f61b1990b838f4e12d",
+    "../round06/quadratic.py": "c59e06306f10ea3ea47b883f078e9931dcaf5cec9a1e27acb930181a238fe482",
+    "../round06/rhythm.py": "d37be8870a8218948a4427e4efa35ac0e89e5113867bf7822a71ee2816aa044a",
+    "../round05/boundaries.py": "52e26f7cd36aa173c8e6ab3c2988a1af368d2e642e68bf5518e0cd48caa602f5",
+    "../round05/listen5.py": "cfa5400f47f9a9f6a1fb0943ce62a44e8e1a39872bb370c12037f5537252f1bc",
+    "../round05/splits.json": "0baad67edc8631d49e9c2c1ff7116b88b434ace116341ed43f286c8d63c4b173",
+    "../round04/vane/vane_decode.cpp": "2b46ba417ac4a8e192312defd82261888a7a4ac74a7b744d39ac5f3e47eb33ba",
+    "../round04/vane/vane_decode.py": "37cdda4010fca1a54ad6cece9e301c2944d6b77deb1ccb411952d5937b7a73b3",
+    "../round04/vane/vane.py": "e168af41f57dfbc70c7995e2ea8d02e3ada589a456426b5b3f88fc370368009a",
+    "../round04/loop4.py": "0cbc6690659fea91c4b92ae5b5b799badc1eebfcce2a48e35f8e2051903a6564",
+    "../round04/listen4.py": "f546e7436b457f5acb9526d452342e9a7bc89bf32750016c6588350a720f31d0",
+    "../round03/core.py": "a1f508d29fa26c8cb56c3fd7c4949c458ea17ea470e02ffc7c85ade3162d89bf",
+    "../round03/heavy.py": "6c7d6eab56c8456f51e957a8a72e500caf2a81ab281b9d9725792daee077fb42",
+    "../round03/mixtures.py": "29227f4549b9a0e27b458022bd6e7ec81f1083c5501c889cc753d6853fe73034",
+    "../../mimi_phones/dsp.py": "15605a7adaa211da1683487b3d189688329c0fd264e860195bf383ecf3a01759"
+  }
+}

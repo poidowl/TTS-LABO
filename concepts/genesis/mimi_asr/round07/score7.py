@@ -10,14 +10,15 @@ from run7 import items
 from run_panel import source
 from stats5 import INVENTORY, write_csv
 from summary import edits
-from verify7 import GROUP, METHODS, PARTS, SPEC, summarize, verify
+from verify7 import PARTS, SPEC, summarize, verify
 
 
-def compare(work, part):
-    batch = json.loads((work / "pred7" / (part + ".json")).read_text())
-    if batch["design"] != SPEC:
+def compare(work, part, spec=SPEC, folder="pred7", observe=None):
+    methods = tuple(spec["plans"])
+    batch = json.loads((work / folder / (part + ".json")).read_text())
+    if batch["design"] != spec:
         raise ValueError("different design")
-    group = GROUP if part in ("original", "mixed") else part
+    group = spec["benchmark"] if part in ("original", "mixed") else part
     inventory = INVENTORY.get(group)
     meta = {}
     if inventory:
@@ -36,7 +37,7 @@ def compare(work, part):
     seen = set()
     with tempfile.TemporaryDirectory() as tmp:
         for i, (key, _, kind, original, h) in enumerate(
-            items(work, part, SPEC, Path(tmp))
+            items(work, part, spec, Path(tmp))
         ):
             rec = batch["data"][key]
             if key in seen or (rec["kind"], rec["source"], rec["input"]) != (
@@ -48,20 +49,22 @@ def compare(work, part):
             seen.add(key)
             if inventory and original != meta[key]["sha256"]:
                 raise ValueError("source hash mismatch")
-            if set(rec["pred"]) != set(METHODS):
+            if set(rec["pred"]) != set(methods):
                 raise ValueError("method set mismatch")
             ref = [
                 s.lower() if s in ("I", "U") else s
                 for s in refs[key]
                 if s not in ("_", "sil", "pau")
             ]
-            for m in METHODS:
+            for m in methods:
                 hyp = rec["pred"][m]
                 if not isinstance(hyp, list) or not all(
                     isinstance(s, str) and s != "_" for s in hyp
                 ):
                     raise ValueError("expected phone list without pauses")
                 e, s, d, a = edits(ref, hyp)
+                if observe is not None:
+                    observe(part, i, m, ref, hyp)
                 yield {
                     "group": part,
                     "clip": i,

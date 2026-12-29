@@ -112,18 +112,22 @@ def check(rows):
 
 def summarize(rows):
     data, kinds, repeated = check(rows)
+    return table(data, kinds, METHODS, REPEAT, SPEC), repeated
+
+
+def table(data, kinds, methods, repeat, spec):
     index = {g: [(g, i) for i in range(len(v))] for g, v in kinds.items()}
     for g, names in [("mixed", BANDS), ("nonspeech", CONTROL)]:
         for k in names:
             index[g + "_" + k] = [
                 (g, i) for i, label in enumerate(kinds[g]) if label == k
             ]
-    for k, gs in [("dev172", REPEAT[:4]), ("old72", REPEAT[-3:])]:
+    for k, gs in [("dev172", repeat[:4]), ("old72", repeat[-3:])]:
         index[k] = [p for g in gs for p in index[g]]
     out = []
     for group, keys in index.items():
         ref = np.array([data[g, i, "R6"]["errors"] for g, i in keys])
-        for m in METHODS:
+        for m in methods:
             rr = [data[g, i, m] for g, i in keys]
             totals = {k: sum(r[k] for r in rr) for k in COUNTS}
             n = totals["length"]
@@ -131,7 +135,7 @@ def summarize(rows):
             empties = sum(r["I"] + r["S"] + r["matches"] == 0 for r in rr)
             low = high = ""
             if m != "R6" and group in ("mixed", "original"):
-                b = SPEC["bootstrap"]
+                b = spec["bootstrap"]
                 low, high = interval(
                     delta,
                     np.array([r["length"] for r in rr]),
@@ -154,7 +158,7 @@ def summarize(rows):
                     "losses": int((delta > 0).sum()),
                 }
             )
-    return out, repeated
+    return out
 
 
 def verify(out):

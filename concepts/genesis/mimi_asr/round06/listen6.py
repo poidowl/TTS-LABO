@@ -59,7 +59,7 @@ class Reader6(Reader):
     def listen(self, path, methods=("R6",), trace=False):
         return super().listen(path, methods, trace)
 
-    def decode(self, cost, u, methods, trace=False):
+    def prepare(self, cost, u):
         pair, separate = evidence(u, self.edge)
         lm = self.large["lm"]
         m = settings(self.seed, 5, 1.2, 1.0, 1.0, 1.0)[0]
@@ -68,6 +68,11 @@ class Reader6(Reader):
         )
         rate = rhythm.tempo(first, m.labels, self.params["mean"]) - 0.13
         aux = quadratic.evidence(u, self.phase, self.phone)
+        return first, rate, pair, separate, aux
+
+    def decode(self, cost, u, methods, trace=False):
+        first, rate, pair, separate, aux = self.prepare(cost, u)
+        lm = self.large["lm"]
         pred = {}
         for k in methods:
             if k == "R5":

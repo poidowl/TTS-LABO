@@ -56,3 +56,14 @@ test("resonance keeps the station plan and only touches vowel interiors",()=>{
   assert.equal(after.pcm.length,before.pcm.length);
   assert.ok(after.pcm.some((x,i)=>x!==before.pcm[i]));
 });
+import {readWord} from "../concepts/genesis/german/reading.mjs";
+test("German compounds use independent roots and the learned phone clock",()=>{
+  const s=planGerman("Heldensagen von der Kosmosinsel");
+  assert.ok(s.words.every(w=>w.source==="lexicon"));
+  assert.deepEqual(s.words.map(w=>w.secondary),[[7],[],[],[6]]);
+  assert.equal(s.events[0].hi,8);
+  assert.equal(readWord("Mond").phones.join(""),"moːnt");
+  assert.equal(readWord("Vogel").phones.join(""),"foːgəl");
+  const other=planGerman("Über dem Meer sind wir zu Hause.");
+  assert.ok(other.frames.some(f=>f && f.row.every(Number.isFinite)));
+});

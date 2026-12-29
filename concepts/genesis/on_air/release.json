@@ -52,6 +52,7 @@
     "concepts/genesis/english/prosody.mjs",
     "concepts/genesis/english/words.mjs",
     "concepts/genesis/german/plan.mjs",
+    "concepts/genesis/german/timing.mjs",
     "concepts/genesis/german/reading.mjs",
     "concepts/genesis/shared/demo-model.mjs",
     "concepts/genesis/shared/profile.mjs",

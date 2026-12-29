@@ -98,11 +98,26 @@ export function readWord(input) {
     }
     phones.push(...root.phones);
   }
-  return {word, weak:weakForm.test(word), source:"guess", phones,
+  return {word, weak:weakForm.test(word), source:parts.every(p=>Object.hasOwn(lexicon,p))?"lexicon":"guess", phones,
     stress:roots[0].stress, boundaries, secondary};
 }
 
+// Locally authored broad IPA. Stress indexes refer to nuclei in phones.
+// Compound roots use the same entries as standalone words.
+const lexicon = {
+  helden:[1,"h ɛ l d ə n"], sagen:[1,"z aː g ə n"], kosmos:[1,"k ɔ s m ɔ s"],
+  insel:[0,"ɪ n z ə l"], von:[1,"f ɔ n"], der:[1,"d eː ɐ̯"],
+  es:[0,"ɛ s"], gibt:[1,"g iː p t"], mit:[1,"m ɪ t"], im:[0,"ɪ m"],
+  sind:[1,"z ɪ n t"], war:[1,"v aː ɐ̯"], wir:[1,"v iː ɐ̯"],
+  auf:[0,"aʊ f"], nach:[1,"n aː x"], durch:[1,"d ʊ ʁ ç"], viel:[1,"f iː l"],
+  über:[0,"yː b ɐ"], für:[1,"f yː ɐ̯"], himmel:[1,"h ɪ m ə l"], welt:[1,"v ɛ l t"],
+  sonne:[1,"z ɔ n ə"], mond:[1,"m oː n t"], meer:[1,"m eː ɐ̯"], vogel:[1,"f oː g ə l"],
+};
 function readStem(word) {
+  if (Object.hasOwn(lexicon,word)) {
+    const [stress,ipa]=lexicon[word];
+    return {phones:ipa.split(" "),stress};
+  }
   // Use a non-vowel placeholder for qu so that the u cannot take stress.
   const letters = word.replaceAll("qu","kw");
   const ns = [...letters.matchAll(nucleus)];

@@ -1,0 +1,94 @@
+{
+  "methods": [
+    "R10",
+    "R12",
+    "R13",
+    "votes",
+    "pause",
+    "paired",
+    "R14"
+  ],
+  "primary": "field14",
+  "candidate": "R14",
+  "baseline": "R13",
+  "comparisons": [
+    [
+      "R10",
+      "R10"
+    ],
+    [
+      "R12",
+      "R10"
+    ],
+    [
+      "R13",
+      "R12"
+    ],
+    [
+      "votes",
+      "R12"
+    ],
+    [
+      "pause",
+      "R12"
+    ],
+    [
+      "paired",
+      "R12"
+    ],
+    [
+      "paired",
+      "votes"
+    ],
+    [
+      "paired",
+      "pause"
+    ],
+    [
+      "R14",
+      "paired"
+    ],
+    [
+      "R14",
+      "R13"
+    ],
+    [
+      "R14",
+      "R12"
+    ],
+    [
+      "R14",
+      "R10"
+    ]
+  ],
+  "sizes": {
+    "field14": 200,
+    "original": 118,
+    "mixed": 118,
+    "nonspeech": 104
+  },
+  "references": {
+    "field14": 20662,
+    "original": 4180,
+    "mixed": 4180,
+    "nonspeech": 0
+  },
+  "bootstrap": 20000,
+  "seed": 122917,
+  "noise_seed": 122914,
+  "snr_db": 10,
+  "votes_sha256": "1cab25486a3f2dfb054eac8169de8110a015aee6e08c0718ff59ab7f804699c7",
+  "files": {
+    "fields.json": "82e296d49f57ac09a76d40928fcc2f6a984fc423c5b2752f908ae4efdba42cd8",
+    "reserve.json": "ecd524763918e963a632f2aa4d4d5f1db721213c19bac71273449f34f8a346c5",
+    "reserve14.py": "9b1379d0e7f88abfb7d170ed222f4620cdc8d496e00aa3c1f15b112572864008",
+    "holdout14.py": "935339e5cc98a2004083b00d13173b5bed46a9cd690c0959bd08972565675dd9",
+    "votes14.py": "e9b8c3ace7036c67c91b3d90923d57b788ab7d3b8fb808c33c1cb8fc745b0bfb",
+    "resolve14.py": "3be2757efef390037057c7472c1709df6ba929bc1a00de9a2af8b5910f356136",
+    "run14.py": "a434ad1853993492ec05c8845875bd8b85a551cd93086c52cfd5b21106286799",
+    "score14.py": "5c2a56292e0142187ca8374df674421c7e3372e618ee501afb35a9f1ade59c13",
+    "verify14.py": "399a9e0b83fbdc1e386a475cd404a34cc8dd2dfd10bbe76c492fe921a0cf9d8d",
+    "../round13/sources13.py": "fd97d364780bf72b31b4741c319ea45bdc6dc688b2af8e9d0089c194589c5677",
+    "../round13/freeze.json": "c2f7a295f119118b42125cddc31cb561acfe5275bac900b2ef0564082885d777"
+  }
+}

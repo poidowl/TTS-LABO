@@ -1998,6 +1998,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - わかったこと：スウェーデン語母語22人、同じ4桁を発話した62模倣音のXAB比較。機械のスコアと耳の選択は小〜中差ではほぼ無関係、大差でも回帰推定で62%の一致。この実験固有の旧HMM方式であり、現代モデル一般には外挿できない。
   - ラボで一つ試す：許諾済み声の似ている度合いを同一文・同一ゲインのXABで測り、音響計測・ASR・好き嫌いとは別の列に保存する。認証用途の評価ではない。
 
+### 「音から規則を得る」先行技術との境界 / Prior art for analysis-to-synthesis (2026-12-29)
+
+- **[A data-driven approach to source-formant type text-to-speech system](https://doi.org/10.21437/ICSLP.2002-96)** — Hiroki Mori・Takahiro Ohtsuka・Hideki Kasuya（2002、[全文](https://www.isca-archive.org/icslp_2002/mori02_icslp.pdf)）。
+  - わかったこと：日本語女性1名の971文・約160分からARXで音源とフォルマントを自動推定。約47,000モーラのパラメータ区間を文脈に基づき選択・接続し、モーラ長はCART、韻律は句レベルと局所変化に分けて生成した。波形接合ではないが録音由来の区間データベースを利用する。
+  - ラボで一つ試す：GenesisのU/A/P一般化規則による未学習文と、測定したパラメータ区間の接続との違いを、同じ未学習文、同じ話者、同じ音量、データ量とともに比較する。単に非ニューラル・録音から推定・編集可能というだけでは新規性を主張できない。
+- **[A copy synthesis method to pilot the Klatt synthesiser](https://www.isca-archive.org/icslp_2002/laprie02b_icslp.html)** — Yves Laprie・Anne Bonneau（2002、[全文](https://www.isca-archive.org/icslp_2002/laprie02b_icslp.pdf)）。
+  - わかったこと：自然発話からF0、摩擦エネルギー、共鳴周波数・振幅を推定してKlatt合成器へ渡し、Snorriで音響特徴を操作した知覚試験用の刺激を作る。元発話の再合成が対象で、新しい文への一般化とは別。
+  - ラボで一つ試す：同一音声のcopy synthesisと規則による未学習文合成を別テストにし、どちらで声色が崩れるかを区別する。
+- **[On automatic estimation of articulatory parameters in a text-to-speech system](https://www.microsoft.com/en-us/research/publication/on-automatic-estimation-of-articulatory-parameters-in-a-text-to-speech-system-2/)** — Sarangarajan Parthasarathy・Cecil H. Coker（1992、要旨確認）。
+  - わかったこと：自然発話に合わせて音素単位の調音パラメータと遷移時間・速度を最適化するanalysis-by-synthesis。異なる声道形状が近いスペクトルを生む非一意性を指摘し、主要変数と粗密の複数誤差基準を使った。
+  - ラボで一つ試す：近い音が出たとき、その数値が唯一の原因だと決めず、独立した変更で同等の知覚結果が得られるか検証する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

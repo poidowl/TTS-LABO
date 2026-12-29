@@ -3,7 +3,7 @@
 import unittest
 from itertools import product
 
-from overlap import certainty
+from overlap import certainty, outcomes
 
 
 def brute(x, y):
@@ -33,6 +33,13 @@ class Match(unittest.TestCase):
             with self.subTest(x=x, y=y):
                 best, a = certainty(x, y)
                 self.assertEqual((best, a.tolist()), brute(x, y))
+
+    def test_causes(self):
+        self.assertEqual(outcomes("xy", "x")[2], [None, "<del>"])
+        self.assertEqual(outcomes("x", "yy")[2], ["y"])
+        self.assertEqual(outcomes("x", "yz")[2], ["<amb>"])
+        self.assertEqual(outcomes("xy", "z")[2], ["<amb>", "<amb>"])
+        self.assertEqual(outcomes("xx", "x")[2], [None, None])
 
     def test_repeats(self):
         # One a really was missed, but neither position can be blamed.

@@ -36,7 +36,7 @@ def grid(ref, hyp):
     return h
 
 
-def certainty(ref, hyp):
+def choices(ref, hyp):
     """A matched, substituted or deleted diagonal/vertical move consumes ref[i]."""
     left = grid(ref, hyp)
     right = grid(ref[::-1], hyp[::-1])[::-1, ::-1]
@@ -44,16 +44,36 @@ def certainty(ref, hyp):
     if right[0, 0] != best:
         raise ValueError("inconsistent distances")
     same = (
-        np.asarray(ref, dtype=object)[:, None] == np.asarray(hyp, dtype=object)[None, :]
+        np.asarray(tuple(ref), dtype=object)[:, None]
+        == np.asarray(tuple(hyp), dtype=object)[None, :]
     )
     through = left[:-1, :-1] + right[1:, 1:]
     yes = (same & (through == best)).any(1)
-    no = ((~same) & (through + 1 == best)).any(1) | (
-        (left[:-1] + 1 + right[1:]) == best
-    ).any(1)
+    swap = (~same) & (through + 1 == best)
+    drop = ((left[:-1] + 1 + right[1:]) == best).any(1)
+    no = swap.any(1) | drop
     if not (yes | no).all():
         raise ValueError("unreachable reference phone")
-    return best, np.where(yes, np.where(no, 2, 0), 1)
+    return best, np.where(yes, np.where(no, 2, 0), 1), swap, drop
+
+
+def certainty(ref, hyp):
+    return choices(ref, hyp)[:2]
+
+
+def outcomes(x, y):
+    """Unique symbol, forced deletion or ambiguous miss across optimal paths."""
+    best, codes, swap, drop = choices(x, y)
+    states = []
+    for i, c in enumerate(codes):
+        if c != 1:
+            states.append(None)
+            continue
+        symbols = {y[j] for j in np.flatnonzero(swap[i])}
+        if drop[i]:
+            symbols.add("<del>")
+        states.append(next(iter(symbols)) if len(symbols) == 1 else "<amb>")
+    return best, codes, states
 
 
 def check_ref(part, method):
@@ -111,7 +131,74 @@ def name(part, method):
     return part + ("-retry" if method == "Whisper_retry" else "") + "-overlap"
 
 
-def score(part, work, folder, wavs, rivals, pred, out, use_retry=False):
+def detail_rows(part, method, by_symbol, missed):
+    for sym, n in sorted(by_symbol.items()):
+        yield {
+            "group": part,
+            "setting": method,
+            "ref": sym,
+            "positions": n,
+            "unique_miss": sum(missed[sym].values()),
+            "forced_deletion": missed[sym]["<del>"],
+            "forced_symbol": sum(
+                v for k, v in missed[sym].items() if k not in {"<amb>", "<del>"}
+            ),
+            "unresolved": missed[sym]["<amb>"],
+        }
+
+
+def checks(part, method, agg, rows, subs):
+    by_symbol = {}
+    for row in rows:
+        sym = row["ref"]
+        n, miss, d, s, u = (
+            int(row[k])
+            for k in (
+                "positions",
+                "unique_miss",
+                "forced_deletion",
+                "forced_symbol",
+                "unresolved",
+            )
+        )
+        if (
+            row["group"] != part
+            or row["setting"] != method
+            or not sym
+            or sym in by_symbol
+            or not (
+                n > 0 and 0 <= miss <= n and min(d, s, u) >= 0 and d + s + u == miss
+            )
+        ):
+            raise ValueError("inconsistent symbol breakdown")
+        by_symbol[sym] = n, miss, s
+    if (
+        sum(v[0] for v in by_symbol.values()) != agg["length"]
+        or sum(v[1] for v in by_symbol.values()) != agg["only_MIMI_missed"]
+    ):
+        raise ValueError("inconsistent totals")
+    seen = set()
+    summed = Counter()
+    for row in subs:
+        x, y, v = row["ref"], row["hyp"], int(row["positions"])
+        if (
+            row["group"] != part
+            or row["setting"] != method
+            or not y
+            or x == y
+            or x not in by_symbol
+            or (x, y) in seen
+            or v <= 0
+            or y in {"<del>", "<amb>"}
+        ):
+            raise ValueError("invalid substitution")
+        seen.add((x, y))
+        summed[x] += v
+    if any(summed[x] != v[2] for x, v in by_symbol.items()):
+        raise ValueError("inconsistent substitution counts")
+
+
+def score(part, work, folder, wavs, rivals, pred, out, use_retry=False, retry_dir=None):
     from score import fold, phones
     from score_rivals import read as load
     from score_rivals import references, settings, sha
@@ -124,13 +211,15 @@ def score(part, work, folder, wavs, rivals, pred, out, use_retry=False):
     ctc = load(rivals / "ctc.json")
     wm = load(rivals / "whisper.json")
     if use_retry:
-        retry = load(pred / "fallback.json")
+        retry = load((retry_dir or pred) / "fallback.json")
         if retry["meta_sha256"] != sha(rivals / "whisper.meta.json"):
             raise ValueError("mismatched retry settings")
         wm = {k: r["text"] for k, r in retry["files"].items()}
     if part != "fleurs":
         mimi = load(work / "pred12" / (part + ".json"))["data"]
     ct = Counter()
+    by_symbol = Counter()
+    missed = {}
     for (g, i), (k, y, h) in zip(
         keys, references(work, folder, part, wavs), strict=True
     ):
@@ -148,11 +237,19 @@ def score(part, work, folder, wavs, rivals, pred, out, use_retry=False):
         )
         masks = []
         for m, seq in trial:
-            dist, code = certainty(y, seq)
+            if m == "R12":
+                dist, code, causes = outcomes(y, seq)
+            else:
+                dist, code = certainty(y, seq)
             if dist != base[g, i, m][1] or (len(y), *edits(y, seq)) != base[g, i, m]:
                 raise ValueError("reference or prediction mismatch")
             masks.append(code)
-        ct.update(zip(*masks, strict=True))
+        by_symbol.update(y)
+        for sym, cause, combo in zip(y, causes, zip(*masks, strict=True), strict=True):
+            ct[combo] += 1
+            misses = missed.setdefault(sym, Counter())
+            if combo == (1, 0, 0):
+                misses[cause] += 1
     rows = [
         {
             "group": part,
@@ -166,13 +263,31 @@ def score(part, work, folder, wavs, rivals, pred, out, use_retry=False):
     ]
     agg = totals(part, method, rows)
     out.mkdir(exist_ok=True, parents=True)
-    write_csv(out / (name(part, method) + ".csv"), rows)
+    details = list(detail_rows(part, method, by_symbol, missed))
+    subs = [
+        {"group": part, "setting": method, "ref": x, "hyp": y, "positions": c}
+        for x in sorted(missed)
+        for y, c in sorted(missed[x].items())
+        if y not in {"<del>", "<amb>"}
+    ]
+    checks(part, method, agg, details, subs)
+    for suffix, table in (("", rows), ("-miss", details), ("-subs", subs)):
+        write_csv(out / (name(part, method) + suffix + ".csv"), table)
     print(agg)
 
 
 def verify(part, use_retry=False):
     method = "Whisper_retry" if use_retry else "Whisper"
-    print(totals(part, method, list(read(HERE / (name(part, method) + ".csv")))))
+    base = name(part, method)
+    agg = totals(part, method, list(read(HERE / (base + ".csv"))))
+    checks(
+        part,
+        method,
+        agg,
+        read(HERE / (base + "-miss.csv")),
+        read(HERE / (base + "-subs.csv")),
+    )
+    print(agg)
 
 
 if __name__ == "__main__":
@@ -181,6 +296,7 @@ if __name__ == "__main__":
     a = sub.add_parser("score")
     b = sub.add_parser("verify")
     a.set_defaults(run=score)
+    a.add_argument("--retry-dir", type=Path)
     b.set_defaults(run=verify)
     for p in (a, b):
         p.add_argument("part", choices=("original", "mixed", "fleurs"))
@@ -189,6 +305,11 @@ if __name__ == "__main__":
         a.add_argument(k, type=Path)
     args = vars(ap.parse_args())
     func = args.pop("run")
-    if args["part"] == "fleurs" and args["use_retry"]:
-        ap.error("Use the frozen comparison for FLEURS")
+    if (
+        func == score
+        and args["part"] == "fleurs"
+        and args["use_retry"]
+        and not args["retry_dir"]
+    ):
+        ap.error("Provide --retry-dir separately from the FLEURS predictions")
     func(**args)

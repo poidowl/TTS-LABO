@@ -2151,6 +2151,16 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：男性5話者の英語/aCa/16子音・160評価刺激、12種の雑踏包絡で変調した雑音（全体SNR −6dB）、正常聴力12人とGMM-HMM比較。局所SNR>3dBの見える領域の割合と条件別聴取成績の相関0.955。最も人に合うモデルは平均57.5%、人57.7%だが、鼻音や有声性の手掛かりに大差。本文確認、マスクは混合前の信号から計算、実環境のマスク推定能力も未知話者への一般化も示していない。
   - ラボで何を一つ試す：同じ日本語VCVに時間変調した雑音を足し、見えている帯域だけの認識と周期性・母音遷移を残す版を比較。平均正答率だけでなく子音群別の混同と保留を確認。
 
+## 耳の周期と非周期を同時に残す：日本語の雑音・録音経路への頑健性
+
+- **[Improvement in robustness of speech feature extraction method using sub-band based periodicity and aperiodicity decomposition](https://doi.org/10.21437/Interspeech.2004-341)（Ishizuka・Miyazaki・Nakatani・Minami、2004、[本文](https://www.isca-archive.org/interspeech_2004/ishizuka04_interspeech.pdf)）**
+  - 何がわかった：NTTのSPADEは帯域ごとに自己相関で周期を推定して櫛形フィルタで周期成分・残差に分け、両方を特徴にする。日本語連続数字AURORA-2Jのバックエンドを固定した実験で、複数雑音条件の学習では未見雑音に強いが未見の録音経路で悪化。発話ごとのケプストラム平均を除く処理（CMN）を加えると平均単語正解率89.96%、基準MFCCから相対WER28.61%減。本文確認、数字の閉語彙であり一般日本語の文字誤り率ではない。
+  - ラボで何を一つ試す：MIMIで帯域ごとの周期性と非周期残差を対にして保存し、周期特徴のみによる無声子音の失敗を確認。雑音種類とマイク周波数特性を別々に変え、平均補正の有無は別実験にする。Genesisの音色を測る生の特徴まで正規化して消さない。
+
+- **[Study of noise robust voice activity detection based on periodic component to aperiodic component ratio](https://www.isca-archive.org/sapa_2006/ishizuka06_sapa.html)（Ishizuka・Nakatani、2006、[本文](https://www.isca-archive.org/sapa_2006/ishizuka06_sapa.pdf)）**
+  - 何がわかった：観測音の周期成分と非周期成分の比（PAR）の尤度で声の有無を判定。白色雑音0dB、4Hz振幅変調白色雑音（深さ0.4）、地下鉄雑音0dB、地下鉄5→0dBの連結例で従来VAD二方式より雑音変動に強い例を提示。本文確認、個別波形の予備実験で大規模正解率は未提示、単一の優勢話者と広帯域背景雑音を仮定。周期的な機械音・他話者・音楽にそのまま通用しない。
+  - ラボで何を一つ試す：無音、息、/s/・/k/、持続母音を含むWAVに非定常雑音を重ね、PARによる独立判定を追加する。音素認識ではなく発話区間検出の比較とし、有声音への利得と無声音の脱落を別に記録する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

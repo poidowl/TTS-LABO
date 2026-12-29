@@ -118,13 +118,13 @@ def repeats(data):
     return n
 
 
-def totals(rows, data, groups, spec=SPEC):
+def totals(rows, data, groups, spec=SPEC, diagnostics=CROSS):
     baseline = spec["comparison"][1]
     items = table(data, groups, tuple(spec["plans"]), REPEAT, spec, baseline)
-    extra = defaultdict(lambda: np.zeros(len(CROSS), int))
+    extra = defaultdict(lambda: np.zeros(len(diagnostics), int))
     for r in rows:
         g, m = r["group"], r["method"]
-        count = np.array([r[k] for k in CROSS])
+        count = np.array([r[k] for k in diagnostics])
         extra[g, m] += count
         if g in ("mixed", "nonspeech"):
             extra[g + "_" + r["kind"], m] += count
@@ -134,7 +134,7 @@ def totals(rows, data, groups, spec=SPEC):
             extra["old72", m] += count
     for item in items:
         values = extra[item["group"], item["method"]]
-        item.update(zip(CROSS, map(int, values), strict=True))
+        item.update(zip(diagnostics, map(int, values), strict=True))
     return items
 
 

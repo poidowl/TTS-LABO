@@ -22,7 +22,7 @@ function fields(value, keys) {
 
 // Check boundaries against the actual source string as well as the station's
 // independent mora array. Preserve UTF-8 byte offsets before folding punctuation.
-function source(text, moras) {
+export function source(text, moras) {
   check(typeof text === "string" && text.length > 0 && text.length <= 360);
   check(Array.isArray(moras) && moras.length > 0 && moras.length <= text.length);
   let pos = 0,

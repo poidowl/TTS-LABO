@@ -43,7 +43,20 @@
     "test/dm02-independent-noise.test.mjs",
     "test/kokoro-accent.test.mjs",
     "test/kokoro-yamato.test.mjs",
-    "test/kokoro-expression.test.mjs"
+    "test/kokoro-expression.test.mjs",
+    "concepts/genesis/english/clock.mjs",
+    "concepts/genesis/english/delivery.mjs",
+    "concepts/genesis/english/instrument.mjs",
+    "concepts/genesis/english/lexicon.mjs",
+    "concepts/genesis/english/phrasing.mjs",
+    "concepts/genesis/english/prosody.mjs",
+    "concepts/genesis/english/words.mjs",
+    "concepts/genesis/german/plan.mjs",
+    "concepts/genesis/german/reading.mjs",
+    "concepts/genesis/shared/demo-model.mjs",
+    "concepts/genesis/shared/profile.mjs",
+    "concepts/genesis/kokoro/title.mjs",
+    "test/kokoro-title.test.mjs"
   ],
   "tests": [
     "test/kokoro.test.mjs",
@@ -52,6 +65,7 @@
     "test/dm02-independent-noise.test.mjs",
     "test/kokoro-accent.test.mjs",
     "test/kokoro-yamato.test.mjs",
-    "test/kokoro-expression.test.mjs"
+    "test/kokoro-expression.test.mjs",
+    "test/kokoro-title.test.mjs"
   ]
 }

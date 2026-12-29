@@ -2062,6 +2062,21 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：両言語の三音節語の長短a/eを強勢前・強勢・強勢後で比較した音響研究。リトアニア語の無強勢母音の共鳴は中性母音により近づき、無強勢長母音はラトビア語より短い。要旨から話者数未確認で、自然さの知覚結果ではない。
   - ラボで何を一つ試す：同じ長さの無強勢a/eについてリトアニア語の母音中央化の強さだけ変え、ラトビア語ルールと混ぜずに母語話者で比較する。
 
+### アルメニア語：東西方言の閉鎖音・息漏れ・強勢（2026-12-29追記）
+
+- **[Plosive voicing acoustics and voice quality in Yerevan Armenian](https://doi.org/10.1016/j.wocn.2018.09.001)**（Seyfarth・Garellek、Journal of Phonetics 2018、[出版社の要旨・本文一部](https://www.sciencedirect.com/science/article/abs/pii/S0095447017302711)）
+  - 何がわかった：エレバンの東アルメニア語8話者、語頭・語末の閉鎖音3系列。閉鎖中の有声強度と開放後の息の時間が音響的に3系列を区別し、息漏れ有声閉鎖音の声質は後続母音にも持続。無声無気音の声質は6人通常・2人緊張傾向。聴取試験ではなく方言・個人差がある。
+  - ラボで何を一つ試す：破裂の時間・音量を固定し、閉鎖中の有声強度だけを段階変更、語頭と語末両方の3系列識別を母語話者で測る。
+- **[The Voicing Contrast in Stops and Affricates in the Western Armenian of Lebanon](https://www.isca-archive.org/interspeech_2019/kelly19_interspeech.html)**（Kelly・Keshishian、Interspeech 2019、[本文](https://www.isca-archive.org/interspeech_2019/kelly19_interspeech.pdf)）
+  - 何がわかった：ベイルート育ちの西アルメニア語とレバノンアラビア語の母語話者8名（男女各4）、無意味語376音の分析。有声音は閉鎖中の有声性、無声破擦音は帯気を示したが、無声閉鎖音のVOTは短かった。語頭・語中の違いによるVOT、閉鎖・摩擦時間の効果なし。方言限定の音響分析。
+  - ラボで何を一つ試す：無声閉鎖音だけの開放後の息の長さを短くする版と長くする版を比較し、破擦音の規則は固定して聞き取り評価。
+- **[Armenian (Yerevan Eastern Armenian and Beirut Western Armenian)](https://doi.org/10.1017/S0025100323000130)**（Seyfarthほか、JIPA 2024、公開本文と補足録音）
+  - 何がわかった：東西各1名の強勢実例。西側の強勢/ɑ/は長さ・F1/F2に差、東側で長さとF0の差は句焦点がある場合に現れ、両者に焦点後の抑揚圧縮。語末のシュワが強勢後なのに上昇する例もある。音声記述用の少人数例で一般則の証明ではない。
+  - ラボで何を一つ試す：両方言の母音時間を固定し、句焦点によるF0規則だけを切り替えて語強勢との干渉を評価する。
+- **[Deconstructing glottalization, ejectivity, and breathy voice in Armenian dialects](https://doi.org/10.7868/S3034524326050054)**（Vaux・Makarov、Voprosy Jazykoznanija 2026、[ケンブリッジ大学の公開要旨](https://www.repository.cam.ac.uk/items/4ef805cd-bc43-4ae9-b297-c3cfd966358e)のみ確認）
+  - 何がわかった：ハムシェン・アルメニア語の一地域変種3母語話者の探索的音響分析では、F0とCPPからは独立した放出音・息漏れ声の安定系列を支持する強い証拠が見つからなかった。上のエレバン研究とは対象方言が異なる。少数・予備分析で、声門動作の直接計測を行っていない。
+  - ラボで何を一つ試す：地域の指定なしに息漏れを一律付加せず、同一母音・時間で声質のみを変え、対象方言の聞き手の判断を確認する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

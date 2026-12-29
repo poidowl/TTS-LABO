@@ -9,6 +9,10 @@ R12 までの学習済みファイルを手元に用意してあれば、作業�
     export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
     python3 concepts/genesis/mimi_asr/hear.py "$R3" "$OUT" sample.wav --trace
     python3 concepts/genesis/mimi_asr/hear.py "$R3" "$OUT" sample.wav --method R10
+    python3 concepts/genesis/mimi_asr/hear.py "$R3" "$OUT" sample.wav --method R13 --trace
+    python3 concepts/genesis/mimi_asr/hear.py "$R3" "$OUT" sample.wav --method R14 --trace
+
+既定は R12。[R13](round13/README.md) は R12 と同じ表を使い、条件を満たした録音の背景を考慮して聞き直す。[R14](round14/README.md) は r11/history.npz の代わりに r14/votes.npz を読み、第一段階で休止を支持した情報も使う。どちらも --trace の adjusted が true なら、R12 から背景処理を変更した。音声が棄却されると空の列を返す。
 
 入力は 0.1～30秒、16 kHz 以上で標本化周波数が100の倍数のモノラル PCM16 WAV。複数ファイルを続けて渡すと同じモデルを再利用する。学習済みの表の照合値が記録と違うときは停止する。R12 は12ファイル、R10 は10ファイルを使う。開発上の比較用の表は不要。
 

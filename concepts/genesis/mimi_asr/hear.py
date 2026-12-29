@@ -9,9 +9,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 # Legacy research files are independent scripts and use sibling imports.
 if __name__ == "__main__":
-    sys.path[:0] = [str(ROOT / f"round{k:02}") for k in range(12, 2, -1)] + [
+    sys.path[:0] = [str(ROOT / f"round{k:02}") for k in range(14, 2, -1)] + [
         str(ROOT / "round03/cv22")
     ]
+
+
+METHODS = ("R10", "R12", "R13", "R14")
 
 
 def frozen(n):
@@ -20,8 +23,8 @@ def frozen(n):
 
 def required(r3, work, method):
     """List only the tables used for this method, never a model picked by glob."""
-    if method not in ("R10", "R12"):
-        raise ValueError("expected R10 or R12")
+    if method not in METHODS:
+        raise ValueError("expected one of " + ", ".join(METHODS))
     r6 = frozen(6)
     files = {
         "large": r3 / "acc4/large.npz",
@@ -36,8 +39,17 @@ def required(r3, work, method):
     if method == "R10":
         rows["history"] = (work / "r10/continuations.npz", frozen(10)["context_sha256"])
     else:
-        for k in ("history", "without_rank"):
-            rows[k] = (work / "r11" / (k + ".npz"), frozen(11)["models"][k])
+        if method == "R14":
+            rows["history"] = (work / "r14/votes.npz", frozen(14)["votes_sha256"])
+        else:
+            rows["history"] = (
+                work / "r11/history.npz",
+                frozen(11)["models"]["history"],
+            )
+        rows["without_rank"] = (
+            work / "r11/without_rank.npz",
+            frozen(11)["models"]["without_rank"],
+        )
         rows["split"] = (work / "r12/split.npz", frozen(12)["models"]["split"])
     return rows
 
@@ -80,11 +92,15 @@ def reader(r3, work, method):
     kernel.transition = tables["pairs"]
     kernel.calibration = tables["warp"]
     graph = context10.build(kernel.params["lm"], tables["history"], listen11.DISCOUNT)
-    if method == "R12":
+    if method != "R10":
         kernel.windows = {"without_rank": tables["without_rank"]}
         kernel.variant = {"split": tables["split"]}
         graph = replace(graph, cost=graph.cost * listen11.SCALE)
-    key = listen12.PLANS[method][0]
+    key = (
+        "votes"
+        if method == "R14"
+        else listen12.PLANS["R12" if method == "R13" else method][0]
+    )
     kernel.search = {key: Search(graph, kernel.seed.labels)}
     return kernel
 
@@ -106,6 +122,16 @@ def render(segments, guard, mode, method, trace):
 
 
 def transcribe(kernel, path, method, trace):
+    if method in ("R13", "R14"):
+        if method == "R14":
+            from resolve14 import hear as decode
+        else:
+            from bed13 import hear as decode
+        result, guard, modes, used = decode(kernel, path, (method,), trace=True)
+        out = render(result[method], guard, modes[method], method, trace)
+        if trace:
+            out["adjusted"] = method in used
+        return out
     result, guard, mode = kernel.hear(path, (method,), trace=True)
     return render(result[method], guard, mode, method, trace)
 
@@ -119,7 +145,7 @@ def main():
     ap.add_argument(
         "wavs", type=Path, nargs="+", help="0.1 to 30 seconds of mono PCM16 per file"
     )
-    ap.add_argument("--method", choices=["R10", "R12"], default="R12")
+    ap.add_argument("--method", choices=METHODS, default="R12")
     ap.add_argument(
         "--trace", action="store_true", help="include phone intervals in 10 ms units"
     )

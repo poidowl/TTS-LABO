@@ -1,0 +1,31 @@
+{
+  "source": "https://huggingface.co/datasets/google/fleurs/resolve/70bb2e84b976b7e960aa89f1c648e09c59f894dd/data/ja_jp",
+  "hashes": {
+    "test.tsv": "5dd9643511437414681ad3f23508596c621cdf78978724a09f1f06fefe9d300b",
+    "test.tar.gz": "5de465fa7aaafc4e2c13aba44771550b8cd2dd29bb9b265daeb6d92ca8e0c136"
+  },
+  "source_rows": 650,
+  "prompt_count": 321,
+  "omitted_rows": {
+    "unrepresented": 5,
+    "repeat_or_overlap": 328
+  },
+  "clips": 317,
+  "clipped_samples": 3836,
+  "reference_sha256": "37c54b478dd8141bf33e3d9e2df23c58abda00486c18a0c23a21b76d48736a10",
+  "all": {
+    "clips": 317,
+    "phones": 36615,
+    "samples": 68559360
+  },
+  "simple": {
+    "clips": 167,
+    "phones": 17393,
+    "samples": 33939840
+  },
+  "other": {
+    "clips": 150,
+    "phones": 19222,
+    "samples": 34619520
+  }
+}

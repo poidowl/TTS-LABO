@@ -1,0 +1,105 @@
+{
+  "benchmark": "cv7",
+  "comparison": [
+    "R6",
+    "R5"
+  ],
+  "metric": "pooled phone edit rate",
+  "plans": {
+    "R4": [
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      false
+    ],
+    "R5": [
+      1.2,
+      0.2,
+      0.075,
+      0.0,
+      1.0,
+      0.0,
+      false
+    ],
+    "no_products": [
+      1.1,
+      0.26,
+      0.12,
+      0.0,
+      0.6,
+      0.85,
+      true
+    ],
+    "no_tempo": [
+      1.1,
+      0.26,
+      0.12,
+      0.5,
+      0.6,
+      0.0,
+      true
+    ],
+    "old_history": [
+      1.1,
+      0.26,
+      0.12,
+      0.5,
+      0.6,
+      0.85,
+      false
+    ],
+    "min_dev": [
+      1.2,
+      0.26,
+      0.12,
+      0.5,
+      0.65,
+      0.85,
+      true
+    ],
+    "R6": [
+      1.1,
+      0.26,
+      0.12,
+      0.5,
+      0.6,
+      0.85,
+      true
+    ]
+  },
+  "weights": {
+    "large": 0.6,
+    "motion": 0.2,
+    "log": 0.2
+  },
+  "sha256": {
+    "large": "8815fdbd02e5741f47b07b3cb02f904ce2e4bc98935b3388a6634edff1e40497",
+    "motion": "6e3939221246a0ed8518b8349226b2040fe1dd6bda04087f9f2019f4df3cc566",
+    "log": "a89e0a913875a454850a80307e7fb4127a9f2354c7181a255e5f186e096be88e",
+    "boundary": "00fd4ce13861fdce55bef11acbc05c09b8bcf04d549b72afe2e4ff5a7e4cfe0f",
+    "phase": "565d4c8aa32b84470b9da82b3bb30e699702f748190efbf186da027a3acb79b4",
+    "phone": "76e8500024feb79a494c50c24464071fba038712cef00ae57fbc090037540d67",
+    "rhythm": "fb1b55c46c2ebb1b0f809831a4e972974bfca7bf3ea51fad7be914ceb679db2a"
+  },
+  "bootstrap": {
+    "resamples": 20000,
+    "seed": 122906,
+    "unit": "recording",
+    "paired": true
+  },
+  "diagnostics": [
+    "cv6",
+    "cv4",
+    "cv5",
+    "cv3",
+    "j3",
+    "v3",
+    "noise",
+    "controls"
+  ],
+  "tempo_intercept": 0.13,
+  "secondary": "min_dev is diagnostic, never substituted for R6"
+}

@@ -203,3 +203,62 @@ export { planTameshi, runTameshi, tameshiTasks } from "./tameshi.mjs";
 export { reviewTameshi } from "./tameshi_review.mjs";
 export { kuniumi, tellShinwa, joinsEvidence } from "./shinwa.mjs";
 export { compareGreek, askRho, readVerbs } from "./socrates.mjs";
+
+export {
+  GEN1_VOLATILE_SCHEMA,
+  CONTINGENCY_SPECS,
+  ACTION_NAMES_A,
+  ACTION_NAMES_B,
+  getGen1ParamCount,
+  simulateVolatileEpisode,
+  trainGen1VolatilePairs,
+  extractGen1EmergentRecords,
+  runGen1RegisterSweep,
+  alignGen1WithYamatoPostHoc,
+} from "./volatile_air_gen1.mjs";
+
+export {
+  DEKITA_ACOUSTICS_SCHEMA,
+  REGIME_IDS,
+  REGIME_JA,
+  DOMAIN_IDS,
+  BLIND_FEATURE_NAMES,
+  loadOrphanVoiceModel,
+  buildSecondaryVoiceModels,
+  getPhysioRegimeSpecs,
+  buildDekitaBlindCorpus,
+  jacobiEigenSymmetric,
+  computeEffectiveDimension,
+  observeWaveformBlind,
+  analyzeDimensionalityAndCoupling,
+} from "./dekita_blind_acoustics.mjs";
+
+export {
+  DEKITA_DISCOVERY_SCHEMA,
+  NOEME_PROSODY_IDS,
+  READABLE_NOEME_SPECS,
+  verifyProsodyAutoencoderGradients,
+  trainUnsupervisedProsodyAutoencoder,
+  projectToReadableNoemes,
+  discoverReadableProsodyRules,
+  classifyWithReadableNoemes,
+  evaluateYamatoProsodyHypotheses,
+} from "./dekita_rule_discovery.mjs";
+
+export {
+  DEKITA_REEXEC_SCHEMA,
+  READABLE_REGIME_CODES,
+  BROAD_MOVEMENT_TARGETS,
+  applyReadableNoemeOperators,
+  compareAkinaBaselines,
+  runProsodyTransferSuite,
+  runProsodyAblationSuite,
+} from "./dekita_akina_reexec.mjs";
+
+export {
+  SECOND_EXPEDITION_SCHEMA,
+  runSecondGalacticExpedition,
+  formatSecondExpeditionSummary,
+  renderSecondExpeditionHtml,
+} from "./dekita_expedition.mjs";
+

@@ -10,6 +10,7 @@
  *   salvo [--json]                Run the 3-volley salvo (live fixes, polyglot Blood 2.8.0/2.8.2, single-spine surgeon)
  *   chapter2 [--json]             Run Chapter 2: recursive Noeme invention, horizon vs speedup, ablation & collapse falsifiers
  *   chapter3 [--json]             Run Chapter 3 (alias: wukong): 108,000-li self-audit & Five-Fingers inscriptions
+ *   expedition [--json] [--html file.html]  Run Second Galactic Expedition (Gen-1 volatile ternary + blind 3-mora dekita AKINA)
  *   nareri [anything]             ナレリ壱号
  *   tsugeru scene... [--carry kana] [--model name | --prompt | --reply json] [--json]  Show one kana inscription
  *   shinwa [verse...] [--sign | --carry kana] [--head] [--json]   Lend a story to one coding decision
@@ -42,7 +43,13 @@ import { auditThoughtLawBook, discoverThoughtLaws, induceNaiveImitationLaws } fr
 import { runThreeVolleySalvo } from "./single_spine_surgeon.mjs";
 import { runExecutionPathUnificationStudy } from "./unfamiliar_ug_arena.mjs";
 
+import { writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
+import {
+  formatSecondExpeditionSummary,
+  renderSecondExpeditionHtml,
+  runSecondGalacticExpedition,
+} from "./dekita_expedition.mjs";
 import { makeTsugeruTrial, tsugeru } from "./tsugeru.mjs";
 import { nareri } from "./nareri.mjs";
 import { runHoshi } from "./hoshi.mjs";
@@ -440,6 +447,22 @@ if (cmd === "tsugeru") {
   } else {
     printChapter3Summary(c3);
   }
+} else if (cmd === "expedition") {
+  const htmlIdx = args.indexOf("--html");
+  const htmlPath = htmlIdx >= 0 ? args[htmlIdx + 1] : null;
+  if (htmlIdx >= 0 && !htmlPath) {
+    throw new Error("Expected output path after --html");
+  }
+  const report = runSecondGalacticExpedition();
+  if (htmlPath) {
+    writeFileSync(htmlPath, renderSecondExpeditionHtml(report), "utf8");
+  }
+  if (asJson) {
+    console.log(JSON.stringify(report, null, 2));
+  } else {
+    console.log(formatSecondExpeditionSummary(report));
+    if (htmlPath) console.log(`\nHTML report written: ${htmlPath}`);
+  }
 } else if (cmd === "audit-repo") {
   const targetDir = positionalArgs[0] || process.cwd();
   const corpus = mineTtsLaboCorpus({ repoRoot: process.cwd() });
@@ -458,6 +481,6 @@ if (cmd === "tsugeru") {
     printStudySummary(study);
   }
 } else {
-  console.error(`Unknown command "${cmd}". Use: study | path-study | time-machine | salvo | chapter2 | chapter3 | wukong | nareri | tsugeru | shinwa | hibiki | tameshi | hoshi | utagau | yamato | hodoku | hodoku-history dirA dirB | audit-repo [dir] | mine | discover | ablate | critique [--json]`);
+  console.error(`Unknown command "${cmd}". Use: study | path-study | time-machine | salvo | chapter2 | chapter3 | wukong | expedition | nareri | tsugeru | shinwa | hibiki | tameshi | hoshi | utagau | yamato | hodoku | hodoku-history dirA dirB | audit-repo [dir] | mine | discover | ablate | critique [--json]`);
   process.exit(1);
 }

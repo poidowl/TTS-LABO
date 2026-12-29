@@ -70,3 +70,28 @@ Whisper は CPU float32、ビーム5、温度0、日本語固定。VAD、前文�
     python3 "$COMP/retry_whisper.py" "$WAV" "$RIVALS/$PART" "$WHISPER" "$RIVALS/retry/$PART"
     python3 "$COMP/score_retry.py" score "$PART" "$OUT" "$OUT/fleurs-test" "$WAV" "$RIVALS/$PART" "$RIVALS/retry/$PART" "$RIVALS/results"
     python3 "$COMP/score_retry.py" check "$PART"
+
+## 同じ音を外しているか
+
+各録音の参照列の同じ位置で、3方式を照らし合わせた。予約 C 原音の Whisper は再試行あり。R12 の出力を変える用途には使わない。
+
+| 原音の参照位置 | 位置数 |
+| --- | ---: |
+| 3方式とも一致 | 5,061 |
+| R12 だけ不一致 | 1,127 |
+| Whisper だけ不一致 | 385 |
+| HuBERT だけ不一致 | 46 |
+| R12 だけ一致 | 27 |
+| Whisper だけ一致 | 39 |
+| HuBERT だけ一致 | 424 |
+| 全て不一致 | 208 |
+| 対応の選び方で一致判定が変わる | 690 |
+| 合計 | 8,007 |
+
+[全27通りの集計](original-retry-overlap.csv)。各参照位置が最小編集距離を実現する経路すべてで一致すれば hit、一致しうる経路がなければ miss、両方ある場合は tie とした。[前後から編集距離を計算](overlap.py)し、始点からの最短費用と候補の一手と終点までの最短費用の和が全体の最小値になる一手を全て調べる。どれかの方式で tie となった690音を別にすると、7,317音でこの区別が確定する。挿入は対応する参照位置がないので、この表から PER は出せない。標準読みとの一致であり、人がその音をどう聴くかの判定ではない。
+
+    python3 "$COMP/overlap.py" score original "$OUT" "$OUT/fleurs-test" "$OUT/reserve9/reserveC/wavs" "$RIVALS/original" "$RIVALS/retry/original" "$RIVALS/results" --use-retry
+    python3 "$COMP/overlap.py" verify original --use-retry
+    python3 "$COMP/test_overlap.py"
+
+最後の2行は NumPy と公開ファイルだけで実行できる。全体の母数と各方式の一致数の上下限を検算する。短い文字列では全経路列挙の結果とも照合する。

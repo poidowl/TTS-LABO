@@ -1,0 +1,33 @@
+{
+  "source": "ja_jp/train",
+  "metadata": "728ddfac77544b63692c9b3f39b998b9604822832b2cf733a2620ae1da1aa227",
+  "archive": "9a67e38bff0077e74dded7c7b735f7958f1d1d2075e330e62f95c9e18deb30a7",
+  "excluded": {
+    "unrepresented": 34,
+    "repeat_or_overlap": 947
+  },
+  "available": 1311,
+  "sets": {
+    "field14": {
+      "clips": 200,
+      "phones": 20662,
+      "samples": 36598080,
+      "clipped_samples": 0,
+      "reference_sha256": "c25767d7a13ccffdc2735579a598649cfade9c585eca80600abc06f7b061e8a0"
+    },
+    "field15": {
+      "clips": 200,
+      "phones": 22200,
+      "samples": 37992960,
+      "clipped_samples": 0,
+      "reference_sha256": "9ad55491af09daaf92e679be0890a6bb8acce51bd3fabc48e60506079734cc73"
+    },
+    "field16": {
+      "clips": 200,
+      "phones": 21982,
+      "samples": 38339520,
+      "clipped_samples": 0,
+      "reference_sha256": "3cc081aef6ebce3deff1d3c6ba160ea8c2248532bb6b44959355e7adc193110d"
+    }
+  }
+}

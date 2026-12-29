@@ -2211,6 +2211,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった:** 音素長を入力の平均母音長と前後音素に依存した線形回帰で補正。212語の孤立語認識で正答97.3%、話速情報なしより1.6ポイント高いと報告。話者数・連続音声一般・自由語彙への性能は要旨から確認できない。
   - **ラボで何を一つ試す:** MIMIの音響距離と辞書は固定し、母音長から推定する話速で持続時間コストだけを変える。新規話者の速・遅発話を同じ棄却率で比較し誤り内訳を残す。
 
+- **[Acoustical analysis of the initial phones in speech-laugh](https://doi.org/10.21437/Interspeech.2024-268)（Setoguchi・Arimoto、2024、[本文 §2–5](https://www.isca-archive.org/interspeech_2024/setoguchi24_interspeech.pdf)）**
+  - **何がわかった:** 日本語ゲーム会話31話者・約31時間から笑いながらの発話開始1,287音素と通常発話23,966音素を比較。開始25msのF1は通常より高く、女性/a/は約+178Hz、/o/は約+180Hz（有意）、F2の発話種別主効果なし。低次メルケプストラムにも差があり、声道と音源の両方に変化する可能性。全区間・全母音に共通する値ではなく聴感検証なし。
+  - **ラボで何を一つ試す:** 同じ語・声・F0・息で笑い始めの/a,o/のF1だけを短時間変え、別の試験では音源だけを変える。笑い声らしさと音素の明瞭さを別々に聴く。
+
+- **[ha-HA-hha? Intensity and voice quality characteristics of laughter](https://doi.org/10.21437/SpeechProsody.2022-114)（Ludusan・Wagner、2022、[本文 §2–3・表1,2](https://www.isca-archive.org/speechprosody_2022/ludusan22_speechprosody.pdf)）**
+  - **何がわかった:** 独語10組・2時間超の自然対話、純粋な笑い607・笑い混じり発話257・通常発話2,830区間。周期性を反映するCPPは通常＞笑い混じり＞純笑い、平均強さは笑い混じり＞純笑い＞通常。純笑いでは後続の音節核ほどCPPが増す傾向（1位置あたり+0.017標準偏差）。個々の発声を測った相関で、聞き手の好みや因果は未確認。
+  - **ラボで何を一つ試す:** 同じ長さ・音高・共鳴の笑いで周期成分/息の比率だけを順に変え、CPPと原音への耳評価を確認。
+
+- **[An acoustic-prosodic analysis of laughter types](https://doi.org/10.21437/SpeechProsody.2024-122)（Ludusan・Schröer・Wagner、2024、[本文 §2–4・表1,3](https://www.isca-archive.org/speechprosody_2024/ludusan24_speechprosody.pdf)）**
+  - **何がわかった:** 独語19組38話者・260分。典型的な呼気性・周期性のある笑い（部分的なものも含む）285、その他727。約28%だけが典型型。F0・強さ等の4特徴で話者分離10-foldのナイーブベイズが発話/笑い95.0%、3種の分類81.0%（笑い2種の識別76.6%）。非典型を分けても発話/笑い94.6%。区間が既に切られた分類で自由音声ASRではない。リズム指標は2種間で有意差なく、1.5秒窓は短い笑いの周囲発話も含む。
+  - **ラボで何を一つ試す:** MIMIで通常発話・典型笑い・その他を、音素へ強制割当する前の別候補として扱う。話者を分け、未見笑いと正常発話の誤検出率を測る。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

@@ -6,6 +6,8 @@
 
 **[第五戦の結果と検算](round05/README.md)** · **[第六戦の結果と検算](round06/README.md)** · [ベーン境界表の検証](round04/vane/README.md)
 
+**[第七戦　雑音と見送り](round07/README.md)**　初見256本の雑音入りで851件改善、原版で20件悪化。R7 全体の採用は見送り。
+
 | 実験 | 変えたもの | 第三戦の同じ72発話での音素誤り |
 |---|---|---:|
 | [初戦の実装](https://github.com/poidowl/Genesis/tree/b984fbac326c78f99aab1c5121242cbbdf75af8d/benchmarks/mimi-asr) | 3区間の音響コストで未知の音素列を探索 | 1,705 / 3,672 |

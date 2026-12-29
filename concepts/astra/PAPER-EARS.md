@@ -2014,6 +2014,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - わかったこと：Festival/FestVox 用のニューラル以前の学習型TTS。書き起こし付き録音から3状態/音素のHMMで境界、5 msごとの24 MFCC+F0を決定木で予測しMLSAで波形に戻す。英語CMU ARCTIC SLTは全1132文約56分、59文を評価に分離。主要比較は既知の継続時間を用いるMCDで、全自動TTSの明瞭度や好みの検証ではない。
   - ラボで一つ試す：教師録音の量を固定して、文脈決定木とGenesisの明示的U/A/P補正で未学習音素連鎖をどう一般化するか比較する。台本あり学習とMIMI無台本学習、生成器のサイズ、規則編集の粒度を分けて記録する。
 
+### 声マネの要点：平均値と動き、声の個性と明瞭さ（2026-12-29追記）
+
+- **[A relation between voice quality and acoustic features](https://www.isca-archive.org/maveba_2001/kuwabara01_maveba.html)**（Kuwabara, MAVEBA 2001、[本文](https://www.isca-archive.org/maveba_2001/kuwabara01_maveba.pdf)）
+  - 何がわかった：日本語「あおいそら」を読む成人男性15名（アナウンサー10、非専門5）、聴取者6名・105対×3反復。聴覚的な声質の距離との方向一致度（表2、内積をノルムで正規化）はフォルマント軌跡0.52、F0軌跡0.40、平均スペクトル包絡0.32、平均F0 0.24。アナウンサー群のF2の動きは大きかった。相関研究・単一短文であり、明瞭性の因果証明や女性・kawaiiへの一般化ではない。
+  - ラボで何を一つ試す：同じ自作音色・読みに固定し、A規則のフォルマント軌跡だけを静的平均化した版と元の時間変化版を音量一致で聴き分け、明瞭さと好みを別に聞く。
+- **[Perception of voice-individuality for distortions of acoustic parameters](https://www.isca-archive.org/specom_2004/kuwabara04_specom.html)**（Kuwabara, SPECOM 2004、[本文](https://www.isca-archive.org/specom_2004/kuwabara04_specom.pdf)）
+  - 何がわかった：原音のLPC分析・再合成で、男性2名の日本語5母音について本人の声を知る聴取者3名に個人識別を求めたスペクトル実験。フォルマント周波数操作への個人性の感度が高く、帯域幅や平均F0操作には比較的寛容と報告。原音残差信号を使う再合成であり、Genesisの新規文章DSP合成の証明ではない。
+  - ラボで何を一つ試す：本人同意済み合成声の発声規則で、時間・F0・他の規則を固定してフォルマント位置だけを小幅に変え、声らしさと音素の聞き取りを別々に評価。
+- **[How flexible is the human voice? - a case study of mimicry](https://doi.org/10.21437/Eurospeech.1997-363)**（Eriksson & Wretling, Eurospeech 1997、[本文](https://www.isca-archive.org/eurospeech_1997/eriksson97_eurospeech.pdf)）
+  - 何がわかった：スウェーデンのプロの声マネ1名、3話者の約30–43秒の録音と模倣・本人通常声を比較。全体の発話時間差は約0.45–1.56秒でも、単語時間の相関は模倣者の通常声側のほうが3例すべて高かった（表2）。F0平均・変動は近く、母音空間は3例中2例で目標側へ寄った。小規模な音響分析であり、聞き手の類似判断の因果証明ではない。
+  - ラボで何を一つ試す：U規則の総発話時間だけ合わせる版と局所音素時間も合わせる版を作り、テンポの類似度と自然さに対する寄与を聴き比べる。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

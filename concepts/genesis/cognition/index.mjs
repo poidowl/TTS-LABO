@@ -262,3 +262,50 @@ export {
   renderSecondExpeditionHtml,
 } from "./dekita_expedition.mjs";
 
+export {
+  MANZAI_THROAT_SCHEMA,
+  MANZAI_NOEME_IDS,
+  DUO_SEAT_SPECS,
+  normalizeManzaiKana,
+  buildManzaiDuoVessels,
+  generateKeihanFrames,
+  applyDuoVesselToFrames,
+  buildNoriPivotFlow,
+  applyManzaiNoemeOperators,
+  buildKkr1ClockAndMouths,
+  synthesizeManzaiTurn,
+  compareFs01VsDm02OnSeat,
+  renderManzaiExchange48k,
+} from "./manzai_duo_throat.mjs";
+
+export {
+  MANZAI_DISCOVERY_SCHEMA,
+  MANZAI_DOMAIN_IDS,
+  MANZAI_ACT_IDS,
+  MANZAI_ACT_JA,
+  MANZAI_FEATURE_NAMES,
+  READABLE_MANZAI_CODES,
+  READABLE_MANZAI_NOEME_SPECS,
+  projectToReadableManzaiNoemes,
+  NOVEL_MANZAI_PREDICTIONS,
+  generateBlindManzaiCorpus,
+  observeManzaiTurnPairBlind,
+  analyzeManzaiDimensionalityAndCoupling,
+  verifyManzaiAutoencoderGradients,
+  classifyManzaiWithBlindModel,
+  discoverManzaiNoemes,
+  classifyLegacyKeywordAct,
+  inferManzaiNoemesFromDiscourse,
+  auditManzaiWithYamatoPostHoc,
+} from "./manzai_blind_discovery.mjs";
+
+export {
+  MANZAI_EXPEDITION_SCHEMA,
+  MANZAI_SKITS,
+  encodeFs01ZeroRleBase64,
+  decodeFs01ZeroRleBase64,
+  runManzaiDuoGenesisStudy,
+  buildManzaiAuditionBundle,
+  formatManzaiDuoSummary,
+} from "./manzai_expedition.mjs";
+

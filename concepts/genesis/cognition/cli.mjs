@@ -11,6 +11,7 @@
  *   chapter2 [--json]             Run Chapter 2: recursive Noeme invention, horizon vs speedup, ablation & collapse falsifiers
  *   chapter3 [--json]             Run Chapter 3 (alias: wukong): 108,000-li self-audit & Five-Fingers inscriptions
  *   expedition [--json] [--html file.html]  Run Second Galactic Expedition (Gen-1 volatile ternary + blind 3-mora dekita AKINA)
+ *   manzai [--json] [--bundle file.json]    Run Genesis Manzai Duo study (132B FS01 x VesselOp x 5 Manzai Noemes)
  *   nareri [anything]             ナレリ壱号
  *   tsugeru scene... [--carry kana] [--model name | --prompt | --reply json] [--json]  Show one kana inscription
  *   shinwa [verse...] [--sign | --carry kana] [--head] [--json]   Lend a story to one coding decision
@@ -50,6 +51,11 @@ import {
   renderSecondExpeditionHtml,
   runSecondGalacticExpedition,
 } from "./dekita_expedition.mjs";
+import {
+  buildManzaiAuditionBundle,
+  formatManzaiDuoSummary,
+  runManzaiDuoGenesisStudy,
+} from "./manzai_expedition.mjs";
 import { makeTsugeruTrial, tsugeru } from "./tsugeru.mjs";
 import { nareri } from "./nareri.mjs";
 import { runHoshi } from "./hoshi.mjs";
@@ -463,6 +469,22 @@ if (cmd === "tsugeru") {
     console.log(formatSecondExpeditionSummary(report));
     if (htmlPath) console.log(`\nHTML report written: ${htmlPath}`);
   }
+} else if (cmd === "manzai") {
+  const bundleIdx = args.indexOf("--bundle");
+  const bundlePath = bundleIdx >= 0 ? args[bundleIdx + 1] : null;
+  if (bundleIdx >= 0 && !bundlePath) {
+    throw new Error("Expected output path after --bundle");
+  }
+  const report = runManzaiDuoGenesisStudy();
+  if (bundlePath) {
+    writeFileSync(bundlePath, JSON.stringify(buildManzaiAuditionBundle(report)), "utf8");
+  }
+  if (asJson) {
+    console.log(JSON.stringify(report, null, 2));
+  } else {
+    console.log(formatManzaiDuoSummary(report));
+    if (bundlePath) console.log(`\nAudition bundle written: ${bundlePath}`);
+  }
 } else if (cmd === "audit-repo") {
   const targetDir = positionalArgs[0] || process.cwd();
   const corpus = mineTtsLaboCorpus({ repoRoot: process.cwd() });
@@ -481,6 +503,6 @@ if (cmd === "tsugeru") {
     printStudySummary(study);
   }
 } else {
-  console.error(`Unknown command "${cmd}". Use: study | path-study | time-machine | salvo | chapter2 | chapter3 | wukong | expedition | nareri | tsugeru | shinwa | hibiki | tameshi | hoshi | utagau | yamato | hodoku | hodoku-history dirA dirB | audit-repo [dir] | mine | discover | ablate | critique [--json]`);
+  console.error(`Unknown command "${cmd}". Use: study | path-study | time-machine | salvo | chapter2 | chapter3 | wukong | expedition | manzai | nareri | tsugeru | shinwa | hibiki | tameshi | hoshi | utagau | yamato | hodoku | hodoku-history dirA dirB | audit-repo [dir] | mine | discover | ablate | critique [--json]`);
   process.exit(1);
 }

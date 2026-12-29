@@ -1,0 +1,80 @@
+{
+  "benchmark": "cv10",
+  "primary": "original",
+  "comparison": [
+    "R9",
+    "R8"
+  ],
+  "metric": "pooled (S+D+I)/reference phones",
+  "secondary": [
+    "mixed",
+    "nonspeech"
+  ],
+  "plans": {
+    "R8": [
+      0.0,
+      true,
+      1.6
+    ],
+    "unadjusted": [
+      0.0,
+      false,
+      1.45
+    ],
+    "reverse": [
+      -1.0,
+      true,
+      1.6
+    ],
+    "unit": [
+      1.0,
+      true,
+      1.6
+    ],
+    "warp_only": [
+      1.45,
+      false,
+      1.45
+    ],
+    "no_support": [
+      1.45,
+      false,
+      1.6
+    ],
+    "strong": [
+      1.45,
+      true,
+      1.6
+    ],
+    "R9": [
+      "auto",
+      true,
+      1.6
+    ]
+  },
+  "bootstrap": {
+    "seed": 122909,
+    "resamples": 20000,
+    "unit": "recording",
+    "paired": true
+  },
+  "noise_seed": 122909,
+  "snr_db": 10,
+  "warp_sha256": "a969ad8fb7c78d24d77e8302605ab267b1b3c182b19ee303128c9e5dde4da0ba",
+  "route": {
+    "raw": "strong",
+    "fixed": "unit",
+    "tracking": "unit"
+  },
+  "code": {
+    "listen9.py": "16adb0368fb4d06dbbd9a5424611baef7bda73635acfff1da4a51527fd765b5e",
+    "warp9.py": "fad2a90da0fafca1fcb83c053a880598753f7d865201784c69e3f36597534c8f",
+    "run9.py": "321b4fd2d9f7b9d2046952d8d7e90f26dff5a6b85b5b1a287e6a36ff1c7d80e7",
+    "../round08/freeze.json": "a756d4eaf0c0cdda7df017238bd02896c58aabbb295723a1115e9282105683a2",
+    "../round06/freeze.json": "2222473e5248e2183a115d28645f59f89ac77514d6fea5d6d1b125a247779c5d",
+    "../round05/run_panel.py": "9ab1890e4ba16f59107f63931a496419cca9580e9521f25679ca0b8de9f894b4",
+    "../round04/listen4.py": "f546e7436b457f5acb9526d452342e9a7bc89bf32750016c6588350a720f31d0",
+    "../round03/features.py": "7c813c350847490885863420ecaac68eab76cb326f2f2661b4c2de9c2cfb103f",
+    "../round03/mimi_phones/dsp.py": "244ec88ee85af3cdc8f9625b364b7283a24a6ffcf0f64932ce9ea16437a0d778"
+  }
+}

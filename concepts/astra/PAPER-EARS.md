@@ -2247,6 +2247,14 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった:** 独語圏の乳児8名、生後8–25週の高SNR有声発声800区間。F0の倍音近傍に低次共鳴が20ms超追随する区間と倍音間の移動を記述。正常言語発達群4名の移動平均61.5ms（20–148ms）。9週の例でも追随、別例では共鳴変化がF0より80ms先行。統計はF0<450Hzに限定し、原因が物理結合か制御かは未確定。かわいさの評価なし。
   - **ラボで何を一つ試す:** 同じF0曲線・音源・長さに対し、R1/R2の軌跡を固定・倍音追随・短時間の滑らかな遷移で比較。聴感と計測を分け、LPCが高F0の倍音を共鳴と誤認していないか合成既知値で確認。
 
+- **[Bootstrapping Endangered Language ASR with Short-Form Corpora](https://doi.org/10.21437/Interspeech.2026-1302)（Bartley・Ragni、2026、[本文 §3・表1–3](https://www.isca-archive.org/interspeech_2026/bartley26_interspeech.pdf)）**
+  - **何がわかった:** 単語/短句でモノフォンGMM-HMMを作り、長時間録音の文字起こしを強制整列して学習データを増やす。英語LibriSpeechでは平均1秒程度まで学習区間を短くしてもWERは概ね安定。希少5言語のうちコーンウォール語は初期0.14h→整列学習38.73h、ハワイ語は0.26h→13.86h。外部テキスト4-gram付きGMMの別ドメインWERはマン島語32.06%（最良ゼロショット56.57%）、ハワイ語19.19%（36.56%）、モホーク語83.37%（141.60%）。済州語は99.07%（Whisper71.00%）と負け、コーンウォール語の別ドメイン96.10%も実用的でない。別ドメイン試験は各0.02–0.25hと小さく、対象言語で学習した方式対ゼロショットであって日本語や同一学習条件での一般勝利ではない。ハワイ語の長時間音源はBGM等で76.8%を除外。著者データ先 [el-asr](https://github.com/c-bartley/el-asr) は今回アクセス不可。
+  - **ラボで何を一つ試す:** MIMIの短い既知音素/単語バンクを種に、元テキストのある許諾済み長録音へ強制整列→増補する。自然な未見文章・未見話者の音響のみPERと、辞書/4-gram込みWERを分離。擬似ラベル誤りと採用/棄却率を併記する。
+
+- **[Transparent pronunciation scoring using articulatorily weighted phoneme edit distance](https://doi.org/10.21437/Interspeech.2019-1785)（Karhila・Smolander・Ylinen・Kurimo、2019、[本文 §2–4・表1,4](https://www.isca-archive.org/interspeech_2019/karhila19_interspeech.pdf)、[計算例・実験資料](https://github.com/aalto-speech/interspeech2019_karhila_et_al)）**
+  - **何がわかった:** 音素の置換・挿入・削除ごとに55の調音特徴の差を費用として列挙できる発音評価。フィンランド語母語10–12歳の英語発声、試験4,313件、人間の採点との相関は固定重み0.31、学習した重み0.47、SVM0.52（外れ値205件を除いた場合0.36/0.54/0.61）。音素認識は多言語ニューラルCTC（母語テストPER約50%）、評価側のみ説明可能であり、教師1名・主に単語・韻律評価なし。
+  - **ラボで何を一つ試す:** 正誤PERを残したまま、MIMIの誤認ごとに有声性・調音位置・様式・長短の差を列挙する別レポートを作る。点数を良く見せるための置換重みにはせず、同一判定を人間が追試できる形にする。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

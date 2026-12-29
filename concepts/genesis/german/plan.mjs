@@ -2,6 +2,7 @@
 // this neutral 220 Hz, 10 ms score has been completed.
 import {articulate} from "../english/instrument.mjs";
 import {mouth} from "../shared/demo-model.mjs";
+import {timing} from "./timing.mjs";
 import {phrases} from "./reading.mjs";
 
 // F1/F2/F3 in Hz. Hand-set acoustic hypotheses, including the lowered F2
@@ -39,8 +40,12 @@ const pause = e => !e || e.phone==="SIL";
 
 function duration(phone, accent, weak, final, cluster) {
   const n = hops[phone] ?? (phone.endsWith("ː") || glides.has(phone) ? 13 : 7);
+  // Shrink toward observed durations without letting unstressed, short
+  // tokens collapse a phonemic length contrast or steal the accent.
+  const observed=timing[phone]?.[1] ?? n;
+  const base=n+0.5*Math.max(-0.4*n,Math.min(0.4*n,observed-n));
   const length = accent ? 1.14 : weak ? 0.81 : 1;
-  return Math.max(3, Math.round(1.09*n*length*(cluster?0.8:1)*(final?1.15:1)));
+  return Math.max(3, Math.round(1.09*base*length*(cluster?0.8:1)*(final?1.15:1)));
 }
 
 function eventsFor(parts) {
@@ -137,6 +142,13 @@ export function planGerman(text) {
     for (let i=e.lo;i<e.hi;i++) {
       if (isVowel(p)) frames[i].row = vowelRow(e,events[k-1],events[k+1],frames,i);
       else if (p in loci) fricative(frames[i].row,p,(i-e.lo+0.5)/(e.hi-e.lo));
+      // Relative log energy, never absolute teacher gain or pitch.
+      const rule=timing[p];
+      if(rule) {
+        const t=2*(i-e.lo+0.5)/(e.hi-e.lo)-1;
+        const delta=rule[t<0?2:3]*Math.min(1,1.5*Math.abs(t));
+        frames[i].row[140]+=0.5*Math.max(-4,Math.min(4,delta));
+      }
     }
   }
   return {events,frames,words:parts.flatMap(x=>x.words)};

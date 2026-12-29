@@ -2089,6 +2089,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：カナダの英仏バイリンガル男性60名、各言語20文を音響分析。仏語の長期F2/F3/F4は英語より推定133/92/34Hz高く、F1差は非有意。言語が違うと識別モデルの性能は下がるが話者情報は残った。男性・高品質朗読・英仏限定、聴取課題ではない。
   - ラボで何を一つ試す：言語ごとの母音分布を残して、同一話者投影前後のフォルマント分布を同じ音素群で比較する。全言語でF1～F4の平均を強制一致させない。
 
+### エストニア語：三段階の長さと音高の時間位置（2026-12-29追記）
+
+- **[Quantity-related variation of duration, pitch and vowel quality in spontaneous Estonian](https://doi.org/10.1016/j.wocn.2012.09.005)**（Lippus・Asu・Teras・Tuisk、Journal of Phonetics 2013、[出版社要旨・本文一部](https://www.sciencedirect.com/science/article/abs/pii/S0095447012000721)）
+  - 何がわかった：自然会話コーパスの21話者の資料を用い、短・長・過長の3区別を分析。強勢音節と後続無強勢音節の時間に逆関係があり、短／長の区別では母音の質、長／過長ではF0変化の時間位置が有意。音響モデルであり、各特徴の独立した聴取効果を直接検証した研究ではない。
+  - ラボで何を一つ試す：二音節の長さ比と話者の声色を固定し、F0が下降する位置だけで長／過長の知覚を切り替えられるか母語話者で試す。
+- **[Estonian](https://doi.org/10.1017/S002510030999017X)**（Asu・Teras、JIPA 2009、[本文](https://www.cambridge.org/core/journals/journal-of-the-international-phonetic-association/article/estonian/629DFE570A2E6606733B29A0145B4512)）
+  - 何がわかった：9母音、三段階の長さ、母語語彙の原則語頭強勢を記述。代表的な第1／第2音節の長さ比は短2:3、長3:2、過長2:1。図の母音F1/F2は女性1人・各10回単独発声の平均で、全話者共通の数値とはいえない。
+  - ラボで何を一つ試す：長音を一律に伸ばす規則でなく、後続母音の時間を逆方向に調整し、同一の音高・響き規則のまま三者識別を検証する。
+- **[Perceptual Asymmetries and Auditory Processing of Estonian Quantities](https://doi.org/10.3389/fnhum.2021.612617)**（Kaskほか、Frontiers in Human Neuroscience 2021、[本文](https://pmc.ncbi.nlm.nih.gov/articles/PMC8113410/)）
+  - 何がわかった：エストニア語母語12人・ロシア語母語12人、合成刺激で母音170/290msと平坦／下降の音高を操作。長さ増加の脳波MMNは減少より強く、音高単独の操作では強いMMNや非対称性を得なかった。脳波の自動的弁別反応であり、話者の聞き取りや自然さを直接採点していない。
+  - ラボで何を一つ試す：同じ台詞の長さと音高を独立に操作する2×2試験。母語話者の単語同定と自然さを分けて採る。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

@@ -7,6 +7,11 @@
     "concepts/genesis/kokoro/reading.mjs",
     "concepts/genesis/kokoro/accent.mjs",
     "concepts/genesis/kokoro/station-score.mjs",
+    "concepts/genesis/kokoro/yamato-akina.mjs",
+    "concepts/genesis/cognition/yamato.mjs",
+    "concepts/genesis/cognition/distinguish.mjs",
+    "concepts/genesis/cognition/epistemic_algebra.mjs",
+    "concepts/genesis/cognition/noemes.mjs",
     "concepts/genesis/kokoro/vowel-expression.mjs",
     "concepts/genesis/operators/algebra.mjs",
     "concepts/genesis/operators/vessel-envelope.mjs",
@@ -37,6 +42,7 @@
     "test/kokoro-station.test.mjs",
     "test/dm02-independent-noise.test.mjs",
     "test/kokoro-accent.test.mjs",
+    "test/kokoro-yamato.test.mjs",
     "test/kokoro-expression.test.mjs"
   ],
   "tests": [
@@ -45,6 +51,7 @@
     "test/kokoro-station.test.mjs",
     "test/dm02-independent-noise.test.mjs",
     "test/kokoro-accent.test.mjs",
+    "test/kokoro-yamato.test.mjs",
     "test/kokoro-expression.test.mjs"
   ]
 }

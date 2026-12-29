@@ -2038,6 +2038,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：ニューラル声質変換による英語の高めの男性声で、聴取試験各25名。息漏れ声は通常声より親密さ4.93対4.65、関与感5.03対4.71、きしみ声は通常声より親密さ4.42対4.65・肯定性4.01対4.27（7段階評価・表1）。複数指標を同時に変えているため単一音響パラメータの因果効果ではない。ゼロニューラルTTSではなく、かわいさを直接測っていない。
   - ラボで何を一つ試す：自作声に対して息成分の1変数だけを変え、親しみやすさとkawaiiと明瞭さを別々に評定する。
 
+### ジョージア語（ქართული）: 放出音・子音連続・強勢と句の分離（2026-12-29追記）
+
+- **[An acoustic study of Georgian stop consonants](https://doi.org/10.1017/S0025100309990302)**（Vicenik, JIPA 2010、出版社の公開要旨のみ確認）
+  - 何がわかった：女性5名のキャリア文および物語朗読。放出音・有声・無声帯気の3種類の閉鎖音は、発声開始時間、閉鎖中の有声性、破裂音の平均周波数、H1−H2、F0で区別できたが、閉鎖長と相対破裂強度には差が見られなかった。自然音声の音響分析で合成の聴取実験ではない。
+  - ラボで何を一つ試す：同じ閉鎖長と破裂音量のまま発声開始時間を変え、母語話者による3系列の識別を比較する。
+- **[Sonority sequencing and its relationship to articulatory timing in Georgian](https://doi.org/10.1017/S0025100323000026)**（Crouch・Katsika・Chitoran、JIPA 2023、[本文](https://www.cambridge.org/core/journals/journal-of-the-international-phonetic-association/article/sonority-sequencing-and-its-relationship-to-articulatory-timing-in-georgian/4C24E66E96F547FA272F7DDA66B3D9FE)）
+  - 何がわかった：3話者の電磁調音計測、語頭2子音の組合せを比較。子音の狭めが完成する時点の差は大きく、響きやすさが増す組合せほど大きい一方、減る組合せでは小さい。後者で実質的な動きの重なりが大きく、余分な母音のような響きから音節境界が誤認されることを抑える仮説。知覚実験は今後の課題。
+  - ラボで何を一つ試す：語頭CCVを常に同じ間隔で合成する版と、2子音の組合せで移行重なりを変える版を比較し、母音挿入と音節数の聞こえ方を別評価。
+- **[Disentangling word stress and phrasal prosody: A view from Georgian](https://doi.org/10.3765/pda.v5art1.43)**（Borise、Phonological Data & Analysis 2023、[本文](https://resolve.cambridge.org/core/services/aop-cambridge-core/content/view/F7DE0B56EE324EAB489E38785C6AA53B/S2642182823000247a.pdf/disentangling_word_stress_and_phrasal_prosody_a_view_from_georgian.pdf)）
+  - 何がわかった：トビリシ出身の母語話者7名、主実験172刺激、補足の焦点課題8名。語頭音節が長い傾向は句条件を越えて残るが、F0は句の初頭低・末尾高などを反映し、焦点後には平坦化。語強勢の主手掛かりは長さと解釈され、固定高音化ではない。制御された発話・限定的音節構造であり、全会話に一般化しない。
+  - ラボで何を一つ試す：Uの語頭長さ規則を固定し、Pのみを広い焦点と焦点後の平坦化で切り替え、意味の焦点と自然さを確認。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

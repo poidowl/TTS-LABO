@@ -2077,6 +2077,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：ハムシェン・アルメニア語の一地域変種3母語話者の探索的音響分析では、F0とCPPからは独立した放出音・息漏れ声の安定系列を支持する強い証拠が見つからなかった。上のエレバン研究とは対象方言が異なる。少数・予備分析で、声門動作の直接計測を行っていない。
   - ラボで何を一つ試す：地域の指定なしに息漏れを一律付加せず、同一母音・時間で声質のみを変え、対象方言の聞き手の判断を確認する。
 
+### 言語を替えた同じ声：聞き手の同定と声質の変化（2026-12-29追記）
+
+- **[Estimation of perceptual spaces for speaker identities based on the cross-lingual discrimination task](https://doi.org/10.21437/Interspeech.2011-71)**（Tsuzaki・Tokuda・Kawai・Ni、Interspeech 2011、[本文](https://www.isca-archive.org/interspeech_2011/tsuzaki11_interspeech.pdf)）
+  - 何がわかった：日英バイリンガル27人（男性14・女性13）の自然録音、日本人聞き手40名、英語のA/Bに対し日本語のXがどちらか、または日英逆順のABX課題。男女の声別に平均89%正答。音量とスペクトル重心が知覚空間に大きく寄与。初めて聞く話者の識別で、親しいキャラの同一性や合成声の試験ではない。
+  - ラボで何を一つ試す：日本語で同じ話者規則から合成したAと別話者B、英語のX（A/Bのいずれか）を順序無作為化し、発話内容を変えて話者識別を測る。読みの正しさとは別集計。
+- **[The structure of acoustic voice variation in bilingual speech](https://doi.org/10.1121/10.0019659)**（Johnson・Babel、JASA 2023、[著者公開本文](https://www.khiajohnson.com/pdfs/johnson-babel-jasa-2023.pdf)）
+  - 何がわかった：早期広東語・英語バイリンガル34名の会話から音源・フィルタの24音響量を測定。言語で平均値が変わり、同じ人の声の変化の構造にも個人差があるが、正準冗長性分析で全員が自身との高い類似を示した。録音量にも測定は依存する。自然音声の統計で、数個の声質係数だけで声を再生できるという証明ではない。
+  - ラボで何を一つ試す：日本語学習由来の話者投影あり／neutralの英語・独語の同一音素計画を比較し、声の同一性と音素の読みを別評定。言語ごとの生の平均を直接一致させることを目標にしない。
+- **[Cross-linguistic Speaker Individuality of Long-term Formant Distributions: Phonetic and Forensic Perspectives](https://doi.org/10.21437/Interspeech.2021-1699)**（Lo、Interspeech 2021、[本文](https://www.isca-archive.org/interspeech_2021/lo21_interspeech.pdf)）
+  - 何がわかった：カナダの英仏バイリンガル男性60名、各言語20文を音響分析。仏語の長期F2/F3/F4は英語より推定133/92/34Hz高く、F1差は非有意。言語が違うと識別モデルの性能は下がるが話者情報は残った。男性・高品質朗読・英仏限定、聴取課題ではない。
+  - ラボで何を一つ試す：言語ごとの母音分布を残して、同一話者投影前後のフォルマント分布を同じ音素群で比較する。全言語でF1～F4の平均を強制一致させない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

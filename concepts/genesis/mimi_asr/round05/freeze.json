@@ -1,0 +1,72 @@
+{
+  "benchmark": "cv6",
+  "comparison": [
+    "R5",
+    "R4"
+  ],
+  "metric": "pooled phone edit rate",
+  "plans": {
+    "R4": [
+      1.0,
+      0.0,
+      0.0,
+      0
+    ],
+    "bias": [
+      1.2,
+      0.0,
+      0.0,
+      0
+    ],
+    "separate": [
+      1.2,
+      0.0,
+      0.075,
+      0
+    ],
+    "pair": [
+      1.2,
+      0.2,
+      0.0,
+      0
+    ],
+    "R5": [
+      1.2,
+      0.2,
+      0.075,
+      0
+    ],
+    "shift": [
+      1.2,
+      0.2,
+      0.075,
+      30
+    ]
+  },
+  "weights": {
+    "large": 0.6,
+    "motion": 0.2,
+    "log": 0.2
+  },
+  "sha256": {
+    "large": "8815fdbd02e5741f47b07b3cb02f904ce2e4bc98935b3388a6634edff1e40497",
+    "motion": "6e3939221246a0ed8518b8349226b2040fe1dd6bda04087f9f2019f4df3cc566",
+    "log": "a89e0a913875a454850a80307e7fb4127a9f2354c7181a255e5f186e096be88e",
+    "boundary": "00fd4ce13861fdce55bef11acbc05c09b8bcf04d549b72afe2e4ff5a7e4cfe0f"
+  },
+  "bootstrap": {
+    "resamples": 20000,
+    "seed": 122905,
+    "unit": "recording",
+    "paired": true
+  },
+  "diagnostics": [
+    "cv4",
+    "cv5",
+    "cv3",
+    "j3",
+    "v3",
+    "noise",
+    "controls"
+  ]
+}

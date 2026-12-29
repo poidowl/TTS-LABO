@@ -4,6 +4,8 @@
 
 **[第四戦の結果](round04/README.md)** · [第四戦の集計](round04/results/hits-totals.csv) · [第三戦の結果](round03/README.md) · [学習と推論の手順](round03/REPLAY.md) · [条件別の集計](round03/results/totals.csv) · [発話別の成績](round03/results/scores.csv)
 
+[第五戦以降の分割と検証手順](round05/README.md) · [ベーン境界表の検証](round04/vane/README.md)
+
 | 実験 | 変えたもの | 第三戦の同じ72発話での音素誤り |
 |---|---|---:|
 | [初戦の実装](https://github.com/poidowl/Genesis/tree/b984fbac326c78f99aab1c5121242cbbdf75af8d/benchmarks/mimi-asr) | 3区間の音響コストで未知の音素列を探索 | 1,705 / 3,672 |

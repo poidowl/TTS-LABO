@@ -1,0 +1,98 @@
+{
+  "inputs": {
+    "cv_test.tar": "40cd0b6d2a9d35cf9c866f93cac15db6facdff04fac7131f940a936640958f4c",
+    "cvtest.tsv": "11b2ee424381fe08d9a9eabaca1e138866b009f06da4846dafac1bc79f26ce8f",
+    "cvtrain.tsv": "977235eadb45e0b45b0ed5c3687c60b85b3a572f89f5cad12ce84dcbf183bd1d"
+  },
+  "python": "3.12.14",
+  "av": "16.0.1",
+  "pyopenjtalk": "0.4.1-post11",
+  "order_prefix": "mimi-asr-04|",
+  "prior_counts": {
+    "s480": 480,
+    "dev": 12,
+    "fresh": 24,
+    "confirm": 18,
+    "j2": 24,
+    "j3": 24,
+    "multi": 8,
+    "v2": 16,
+    "v3": 24,
+    "cvtrain": 600,
+    "cv3": 24
+  },
+  "panels": {
+    "cv4": {
+      "clips": 72,
+      "distinct_clients": 72,
+      "phones": 2570,
+      "seconds": 304.5,
+      "phones_sha256": "45eb0b2b728031632e2b5cb904db81b50ed3327468107df9dfe55b400d8fbc64",
+      "references_sha256": "4b5ad7f275f52662275293335fb9b3bce23565cd01eb51ceec4ed894d495f49e"
+    },
+    "cvdev": {
+      "clips": 24,
+      "distinct_clients": 24,
+      "phones": 861,
+      "seconds": 106.344,
+      "phones_sha256": "5907ceb4b11522d1823bc22264768a249385d5d8cbc4d3402d248257412f555f",
+      "references_sha256": "583932298cc4bc0ff4d6d30eca7e979bb7f941cd8b527bd02c306465f76f0b88"
+    },
+    "cv5": {
+      "clips": 72,
+      "distinct_clients": 72,
+      "phones": 2354,
+      "seconds": 281.892,
+      "phones_sha256": "efc11ef3a011cafcbc0e1db56937c24474d5bd9646aa05df8f0d0fdc89b5fb1d",
+      "references_sha256": "461c1d537327d4ea2e49f06bc4ab2b64bf8f8bb49dd25d04737a5045f9799289"
+    },
+    "tune5": {
+      "clips": 128,
+      "distinct_clients": 128,
+      "phones": 4413,
+      "seconds": 520.404,
+      "phones_sha256": "a132b9191e1515f752e2fb07b971c0106fde9d1119455f4c17914a581024dfba",
+      "references_sha256": "a7fbe67053114cdd6dddfe009aadeaa1371816dfa77ff98076b6a32061c6ed8d"
+    },
+    "cv6": {
+      "clips": 200,
+      "distinct_clients": 200,
+      "phones": 6941,
+      "seconds": 841.584,
+      "phones_sha256": "98121cb8677fd59b4eb25c7922923cad5b1dfea374f51872736f26ec8b1e7e92",
+      "references_sha256": "afaaae07aee42c03c4ed70ad5385dbb660151c949495bb1ac4cdf05c831799b0"
+    },
+    "cv7": {
+      "clips": 200,
+      "distinct_clients": 200,
+      "phones": 6587,
+      "seconds": 805.092,
+      "phones_sha256": "d8a4c35685a20e7fa88fdb625d2a5f84186cf72fa5dcb5aecf3c7382505bd451",
+      "references_sha256": "2677bccee957cbb7fe3a9a0790f8e2e79a4625adf808dee6d7bfafd96bcbca63"
+    },
+    "cv8": {
+      "clips": 256,
+      "distinct_clients": 256,
+      "phones": 8744,
+      "seconds": 1092.288,
+      "phones_sha256": "7d340035b10a9410fced0f01f2bfb7c2937b27308dc48e34738e0c8b181da1ed",
+      "references_sha256": "a5b6d9eb60cdb14e8263cdfe10d8b42bfb319e274fb49571cea115305410acc1"
+    },
+    "cv9": {
+      "clips": 320,
+      "distinct_clients": 320,
+      "phones": 10818,
+      "seconds": 1365.708,
+      "phones_sha256": "c007bf91dbddcc06220eedb5251c50beb9c375cfe42ab40e0a991be73d3d3bd5",
+      "references_sha256": "d20cd6d4f54a87682dd47cf483bc3b93f18fdcbd8b3820c077c6d91e109126e7"
+    },
+    "cv10": {
+      "clips": 220,
+      "distinct_clients": 220,
+      "phones": 7352,
+      "seconds": 887.964,
+      "phones_sha256": "32fd7d85617a8a8325bda8c4eca7962565a2d26bdfd3f224b608975fba7946e7",
+      "references_sha256": "340ea07ebbec2a3797946245cda940a95b8d3cb935cb981c8a19078513236453"
+    }
+  }
+}

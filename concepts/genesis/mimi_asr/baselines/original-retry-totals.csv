@@ -1,0 +1,4 @@
+group,method,base,clips,length,errors,S,D,I,PER,median_PER,max_I,over_100_I,empty,clips_with_warm_output,wins,ties,losses,delta_pp,low_pp,high_pp
+original,Whisper_retry,Whisper,224,8007,1680,1009,316,355,20.982,15.385,34,0,0,21,5,218,1,-27.951,-59.081,-4.089
+original,Whisper_retry,R12,224,8007,1680,1009,316,355,20.982,15.385,34,0,0,21,162,16,46,-9.03,-11.217,-6.733
+original,Whisper_retry,HuBERT,224,8007,1680,1009,316,355,20.982,15.385,34,0,0,21,7,41,176,14.65,12.479,17.04

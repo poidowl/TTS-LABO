@@ -2125,6 +2125,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：英語RM1の学習120／試験40話者をGMM-HMMで認識。各話者のF1～F3中央値から周波数軸を補正し、単語誤り率6.6→5.8%、5文程度で倍率推定がほぼ安定。別条件の15文で推定時間251→175秒（当時のHP-720、比較は既存正規化法）。中央値の代わりに5・95パーセンタイルを使うと基準より悪化。語彙・文法付き認識で、音素列の無制約認識ではない。
   - ラボで何を一つ試す：教師から別話者へ移す際、F1～F3中央値による補正と未補正を固定した評価素材で比較。話者適応の有無を声の再現性の評価と分ける。
 
+### 一般日本語ASRの土俵：誤りの内訳・自然発話・現行ベンチマーク（2026-12-29追記）
+
+- **[Automatic diagnosis of recognition errors in large vocabulary continuous speech recognition systems](https://doi.org/10.21437/ICSLP.2000-447)**（Nanjo・Lee・Kawahara、ICSLP 2000、[本文 表1–7](https://www.isca-archive.org/icslp_2000/nanjo00_icslp.pdf)）
+  - 何がわかった：日本語JNAS朗読の2万語辞書、男女別triphone GMM-HMM（各性別132話者、2万文）、毎日新聞7年の言語モデルで、Juliusの探索修正によりWER 7.6→5.7%。探索起因4.1→2.0%。別の自然対話課題では対話学習音響モデル11.8%に対して朗読学習22.9%。曖昧な助動詞・間投詞・引き伸ばされた母音などが問題。限定語彙と統計言語モデル込みで、音素認識率そのものではない。
+  - ラボで何を一つ試す：MIMIの同一音声について音響候補、探索、辞書外、文字変換のどこで誤ったかを別々に記録。明瞭な朗読と自然会話の教師を分離して転移差を測る。
+- **[Benchmark test for speech recognition using the corpus of spontaneous Japanese](https://www.isca-archive.org/sspr_2003/kawahara03_sspr.html)**（Kawahara・Nanjo・Shinozaki・Furui、SSPR 2003、[本文 表3–5](https://www.isca-archive.org/sspr_2003/kawahara03_sspr.pdf)）
+  - 何がわかった：CSJ約500時間・667万語、triphone HMM 3,000共有状態・16混合、統計言語モデル。学術発表20講演の最良単語正解率72.58%、即興スピーチ10講演73.27%。文体によって最良の学習資料構成が異なった。ヘッドセット16kHz録音の研究で、雑音・屋外・対話全般についての値ではない。
+  - ラボで何を一つ試す：録音条件を揃えた朗読、即興発話、会話を別々に隔離して採点。話速・言い直し・未登録語と誤りを対応づけ、同じ評価棚で繰り返し選択したモデルを最終評価に使わない。
+- **[A Compact Fully-Open Cache-Aware Streaming Model for Japanese ASR](https://doi.org/10.21437/Interspeech.2026-3380)**（Yang、Interspeech 2026、[本文 §3・表7](https://www.isca-archive.org/interspeech_2026/yang26r_interspeech.pdf)）
+  - 何がわかった：ニューラル123MパラメータのFastConformer、35,000時間事前学習・約507時間の追加学習。JSUT、Common Voice 16.1、TEDxJP-10K、FLEURS-ja、SPREDS-D1の五つで外部LMなし・共通文字正規化（NFKC、数詞変換、非文字除去）。平均CERは著者モデル12.4%、Whisper large-v3 10.7%、日本語Parakeet 10.0%、ReazonSpeech NeMo-v2 14.1%。著者モデルの個別結果はJSUT9.17%、TEDx12.36%、会議17.58%。GPU速度をM6のCPU速度と直接比べない。Common Voiceの音声利用条件を個別確認、評価と声クローン用途を区別する。
+  - ラボで何を一つ試す：利用条件を満たす同一の未学習生声評価セットでMIMI、非ニューラル旧方式、既存ニューラルASRのCER・音素誤り・保留率・時間・RSSを別々に測定。かな列と漢字混じり文字列は異なる評価欄にし、外部LMの有無・同音異義の解決も明示する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

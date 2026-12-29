@@ -2050,6 +2050,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：トビリシ出身の母語話者7名、主実験172刺激、補足の焦点課題8名。語頭音節が長い傾向は句条件を越えて残るが、F0は句の初頭低・末尾高などを反映し、焦点後には平坦化。語強勢の主手掛かりは長さと解釈され、固定高音化ではない。制御された発話・限定的音節構造であり、全会話に一般化しない。
   - ラボで何を一つ試す：Uの語頭長さ規則を固定し、Pのみを広い焦点と焦点後の平坦化で切り替え、意味の焦点と自然さを確認。
 
+### バルト諸語：リトアニア語の強勢・句抑揚とラトビア語の母音（2026-12-29追記）
+
+- **[Pitch accents in Standard Lithuanian: Dependence of their phonetic cues on word stress and phrase intonation](https://doi.org/10.15388/Kalbotyra.2026.79.1)**（Švageris・Tamulevičius、Kalbotyra 2026、[本文](https://www.journals.vu.lt/kalbotyra/en/article/view/45507)）
+  - 何がわかった：男性俳優4名、5最小対を短文中に配置した2,400トークン。発声時間・F0の時間変化を比較すると、単語強勢・句焦点・疑問/平叙の寄与がacute/circumflexの差より強く、語アクセント2種の分布は大きく重なる。少数の制御された朗読の音響分析で、語アクセントの聞き分け消失を直接証明したわけではない。
+  - ラボで何を一つ試す：語アクセントを固定し、句焦点によるF0変化だけを段階比較する。疑問文と平叙文を分け、母語話者の聞き分けを採る。
+- **[Maintenance of Lexical Pitch Accent in Heritage Lithuanian: A Study of Perception and Production](https://doi.org/10.3390/languages9090296)**（Kantarovich、Languages 2024、[本文](https://www.mdpi.com/2226-471X/9/9/296)）
+  - 何がわかった：シカゴの継承語話者13名・比較の規範話者1名、名詞発話756トークン中275を音響分析。期待されたモーラにF0ピークが一致したのは全体38.8%、比較話者58.5%。長さ・母音の質・文脈も関与し、個人差が大きい。F0ピーク一点を語アクセントの正誤と等置できない。比較群1名につき言語全体へ一般化しない。
+  - ラボで何を一つ試す：F0のみで対立を出した版と、F0を固定して音素時間だけ変えた版の最小対識別を比較する。
+- **[The Spectra and the Duration of Low Vowels in Standard Lithuanian and Latvian](https://doi.org/10.15388/Respectus.2012.26.15490)**（Kaukėnienė、Respectus Philologicus 2012、出版社の公開要旨のみ確認）
+  - 何がわかった：両言語の三音節語の長短a/eを強勢前・強勢・強勢後で比較した音響研究。リトアニア語の無強勢母音の共鳴は中性母音により近づき、無強勢長母音はラトビア語より短い。要旨から話者数未確認で、自然さの知覚結果ではない。
+  - ラボで何を一つ試す：同じ長さの無強勢a/eについてリトアニア語の母音中央化の強さだけ変え、ラトビア語ルールと混ぜずに母語話者で比較する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

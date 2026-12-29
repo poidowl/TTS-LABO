@@ -1,0 +1,109 @@
+{
+  "config": {
+    "R3": {
+      "weights": {
+        "motion": 1
+      },
+      "par": [
+        6,
+        0,
+        1,
+        1,
+        0
+      ]
+    },
+    "same": {
+      "weights": {
+        "motion": 0.4,
+        "second": 0.3,
+        "log": 0.3
+      },
+      "par": [
+        4,
+        1.4,
+        1.0,
+        1.0,
+        1
+      ],
+      "dev_errors": 608,
+      "panels": [
+        57,
+        231,
+        320
+      ]
+    },
+    "large_raw": {
+      "weights": {
+        "large": 1
+      },
+      "par": [
+        6,
+        0,
+        1,
+        1,
+        0
+      ]
+    },
+    "R4": {
+      "weights": {
+        "large": 0.6,
+        "motion": 0.2,
+        "log": 0.2
+      },
+      "par": [
+        5,
+        1.0,
+        1.0,
+        1.0,
+        1
+      ],
+      "dev_errors": 552,
+      "panels": [
+        56,
+        222,
+        274
+      ]
+    },
+    "R4_pair": {
+      "weights": {
+        "large": 0.6,
+        "motion": 0.2,
+        "log": 0.2
+      },
+      "par": [
+        5,
+        1.0,
+        1.0,
+        1.0,
+        0
+      ]
+    },
+    "R4_flat": {
+      "weights": {
+        "large": 0.6,
+        "motion": 0.2,
+        "log": 0.2
+      },
+      "par": [
+        6,
+        0,
+        1,
+        1,
+        0
+      ]
+    }
+  },
+  "primary": "R4",
+  "test": "cv4",
+  "old": [
+    "j3",
+    "cv3",
+    "v3"
+  ],
+  "models": {
+    "large": "8815fdbd02e5741f47b07b3cb02f904ce2e4bc98935b3388a6634edff1e40497",
+    "log": "a89e0a913875a454850a80307e7fb4127a9f2354c7181a255e5f186e096be88e",
+    "motion": "6e3939221246a0ed8518b8349226b2040fe1dd6bda04087f9f2019f4df3cc566",
+    "second": "21e2e5bf7a7a4f6c278c6d9dc22041ef969bec66914f24aabeafec56f73b83e7"
+  }
+}

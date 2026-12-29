@@ -1,0 +1,50 @@
+{
+  "inputs": {
+    "cv_test.tar": "40cd0b6d2a9d35cf9c866f93cac15db6facdff04fac7131f940a936640958f4c",
+    "cvtest.tsv": "11b2ee424381fe08d9a9eabaca1e138866b009f06da4846dafac1bc79f26ce8f",
+    "cvtrain.tsv": "977235eadb45e0b45b0ed5c3687c60b85b3a572f89f5cad12ce84dcbf183bd1d"
+  },
+  "python": "3.12.14",
+  "av": "16.0.1",
+  "pyopenjtalk": "0.4.1-post11",
+  "order_prefix": "mimi-asr-04|",
+  "prior_counts": {
+    "s480": 480,
+    "dev": 12,
+    "fresh": 24,
+    "confirm": 18,
+    "j2": 24,
+    "j3": 24,
+    "multi": 8,
+    "v2": 16,
+    "v3": 24,
+    "cvtrain": 600,
+    "cv3": 24
+  },
+  "panels": {
+    "cv4": {
+      "clips": 72,
+      "distinct_clients": 72,
+      "phones": 2570,
+      "seconds": 304.5,
+      "phones_sha256": "45eb0b2b728031632e2b5cb904db81b50ed3327468107df9dfe55b400d8fbc64",
+      "references_sha256": "4b5ad7f275f52662275293335fb9b3bce23565cd01eb51ceec4ed894d495f49e"
+    },
+    "cvdev": {
+      "clips": 24,
+      "distinct_clients": 24,
+      "phones": 861,
+      "seconds": 106.344,
+      "phones_sha256": "5907ceb4b11522d1823bc22264768a249385d5d8cbc4d3402d248257412f555f",
+      "references_sha256": "583932298cc4bc0ff4d6d30eca7e979bb7f941cd8b527bd02c306465f76f0b88"
+    },
+    "cv5": {
+      "clips": 72,
+      "distinct_clients": 72,
+      "phones": 2354,
+      "seconds": 281.892,
+      "phones_sha256": "efc11ef3a011cafcbc0e1db56937c24474d5bd9646aa05df8f0d0fdc89b5fb1d",
+      "references_sha256": "461c1d537327d4ea2e49f06bc4ab2b64bf8f8bb49dd25d04737a5045f9799289"
+    }
+  }
+}

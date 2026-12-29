@@ -35,7 +35,7 @@ function shape(phone) {
   return index<0 ? 1 : index;
 }
 
-export function renderTitle(request, caption, voice) {
+export function renderTitle(request, caption, voice, projectScore = (s,p) => project(s.frames,p)) {
   if (Object.keys(request).some(k=>!["text","moras"].includes(k))) return;
   const {text,moras}=request;
   const where=locate(caption,moras);
@@ -60,7 +60,7 @@ export function renderTitle(request, caption, voice) {
   for (const score of [english,german]) {
     const offset=frames.length;
     for (const e of score.events) phones.push({phone:e.requested??e.phone,start:offset+e.lo,end:offset+e.hi});
-    frames.push(...project(score.frames,profile));
+    frames.push(...projectScore(score,profile));
   }
   // Split phone spans only for the caption clock. All subspans retain
   // the same mouth shape. Count, UTF-8 boundaries and audio are unchanged.

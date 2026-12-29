@@ -2175,6 +2175,20 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：東京方言の俳優男女10人が同一内容を対話と朗読で発声。掲載分析は2台本・F0は1話者、長さは2話者。対数F0を句の大きな変動とアクセントの変動に分け、時刻・強さを回帰で推定。フォルマント合成の対話で規則新旧を比較し、5人の母語話者全員が新規則を好んだ。限られた話者・台本・評価者で、変更したF0と話速それぞれの寄与は不明。
   - ラボで何を一つ試す：同じ台詞・声カセットで、句の大きなF0変動とモーラ内輪郭を別に扱い、一方だけ変える。句頭からの高低変化と発話末の減速も分離し、漫才司会の自然さを評価する。
 
+## 抑揚の変更だけを別話者から学ぶ：差分規則と聴取閾値
+
+- **[Adaptation of prosody in speech synthesis by changing command values of the generation process model of fundamental frequency](https://doi.org/10.21437/Interspeech.2011-699)（Hiroseほか、2011、[本文 §3–4](https://www.isca-archive.org/interspeech_2011/hirose11_interspeech.pdf)）**
+  - 何がわかった：503文の女性朗読の基準モデルに、同文40組の丁寧／ぞんざいな読みの韻律差分を決定木で加えた。未学習10文を聴いた日本語母語話者6人では丁寧さは改善、ぞんざいさは改善せず自然さも低下。男性の10組から学んだ丁寧さを女性に適用すると5段階4.2（3は差なし）。別の男女声変換実験（200組学習・53文評価・聴取10人）でも句／アクセント別のF0差分が平均・分散のみの変換より好まれた。HMM/GMM合成で、一部手修正あり。録音から声質全部を学ぶ研究ではない。
+  - ラボで何を一つ試す：権利条件を満たす同一文を通常／感情つきで教師から得て、発声の長さを固定したまま句とアクセントのF0差分だけを別声へ適用。元の声らしさ、表現の相似、自然さを聴き分ける。
+
+- **[A system for learning the pronunciation of Japanese pitch accent](https://doi.org/10.21437/Eurospeech.1999-48)（Kawai・Ishi、1999、[本文 §2・図1](https://www.isca-archive.org/eurospeech_1999/kawai99_eurospeech.pdf)）**
+  - 何がわかった：男女2話者の東京式アクセント最小対10組について、隣接モーラの自然対数F0差を0.1刻み9段階で再合成し、母語話者3人に単語を選ばせた。2〜3モーラでは−0.1（約−1.73半音）、4モーラでは−0.2（約−3.46半音）が下降として認識される目安。非常に小規模な単語実験であり、連続発話・関西式・全話者の普遍閾値とは言えない。
+  - ラボで何を一つ試す：同じ声カセット・音素・長さの「海／膿」等を、隣接差だけ0〜4半音で変えてブラインド聴取。単に大きなF0幅ではなく下降が聞き分けられる場所・大きさを評価する。
+
+- **[Realization of prosodic focuses in corpus-based generation of fundamental frequency contours of Japanese based on the generation process model](https://doi.org/10.21437/SpeechProsody.2010-120)（Ochi・Hirose・Minematsu、2010、[本文 §3・表3](https://www.isca-archive.org/speechprosody_2010/ochi10_speechprosody.pdf)）**
+  - 何がわかった：焦点なし50発話、名詞文節に焦点あり172発話から句成分・アクセント成分の差を決定木で学習。核位置を4群に整理、基準と別話者の差分を使用。未学習26文（焦点19・なし7）、母語話者11人の試験で指定文節が強調と聞かれた割合76.1%、自然さ平均3.03対3.12（5段階）。別64文・4人では差分の強度を0〜1.7倍に調節できたが強めすぎると自然さ低下。句の構造が変わらない想定、HMM系基準である。
+  - ラボで何を一つ試す：同じ音色で元のアクセント核を保持し、指定文節のF0変化と前後の抑揚抑制だけを倍率0/0.5/1/1.5で比べる。声の高さ・ゲイン・読み・発声区間を固定し、何を強調したかを文節単位で聞いてもらう。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

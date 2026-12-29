@@ -13,16 +13,26 @@ from summary import edits
 from verify7 import PARTS, SPEC, summarize, verify
 
 
-def compare(work, part, spec=SPEC, folder="pred7", observe=None):
+def compare(
+    work,
+    part,
+    spec=SPEC,
+    folder="pred7",
+    observe=None,
+    *,
+    panels=INVENTORY,
+    locate=source,
+    stimuli=items,
+):
     methods = tuple(spec["plans"])
     batch = json.loads((work / folder / (part + ".json")).read_text())
     if batch["design"] != spec:
         raise ValueError("different design")
     group = spec["benchmark"] if part in ("original", "mixed") else part
-    inventory = INVENTORY.get(group)
+    inventory = panels.get(group)
     meta = {}
     if inventory:
-        folder = source(work / "panels", group)
+        folder = locate(work / "panels", group)
         for name in ("phones", "references"):
             if digest(folder / (name + ".json")) != inventory[name + "_sha256"]:
                 raise ValueError("reference hash mismatch")
@@ -30,14 +40,14 @@ def compare(work, part, spec=SPEC, folder="pred7", observe=None):
     if part in ("controls", "nonspeech"):
         refs = {k: [] for k in batch["data"]}
     else:
-        actual = source(work / "panels", "j3" if group == "noise" else group)
+        actual = locate(work / "panels", "j3" if group == "noise" else group)
         refs = json.loads((actual / "phones.json").read_text())
     if set(refs) != set(batch["data"]) or (inventory and set(meta) != set(refs)):
         raise ValueError("reference list mismatch")
     seen = set()
     with tempfile.TemporaryDirectory() as tmp:
         for i, (key, _, kind, original, h) in enumerate(
-            items(work, part, spec, Path(tmp))
+            stimuli(work, part, spec, Path(tmp))
         ):
             rec = batch["data"][key]
             if key in seen or (rec["kind"], rec["source"], rec["input"]) != (

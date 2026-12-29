@@ -1,0 +1,77 @@
+{
+  "benchmark": "reserveA",
+  "primary": "original",
+  "comparison": [
+    "R10",
+    "R8"
+  ],
+  "metric": "pooled (S+D+I)/reference phones",
+  "secondary": [
+    "mixed",
+    "nonspeech"
+  ],
+  "plans": {
+    "R8": [
+      false,
+      "old",
+      0.0
+    ],
+    "R9": [
+      true,
+      "old",
+      0.0
+    ],
+    "short": [
+      true,
+      "short",
+      0.0
+    ],
+    "short_charge": [
+      true,
+      "short",
+      0.25
+    ],
+    "no_charge": [
+      true,
+      "long",
+      0.0
+    ],
+    "no_warp": [
+      false,
+      "long",
+      0.25
+    ],
+    "R10": [
+      true,
+      "long",
+      0.25
+    ]
+  },
+  "history": {
+    "depth": 6,
+    "min": 2,
+    "discount": 0.85,
+    "beam": 48,
+    "cutoff": 0.0004
+  },
+  "bootstrap": {
+    "seed": 122910,
+    "resamples": 20000,
+    "unit": "recording",
+    "paired": true
+  },
+  "noise_seed": 122910,
+  "snr_db": 10,
+  "context_sha256": "6861a4a270cf6cb62a5b273d8be50e92bd831d8c7fa6dcb622f2c1e7caa4fd7f",
+  "code": {
+    "listen10.py": "a00d8831f61ed7a8ba47e8e0e4527189b1f471cfd8a3f3512af5ab770ba6578b",
+    "context10.py": "7de55de841de103e543b86f28fbad5f453aeb90d7ec20bb5fbdecf932744e696",
+    "lattice10.cpp": "1e44337e4916d5e6a7c5fa07840af929aa8931f6767de36facf6007442278d62",
+    "lattice10.py": "8e4e4083845251fdddbcfd1b766739e4b74fc54b8e4fbf2034610bfee632ea34",
+    "panels10.py": "71ba285d830edc91cda0e4976e46ebc8d75f47dd1ff5308e7d555790078a0d44",
+    "../round09/freeze.json": "89d2662ed0c5eb164baa1658bd9b3c30c3493b3f1dc5dcad9816908e897bb526",
+    "../round09/reserves.json": "0133d6c4a684413181c8d3d3fb46f83e3f852f04396c2890b90456d140300a46",
+    "../round08/posterior8.cpp": "9c14d528b1744be5acf74a0ecbf1dd3fdf409f49047ede895ecb89b8bf2df610",
+    "../round07/run7.py": "70938ba1a9a1d3861377564c124ffee5b9bf6d7c82c5c316b0550b65d7b6caf3"
+  }
+}

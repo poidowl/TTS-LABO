@@ -30,7 +30,18 @@ def terms(a, d=WIDTH):
     )
 
 
-def fit(u, ys, k, d=WIDTH, epochs=EPOCHS, batch=BATCH):
+def fit(
+    u,
+    ys,
+    k,
+    d=WIDTH,
+    epochs=EPOCHS,
+    batch=BATCH,
+    *,
+    learning=0.006,
+    penalty=0.00008,
+    balancing=0.22,
+):
     """Fit a convex conditional likelihood with an L2 penalty by mini-batch Adam."""
     n = len(u)
     if (
@@ -45,7 +56,7 @@ def fit(u, ys, k, d=WIDTH, epochs=EPOCHS, batch=BATCH):
     pri = np.bincount(ys, minlength=k) / n
     if not pri.all():
         raise ValueError("empty state in training data")
-    sample_w = pri.clip(0.001) ** -0.22
+    sample_w = pri.clip(0.001) ** -balancing
     sample_w /= pri @ sample_w
     logprior = np.log(pri * sample_w).astype("f")
     logprior -= np.logaddexp.reduce(logprior)
@@ -57,7 +68,7 @@ def fit(u, ys, k, d=WIDTH, epochs=EPOCHS, batch=BATCH):
     step = 0
     for ep in range(epochs):
         perm = rng.permutation(n)
-        rate = 0.006 * (0.12 + 0.88 * (1 + np.cos(np.pi * ep / epochs)) / 2)
+        rate = learning * (0.12 + 0.88 * (1 + np.cos(np.pi * ep / epochs)) / 2)
         for start in range(0, n, batch):
             i = perm[start : start + batch]
             h = terms(u[i], d)
@@ -66,7 +77,7 @@ def fit(u, ys, k, d=WIDTH, epochs=EPOCHS, batch=BATCH):
             p[np.arange(len(i)), z] -= 1
             p *= (sample_w[z] / len(i)).astype("f")[:, None]
             grad = h.T @ p
-            grad[1:] += 0.00008 * weights[1:]
+            grad[1:] += penalty * weights[1:]
             step += 1
             first *= 0.9
             first += 0.1 * grad

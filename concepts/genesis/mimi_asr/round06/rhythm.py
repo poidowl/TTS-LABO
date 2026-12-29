@@ -77,9 +77,7 @@ def history(rows, labels, discount=1.6):
     return -np.log(three)
 
 
-def fit_extra(root):
-    with np.load("large.npz", allow_pickle=False) as m:
-        labels = m["labels"].tolist()
+def training_rows(root, labels):
     base = training()
     summary = json.loads(Path(__file__).with_name("training_split.json").read_text())
     for key in ("phones", "references"):
@@ -95,6 +93,13 @@ def fit_extra(root):
         for r, k in zip(rows, sorted(targets), strict=True)
     ):
         raise ValueError("alignment does not match extension")
+    return base, rows
+
+
+def fit_extra(root):
+    with np.load("large.npz", allow_pickle=False) as m:
+        labels = m["labels"].tolist()
+    base, rows = training_rows(root, labels)
     mean, sd = fit_lengths(base, labels)
     lm = history(base + rows, labels)
     return {"mean": mean, "sd": sd, "lm": lm, "labels": np.array(labels)}

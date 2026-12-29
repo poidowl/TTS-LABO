@@ -1,0 +1,16 @@
+{
+  "methods": [
+    "R10",
+    "R11",
+    "R12"
+  ],
+  "seed": 122913,
+  "resamples": 20000,
+  "files": {
+    "split.json": "19180b8440132d1640469e0ee5b9f03c8cae98063ea86cbb5e216907fb24f980",
+    "run_fleurs.py": "823a54cde0aa3c5665b87c06edc90dab3460ada0f7fd47fe206d59c33e9bb7a5",
+    "verify_fleurs.py": "1f16bc30296be61bfac6293d82913660fb02f4b9806e520667706dee81cc3778",
+    "score_fleurs.py": "6ffce5ebcad3294f6c28ce9cbd2e44e389b305e226a123ed514fabe05eb9fdfc",
+    "../round12/freeze.json": "22e69c538feca199649365e00fb23ae84054feabb16449af70344c528ec901af"
+  }
+}

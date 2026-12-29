@@ -1,0 +1,96 @@
+{
+  "benchmark": "reserveC",
+  "primary": "original",
+  "comparison": [
+    "R12",
+    "R10"
+  ],
+  "metric": "pooled (S+D+I)/reference phones",
+  "secondary": [
+    "mixed",
+    "nonspeech"
+  ],
+  "plans": {
+    "R10": [
+      "long",
+      1.0,
+      null
+    ],
+    "R11": [
+      "scaled",
+      0.5,
+      "window"
+    ],
+    "no_vane": [
+      "scaled",
+      0.5,
+      "without_rank"
+    ],
+    "old_support": [
+      "scaled",
+      0.5,
+      "split"
+    ],
+    "no_support": [
+      "scaled",
+      0.0,
+      "split"
+    ],
+    "plain_earlier": [
+      "scaled",
+      0.3,
+      "plain_earlier"
+    ],
+    "plain": [
+      "scaled",
+      0.3,
+      "plain"
+    ],
+    "earlier": [
+      "scaled",
+      0.3,
+      "earlier"
+    ],
+    "R12": [
+      "scaled",
+      0.3,
+      "split"
+    ]
+  },
+  "history": {
+    "depth": 6,
+    "min": 2,
+    "discount": 0.85,
+    "beam": 48,
+    "cutoff": 0.0004,
+    "scale": 1.13,
+    "charge": 0.25
+  },
+  "bootstrap": {
+    "seed": 122912,
+    "resamples": 20000,
+    "unit": "recording",
+    "paired": true
+  },
+  "noise_seed": 122912,
+  "snr_db": 10,
+  "models": {
+    "plain": "9fa129a58c5c06d0a39a6d011fa1ac5bf26ff98f4870b20a5e5bf4f444cac663",
+    "split": "12cfa2bb6b439e63289dd8039d927e7b96f79bf138253c2dbe647b046957a86f",
+    "earlier": "bcde6398e3ccb0cc7f34f4906399346ccac199c63dc3689d7ab0ab97343bee10",
+    "plain_earlier": "6213f2ce3e9afcfa82394c85b6b6b1a799278046354ea456a41307e973522b06"
+  },
+  "basis": "without_rank",
+  "code": {
+    "listen12.py": "3e00f45a6f6466caaba220b20f61eefde47570a6f6ace3126da193f73200b1c4",
+    "context12.py": "298e80dba2f2f20b7b76c29f448048a495f34faacd10db0e5084d404582c3a6a",
+    "frames12.py": "a2f7a512e62a5f6de76912652b3cd971f9a7b81184e6fa1b5f0815e1d2a6072f",
+    "fit12.py": "91467a9fdfffb0b60cda1f2bf316605c3001676c8f832d3c2652ce24b34347e7",
+    "sources12.py": "dc849834386c923c9d17e9af43fea0073df6eaf9bf04e37ae032729ce3ca3866",
+    "training.json": "8b464b3c80127bd5341064fd82a500ce0ad725ff1c29ee73f018dc4bee24f648",
+    "panels12.py": "be503c3d775fa056f5854ec8210e096d0b19cb2e92b5f601eb1ac930b8f7130e",
+    "../round11/freeze.json": "d5fafba94d7c55f9ee07f10adbea0521b163173e832d4a574616b2b78290cdc3",
+    "../fleurs/split.json": "19180b8440132d1640469e0ee5b9f03c8cae98063ea86cbb5e216907fb24f980",
+    "../fleurs/dataset.py": "f97dffd753ab6555ac1d8ff87467d16e057a8a30475772aab4e4bb23f17a673f"
+  }
+}

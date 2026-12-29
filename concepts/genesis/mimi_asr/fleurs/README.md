@@ -21,3 +21,15 @@
     curl -fLsS "$src/audio/test.tar.gz" -o "$OUT/fleurs-source/test.tar.gz"
     python3 "$FE/test_dataset.py"
     python3 "$FE/dataset.py" "$OUT/fleurs-source" "$OUT/fleurs-test" "$R3" "$OUT" "$OUT/extra6" "$CV"
+
+## 音以外を渡さずに予測する
+
+R12 の実験と同じ私用の作業ディレクトリを使う。学習と読みの準備が済めば読み辞書は不要。採点前に R10、R11、R12 の全予測を保存する。途中で止まった場合は完了済みの録音の照合値を確認して再開する。並列化する場合は同じ出力先を使い、例えば --shards 2 と --shard 0 または --shard 1 を指定する。末尾の採点は全て揃ってから一度だけ行う。
+
+    cd "$R3/acc4"
+    python3 "$FE/test_fleurs.py"
+    python3 "$FE/run_fleurs.py" "$OUT" "$OUT/fleurs-test/wavs" "$OUT/fleurs-pred"
+    python3 "$FE/score_fleurs.py" "$OUT/fleurs-test/refs.json" "$OUT/fleurs-pred" "$OUT/fleurs-results"
+    python3 "$FE/verify_fleurs.py" "$OUT/fleurs-results"
+
+主比較は全録音の R12 と R10。R11 との直接比較、文字種別の比較は補足。PER は音素誤り率。置換・脱落・挿入を合計し、参照音素の総数で割る。空出力は全文脱落。差は新しい方式から基準を引いた値で、負が改善。95%区間は録音ごとに対を保った復元抽出。複数の補足比較に対する補正は行わない。これらは別録音集への移りやすさを調べる試験で、モデル選択の基準は R12 のまま。

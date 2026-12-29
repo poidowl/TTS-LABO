@@ -1,0 +1,32 @@
+{
+  "methods": [
+    "R10",
+    "R12",
+    "fixed",
+    "R13"
+  ],
+  "comparison": [
+    "R13",
+    "R12",
+    "R10"
+  ],
+  "primary": "dev13",
+  "corpus": "FLEURS ja_jp dev",
+  "safety": [
+    "original",
+    "mixed",
+    "nonspeech"
+  ],
+  "seed": 122915,
+  "samples": 20000,
+  "files": {
+    "bed13.py": "90c6e5fcebb9e7508baab3739f54e2cf5e7932a1374f2fd919de29e7a37f8cb7",
+    "run13.py": "11320ce3c46c4bb56870c6a4b9be06aacdbff1c898d40757ee2436ab4fcba544",
+    "score13.py": "c66d1382d778bce661588492489f4721593ddfb40b6e9684472ad3703bc3ddd8",
+    "verify13.py": "ead6e807552659102d4c32bd596f64793a4619977ee0b37acaf0194e9cb32857",
+    "reserve13.py": "17572d657f9460581278b4ff15a73ecfc96ee4327d06fa6b477ff3c7afe38f00",
+    "reserve.json": "182572871894e6075b7ce55b3a6d8733d0c50b1dbdb2d9a5c1545f1930059138",
+    "../round12/freeze.json": "22e69c538feca199649365e00fb23ae84054feabb16449af70344c528ec901af",
+    "../fleurs/split.json": "19180b8440132d1640469e0ee5b9f03c8cae98063ea86cbb5e216907fb24f980"
+  }
+}

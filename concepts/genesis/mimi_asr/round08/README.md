@@ -71,3 +71,17 @@
     python3 "$T8/listen8.py" "$OUT" "$MY_WAV" --trace
     python3 "$T8/run8.py" "$OUT" dev multi controls cvdev noise tune5 cv3 j3 v3
     python3 "$T8/run8.py" "$OUT" original mixed nonspeech
+
+## 採点と検算
+
+全予測が揃ってから正解を開く。入力波形と参照、認識器の条件をハッシュで再照合する。録音の順番だけを残し、音声、台詞、推定した音素列、話者の識別子、学習表は公開しない。
+
+    python3 "$T8/test_score8.py"
+    python3 "$T8/score8.py" "$OUT"
+    python3 "$T8/verify8.py" "$OUT/results8"
+
+公開するファイルは paired.csv と totals.csv と components.csv。前二つには録音別・集計別の件数があり、各条件の差は R6 が基準。components.csv は R8 から比較対象を引くので、負の差が R8 の改善。機能の効果が重なるため各行を足すことはできない。a_o は参照が a で出力が o だった置換数、o_a は逆向き。複数の整列が同点なら対角、脱落、挿入の順に選ぶ。方向別件数はこの規約に依存する。空列を含む短い列14,641対で以前の集計との一致を確認する。
+
+公開後の再集計は NumPy、SciPy とリポジトリのコードで実行できる。音声からの推定内容そのものの再現には上の学習・認識手順が必要。
+
+    python3 "$T8/verify8.py"

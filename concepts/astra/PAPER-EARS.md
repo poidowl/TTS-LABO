@@ -2199,6 +2199,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：英語の文字→eSpeak NG→73.7Mのニューラル推定→舌・唇・歯の12座標、F0・音量の14値→SPARCニューラル波形生成。LibriTTS-R train-clean-100、L40S 4基で約96時間学習。test-cleanのWhisper WER 6.25%、参照区間長だけ渡すと6.30%、さらに参照F0・音量で6.01%。自然さ聴取（英語熟達10人・24サンプルから各モデル40評定）は2.8→2.9→3.3/5。参照区間長を渡した時のSPARC推定との相関は調音0.905、音量0.796、F0 0.533。参照F0ありは一般TTSの自力合成ではない。ゼロニューラルではなく、生のEMA測定そのものとの一致も示していない。
   - ラボで何を一つ試す：教師あり診断として、同じ合成器に参照の音素区間長、次にF0のみ、次に音量を注入する。自力推定版と診断上限を混同せず、それぞれの耳で聞こえる改善を切り分ける。
 
+- **[A Stochastic Approach to Phoneme and Accent Estimation](https://doi.org/10.21437/Interspeech.2005-575)（Nagano・Mori・Nishimura、2005、[本文 §3–4・表5](https://www.isca-archive.org/interspeech_2005/nagano05_interspeech.pdf)）**
+  - **何がわかった:** 日本語の表記・品詞・読み・H/Lアクセントを組にした二連接確率表と動的計画法で同時選択。8,800学習文・150評価文で分割＋読み＋アクセントの一致率は手規則併用89.53%→90.26%、読みまで正しい場合のアクセント近似一致率91.65%→92.63%。読みまでの一致率は97.69→97.45%と微減。未知語を一律平板型とした限界もある。音声認識・聴感評価ではない。
+  - **ラボで何を一つ試す:** 同一の日本語読み・声を固定し、複合語前後から下がり目を選ぶ小さな二連接確率表と単語単独の規則を未見文で比較。候補・根拠・未知語を残す。
+
+- **[Improved Prediction of Japanese Word Accent Sandhi Using CRF](https://doi.org/10.21437/Interspeech.2012-663)（Minematsu・Kobayashi・Shimizu・Hirose、2012、[本文 §2–7・表1,8,9](https://www.isca-archive.org/interspeech_2012/minematsu12_interspeech.pdf)）**
+  - **何がわかった:** 単語結合時の下がり目には移動・生成・消失がある。10,684学習文・1,832評価文（7,184句、1人が文字に付与したラベル）で古典的なCRFに数詞・助数詞分類を足すと数詞句751件の核位置一致90.3→93.9%、借用語の長さ・重音節等を追加した別実験では631句92.2→95.4%。相対誤り減少で約37/41%。人間の録音から得た核ではなく、関西式や音声の自然さも未評価。
+  - **ラボで何を一つ試す:** 同じ話者・F0振幅・尺で「三回」「三人」「三日」などの核位置だけを種類別に変え、独立注釈の一致率と聴感を比較。
+
+- **[Spoken word recognition using phoneme duration information estimated from speaking rate of input speech](https://doi.org/10.21437/ICSLP.1994-51)（Osaka・Makino・Sone、1994、[著者要旨](https://www.isca-archive.org/icslp_1994/osaka94_icslp.html)確認、PDF文字抽出不良）**
+  - **何がわかった:** 音素長を入力の平均母音長と前後音素に依存した線形回帰で補正。212語の孤立語認識で正答97.3%、話速情報なしより1.6ポイント高いと報告。話者数・連続音声一般・自由語彙への性能は要旨から確認できない。
+  - **ラボで何を一つ試す:** MIMIの音響距離と辞書は固定し、母音長から推定する話速で持続時間コストだけを変える。新規話者の速・遅発話を同じ棄却率で比較し誤り内訳を残す。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

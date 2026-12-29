@@ -29,3 +29,33 @@ R11 では新たに5,875文の読みを短い音素列の集計に使った。�
     python3 "$T12/test_context12.py"
     python3 "$T12/frames12.py" "$OUT" "$OUT/extra6" "$OUT/extra12" "$OUT/frames12"
     python3 "$T12/fit12.py" "$OUT/frames12" "$OUT/r12" split plain earlier plain_earlier
+
+## 予測を先に固定する
+
+主比較は初見の Common Voice 日本語 reserveC。224本、8,007音素。R11 が保留なので基準は R10。標準読みとの編集距離を録音間で合計し、正解音素の総数で割る。R10 との差を録音単位で対にして20,000回復元抽出する。原音の差の95%区間が全て負で、10 dB の人工重畳の誤り総数、原音の空出力、非音声104本の挿入数が増えなければ研究用基準を更新する。重畳では同じ録音を使う。初見の本数は倍にならない。
+
+|方式|音響の再採点|初回探索の支持を残す割合|
+|---|---|---:|
+|R10|従来|100%|
+|R11|R11の音響窓|50%|
+|no_vane|R11の音響窓で実効次元の5項目を外して再学習|50%|
+|old_support|R12と同じ|50%|
+|no_support|R12と同じ|0%|
+|plain_earlier|追加録音なし・隣接音の群なし|30%|
+|plain|追加録音あり・隣接音の群なし|30%|
+|earlier|追加録音なし・隣接音の群あり|30%|
+|R12|追加録音あり・隣接音の群あり|30%|
+
+[認識処理](listen12.py) は1回目の境界候補と許される区間を全方式で共有する。R10 以外は R11 の音素履歴を共用。R12 と下の比較用5方式では、得点中の従来の二次回帰の項だけを新しい表に取り替える。初回に支持された音への加点も調整する。0%でも候補の絞り込みには1回目の結果を使う。30%は開発用で選んだ設定。参照文、単語帳、語分割、ニューラル認識器を認識時に使わない。履歴は音素列の統計なので短い語や言い回しの偏りは含み得る。
+
+[別録音集](../fleurs/README.md) は独立した追加試験。ここでも主比較は R12 と R10 に固定。比較結果で reserveC の判定は変更しない。
+
+    cd "$R3/acc4"
+    python3 "$T12/test_listen12.py"
+    python3 "$T12/listen12.py" "$OUT" "$MY_WAV" --trace
+    python3 "$T12/listen12.py" "$OUT" > "$OUT/check12.json"
+    cmp "$T12/freeze.json" "$OUT/check12.json"
+    python3 "$T12/panels12.py" "$OUT" dev multi controls cvdev noise tune5 cv3 j3 v3
+    python3 "$T12/panels12.py" "$OUT" original mixed nonspeech
+    python3 "$T12/score12.py" "$OUT"
+    python3 "$T12/verify12.py" "$OUT/results12"

@@ -2223,6 +2223,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった:** 独語19組38話者・260分。典型的な呼気性・周期性のある笑い（部分的なものも含む）285、その他727。約28%だけが典型型。F0・強さ等の4特徴で話者分離10-foldのナイーブベイズが発話/笑い95.0%、3種の分類81.0%（笑い2種の識別76.6%）。非典型を分けても発話/笑い94.6%。区間が既に切られた分類で自由音声ASRではない。リズム指標は2種間で有意差なく、1.5秒窓は短い笑いの周囲発話も含む。
   - **ラボで何を一つ試す:** MIMIで通常発話・典型笑い・その他を、音素へ強制割当する前の別候補として扱う。話者を分け、未見笑いと正常発話の誤検出率を測る。
 
+- **[Detection of nonverbal vocalizations using Gaussian Mixture Models: looking for fillers and laughter in conversational speech](https://doi.org/10.21437/Interspeech.2013-59)（Krikke・Truong、2013、[本文 §3–6・表1–5](https://www.isca-archive.org/interspeech_2013/krikke13_interspeech.pdf)）**
+  - **何がわかった:** SVCの開発セット（フィラー556・笑い225区間）で、25ms窓/10ms刻みの39次元MFCC＋GMM。フィラーは等誤り率18.4→10.3%、笑いは21.0→9.3%（それぞれ51/91点の中央値フィルタを追加）。単独のフォルマント・声質特徴は劣った。笑い混じり発話は対象外、開発セットで調整した値で、中央窓は先読み遅延も生む。
+  - **ラボで何を一つ試す:** MIMIの既存特徴・判定器を固定し、笑い/フィラーの区間候補の信頼度に時間方向の中央値フィルタを足す。短い音の消失、誤検出、開始/終了時刻の誤差、オンライン遅延も別々に測る。
+
+- **[Study of Changes in Glottal Vibration Characteristics During Laughter](https://doi.org/10.21437/Interspeech.2014-405)（Mittal・Yegnanarayana、2014、[本文 §2–5・表1–3](https://www.isca-archive.org/interspeech_2014/mittal14b_interspeech.pdf)）**
+  - **何がわかった:** 英語応答などで誘発した笑い11話者（男7女4）、32発話191笑い単位。声帯接触を測るEGGでは通常発話に比べて平均F0変化が笑い混じり+22.70%、純笑い+43.60%、純笑いの閉鎖時間比は笑い混じりより11人全員で小さい。音声だけの改良ZFF法もF0上昇傾向を再現（+14.84/+45.35%）。有声部の比較で、無声笑いや主観的かわいさは対象外。閉鎖比をWAVから直接推定できたという結果ではない。
+  - **ラボで何を一つ試す:** Genesisで同じ高さ・共鳴・長さの有声笑いを、声帯閉鎖比に対応する音源パルス形だけ変えて比較聴取。MIMIではZFFの周期情報を既存F0推定と照合する。
+
+- **[Audio-visual laughter synthesis system](https://www.isca-archive.org/lw_2015/cakmak15_lw.html)（Çakmak・El Haddad・Dutoit、2015、[本文 §2–5](https://www.isca-archive.org/lw_2015/cakmak15_lw.pdf)）**
+  - **何がわかった:** 男性1名251笑い、可聴約13分・表情約48分から、音声・表情・頭部運動を別々のHMMで合成。文脈を足した音声モデルは自然さが向上せず、原音・コピー合成より劣るが先行方式には勝った。笑いの顔は発声前から終声後も続き、音声区間と吸気終了を基準に同期規則を学ぶと元の同期条件との差がMOSで有意でなかったとの報告。小規模単一話者、音声方式の評価は先行研究の要約。
+  - **ラボで何を一つ試す:** 笑いの音素/非音素表と表情表の時間境界を別に持たせ、従来の発声区間ぴったりの口パクに対し、笑い開始前の表情と発声後の吸気までの表情保持だけを比較する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

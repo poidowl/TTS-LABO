@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, symlinkSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { kanaToMoras } from "../concepts/akina/neon/resolver.mjs";
@@ -40,6 +40,14 @@ function station(t) {
     rmSync(home, { recursive: true, force: true });
   });
   mkdirSync(dir, {recursive:true});
+  // Keep the real spawn, stdin pipe and 250 ms deadline. Use the system shell
+  // rather than launching freshly written executables on the station Mac.
+  symlinkSync("/bin/sh", join(dir, "parse"));
+  writeFileSync(join(dir, "dict"), `set -eu
+while IFS= read -r line; do :; done
+IFS= read -r phrases < reply.json
+printf '%s' "$phrases"
+`);
   process.env.HOME = home;
   const model = structuredClone(rules);
   const { A, U } = model;
@@ -65,7 +73,7 @@ function station(t) {
       const name = String.fromCharCode(m.k.charCodeAt(0) + 96);
       ph.moras.push({text:name, vowel:m.syms.at(-1), consonant:m.syms.length > 1 ? m.syms[0] : null});
     }
-    writeFileSync(join(dir, "parse"), "#!/bin/sh\n/bin/cat >/dev/null\nprintf '%s' '" + JSON.stringify(phrases) + "'\n", {mode:0o700});
+    writeFileSync(join(dir, "reply.json"), JSON.stringify(phrases) + "\n");
     const request = {text, moras:phrases.flatMap(p => p.moras.map(m => m.text))};
     const voice = {model,unit:{...unit,slope}};
     const control = renderLine({...request,direction:{}}, voice);

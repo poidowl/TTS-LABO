@@ -1,0 +1,15 @@
+method,clips,term,delta_cost,favors_new,flips,alone_flips,revert_flips
+R11,63,main,0.0,0,63,0,0
+R11,63,support,-4909.966,63,63,11,31
+R11,63,acoustic,-4179.903,63,63,6,24
+R11,63,history,-2954.158,62,63,0,14
+R11,63,duration,0.0,0,63,0,0
+R11,63,boundary,0.0,0,63,0,0
+R11,63,charge,0.0,0,63,0,0
+R12,54,main,0.0,0,54,0,0
+R12,54,support,-6187.588,54,54,25,45
+R12,54,acoustic,-2042.097,54,54,0,0
+R12,54,history,-2394.239,54,54,0,3
+R12,54,duration,0.0,0,54,0,0
+R12,54,boundary,0.0,0,54,0,0
+R12,54,charge,0.0,0,54,0,0

@@ -55,6 +55,7 @@
     "concepts/genesis/german/reading.mjs",
     "concepts/genesis/shared/demo-model.mjs",
     "concepts/genesis/shared/profile.mjs",
+    "concepts/genesis/kokoro/resonance.mjs",
     "concepts/genesis/kokoro/title.mjs",
     "test/kokoro-title.test.mjs"
   ],

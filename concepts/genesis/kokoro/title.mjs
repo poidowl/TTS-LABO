@@ -5,6 +5,7 @@ import {planEnglish} from "../english/prosody.mjs";
 import {articulate} from "../english/instrument.mjs";
 import {planGerman} from "../german/plan.mjs";
 import {fitSpeaker, project} from "../shared/profile.mjs";
+import {resonance,applyResonance} from "./resonance.mjs";
 import {encode132} from "../algebra/desk-engine.mjs";
 import render from "../on_air/render-connected.cjs";
 
@@ -43,6 +44,7 @@ export function renderTitle(request, caption, voice) {
   const {lo,hi,en,de}=where;
   const expected=source(text,moras), bytes=Buffer.from(text);
   const {profile}=fitSpeaker([{lang:"ja",laws:voice.model}]);
+  const colour=resonance(voice.model);
   const english=planEnglish(en,{pitch:220,style:"conversational"});
   english.frames=articulate(english.events);
   const german=planGerman(de);
@@ -60,7 +62,7 @@ export function renderTitle(request, caption, voice) {
   for (const score of [english,german]) {
     const offset=frames.length;
     for (const e of score.events) phones.push({phone:e.requested??e.phone,start:offset+e.lo,end:offset+e.hi});
-    frames.push(...project(score.frames,profile));
+    frames.push(...(colour ? applyResonance(score,profile,colour) : project(score.frames,profile)));
   }
   // Split phone spans only for the caption clock. All subspans retain
   // the same mouth shape. Count, UTF-8 boundaries and audio are unchanged.

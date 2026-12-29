@@ -11,7 +11,7 @@ def extended(root):
     texts, phones, pcm, mp3 = before(root)
     for k in ("cv4", "cvdev"):
         base = root / "accuracy4-fresh" / k
-        mp3s = json.loads((base / "references.json").read_text())
+        mp3s = p.read_json(base / "references.json")
         assert mp3s
     more = Path("train")
     texts.update(

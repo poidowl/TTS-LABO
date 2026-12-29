@@ -1,0 +1,4 @@
+method,clips,clips_with_direct,clips_with_solid,runs,solid_runs,direct_runs,left,right,internal,pause_segments,pause_frames,longest_direct,longest_scored,tokens,token_frames,min_ms,median_ms,max_ms
+R10,15,15,11,21,14,20,9,11,1,8,86,42,43,562,3566,50,60.0,170
+R11,78,78,76,142,119,142,69,71,2,24,90,47,47,4229,26968,40,60,450
+R12,69,69,66,127,105,127,62,64,1,23,123,48,48,3879,24440,40,60,260

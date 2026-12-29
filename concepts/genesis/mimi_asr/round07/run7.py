@@ -7,9 +7,10 @@ import tempfile
 import time
 from pathlib import Path
 
-from corrupt import assignments, controls, realization, save
+from corrupt import assignments, controls, save
 from listen5 import digest
 from listen7 import HERE, PLANS, reader
+from pcm7 import precise
 from run_panel import source, validate
 
 DEV = ("tune5", "cvdev", "multi", "dev", "noise", "controls", "cv3", "j3", "v3")
@@ -34,7 +35,7 @@ def items(work, part, spec, tmp):
         h = digest(path)
         if part == "mixed":
             kind = names[i]
-            sr, x = realization(path, kind, i, seed, spec["snr_db"])
+            sr, x = precise(path, kind, i, seed, spec["snr_db"])
             yield path.name, p, kind, h, save(p, sr, x)
         else:
             yield path.name, path, part, h, h

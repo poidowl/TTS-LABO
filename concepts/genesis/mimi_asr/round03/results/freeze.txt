@@ -1,0 +1,9 @@
+Prior to scoring new panels, main = mix-motion, divisor 6.0 and defaults, smallest sum of raw dev+multi errors at fixed decoder among individual views. Comparisons mix-second, mix-log, mix-power, motion and baselines.
+7c813c350847490885863420ecaac68eab76cb326f2f2661b4c2de9c2cfb103f  features.py
+a1f508d29fa26c8cb56c3fd7c4949c458ea17ea470e02ffc7c85ade3162d89bf  core.py
+6c7d6eab56c8456f51e957a8a72e500caf2a81ab281b9d9725792daee077fb42  heavy.py
+29227f4549b9a0e27b458022bd6e7ec81f1083c5501c889cc753d6853fe73034  mixtures.py
+2fd42ba1420a80604768ddcfff881aaec746c963c5733d1133a561b4de659d18  race.py
+d5c68e99646ba655bd6f2d6016bdf825cd7cc9395f7be90047ae34e95bd63734  pass2.py
+6e3939221246a0ed8518b8349226b2040fe1dd6bda04087f9f2019f4df3cc566  mix-motion.npz
+21e2e5bf7a7a4f6c278c6d9dc22041ef969bec66914f24aabeafec56f73b83e7  mix-second.npz

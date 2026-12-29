@@ -1,0 +1,10 @@
+*.npz
+*.npy
+*.jsonl
+*.json
+*.tsv
+*.tar
+*.partial.zip
+*.deb
+rival/lib/
+rival/models/

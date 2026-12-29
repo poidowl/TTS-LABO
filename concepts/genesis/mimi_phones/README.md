@@ -4,6 +4,8 @@ Genesis が規則表を作る入口で、日本語 HuBERT CTC の代わりに **
 
 > **依存分離**: `mimi_phones` 単体は Python 標準ライブラリ + `numpy` + `scipy` だけで動作します。`pyworld`・`onnxruntime`・ニューラル重み・外部ネットワークは使いません。既存の Genesis 規則抽出 (`concepts/genesis/algebra/`) へ接続した場合のみ、後段の音響レーンで従来どおり `pyworld` と Node `bridge.mjs` を使います。
 
+台本を渡さずに録音から音素列を読む実験は [MIMI の日本語音声認識実験](../mimi_asr/README.md) にあります。
+
 ## 入力マニフェスト形式 (`manifest.jsonl`)
 
 1行1発話の JSONL（録音・話者・文・原録音 ID で学習/調整/評価の混入を自動検査）:

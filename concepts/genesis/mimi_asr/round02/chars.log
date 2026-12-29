@@ -1,0 +1,2 @@
+new1 512 {'oracle': 155, 'HuBERT': 159, 'base': 339, 'base-pause': 336, 'base-t': 326, 'base-t-pause': 323, 'warp': 347, 'warp-pause': 345, 'warp-t': 335, 'warp-t-pause': 333, 'Whisper': 149}
+new4 452 {'oracle': 160, 'HuBERT': 175, 'base': 456, 'base-pause': 453, 'base-t': 451, 'base-t-pause': 449, 'warp': 436, 'warp-pause': 434, 'warp-t': 451, 'warp-t-pause': 448, 'Whisper': 84}

@@ -1,0 +1,105 @@
+"""Private, local JVNV evaluation. See README for attribution and terms."""
+
+import hashlib
+import io
+import json
+import pathlib
+import wave
+import zipfile
+
+import rangeread
+
+root = pathlib.Path.cwd()
+
+
+def write(name, data):
+    (root / name).write_text(
+        json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+
+
+def prepare(src):
+    labels = (
+        rangeread.get_member(src, "jvnv_v1/transcription.csv")
+        .decode("utf-8-sig")
+        .splitlines()
+    )
+    rows = [line.split("|") for line in labels]
+    nv_infos = [
+        i
+        for i in src.infolist()
+        if "/nv_label/" in i.filename and i.filename.endswith(".txt")
+    ]
+    try:
+        src.read(nv_infos[0])
+    except zipfile.BadZipFile:
+        rangeread.fetch(
+            min(i.header_offset for i in nv_infos),
+            max(i.header_offset + i.compress_size + 1024 for i in nv_infos),
+        )
+    refs = {}
+    for spk in ["F1", "F2", "M1", "M2"]:
+        for kind in ["happy", "surprise"]:
+            for key, nv, full_text in sorted(
+                r for r in rows if r[0].startswith(kind + "_regular_")
+            ):
+                if not (full_text.startswith(nv) and full_text.count(nv) == 1):
+                    continue
+                stem = f"{spk}_{key}"
+                wav = f"jvnv_v1/{spk}/{kind}/regular/{stem}.wav"
+                nvpath = f"jvnv_v1/nv_label/{spk}/{stem}.txt"
+                if wav not in src.namelist() or nvpath not in src.namelist():
+                    continue
+                fields = rangeread.get_member(src, nvpath).decode().strip().split()
+                if len(fields) != 3 or fields[-1] != "NV":
+                    continue
+                start, end = map(float, fields[:2])
+                refs[f"{len(refs):03}.wav"] = {
+                    "speaker": spk,
+                    "source": wav,
+                    "original": full_text,
+                    "text": full_text[len(nv) :].lstrip("、。！？,.!? "),
+                    "nv": nv,
+                    "nv_interval_s": [start, end],
+                    "remaining_annotated_nv": False,
+                }
+                break
+    if len(refs) != 8:
+        raise ValueError("Expected eight JVNV recordings")
+    folder = root / "wavs"
+    folder.mkdir(exist_ok=True)
+    for name, ref in refs.items():
+        data = rangeread.get_member(src, ref["source"])
+        with wave.open(io.BytesIO(data), "rb") as w:
+            assert (w.getnchannels(), w.getframerate(), w.getsampwidth()) == (
+                1,
+                48000,
+                3,
+            )
+            cut = round(ref["nv_interval_s"][1] * w.getframerate())
+            w.setpos(cut)
+            pcm = w.readframes(w.getnframes())
+            out = bytearray(len(pcm) // 3 * 2)
+            out[::2], out[1::2] = pcm[1::3], pcm[2::3]
+        with wave.open(str(folder / name), "wb") as w:
+            w.setparams((1, 2, 48000, 0, "NONE", "not compressed"))
+            w.writeframes(out)
+        with wave.open(str(folder / name), "rb") as w:
+            assert (w.getnchannels(), w.getframerate(), w.getsampwidth()) == (
+                1,
+                48000,
+                2,
+            )
+            ref.update(
+                cut_frame=cut,
+                seconds=w.getnframes() / 48000,
+                source_sha256=hashlib.sha256(data).hexdigest(),
+                output_sha256=hashlib.sha256((folder / name).read_bytes()).hexdigest(),
+            )
+            print(name, round(ref["seconds"], 2))
+    write("references.json", refs)
+
+
+if __name__ == "__main__":
+    with rangeread.init() as src:
+        prepare(src)

@@ -1,0 +1,5 @@
+Fixed candidate warp=.08 t=35 pause=0. Secondary contrasts 2^3 under identical decoder. Estimate new1 and new4 separately, not used for choice.
+b46a1a1e7180d7262db43eea8835bd9a2feb0437fd55b2fe3501533f0dd59ee6  predict.py
+7e2a046df81149eb5c2f95743039e5be9290766420cde6689376e13883c77196  adapt.py
+9ec687aa5e3dfe4f38e063fb3603cf2afb3c834fe37a72e05622f870e069bc98  tune.log
+ada990647f28a3b9e9cf5f42ac52f64d19d1be5fa04f21fa611d6b60883cf21a  adapt.log

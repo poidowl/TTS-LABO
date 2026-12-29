@@ -1,0 +1,68 @@
+new1
+    base 1061 180 110 38 32 612 169 W/T/L 0 24 0
+    base-pause 1061 176 110 37 29 612 165 W/T/L 3 21 0
+    base-t 1061 163 102 40 21 612 155 W/T/L 10 9 5
+    base-t-pause 1061 160 102 40 18 612 152 W/T/L 11 8 5
+    warp 1061 183 111 36 36 612 173 W/T/L 6 10 8
+    warp-pause 1061 177 111 35 31 612 168 W/T/L 9 9 6
+    warp-t 1061 169 104 37 28 612 159 W/T/L 10 7 7
+    warp-t-pause 1061 166 104 36 26 612 156 W/T/L 11 7 6
+    HuBERT 1061 3 0 2 1 612 3 W/T/L 24 0 0
+    Whisper+G2P 1061 76 54 9 13 612 63 W/T/L 18 2 4
+new4
+    base 936 514 338 52 124 568 413 W/T/L 0 16 0
+      speakers [100, 112, 165, 137] prompts [129, 73, 167, 145]
+    base-pause 936 504 334 56 114 568 408 W/T/L 7 8 1
+      speakers [98, 109, 162, 135] prompts [127, 71, 159, 147]
+    base-t 936 482 305 62 115 568 393 W/T/L 11 3 2
+      speakers [97, 101, 163, 121] prompts [120, 69, 154, 139]
+    base-t-pause 936 476 304 63 109 568 390 W/T/L 12 3 1
+      speakers [96, 99, 160, 121] prompts [119, 69, 149, 139]
+    warp 936 495 309 61 125 568 397 W/T/L 9 1 6
+      speakers [102, 107, 160, 126] prompts [124, 70, 162, 139]
+    warp-pause 936 488 307 62 119 568 395 W/T/L 9 3 4
+      speakers [100, 104, 160, 124] prompts [123, 70, 157, 138]
+    warp-t 936 488 300 65 123 568 397 W/T/L 9 1 6
+      speakers [102, 104, 161, 121] prompts [119, 67, 164, 138]
+    warp-t-pause 936 482 298 66 118 568 394 W/T/L 10 0 6
+      speakers [101, 101, 160, 120] prompts [120, 66, 159, 137]
+    HuBERT 936 22 6 13 3 568 16 W/T/L 16 0 0
+      speakers [6, 6, 6, 4] prompts [2, 3, 10, 7]
+    Whisper+G2P 936 63 41 17 5 568 50 W/T/L 16 0 0
+      speakers [16, 12, 15, 20] prompts [10, 15, 17, 21]
+controls
+    base 0 0 0 0 0 0 0 W/T/L 0 4 0
+    base-pause 0 0 0 0 0 0 0 W/T/L 0 4 0
+    base-t 0 0 0 0 0 0 0 W/T/L 0 4 0
+    base-t-pause 0 0 0 0 0 0 0 W/T/L 0 4 0
+    warp 0 0 0 0 0 0 0 W/T/L 0 4 0
+    warp-pause 0 0 0 0 0 0 0 W/T/L 0 4 0
+    warp-t 0 0 0 0 0 0 0 W/T/L 0 4 0
+    warp-t-pause 0 0 0 0 0 0 0 W/T/L 0 4 0
+fresh
+    base 1118 208 126 50 32 658 212 W/T/L 0 24 0
+    base-pause 1118 207 126 50 31 658 211 W/T/L 1 23 0
+    base-t 1118 207 122 51 34 658 211 W/T/L 6 13 5
+    base-t-pause 1118 206 122 51 33 658 210 W/T/L 6 14 4
+    warp 1118 222 136 49 37 658 219 W/T/L 5 6 13
+    warp-pause 1118 222 136 49 37 658 219 W/T/L 5 6 13
+    warp-t 1118 217 127 56 34 658 216 W/T/L 8 3 13
+    warp-t-pause 1118 217 127 56 34 658 216 W/T/L 8 3 13
+confirm
+    base 820 150 78 47 25 487 142 W/T/L 0 18 0
+    base-pause 820 146 81 46 19 487 137 W/T/L 3 14 1
+    base-t 820 147 79 47 21 487 139 W/T/L 4 9 5
+    base-t-pause 820 142 82 46 14 487 136 W/T/L 5 8 5
+    warp 820 154 86 45 23 487 148 W/T/L 4 6 8
+    warp-pause 820 149 87 45 17 487 143 W/T/L 5 7 6
+    warp-t 820 139 74 47 18 487 132 W/T/L 7 7 4
+    warp-t-pause 820 137 77 46 14 487 130 W/T/L 7 7 4
+multi
+    base 556 307 234 32 41 364 250 W/T/L 0 8 0
+    base-pause 556 304 229 36 39 364 250 W/T/L 3 4 1
+    base-t 556 291 214 39 38 364 233 W/T/L 3 3 2
+    base-t-pause 556 283 211 41 31 364 231 W/T/L 5 3 0
+    warp 556 298 223 38 37 364 238 W/T/L 5 1 2
+    warp-pause 556 294 222 38 34 364 237 W/T/L 6 0 2
+    warp-t 556 289 211 41 37 364 233 W/T/L 7 0 1
+    warp-t-pause 556 281 209 42 30 364 231 W/T/L 7 0 1

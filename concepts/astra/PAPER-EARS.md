@@ -2113,6 +2113,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：日本語の母音間破裂音の知覚実験。閉鎖前母音だけでは正しく同定困難だが、開放と母音遷移の大部分を白色雑音で隠しても自然な母音間発話では約90%の元子音が復元され、閉鎖前の共調音を除くと約半数。要旨のみで人数等未確認。促音そのものやMIMI認識率の実験ではない。
   - ラボで何を一つ試す：/ata/ と /aka/ などの閉鎖前文脈を固定・交換した合成刺激を作り、閉鎖前特徴を除くMIMIと保持するMIMIで誤り・保留を比較する。
 
+### 声の個体差と文字の識別を分ける非ニューラル認識（2026-12-29追記）
+
+- **[Speech recognizer sensitivity to the variation of different control parameters in synthetic speech](https://www.isca-archive.org/sioa_1989/crosnier89_sioa.html)**（Crosnier・Blomberg・Elenius、SIOA 1989、原典要旨。PDF本文の文字抽出不可）
+  - 何がわかった：スウェーデン語の長母音9種類をCVC合成し、同じ発音の標準テンプレートとの差を、各制御値を一つずつ変えてメルケプストラム距離で測った。音高、音源のスペクトル傾斜、F1～F4が距離を大きく変え、フォルマント帯域幅の効果は小さかった。人の聞こえ方との関係も異なったという。距離測定であり、MIMIの音素誤り率や人の好みは測っていない。
+  - ラボで何を一つ試す：同一音素・長さのGenesis音声で、音高／音源傾斜／響きを独立に掃引。MIMIの距離・判定・保留がどれに反応するか、肉声への転移とは別に測る。
+- **[A fast method of speaker normalisation using formant estimation](https://doi.org/10.21437/Eurospeech.1997-554)**（Lincoln・Cox・Ringland、Eurospeech 1997、[本文 式7・8と表1](https://www.isca-archive.org/eurospeech_1997/lincoln97_eurospeech.pdf)）
+  - 何がわかった：英語TIMIT 学習426話者・評価197話者各10文。ラベル付き母音のF1/F2の分布に合わせる倍率を解析式で求め、メルフィルタバンクの周波数軸を補正。非ニューラル単一ガウス3状態HMMの音素正解率は38.95→41.72%、評価話者2文で倍率推定した場合41.74%。音素ラベルなしの推定は将来課題で、完全無台本の評価ではない。
+  - ラボで何を一つ試す：声道長相当の倍率を認識側だけに適用する対照を用意し、未知話者の母音を採点。声色カセットに記録する生の数値は変えない。
+- **[Speaker normalization through formant-based warping of the frequency scale](https://doi.org/10.21437/Eurospeech.1997-119)**（Gouvêa・Stern、Eurospeech 1997、[本文 §3–4・表1–2](https://www.isca-archive.org/eurospeech_1997/gouvea97_eurospeech.pdf)）
+  - 何がわかった：英語RM1の学習120／試験40話者をGMM-HMMで認識。各話者のF1～F3中央値から周波数軸を補正し、単語誤り率6.6→5.8%、5文程度で倍率推定がほぼ安定。別条件の15文で推定時間251→175秒（当時のHP-720、比較は既存正規化法）。中央値の代わりに5・95パーセンタイルを使うと基準より悪化。語彙・文法付き認識で、音素列の無制約認識ではない。
+  - ラボで何を一つ試す：教師から別話者へ移す際、F1～F3中央値による補正と未補正を固定した評価素材で比較。話者適応の有無を声の再現性の評価と分ける。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

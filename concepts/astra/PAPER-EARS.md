@@ -2101,6 +2101,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：エストニア語母語12人・ロシア語母語12人、合成刺激で母音170/290msと平坦／下降の音高を操作。長さ増加の脳波MMNは減少より強く、音高単独の操作では強いMMNや非対称性を得なかった。脳波の自動的弁別反応であり、話者の聞き取りや自然さを直接採点していない。
   - ラボで何を一つ試す：同じ台詞の長さと音高を独立に操作する2×2試験。母語話者の単語同定と自然さを分けて採る。
 
+### 自分で発した声から耳を育てる：合成・肉声の転移と閉鎖前後の手掛かり（2026-12-29追記）
+
+- **[Articulatory Synthesis for Data Augmentation in Phoneme Recognition](https://doi.org/10.21437/Interspeech.2022-10874)**（Krug・Birkholzほか、Interspeech 2022、[本文 §2–4・表2](https://www.isca-archive.org/interspeech_2022/krug22_interspeech.pdf)）
+  - 何がわかった：独語KIEL 53話者、前後32msを含む音素109,810例と物理声道合成VocalTractLabの37音素×3,000例を用い、別のBITS 4話者で単音素認識を評価。ニューラル認識器のF1は肉声教師のみ71.0%、肉声＋合成70.3%、合成教師のみ→肉声22.6%（最後はKIEL＋BITSを試験）。一方、合成追加による /ʒ/ の再現率は28.4ポイント改善、/y/ は13.6ポイント悪化。単音素切り出し分類でMIMIの無台本音素列認識や自然さの実証ではない。
+  - ラボで何を一つ試す：Genesis生成教師で育てたMIMIを、別合成器・肉声それぞれ音素別に比較し、生成器の音響規則を一つ変更した場合の転移性能を追う。合成同士の成功率と実音への転移を混同しない。
+- **[On the Effect of Purely Synthetic Training Data for Different Automatic Speech Recognition Architectures](https://doi.org/10.21437/SynData4GenAI.2024-10)**（Hilmes・Rossenbach・Schlüter、2024、[本文 表1・§5.2](https://www.isca-archive.org/syndata4genai_2024/hilmes24_syndata4genai.pdf)）
+  - 何がわかった：英語LibriSpeech約100hをもとにニューラルTTSで教材生成。非ニューラルGMM-HMM＋4-gram LMでは、無音除去した肉声88.7hから純合成81.1hに替えるとdev-clean WER 8.7→10.0%、dev-other 28.0→32.2%。同条件のニューラルAEDは7.8→14.1%、20.3→37.6%。合成教材への耐性は認識方式に依存し、言語モデルなしの音素認識への数値転用不可。
+  - ラボで何を一つ試す：MIMIの合成教師の音素数を固定して、波形の質感や話者変動だけを変える条件を比べ、未知話者での認識・保留率を報告する。
+- **[Distribution of perceptual cues for Japanese intervocalic stop consonants](https://doi.org/10.21437/ICSLP.1990-163)**（Kashino、ICSLP 1990、[原典要旨](https://www.isca-archive.org/icslp_1990/kashino90_icslp.html)、本文取得未確認）
+  - 何がわかった：日本語の母音間破裂音の知覚実験。閉鎖前母音だけでは正しく同定困難だが、開放と母音遷移の大部分を白色雑音で隠しても自然な母音間発話では約90%の元子音が復元され、閉鎖前の共調音を除くと約半数。要旨のみで人数等未確認。促音そのものやMIMI認識率の実験ではない。
+  - ラボで何を一つ試す：/ata/ と /aka/ などの閉鎖前文脈を固定・交換した合成刺激を作り、閉鎖前特徴を除くMIMIと保持するMIMIで誤り・保留を比較する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

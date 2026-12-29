@@ -1989,6 +1989,15 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 - **[Cues to stress in English spelling](https://doi.org/10.1016/j.jml.2020.104089)（Treimanら、2020）**｜何がわかった：二音節無意味語の4行動実験と実在3061語の分析。語頭子音が多いほど第一音節強勢が増え、語末子音数・接頭辞らしい綴り・文の文法的な位置も判断に関係。要旨・著者所属機関の記録確認、人数と具体的精度は未確認。統計的傾向で例外のない規則ではない。
   - ラボで何を一つ試す：音素変換は固定し、2音節語の強勢推定だけを語頭・語末の子音数と接頭辞の手掛かりで変え、強勢一致率を別集計。
 
+### 声のモノマネを実験に変える：響き、抑揚、聴感 / Acoustic analysis of voice imitation (2026-12-29)
+
+- **[Acoustic analysis of imitated voice produced by a professional impersonator](https://doi.org/10.21437/Interspeech.2008-248)** — Tatsuya Kitamura（2008、[全文](https://www.isca-archive.org/interspeech_2008/kitamura08_interspeech.pdf)）。
+  - わかったこと：日本語2文、落語家1名とプロの物まね芸人1名、各文3条件各1テイクを分析。模倣者はピッチ平均・時間軌跡、母音の共鳴と声門音源の特徴を変えたが、音節長が一律に近づいたわけではない。聴取実験による因果検証は今後の課題。
+  - ラボで一つ試す：許諾済み合成声のU/A/P入れ替え実験（開示12）で、ピッチ平均だけの移植と曲線だけの移植を分け、元声への類似のブラインド比較を行う。音響差がそのまま知覚差になるとは仮定しない。
+- **[A comparison between human perception and a speaker verification system score of a voice imitation](https://assta.org/proceedings/sst/2004/proceedings/papers/sst2004-100.pdf)** — Elisabeth Zetterholm・Mats Blomberg・Daniel Elenius（2004）。
+  - わかったこと：スウェーデン語母語22人、同じ4桁を発話した62模倣音のXAB比較。機械のスコアと耳の選択は小〜中差ではほぼ無関係、大差でも回帰推定で62%の一致。この実験固有の旧HMM方式であり、現代モデル一般には外挿できない。
+  - ラボで一つ試す：許諾済み声の似ている度合いを同一文・同一ゲインのXABで測り、音響計測・ASR・好き嫌いとは別の列に保存する。認証用途の評価ではない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

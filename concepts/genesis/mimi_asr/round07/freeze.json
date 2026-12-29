@@ -1,0 +1,35 @@
+{
+  "R6": "2222473e5248e2183a115d28645f59f89ac77514d6fea5d6d1b125a247779c5d",
+  "benchmark": "cv8",
+  "comparison": [
+    "R7",
+    "R6"
+  ],
+  "primary": "mixed",
+  "secondary": [
+    "original",
+    "nonspeech"
+  ],
+  "metric": "pooled phone edit rate, S+D+I over reference phones",
+  "plans": {
+    "R6": "unchanged baseline",
+    "vane_only": "VANE veto on R6, no background weighting",
+    "no_vane": "background weighting only",
+    "no_tracking": "VANE plus fixed floor when weighting",
+    "R7": "VANE plus automatic background weighting"
+  },
+  "bootstrap": {
+    "seed": 122907,
+    "resamples": 20000,
+    "unit": "recording",
+    "paired": true
+  },
+  "degradation_margin_pp": 0.5,
+  "snr_db": 10,
+  "noise_seed": 122907,
+  "code": {
+    "background7.py": "41cb0188f22775785d8654010d1364031b2453f8656d15d3a84e4ee9f8b33ee5",
+    "listen7.py": "f2cffb10db39dd1621c86ff452bb96c954c02c88ff2201b89433a5a78b3c95f5",
+    "corrupt.py": "8f457bb168e539c4b473ca5b0a9f192d249401dd2b541f7254ac808b3bba814c"
+  }
+}

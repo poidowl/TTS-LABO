@@ -2,6 +2,22 @@
 
 録音だけから日本語の音素列と読みを推定する。実装、実験手順、匿名化した成績をここに置く。規則表を作るときの診断には既存の [mimi_phones](../mimi_phones/README.md) を使う。配信の動作は変わらない。
 
+## WAV を1本聞かせる
+
+R12 までの学習済みファイルを手元に用意してあれば、作業ディレクトリや PYTHONPATH を切り替えずに [hear.py](hear.py) を使える。R3 は acc4 を含む第三戦の私用ディレクトリ、OUT は r5 以降の学習結果の置き場。Python 3.12、NumPy、SciPy、C++17 コンパイラが必要。モデルの再配布はしていない。
+
+    export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+    python3 concepts/genesis/mimi_asr/hear.py "$R3" "$OUT" sample.wav --trace
+    python3 concepts/genesis/mimi_asr/hear.py "$R3" "$OUT" sample.wav --method R10
+
+入力は 0.1～30秒、16 kHz 以上で標本化周波数が100の倍数のモノラル PCM16 WAV。複数ファイルを続けて渡すと同じモデルを再利用する。学習済みの表の照合値が記録と違うときは停止する。R12 は12ファイル、R10 は10ファイルを使う。開発上の比較用の表は不要。
+
+- 1本につき JSON 1行。phones は休止を除いた音素列。kana はこの音を仮名に写しただけ。休止をまたいで子音と母音を結合しない。対応のない音は � として残す。
+- guard は通過または見送りの理由、mode は背景処理の方式。空出力も1行とする。--trace は休止を含む音素・始点・終点を10 ms 単位で追加する。終点は区間に含めない。
+- 発話中の単語を辞書で検索したりニューラルモデルを実行したりしない。直前6音までの出現統計には短い単語の癖も入り得る。評価での参照読みや学習データ作成には読み解析器を使う。
+
+## 研究記録
+
 **[第四戦の結果](round04/README.md)** · [第四戦の集計](round04/results/hits-totals.csv) · [第三戦の結果](round03/README.md) · [学習と推論の手順](round03/REPLAY.md) · [条件別の集計](round03/results/totals.csv) · [発話別の成績](round03/results/scores.csv)
 
 **[第五戦の結果と検算](round05/README.md)** · **[第六戦の結果と検算](round06/README.md)** · [ベーン境界表の検証](round04/vane/README.md)

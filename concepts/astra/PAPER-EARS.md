@@ -2235,6 +2235,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった:** 男性1名251笑い、可聴約13分・表情約48分から、音声・表情・頭部運動を別々のHMMで合成。文脈を足した音声モデルは自然さが向上せず、原音・コピー合成より劣るが先行方式には勝った。笑いの顔は発声前から終声後も続き、音声区間と吸気終了を基準に同期規則を学ぶと元の同期条件との差がMOSで有意でなかったとの報告。小規模単一話者、音声方式の評価は先行研究の要約。
   - **ラボで何を一つ試す:** 笑いの音素/非音素表と表情表の時間境界を別に持たせ、従来の発声区間ぴったりの口パクに対し、笑い開始前の表情と発声後の吸気までの表情保持だけを比較する。
 
+- **[Automatic Infant Cry Detection](https://www.isca-archive.org/maveba_2009/varallyayjr09b_maveba.html)（Várallyay Jr.・Illényi・Benyó、2009、[本文 §II–IV](https://www.isca-archive.org/maveba_2009/varallyayjr09b_maveba.pdf)）**
+  - **何がわかった:** 短時間エネルギーで候補を絞り、9倍までの整数間引きスペクトルの積のピーク高・幅で周期的な泣き声と吸気・雑音を分ける古典DSP。366録音から2,780有声区間を抽出、別の3録音の手動24区間中23を検出（かすれた1区間を見逃し）、開始/終了時刻の平均差24/6ms。小さな正解集合で、一般環境での泣き検出や健康診断の性能は示していない。
+  - **ラボで何を一つ試す:** MIMIの無台本入力で、エネルギーのみの境界と倍音構造を足した境界を比較。吸気は削除せず別イベントとして保存し、かすれた音の誤棄却も数える。
+
+- **[Automated Classification of Children's Linguistic versus Non-Linguistic Vocalisations](https://doi.org/10.21437/Interspeech.2018-2523)（Zhang・Cristia・Warlaumont・Schuller、2018、[本文 §2–5・表1,3](https://www.isca-archive.org/interspeech_2018/zhang18o_interspeech.pdf)）**
+  - **何がわかった:** ナミビア12・ボリビア27・バヌアツ13幼児の生活音から6,298区間（言語系5,476・非言語系822）、話者分離評価。DSP特徴のベクトル量子化ヒストグラム＋SVMでテストのクラス平均再現率69.5%、同じ特徴のGRU70.4%、波形直接ニューラル63.2%、フォルマント欠落率のみ43.8%。全体正答率では順位が異なる。喃語を言語系に含める二値分類で、分割済み区間・注釈者1名、一般音声ASRではない。
+  - **ラボで何を一つ試す:** MIMIで区間内の基本音響特徴の出現頻度を表にして、通常発話候補と非言語候補の分類を未見話者で比較。多数派の正答率だけでなく、両者の再現率を残す。
+
+- **[Interaction patterns between melodies and resonance frequencies in infants' pre-speech utterances](https://www.isca-archive.org/maveba_2005/wermke05_maveba.html)（Wermke・Mendeほか、2005、[本文 Methods–Discussion](https://www.isca-archive.org/maveba_2005/wermke05_maveba.pdf)）**
+  - **何がわかった:** 独語圏の乳児8名、生後8–25週の高SNR有声発声800区間。F0の倍音近傍に低次共鳴が20ms超追随する区間と倍音間の移動を記述。正常言語発達群4名の移動平均61.5ms（20–148ms）。9週の例でも追随、別例では共鳴変化がF0より80ms先行。統計はF0<450Hzに限定し、原因が物理結合か制御かは未確定。かわいさの評価なし。
+  - **ラボで何を一つ試す:** 同じF0曲線・音源・長さに対し、R1/R2の軌跡を固定・倍音追随・短時間の滑らかな遷移で比較。聴感と計測を分け、LPCが高F0の倍音を共鳴と誤認していないか合成既知値で確認。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

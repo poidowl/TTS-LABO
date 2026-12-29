@@ -94,3 +94,5 @@
     python3 "$T11/panels11.py" "$OUT" original mixed nonspeech
     python3 "$T11/score11.py" "$OUT"
     python3 "$T11/verify11.py" "$OUT/results11"
+
+ここでの no_vane は、新しい音響窓に入れた実効次元の寄与だけを見る。R8 から全条件に共通する[非音声の判定](../round08/foreground8.py)には実効次元が残る。全機能を止めた方式との比較ではない。

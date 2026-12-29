@@ -1,0 +1,88 @@
+{
+  "benchmark": "reserveB",
+  "primary": "original",
+  "comparison": [
+    "R11",
+    "R10"
+  ],
+  "metric": "pooled (S+D+I)/reference phones",
+  "secondary": [
+    "mixed",
+    "nonspeech"
+  ],
+  "plans": {
+    "R10": [
+      "long",
+      1.0,
+      null
+    ],
+    "extra_counts": [
+      "extended",
+      1.0,
+      null
+    ],
+    "history_only": [
+      "scaled",
+      1.0,
+      null
+    ],
+    "no_window": [
+      "scaled",
+      0.5,
+      null
+    ],
+    "full_support": [
+      "scaled",
+      1.0,
+      "window"
+    ],
+    "old_history": [
+      "long",
+      0.5,
+      "window"
+    ],
+    "no_vane": [
+      "scaled",
+      0.5,
+      "without_rank"
+    ],
+    "R11": [
+      "scaled",
+      0.5,
+      "window"
+    ]
+  },
+  "history": {
+    "depth": 6,
+    "min": 2,
+    "discount": 0.85,
+    "beam": 48,
+    "cutoff": 0.0004,
+    "scale": 1.13,
+    "charge": 0.25
+  },
+  "bootstrap": {
+    "seed": 122911,
+    "resamples": 20000,
+    "unit": "recording",
+    "paired": true
+  },
+  "noise_seed": 122911,
+  "snr_db": 10,
+  "models": {
+    "window": "20af6321113ead67641c3474fedb841c6465083eb8b12a3b2ea288e34662994b",
+    "without_rank": "1e83433c1329b766b1333d4a73901857278db507a23bd50b1dd6eeba2726fdf1",
+    "history": "7d4947e6fee24266427cc52af2519e9f9ff65ca4be0a4b0d7a07c5468f68e428"
+  },
+  "code": {
+    "listen11.py": "fdbc4fd5fba1268c5ab850f8791fe1b02c547b58f96b0f3a25dab35e35f74168",
+    "window11.py": "9d5d85d356cf851fc0b963cc77878e3261fd4da31e6153870543582f4646400d",
+    "fit11.py": "1f449016d1d4dfb5f4ef0d38ce227183af89ba4062b1a87e0b30111c005d9b74",
+    "history11.py": "e3a16986a0ba355ddbfc8786629ce30e039ac4821666b1c8a84364c56703c57e",
+    "audit11.py": "acac002428866bd2b679a7c4d5ba0cd5a2ca108af7fdc7a5ea3c173a32f08ccb",
+    "panels11.py": "919df374582ba5d7ad26de48483fa72d798e55a93a8bc29d42d438546bf32453",
+    "../round10/freeze.json": "f05e16d648485ef8969fe2aff6868f4de285c6f54e686551e9e40d91759416ed",
+    "../round10/panels10.py": "71ba285d830edc91cda0e4976e46ebc8d75f47dd1ff5308e7d555790078a0d44",
+    "../round04/vane/vane.py": "e168af41f57dfbc70c7995e2ea8d02e3ada589a456426b5b3f88fc370368009a"
+  }
+}

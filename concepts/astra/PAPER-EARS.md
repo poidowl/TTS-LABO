@@ -2026,6 +2026,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：スウェーデンのプロの声マネ1名、3話者の約30–43秒の録音と模倣・本人通常声を比較。全体の発話時間差は約0.45–1.56秒でも、単語時間の相関は模倣者の通常声側のほうが3例すべて高かった（表2）。F0平均・変動は近く、母音空間は3例中2例で目標側へ寄った。小規模な音響分析であり、聞き手の類似判断の因果証明ではない。
   - ラボで何を一つ試す：U規則の総発話時間だけ合わせる版と局所音素時間も合わせる版を作り、テンポの類似度と自然さに対する寄与を聴き比べる。
 
+### 声色の操作つまみと耳による意味付け（2026-12-29追記）
+
+- **[Testing the GlórCáil System in a Speaker and Affect Voice Transformation Task](https://doi.org/10.21437/SpeechProsody.2020-194)**（Murphy・Yanushevskaya・Ní Chasaide・Gobl、Speech Prosody 2020、[本文](https://www.isca-archive.org/speechprosody_2020/murphy20_speechprosody.pdf)）
+  - 何がわかった：英語母語話者16名が同一のアイルランド英語男性の分析合成文を、声質Rd・F0・声道長の3つまみで男性/女性/子供×怒り/悲しみ/中立の9条件に調整。F0と声道長は年齢・性別の狙い、Rdは感情の狙いに有意な予測力。ただし単一文の操作課題で、独立した聞き手による正答評価やkawaii評価ではない。元音の発話の分析再合成であり、新規TTSの学習・実行とは異なる。
+  - ラボで何を一つ試す：自作声の音高と共鳴を独立に固定・変更し「幼く聞こえる」「かわいい」を別の質問として採る。
+- **[Evaluating the suitability of acoustic parameters for capturing breathy voice in non-pathological female speakers](https://doi.org/10.21437/Interspeech.2025-180)**（Patman・Foulkes・McDougall、Interspeech 2025、[本文](https://www.isca-archive.org/interspeech_2025/patman25_interspeech.pdf)）
+  - 何がわかった：英語の連続朗読、音声学者9名（女性3・男性6）の通常声と意図的な息漏れ声。女性ではCPP・HNRの差が男性より大きく、男性ではスペクトル傾斜の差が女性より大きかった。音響測定であり、女性3名という少数、自然発話やかわいさの判断には未検証。
+  - ラボで何を一つ試す：高めと低めの自作音色で同一の息成分つまみを段階的に動かし、CPP/HNRとブラインド聴取を記録する。測定値だけで息っぽさを合格判定しない。
+- **[VoiceQualityVC: A Voice Conversion System for Studying the Perceptual Effects of Voice Quality in Speech](https://doi.org/10.21437/Interspeech.2025-902)**（Lameris・Gustafson・Székely、Interspeech 2025、[本文](https://www.isca-archive.org/interspeech_2025/lameris25_interspeech.pdf)、[実装](https://github.com/Hfkml/VQVC)）
+  - 何がわかった：ニューラル声質変換による英語の高めの男性声で、聴取試験各25名。息漏れ声は通常声より親密さ4.93対4.65、関与感5.03対4.71、きしみ声は通常声より親密さ4.42対4.65・肯定性4.01対4.27（7段階評価・表1）。複数指標を同時に変えているため単一音響パラメータの因果効果ではない。ゼロニューラルTTSではなく、かわいさを直接測っていない。
+  - ラボで何を一つ試す：自作声に対して息成分の1変数だけを変え、親しみやすさとkawaiiと明瞭さを別々に評定する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

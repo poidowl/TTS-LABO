@@ -79,3 +79,16 @@
     python3 "$T9/listen9.py" "$OUT" "$MY_WAV" --trace
     python3 "$T9/run9.py" "$OUT" dev multi controls cvdev noise tune5 cv3 j3 v3
     python3 "$T9/run9.py" "$OUT" original mixed nonspeech
+
+### 一度だけ正解と照合する
+
+認識と採点は別の工程。各入力のハッシュと件数を確認してから正解を読み、推定を見送った録音も参照長の全脱落として残す。ファイルは新しい出力先だけに書く。
+
+    cd "$R3/acc4"
+    python3 "$T9/score9.py" "$OUT"
+    python3 "$T9/verify9.py" "$OUT/results9"
+
+集計の検算には音声や学習済みファイルは不要。公開する表は編集件数、匿名の行番号、条件名、判定経路だけ。各行の算術、事前設定の適用経路、旧録音での2条件544行の再現、録音単位の区間推定と条件間の差を照合する。録音からの再認識は別途必要。
+
+    python3 "$T9/test_verify9.py"
+    python3 "$T9/verify9.py"

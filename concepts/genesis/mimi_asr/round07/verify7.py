@@ -115,7 +115,7 @@ def summarize(rows):
     return table(data, kinds, METHODS, REPEAT, SPEC), repeated
 
 
-def table(data, kinds, methods, repeat, spec):
+def table(data, kinds, methods, repeat, spec, baseline="R6"):
     index = {g: [(g, i) for i in range(len(v))] for g, v in kinds.items()}
     for g, names in [("mixed", BANDS), ("nonspeech", CONTROL)]:
         for k in names:
@@ -126,7 +126,7 @@ def table(data, kinds, methods, repeat, spec):
         index[k] = [p for g in gs for p in index[g]]
     out = []
     for group, keys in index.items():
-        ref = np.array([data[g, i, "R6"]["errors"] for g, i in keys])
+        ref = np.array([data[g, i, baseline]["errors"] for g, i in keys])
         for m in methods:
             rr = [data[g, i, m] for g, i in keys]
             totals = {k: sum(r[k] for r in rr) for k in COUNTS}
@@ -134,7 +134,7 @@ def table(data, kinds, methods, repeat, spec):
             delta = np.array([r["errors"] for r in rr]) - ref
             empties = sum(r["I"] + r["S"] + r["matches"] == 0 for r in rr)
             low = high = ""
-            if m != "R6" and group in ("mixed", "original"):
+            if m != baseline and group in ("mixed", "original"):
                 b = spec["bootstrap"]
                 low, high = interval(
                     delta,

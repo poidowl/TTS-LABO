@@ -136,18 +136,18 @@ def recount(rows):
     return totals, repeats
 
 
-def component_rows(pairs):
+def component_rows(pairs, spec=SPEC, n_clips=N):
     """Compare the same recording twice. Interactions mean these costs do not add."""
     by_key = {(r["group"], r["clip"], r["method"]): r for r in pairs}
-    base = "R8"
-    b = SPEC["bootstrap"]
+    base = spec["comparison"][0]
+    b = spec["bootstrap"]
     stats = []
     for group in ("original", "mixed"):
-        for other in METHODS:
+        for other in spec["plans"]:
             if other == base:
                 continue
-            p = [by_key[group, i, base] for i in range(N)]
-            q = [by_key[group, i, other] for i in range(N)]
+            p = [by_key[group, i, base] for i in range(n_clips)]
+            q = [by_key[group, i, other] for i in range(n_clips)]
             differences = np.array(
                 [
                     [l[k] - r[k] for k in ("errors", "S", "D", "I", *CROSS)]

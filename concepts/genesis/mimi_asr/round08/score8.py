@@ -49,13 +49,13 @@ def crosscounts(ref, hyp):
     return (s + d + a, s, d, a), ao, oa
 
 
-def score(work, part):
+def score(work, part, spec=SPEC, folder="pred8"):
     traced = {}
 
     def record(group, i, m, ref, hyp):
         traced[group, i, m] = crosscounts(ref, hyp)
 
-    for r in compare(work, part, SPEC, "pred8", record):
+    for r in compare(work, part, spec, folder, record):
         counts, ao, oa = traced.pop((part, r["clip"], r["method"]))
         if counts != tuple(r[k] for k in ("errors", "S", "D", "I")):
             raise ValueError("alignment and R4 edit counts differ")

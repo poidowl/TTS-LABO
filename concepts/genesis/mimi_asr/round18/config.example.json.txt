@@ -1,0 +1,14 @@
+{
+  "r3": "/private/r3",
+  "work": "/private/out",
+  "j1": "/private/jsut-0001-0582",
+  "j2": "/private/jsut-0583-0710",
+  "j3": "/private/jsut-0711-0774",
+  "j4": "/private/jsut-0775-0838",
+  "ambient": "/private/ambient",
+  "cvd": "/private/reserveD",
+  "tiny": "/private/tinyasr",
+  "pred16": "/private/out/pred16",
+  "pred17": "/private/out/pred17",
+  "out": "/private/round18"
+}

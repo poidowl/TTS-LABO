@@ -1,0 +1,6 @@
+seconds,clips,initial_low,pass,retry,low,speech_veto,carrier_veto,relieved
+1,64,0,64,0,0,0,0,44
+2,64,0,64,0,0,0,0,44
+3,64,0,64,0,0,0,0,44
+5,64,47,17,3,44,0,0,0
+8,64,64,0,0,64,0,0,0

@@ -14,6 +14,9 @@ R12 までの学習済みファイルを手元に用意してあれば、作業�
     python3 concepts/genesis/mimi_asr/hear.py "$R3" "$OUT" sample.wav --method R15 --trace
     python3 concepts/genesis/mimi_asr/hear.py "$R3" "$OUT" sample.wav --method R16 --trace
     python3 concepts/genesis/mimi_asr/hear.py "$R3" "$OUT" sample.wav --method R17 --trace
+    python3 concepts/genesis/mimi_asr/hear.py "$R3" "$OUT" sample.wav --method R18 --trace
+
+[第十八戦の R18](round18/README.md) は長い無音の中の短い声を聞き直す研究用オプション。既知話者の別録音64本で無回答は46本から4本に減り、短い生活音240本では新たに2本に反応した。R17 と同じ12個の表を使い、辞書やニューラル推論を追加しない。
 
 [第十七戦の R17](round17/README.md) は持続音と断続的な雑音を重ねた64本で1,598音の誤出力をゼロにした。短い肉声を重ねると声の外側での誤出力が減ったが、静かな中の短い声を聞き逃す課題が残った。追加の表は不要。
 

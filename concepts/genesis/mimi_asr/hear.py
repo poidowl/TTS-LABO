@@ -9,12 +9,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 # Legacy research files are independent scripts and use sibling imports.
 if __name__ == "__main__":
-    sys.path[:0] = [str(ROOT / f"round{k:02}") for k in range(17, 2, -1)] + [
+    sys.path[:0] = [str(ROOT / f"round{k:02}") for k in range(18, 2, -1)] + [
         str(ROOT / "round03/cv22")
     ]
 
 
-METHODS = ("R10", "R12", "R13", "R14", "R15", "R16", "R17")
+METHODS = ("R10", "R12", "R13", "R14", "R15", "R16", "R17", "R18")
 
 
 def frozen(n):
@@ -102,7 +102,7 @@ def reader(r3, work, method):
         "votes"
         if method == "R14"
         else listen12.PLANS[
-            "R12" if method in ("R13", "R15", "R16", "R17") else method
+            "R12" if method in ("R13", "R15", "R16", "R17", "R18") else method
         ][0]
     )
     kernel.search = {key: Search(graph, kernel.seed.labels)}
@@ -131,13 +131,18 @@ def render(segments, guard, mode, method, trace):
 
 
 def transcribe(kernel, path, method, trace):
-    if method in ("R16", "R17"):
+    if method in ("R16", "R17", "R18"):
         from dataclasses import asdict
 
-        if method == "R17":
-            import listen17
+        if method in ("R17", "R18"):
+            if method == "R18":
+                import listen18
 
-            results, e, peak = listen17.decode(kernel, path, (method,))
+                results, e, peak, check = listen18.decode(kernel, path)
+            else:
+                import listen17
+
+                results, e, peak = listen17.decode(kernel, path, (method,))
             result = results[method]
             segments, guard, mode, used = (
                 result.segments,
@@ -152,7 +157,9 @@ def transcribe(kernel, path, method, trace):
         out = render(segments, guard, mode, method, trace)
         if trace:
             out["adjusted"] = used
-            if method == "R17":
+            if method == "R18":
+                out["sparse_check"] = None if check is None else asdict(check)
+            if method in ("R17", "R18"):
                 out["steady_band"] = None if peak is None else asdict(peak)
             out["speech_evidence"] = (
                 None if e is None else {**asdict(e), "support": e.support}

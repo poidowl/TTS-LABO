@@ -2323,6 +2323,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：HNR・jitter・shimmerの基準値をPraatの別条件に借用しない方針。指標の計算手順、ソフト版・設定・発声課題・言語を併記して比較可能性を判断する。[計測条件の章](https://voicemeasures.org/foundations-pipeline.html)。著者は商用解析アプリPhonaLab開発者、臨床の異常度と声の好みは別。
   - ラボで何を一つ試す：既存の高F0のkawaii声について同じWAVを使い、F0/フォルマント推定器の設定を一つ変えて測定値の揺れを確認する。値が動いても音声は同一であることを対照として残す。既出の臨床評価論文とは別の計測資料。
 
+- **[Think Acoustically, Speak Expressively: Zero-Resource Agent-Driven Synthesis for Controllable Speech Dialogue (EchoLoc)](https://arxiv.org/abs/2612.21454)（Zhang et al., 2026-12、[本文](https://arxiv.org/html/2612.21454v1)・[著者コード](https://github.com/zwstyt/EchoLoc)）**
+  - 何がわかった：声色の全体指定と発話内の感情・強さ・切替時刻の計画を分け、実音との不一致に応じて計画を修正。英中の創作由来18,500組・76.4時間でQwen3-Omniを学習。同一データ/基盤で予測した計画を使う場合と使わない場合のVStyleは4.50対3.95、MOSは4.39対3.87（表2）。36人のヘッドホン評価、240発話・32実話者の別試験も実施。ただしゼロニューラルではなく、Geminiが生成時の音声判定とVStyle採点の両方を担うため自動点は独立した人の評価ではない。推論遅延3.24→3.83秒、メモリ39.2→42.8GB。
+  - ラボで何を一つ試す：同じ台詞・同じ話者カセット・同じ合成器で、予測した発話規則（区間ごとの強さや抑揚）を適用する／しないだけの対照を作り、文脈に合う喋りか耳で比較。ニューラルモデルを借りずに、計画の存在ではなく実行の効果を分ける。日本語への適用・研究音声の試聴は未確認。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

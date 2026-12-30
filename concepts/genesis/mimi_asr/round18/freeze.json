@@ -1,0 +1,51 @@
+{
+  "new": "acadf0adcc8ed329f52eba6730cf9b94e5e0d61e762cdc3955cbb70778104254",
+  "inputs": {
+    "development": "91a01649dd6304338b4bb3c8051e2597cb0ef77e09e90ce7481ecca94552d461",
+    "quiet": "9ecc0d11fec6add14e085eaed0c19a4dde4b1f4bb03e946b3e9d7aab99c347ff",
+    "long": "113c2bcb8b9e5a7626d99060c158cc43e929fb89723e87078f8cdc293c76e456",
+    "floor": "b199d5f22ebc8b39cca42de69fe1b88fb005f2a8a990e1bee8b4f0a2f3ff6c39",
+    "bed": "55149c7ec9441459feabc361d3d8154fe44bb566e822074efafbce828663068a",
+    "ambient": "aaf43a3a0fbb4c4368e2d5bf5435fa422f543e1fe495674ea1165cfc835cfe44",
+    "artificial": "3fc744ecb03987be94305c57887312da1305c5c6d1f35d1c6ce22715973e9f44",
+    "cv": "1717a45d55016a437bdee01e75e0e29d9e9a61339b523411a092a9cd75b4e836"
+  },
+  "panels": {
+    "development": 64,
+    "quiet": 64,
+    "long": 64,
+    "floor": 64,
+    "bed": 64,
+    "ambient": 240,
+    "artificial": 104,
+    "cv": 56
+  },
+  "seed": 122921,
+  "methods": [
+    "R17",
+    "local",
+    "R18",
+    "ja-Kana"
+  ],
+  "primary": "quiet",
+  "comparison": [
+    "R17",
+    "R18"
+  ],
+  "bootstrap": 20000,
+  "files": {
+    "round18/listen18.py": "41c97a54fb015072eb58e029022a91c87702affffd8a12f4faf4285d3a3aa226",
+    "round18/trial18.py": "fe24623c6c7d69a021e4f3419f01f7814df7c035ce6c682f01ef4b66150d919c",
+    "round17/listen17.py": "909fedb81aed60250b85424a4e803330ab1d6107d7f64c7a7b3e7fa39bad5a06",
+    "round17/scenes17.py": "c4c27eb768eb70ea8a9dc9933e55f915d83036421115145437d085e06fc2d38f",
+    "round16/voice16.py": "dec7110cb7d3934c64c3e472b28d41d6987c13ce9da7320ff73477c6522fc788",
+    "round13/bed13.py": "90c6e5fcebb9e7508baab3739f54e2cf5e7932a1374f2fd919de29e7a37f8cb7",
+    "round08/foreground8.py": "b9cdca7168ca7a8ec31a8d89d653536703cdcdb188f5c28d027207b5e1257be3",
+    "round04/loop4.py": "0cbc6690659fea91c4b92ae5b5b799badc1eebfcce2a48e35f8e2051903a6564",
+    "round07/corrupt.py": "8f457bb168e539c4b473ca5b0a9f192d249401dd2b541f7254ac808b3bba814c",
+    "round03/score.py": "29a8dabf0524fcf6a357e0e67fbcbe994735009a8f703d8650f2e08171bc1219",
+    "baselines/tinyasr/pair.py": "79853cb39f7386d0fcce253f9f2c1663c10d50d76fa52eb0181ba443d2bc77de",
+    "baselines/tinyasr/eval.rs": "cbc153f5074ff98b6abf74a9455a68ef1e40041e236a2e61863d640693ef6bfa",
+    "baselines/tinyasr/table-sizes.csv": "858c35cc91faaecbde64b013cac2cc90707ca1237d0016e676be9caad7af79fe"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "r3": "/private/r3",
+  "work": "/private/out",
+  "fleurs": "/private/out/fleurs-test",
+  "j2": "/private/jsut-0583-0710",
+  "j3": "/private/jsut-0711-0774",
+  "transcript": "/private/jsut/transcript_utf8.txt",
+  "dual": "/private/dual",
+  "pred13": "/private/out/pred13",
+  "pred16": "/private/out/pred16",
+  "pred17": "/private/out/pred17",
+  "ambient": "/private/out/ambient",
+  "mixed": "/private/rivals/mixed/wavs",
+  "tiny": "/private/tinyasr",
+  "private": "/private/tiny-results",
+  "public": "/private/counts"
+}

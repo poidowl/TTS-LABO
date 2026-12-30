@@ -1,0 +1,7 @@
+Supplementary stress tests. Reuse R17 scenes with exact WAV hashes before inference.
+Use whole-file phones of ja-Kana only, uncut, identical transform. Full utterances, six phones
+in five seconds of silence, six phones in tone and intermittent noise at +10 and 0 dB,
+background only. Report PER and fraction of empty hypotheses. No speech clip is scored
+as response only. Check 240 previous ESC-50 ambient clips on audio resampled to 16 kHz.
+Do not tune or select methods. R17 on main corpora is diagnostic only. Validate frozen
+R13 counts, run current R17 detectors over all and check fallback when detectors inactive.

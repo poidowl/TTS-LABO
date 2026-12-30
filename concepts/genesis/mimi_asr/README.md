@@ -33,6 +33,8 @@ R12 までの学習済みファイルを手元に用意してあれば、作業�
 
 今の研究の中心は未知の話者の音素列と、声がないときの見送り。生活音を重ねた同じ発話で聞き落としや聞き間違いも測る。単語や表記を推定する場合は、元の音素列を残して別に採点する。[同じ録音の採点基準を変えて順位が入れ替わった例](baselines/DUAL.md) と [未知の録音での比較](baselines/README.md) を参照。
 
+[TinyASR 日本語版との対戦](baselines/tinyasr/README.md) では、同じ圧縮条件での容量、声と台本で読みが違う場所、同じ話者の録音に雑音を重ねたときの誤りの増減を調べた。
+
 ## 研究記録
 
 **[第四戦の結果](round04/README.md)** · [第四戦の集計](round04/results/hits-totals.csv) · [第三戦の結果](round03/README.md) · [学習と推論の手順](round03/REPLAY.md) · [条件別の集計](round03/results/totals.csv) · [発話別の成績](round03/results/scores.csv)

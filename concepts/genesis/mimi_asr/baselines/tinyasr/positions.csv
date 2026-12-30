@@ -1,0 +1,9 @@
+basis,method,clips,positions,hit,tie
+label,R13,21,50,40,0
+label,ja-Kana,21,50,32,0
+label,ja-Hira,21,50,35,0
+label,ja,21,50,13,1
+script,R13,22,45,1,2
+script,ja-Kana,22,45,13,0
+script,ja-Hira,22,45,10,1
+script,ja,22,45,30,0

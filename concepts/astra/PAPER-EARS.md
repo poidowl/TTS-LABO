@@ -2359,6 +2359,12 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：普通話母語の聴取者40人が人間の声とニューラル複製音声320発話を評価。抑揚・速度などで自信のある話し方は表現力を高めたが、表現力と魅力・快さの関連は人間音声のほうが強く、合成音声の魅力は追いつかなかった。kawaiiや日本語を直接測った研究ではない。
   - ラボで一つ試す：同じGenesis声色・台詞の抑揚を段階的に変え、表現力とかわいさの評定を別にする。抑揚幅が拡大しただけでkawaiiが改善したと判断しない。
 
+### 2026-12-31 — 音を解析して編集可能なDSPコードに戻す隣接研究
+
+- **[From Audio to Editable Code: Bi-Level Neuro-Symbolic Synthesis of Audio DSP Programs](https://arxiv.org/abs/2612.38842)（Zhengyang Ma、2026-12-23投稿、[コード InvDSP](https://github.com/zmk5566/InvDSP)・[著者デモ](https://zmk5566.github.io/InvDSP/)、要旨と実装README確認）**
+  - 何がわかった：加工前後の対の音声を入力として、LLMが編集可能な信号処理構造を提案し、勾配不要の数値探索でパラメータを合わせる。12種の音響効果でスペクトル誤差はAstraの音声だけでの探索4.43 dBから2.48 dBへ。出力Faustコードの実行にLLMは不要だが、コード推定にはLLMを使用する。未知話者のTTSやkawaii評価の実証ではない。
+  - ラボで一つ試す：既存Genesisレンダラーを固定し、音素別平均ではなく複数の音響成分の変動関係を調整した候補が未学習文へ移るかを検証する。数値探索自体の効果と構造変更の効果を分ける。試聴は未実施。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

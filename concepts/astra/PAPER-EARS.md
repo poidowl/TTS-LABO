@@ -2353,6 +2353,12 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：普通話の第三声が第二声へ変化する場合でも、もともと第二声の語と完全に同じ音高推移にはならず、統語境界が強い場合と長い発話で違いが大きかった。選ばれなかった音韻形式の痕跡という著者の解釈。日本語の音素脱落にそのまま一般化できない。
   - ラボで一つ試す：MIMIの短い音素・脱落候補について、前後の音響変化に元の発声規則の痕跡が残るか、同じ語を速度・境界条件だけ変えて比較する。
 
+### 2026-12-31 — 抑揚の豊かさと声の魅力は同じでない
+
+- **[Does speech prosody shape social perception equally for AI and human voices? A 16-attribute rating study](https://doi.org/10.1016/j.chbr.2026.101142)（Chen、Pell、Jiang、Computers in Human Behavior Reports 22、2026年5月、[公開本文](https://www.sciencedirect.com/science/article/pii/S2451958826002162)）**
+  - 何がわかった：普通話母語の聴取者40人が人間の声とニューラル複製音声320発話を評価。抑揚・速度などで自信のある話し方は表現力を高めたが、表現力と魅力・快さの関連は人間音声のほうが強く、合成音声の魅力は追いつかなかった。kawaiiや日本語を直接測った研究ではない。
+  - ラボで一つ試す：同じGenesis声色・台詞の抑揚を段階的に変え、表現力とかわいさの評定を別にする。抑揚幅が拡大しただけでkawaiiが改善したと判断しない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

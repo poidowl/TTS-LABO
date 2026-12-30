@@ -1,0 +1,42 @@
+{
+  "methods": [
+    "R13",
+    "lag",
+    "joint",
+    "R16"
+  ],
+  "primary": "ambient",
+  "candidate": "R16",
+  "baseline": "R13",
+  "sizes": {
+    "dev": 360,
+    "ambient": 240,
+    "field15": 200,
+    "original": 118,
+    "mixed": 118,
+    "nonspeech": 104,
+    "tone": 8,
+    "pulse": 8,
+    "both": 8
+  },
+  "seed": 122919,
+  "bootstrap": 20000,
+  "snr_db": 10,
+  "noise_seed": 122919,
+  "refs": {
+    "original": 4180,
+    "mixed": 4180,
+    "field15": 22200
+  },
+  "files": {
+    "voice16.py": "dec7110cb7d3934c64c3e472b28d41d6987c13ce9da7320ff73477c6522fc788",
+    "decode16.py": "4326f7c174c7ad7e7dfa2170feb6da7018ba5f81e6e426797cad3490098c4024",
+    "ambient16.py": "7f633949f5586e1484711800f7b8ad89ba3d3b46ea2427da42484e4a20980ec8",
+    "mix16.py": "82ca0e109bdc3b62d50b7f8ca932400a288fa9e19ac792165e3f83f08a04b870",
+    "run16.py": "8b364a4e9ab11bc8e4341f791fe18af0b07957e3b9ddf98be72ea9961bb7d939",
+    "score16.py": "817de326cb028047cf6d17ee45c345a97c6cd1223c7e1fbd07a76a6f456060ac",
+    "verify16.py": "78b58862ca69b2d7e9f8b1ccfe38e04c3cde9745bae929c22c09343bca20b5e4",
+    "../round14/freeze.json": "0494447bd59d16c3b62c71499be013790e5bfb50cf233ee298dba978159cb02f",
+    "../round13/freeze.json": "c2f7a295f119118b42125cddc31cb561acfe5275bac900b2ef0564082885d777"
+  }
+}

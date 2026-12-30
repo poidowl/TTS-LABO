@@ -2299,6 +2299,15 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：男女3話者から455単位ずつ、F0・5フォルマント/帯域幅・LF声門波4変数・雑音を半自動抽出し手修正、元の話者の規則と区間別線形変換係数から他の声を作る。DTWで対応を揃え、単位の境界で共鳴を平滑化、声源と共鳴は別、無声部分は変換しない。スペイン語の有声のみの2文での非公式聴取なので、人間の声の一般的な再現品質や自動抽出の実証ではない。
   - ラボで何を一つ試す：同じ新規文と声源/F0で、音素つなぎ目のフォルマント平滑化だけをON/OFFし、声質の保持と子音明瞭度を別々に聴き比べる。録音由来の波形を接合する方式とは区別する。
 
+
+- **[Evaluation of perceptual quality of control point reduction in rule-based synthesis](https://www.isca-archive.org/interspeech_2006/parssinen06_interspeech.html)**（Pärssinen & Moberg, Interspeech 2006, DOI [10.21437/Interspeech.2006-407](https://doi.org/10.21437/Interspeech.2006-407), [本文](https://www.isca-archive.org/interspeech_2006/parssinen06_interspeech.pdf)）
+  - 何がわかった：Nokia の Klatt88 規則合成で F1–F4 の各音素の制御点を4→2へ減らし、前後の音素を踏まえて過渡部の開始・終了位置を決める線形補間を比較。米英語44音素を覆う単語・姓名23組、合成音経験のある英語非母語8人（25–40歳）で比較MOSは −0.01（信頼区間 −0.05～0.04）、言語固有規則のメモリ13%削減。差の検出なしは等価性の証明ではない。F0/時間長は別の学習済みCART、合成エンジン約30KBという別の数値であり、TTS全体のサイズ削減13%ではない。
+  - ラボで何を一つ試す：同じ録音由来の規則、F0、時間長、励振を固定し、フォルマント曲線の境界点4対2（固定20/80%ではなく音素文脈で移動）だけ A/B。子音→母音の速度、二重母音、連続発話の聴感と規則表バイト数を記録する。短い英語課題の結果を日本語や kawaii に直接外挿しない。研究音声未試聴。
+
+- **[Synthetic F0 can effectively convey speaker ID in delexicalized speech](https://www.isca-archive.org/interspeech_2012/morley12_interspeech.html)**（Morley et al., Interspeech 2012, DOI [10.21437/Interspeech.2012-151](https://doi.org/10.21437/Interspeech.2012-151), [本文](https://www.isca-archive.org/interspeech_2012/morley12_interspeech.pdf)）
+  - 何がわかった：英語成人6話者（男女各3）の抑揚を句全体の曲線と強勢の曲線に分解し、話者別の数値モデル・録音由来曲線の再結合・性別共通値を比較。米国在住106人の同一話者判定では500Hz低域通過音の正答率（男/女）が原音60/68%、話者別パラメータ55/67%、再結合55/69%、性別共通46/61%。話者別抑揚の手がかりが残る一方、平均/分散だけで説明できるか未検証、低域通過はF0以外を完全に消す操作でもなく、合成元は接合型で全体がGlassbox DSPという主張ではない。
+  - ラボで何を一つ試す：同じ声質・文章・音素時間を固定し、F0平均/分散を合わせた話者別の句・強勢曲線と性別共通曲線を聴き比べて、似ている感だけを問う。日本語未検証・研究音声未試聴。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

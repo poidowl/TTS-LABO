@@ -1,0 +1,38 @@
+{
+  "previous": "f9ed26a0b1b61b097b7021002722c7ea00e255625825ccf64bfeed0a94b1c927",
+  "development": "3ec0c19ac4a5379af9931ad597bdf7eadc84e7b71f38888e12b115349661286a",
+  "fresh": "99ff1448e57de2fb79adba81e4ab31f173f1295b90f8f3b18d9b3da1a787d5e1",
+  "methods": [
+    "R16",
+    "check_only",
+    "weight_only",
+    "R17"
+  ],
+  "groups": [
+    "full",
+    "quiet",
+    "bed",
+    "mixed10",
+    "mixed0"
+  ],
+  "count": 64,
+  "seed": 122920,
+  "primary": "mixed10",
+  "comparison": [
+    "R16",
+    "R17"
+  ],
+  "bootstrap": 20000,
+  "files": {
+    "listen17.py": "909fedb81aed60250b85424a4e803330ab1d6107d7f64c7a7b3e7fa39bad5a06",
+    "scenes17.py": "c4c27eb768eb70ea8a9dc9933e55f915d83036421115145437d085e06fc2d38f",
+    "run17.py": "367ee01bce886e4ed2a0710e82accb25cd69f24531fa6facb74b758ecc2e4c6e",
+    "score17.py": "25b5989db75a954f6345d282a337a08da2069cd8111ab39fa5fb4579f3dd039c",
+    "verify17.py": "b409f954506ad055f8ffee1d6ce5aedbd23af636778c879ee0679951c9f0c1bc",
+    "../round15/trial15.py": "1238aaa886c9fba2d3de2d0f1f1210c768fb66571c1d19a09ca695edcc82d856",
+    "../round16/freeze.json": "09f3a94fb45b6e01932b969967ce60b98b84dcf94ff405401f63c2166e636dc4",
+    "../round13/bed13.py": "90c6e5fcebb9e7508baab3739f54e2cf5e7932a1374f2fd919de29e7a37f8cb7",
+    "../round07/background7.py": "41cb0188f22775785d8654010d1364031b2453f8656d15d3a84e4ee9f8b33ee5",
+    "../round12/listen12.py": "3e00f45a6f6466caaba220b20f61eefde47570a6f6ace3126da193f73200b1c4"
+  }
+}

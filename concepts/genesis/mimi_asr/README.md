@@ -13,6 +13,9 @@ R12 までの学習済みファイルを手元に用意してあれば、作業�
     python3 concepts/genesis/mimi_asr/hear.py "$R3" "$OUT" sample.wav --method R14 --trace
     python3 concepts/genesis/mimi_asr/hear.py "$R3" "$OUT" sample.wav --method R15 --trace
     python3 concepts/genesis/mimi_asr/hear.py "$R3" "$OUT" sample.wav --method R16 --trace
+    python3 concepts/genesis/mimi_asr/hear.py "$R3" "$OUT" sample.wav --method R17 --trace
+
+[第十七戦の R17](round17/README.md) は持続音と断続的な雑音を重ねた64本で1,598音の誤出力をゼロにした。短い肉声を重ねると声の外側での誤出力が減ったが、静かな中の短い声を聞き逃す課題が残った。追加の表は不要。
 
 [第十六戦の R16](round16/README.md) は1秒以上の入力で声らしい動きを調べる。追加の表は不要。初見の生活音240本で反応が138本から27本になり、人声436入力では出力を変えなかった。人声と雑音が同時にあるときの誤りは残る。
 

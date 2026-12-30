@@ -9,12 +9,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 # Legacy research files are independent scripts and use sibling imports.
 if __name__ == "__main__":
-    sys.path[:0] = [str(ROOT / f"round{k:02}") for k in range(16, 2, -1)] + [
+    sys.path[:0] = [str(ROOT / f"round{k:02}") for k in range(17, 2, -1)] + [
         str(ROOT / "round03/cv22")
     ]
 
 
-METHODS = ("R10", "R12", "R13", "R14", "R15", "R16")
+METHODS = ("R10", "R12", "R13", "R14", "R15", "R16", "R17")
 
 
 def frozen(n):
@@ -101,7 +101,9 @@ def reader(r3, work, method):
     key = (
         "votes"
         if method == "R14"
-        else listen12.PLANS["R12" if method in ("R13", "R15", "R16") else method][0]
+        else listen12.PLANS[
+            "R12" if method in ("R13", "R15", "R16", "R17") else method
+        ][0]
     )
     kernel.search = {key: Search(graph, kernel.seed.labels)}
     if method == "R15":
@@ -129,15 +131,29 @@ def render(segments, guard, mode, method, trace):
 
 
 def transcribe(kernel, path, method, trace):
-    if method == "R16":
+    if method in ("R16", "R17"):
         from dataclasses import asdict
 
-        import decode16
+        if method == "R17":
+            import listen17
 
-        segments, guard, mode, used, e = decode16.decode(kernel, path, trace=True)
+            results, e, peak = listen17.decode(kernel, path, (method,))
+            result = results[method]
+            segments, guard, mode, used = (
+                result.segments,
+                result.guard,
+                result.mode,
+                result.adjusted,
+            )
+        else:
+            import decode16
+
+            segments, guard, mode, used, e = decode16.decode(kernel, path, trace=True)
         out = render(segments, guard, mode, method, trace)
         if trace:
             out["adjusted"] = used
+            if method == "R17":
+                out["steady_band"] = None if peak is None else asdict(peak)
             out["speech_evidence"] = (
                 None if e is None else {**asdict(e), "support": e.support}
             )

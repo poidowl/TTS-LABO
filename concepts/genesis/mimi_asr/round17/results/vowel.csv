@@ -1,0 +1,9 @@
+group,method,trials,active,phones,a,at_target,exact,inside,outside,any_inside,lost_target,gained_target,target_and_quiet_bed
+quiet,R16,55,0,0,0,0,0,0,0,0,0,0,0
+quiet,R17,55,0,0,0,0,0,0,0,0,0,0,0
+bed,R16,55,55,1449,42,0,0,59,1390,41,0,0,0
+bed,R17,55,0,0,0,0,0,0,0,0,0,0,0
+mixed10,R16,55,55,1520,109,43,0,66,1454,55,0,0,0
+mixed10,R17,55,55,859,109,46,3,74,785,55,6,9,46
+mixed0,R16,55,55,1460,88,24,0,71,1389,52,0,0,0
+mixed0,R17,55,55,2031,147,30,0,86,1945,55,4,10,0

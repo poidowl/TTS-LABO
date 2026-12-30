@@ -1,0 +1,10 @@
+group,count,carrier,R16_active,R17_active,R16_phones,R17_phones,changed
+dev,360,0,30,30,883,883,0
+ambient,240,0,27,27,1056,1056,0
+field15,200,0,200,200,21054,21054,0
+original,118,0,118,118,3873,3873,0
+mixed,118,0,118,118,4094,4094,0
+nonspeech,104,0,0,0,0,0,0
+tone,8,0,0,0,0,0,0
+pulse,8,0,0,0,0,0,0
+both,8,8,8,0,207,0,8

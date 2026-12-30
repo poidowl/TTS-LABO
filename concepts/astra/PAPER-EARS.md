@@ -2319,6 +2319,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：録音＋台本から音素境界・F0を固定して音響数値を逆算、Qwen3.5-0.8BのLoRAで読み書き可能な発話プログラム（32時系列＋11定数）を生成。単一英語話者LJSpeechの200文テスト、学習11,357文、波形補正器の学習は1,200録音。§3.3表2：5ms密制御→数式のみの再合成WER 1.37% / SIM-o 0.697、疎制御→数式のみ2.04% / 0.501、同一疎制御＋約100万パラメータのCNN補正1.56% / 0.874。§3.2の生成WER1.34%はニューラル込み（Qwen3-ASR、UTMOS予測・話者埋込指標、人の主観評価とは別）。音素単位の一発話の記述であり、未知声の転写なし学習や一般化した非ニューラル声規則ではない。
   - ラボで何を一つ試す：同一レンダラ・同一文と声規則で、音量/無声摩擦音10ms、F1–3 20ms、F0 40ms、高次共鳴80msという別々の保存間隔を均一間隔と比較。未知文の声質・聞き取り・実際のバイト数を別に評価する。式だけの再合成とニューラル補正の差は重要な比較軸。著者サンプル耳では未確認。
 
+- **[Acoustic Measures of Voice Quality: A Living Reference](https://voicemeasures.org/)（Jorge C. Lucero、University of Brasília、[concept DOI](https://doi.org/10.5281/zenodo.22739049)・[版履歴](https://voicemeasures.org/release-notes.html)）**：声質指標の参考書（査読済み実験論文ではない）。公開版v0.4.0は2026-11-12、現行サイトのF0検出・フォルマント推定章はv0.5.0未リリース草稿。
+  - 何がわかった：HNR・jitter・shimmerの基準値をPraatの別条件に借用しない方針。指標の計算手順、ソフト版・設定・発声課題・言語を併記して比較可能性を判断する。[計測条件の章](https://voicemeasures.org/foundations-pipeline.html)。著者は商用解析アプリPhonaLab開発者、臨床の異常度と声の好みは別。
+  - ラボで何を一つ試す：既存の高F0のkawaii声について同じWAVを使い、F0/フォルマント推定器の設定を一つ変えて測定値の揺れを確認する。値が動いても音声は同一であることを対照として残す。既出の臨床評価論文とは別の計測資料。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

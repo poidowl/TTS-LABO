@@ -11,6 +11,9 @@ R12 までの学習済みファイルを手元に用意してあれば、作業�
     python3 concepts/genesis/mimi_asr/hear.py "$R3" "$OUT" sample.wav --method R10
     python3 concepts/genesis/mimi_asr/hear.py "$R3" "$OUT" sample.wav --method R12 --trace
     python3 concepts/genesis/mimi_asr/hear.py "$R3" "$OUT" sample.wav --method R14 --trace
+    python3 concepts/genesis/mimi_asr/hear.py "$R3" "$OUT" sample.wav --method R15 --trace
+
+[第十五戦の R15](round15/README.md) は追加の r15/short.npz を使う。短い録音を見送った場合に限り、単独母音を再判定する。学習済みの一人の別録音で、切り出した母音459個の完全一致が180個から339個へ。その他の782区間で新たに5個の母音を出した。連続発話の結果は変わらない。
 
 研究用の既定は [R13](round13/README.md)。 R12 と同じ表を使い、条件を満たした録音の背景を考慮して聞き直す。[R14](round14/README.md) は r11/history.npz の代わりに r14/votes.npz を読み、第一段階で休止を支持した情報も使う。どちらも --trace の adjusted が true なら、R12 から背景処理を変更した。音声が棄却されると空の列を返す。
 

@@ -19,6 +19,11 @@ class PrivateReader(unittest.TestCase):
         self.assertEqual(new["history"][0], work / "r11/history.npz")
         self.assertEqual(new["split"][0], work / "r12/split.npz")
         self.assertEqual(hear.required(r3, work, "R13"), new)
+        short = hear.required(r3, work, "R15")
+        self.assertEqual(
+            short.pop("short"), (work / "r15/short.npz", hear.frozen(15)["model"])
+        )
+        self.assertEqual(new, short)
         votes = hear.required(r3, work, "R14")
         self.assertEqual(votes["history"][0], work / "r14/votes.npz")
         self.assertNotEqual(votes["history"][1], new["history"][1])

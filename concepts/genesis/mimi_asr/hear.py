@@ -9,12 +9,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 # Legacy research files are independent scripts and use sibling imports.
 if __name__ == "__main__":
-    sys.path[:0] = [str(ROOT / f"round{k:02}") for k in range(14, 2, -1)] + [
+    sys.path[:0] = [str(ROOT / f"round{k:02}") for k in range(15, 2, -1)] + [
         str(ROOT / "round03/cv22")
     ]
 
 
-METHODS = ("R10", "R12", "R13", "R14")
+METHODS = ("R10", "R12", "R13", "R14", "R15")
 
 
 def frozen(n):
@@ -51,6 +51,8 @@ def required(r3, work, method):
             frozen(11)["models"]["without_rank"],
         )
         rows["split"] = (work / "r12/split.npz", frozen(12)["models"]["split"])
+    if method == "R15":
+        rows["short"] = (work / "r15/short.npz", frozen(15)["model"])
     return rows
 
 
@@ -99,9 +101,14 @@ def reader(r3, work, method):
     key = (
         "votes"
         if method == "R14"
-        else listen12.PLANS["R12" if method == "R13" else method][0]
+        else listen12.PLANS["R12" if method in ("R13", "R15") else method][0]
     )
     kernel.search = {key: Search(graph, kernel.seed.labels)}
+    if method == "R15":
+        import short15
+
+        short15.validate(tables["short"], kernel.seed.labels)
+        kernel.short = tables["short"]
     return kernel
 
 
@@ -122,15 +129,29 @@ def render(segments, guard, mode, method, trace):
 
 
 def transcribe(kernel, path, method, trace):
-    if method in ("R13", "R14"):
+    if method in ("R13", "R14", "R15"):
         if method == "R14":
             from resolve14 import hear as decode
         else:
             from bed13 import hear as decode
-        result, guard, modes, used = decode(kernel, path, (method,), trace=True)
-        out = render(result[method], guard, modes[method], method, trace)
+        plan = "R13" if method == "R15" else method
+        result, guard, modes, used = decode(kernel, path, (plan,), trace=True)
+        segments = result[plan]
+        rescued = False
+        if method == "R15" and not segments and guard == "low":
+            import background7
+            import short15
+
+            f, _ = background7.read_input(path)
+            segments, hint = short15.rescue(f, guard, segments, kernel.short)
+            rescued = hint is not None
+            if rescued:
+                guard = "short"
+        out = render(segments, guard, modes[plan], method, trace)
         if trace:
-            out["adjusted"] = method in used
+            out["adjusted"] = plan in used
+            if method == "R15":
+                out["short_rescue"] = rescued
         return out
     result, guard, mode = kernel.hear(path, (method,), trace=True)
     return render(result[method], guard, mode, method, trace)

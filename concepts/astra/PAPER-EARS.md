@@ -2396,6 +2396,12 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 - 既収録の関連する2論文：[Saltzman & Munhall（1989）Task Dynamics](https://doi.org/10.1207/s15326969eco0104_2)（発声動作の重なりと時間制御）と[Birkholz（2013）子音・母音の調音結合モデル](https://doi.org/10.1371/journal.pone.0060603)（母音文脈に基づく子音声道形状の合成）。重複掲載せず、この研究テーマから参照できるよう整理。
 - 発音の参考資料：[東京外国語大学 日本語の「ん」](https://www.coelang.tufs.ac.jp/mt/ja/pmod/practical/02-03-01.php)。論文ではなく教材。後続音に応じる撥音の調音位置の確認用。
 
+## 音声評価AIが本当に抑揚を判定したか / Auditing the evaluator
+
+- **[Auditing Prosodic Faithfulness in Audio-LLM Speech Emotion Explanations](https://arxiv.org/abs/2612.43503)**（Byun, Kim & Jang、2026-12-27、AAAI-27 accepted preprint、[本文](https://arxiv.org/html/2612.43503v1)、[著者コード](https://github.com/hjbyun25/prosodic-faithfulness-audit)）
+  - 何がわかった：英語演技音声の IEMOCAP・CREMA-D・RAVDESS を使い、原音・文字・抑揚を維持した再合成・高さと音量の変化を平坦にした同方式の再合成を比較。Qwen系は同文感情認識で78–92%だったが平坦化に鈍感で、32–47%の発話で判定がほぼ変わらないのに声の出し方を理由に挙げた。Kimi-Audioは2コーパスで平坦化に有意な反応があった。感情判定についての結果で、かわいさや全音響特徴の判定能力を直接検証したものではない。
+  - ラボで一つ試す：既存Genesisの同一台詞を高さ・音量だけ変えた対照音声にし、評価器のスコアが意図した一変数の変更に再現性をもって反応するかを先に検証。「かわいさの理由」の説明文やASR点数だけを合成音の採用条件にしない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

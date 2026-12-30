@@ -1,0 +1,4 @@
+group,original_over_100_insertions,errors_before,errors_after,other_clips,other_error_delta
+original,5,2302,63,219,1
+mixed,9,4743,252,215,16
+fleurs,2,662,32,315,-1

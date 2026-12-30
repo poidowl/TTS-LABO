@@ -2,6 +2,22 @@
 
 数字は音素誤り率 PER。参照長に対する置換・脱落・挿入の合計で、小さいほどよい。100%を超えることもある。各群で入力は同じ。各機の課題と学習歴には差がある。
 
+## 研究用の既定 R13 を含む再集計
+
+| 録音 | R13 | Whisper tiny 温度0固定 | 同 再試行あり | HuBERT 音素 CTC | R13 対 再試行ありの勝・分・負 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Common Voice 予約 C | 30.011% | 48.932% | 20.982% | 6.332% | 46・16・162 |
+| 同じ音声に人工雑音 10 dB | 42.076% | 86.787% | 30.898% | 8.555% | 52・20・152 |
+| FLEURS 日本語 test の固定分 | 24.195% | 15.887% | 14.164% | 4.195% | 33・11・273 |
+
+[録音単位の対応を取った再集計](paired13.csv) は R13 の誤り率から比較機を引いた差も載せた。正は R13 の負け。再試行ありとの95%区間は順に +6.702～+11.296、+8.140～+14.158、+9.051～+11.023 ポイント。単位は録音で復元抽出2万回、種122917。下の従来の比較とは差の向きが違う。R13 はこの3組で既に診断した後の方式で、これらを新規の検証とは数えない。初見の別の133本との比較は [第十三戦](../round13/README.md)。
+
+Whisper の再試行で、長い挿入の影響が変わる。温度0で挿入が100件を超えた録音を事後に集計した。原版5本の誤りは2,302件から63件、10 dB 版9本は4,743件から252件、FLEURS 2本は662件から32件。残りの録音の総誤りの変化は順に +1、+16、−1 件。[内訳](tail.csv) は原因の診断用で、採点からは何も除いていない。音素を直接推定する HuBERT 音素 CTC も3組で最小の PER。単語の補完だけで説明できる差とは言えない。
+
+[再試行の原版](original-retry-totals.csv) · [10 dB 版](mixed-retry-totals.csv) · [FLEURS](fleurs-retry-totals.csv)。下の数値は先行する R12 までの記録。
+
+## R12 までの比較
+
 | 録音 | 本数 | 参照音素 | R10 | R12 | Whisper tiny 温度0固定 | HuBERT 音素 CTC |
 |---|---:|---:|---:|---:|---:|---:|
 | 既出3群 | 72 | 3,672 | 22.086% | 20.153% | 8.578% | 3.404% |
@@ -38,6 +54,7 @@ Python と NumPy があればデータやエンジンは不要。録音番号、
 
     python3 compare.py prior original mixed fleurs
     python3 test_compare.py
+    python3 paired13.py
 
 ## 認識から再現する場合
 
@@ -67,11 +84,19 @@ Whisper は CPU float32、ビーム5、温度0、日本語固定。VAD、前文�
 
 元の比較で使ったバージョン、録音、モデル、設定ファイルを用意する。各組ごとに独立したプロセスで実行する。採点のみ R3 の読み解析環境を使う。最後の check はリポジトリと NumPy だけで実行可能。
 
-    PART=original
-    WAV="$OUT/reserve9/reserveC/wavs"
-    python3 "$COMP/retry_whisper.py" "$WAV" "$RIVALS/$PART" "$WHISPER" "$RIVALS/retry/$PART"
-    python3 "$COMP/score_retry.py" score "$PART" "$OUT" "$OUT/fleurs-test" "$WAV" "$RIVALS/$PART" "$RIVALS/retry/$PART" "$RIVALS/results"
-    python3 "$COMP/score_retry.py" check "$PART"
+    for PART in original mixed fleurs
+    do
+      case "$PART" in
+        original) WAV="$OUT/reserve9/reserveC/wavs" ;;
+        mixed) WAV="$RIVALS/mixed/wavs" ;;
+        fleurs) WAV="$OUT/fleurs-test/wavs" ;;
+      esac
+      python3 "$COMP/retry_whisper.py" "$WAV" "$RIVALS/$PART" "$WHISPER" "$RIVALS/retry/$PART"
+      python3 "$COMP/score_retry.py" score "$PART" "$OUT" "$OUT/fleurs-test" "$WAV" "$RIVALS/$PART" "$RIVALS/retry/$PART" "$RIVALS/results"
+      python3 "$COMP/score_retry.py" check "$PART"
+    done
+
+check は公開ファイルを再集計する。再実行した場合は results の各組の -retry.csv と -retry-totals.csv も公開分と比較する。
 
 ## 同じ音を外しているか
 
@@ -105,3 +130,12 @@ Whisper は CPU float32、ビーム5、温度0、日本語固定。VAD、前文�
 置換先が決まる組では o → a が29音、a → o が28音。元の出現回数は o が1,010音、a が1,268音。全出現に占める R12 だけの不一致は、100音以上ある記号の中では g が40/161、d が45/192、促音 cl が25/107、w が35/150。これは両方の比較機が正解した位置に限った不一致の件数で、R12 の全エラー率や発音自体の難しさは表さない。
 
 同じ score と verify で集計する。FLEURS のみ、予測ファイルの位置に R12 の保存先を指定する。再試行も使う場合、温度切り替えの出力先を --retry-dir で別途渡す。
+
+### 10 dB と FLEURS でも同じ位置を比べる
+
+三者の最短編集経路で一致・不一致が変わらない位置のみを数えた。ここは前の表と同じ R12 で、Whisper は再試行あり。[10 dB](mixed-retry-overlap.csv) は 8,007 音中 7,080 音が判定可能、R12 だけが外すのは 1,387 音。[FLEURS](fleurs-retry-overlap.csv) は 36,615 音中 33,981 音が判定可能で、同じく 6,304 音。後者で必ず置換先まで決まる 2,893 音中、o → a が169音、i → e が105音。これらは位置に対応した外し方であり、単独の挿入を含まない。[10 dB 音別](mixed-retry-overlap-miss.csv) · [置換](mixed-retry-overlap-subs.csv) · [FLEURS 音別](fleurs-retry-overlap-miss.csv) · [置換](fleurs-retry-overlap-subs.csv)。
+
+    python3 "$COMP/overlap.py" score mixed "$OUT" "$OUT/fleurs-test" "$RIVALS/mixed/wavs" "$RIVALS/mixed" "$RIVALS/retry/mixed" "$RIVALS/results" --use-retry
+    python3 "$COMP/overlap.py" score fleurs "$OUT" "$OUT/fleurs-test" "$OUT/fleurs-test/wavs" "$RIVALS/fleurs" "$OUT/fleurs-pred" "$RIVALS/results" --use-retry --retry-dir "$RIVALS/retry/fleurs"
+    python3 "$COMP/overlap.py" verify mixed --use-retry
+    python3 "$COMP/overlap.py" verify fleurs --use-retry

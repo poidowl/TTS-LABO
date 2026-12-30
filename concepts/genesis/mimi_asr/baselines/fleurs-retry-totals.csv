@@ -1,0 +1,4 @@
+group,method,base,clips,length,errors,S,D,I,PER,median_PER,max_I,over_100_I,empty,clips_with_warm_output,wins,ties,losses,delta_pp,low_pp,high_pp
+fleurs,Whisper_retry,Whisper,317,36615,5186,3056,1080,1050,14.164,13.333,19,0,0,3,3,314,0,-1.723,-4.472,0.0
+fleurs,Whisper_retry,R12,317,36615,5186,3056,1080,1050,14.164,13.333,19,0,0,3,287,8,22,-24.87,-28.176,-21.72
+fleurs,Whisper_retry,HuBERT,317,36615,5186,3056,1080,1050,14.164,13.333,19,0,0,3,13,7,297,9.969,9.104,10.825

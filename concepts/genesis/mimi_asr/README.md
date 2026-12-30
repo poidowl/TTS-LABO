@@ -9,12 +9,12 @@ R12 までの学習済みファイルを手元に用意してあれば、作業�
     export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
     python3 concepts/genesis/mimi_asr/hear.py "$R3" "$OUT" sample.wav --trace
     python3 concepts/genesis/mimi_asr/hear.py "$R3" "$OUT" sample.wav --method R10
-    python3 concepts/genesis/mimi_asr/hear.py "$R3" "$OUT" sample.wav --method R13 --trace
+    python3 concepts/genesis/mimi_asr/hear.py "$R3" "$OUT" sample.wav --method R12 --trace
     python3 concepts/genesis/mimi_asr/hear.py "$R3" "$OUT" sample.wav --method R14 --trace
 
-既定は R12。[R13](round13/README.md) は R12 と同じ表を使い、条件を満たした録音の背景を考慮して聞き直す。[R14](round14/README.md) は r11/history.npz の代わりに r14/votes.npz を読み、第一段階で休止を支持した情報も使う。どちらも --trace の adjusted が true なら、R12 から背景処理を変更した。音声が棄却されると空の列を返す。
+研究用の既定は [R13](round13/README.md)。 R12 と同じ表を使い、条件を満たした録音の背景を考慮して聞き直す。[R14](round14/README.md) は r11/history.npz の代わりに r14/votes.npz を読み、第一段階で休止を支持した情報も使う。どちらも --trace の adjusted が true なら、R12 から背景処理を変更した。音声が棄却されると空の列を返す。
 
-入力は 0.1～30秒、16 kHz 以上で標本化周波数が100の倍数のモノラル PCM16 WAV。複数ファイルを続けて渡すと同じモデルを再利用する。学習済みの表の照合値が記録と違うときは停止する。R12 は12ファイル、R10 は10ファイルを使う。開発上の比較用の表は不要。
+入力は 0.1～30秒、16 kHz 以上で標本化周波数が100の倍数のモノラル PCM16 WAV。複数ファイルを続けて渡すと同じモデルを再利用する。学習済みの表の照合値が記録と違うときは停止する。R12 と R13 は12ファイル、R10 は10ファイルを使う。開発上の比較用の表は不要。
 
 - 1本につき JSON 1行。phones は休止を除いた音素列。kana はこの音を仮名に写しただけ。休止をまたいで子音と母音を結合しない。対応のない音は � として残す。
 - guard は通過または見送りの理由、mode は背景処理の方式。空出力も1行とする。--trace は休止を含む音素・始点・終点を10 ms 単位で追加する。終点は区間に含めない。
@@ -35,6 +35,8 @@ R12 までの学習済みファイルを手元に用意してあれば、作業�
 **[第十戦　直前6音までの履歴](round10/README.md)**　初見224本で原音34.970%から32.559%、雑音入り46.070%から43.081%へ。単語帳を使わず、短い音素列の出現回数を使う。
 
 **[第十一戦　前後120 ms と実効次元](round11/README.md)**　初見224本で30.131%から29.349%へ。誤りは58件減、差の95%区間が0を含み採用保留。音響窓にベーンを加えると、外した条件より16件多かった。
+
+**[第十三戦　持続する背景音](round13/README.md)**　初見の FLEURS 日本語 dev 133本で38.674%から23.346%へ。置換と挿入が減り、脱落は39件増えた。Common Voice の原版は同点。
 
 **[第十四戦　休止と訓練行の数え直し](round14/README.md)**　初見200本で R13 の28.221%から28.526%に悪化。連打が出ない組で脱落が増えた。採用しない。
 
@@ -62,6 +64,6 @@ R12 までの学習済みファイルを手元に用意してあれば、作業�
 
 ## 別の録音環境での注意点
 
-[日本語 FLEURS 317本](fleurs/README.md) では R10 の33.249%に対し R12 は39.033%。R12 は録音の先頭や末尾で a を大量に挿入する場合がある。R12 の優位を録音条件の異なる長い音声に一般化できない。この条件では --method R10 で従来方式を選べる。
+[日本語 FLEURS 317本](fleurs/README.md) では R10 の33.249%に対し R12 は39.033%。R12 は録音の先頭や末尾で a を大量に挿入する場合がある。R13 は同じ317本で24.195%。この組は原因調査に使用しており、初見評価には含めない。--method R10 または --method R12 で従来方式を選べる。
 
 [同じ入力での Whisper tiny、HuBERT 音素 CTC との比較](baselines/README.md) は合計誤り、録音ごとの勝敗、挿入の偏りを併記する。

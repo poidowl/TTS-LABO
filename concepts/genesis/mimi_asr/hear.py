@@ -145,7 +145,12 @@ def main():
     ap.add_argument(
         "wavs", type=Path, nargs="+", help="0.1 to 30 seconds of mono PCM16 per file"
     )
-    ap.add_argument("--method", choices=METHODS, default="R12")
+    ap.add_argument(
+        "--method",
+        choices=METHODS,
+        default="R13",
+        help="research decoder (default: R13)",
+    )
     ap.add_argument(
         "--trace", action="store_true", help="include phone intervals in 10 ms units"
     )

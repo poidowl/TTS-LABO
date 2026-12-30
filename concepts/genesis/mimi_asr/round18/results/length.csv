@@ -1,0 +1,7 @@
+control,ms,n,observed,expected,comparable
+phone,lt40,862,22,8.405,22
+phone,40to79,2973,23,22.769,23
+phone,ge80,2267,2,15.826,2
+phone_clip,lt40,862,22,13.922,17
+phone_clip,40to79,2973,23,24.76,12
+phone_clip,ge80,2267,2,8.318,2

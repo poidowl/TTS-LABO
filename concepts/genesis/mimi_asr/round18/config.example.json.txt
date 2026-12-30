@@ -10,5 +10,9 @@
   "tiny": "/private/tinyasr",
   "pred16": "/private/out/pred16",
   "pred17": "/private/out/pred17",
-  "out": "/private/round18"
+  "out": "/private/round18",
+  "private": "/private/tiny-results",
+  "dual": "/private/dual",
+  "pred13": "/private/out/pred13",
+  "fleurs": "/private/out/fleurs-test"
 }

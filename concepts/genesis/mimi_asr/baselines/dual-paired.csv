@@ -1,0 +1,7 @@
+rival,reference,R13_minus_rival,pp,low,high,leave_one_min,leave_one_max,different_sign
+Whisper,label,-95,-1.557,-5.053,0.865,-104,-14,0
+Whisper,script,-58,-0.952,-4.443,1.495,-67,23,1
+Whisper_retry,label,-26,-0.426,-1.974,1.029,-35,-7,0
+Whisper_retry,script,11,0.181,-1.382,1.677,2,30,0
+HuBERT,label,430,7.047,6.202,7.91,416,431,0
+HuBERT,script,421,6.908,6.012,7.839,406,422,0

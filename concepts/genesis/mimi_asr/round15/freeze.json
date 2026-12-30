@@ -1,0 +1,29 @@
+{
+  "previous": "f9ed26a0b1b61b097b7021002722c7ea00e255625825ccf64bfeed0a94b1c927",
+  "new": "3ec0c19ac4a5379af9931ad597bdf7eadc84e7b71f38888e12b115349661286a",
+  "model": "aff02d8de901ebb21f89941b8b57c956e956ecf76ac8e55bcb680de81f1ebfbc",
+  "noise_seed": 122918,
+  "controls": [
+    "silence",
+    "white",
+    "pink",
+    "fan",
+    "hiss",
+    "swell",
+    "hum",
+    "gust",
+    "motor",
+    "tone",
+    "warble",
+    "sweep",
+    "claps"
+  ],
+  "files": {
+    "short15.py": "52682cb3677e8dbad9aac2c2fc631dbe1e0e65b6490b013b56250b28d1a419f8",
+    "fit15.py": "47367d65237bf51055dcac2e5b5bd1f13244fdb3a11fe67e77af4705a6e7b475",
+    "trial15.py": "1238aaa886c9fba2d3de2d0f1f1210c768fb66571c1d19a09ca695edcc82d856",
+    "verify15.py": "eb0e049a0977feb434de46af08c6a681a04b5b04c6bc540979d05cff66bbd5b0",
+    "../round13/freeze.json": "c2f7a295f119118b42125cddc31cb561acfe5275bac900b2ef0564082885d777",
+    "../round07/corrupt.py": "8f457bb168e539c4b473ca5b0a9f192d249401dd2b541f7254ac808b3bba814c"
+  }
+}

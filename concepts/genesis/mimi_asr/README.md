@@ -12,6 +12,9 @@ R12 までの学習済みファイルを手元に用意してあれば、作業�
     python3 concepts/genesis/mimi_asr/hear.py "$R3" "$OUT" sample.wav --method R12 --trace
     python3 concepts/genesis/mimi_asr/hear.py "$R3" "$OUT" sample.wav --method R14 --trace
     python3 concepts/genesis/mimi_asr/hear.py "$R3" "$OUT" sample.wav --method R15 --trace
+    python3 concepts/genesis/mimi_asr/hear.py "$R3" "$OUT" sample.wav --method R16 --trace
+
+[第十六戦の R16](round16/README.md) は1秒以上の入力で声らしい動きを調べる。追加の表は不要。初見の生活音240本で反応が138本から27本になり、人声436入力では出力を変えなかった。人声と雑音が同時にあるときの誤りは残る。
 
 [第十五戦の R15](round15/README.md) は追加の r15/short.npz を使う。短い録音を見送った場合に限り、単独母音を再判定する。学習済みの一人の別録音で、切り出した母音459個の完全一致が180個から339個へ。その他の782区間で新たに5個の母音を出した。連続発話の結果は変わらない。
 

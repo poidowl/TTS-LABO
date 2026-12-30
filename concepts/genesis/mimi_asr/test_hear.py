@@ -19,6 +19,7 @@ class PrivateReader(unittest.TestCase):
         self.assertEqual(new["history"][0], work / "r11/history.npz")
         self.assertEqual(new["split"][0], work / "r12/split.npz")
         self.assertEqual(hear.required(r3, work, "R13"), new)
+        self.assertEqual(hear.required(r3, work, "R16"), new)
         short = hear.required(r3, work, "R15")
         self.assertEqual(
             short.pop("short"), (work / "r15/short.npz", hear.frozen(15)["model"])

@@ -2343,6 +2343,16 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **何がわかった：** 米国英語女性話者で通常発声の基音が高い場合、通常発声と声帯の不規則振動（creaky voice）が混じる発話は通常発声だけより低い声と判断された。通常発声の基音が低い話者では同じ傾向が見られなかった。声の好みではなく聞こえる高さの研究であり、要旨から人数・効果量は未確認。
   - **ラボで何を一つ試す：** 同一の高めの声・台本・通常発声F0を固定し、語尾の不規則振動だけの有無で主観的な高さが変わるか比較する。平均F0のみで声の高さやかわいさを代表させない。
 
+### 2026-12-31 — 音から発声動作への逆推定、音韻変化に残る痕跡
+
+- **[Validating Acoustic-to-Articulatory Inversion with Real-Time MRI: From Vocal-Tract Fidelity to Phonetic Consequences](https://arxiv.org/abs/2611.20432v2)（Piyadasaほか、2026-12-17改訂、ICASSP 2027投稿中、要旨確認）**
+  - 何がわかった：WavLMでMRI由来の声道8変数を推定し、未知話者で平均相関0.643。狭める位置より狭める程度の推定が得意で、変動幅を過小評価する。再合成は実測変数からの合成に劣らなくても、実際の調音形状の忠実さを保証しない。摩擦音・破擦音で再合成条件の差が大きい。MIMIとはニューラル使用条件が異なる。
+  - ラボで一つ試す：同じ教師音の音素判定で、単独区間と前後の調音連動を使う推定を比較し、再合成の音響一致と実際の調音値の証明を混同しない。未知文の短い音素に重点を置く。
+
+- **[Speech planning influences the acoustic realization of phonological alternation: Evidence from morpho-syntactically complex Mandarin Tone 3 sandhi](https://doi.org/10.1016/j.wocn.2026.101501)（Wang & Zhang、Journal of Phonetics 117、2026年7月、[公開本文](https://www.sciencedirect.com/science/article/pii/S009544702600029X)）**
+  - 何がわかった：普通話の第三声が第二声へ変化する場合でも、もともと第二声の語と完全に同じ音高推移にはならず、統語境界が強い場合と長い発話で違いが大きかった。選ばれなかった音韻形式の痕跡という著者の解釈。日本語の音素脱落にそのまま一般化できない。
+  - ラボで一つ試す：MIMIの短い音素・脱落候補について、前後の音響変化に元の発声規則の痕跡が残るか、同じ語を速度・境界条件だけ変えて比較する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

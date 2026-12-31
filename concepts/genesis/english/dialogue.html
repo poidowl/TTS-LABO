@@ -31,6 +31,22 @@ svg { display:block; flex:none }
 main { margin:0 auto; width:min(1030px,94vw); padding:clamp(14px,4vh,48px) 0 20px }
 header,footer,.tools,.clock,.editor-tools { display:flex; align-items:center; justify-content:space-between; gap:8px }
 header { margin:0 2px 18px }
+header:has(#compare:not([hidden])) .edition { display:none }
+#compare { display:flex; align-items:center; gap:4px; font-size:14px }
+#compare span { color:#485f5a; margin-right:9px; font-size:13px; font-weight:600 }
+#compare button { border:1px solid #859893; border-radius:20px; padding:8px 16px; min-width:92px }
+#compare button:hover { background:var(--paper) }
+#compare button[aria-pressed="true"] { background:var(--teal); color:white; border-color:var(--teal) }
+@media(max-width:890px) {
+  #compare span { display:none }
+}
+@media(max-width:760px) {
+  header { flex-wrap:wrap }
+  #compare { order:3; flex-basis:100%; gap:6px }
+  #compare button { flex:1; padding:7px 4px; min-width:0; font-size:13px }
+  #compare span { display:inline; margin-right:1px; font-size:12px }
+}
+@media(max-width:365px) { #compare span { display:none } }
 h1 { display:flex; align-items:center; gap:10px; font-size:clamp(22px,3vw,30px); letter-spacing:-.05em; line-height:1 }
 h1 svg { width:1.26em; height:1.26em }
 h1 i { font:italic bold 1.06em Georgia,serif; letter-spacing:-.055em }
@@ -157,6 +173,7 @@ footer p { display:flex; gap:8px; align-items:center; flex:none }
 #plan,#openPlan,#captions { font-size:14px; color:var(--teal); text-decoration:underline; text-underline-offset:3px }
 #timings { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 }
 #timings span { background:#eeeadd; font:14px/1.4 monospace; padding:4px 7px; border-radius:5px }
+#adjacent { margin:8px 0 14px; font-size:14px; color:var(--teal) }
 #timings small { display:block; font-size:11px; color:var(--teal) }
 footer p::before { content:""; background:var(--teal); width:7px; height:7px; border-radius:50% }
 details { min-width:0 }
@@ -211,6 +228,11 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:12px }
       </svg>
       <span>Genesis <i>Radio</i></span><span class="edition" data-ja="英会話">English conversations</span>
     </h1>
+    <fieldset id="compare" aria-labelledby="compareLabel" hidden disabled>
+      <span id="compareLabel" data-ja="同じセリフで比較">Replay this line</span>
+      <button id="originalVoice" aria-pressed="false" data-ja="前の声">Original</button>
+      <button id="connectedVoice" aria-pressed="false" data-ja="新しい声">Connected</button>
+    </fieldset>
     <a id="save" download>
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v5h16v-5M12 3v12m-5-5 5 5 5-5"/></svg>
       <span data-ja="WAV 保存">Save WAV</span>
@@ -362,6 +384,7 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:12px }
     <h2 id="target" lang="en"></h2>
     <p id="source"></p>
     <div id="timings"></div>
+    <p id="adjacent" hidden></p>
     <div id="choices"></div>
     <label for="phones" data-ja="この単語の読みを指定">Sounds for this word</label>
     <input id="phones" autocomplete="off" spellcheck="false" autocapitalize="characters" lang="en" aria-describedby="guide phoneError" maxlength="192">
@@ -382,7 +405,7 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:12px }
       <legend data-ja="響き">Tone</legend>
       <label><input type="radio" name="tone" id="noContrast" value="base"><span data-ja="元の響き">Original tone</span></label>
       <label><input type="radio" name="tone" id="useContrast" value="center"><span data-ja="音の中央の響きを習う">Learn from the middle of each sound</span></label>
-      <label id="motionOption"><input type="radio" name="tone" id="useContour" value="motion"><span data-ja="響きの移り変わりも習う">Learn how each sound changes over time</span></label>
+      <label id="motionOption"><input type="radio" name="tone" id="useContour" value="motion"><span id="motionLabel" data-ja="響きの移り変わりも習う">Learn how each sound changes over time</span></label>
     </fieldset>
     <fieldset id="clockOptions">
       <legend data-ja="リズム">Rhythm</legend>

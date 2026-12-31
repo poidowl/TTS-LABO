@@ -2,6 +2,7 @@ import {parseConversation,subtitles,speechPlan,names} from "./radio-script.mjs";
 import {readingOptions} from "./context.mjs";
 import {parseSpelling} from "./words.mjs";
 import {validateClock} from "./clock.mjs";
+import {coarticulationVersion} from "./coarticulation.mjs";
 import {validateContrast} from "./contrast.mjs";
 import {scenes} from "./scenes.mjs";
 import {renderDialogue,replayDialogue} from "./dialogue.mjs";
@@ -240,6 +241,8 @@ function load(next, performance, compare = false, prepared) {
     (motion ? "-motion" : contrast && !useContrast ? "-base" : "")+(linking ? "-linked" : "");
   $("save").download = "Genesis-" + scene.id + "-" + (acted ? "acted" : "plain") + suffix + ".wav";
   $("rules").classList.toggle("active",Boolean(suffix));
+  $("originalVoice").setAttribute("aria-pressed",String(useContrast && !motion && !linking && pace==="plain"));
+  $("connectedVoice").setAttribute("aria-pressed",String(motion && !linking && pace==="clock"));
   $("acted").setAttribute("aria-pressed",String(acted));
   $("plain").setAttribute("aria-pressed",String(!acted));
   $("scene").value = scene.id;
@@ -277,12 +280,33 @@ $("showWords").onclick = () => {
   position(player.ended ? duration : player.currentTime*1000);
 };
 
+// Compare from the same turn, even when the phone durations change.
+// The selected script, reading edits and performance stay in place.
+function compareVoice(connected) {
+  const old={useContrast,motion,linking,pace};
+  const index=player.ended ? 0 : Math.max(0,current);
+  try {
+    useContrast=true;
+    motion=connected;
+    linking=false;
+    pace=connected ? "clock" : "plain";
+    load(scene,acted);
+    playAt(turns[index].startMs);
+  } catch (e) {
+    ({useContrast,motion,linking,pace}=old);
+    error(e.message);
+  }
+}
+$("originalVoice").onclick=()=>compareVoice(false);
+$("connectedVoice").onclick=()=>compareVoice(true);
+
 function editing(open) {
   error();
   player.pause();
   for (const id of ["tools","chooser","turns","note"]) $(id).hidden = open;
   $("controls").disabled = open;
   $("rules").disabled = open;
+  $("compare").disabled = open;
   $("editor").hidden = !open;
   if (open) {
     $("save").removeAttribute("href");
@@ -344,6 +368,17 @@ function openReading(i,j) {
     chip.append(ms);
     return chip;
   }));
+  const pairs=new Map();
+  for (const part of w.timing) {
+    for (const [key,n] of part.contrast?.matches ?? []) {
+      const [kind,left,right]=key.split("/");
+      if ((kind==="before" || kind==="after") && left!=="#" && right!=="#")
+        pairs.set(left+" → "+right,n);
+    }
+  }
+  $("adjacent").hidden=!pairs.size;
+  $("adjacent").textContent=t("Observed sound pairs","朗読で隣り合った回数")+" · "+
+    [...pairs].map(([key,n])=>key+" × "+n).join("　");
   $("resetReading").hidden=w.source!=="edited";
   $("phoneError").hidden=true;
   $("phones").value=w.phones.join(" ");
@@ -475,6 +510,15 @@ async function start() {
   if (clockText) timing=validateClock(JSON.parse(clockText));
   $("toneOptions").hidden=!contrast;
   $("clockOptions").hidden=!timing;
+  if (contour?.version===coarticulationVersion) {
+    $("motionLabel").textContent=t("Follow the sounds on both sides for tone, breath and volume",
+      "前後の音に合わせて響き、息、強さを変える");
+    motion=true;
+    if (timing) {
+      pace="clock";
+      $("compare").hidden=$("compare").disabled=false;
+    }
+  }
   $("rules").hidden=false;
   load(scene,acted);
   for (const id of ["scene","tools","controls"]) $(id).disabled = false;

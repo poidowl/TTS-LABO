@@ -52,5 +52,9 @@ export function subtitles(turns) {
 }
 
 export function speechPlan(lines, turns, {acted=true,useContrast=false,motion=false,linking=false,pace="plain"}={}) {
-  return JSON.stringify({lines,acted,useContrast,...(motion ? {motion} : {}),...(linking ? {linking} : {}),pace,turns},null,2);
+  const plan={lines,acted,useContrast,...(motion ? {motion} : {}),...(linking ? {linking} : {}),pace,turns};
+  // Preserve readable plans for short dialogues. Long timing and context
+  // traces can exceed the player's import limit from indentation alone.
+  const readable=JSON.stringify(plan,null,2);
+  return readable.length>7*1024*1024 ? JSON.stringify(plan) : readable;
 }

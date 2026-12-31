@@ -25,6 +25,13 @@ if args.contour and not args.contrast:
     parser.error("--contour needs --contrast as its reference")
 if (args.contrast or args.clock) and not args.notice:
     parser.error("Include --notice with the source and license for the learned voice rules")
+if args.contrast and json.loads(args.contrast.read_bytes()).get("version") == "en-coarticulation-1":
+    parser.error("Pass coarticulation via --contour alongside the original --contrast")
+if args.contour:
+    motion = json.loads(args.contour.read_bytes())
+    if (motion.get("version") == "en-coarticulation-1" and args.clock
+            and "release" in json.loads(args.clock.read_bytes())):
+        parser.error("Use a duration-only clock with coarticulation")
 entry = "dialogue-player.mjs" if args.dialogue else "bench.mjs"
 template = "dialogue.html" if args.dialogue else "bench.html"
 data = (args.cmudict / "cmudict.dict").read_bytes()

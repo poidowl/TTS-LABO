@@ -52,9 +52,55 @@ def check(page, locale, pairs, output):
     assert page.locator("#scene option").count() == len(manifest)
     assert page.locator("#play").get_attribute("aria-pressed") == "false"
     layout()
-    sample("live-acted.wav")
     if output:
         page.screenshot(path=output / f"radio-{locale}.png", full_page=True)
+    if page.locator("#compare").is_visible():
+        def voice(name):
+            page.click(name)
+            stop()
+            assert page.locator(name).get_attribute("aria-pressed") == "true"
+
+        connected = download("#save")
+        assert connected != (pairs / "live-acted.wav").read_bytes()
+        voice("#originalVoice")
+        sample("live-acted.wav")
+        page.select_option("#scene", "note")
+        page.locator("#seek").evaluate(
+            "(e)=>{e.value=2020;e.dispatchEvent(new Event('input'))}")
+        voice("#connectedVoice")
+        assert page.locator('#turns .line[aria-current=true] .name').inner_text().lower() == "max"
+        page.click("#showWords")
+        word(1, 1).click()
+        assert "EH → D" in page.inner_text("#adjacent")
+        page.fill("#phones", "R IY1 D")
+        page.click("#hear")
+        stop()
+        edited = download("#save")
+        page.click("#rules")
+        active = plan()
+        assert active["motion"] and active["pace"] == "clock"
+        match = active["turns"][1]["words"][1]
+        assert match["source"] == "edited" and match["timing"][1]["contrast"]["matches"]
+        page.click("#cancelRules")
+        voice("#originalVoice")
+        assert word(1, 1).locator(".reading").inner_text() == "R IY1 D"
+        page.click("#rules")
+        page.set_input_files("#planFile", {"name": "connected.json", "mimeType": "application/json",
+                                          "buffer": json.dumps(active).encode()})
+        page.wait_for_selector("#ruleEditor", state="hidden")
+        assert download("#save") == edited
+        assert page.locator("#connectedVoice").get_attribute("aria-pressed") == "true"
+        # Start the legacy tests with a fresh scene and no reading edits.
+        page.select_option("#scene", "note")
+        if page.locator("#turns .word[data-edited]").count():
+            word(1, 1).click()
+            page.click("#resetReading")
+            stop()
+        page.click("#showWords")
+        page.select_option("#scene", "live")
+        assert download("#save") == connected
+        voice("#originalVoice")
+    sample("live-acted.wav")
     assert not page.locator("#autoplay").is_checked()
     page.check("#autoplay")
     page.eval_on_selector("#seek", """el => {

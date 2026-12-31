@@ -22,10 +22,12 @@ test("The saved script and rule choices reproduce an edited dialogue sample for 
 test("Replay reports missing rules, stale scripts and modified timing instead of trusting exported data",()=>{
   const sample=[{speaker:"A",text:"Hello!"}];
   const plan=copy({lines:sample,acted:true,pace:"plain",useContrast:false,turns:renderDialogue(sample).turns});
-  for (const patch of [{lines:null},{turns:null},{acted:1},{useContrast:"no"},{pace:"slow"}])
+  for (const patch of [{lines:null},{turns:null},{acted:1},{useContrast:"no"},{pace:"slow"},{motion:1},{motion:true}])
     assert.throws(()=>replayDialogue({...plan,...patch}),/Invalid speech plan/);
   assert.throws(()=>replayDialogue({...plan,pace:"fixed"}),/rhythm/);
   assert.throws(()=>replayDialogue({...plan,useContrast:true}),/contrast/);
+  assert.throws(()=>replayDialogue({...plan,useContrast:true,motion:true}),/contour/);
+  assert.throws(()=>replayDialogue({...plan,useContrast:true,motion:true},{contour:rhythm}),/contour/);
   assert.throws(()=>replayDialogue({...plan,lines:[{speaker:"B",text:"Hello!"}]}),/does not match/);
   plan.turns[0].words[0].timing[0].endMs+=10;
   assert.throws(()=>replayDialogue(plan),/does not match/);

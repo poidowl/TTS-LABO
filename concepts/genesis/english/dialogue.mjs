@@ -145,16 +145,18 @@ function sameTrace(a,b) {
     keys.every(k=>Object.hasOwn(b,k) && sameTrace(a[k],b[k]));
 }
 
-export function replayDialogue(plan,{dictionary,spelling,contrast,rhythm}={}) {
-  const {lines,acted,useContrast,pace,turns}=plan ?? {};
+export function replayDialogue(plan,{dictionary,spelling,contrast,contour,rhythm}={}) {
+  const {lines,acted,useContrast,motion=false,pace,turns}=plan ?? {};
   if (typeof acted!=="boolean" || typeof useContrast!=="boolean" ||
+      typeof motion!=="boolean" || (motion && !useContrast) ||
       !["plain","fixed","clock"].includes(pace) || !Array.isArray(lines) ||
       !Array.isArray(turns) || lines.length!==turns.length)
     throw Error("Invalid speech plan");
-  if (useContrast && !contrast) throw Error("Missing English contrast table");
+  if (motion && !contour?.contour) throw Error("Missing English contour table");
+  if (useContrast && !motion && !contrast) throw Error("Missing English contrast table");
   if (pace!=="plain" && !rhythm) throw Error("Missing English rhythm table");
   const result=renderDialogue(lines,{
-    dictionary,spelling,acted,contrast:useContrast ? contrast : undefined,
+    dictionary,spelling,acted,contrast:motion ? contour : useContrast ? contrast : undefined,
     rhythm:pace==="plain" ? undefined : rhythm,keepTempo:pace==="fixed",
   });
   // Compare JSON data as saved, including the omission of undefined fields.

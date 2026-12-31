@@ -1,5 +1,6 @@
 """Bundle the offline speech bench using a pinned CMUdict checkout and esbuild."""
 import argparse
+import json
 import base64
 from hashlib import sha256
 from pathlib import Path
@@ -14,11 +15,14 @@ parser.add_argument("output", type=Path)
 parser.add_argument("--dialogue", action="store_true", help="Build the conversation player")
 parser.add_argument("--spelling", type=Path, help="Optional locally fitted spelling table for the conversation player")
 parser.add_argument("--contrast", type=Path, help="Optional aggregate English phone contrasts")
+parser.add_argument("--contour", type=Path, help="Optional time-varying English contrasts, for comparison")
 parser.add_argument("--clock", type=Path, help="Optional English phrase timing table")
 parser.add_argument("--notice", action="append", type=Path, default=[], help="Retain an additional source notice")
 args = parser.parse_args()
 if (args.spelling or args.contrast or args.clock) and not args.dialogue:
     parser.error("Use --dialogue with additional tables")
+if args.contour and not args.contrast:
+    parser.error("--contour needs --contrast as its reference")
 if (args.contrast or args.clock) and not args.notice:
     parser.error("Include --notice with the source and license for the learned voice rules")
 entry = "dialogue-player.mjs" if args.dialogue else "bench.mjs"
@@ -42,17 +46,22 @@ notice = "\n".join(p.read_text(encoding="utf-8") for p in licenses)
 code = subprocess.check_output(["esbuild", entry, "--platform=browser", "--format=iife",
                                 "--minify", "--bundle"], cwd=here).decode()
 page = (here / template).read_text(encoding="utf-8")
-for key, path in [("SPELLING", args.spelling), ("CONTRAST", args.contrast), ("CLOCK", args.clock)]:
+for key, path in [("SPELLING", args.spelling), ("CONTRAST", args.contrast), ("CONTOUR", args.contour), ("CLOCK", args.clock)]:
     encoded = ""
     if path:
         raw = path.read_bytes()
+        if key == "CONTRAST" and args.contour and json.loads(raw).get("contour"):
+            parser.error("--contrast must hold the static reference when comparing two tables")
         subprocess.run(["node", "--input-type=module", "-e", """
 import { readFileSync } from "node:fs";
 import { parseSpelling } from "./words.mjs";
 import { validateContrast } from "./contrast.mjs";
 import { validateClock } from "./clock.mjs";
-const fn = {SPELLING:parseSpelling, CONTRAST:validateContrast, CLOCK:validateClock}[process.argv[1]];
-fn(JSON.parse(readFileSync(0, "utf8")));
+const fn = {SPELLING:parseSpelling, CONTRAST:validateContrast, CONTOUR:validateContrast, CLOCK:validateClock}[process.argv[1]];
+const table = JSON.parse(readFileSync(0, "utf8"));
+fn(table);
+if (process.argv[1] === "CONTOUR" && !table.contour)
+  throw Error("--contour requires a table fitted with time-varying contrasts");
 """, key], cwd=here, input=raw, check=True)
         encoded = base64.b64encode(gzip.compress(raw, mtime=0)).decode()
     page = page.replace("@@"+key+"@@", encoded)

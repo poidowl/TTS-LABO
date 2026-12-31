@@ -62,6 +62,8 @@ fieldset { padding:0; margin:0; border:0; min-width:0 }
 .timeline::after { content:""; pointer-events:none; position:absolute; top:0; bottom:0; left:var(--progress); width:2px; background:var(--gold) }
 .clock { font:13px ui-monospace,monospace; margin-top:8px; color:#c3d3d0 }
 #time { color:var(--gold) }
+.clock label { display:flex; gap:5px; align-items:center; font:12px system-ui,sans-serif; cursor:pointer }
+.clock input { margin:0; accent-color:var(--teal) }
 #play,#replay { height:54px; border-radius:40px }
 #play { flex:1; font-size:18px; background:var(--gold); color:var(--ink) }
 #play:hover { background:#ffd183 }
@@ -293,7 +295,9 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:12px }
             </svg>
             <input type="range" id="seek" value="0" min="0" step="10" aria-label="Playback position">
           </div>
-          <div class="clock"><span id="time">0:00</span><span id="duration">–:––</span></div>
+          <div class="clock"><span id="time">0:00</span>
+            <label><input type="checkbox" id="autoplay"><span data-ja="連続再生">Play next scene</span></label>
+            <span id="duration">–:––</span></div>
         </div>
         <div class="transport">
           <button id="play" aria-pressed="false">
@@ -375,7 +379,9 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:12px }
     <p data-ja="米語の朗読から学んだ規則です。設定を変えると、同じ行から再生します。">Learned from US English readings. Change one setting to replay the same line.</p>
     <fieldset id="toneOptions">
       <legend data-ja="響き">Tone</legend>
-      <label><input id="useContrast" type="checkbox"><span data-ja="母音や鼻音などの響きの違いを反映">Apply the measured differences between sounds</span></label>
+      <label><input type="radio" name="tone" id="noContrast" value="base"><span data-ja="元の響き">Original tone</span></label>
+      <label><input type="radio" name="tone" id="useContrast" value="center"><span data-ja="音の中央の響きを習う">Learn from the middle of each sound</span></label>
+      <label id="motionOption"><input type="radio" name="tone" id="useContour" value="motion"><span data-ja="響きの移り変わりも習う">Learn how each sound changes over time</span></label>
     </fieldset>
     <fieldset id="clockOptions">
       <legend data-ja="リズム">Rhythm</legend>
@@ -397,6 +403,7 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:12px }
 </dialog>
 <script type="text/plain" id="clockTable">@@CLOCK@@</script>
 <script type="text/plain" id="spelling">@@SPELLING@@</script>
+<script type="text/plain" id="contour">@@CONTOUR@@</script>
 <script type="text/plain" id="contrast">@@CONTRAST@@</script>
 <script type="text/plain" id="dict">@@DICT@@</script>
 <script>@@BUNDLE@@</script>

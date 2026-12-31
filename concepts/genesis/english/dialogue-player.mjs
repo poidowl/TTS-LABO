@@ -16,7 +16,7 @@ const clock = ms => Math.floor(ms/60000) + ":" + pad(Math.floor(ms/1000)%60);
 const player = new Audio();
 const library = [...scenes];
 let selection, timing, planURL;
-let useContrast=false, pace="plain";
+let useContrast=false, motion=false, contour, pace="plain";
 let spelling, contrast, dictionary, scene = scenes[0], acted = true;
 let turns, duration, current = -1, frame, wavURL, activeWord;
 let inspect = false;
@@ -66,7 +66,7 @@ function direction({cue,focusWord,ending}) {
 // Keep the author's spelling and punctuation, including in user-edited scripts.
 function pronunciation(w) {
   const label=w.spoken?.join(" ") ?? w.word;
-  return [label, w.phones.join(" "), readingName[w.source], w.cue].filter(Boolean).join("  ·  ");
+  return [label, w.phones.join(" "), readingName[w.source], japanese ? reasonJA[w.cue] ?? w.cue : w.cue].filter(Boolean).join("  ·  ");
 }
 
 function showWords() {
@@ -196,7 +196,18 @@ function playAt(ms) {
   });
   updatePlayer();
 }
-player.onended = player.onpause = updatePlayer;
+player.onpause = updatePlayer;
+player.onended = () => {
+  updatePlayer();
+  const i = $("scene").selectedIndex + 1;
+  // Play through the published set once. Never enter a custom script uninvited.
+  if (!player.ended || !$("autoplay").checked || i<1 || i>=scenes.length ||
+      !$("editor").hidden || document.querySelector("dialog[open]")) return;
+  try {
+    load(library[i],acted);
+    playAt(0);
+  } catch (e) { error(e.message); }
+};
 $("play").onclick = () => player.paused ? playAt(player.ended ? 0 : null) : player.pause();
 $("replay").onclick = () => playAt(0);
 $("seek").oninput = () => {
@@ -211,7 +222,7 @@ function load(next, performance, compare = false, prepared) {
   const startTurn = compare && !player.ended && player.currentTime>0 ? current : -1;
   player.pause();
   const result = prepared ?? renderDialogue(next.lines,{acted:performance,dictionary,spelling,
-    contrast:useContrast ? contrast : undefined,
+    contrast:motion ? contour : useContrast ? contrast : undefined,
     rhythm:pace==="plain" ? undefined : timing, keepTempo:pace==="fixed"});
   const wav = encodeWav(result.audio,result.sampleRate);
   const url = URL.createObjectURL(new Blob([wav],{type:"audio/wav"}));
@@ -225,7 +236,8 @@ function load(next, performance, compare = false, prepared) {
   $("estimated").hidden=!count;
   $("estimated").textContent=count ? t(count+" estimated","推定 "+count+" 語") : "";
   duration = result.audio.length*1000/result.sampleRate;
-  const suffix=(pace==="plain" ? "" : "-"+pace)+(contrast && !useContrast ? "-base" : "");
+  const suffix=(pace==="plain" ? "" : "-"+pace)+
+    (motion ? "-motion" : contrast && !useContrast ? "-base" : "");
   $("save").download = "Genesis-" + scene.id + "-" + (acted ? "acted" : "plain") + suffix + ".wav";
   $("rules").classList.toggle("active",Boolean(suffix));
   $("acted").setAttribute("aria-pressed",String(acted));
@@ -387,10 +399,10 @@ $("cancelReading").onclick=()=>$("wordEditor").close();
 $("rules").onclick=()=>{
   player.pause();
   $("planError").hidden=true;
-  $("useContrast").checked=useContrast;
+  $("ruleForm").elements.tone.value=motion ? "motion" : useContrast ? "center" : "base";
   $("ruleForm").elements.pace.value=pace;
   if (planURL) URL.revokeObjectURL(planURL);
-  const plan=JSON.stringify({lines:scene.lines,acted,useContrast,pace,turns},null,2);
+  const plan=JSON.stringify({lines:scene.lines,acted,useContrast,...(motion ? {motion} : {}),pace,turns},null,2);
   $("plan").href=planURL=URL.createObjectURL(new Blob([plan],{type:"application/json"}));
   $("plan").download=$("save").download.replace(/\.wav$/,".json");
   $("ruleEditor").showModal();
@@ -401,19 +413,20 @@ $("planFile").onchange=async e=>{
   e.target.value="";
   if (!file) return;
   const dialog=$("ruleEditor");
-  const old={useContrast,pace};
+  const old={useContrast,motion,pace};
   try {
     if (file.size>8*1024*1024) throw Error("Invalid speech plan");
     const plan=JSON.parse(await file.text());
     if (!dialog.open) return;
-    const result=replayDialogue(plan,{dictionary,spelling,contrast,rhythm:timing});
+    const result=replayDialogue(plan,{dictionary,spelling,contrast,contour,rhythm:timing});
     useContrast=plan.useContrast;
+    motion=!!plan.motion;
     pace=plan.pace;
     loadCustom(plan.lines,plan.acted,result);
     dialog.close();
     $("play").focus();
   } catch (err) {
-    ({useContrast,pace}=old);
+    ({useContrast,motion,pace}=old);
     $("planError").hidden=false;
     $("planError").textContent=t("Cannot restore this plan. Use the JSON saved by this player.",
       "復元できません。このプレイヤーで保存した発声計画を選んでください。");
@@ -422,15 +435,16 @@ $("planFile").onchange=async e=>{
 $("cancelRules").onclick=()=>$("ruleEditor").close();
 $("ruleForm").onsubmit=e=>{
   e.preventDefault();
-  const old={useContrast,pace}, i=Math.max(0,current);
-  useContrast=$("useContrast").checked;
+  const old={useContrast,motion,pace}, i=Math.max(0,current);
+  motion=$("useContour").checked;
+  useContrast=motion || $("useContrast").checked;
   pace=$("ruleForm").elements.pace.value;
   $("ruleEditor").close();
   try {
     load(scene,acted);
     playAt(turns[i].startMs);
   } catch (e) {
-    ({useContrast,pace}=old);
+    ({useContrast,motion,pace}=old);
     error(e.message);
   }
 };
@@ -444,7 +458,7 @@ async function unpack(id) {
 }
 
 async function start() {
-  const [entries,rules,corrections,clockText]=await Promise.all(["dict","spelling","contrast","clockTable"].map(unpack));
+  const [entries,rules,corrections,clockText,motionText]=await Promise.all(["dict","spelling","contrast","clockTable","contour"].map(unpack));
   dictionary=parsePackedCMU(entries);
   if (rules) spelling=parseSpelling(JSON.parse(rules));
   if (corrections) {
@@ -452,6 +466,11 @@ async function start() {
     validateContrast(contrast);
     useContrast=true;
   }
+  if (motionText) {
+    contour=JSON.parse(motionText);
+    validateContrast(contour);
+  }
+  $("motionOption").hidden=!contour;
   if (clockText) timing=validateClock(JSON.parse(clockText));
   $("toneOptions").hidden=!contrast;
   $("clockOptions").hidden=!timing;

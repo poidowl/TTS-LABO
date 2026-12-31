@@ -1,6 +1,6 @@
 # June & Max — Genesis Radio
 
-**Choose a scene, press Play, then change one word.** This offline player synthesizes 24 English conversations with 146 lines. Open **Private message** and select **Sounds**. June asks “Did you read my note?” Max says “I read it yesterday.” Both spellings are *read*. Click the second one to change the pronunciation and replay that line. Reset it to hear the original again.
+**Choose a scene, press Play, then change one word.** This offline player synthesizes 24 English conversations with 146 lines. For uninterrupted listening, select **Play next scene**. Playback stops at the last scene and never enters your custom script. Open **Private message** and select **Sounds**. June asks “Did you read my note?” Max says “I read it yesterday.” Both spellings are *read*. Click the second one to change the pronunciation and replay that line. Reset it to hear the original again.
 
 日本語設定のブラウザでは日本語の操作画面、それ以外では英語の操作画面になります。台詞はどちらでも英語。台詞を押すとその行から聴けます。上の例で最初の read は「リード」に近い R IY1 D、2つ目は「レッド」に近い R EH1 D です。
 
@@ -11,6 +11,8 @@
 | Private message | 発音 → 2行目の read | 文脈で変わる同じ綴りの発音。自分で指定した箇所には印が付きます |
 | A breath of fresh air | 発音 → wind | 時計を巻く動詞、聞き返し、最後の風を指す名詞。直前の相手の音を引き継いだかを確認できます |
 | Five more minutes | 演じる ↔ 淡々と | 同じ2人と同じ単語列のまま、返事までの間と強調語が変わります |
+
+**連続再生** にチェックを入れると、いま選んだ場面から最後まで聴けます。自作の会話には進みません。
 
 **台本を編集** で会話を書き換えられます。A は June、B は Max です。次の例では最初の訂正で blue、2度目で box を強調します。
 
@@ -23,7 +25,7 @@ B: The blue box.
 
 - 1〜40行、本文は1行240文字以内、合計2,400文字以内。1行の長さは合成器の上限60秒までです。推定した読みには印が付きます。辞書外の語や、語の使い方で発音が変わる語は誤ることがあります。
 - **発音** を押してから単語を選ぶと、語の出所や音の長さを表示します。読みを直接指定する場合は米語の ARPAbet を空白で区切り、母音に強勢の数字を付けます。0 は無強勢、1 は主強勢、2 は副強勢。数字の展開は表示のみです。
-- **声の規則** で米語の朗読から測った[響き](tour/CONTRAST.md)をオン・オフできます。[リズム](tour/CLOCK.md)は、元のまま、句の長さを保って再配分、速さまで反映の3通り。適用すると同じ行から再生します。初期値は響きあり、リズムは標準です。
+- **声の規則** で元の響き、米語の朗読から測った[音の中央の響き](tour/CONTRAST.md)、[響きの移り変わり](tour/CONTOUR.md)を選べます。最後の設定は摩擦音にも効きます。[リズム](tour/CLOCK.md)は、元のまま、句の長さを保って再配分、速さまで反映の3通り。適用すると同じ行から再生します。初期値は音の中央の響き、リズムは標準です。
 - **WAV 保存** で今の音を、**声の規則 → 発声計画を保存** で再編集できる台本と設定を残せます。保存されるのはすでに音にした設定です。選び直した設定は一度適用してから保存します。**計画を開く** で同じ版に戻してください。開くと自作欄の1本を置き換えます。保存しなかった編集は再読み込みで消えます。
 
 ## 発声計画の読み方
@@ -32,7 +34,7 @@ B: The blue box.
 
 淡々と読む場合の行間は一律300 ms。演じる場合は相づち150 ms、聞き返し170 ms、一語の訂正195 ms、ためらい470 ms など。両モードとも通常は相手の前の行を参照できます。live、read などの一語の聞き返しでは、相手の使った読みが一意ならそれを引き継ぎます。通常の綴りだけを採点すると、この読み違いは検出できません。
 
-JSON の lines に台本と指定した読み、acted、useContrast、pace に各設定があります。turns は演技の根拠となった分類、行間、強調語、語尾を記録。words は各語の原文位置、出所、読み、timing は各音の開始・終了時刻を会話の先頭からミリ秒で記録します。適用された音だけに contrast の観測数と最大変化量や rhythm の係数と標本数が入ります。復元時は台本から再合成して発声計画を照合します。音声波形は JSON に入りません。音まで一致させるには同じ声・辞書・規則・合成器を使ってください。
+JSON の lines に台本と指定した読み、acted、useContrast、pace に各設定があります。響きの移り変わりを選んだときだけ motion が true で加わります。turns は演技の根拠となった分類、行間、強調語、語尾を記録。words は各語の原文位置、出所、読み、timing は各音の開始・終了時刻を会話の先頭からミリ秒で記録します。適用された音だけに contrast の観測数と最大変化量や rhythm の係数と標本数が入ります。復元時は台本から再合成して発声計画を照合します。音声波形は JSON に入りません。音まで一致させるには同じ声・辞書・規則・合成器を使ってください。
 
 ## 機械による聞き取り
 
@@ -61,15 +63,17 @@ out=$(mktemp -d)
 node --test test/english*.test.mjs
 node "$t/dialogues.mjs" "$d/cmudict.dict" "$out/pairs" "$D/contrast.json" "$D/reader-all.json"
 python3 "$g/build-bench.py" --dialogue --spelling "$D/reader-all.json" \
-  --contrast "$D/contrast.json" --clock "$D/clocks/clock-12.json" --notice "$NOTICE" \
+  --contrast "$D/contrast.json" --contour "$D/contour.json" --clock "$D/clocks/clock-12.json" --notice "$NOTICE" \
   "$d" "$out/Genesis-Radio.html"
 ```
+
+響きの移り変わりの表は[作成手順](tour/CONTOUR.md)を参照してください。両コマンドで --contour を省くと中央の響きまでの版で使えます。
 
 プレイヤーで保存した発声計画を PLAN とすると、同じ合成を端末で行えます。既存の WAV を上書きしません。
 
 ```sh
 node "$t/replay.mjs" "$PLAN" "$out/replayed.wav" --dict "$d/cmudict.dict" \
-  --spelling "$D/reader-all.json" --contrast "$D/contrast.json" --rhythm "$D/clocks/clock-12.json"
+  --spelling "$D/reader-all.json" --contrast "$D/contrast.json" --contour "$D/contour.json" --rhythm "$D/clocks/clock-12.json"
 ```
 
 任意の動作確認には Python 版 Playwright と Chromium、認識実験には faster-whisper、Vosk、SciPy、ローカルモデルの W と V を使います。合成に認識器は不要です。

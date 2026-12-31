@@ -36,7 +36,7 @@ def check(page, locale, pairs, output):
         assert page.locator(selector).evaluate("el=>el.scrollWidth<=el.clientWidth")
 
     def compare(tone, pace):
-        page.locator("#useContrast").set_checked(tone)
+        page.locator("#useContrast" if tone else "#noContrast").check()
         page.locator(f'input[value="{pace}"]').check()
         page.click("#applyRules")
         stop()
@@ -53,6 +53,20 @@ def check(page, locale, pairs, output):
     assert page.locator("#play").get_attribute("aria-pressed") == "false"
     layout()
     sample("live-acted.wav")
+    if output:
+        page.screenshot(path=output / f"radio-{locale}.png", full_page=True)
+    assert not page.locator("#autoplay").is_checked()
+    page.check("#autoplay")
+    page.eval_on_selector("#seek", """el => {
+      el.value = Number(el.max)-500;
+      el.dispatchEvent(new Event("input"));
+    }""")
+    page.click("#play")
+    page.wait_for_function("document.getElementById('scene').selectedIndex===1")
+    stop()
+    sample(manifest[1]["acted"])
+    page.uncheck("#autoplay")
+    page.click("#prev")
     page.click("#play")
     page.locator("#turns .line").nth(4).click()
     page.wait_for_selector('#turns .line:nth-child(5)[aria-current="true"]')
@@ -120,6 +134,33 @@ def check(page, locale, pairs, output):
     assert bounds(free) != bounds(ref)
     assert "contrast" not in free["turns"][1]["words"][1]["timing"][1]
     assert compare(True, "plain") == ref
+    if page.locator("#useContour").is_visible():
+        page.check("#useContour")
+        page.click("#applyRules")
+        stop()
+        varied = download("#save")
+        assert varied != (pairs / "note-acted.wav").read_bytes()
+        page.click("#rules")
+        trace = plan()
+        assert trace["motion"] and trace["useContrast"]
+        times = lambda p: [(e["phone"], e["startMs"], e["endMs"]) for line in p["turns"]
+                           for word in line["words"] for e in word["timing"]]
+        assert times(ref) == times(trace)
+        assert trace["turns"][1]["words"][1]["timing"][1]["contrast"]["contour"]
+        if output:
+            (output / f"motion-{locale}.json").write_text(json.dumps(trace))
+            (output / f"motion-{locale}.wav").write_bytes(varied)
+        assert compare(True, "plain") == ref
+        page.set_input_files("#planFile", {"name": "motion.json", "mimeType": "application/json",
+                                          "buffer": json.dumps(trace).encode()})
+        page.wait_for_selector("#ruleEditor", state="hidden")
+        assert download("#save") == varied
+        page.click("#rules")
+        assert page.locator("#useContour").is_checked()
+        compare(True, "plain")
+        page.click("#cancelRules")
+        page.select_option("#scene", "note")
+        page.click("#rules")
     if output:
         page.screenshot(path=output / f"{locale}.png", full_page=True)
     page.click("#cancelRules")

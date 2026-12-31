@@ -21,6 +21,15 @@ node "$g/cli.mjs" --voice "$work/four/voice.json" --lang ca --text 'Bon Nadal i 
 `--neutral` は各言語の設計値を鳴らす。音量の自動正規化は行わず、クリップや無音はエラーにする。
 英語の読みの推測は各言語のJSONの `guesses`、声域不明時の220 Hz代用は `usedFallback` で確認する。
 
+英語だけの設定は `--lang en` で使えます。例えば、同じ `voice.json` を使って [単語のつながり](../english/tour/LINKING.md) だけを変えられます。
+
+```sh
+node "$g/cli.mjs" --voice "$work/four/voice.json" --lang en --text 'I need a ticket.' --out "$work/original"
+node "$g/cli.mjs" --voice "$work/four/voice.json" --lang en --text 'I need a ticket.' --linking --out "$work/linked"
+```
+
+`en.json` の `events` で D の `link.movedMs` と前後の境目を確認できます。辞書と綴り表は `--dict` と `--spelling`、英語の響きと時間は `--contrast` と `--rhythm` に渡します。規則表は[英語版](../english/README.md)と共通です。
+
 ## 抽出元は発話先と独立
 
 | 言語 | 取り込める表 | 発話先の計画 |

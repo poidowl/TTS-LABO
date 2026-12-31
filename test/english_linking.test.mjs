@@ -68,3 +68,14 @@ test("the same D link survives radio export and replay without touching old plan
   plan.turns[0].words[1].timing.at(-1).link.movedMs++;
   assert.throws(()=>replayDialogue(plan),/does not match/);
 });
+
+test("the shared projection preserves the same English boundaries and link record",async()=>{
+  const {plan}=await import("../concepts/genesis/shared/languages.mjs");
+  const text="I need a smaller box.";
+  const source=planEnglish(text,{linking:true});
+  const shared=plan("en",text,{linking:true});
+  const times=score=>score.events.map(e=>[e.lo,e.hi,e.link]);
+  assert.deepEqual(times(shared),times(source));
+  assert.deepEqual(shared.events.find(e=>e.link).link,{previous:"IY",next:"AH",movedMs:20});
+  assert.throws(()=>plan("es","Hola",{linking:true}),/English options/);
+});

@@ -48,6 +48,7 @@ export function plan(lang, text = samples[lang], options = {}) {
     stress: lang === "en" ? e.stress ?? null : lang === "ja" ? null : e.acc ?? false,
     lo: e.lo, hi: e.hi,
     ...(e.rhythm ? {rhythm:e.rhythm} : {}),
+    ...(e.link ? {link:e.link} : {}),
   }));
   if (!events.some(e => e.phone && e.phone !== "SIL") ||
       events.at(-1).hi !== score.frames.length || events.some((e,i) =>

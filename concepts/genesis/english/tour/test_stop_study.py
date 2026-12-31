@@ -2,6 +2,7 @@
 import unittest
 
 import numpy as np
+from stop_readback import locate
 from stop_study import candidates, landmark, summarise
 
 
@@ -24,6 +25,22 @@ class Release(unittest.TestCase):
             self.assertLessEqual(abs(landmark(pcm*gain, 20, 100, 190)-25), 2)
         self.assertIsNone(landmark(pcm, 86, 100, 190))
         self.assertIsNone(landmark(pcm, 20, 100, 110))
+
+    def test_pcm_measurement_does_not_echo_the_requested_release(self):
+        row = dict(id="case", phones=[["D", 0, 8, 0], ["EY1", 8, 19, 0]],
+                   releases=[dict(phone="D", wordIndex=0, hi=8, leadMs=8)])
+        a = np.zeros(16*200)
+        a[16*50:16*53] = np.sin(2*np.pi*2100*np.arange(48)/16000)
+        b = np.roll(a, 15*16)
+        mark, = locate(row, a, b)
+        self.assertLessEqual(abs(mark["before"]-30), 2)
+        self.assertLessEqual(abs(mark["after"]-15), 2)
+        row["releases"] *= 2
+        with self.assertRaises(ValueError):
+            list(locate(row, a, b))
+        row["phones"][1][3] = 1
+        with self.assertRaises(ValueError):
+            list(locate(row, a, b))
 
     def test_median_is_per_place(self):
         records = [dict(phone="G", leadMs=x) for x in [3, 25, 26, 50]]

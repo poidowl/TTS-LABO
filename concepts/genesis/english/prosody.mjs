@@ -1,6 +1,6 @@
 // General American timing and intonation. Durations are authored hypotheses
 // in 10 ms FS01 rows. No silent vowel may be inferred between consonants.
-import { clockVersion, validateClock, measureClock } from "./clock.mjs";
+import { clockVersion, validateClock, measureClock, placeReleases } from "./clock.mjs";
 import { validateEnglishLaws } from "./laws.mjs";
 import { readEnglish } from "./words.mjs";
 import { delivery, nucleus, timing, terminal, intonate } from "./delivery.mjs";
@@ -207,6 +207,7 @@ export function planEnglish(text, options = {}) {
         cursor = keepTempo(phrase,words,budget);
         budget = 0;
       }
+      if (conditional?.release) placeReleases(phrase,conditional.release);
       const kind=terminal(d,w.after,last,pause && !w.after);
       intonate(phrase,kind,pitch,range,d);
       // Explicit pauses are wall-clock values. Automatic and punctuation

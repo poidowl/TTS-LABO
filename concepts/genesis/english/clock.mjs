@@ -46,6 +46,17 @@ export function validateClock(table) {
         !Number.isFinite(value[1]) || Math.abs(value[1])>2)
       throw Error("Invalid English clock term " + name);
   }
+  if (table.release!==undefined) {
+    const release=table.release;
+    if (!release || typeof release!=="object" || Array.isArray(release) ||
+        !Object.keys(release).length) throw Error("Expected stop release times");
+    for (const [phone,pair] of Object.entries(release)) {
+      if (!/^[BDGPTK]$/.test(phone) || !Array.isArray(pair) || pair.length!==2 ||
+          !Number.isSafeInteger(pair[0]) || pair[0]<1 ||
+          !Number.isFinite(pair[1]) || pair[1]<-4 || pair[1]>55)
+        throw Error("Invalid stop release for "+phone);
+    }
+  }
   return table;
 }
 
@@ -59,4 +70,18 @@ export function measureClock(table, phrase, i) {
     matches.push({name,n,weight});
   }
   return {factor:Math.max(0.5,Math.min(1.8,Math.exp(log))),matches};
+}
+
+// Observed times lie on a 1 ms analysis grid. FS01 has 10 ms steps.
+// Reserve a closure frame and keep the sole release inside its own stop.
+export function placeReleases(phrase,release) {
+  for (const [i,e] of phrase.entries()) {
+    const next=phrase[i+1];
+    if (!Object.hasOwn(release,e.phone) || e.isCoda ||
+        e.wordIndex===phrase[i-1]?.wordIndex || e.wordIndex!==next?.wordIndex ||
+        next.stress===null) continue;
+    const [n,leadMs]=release[e.phone];
+    const leadFrames=Math.min(e.hi-e.lo-1,Math.max(1,Math.round(leadMs/10)));
+    e.rhythm.release={n,leadMs,leadFrames};
+  }
 }

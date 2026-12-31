@@ -110,3 +110,39 @@ test("Dialogue traces locate the rendered phones and their timing evidence in ab
   }
   assert.equal(fixed.audio.length,ref.audio.length);
 });
+
+test("Measured release timing changes one place inside a stop without moving the words",async()=>{
+  const {englishScore}=await import("../concepts/genesis/english/score.mjs");
+  const release={D:[120,8],G:[70,25],T:[200,44],B:[30,0],K:[80,55]};
+  const text="Date, gate. Take a break. Sky. Bad. Back.";
+  for (const speed of [0.6,1,1.65]) {
+    const options={speed,keepTempo:true,rhythm:fixture({"phone/K":[100,-1],"phone/G":[100,-1]})};
+    const before=englishScore(text,options);
+    const after=englishScore(text,{...options,rhythm:{...options.rhythm,release}});
+    assert.deepEqual(after.words,before.words);
+    assert.deepEqual(after.phrases,before.phrases);
+    const locations=[];
+    for (const [index,e] of after.events.entries()) {
+      const orig=before.events[index];
+      assert.deepEqual([e.lo,e.hi,e.hz],[orig.lo,orig.hi,orig.hz]);
+      const section=after.frames.slice(e.lo,e.hi);
+      if (!e.rhythm?.release) {
+        assert.deepEqual(section,before.frames.slice(e.lo,e.hi));
+        continue;
+      }
+      const {leadFrames,n,leadMs}=e.rhythm.release;
+      locations.push(e.phone);
+      assert.deepEqual([n,leadMs],release[e.phone]);
+      assert.equal(leadFrames,Math.min(section.length-1,Math.max(1,Math.round(leadMs/10))));
+      const db=section.map(f=>f.row[140]);
+      assert.equal(db.indexOf(Math.max(...db)),section.length-leadFrames);
+      assert.equal(db.filter(d=>d===Math.max(...db)).length,1);
+    }
+    assert.deepEqual(locations,["D","G","T","B","B"]);
+  }
+});
+
+test("Reject malformed onset measurements before planning the phrase",()=>{
+  for (const release of [null,{},[],{D:[0,15]},{G:[1,Infinity]},{AH1:[4,10]},{B:[2,-5]},{T:[2,56]}])
+    assert.throws(()=>validateClock({...fixture({}),release}),/release/);
+});

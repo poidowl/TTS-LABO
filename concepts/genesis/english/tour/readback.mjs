@@ -28,7 +28,11 @@ if (mode==="phones") {
   if (condition!=="original") {
     options.spelling=parseSpelling(json("reader-all.json"));
     if (condition!=="front") options.contrast=json(condition==="contour" ? "contour.json":"contrast.json");
-    if (condition==="clock" || condition==="fixed") {
+    if (group==="stops") {
+      if (!["fixed","release"].includes(condition)) throw Error("Expected fixed or release");
+      options.rhythm=json(condition==="release" ? "landmarks/clock.json" : "clocks/clock-12.json");
+      options.keepTempo=true;
+    } else if (condition==="clock" || condition==="fixed") {
       if (group!=="tempo") throw Error("Use the separate tempo group for measured clocks");
       options.rhythm=json("clocks/clock-12.json");
       options.keepTempo=condition==="fixed";
@@ -43,6 +47,8 @@ if (mode==="phones") {
     const meta={id,text,voice,peak,ms:audio.length/48,hash:hash(wav),fs01:hash(fs01),
       estimates:words.filter(w=>["spelling","guess"].includes(w.source)).map(w=>w.word),
       phones:events.filter(e=>e.phone!=="SIL").map(e=>[e.phone+(e.stress??""),e.lo,e.hi,e.wordIndex])};
+    if (group==="stops") meta.releases=events.filter(e=>e.rhythm?.release).map(e=>
+      ({phone:e.phone,wordIndex:e.wordIndex,hi:e.hi,...e.rhythm.release}));
     for (const [ext,data] of [["json",JSON.stringify(meta)],["wav",wav]])
       writeFileSync(join(dir,id+"."+ext),data,{flag:"wx",mode:0o600});
   }

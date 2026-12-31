@@ -166,7 +166,8 @@ function stop(p, n, i, event, prev, next, f) {
   const aspirate = !voice && !event.isCoda && prev?.phone !== "S" && !rest(next);
   const tail = affricate ? Math.round((voice ? 0.59 : 0.57) * n)
     : aspirate ? Math.min(4, Math.round(0.42 * n)) : 1;
-  const release = Math.max(0, n - 1 - Math.max(1, tail));
+  const lead = event.rhythm?.release?.leadFrames;
+  const release = lead===undefined ? Math.max(0, n - 1 - Math.max(1, tail)) : n-lead;
   if (i < release) {
     const level = voice ? -36 - 7 * i / release : -76;
     return { level, ap: voice ? periodic : unvoiced, power: x => peak(x, 180, 130) ** 2 };

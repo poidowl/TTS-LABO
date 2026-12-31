@@ -546,7 +546,13 @@ struct DecodeFlags {
     locus_w: f64,
 }
 
-fn decode_wav(model: &Mimi21Model, dsp: &DspTables, x16: &[f64], flags: DecodeFlags) -> (Vec<String>, &'static str, f64) {
+fn decode_wav(
+    model: &Mimi21Model,
+    dsp: &DspTables,
+    x16: &[f64],
+    flags: DecodeFlags,
+    align_seq: Option<&[usize]>,
+) -> (Vec<String>, Vec<(String, usize, usize)>, &'static str, f64) {
     let mut x = x16.to_vec();
     if x.len() < FRAME_LEN {
         x.resize(FRAME_LEN, 0.0);
@@ -709,7 +715,7 @@ fn decode_wav(model: &Mimi21Model, dsp: &DspTables, x16: &[f64], flags: DecodeFl
     // Wall 3: Formant-diversity non-speech gate + FS01 dual-stream denoiser + missing-feature weights
     let rms_peak = log_rms.iter().copied().fold(f64::NEG_INFINITY, f64::max);
     if rms_peak.exp() < 1.5e-3 || t_len < 4 {
-        return (Vec::new(), "reject_nonspeech", 1.0);
+        return (Vec::new(), Vec::new(), "reject_nonspeech", 1.0);
     }
 
     let noise_floor = track_noise_floor(&mel, 80, 10, 15.0);
@@ -791,12 +797,13 @@ fn decode_wav(model: &Mimi21Model, dsp: &DspTables, x16: &[f64], flags: DecodeFl
     let mut mel_clean = mel.clone();
     let mut feat_w = vec![[1.0; FEAT_DIM]; t_len];
     let mut noisy_weights = false;
+    let mut est_snr_db = 30.0;
 
     if flags.use_noise {
         if !has_speech {
-            return (Vec::new(), "reject_nonspeech", 1.0);
+            return (Vec::new(), Vec::new(), "reject_nonspeech", 1.0);
         }
-        let est_snr_db = if n_core > 0 {
+        est_snr_db = if n_core > 0 {
             let s: f64 = (0..t_len).filter(|&t| core_smooth[t]).map(|t| snr_mid[t]).sum();
             (s / (n_core as f64)) * 4.343
         } else { 0.0 };
@@ -931,7 +938,7 @@ fn decode_wav(model: &Mimi21Model, dsp: &DspTables, x16: &[f64], flags: DecodeFl
         let mut best_a = 0.0;
         let mut score_1 = f64::INFINITY;
         let mut alpha_1 = 0.0;
-        for li in 0..23 {
+        for li in 0..27 {
             let lam = 0.80 + 0.02 * (li as f64);
             let wv = warp_mel(&v_mel, lam, &dsp.mel_hz);
             let mut mu_u = [0.0; N_MELS];
@@ -1061,17 +1068,31 @@ fn decode_wav(model: &Mimi21Model, dsp: &DspTables, x16: &[f64], flags: DecodeFl
         feats[t][53] = burst[t].clamp(0.0, 4.0);
     }
 
-    // Wall 2: Fast Shared-Precision K=3 Sub-Means Scoring with precomputed clean fast path!
+    // Wall 2: Fast Shared-Precision K=3 Sub-Means Scoring
     let p_cnt = model.vocab.len();
     let s_cnt = p_cnt * 3;
     let k_lim = if flags.use_k3 { K_SUB } else { 1 };
     let acoustic_scale = flags.ac_scale;
+    let first_sp = speech_mask.iter().position(|&v| v);
+    let last_sp = speech_mask.iter().rposition(|&v| v);
+    let inner_gap_pen = if flags.use_noise && est_snr_db < 14.0 {
+        2.0 + 23.0 * ((est_snr_db - 6.0) / 8.0).max(0.0)
+    } else {
+        25.0
+    };
     let mut pref = vec![0.0; (t_len + 1) * s_cnt];
 
     for t in 0..t_len {
         let x_t = &feats[t];
         let w_t = &feat_w[t];
-        let non_sp = flags.use_noise && !speech_mask[t];
+        let non_sp_pen = if flags.use_noise && !speech_mask[t] {
+            match (first_sp, last_sp) {
+                (Some(fs), Some(ls)) if t >= fs && t <= ls => inner_gap_pen,
+                _ => 25.0,
+            }
+        } else {
+            0.0
+        };
 
         if !noisy_weights {
             let mut x2 = [0.0; FEAT_DIM];
@@ -1116,7 +1137,7 @@ fn decode_wav(model: &Mimi21Model, dsp: &DspTables, x16: &[f64], flags: DecodeFl
                     mn - se.ln()
                 };
                 let mut c = (lse + 0.5 * model.log_det[s]) * acoustic_scale;
-                if non_sp && s >= 3 { c += 25.0; }
+                if non_sp_pen > 0.0 && s >= 3 { c += non_sp_pen; }
                 pref[(t + 1) * s_cnt + s] = pref[t * s_cnt + s] + c;
             }
         } else {
@@ -1182,7 +1203,7 @@ fn decode_wav(model: &Mimi21Model, dsp: &DspTables, x16: &[f64], flags: DecodeFl
                     mn - se.ln()
                 };
                 let mut c = (lse + 0.5 * w_mean * model.log_det[s]) * acoustic_scale;
-                if non_sp && s >= 3 { c += 25.0; }
+                if non_sp_pen > 0.0 && s >= 3 { c += non_sp_pen; }
                 pref[(t + 1) * s_cnt + s] = pref[t * s_cnt + s] + c;
             }
         }
@@ -1238,6 +1259,148 @@ fn decode_wav(model: &Mimi21Model, dsp: &DspTables, x16: &[f64], flags: DecodeFl
                 locus_nll[t * cc + idx] = (locus_nll[t * cc + idx] - mean_v).clamp(-2.0, 2.0);
             }
         }
+    }
+
+    // Optional pure-DSP constrained segmental HSMM forced alignment mode
+    if let Some(seq) = align_seq {
+        let m_len = seq.len();
+        if m_len == 0 || t_len < m_len {
+            return (Vec::new(), Vec::new(), "align_fail", best_lam);
+        }
+        let n_slots = 2 * m_len + 1; // even: optional sil, odd: mandatory seq[k/2]
+        let inf = 1e18;
+        let mut dp_a = vec![inf; (t_len + 1) * n_slots];
+        let mut bp_prev_t = vec![-1i32; (t_len + 1) * n_slots];
+        let mut bp_prev_k = vec![-1i32; (t_len + 1) * n_slots];
+        dp_a[0] = 0.0;
+        let dur_w = flags.dur_w;
+        let max_d_al = 60usize;
+        let mut dur_cost = vec![0.0; p_cnt * (max_d_al + 1)];
+        for pi in 0..p_cnt {
+            for d in 1..=max_d_al {
+                let z = ((d as f64).ln() - model.dur_mu[pi]) / model.dur_sd[pi];
+                dur_cost[pi * (max_d_al + 1) + d] = dur_w * (0.5 * z * z + model.dur_sd[pi].ln());
+            }
+        }
+        for t in 0..=t_len {
+            let max_k = (2 * t + 1).min(n_slots);
+            let min_k = if t_len - t < m_len { 2 * (m_len - (t_len - t)) } else { 0 };
+            for k in min_k..max_k {
+                if k % 2 == 0 {
+                    // Optional silence slot: skip (d=0) from k-1, or emit sil from k-1 or k
+                    let mut best = dp_a[t * n_slots + k];
+                    let mut b_pt = bp_prev_t[t * n_slots + k];
+                    let mut b_pk = bp_prev_k[t * n_slots + k];
+                    if k > 0 {
+                        let skip_v = dp_a[t * n_slots + (k - 1)];
+                        if skip_v < best {
+                            best = skip_v;
+                            b_pt = t as i32;
+                            b_pk = (k - 1) as i32;
+                        }
+                    }
+                    let max_sil_d = if k == 0 || k + 1 == n_slots { 60 } else { 28 };
+                    let hi_d = t.min(max_sil_d);
+                    for d in 2..=hi_d {
+                        let t0 = t - d;
+                        let v_s0 = dp_a[t0 * n_slots + k];
+                        let v_p0 = if k > 0 { dp_a[t0 * n_slots + (k - 1)] } else { inf };
+                        if v_s0 >= inf * 0.5 && v_p0 >= inf * 0.5 { continue; }
+                        let ac = pref[t * s_cnt + 1] - pref[t0 * s_cnt + 1];
+                        let sc = ac + dur_cost[d];
+                        let v_self = v_s0 + sc;
+                        if v_self < best {
+                            best = v_self;
+                            b_pt = t0 as i32;
+                            b_pk = k as i32;
+                        }
+                        if k > 0 {
+                            let v_prev = v_p0 + sc + 0.5;
+                            if v_prev < best {
+                                best = v_prev;
+                                b_pt = t0 as i32;
+                                b_pk = (k - 1) as i32;
+                            }
+                        }
+                    }
+                    dp_a[t * n_slots + k] = best;
+                    bp_prev_t[t * n_slots + k] = b_pt;
+                    bp_prev_k[t * n_slots + k] = b_pk;
+                } else if t >= 1 {
+                    // Mandatory speech phone slot seq[k/2]
+                    let p = seq[k / 2];
+                    let s0 = p * 3;
+                    let c_cur = model.p_cls[p];
+                    let c_prev = if k == 1 { 0 } else { model.p_cls[seq[k / 2 - 1]] };
+                    let hi_d = t.min(model.dur_max[p].max(36));
+                    let mut best = inf;
+                    let mut b_pt = -1i32;
+                    for d in 1..=hi_d {
+                        let t0 = t - d;
+                        let prev_v = dp_a[t0 * n_slots + (k - 1)];
+                        if prev_v >= inf * 0.5 { continue; }
+                        let ac = if d >= 3 {
+                            let c1 = t0 + d / 3;
+                            let c2 = t0 + (2 * d) / 3;
+                            (pref[c1 * s_cnt + s0] - pref[t0 * s_cnt + s0])
+                                + (pref[c2 * s_cnt + s0 + 1] - pref[c1 * s_cnt + s0 + 1])
+                                + (pref[t * s_cnt + s0 + 2] - pref[c2 * s_cnt + s0 + 2])
+                        } else if d == 2 {
+                            (pref[(t0 + 1) * s_cnt + s0] - pref[t0 * s_cnt + s0])
+                                + (pref[t * s_cnt + s0 + 2] - pref[(t0 + 1) * s_cnt + s0 + 2])
+                        } else {
+                            pref[t * s_cnt + s0 + 1] - pref[t0 * s_cnt + s0 + 1]
+                        };
+                        let mut cand = prev_v + ac + dur_cost[p * (max_d_al + 1) + d];
+                        if flags.use_locus && t0 > 0 && t0 < t_len {
+                            cand += locus_nll[t0 * cc + c_prev * N_CLASSES + c_cur];
+                        }
+                        if cand < best {
+                            best = cand;
+                            b_pt = t0 as i32;
+                        }
+                    }
+                    dp_a[t * n_slots + k] = best;
+                    bp_prev_t[t * n_slots + k] = b_pt;
+                    bp_prev_k[t * n_slots + k] = (k - 1) as i32;
+                }
+            }
+        }
+        if dp_a[t_len * n_slots + (n_slots - 1)] >= inf * 0.5 {
+            return (Vec::new(), Vec::new(), "align_fail", best_lam);
+        }
+        let mut raw_segs: Vec<(String, usize, usize)> = Vec::new();
+        let (mut ct, mut ck) = (t_len as i32, (n_slots - 1) as i32);
+        while ct > 0 || ck > 0 {
+            let idx = (ct as usize) * n_slots + (ck as usize);
+            let nt = bp_prev_t[idx];
+            let nk = bp_prev_k[idx];
+            if nt < 0 || nk < 0 { break; }
+            if nt < ct {
+                let sym = if ck % 2 == 0 {
+                    "sil".to_string()
+                } else {
+                    model.vocab[seq[(ck as usize) / 2]].clone()
+                };
+                raw_segs.push((sym, nt as usize, ct as usize));
+            }
+            ct = nt;
+            ck = nk;
+        }
+        raw_segs.reverse();
+        // Merge adjacent sil segments cleanly
+        let mut segs: Vec<(String, usize, usize)> = Vec::with_capacity(raw_segs.len());
+        for (sym, a, b) in raw_segs {
+            if let Some(last) = segs.last_mut() {
+                if last.0 == "sil" && sym == "sil" && last.2 == a {
+                    last.2 = b;
+                    continue;
+                }
+            }
+            segs.push((sym, a, b));
+        }
+        let phones: Vec<String> = segs.iter().filter(|(s, _, _)| s != "sil").map(|(s, _, _)| s.clone()).collect();
+        return (phones, segs, "ok", best_lam);
     }
 
     // O(T * (P^2 + D_max * P)) Segmental HSMM Viterbi DP
@@ -1334,29 +1497,32 @@ fn decode_wav(model: &Mimi21Model, dsp: &DspTables, x16: &[f64], flags: DecodeFl
         if v < best_end { best_end = v; end_p = p; }
     }
     if best_end >= inf * 0.5 {
-        return (Vec::new(), "no_path", best_lam);
+        return (Vec::new(), Vec::new(), "no_path", best_lam);
     }
 
+    let mut segs = Vec::new();
     let mut phones = Vec::new();
     let (mut ct, mut cp) = (t_len as i32, end_p as i32);
     while ct > 0 && cp >= 0 {
         let idx = (ct as usize) * p_cnt + (cp as usize);
+        let nt = bp_t[idx];
+        let np = bp_p[idx];
+        segs.push((model.vocab[cp as usize].clone(), nt as usize, ct as usize));
         if cp > 0 {
             phones.push(model.vocab[cp as usize].clone());
         }
-        let nt = bp_t[idx];
-        let np = bp_p[idx];
         ct = nt;
         cp = np;
     }
+    segs.reverse();
     phones.reverse();
-    (phones, "ok", best_lam)
+    (phones, segs, "ok", best_lam)
 }
 
 fn main() {
     let args: Vec<String> = env::args().collect();
     if args.len() < 3 {
-        eprintln!("Usage: mimi21_rust <model.mimi21> [--no-vessel] [--no-noise] [--no-comb] [--no-locus] [--no-short20] [--no-rank4] [--no-k3] <wav1> [...]");
+        eprintln!("Usage: mimi21_rust <model.mimi21> [--segments] [--align-file=<tsv>] [--no-vessel] [--no-noise] [--no-comb] [--no-locus] [--no-short20] [--no-rank4] [--no-k3] <wav1> [...]");
         std::process::exit(2);
     }
     let model = Mimi21Model::load(Path::new(&args[1])).unwrap_or_else(|e| {
@@ -1378,6 +1544,8 @@ fn main() {
         phone_pen: 0.2,
         locus_w: 0.35,
     };
+    let mut emit_segments = false;
+    let mut align_file: Option<String> = None;
     let mut wavs = Vec::new();
     for a in &args[2..] {
         if let Some(v) = a.strip_prefix("--ac-scale=") {
@@ -1390,8 +1558,12 @@ fn main() {
             flags.phone_pen = v.parse().unwrap_or(flags.phone_pen);
         } else if let Some(v) = a.strip_prefix("--locus-w=") {
             flags.locus_w = v.parse().unwrap_or(flags.locus_w);
+        } else if let Some(v) = a.strip_prefix("--align-file=") {
+            align_file = Some(v.to_string());
+            emit_segments = true;
         } else {
             match a.as_str() {
+                "--segments" => emit_segments = true,
                 "--no-vessel" => flags.use_vessel = false,
                 "--no-noise" => flags.use_noise = false,
                 "--no-comb" => flags.use_comb = false,
@@ -1403,6 +1575,47 @@ fn main() {
             }
         }
     }
+
+    if let Some(af) = align_file {
+        let content = fs::read_to_string(&af).unwrap_or_else(|e| {
+            eprintln!("align-file error: {e}");
+            std::process::exit(1);
+        });
+        for line in content.lines() {
+            if line.trim().is_empty() { continue; }
+            let mut parts = line.splitn(2, '\t');
+            let wp = parts.next().unwrap_or("").trim();
+            let ph_str = parts.next().unwrap_or("").trim();
+            let mut seq = Vec::new();
+            let mut missing = false;
+            for tok in ph_str.split_whitespace() {
+                let norm = match tok { "I" => "i", "U" => "u", x => x };
+                if norm == "sil" || norm == "pau" || norm == "sp" || norm == "_" { continue; }
+                if let Some(idx) = model.vocab.iter().position(|v| v == norm) {
+                    seq.push(idx);
+                } else {
+                    missing = true;
+                    break;
+                }
+            }
+            if missing || seq.is_empty() {
+                println!("{{\"guard\":\"oov_phone\",\"lambda\":1.000,\"segments\":[]}}");
+                continue;
+            }
+            let x16 = match read_wav_16k(Path::new(wp)) {
+                Ok(v) => v,
+                Err(_) => {
+                    println!("{{\"guard\":\"wav_err\",\"lambda\":1.000,\"segments\":[]}}");
+                    continue;
+                }
+            };
+            let (_, segs, guard, lam) = decode_wav(&model, &dsp, &x16, flags, Some(&seq));
+            let s_json: Vec<String> = segs.iter().map(|(s, a, b)| format!("[\"{s}\",{a},{b}]")).collect();
+            println!("{{\"guard\":\"{guard}\",\"lambda\":{lam:.3},\"segments\":[{}]}}", s_json.join(","));
+        }
+        return;
+    }
+
     for w in &wavs {
         let t0 = Instant::now();
         let x16 = read_wav_16k(Path::new(w)).unwrap_or_else(|e| {
@@ -1410,13 +1623,22 @@ fn main() {
             std::process::exit(1);
         });
         let dur_ms = (x16.len() as f64) * 1000.0 / (SR as f64);
-        let (phones, guard, lam) = decode_wav(&model, &dsp, &x16, flags);
+        let (phones, segs, guard, lam) = decode_wav(&model, &dsp, &x16, flags, None);
         let ms = t0.elapsed().as_secs_f64() * 1000.0;
         let p_json: Vec<String> = phones.iter().map(|s| format!("\"{s}\"")).collect();
-        println!(
-            "{{\"guard\":\"{guard}\",\"lambda\":{lam:.3},\"dur_ms\":{dur_ms:.1},\"cpu_ms\":{ms:.2},\"phones\":[{}]}}",
-            p_json.join(",")
-        );
+        if emit_segments {
+            let s_json: Vec<String> = segs.iter().map(|(s, a, b)| format!("[\"{s}\",{a},{b}]")).collect();
+            println!(
+                "{{\"guard\":\"{guard}\",\"lambda\":{lam:.3},\"dur_ms\":{dur_ms:.1},\"cpu_ms\":{ms:.2},\"phones\":[{}],\"segments\":[{}]}}",
+                p_json.join(","),
+                s_json.join(",")
+            );
+        } else {
+            println!(
+                "{{\"guard\":\"{guard}\",\"lambda\":{lam:.3},\"dur_ms\":{dur_ms:.1},\"cpu_ms\":{ms:.2},\"phones\":[{}]}}",
+                p_json.join(",")
+            );
+        }
     }
 }
 

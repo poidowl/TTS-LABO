@@ -189,17 +189,39 @@ class TestMimiR21(unittest.TestCase):
             if rust_bin.exists():
                 wp_c = tdp / "clean.wav"
                 wp_n = tdp / "noisy.wav"
+                wp_0db = tdp / "noisy0db.wav"
+                x_0db = mix_at_snr(x_clean, make_noise_waveform(len(x_clean), "modulated_r17", 77), 0.0)
                 _write_wav16(wp_c, x_clean)
                 _write_wav16(wp_n, x_noisy)
+                _write_wav16(wp_0db, x_0db)
+                # Read back quantized PCM16 so Python and Rust see identical samples
+                from dsp21 import read_wav_16k
+                py_c_q = decode_mimi21(m2, read_wav_16k(wp_c))
+                py_n_q = decode_mimi21(m2, read_wav_16k(wp_n))
+                py_0_q = decode_mimi21(m2, read_wav_16k(wp_0db))
                 proc = subprocess.run(
-                    [str(rust_bin), str(mp), str(wp_c), str(wp_n)],
+                    [str(rust_bin), str(mp), "--segments", str(wp_c), str(wp_n), str(wp_0db)],
                     capture_output=True, text=True, check=True,
                 )
                 lines = [json.loads(ln) for ln in proc.stdout.strip().splitlines()]
-                self.assertEqual(lines[0]["guard"], py_clean["guard"])
-                self.assertEqual(lines[0]["phones"], py_clean["phones"])
-                self.assertEqual(lines[1]["guard"], py_noisy["guard"])
-                self.assertEqual(lines[1]["phones"], py_noisy["phones"])
+                self.assertEqual(lines[0]["guard"], py_c_q["guard"])
+                self.assertEqual(lines[0]["phones"], py_c_q["phones"])
+                self.assertEqual(lines[1]["guard"], py_n_q["guard"])
+                self.assertEqual(lines[1]["phones"], py_n_q["phones"])
+                self.assertEqual(lines[2]["guard"], py_0_q["guard"])
+                self.assertEqual(lines[2]["phones"], py_0_q["phones"])
+                self.assertGreaterEqual(len(lines[0]["segments"]), 3)
+
+                # Verify pure-DSP forced alignment (--align-file) matches target sequence exactly
+                tsv = tdp / "align.tsv"
+                tsv.write_text(f"{wp_c}\ta i u e o\n", encoding="utf-8")
+                aproc = subprocess.run(
+                    [str(rust_bin), str(mp), f"--align-file={tsv}"],
+                    capture_output=True, text=True, check=True,
+                )
+                al = json.loads(aproc.stdout.strip())
+                self.assertEqual(al["guard"], "ok")
+                self.assertEqual([s[0] for s in al["segments"] if s[0] != "sil"], ["a", "i", "u", "e", "o"])
 
 
 if __name__ == "__main__":

@@ -20,7 +20,7 @@ _TILT_BASIS = _LOG_F - _LOG_F.mean()
 _TILT_NORM2 = float(np.dot(_TILT_BASIS, _TILT_BASIS))
 _MEL_GRID = np.arange(N_MELS, dtype=np.float64)
 
-LAMBDA_GRID = np.linspace(0.80, 1.24, 23)
+LAMBDA_GRID = np.linspace(0.80, 1.32, 27)
 LAMBDA_DEADZONE_GAIN = 0.008
 CAVITY_DEADZONE_DIST = 0.030
 

@@ -436,6 +436,7 @@ def _viterbi_from_precomputed(
     locus_vec: np.ndarray,
     speech_mask: np.ndarray,
     *,
+    est_snr_db: float = 30.0,
     use_noise: bool = True,
     use_locus: bool = True,
     allow_short_20ms: bool = True,
@@ -457,7 +458,21 @@ def _viterbi_from_precomputed(
     if use_noise:
         non_sp = ~speech_mask
         if np.any(non_sp):
-            nll[non_sp, 1:, :] += 25.0
+            if est_snr_db < 14.0 and np.any(speech_mask):
+                # Keep full +25.0 silence wall on leading/trailing padding, but soften interior
+                # mid-utterance gaps in heavy noise (e.g. 0 dB) so consonants are not crushed to sil.
+                sp_idx = np.nonzero(speech_mask)[0]
+                first_sp, last_sp = int(sp_idx[0]), int(sp_idx[-1])
+                gap_pen = 2.0 + 23.0 * max(0.0, (est_snr_db - 6.0) / 8.0)
+                outer = non_sp.copy()
+                outer[first_sp : last_sp + 1] = False
+                inner = non_sp & (~outer)
+                if np.any(outer):
+                    nll[outer, 1:, :] += 25.0
+                if np.any(inner):
+                    nll[inner, 1:, :] += gap_pen
+            else:
+                nll[non_sp, 1:, :] += 25.0
 
     pref = np.zeros((T + 1, P, 3), dtype=np.float64)
     pref[1:] = np.cumsum(nll, axis=0)
@@ -923,8 +938,11 @@ def train_mimi21(
                         continue
                     hp[a:b] = pi
                     L = b - a
-                    if pi == 0 or L < 3:
+                    if pi == 0 or L == 1:
                         hst[a:b] = 1
+                    elif L == 2:
+                        hst[a] = 0
+                        hst[a + 1] = 2
                     else:
                         c1 = a + L // 3
                         c2 = a + (2 * L) // 3
@@ -1012,6 +1030,7 @@ def decode_mimi21(
     locus_vec = extract_boundary_locus_51(mel_c, raw["log_rms"], raw["harm"], raw["zcr"])
     segs, guard = _viterbi_from_precomputed(
         model, feats, ns["feat_weights"], locus_vec, ns["speech_mask"],
+        est_snr_db=float(ns["est_snr_db"]),
         use_noise=use_noise, use_locus=use_locus, allow_short_20ms=allow_short_20ms,
         use_rank4=use_rank4, use_k3=use_k3,
         lm_weight=lm_weight, dur_weight=dur_weight, locus_weight=locus_weight,

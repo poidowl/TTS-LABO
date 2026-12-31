@@ -1,0 +1,595 @@
+{
+  "version": "MIMI-R21.2-FullCorpus-MultiSpeaker",
+  "zero_neural_weights": true,
+  "zero_word_dictionary": true,
+  "zero_neural_alignment_teacher": true,
+  "r21_2_upgrades": [
+    "LAMBDA_GRID extended 0.80..1.32 (27 pts) for high-pitched voices",
+    "Pass-4 Seq-Viterbi L==2 state assignment aligned with Viterbi (state 0 -> state 2)",
+    "Interior speech-island gap softening at est_snr_db < 14 dB",
+    "Pure-DSP constrained segmental HSMM forced aligner (--align-file) and --segments in mimi21_rust",
+    "4-core checkpointed + float32 factorized full-corpus training pipeline (train_full21.py)"
+  ],
+  "corpora_summary": {
+    "jsut_full_train": {
+      "clips": 5043,
+      "phones": 300567,
+      "skip": {
+        "oov_phone": 2
+      }
+    },
+    "fleurs_train": {
+      "clips": 2202,
+      "phones": 235840,
+      "hours": 7.071,
+      "genders": {
+        "FEMALE": 1870,
+        "MALE": 332
+      },
+      "skip": {
+        "unrepresented": 6,
+        "dur_outlier": 6
+      }
+    },
+    "fleurs_dev": {
+      "clips": 78,
+      "phones": 9035,
+      "genders": {
+        "MALE": 30,
+        "FEMALE": 48
+      }
+    },
+    "fleurs_test_locked": {
+      "clips": 319,
+      "phones": 36895,
+      "simple_clips": 167,
+      "other_clips": 152,
+      "genders": {
+        "MALE": 278,
+        "FEMALE": 41
+      },
+      "clipped_samples": 3857,
+      "skip": {
+        "repeat_text": 329,
+        "unrepresented": 2
+      }
+    },
+    "split_hygiene_zero_overlap": true,
+    "elapsed_sec": 262.99
+  },
+  "pure_dsp_fleurs_alignment": {
+    "input_clips": 2202,
+    "aligned_clips": 2202,
+    "failed_clips": 0,
+    "yield_pct": 100.0,
+    "genders": {
+      "FEMALE": 1870,
+      "MALE": 332
+    },
+    "median_lambda_male": 0.88,
+    "median_lambda_female": 1.08,
+    "note": "Aligned exclusively by Stage-1 115.8 KB pure-DSP Rust engine (zero neural teacher)."
+  },
+  "models": {
+    "r21_2_45utt_jsut": {
+      "model_size_bytes": 118589,
+      "model_size_kb": 115.81,
+      "model_gzip9_bytes": 94333,
+      "model_gzip9_kb": 92.12,
+      "rust_binary_kb": 487.3,
+      "extra_flags": [],
+      "jsut_heldout": {
+        "utts": 15,
+        "ref_phones": 1075,
+        "edits": 263,
+        "S": 122,
+        "D": 124,
+        "I": 17,
+        "per_pct": 24.465,
+        "rust_xrt_1core": 40.78,
+        "rust_xrt_wall": 40.64,
+        "median_lambda": 1.0,
+        "py_rust_exact_parity": true
+      },
+      "amitaro_0shot": {
+        "utts": 15,
+        "ref_phones": 764,
+        "edits": 356,
+        "S": 232,
+        "D": 107,
+        "I": 17,
+        "per_pct": 46.597,
+        "rust_xrt_1core": 44.21,
+        "median_lambda": 1.32,
+        "max_lambda": 1.32
+      },
+      "jsut_gust_10db": {
+        "utts": 15,
+        "ref_phones": 1075,
+        "edits": 410,
+        "S": 207,
+        "D": 194,
+        "I": 9,
+        "per_pct": 38.14
+      },
+      "jsut_mod17_10db": {
+        "utts": 15,
+        "ref_phones": 1075,
+        "edits": 612,
+        "S": 316,
+        "D": 294,
+        "I": 2,
+        "per_pct": 56.93
+      },
+      "jsut_mod17_0db": {
+        "utts": 15,
+        "ref_phones": 1075,
+        "edits": 852,
+        "S": 131,
+        "D": 721,
+        "I": 0,
+        "per_pct": 79.256,
+        "py_rust_exact_parity": true
+      },
+      "nonspeech_30x5s": {
+        "clips": 30,
+        "false_trigger_clips": 0,
+        "total_hallucinated_phones": 0
+      },
+      "sparse_6ph_in_5s_silence": {
+        "utts": 15,
+        "ref_phones": 90,
+        "edits": 33,
+        "S": 21,
+        "D": 7,
+        "I": 5,
+        "per_pct": 36.667,
+        "empty_outputs": 0
+      },
+      "fleurs_test_locked": {
+        "utts": 319,
+        "ref_phones": 36895,
+        "edits": 21477,
+        "S": 9704,
+        "D": 11584,
+        "I": 189,
+        "per_pct": 58.211,
+        "rust_xrt_1core": 28.18,
+        "rust_xrt_wall": 28.16,
+        "median_lambda": 0.94,
+        "empty_outputs": 0,
+        "subgroups": {
+          "simple": {
+            "utts": 167,
+            "ref_phones": 17405,
+            "edits": 9951,
+            "S": 4583,
+            "D": 5279,
+            "I": 89,
+            "per_pct": 57.173,
+            "median_lambda": 0.94
+          },
+          "other": {
+            "utts": 152,
+            "ref_phones": 19490,
+            "edits": 11526,
+            "S": 5121,
+            "D": 6305,
+            "I": 100,
+            "per_pct": 59.138,
+            "median_lambda": 0.94
+          },
+          "MALE": {
+            "utts": 278,
+            "ref_phones": 32479,
+            "edits": 19003,
+            "S": 8473,
+            "D": 10400,
+            "I": 130,
+            "per_pct": 58.509,
+            "median_lambda": 0.94
+          },
+          "FEMALE": {
+            "utts": 41,
+            "ref_phones": 4416,
+            "edits": 2474,
+            "S": 1231,
+            "D": 1184,
+            "I": 59,
+            "per_pct": 56.024,
+            "median_lambda": 0.84
+          }
+        },
+        "median_clip_per_pct": 56.281,
+        "max_clip_insertions": 7
+      }
+    },
+    "stage1_jsut5043": {
+      "model_size_bytes": 118589,
+      "model_size_kb": 115.81,
+      "model_gzip9_bytes": 97198,
+      "model_gzip9_kb": 94.92,
+      "rust_binary_kb": 487.7,
+      "extra_flags": [],
+      "jsut_heldout": {
+        "utts": 15,
+        "ref_phones": 1075,
+        "edits": 239,
+        "S": 110,
+        "D": 102,
+        "I": 27,
+        "per_pct": 22.233,
+        "rust_xrt_1core": 42.69,
+        "rust_xrt_wall": 42.54,
+        "median_lambda": 1.0,
+        "py_rust_exact_parity": true
+      },
+      "amitaro_0shot": {
+        "utts": 15,
+        "ref_phones": 764,
+        "edits": 311,
+        "S": 216,
+        "D": 70,
+        "I": 25,
+        "per_pct": 40.707,
+        "rust_xrt_1core": 47.28,
+        "median_lambda": 1.32,
+        "max_lambda": 1.32
+      },
+      "jsut_gust_10db": {
+        "utts": 15,
+        "ref_phones": 1075,
+        "edits": 414,
+        "S": 237,
+        "D": 165,
+        "I": 12,
+        "per_pct": 38.512
+      },
+      "jsut_mod17_10db": {
+        "utts": 15,
+        "ref_phones": 1075,
+        "edits": 640,
+        "S": 404,
+        "D": 206,
+        "I": 30,
+        "per_pct": 59.535
+      },
+      "jsut_mod17_0db": {
+        "utts": 15,
+        "ref_phones": 1075,
+        "edits": 780,
+        "S": 294,
+        "D": 484,
+        "I": 2,
+        "per_pct": 72.558,
+        "py_rust_exact_parity": true
+      },
+      "nonspeech_30x5s": {
+        "clips": 30,
+        "false_trigger_clips": 0,
+        "total_hallucinated_phones": 0
+      },
+      "sparse_6ph_in_5s_silence": {
+        "utts": 15,
+        "ref_phones": 90,
+        "edits": 37,
+        "S": 23,
+        "D": 5,
+        "I": 9,
+        "per_pct": 41.111,
+        "empty_outputs": 0
+      },
+      "fleurs_test_locked": {
+        "utts": 319,
+        "ref_phones": 36895,
+        "edits": 20188,
+        "S": 10759,
+        "D": 9065,
+        "I": 364,
+        "per_pct": 54.717,
+        "rust_xrt_1core": 29.9,
+        "rust_xrt_wall": 29.88,
+        "median_lambda": 0.94,
+        "empty_outputs": 0,
+        "subgroups": {
+          "simple": {
+            "utts": 167,
+            "ref_phones": 17405,
+            "edits": 9384,
+            "S": 5095,
+            "D": 4086,
+            "I": 203,
+            "per_pct": 53.916,
+            "median_lambda": 0.94
+          },
+          "other": {
+            "utts": 152,
+            "ref_phones": 19490,
+            "edits": 10804,
+            "S": 5664,
+            "D": 4979,
+            "I": 161,
+            "per_pct": 55.434,
+            "median_lambda": 0.94
+          },
+          "MALE": {
+            "utts": 278,
+            "ref_phones": 32479,
+            "edits": 17831,
+            "S": 9342,
+            "D": 8243,
+            "I": 246,
+            "per_pct": 54.9,
+            "median_lambda": 0.94
+          },
+          "FEMALE": {
+            "utts": 41,
+            "ref_phones": 4416,
+            "edits": 2357,
+            "S": 1417,
+            "D": 822,
+            "I": 118,
+            "per_pct": 53.374,
+            "median_lambda": 0.84
+          }
+        },
+        "median_clip_per_pct": 51.908,
+        "max_clip_insertions": 11
+      }
+    },
+    "stage2_multispeaker_7245": {
+      "model_size_bytes": 118589,
+      "model_size_kb": 115.81,
+      "model_gzip9_bytes": 98591,
+      "model_gzip9_kb": 96.28,
+      "rust_binary_kb": 487.3,
+      "extra_flags": [],
+      "jsut_heldout": {
+        "utts": 15,
+        "ref_phones": 1075,
+        "edits": 286,
+        "S": 145,
+        "D": 98,
+        "I": 43,
+        "per_pct": 26.605,
+        "rust_xrt_1core": 39.51,
+        "rust_xrt_wall": 39.39,
+        "median_lambda": 1.0,
+        "py_rust_exact_parity": true
+      },
+      "amitaro_0shot": {
+        "utts": 15,
+        "ref_phones": 764,
+        "edits": 296,
+        "S": 203,
+        "D": 72,
+        "I": 21,
+        "per_pct": 38.743,
+        "rust_xrt_1core": 45.44,
+        "median_lambda": 1.32,
+        "max_lambda": 1.32
+      },
+      "jsut_gust_10db": {
+        "utts": 15,
+        "ref_phones": 1075,
+        "edits": 430,
+        "S": 226,
+        "D": 199,
+        "I": 5,
+        "per_pct": 40.0
+      },
+      "jsut_mod17_10db": {
+        "utts": 15,
+        "ref_phones": 1075,
+        "edits": 612,
+        "S": 345,
+        "D": 263,
+        "I": 4,
+        "per_pct": 56.93
+      },
+      "jsut_mod17_0db": {
+        "utts": 15,
+        "ref_phones": 1075,
+        "edits": 836,
+        "S": 159,
+        "D": 677,
+        "I": 0,
+        "per_pct": 77.767,
+        "py_rust_exact_parity": true
+      },
+      "nonspeech_30x5s": {
+        "clips": 30,
+        "false_trigger_clips": 0,
+        "total_hallucinated_phones": 0
+      },
+      "sparse_6ph_in_5s_silence": {
+        "utts": 15,
+        "ref_phones": 90,
+        "edits": 37,
+        "S": 25,
+        "D": 5,
+        "I": 7,
+        "per_pct": 41.111,
+        "empty_outputs": 0
+      },
+      "fleurs_test_locked": {
+        "utts": 319,
+        "ref_phones": 36895,
+        "edits": 18455,
+        "S": 8200,
+        "D": 10037,
+        "I": 218,
+        "per_pct": 50.02,
+        "rust_xrt_1core": 28.56,
+        "rust_xrt_wall": 28.53,
+        "median_lambda": 0.94,
+        "empty_outputs": 0,
+        "subgroups": {
+          "simple": {
+            "utts": 167,
+            "ref_phones": 17405,
+            "edits": 8514,
+            "S": 3846,
+            "D": 4565,
+            "I": 103,
+            "per_pct": 48.917,
+            "median_lambda": 0.94
+          },
+          "other": {
+            "utts": 152,
+            "ref_phones": 19490,
+            "edits": 9941,
+            "S": 4354,
+            "D": 5472,
+            "I": 115,
+            "per_pct": 51.006,
+            "median_lambda": 0.94
+          },
+          "MALE": {
+            "utts": 278,
+            "ref_phones": 32479,
+            "edits": 16550,
+            "S": 7282,
+            "D": 9088,
+            "I": 180,
+            "per_pct": 50.956,
+            "median_lambda": 0.94
+          },
+          "FEMALE": {
+            "utts": 41,
+            "ref_phones": 4416,
+            "edits": 1905,
+            "S": 918,
+            "D": 949,
+            "I": 38,
+            "per_pct": 43.139,
+            "median_lambda": 0.84
+          }
+        },
+        "median_clip_per_pct": 46.809,
+        "max_clip_insertions": 7
+      }
+    }
+  },
+  "stage2_fleurs_no_vessel_ablation": {
+    "utts": 319,
+    "ref_phones": 36895,
+    "edits": 21508,
+    "S": 14057,
+    "D": 6185,
+    "I": 1266,
+    "per_pct": 58.295
+  },
+  "paired_live_hubert_fleurs": {
+    "utts": 319,
+    "ref_phones": 36895,
+    "edits": 1577,
+    "S": 699,
+    "D": 603,
+    "I": 275,
+    "per_pct": 4.274,
+    "model_size_mb": 116.34,
+    "xrt_1core": 3.88,
+    "total_audio_sec": 4321.7,
+    "total_cpu_sec_sum": 1221.9,
+    "median_clip_per_pct": 2.703,
+    "max_clip_insertions": 14,
+    "subgroups": {
+      "simple": {
+        "utts": 167,
+        "ref_phones": 17405,
+        "edits": 629,
+        "S": 288,
+        "D": 245,
+        "I": 96,
+        "per_pct": 3.614
+      },
+      "other": {
+        "utts": 152,
+        "ref_phones": 19490,
+        "edits": 948,
+        "S": 411,
+        "D": 358,
+        "I": 179,
+        "per_pct": 4.864
+      },
+      "MALE": {
+        "utts": 278,
+        "ref_phones": 32479,
+        "edits": 1428,
+        "S": 644,
+        "D": 564,
+        "I": 220,
+        "per_pct": 4.397
+      },
+      "FEMALE": {
+        "utts": 41,
+        "ref_phones": 4416,
+        "edits": 149,
+        "S": 55,
+        "D": 39,
+        "I": 55,
+        "per_pct": 3.374
+      }
+    }
+  },
+  "fleurs_test_paired_bootstrap_20k": {
+    "stage2_minus_45utt": {
+      "diff_per_pt": -8.191,
+      "ci95_low_pt": -8.831,
+      "ci95_high_pt": -7.544,
+      "wins_ties_losses": [
+        290,
+        8,
+        21
+      ]
+    },
+    "stage2_minus_stage1": {
+      "diff_per_pt": -4.697,
+      "ci95_low_pt": -5.196,
+      "ci95_high_pt": -4.197,
+      "wins_ties_losses": [
+        270,
+        11,
+        38
+      ]
+    },
+    "stage1_minus_45utt": {
+      "diff_per_pt": -3.494,
+      "ci95_low_pt": -4.049,
+      "ci95_high_pt": -2.947,
+      "wins_ties_losses": [
+        228,
+        25,
+        66
+      ]
+    },
+    "stage2_full_minus_no_vessel": {
+      "diff_per_pt": -8.275,
+      "ci95_low_pt": -9.188,
+      "ci95_high_pt": -7.399,
+      "wins_ties_losses": [
+        272,
+        15,
+        32
+      ]
+    },
+    "stage2_minus_hubert": {
+      "diff_per_pt": 45.746,
+      "ci95_low_pt": 44.294,
+      "ci95_high_pt": 47.21,
+      "wins_ties_losses": [
+        0,
+        0,
+        319
+      ]
+    }
+  },
+  "published_fleurs_reference_317clips": {
+    "source": "concepts/genesis/mimi_asr/baselines/README.md (317 clips, 36,615 phones)",
+    "mimi_r13_58_8mb_per_pct": 24.195,
+    "whisper_tiny_temp0_per_pct": 15.887,
+    "whisper_tiny_retry_per_pct": 14.164,
+    "hubert_ctc_122mb_per_pct": 4.195
+  }
+}

@@ -152,6 +152,7 @@ footer p { display:flex; gap:8px; align-items:center; flex:none }
 #ruleEditor input { margin:0; accent-color:var(--teal) }
 #ruleEditor p { font-size:14px; color:#475e5d }
 .plans { display:flex; gap:10px 20px; flex-wrap:wrap; margin:17px 0 0 }
+#linkDetail { margin:2px 0 0 20px; overflow-wrap:anywhere }
 #ruleEditor #planError { color:var(--red); margin-top:8px }
 #plan,#openPlan,#captions { font-size:14px; color:var(--teal); text-decoration:underline; text-underline-offset:3px }
 #timings { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 }
@@ -388,6 +389,11 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:12px }
       <label><input type="radio" name="pace" value="plain" checked><span data-ja="標準">Original timing</span></label>
       <label><input type="radio" name="pace" value="fixed"><span data-ja="句の長さを保って音を配分">Learned rhythm, same phrase length</span></label>
       <label><input type="radio" name="pace" value="clock"><span data-ja="速さも朗読に寄せる">Learned rhythm and speed</span></label>
+    </fieldset>
+    <fieldset>
+      <legend data-ja="単語のつながり">Word linking</legend>
+      <label><input type="checkbox" id="linking" aria-describedby="linkDetail"><span data-ja="語末の d から次の弱い母音へ早めに移る">Move from final d to a weak vowel sooner</span></label>
+      <p id="linkDetail"></p>
     </fieldset>
     <div class="plans">
       <a id="plan" download data-ja="発声計画を保存・JSON">Save speech plan · JSON</a>

@@ -49,7 +49,7 @@ function respond(now, previous, question, bang) {
   return {cue:previous ? "reply" : "opening",gap:previous?.question ? 280 : 240};
 }
 
-function prepare(lines, {acted=true,dictionary,spelling,contrast,rhythm,keepTempo,strict=false}={}) {
+function prepare(lines, {acted=true,dictionary,spelling,contrast,rhythm,keepTempo,linking=false,strict=false}={}) {
   if (!Array.isArray(lines) || !lines.length || lines.length>40)
     throw Error("Expected 1 to 40 turns");
   if (typeof acted!=="boolean") throw Error("Expected a boolean for acted");
@@ -76,7 +76,7 @@ function prepare(lines, {acted=true,dictionary,spelling,contrast,rhythm,keepTemp
     const style = cue==="plain" ? "plain" : cue==="hesitation" ? "reflective" :
       cue==="exclamation" ? "lively" : "conversational";
     const gapMs = i===0 ? 0 : acted && !prior ? 315 : gap;
-    const options = {...voices[speaker],dictionary,spelling,contrast,rhythm,keepTempo,strict,previousWords,pronunciations,style,focus,ending:multi ? undefined : ending};
+    const options = {...voices[speaker],dictionary,spelling,contrast,rhythm,keepTempo,linking,strict,previousWords,pronunciations,style,focus,ending:multi ? undefined : ending};
     previous = {speaker,keys,question,words};
     return {speaker,text,cue,gapMs,options};
   });
@@ -108,6 +108,7 @@ export function renderDialogue(lines, options={}) {
         startMs:ms(offset+e.lo*hop),endMs:ms(offset+e.hi*hop),
         ...(e.contrast ? {contrast:e.contrast} : {}),
         ...(e.rhythm ? {rhythm:e.rhythm} : {}),
+        ...(e.link ? {link:e.link} : {}),
       });
     }
     let from=0;
@@ -146,9 +147,9 @@ function sameTrace(a,b) {
 }
 
 export function replayDialogue(plan,{dictionary,spelling,contrast,contour,rhythm}={}) {
-  const {lines,acted,useContrast,motion=false,pace,turns}=plan ?? {};
+  const {lines,acted,useContrast,motion=false,linking=false,pace,turns}=plan ?? {};
   if (typeof acted!=="boolean" || typeof useContrast!=="boolean" ||
-      typeof motion!=="boolean" || (motion && !useContrast) ||
+      typeof linking!=="boolean" || typeof motion!=="boolean" || (motion && !useContrast) ||
       !["plain","fixed","clock"].includes(pace) || !Array.isArray(lines) ||
       !Array.isArray(turns) || lines.length!==turns.length)
     throw Error("Invalid speech plan");
@@ -156,7 +157,7 @@ export function replayDialogue(plan,{dictionary,spelling,contrast,contour,rhythm
   if (useContrast && !motion && !contrast) throw Error("Missing English contrast table");
   if (pace!=="plain" && !rhythm) throw Error("Missing English rhythm table");
   const result=renderDialogue(lines,{
-    dictionary,spelling,acted,contrast:motion ? contour : useContrast ? contrast : undefined,
+    dictionary,spelling,acted,linking,contrast:motion ? contour : useContrast ? contrast : undefined,
     rhythm:pace==="plain" ? undefined : rhythm,keepTempo:pace==="fixed",
   });
   // Compare JSON data as saved, including the omission of undefined fields.

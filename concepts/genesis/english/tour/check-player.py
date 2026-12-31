@@ -199,6 +199,34 @@ def check(page, locale, pairs, output):
     assert plan() == saved
     compare(True, "plain")
     page.click("#cancelRules")
+    page.select_option("#scene", "shop")
+    sample("shop-acted.wav")
+    page.click("#rules")
+    assert not page.is_checked("#linking")
+    page.check("#linking")
+    linked = compare(True, "plain")
+    assert linked["linking"] is True
+    assert linked["turns"][0]["words"][1]["timing"][-1]["link"]["movedMs"] == 20
+    assert "need → a · 20 ms" in page.locator("#linkDetail").inner_text()
+    if output:
+        page.screenshot(path=output / f"link-{locale}.png", full_page=True)
+    page.click("#cancelRules")
+    joined = download("#save")
+    assert joined != (pairs / "shop-acted.wav").read_bytes()
+    page.click("#rules")
+    page.uncheck("#linking")
+    assert "linking" not in compare(True, "plain")
+    page.click("#cancelRules")
+    sample("shop-acted.wav")
+    page.click("#rules")
+    page.set_input_files("#planFile", dict(**upload, buffer=json.dumps(linked).encode()))
+    page.wait_for_selector("#ruleEditor", state="hidden")
+    assert download("#save") == joined
+    page.click("#rules")
+    assert page.is_checked("#linking")
+    page.uncheck("#linking")
+    compare(True, "plain")
+    page.click("#cancelRules")
     if locale == "en-US":
         for item in manifest:
             page.select_option("#scene", item["id"])

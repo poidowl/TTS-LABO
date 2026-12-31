@@ -51,6 +51,6 @@ export function subtitles(turns) {
   return "\uFEFF"+rows.join("\r\n\r\n")+"\r\n";
 }
 
-export function speechPlan(lines, turns, {acted=true,useContrast=false,motion=false,pace="plain"}={}) {
-  return JSON.stringify({lines,acted,useContrast,...(motion ? {motion} : {}),pace,turns},null,2);
+export function speechPlan(lines, turns, {acted=true,useContrast=false,motion=false,linking=false,pace="plain"}={}) {
+  return JSON.stringify({lines,acted,useContrast,...(motion ? {motion} : {}),...(linking ? {linking} : {}),pace,turns},null,2);
 }

@@ -16,7 +16,7 @@ const clock = ms => Math.floor(ms/60000) + ":" + pad(Math.floor(ms/1000)%60);
 const player = new Audio();
 const library = [...scenes];
 let selection, timing, planURL, captionURL;
-let useContrast=false, motion=false, contour, pace="plain";
+let useContrast=false, motion=false, linking=false, contour, pace="plain";
 let spelling, contrast, dictionary, scene = scenes[0], acted = true;
 let turns, duration, current = -1, frame, wavURL, activeWord;
 let inspect = false;
@@ -221,7 +221,7 @@ function load(next, performance, compare = false, prepared) {
   const resume = compare && !player.paused;
   const startTurn = compare && !player.ended && player.currentTime>0 ? current : -1;
   player.pause();
-  const result = prepared ?? renderDialogue(next.lines,{acted:performance,dictionary,spelling,
+  const result = prepared ?? renderDialogue(next.lines,{acted:performance,dictionary,spelling,linking,
     contrast:motion ? contour : useContrast ? contrast : undefined,
     rhythm:pace==="plain" ? undefined : timing, keepTempo:pace==="fixed"});
   const wav = encodeWav(result.audio,result.sampleRate);
@@ -237,7 +237,7 @@ function load(next, performance, compare = false, prepared) {
   $("estimated").textContent=count ? t(count+" estimated","推定 "+count+" 語") : "";
   duration = result.audio.length*1000/result.sampleRate;
   const suffix=(pace==="plain" ? "" : "-"+pace)+
-    (motion ? "-motion" : contrast && !useContrast ? "-base" : "");
+    (motion ? "-motion" : contrast && !useContrast ? "-base" : "")+(linking ? "-linked" : "");
   $("save").download = "Genesis-" + scene.id + "-" + (acted ? "acted" : "plain") + suffix + ".wav";
   $("rules").classList.toggle("active",Boolean(suffix));
   $("acted").setAttribute("aria-pressed",String(acted));
@@ -332,11 +332,13 @@ function openReading(i,j) {
   $("target").textContent=w.word;
   const reason=japanese ? reasonJA[w.cue] ?? w.cue : w.cue;
   $("source").textContent=[names[turns[i].speaker],readingName[w.source],reason].filter(Boolean).join(" · ");
-  $("timings").replaceChildren(...w.timing.map(({phone,startMs,endMs})=>{
+  $("timings").replaceChildren(...w.timing.map(({phone,startMs,endMs,link})=>{
     const chip=document.createElement("span");
     chip.textContent=phone;
     const ms=document.createElement("small");
     ms.textContent=(endMs-startMs)+" ms";
+    if (link) ms.textContent+=t(" · "+link.movedMs+" ms to "+link.next,
+      " · "+link.next+" に "+link.movedMs+" ms 移動");
     chip.append(ms);
     return chip;
   }));
@@ -387,8 +389,14 @@ $("rules").onclick=()=>{
   $("planError").hidden=true;
   $("ruleForm").elements.tone.value=motion ? "motion" : useContrast ? "center" : "base";
   $("ruleForm").elements.pace.value=pace;
+  $("linking").checked=linking;
+  const joins=turns.flatMap(row=>row.words.flatMap((word,i)=>
+    word.timing.filter(p=>p.link).map(p=>word.word+" → "+row.words[i+1].word+" · "+p.link.movedMs+" ms")));
+  $("linkDetail").textContent=joins.length ? joins.join(" / ") :
+    linking ? t("No change here. Try A perfect fit.","ここでは変化なし。A perfect fit で試せます。") :
+    t("Try “need a” in A perfect fit.","A perfect fit の “need a” で試せます。");
   if (planURL) URL.revokeObjectURL(planURL);
-  const plan=speechPlan(scene.lines,turns,{acted,useContrast,motion,pace});
+  const plan=speechPlan(scene.lines,turns,{acted,useContrast,motion,linking,pace});
   $("plan").href=planURL=URL.createObjectURL(new Blob([plan],{type:"application/json"}));
   $("plan").download=$("save").download.replace(/\.wav$/,".json");
   if (captionURL) URL.revokeObjectURL(captionURL);
@@ -402,7 +410,7 @@ $("planFile").onchange=async e=>{
   e.target.value="";
   if (!file) return;
   const dialog=$("ruleEditor");
-  const old={useContrast,motion,pace};
+  const old={useContrast,motion,linking,pace};
   try {
     if (file.size>8*1024*1024) throw Error("Invalid speech plan");
     const plan=JSON.parse(await file.text());
@@ -410,12 +418,13 @@ $("planFile").onchange=async e=>{
     const result=replayDialogue(plan,{dictionary,spelling,contrast,contour,rhythm:timing});
     useContrast=plan.useContrast;
     motion=!!plan.motion;
+    linking=!!plan.linking;
     pace=plan.pace;
     loadCustom(plan.lines,plan.acted,result);
     dialog.close();
     $("play").focus();
   } catch (err) {
-    ({useContrast,motion,pace}=old);
+    ({useContrast,motion,linking,pace}=old);
     $("planError").hidden=false;
     $("planError").textContent=t("Cannot restore this plan. Use the JSON saved by this player.",
       "復元できません。このプレイヤーで保存した発声計画を選んでください。");
@@ -424,8 +433,9 @@ $("planFile").onchange=async e=>{
 $("cancelRules").onclick=()=>$("ruleEditor").close();
 $("ruleForm").onsubmit=e=>{
   e.preventDefault();
-  const old={useContrast,motion,pace}, i=Math.max(0,current);
+  const old={useContrast,motion,linking,pace}, i=Math.max(0,current);
   motion=$("useContour").checked;
+  linking=$("linking").checked;
   useContrast=motion || $("useContrast").checked;
   pace=$("ruleForm").elements.pace.value;
   $("ruleEditor").close();
@@ -433,7 +443,7 @@ $("ruleForm").onsubmit=e=>{
     load(scene,acted);
     playAt(turns[i].startMs);
   } catch (e) {
-    ({useContrast,motion,pace}=old);
+    ({useContrast,motion,linking,pace}=old);
     error(e.message);
   }
 };
@@ -463,7 +473,7 @@ async function start() {
   if (clockText) timing=validateClock(JSON.parse(clockText));
   $("toneOptions").hidden=!contrast;
   $("clockOptions").hidden=!timing;
-  $("rules").hidden=!contrast && !timing;
+  $("rules").hidden=false;
   load(scene,acted);
   for (const id of ["scene","tools","controls"]) $(id).disabled = false;
 }

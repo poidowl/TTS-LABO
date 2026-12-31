@@ -9,14 +9,14 @@ import {parseConversation,subtitles,speechPlan} from "./radio-script.mjs";
 import {parseCMU,parseSpelling} from "./words.mjs";
 
 const path={type:"string"}, flag={type:"boolean"};
-const usage=`node radio.mjs script.txt NEW_DIRECTORY [--plain] [--strict]
+const usage=`node radio.mjs script.txt NEW_DIRECTORY [--plain] [--strict] [--linking]
   [--dict cmudict.dict] [--spelling table.json] [--contrast tone.json]
   [--rhythm timing.json [--keep-tempo]]
 Use - for standard input. Start each English line with A: or B:.
 Writes dialogue.wav, dialogue.srt and dialogue.json in a new folder.`;
 try {
   const {values:v,positionals}=parseArgs({allowPositionals:true,options:{
-    help:flag,plain:flag,strict:flag,dict:path,spelling:path,contrast:path,rhythm:path,"keep-tempo":flag}});
+    help:flag,plain:flag,linking:flag,strict:flag,dict:path,spelling:path,contrast:path,rhythm:path,"keep-tempo":flag}});
   if (v.help) console.log(usage);
   else {
     if (positionals.length!==2) throw Error(usage);
@@ -28,10 +28,10 @@ try {
     const dictionary=v.dict===undefined ? undefined : parseCMU(read(v.dict));
     const spelling=v.spelling===undefined ? undefined : parseSpelling(table(v.spelling));
     const contrast=table(v.contrast), rhythm=table(v.rhythm), keepTempo=!!v["keep-tempo"];
-    const acted=!v.plain;
+    const acted=!v.plain, linking=!!v.linking;
     const {audio,sampleRate,turns}=renderDialogue(lines,{
-      dictionary,spelling,contrast,rhythm,keepTempo,acted,strict:v.strict});
-    const plan=speechPlan(lines,turns,{acted,useContrast:!!contrast,motion:!!contrast?.contour,
+      dictionary,spelling,contrast,rhythm,keepTempo,acted,linking,strict:v.strict});
+    const plan=speechPlan(lines,turns,{acted,linking,useContrast:!!contrast,motion:!!contrast?.contour,
       pace:rhythm ? keepTempo ? "fixed" : "clock" : "plain"});
     const srt=subtitles(turns), wav=encodeWav(audio,sampleRate);
     mkdirSync(out,{mode:0o700});

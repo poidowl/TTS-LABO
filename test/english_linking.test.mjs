@@ -3,6 +3,10 @@ import assert from "node:assert/strict";
 import {planEnglish} from "../concepts/genesis/english/prosody.mjs";
 import {speakEnglish} from "../concepts/genesis/english/speak.mjs";
 
+import {renderDialogue,replayDialogue} from "../concepts/genesis/english/dialogue.mjs";
+import {speechPlan} from "../concepts/genesis/english/radio-script.mjs";
+import {scenes} from "../concepts/genesis/english/scenes.mjs";
+
 const opt={style:"conversational"};
 const linked={...opt,linking:true};
 test("final D gives its tail to the weak vowel, with unchanged pitch and total",()=>{
@@ -44,4 +48,23 @@ test("same score route changes the actual signal without dropping a stop",()=>{
   assert.notDeepEqual(a.fs01,b.fs01);
   assert.notDeepEqual(a.audio,b.audio);
   assert.deepEqual(b.events.map(e=>e.phone),a.events.map(e=>e.phone));
+});
+
+test("the same D link survives radio export and replay without touching old plans",()=>{
+  const lines=scenes.find(x=>x.id==="shop").lines;
+  const a=renderDialogue(lines), b=renderDialogue(lines,{linking:true});
+  const plan=JSON.parse(speechPlan(lines,b.turns,{linking:true}));
+  assert.deepEqual(plan.turns[0].words[1].timing.at(-1).link,{previous:"IY",next:"AH",movedMs:20});
+  assert.equal(plan.turns[0].words[2].startMs,a.turns[0].words[2].startMs-20);
+  assert.equal(plan.turns[0].words[2].endMs,a.turns[0].words[2].endMs);
+  assert.deepEqual(b.turns.map(t=>[t.startMs,t.endMs,t.phones]),a.turns.map(t=>[t.startMs,t.endMs,t.phones]));
+  assert.deepEqual(b.audio,replayDialogue(plan).audio);
+  assert.notDeepEqual(a.audio,b.audio);
+  const older=JSON.parse(speechPlan(lines,a.turns));
+  assert(!Object.hasOwn(older,"linking"));
+  assert.deepEqual(a.audio,replayDialogue(older).audio);
+  assert.throws(()=>replayDialogue({...plan,linking:false}),/does not match/);
+  assert.throws(()=>replayDialogue({...plan,linking:1}),/Invalid speech plan/);
+  plan.turns[0].words[1].timing.at(-1).link.movedMs++;
+  assert.throws(()=>replayDialogue(plan),/does not match/);
 });

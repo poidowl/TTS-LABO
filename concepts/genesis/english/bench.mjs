@@ -175,11 +175,11 @@ function render(autoplay=true){
     if (url) URL.revokeObjectURL(url);
     url=URL.createObjectURL(new Blob([encodeWav(x.audio,48000)],{type:"audio/wav"}));
     $("save").href=url;$("save").hidden=false;
-    const guessed=x.words.filter(w=>w.source==="guess").map(w=>w.word);
+    const guessed=x.words.filter(w=>["guess","spelling"].includes(w.source)).map(w=>w.word);
     $("hint").textContent=guessed.length?"発音を推定した語　"+guessed.join(" / "):"";
     for (const w of x.words){
       const button=document.createElement("button");button.className=w.focus?"word focus":"word";
-      button.title=w.source+" · "+w.lo*10+"–"+w.hi*10+" ms";
+      button.title=(w.spoken?.join(" ") ?? w.source)+" · "+w.lo*10+"–"+w.hi*10+" ms";
       button.onclick=()=>play(w.lo/100,w.hi/100);
       const label=document.createElement("b");label.textContent=w.word+w.after;button.append(label);
       const code=document.createElement("span");code.className="code";button.append(code);

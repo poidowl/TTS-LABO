@@ -72,6 +72,11 @@ CLI の内蔵辞書は小規模です。広い語彙には `--dict /path/to/cmud
 
 配布用の Genesis-English.html は単独で使えます。ダウンロードして新しいブラウザで開き、英文を入れて再生します。単語を押すとその区間だけ再生できます。従来の検証8文は設定を戻し、CMUdict を優先します。圧縮した辞書の展開結果はビルド時に全件照合します。入力と音声の外部送信はありません。
 
+辞書に無い英字には小さな決定木も使えます。[学習と測定](tour/SPELLING.md)の手順で
+`reader.json` を作り、`--spelling reader.json` を足します。辞書にある語を上書きしません。
+`--strict` は引き続き推測を禁止します。単語の `source` が `spelling` なら、
+`letters` で各文字の読み、条件分岐、他の候補を追えます。
+
 ソースの bench.html は組み立て前のテンプレートです。次の手順で [CMUdict](https://github.com/cmusphinx/cmudict/tree/74790861f652b15e4ac49015a90074ad62a27690) を同梱できます。辞書のライセンス表示は HTML に含めてください。下のビルドが自動で付けます。
 
 ```sh

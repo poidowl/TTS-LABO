@@ -54,5 +54,5 @@ export function plan(lang, text = samples[lang], options = {}) {
         !e.phone || e.lo !== (events[i-1]?.hi ?? 0) || e.hi <= e.lo))
     throw Error("Expected contiguous, labelled speech events");
   return { lang, events, frames: score.frames,
-    guesses: (score.words ?? []).filter(w => w.source === "guess").map(w => w.word) };
+    guesses: (score.words ?? []).filter(w => ["guess","spelling"].includes(w.source)).map(w => w.word) };
 }

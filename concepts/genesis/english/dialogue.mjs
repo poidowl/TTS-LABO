@@ -49,7 +49,7 @@ function respond(now, previous, question, bang) {
   return {cue:previous ? "reply" : "opening",gap:previous?.question ? 280 : 240};
 }
 
-function prepare(lines, {acted=true,dictionary,strict=false}={}) {
+function prepare(lines, {acted=true,dictionary,spelling,strict=false}={}) {
   if (!Array.isArray(lines) || !lines.length || lines.length>40)
     throw Error("Expected 1 to 40 turns");
   if (typeof acted!=="boolean") throw Error("Expected a boolean for acted");
@@ -61,7 +61,7 @@ function prepare(lines, {acted=true,dictionary,strict=false}={}) {
       throw Error("Use 1–240 characters per line and up to 2400 in total");
     const prior = previous?.speaker!==speaker ? previous : null;
     const previousWords = prior?.words;
-    const words = readEnglish(text,{dictionary,strict,previousWords});
+    const words = readEnglish(text,{dictionary,spelling,strict,previousWords});
     if (!words.length) throw Error("Missing English words on line "+(i+1));
     const keys = words.map(fold), last = words.at(-1);
     const question = last.after==="?";
@@ -76,7 +76,7 @@ function prepare(lines, {acted=true,dictionary,strict=false}={}) {
     const style = cue==="plain" ? "plain" : cue==="hesitation" ? "reflective" :
       cue==="exclamation" ? "lively" : "conversational";
     const gapMs = i===0 ? 0 : acted && !prior ? 315 : gap;
-    const options = {...voices[speaker],dictionary,strict,previousWords,style,focus,ending:multi ? undefined : ending};
+    const options = {...voices[speaker],dictionary,spelling,strict,previousWords,style,focus,ending:multi ? undefined : ending};
     previous = {speaker,keys,question,words};
     return {speaker,text,cue,gapMs,options};
   });
@@ -106,7 +106,7 @@ export function renderDialogue(lines, options={}) {
       if (index<0) throw Error("Lost English caption alignment");
       from=index+w.word.length;
       return {
-        offset:index, ...(w.spoken ? {spoken:w.spoken} : {}),
+        offset:index, ...(w.letters ? {letters:w.letters} : {}), ...(w.spoken ? {spoken:w.spoken} : {}),
         word:w.word, startMs:ms(offset+w.lo*hop),endMs:ms(offset+w.hi*hop),
         focus:Boolean(w.focus),source:w.source,
       };

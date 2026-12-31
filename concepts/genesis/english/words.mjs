@@ -1,3 +1,4 @@
+import { compileSpelling } from "./spelling.mjs";
 import { numberWords } from "./numbers.mjs";
 import { vocabulary } from "./lexicon.mjs";
 
@@ -18,6 +19,10 @@ export function parseCMU(text) {
     if (!entries.has(key)) entries.set(key, phones);
   }
   return entries;
+}
+
+export function parseSpelling(data) {
+  return compileSpelling(data,p=>phone.test(p));
 }
 
 const lexicon = parseCMU(vocabulary);
@@ -263,7 +268,8 @@ function guess(key) {
 
 /** Return one inspectable pronunciation per spoken token. Strict mode
  * rejects unknown spellings instead of applying the approximate rules. */
-export function readEnglish(text, { dictionary, strict = false, previousWords } = {}) {
+export function readEnglish(text, { dictionary, strict = false, previousWords, spelling } = {}) {
+  if (spelling!==undefined && typeof spelling!=="function") throw Error("Expected parsed spelling rules");
   const tokens = tokenize(text);
   const lookup = (key) => dictionary?.get(key) ?? lexicon.get(key);
   const words = tokens.map(({ word, key, after }, i) => {
@@ -300,6 +306,10 @@ export function readEnglish(text, { dictionary, strict = false, previousWords } 
     const derived = derive(key, lookup);
     if (derived) return result("morphology", derived);
     if (strict) throw new Error(`Unknown English word: ${word}`);
+    if (spelling) {
+      const proposal=spelling(key);
+      if (proposal) return {...result("spelling",proposal.phones),letters:proposal.letters};
+    }
     return result("guess", guess(key.replaceAll("'", "")));
   });
   for (const [i, { key, after }] of tokens.entries()) {

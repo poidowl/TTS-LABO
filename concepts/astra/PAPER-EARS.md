@@ -2402,6 +2402,16 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：英語演技音声の IEMOCAP・CREMA-D・RAVDESS を使い、原音・文字・抑揚を維持した再合成・高さと音量の変化を平坦にした同方式の再合成を比較。Qwen系は同文感情認識で78–92%だったが平坦化に鈍感で、32–47%の発話で判定がほぼ変わらないのに声の出し方を理由に挙げた。Kimi-Audioは2コーパスで平坦化に有意な反応があった。感情判定についての結果で、かわいさや全音響特徴の判定能力を直接検証したものではない。
   - ラボで一つ試す：既存Genesisの同一台詞を高さ・音量だけ変えた対照音声にし、評価器のスコアが意図した一変数の変更に再現性をもって反応するかを先に検証。「かわいさの理由」の説明文やASR点数だけを合成音の採用条件にしない。
 
+## 声の平均性と個人の好み / Voice typicality is not a universal preference
+
+- **[No evidence that averaging voices influences attractiveness](https://doi.org/10.1038/s41598-024-61064-9)**（Ostrega et al.、2024、Scientific Reports、[本文](https://pmc.ncbi.nlm.nih.gov/articles/PMC11076608/)・[実験データと解析](https://osf.io/pxc82/)）
+  - 何がわかった：複数話者を合成した平均声は個性が弱く評価されたが、別の99人の評価者による魅力度では平均化に有意な主効果なし。従来の平均声優位説とは異なる結果。かわいさや同一話者内の声色の学習を直接測ったものではない。
+  - ラボで一つ試す：既存の同一人物・同一台詞で、特徴を残した合成と平均化した検証用合成の個性と好みを別々に比較。平均化を採用の前提にしない。
+
+- **[Social voice judgement is dyadic: Acoustic typicality and interpersonal similarity interact](https://doi.org/10.1111/bjop.70089)**（Bruggisser, Hervais-Adelman & Roswandowitz、2026-06-03、British Journal of Psychology、[本文](https://bpspsychub.onlinelibrary.wiley.com/doi/10.1111/bjop.70089)）
+  - 何がわかった：ドイツ語圏110人が女性30話者の挨拶音声を評価。音響的典型性に加え、聴き手と話者の性格の近さが、特に非典型的な声の魅力・好感・信頼の評価に関係した。観察的関連で、平均化すると魅力が増すという因果証明でも日本語kawaiiの評価でもない。
+  - ラボで一つ試す：同一台詞・音量を揃えた声質違いで、好みの個人差を保存し、平均だけでキャラクターの個性を淘汰しない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

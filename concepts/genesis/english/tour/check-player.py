@@ -126,7 +126,12 @@ def check(page, locale, pairs, output):
     page.click("#rules")
     ref = compare(True, "plain")
     assert ref["acted"] and "contrast" in ref["turns"][1]["words"][1]["timing"][1]
+    captions = download("#captions").decode("utf-8-sig")
+    assert "00:00:00,080 --> 00:00:01,420" in captions
+    assert "June — Did you read my note?" in captions
+    assert "Max — I read it yesterday." in captions
     fixed = compare(True, "fixed")
+    assert download("#captions").decode("utf-8-sig").count(" --> ") == len(fixed["turns"])
     bounds = lambda obj: [(t["startMs"], t["endMs"]) for t in obj["turns"]]
     assert bounds(fixed) == bounds(ref)
     assert fixed["turns"][0]["words"][0]["timing"][0]["rhythm"]["matches"]

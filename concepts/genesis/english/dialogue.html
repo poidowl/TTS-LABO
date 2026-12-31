@@ -153,7 +153,7 @@ footer p { display:flex; gap:8px; align-items:center; flex:none }
 #ruleEditor p { font-size:14px; color:#475e5d }
 .plans { display:flex; gap:10px 20px; flex-wrap:wrap; margin:17px 0 0 }
 #ruleEditor #planError { color:var(--red); margin-top:8px }
-#plan,#openPlan { font-size:14px; color:var(--teal); text-decoration:underline; text-underline-offset:3px }
+#plan,#openPlan,#captions { font-size:14px; color:var(--teal); text-decoration:underline; text-underline-offset:3px }
 #timings { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 }
 #timings span { background:#eeeadd; font:14px/1.4 monospace; padding:4px 7px; border-radius:5px }
 #timings small { display:block; font-size:11px; color:var(--teal) }
@@ -392,6 +392,7 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:12px }
     <div class="plans">
       <a id="plan" download data-ja="発声計画を保存・JSON">Save speech plan · JSON</a>
       <button id="openPlan" type="button" data-ja="計画を開く">Open plan</button>
+      <a id="captions" download data-ja="英語字幕を保存・SRT">Save English subtitles · SRT</a>
       <input id="planFile" type="file" accept=".json,application/json" hidden>
     </div>
     <p id="planError" role="alert" hidden></p>

@@ -1,3 +1,4 @@
+import {parseConversation,subtitles,speechPlan,names} from "./radio-script.mjs";
 import {readingOptions} from "./context.mjs";
 import {parseSpelling} from "./words.mjs";
 import {validateClock} from "./clock.mjs";
@@ -10,12 +11,11 @@ import {encodeWav} from "../../../src/wav.mjs";
 const $ = id => document.getElementById(id);
 const japanese = /^ja\b/i.test(navigator.language);
 const t = (en, ja) => japanese ? ja : en;
-const names = {A:"June", B:"Max"};
 const pad = n => String(n).padStart(2,"0");
 const clock = ms => Math.floor(ms/60000) + ":" + pad(Math.floor(ms/1000)%60);
 const player = new Audio();
 const library = [...scenes];
-let selection, timing, planURL;
+let selection, timing, planURL, captionURL;
 let useContrast=false, motion=false, contour, pace="plain";
 let spelling, contrast, dictionary, scene = scenes[0], acted = true;
 let turns, duration, current = -1, frame, wavURL, activeWord;
@@ -297,22 +297,8 @@ $("edit").onclick = () => editing(true);
 $("cancel").onclick = () => editing(false);
 $("script").onkeydown = e => { if (e.key==="Escape" && !e.isComposing) editing(false); };
 $("apply").onclick = () => {
-  const lines = [];
-  for (const [i,line] of $("script").value.split("\n").entries()) {
-    if (!line.trim()) continue;
-    const match = line.trim().match(/^([ab])\s*[:：]\s*(.+)$/i);
-    if (!match) return error(t("Start line "+(i+1)+" with A: or B: and add English text.",
-      (i+1)+" 行目の先頭に A: または B: を付け、英文を書いてください。"));
-    const speaker=match[1].toUpperCase(), text=match[2];
-    const old=scene.lines[lines.length];
-    // Never relocate a word-level edit to another line of a revised script.
-    lines.push(old?.text===text && old.speaker===speaker ? old : {speaker,text});
-  }
-  if (!lines.length || lines.length>40)
-    return error(t("Write 1 to 40 lines.","1～40 行で書いてください。"));
-  if (lines.some(l=>l.text.length>240) || lines.reduce((sum,l)=>sum+l.text.length,0)>2400)
-    return error(t("Use up to 240 characters per line and 2,400 in total.","各行 240 文字以内、合計 2,400 文字以内で書いてください。"));
   try {
+    const lines=parseConversation($("script").value,{previous:scene.lines,japanese});
     loadCustom(lines,acted);
     editing(false);
   } catch (e) {
@@ -402,9 +388,12 @@ $("rules").onclick=()=>{
   $("ruleForm").elements.tone.value=motion ? "motion" : useContrast ? "center" : "base";
   $("ruleForm").elements.pace.value=pace;
   if (planURL) URL.revokeObjectURL(planURL);
-  const plan=JSON.stringify({lines:scene.lines,acted,useContrast,...(motion ? {motion} : {}),pace,turns},null,2);
+  const plan=speechPlan(scene.lines,turns,{acted,useContrast,motion,pace});
   $("plan").href=planURL=URL.createObjectURL(new Blob([plan],{type:"application/json"}));
   $("plan").download=$("save").download.replace(/\.wav$/,".json");
+  if (captionURL) URL.revokeObjectURL(captionURL);
+  $("captions").href=captionURL=URL.createObjectURL(new Blob([subtitles(turns)],{type:"application/x-subrip"}));
+  $("captions").download=$("save").download.replace(/\.wav$/,".srt");
   $("ruleEditor").showModal();
 };
 $("openPlan").onclick=()=>$("planFile").click();

@@ -84,3 +84,16 @@ python3 "$t/dialogue_asr.py" "$out/pairs/manifest.json" "$W" --recognizer w > "$
 python3 "$t/dialogue_asr.py" "$out/pairs/manifest.json" "$V" --recognizer v > "$out/vosk.json"
 python3 "$t/turns.py" "$out/pairs" "$out/whisper.json" gate "$W" > "$out/gate.json"
 ```
+
+## Render a conversation with subtitles
+
+The player and the command line use the same script format. The editor saves the current English captions under **Voice rules → Save English subtitles**. To produce all three files in one pass, use a new output directory with Node.js 22 or newer.
+
+```sh
+g=concepts/genesis/english
+printf '%s\n' 'A: Did you read my note?' 'B: I read it yesterday.' | node "$g/radio.mjs" - take
+```
+
+With the fitted tables, add `--dict cmudict/cmudict.dict --spelling rules/reader-all.json --contrast rules/contrast.json`. Use `--plain` for even pauses, `--strict` to reject unknown words, or replace the last table with `rules/contour.json` to try the changing tone. For learned timing add `--rhythm rules/clocks/clock-12.json` and optionally `--keep-tempo`.
+
+The new directory contains a 48 kHz mono **dialogue.wav**, timed **dialogue.srt** and a **dialogue.json** speech plan. Captions follow the displayed words, including dollar signs and times. Long turns split at word boundaries using the synthesis clock. The WAV itself is continuous. Open the JSON in the player built with the same rules or use [replay.mjs](tour/replay.mjs). For the same script, voice rules and performance, the desktop CLI and browser are expected to make the same plan. Different math libraries can affect the last bit of the PCM.

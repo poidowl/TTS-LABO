@@ -2474,6 +2474,14 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：声道のフォルマント目標とその間の連続的な遷移を、離散的な音素履歴と連続状態が共存する統計モデルで認識する。TIMIT VTRの有声区間に限り、音響110パラメータ＋音素bigram529パラメータで音素誤り率51.8%。1話者8発話（20秒未満）を学習・認識の両方に用いた実験であり、汎化成績でも全音素認識でもない。VTRのフォルマント軌跡を利用し、実行全体のバイト数は示されない。
   - ラボで何を一つ試す：音素を境界で独立させる代わりに、音素の目標値と連続遷移を共有し、未学習話者における有声／無声それぞれの誤りと容量を別々に評価する。
 
+- **Between recognition and synthesis — 300 bits/second speech coding** — Ismail & Ponting, Eurospeech 1997. [本文](https://www.isca-archive.org/eurospeech_1997/ismail97_eurospeech.pdf) / [DOI](https://doi.org/10.21437/Eurospeech.1997-182)
+  - 何がわかった：非ニューラルのHMMで音素より細かい64種の音響区間を取り出し、区間・長さ・ピッチ等から規則表でフォルマント合成する音声コーデック。破裂音の閉鎖・破裂・息を分離したモデルで区間誤り率3.8%、単語誤り率7.4%、伝送平均262 bit/s。同一話者の異なる39訓練・10試験録音、500語の限定語彙の文脈であり、伝送量は音響モデル容量ではない。音質は著者の非公式試聴のみで2400 bit/s LPCより劣った。録音から話者表や合成規則を自動抽出する機能は将来課題、実装・試聴公開は未確認。
+  - ラボで何を一つ試す：MIMIの破裂音を閉鎖・破裂・息に分けた区間表と通常音素表を、未学習発話の境界誤差とPER、およびGenesis再合成での聞き取りやすさで比較する。
+
+- **A Statistical Phonemic Segment Model for Speech Recognition Based on Automatic Phonemic Segmentation** — Aizawa & Furuichi, ICSLP 1998. [本文](https://www.isca-archive.org/icslp_1998/aizawa98_icslp.pdf) / [DOI](https://doi.org/10.21437/ICSLP.1998-171)
+  - 何がわかった：6種の音響指標で自動区間分割し、安定部・移行部・区間全体から適切な5フレームを選んで連続するガウス混合分布にした。日本語男性10人4920語・34430音素の閉じた実験で音素正解率90.23%、テンプレート80.39%、通常HMM89.49%。同じ録音を訓練とテストに使用（テンプレートだけは同一入力を候補から除く）したため汎化精度とは言えず、実行容量・ソースは未確認。
+  - ラボで何を一つ試す：MIMIの固定時間系列に対して、5点の選び方だけを安定部／境界中心／区間等分に切り替え、同じ容量・未学習話者でPERを比較する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

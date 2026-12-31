@@ -224,7 +224,7 @@ const PLOSIVE_ATTACK_ENV = new Float64Array(FS01_WIN);
 }
 
 /**
- * Estimate fundamental atom (H1) in 70..650 Hz using harmonic-series confirmation,
+ * Estimate fundamental atom (H1) in 70..850 Hz using harmonic-series confirmation,
  * subharmonic (H2-misdetection) rejection, and strictly causal temporal continuity.
  */
 function detectFundamentalH1(atoms, prevH1Hz) {
@@ -235,7 +235,7 @@ function detectFundamentalH1(atoms, prevH1Hz) {
     const c = atoms[k];
     if (c.magQ === 0 || c.freqQ === 0) continue;
     const f = c.freqHz;
-    if (f < 70 || f > 650) continue;
+    if (f < 70 || f > 850) continue;
 
     // Harmonic-series support (2f..5f) & subharmonic check (f/2 -> rejects H2 when H1 exists!)
     let harmSupport = 0;

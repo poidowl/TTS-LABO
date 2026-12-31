@@ -44,13 +44,13 @@ export function linearAt(arr, pos, length = arr.length) {
  * Keeps F1/F2/F3/F4 (<4.5 kHz) crystal-pure harmonic and opens silky breath halo >4.5 kHz.
  */
 export function makeAperiodicShare(aper) {
-  const voiceDeg = clamp(1 - aper[0] * 1.35, 0, 1);
+  const voiceDeg = clamp(1 - aper[0] * aper[0] * 4, 0, 1);
   return (f) => {
     const raw = linearAt(aper, f / 3000) ** 2;
     if (voiceDeg <= 0.05) return raw;
     const hiS = smoothstep(f, 4500, 7400);
-    const midS = 0.0035 * smoothstep(f, 2200, 4300);
-    const clean = raw * (0.0004 + midS + (1 - 0.0004 - midS) * hiS);
+    const midS = 0.003 * smoothstep(f, 2200, 4300);
+    const clean = raw * (0.0005 + midS + (1 - 0.0005 - midS) * hiS);
     return voiceDeg * clean + (1 - voiceDeg) * raw;
   };
 }

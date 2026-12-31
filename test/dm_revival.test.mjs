@@ -207,15 +207,21 @@ test("DM10 Gate: 12 B/10 ms (9.6 kbps) format, bit-exact .akina round-trip, Fant
   assert.ok(mud10 < mud02, `DM10 <140 Hz mud (${(mud10 * 100).toFixed(3)}%) must be lower than DM02 (${(mud02 * 100).toFixed(3)}%)`);
   assert.ok(mid10 > mid02 * 3, `DM10 1-2.5 kHz Mid clarity (${(mid10 * 100).toFixed(2)}%) must exceed 3x DM02 (${(mid02 * 100).toFixed(2)}%)`);
 
-  // Crystal harmonic purity lock: < 4 kHz on voiced vowels stays >= 99.5% pure harmonic (zero mid-band static regression)
-  const shareModal = makeAperiodicShare([0.02, 0.02, 0.1, 0.9, 0.92]);
+  // Crystal harmonic purity lock: < 4 kHz on voiced vowels stays >= 99.5% pure harmonic (zero mid/low-band noise leak)
+  const shareModal = makeAperiodicShare([0.05, 0.05, 0.1, 0.9, 0.92]);
+  assert.ok(shareModal(1000) < 0.0001, `expected < 0.01% low-band noise at 1 kHz, got ${(shareModal(1000) * 100).toFixed(4)}%`);
   assert.ok(shareModal(3000) < 0.002, `expected < 0.2% noise at 3 kHz on modal vowels, got ${(shareModal(3000) * 100).toFixed(3)}%`);
   assert.ok(shareModal(4000) < 0.005, `expected < 0.5% noise at 4 kHz on modal vowels, got ${(shareModal(4000) * 100).toFixed(3)}%`);
 
-  // MIMI_01 SOLO=PASS (0 events) lock on full long utterance with stops, fricatives, and rising question
+  // MIMI_01 SOLO=PASS (0 events) + demon velvet-silk identity separation vs bright hidamari
   const longDemon = synthesizeDm("おはよう、きょうもいいてんきだね。ねえ、わたしのこえ、ちゃんととどいてる？", { vessel: "demon" });
   const mimiSolo = evaluateMimi01(longDemon.pcm, DM12_SR).rules.SOLO;
   assert.equal(mimiSolo.status, "PASS", `expected MIMI_01 SOLO=PASS (0 events) on demon, got ${mimiSolo.count} events (+${mimiSolo.maxViolationDb} dB)`);
+  const longHidam = synthesizeDm("おはよう、きょうもいいてんきだね。ねえ、わたしのこえ、ちゃんととどいてる？", { vessel: "hidamari" });
+  const demHi = bandPowerShare(longDemon.pcm, DM12_SR, 2000, 4000) / Math.max(1e-9, bandPowerShare(longDemon.pcm, DM12_SR, 180, 500));
+  const hidHi = bandPowerShare(longHidam.pcm, DM12_SR, 2000, 4000) / Math.max(1e-9, bandPowerShare(longHidam.pcm, DM12_SR, 180, 500));
+  const velvetSepDb = 10 * Math.log10(hidHi / Math.max(1e-9, demHi));
+  assert.ok(velvetSepDb >= 7, `demon must preserve >= 7 dB velvet 2-4 kHz warmth vs bright hidamari, got ${velvetSepDb.toFixed(1)} dB`);
 
   // Full spoken sentence round-trip + FS01 exact power conservation
   const spokenDm = resolveDmFromJapanese("おはよう、きょうもいいてんきだね。");

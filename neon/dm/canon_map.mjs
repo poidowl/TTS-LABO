@@ -45,9 +45,9 @@ const CANON = Object.freeze({
   alphaOqSlope: 3.2,
   unvSlope: -1.8,
   lipScaleDrop: 0.1,
-  lipRadHz: 420,
-  lipRadBwHz: 140,
-  lipRadGainDb: 6,
+  lipRadHz: 320,
+  lipRadBwHz: 120,
+  lipRadGainDb: 5,
   faModalHz: 2800,
   faMinHz: 850,
   faMaxHz: 5000,
@@ -56,7 +56,7 @@ const CANON = Object.freeze({
   piriformBwHz: 460,
   silkRollHz: 4300,
   silkRollBwHz: 950,
-  silkRollDb: -22,
+  silkRollDb: -21,
   airRollHz: 9400,
   airRollBwHz: 1200,
   airRollDb: -12,
@@ -66,7 +66,7 @@ const CANON = Object.freeze({
   nasalZeroHz: 1000,
   aspGain: 0.014,
   turbGain: 0.045,
-  minSigma: 0.015,
+  minSigma: 0.001,
 });
 
 /**
@@ -182,15 +182,15 @@ export function dmRowToCanonicalState(row, carryPitchSt = 0) {
     );
   }
 
-  // Genesis-grade crystal harmonic sigma (<5 kHz pure harmonics on modal vowels, smooth tail breath)
+  // Genesis-grade crystal harmonic sigma in power domain (algebra.mjs applies Math.sqrt)
   const tailBreath = clamp((oq - 0.48) / 0.42, 0, 1);
-  const xStart = 5000 - 2200 * tailBreath;
-  const xEnd = 8200 - 2600 * tailBreath;
+  const xStart = 5000 - 2000 * tailBreath;
+  const xEnd = 8200 - 2400 * tailBreath;
   const sigma = new Array(5);
   for (let j = 0; j < 5; j++) {
     const xover = smoothstep(AP_HZ[j], xStart, xEnd);
-    const sVoice = 0.02 + 0.88 * xover + 0.12 * tailBreath * smoothstep(AP_HZ[j], 2200, 5000);
-    const sNoise = aspShare * (0.04 + 0.96 * xover) + turbShare;
+    const sVoice = 0.002 + 0.88 * xover + 0.08 * tailBreath * smoothstep(AP_HZ[j], 2400, 5000);
+    const sNoise = aspShare * (0.01 + 0.99 * xover) + turbShare;
     sigma[j] = voiced ? clamp(voiceShare * sVoice + sNoise, CANON.minSigma, 1) : 1;
   }
 

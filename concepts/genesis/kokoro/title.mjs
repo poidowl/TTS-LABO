@@ -51,7 +51,7 @@ export function renderTitle(request, caption, voice) {
   const frames=[], marks=[], phones=[];
   function japanese(first,last,from,to) {
     if (first===last) return;
-    const part=compileLine({text:bytes.subarray(from,to).toString(),moras:moras.slice(first,last)},voice);
+    const part=compileLine({text:bytes.subarray(from,to).toString(),moras:moras.slice(first,last)},voice,"fs01",last<moras.length);
     const offset=frames.length;
     for (const m of part.marks) marks.push({...m,from:m.from+from,to:m.to+from,
       start:m.start+offset,cEnd:m.cEnd+offset,centre:m.centre+offset,end:m.end+offset});
@@ -144,7 +144,7 @@ export function renderWords(request,caption,voice) {
     if(cursor===to) return;
     const from=cursor===0?0:expected[cursor-1].to;
     const end=to===moras.length?bytes.length:expected[to].from;
-    const part=compileLine({text:bytes.subarray(from,end).toString(),moras:moras.slice(cursor,to)},voice);
+    const part=compileLine({text:bytes.subarray(from,end).toString(),moras:moras.slice(cursor,to)},voice,"fs01",to<moras.length);
     const offset=frames.length;
     for(const m of part.marks) marks.push({...m,from:m.from+from,to:m.to+from,
       start:m.start+offset,cEnd:m.cEnd+offset,centre:m.centre+offset,end:m.end+offset});

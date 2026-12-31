@@ -170,7 +170,7 @@ function friction(score, A) {
   return fricativeFrames;
 }
 
-export function planLine(request, { model, unit }, format = "fs01") {
+export function planLine(request, { model, unit }, format = "fs01", continues = false) {
   fields(request, ["text", "moras", "direction", "myna"]);
   const { text, moras, direction = {} } = request;
   const expected = source(text, moras);
@@ -206,7 +206,7 @@ export function planLine(request, { model, unit }, format = "fs01") {
   const reading = text.replaceAll("…", "。");
   const voice = { model, unit };
   const decisions = annotated && !reaction && !Object.hasOwn(request, "direction")
-    ? writeAkina(text, expected, unit, model.moraNotes) : [];
+    ? writeAkina(text, expected, unit, model.moraNotes, continues) : [];
   const { score, state } = reaction
     ? directMyna(reading, voice, request.myna)
     : decisions.length
@@ -218,8 +218,8 @@ export function planLine(request, { model, unit }, format = "fs01") {
   return { expected, score, state, fricativeFrames };
 }
 
-export function compileLine(request, voice, format = "fs01") {
-  const { expected, score, state, fricativeFrames } = planLine(request, voice, format);
+export function compileLine(request, voice, format = "fs01", continues = false) {
+  const { expected, score, state, fricativeFrames } = planLine(request, voice, format, continues);
   const { marks, gaps } = align(expected, score, voice.model.U);
   if (format === "dm02") {
     const { bytes: dm02, audit } = encode8(score.frames);

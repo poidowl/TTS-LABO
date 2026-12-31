@@ -38,8 +38,8 @@ export const DYNAMICS_PARAMS = Object.freeze({
   dtSec: 0.001,
   // Eq. 4.1: Respiratory & glottal aerodynamics (calibrated to real human onset/offset runs)
   tauOnSec: 0.018,
-  tauOffSec: 0.054,
-  kappaRelax: 0.44,
+  tauOffSec: 0.068,
+  kappaRelax: 0.46,
   gammaRelax: 1.35,
   betaPitchP: 1.4,
   betaPitchVel: 0.06,
@@ -47,12 +47,12 @@ export const DYNAMICS_PARAMS = Object.freeze({
   ouPitchAmpSt: 0.14,
   ouPressAmp: 0.032,
   // Eq. 4.2: Critically-damped 2nd-order organ natural frequencies (rad/s)
-  omegaBody: 65,
-  omegaLip: 80,
-  omegaTip: 120,
-  omegaVelum: 52,
+  omegaBody: 78,
+  omegaLip: 88,
+  omegaTip: 124,
+  omegaVelum: 54,
   omegaPitch: 52,
-  omegaGlottis: 100,
+  omegaGlottis: 72,
   // Eq. 4.3: Supraglottal charge/bleed & nozzle-shear Reynolds turbulence
   alphaCharge: 150,
   alphaBleed: 400,
@@ -184,7 +184,7 @@ export function integrateDmTrajectory(targets, opts = {}) {
     const oq = clamp(oq0 + P.kappaRelax * Math.pow(1 - pSubC, P.gammaRelax), DM12_OQ_MIN, DM12_OQ_MAX);
     const dPitchAero = P.betaPitchP * (pSubC - pMean) - P.betaPitchVel * pSubDot + ouPitch;
     const transglottal = Math.max(0, pSubC - 0.85 * pOralC);
-    const isVoiced = transglottal > 0.035 && oq < 0.84 && (voiceCmd > 0.25 || oq < 0.72);
+    const isVoiced = transglottal > 0.03 && oq < 0.88 && (voiceCmd > 0.25 || oq0 < 0.72);
 
     rows[i] = {
       dPitchSt: isVoiced ? pitch + dPitchAero : null,

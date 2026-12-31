@@ -11,3 +11,6 @@ rival/models/
 *.mimi20
 round20/rust_r20/target/
 round20/rust_r20/Cargo.lock
+*.mimi21
+round21/rust_r21/target/
+round21/rust_r21/Cargo.lock

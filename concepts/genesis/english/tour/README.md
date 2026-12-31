@@ -1,6 +1,6 @@
 # 米語の朗読から何を移せるか
 
-[英会話を鳴らす](../DIALOGUE.md) · [辞書外の読み](SPELLING.md) · [響きの差](CONTRAST.md) · [音の長さ](CLOCK.md) · [響きの動き](CONTOUR.md) · [破裂位置](STOPS.md) · [外部の会話](SERVICE.md)
+[英会話を鳴らす](../DIALOGUE.md) · [辞書外の読み](SPELLING.md) · [響きの差](CONTRAST.md) · [音の長さ](CLOCK.md) · [響きの動き](CONTOUR.md) · [破裂位置](STOPS.md) · [外部の会話](SERVICE.md) · [語末の d](LINKING.md)
 
 ## 最初の96文で見つけた課題
 

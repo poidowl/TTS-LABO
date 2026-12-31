@@ -2514,6 +2514,20 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - わかったこと：日本語の自然対話、女性4・男性2話者の1,439発話を分析。女性3人では息漏れに関係する非周期帯域が不快な発話に多く、一人は親しげな小声にも使用した。別の女性の「あ／ああ」では快評価とF1/F2の相関が0.67/0.68。他の5人では資料不足または有意でなかった。声質変化は話者と文脈次第で、kawaiiそのものを測った研究でも因果実験でもない。
   - ラボで試す：同一声・同一台詞・F0・長さ・音量を揃えて、息の非周期成分の帯域境界だけを変える。話者別・演技別に快／親しみ／kawaiiを独立評価し、平均で個性を消さない。
 
+### 極小の音響モデルと声帯パルス（2026-12-31 22:08 JST 追記）
+
+- **[Lingunia World of Learning](https://www.isca-archive.org/slate_2015/matthes15_slate.pdf)** — Matthes, Petrick & Hain（Linguwerk, SLaTE 2015、本文確認）。[メーカーの仕様書](https://www.linguwerk.de/wp-content/uploads/2021/04/picardasr-online.pdf)。
+  - 何がわかった：ぬいぐるみの対話用 Picard ASR はニューラルなしの39次元MFCC・共有GMM64個・3状態のモノ/トライフォンHMM、40MHzマイコン、FLASH合計90kB（コード60kB＋ASRモデル30kB）、RAM15kB。64候補まで同時照合する文法型の認識で、自由音素列・自由文の認識成績ではない。メーカー/著者公表、ソースや公開モデルと再現可能な評価セットは未確認。
+  - ラボで何を一つ試す：MIMIの音響スコア表のうち、音素間で共有可能な分布だけを束ねる方式を現行の自由音素列PERとバイト数を固定して比較。文法で候補を制限して精度を上げる比較は別枠。
+
+- **[Low Complexity Speaker Independent Command Word Recognition in Car Environments](https://doi.org/10.1109/ICASSP.2000.862089)** — Riis & Viikki（Nokia, ICASSP 2000、[著者論文全文](https://www.researchgate.net/publication/3859243_Low_complexity_speaker_independent_command_word_recognition_in_car_environments)確認）。
+  - 何がわかった：英語WSJCAM0で学習後、車内約1.1万発話で環境適応、別の300人超・30コマンド（各条件9千発話超）で評価。6千パラメータのHNN（各状態の39特徴の線形和＋シグモイド、ニューラル分類器をHMMに組み込む）と84千パラメータHMMの適応後平均単語正解率は91.6%対91.8%。8bit化で認識率低下1ポイント未満と報告、モデル約6kB。ただし未適応の雑音ではHNNの方が悪く、限定語彙でありGlassbox非ニューラルの実証ではない。コード・学習済み表未確認。
+  - ラボで何を一つ試す：MIMIの既存線形スコアに文脈や二次項を足す前の最小モデルと比較し、未知話者・雑音ごとのPERを分離して必要な係数だけ調べる。
+
+- **[Perceptual Optimization of an Enhanced Geometric Vocal Fold Model for Articulatory Speech Synthesis](https://doi.org/10.21437/Interspeech.2019-2410)** — Birkholz, Drechsel & Stone（Interspeech 2019、[本文](https://www.isca-archive.org/interspeech_2019/birkholz19_interspeech.pdf) §3–4）。
+  - 何がわかった：ドイツ語母語聴者30人、男女合成各5単語・声帯設定405通り。女声側15人の自然さ評価で、上下声帯縁の位相差50°・緩い周期内波形の非対称性（s=0.2）・微小な交互振幅変化（d=0.05）の組合せが最高2.1/3、極端な非対称性は概して好まれない。位相差単独の影響は小さめ。VocalTractLabの幾何型声帯モデルに限る結果で、かわいさや特定声優の近さは測っていない。
+  - ラボで何を一つ試す：Genesisの同じ声・文章・F0・音量・声道設定で周期内開閉の非対称性だけを段階的に動かし、ブザー感と息の一体感の聴き比べ。声帯の幾何入力をそのままGenesisの係数値に流用しない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

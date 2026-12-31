@@ -7,6 +7,7 @@ import wave
 from turns import segment, read_turns
 from service_turns import spoken_lines, boundaries
 from link_study import matched, report
+from link_dialogues import evaluate as evaluate_openings
 from dialogue_asr import evaluate, normalize
 
 
@@ -33,6 +34,21 @@ class Readback(unittest.TestCase):
         self.assertEqual(result["right"], dict(a=1, b=0, fixed=1, broken=0))
         self.assertEqual(result["left"], dict(a=0, b=1, fixed=0, broken=1))
         self.assertEqual(result["deltaPP"], 0)
+
+    def test_reuse_only_identical_scene_readbacks(self):
+        cases = [dict(id="1", spoken="I had a key", moves=[]),
+                 dict(id="2", spoken="I need a key", moves=[[3, 20]])]
+        visits = [dict(file="link-scenes/"+x+".wav", sha=x) for x in ["1-a","2-b","2-a"]]
+        heard = [dict(**v, text=t) for v,t in zip(visits, ["I had the key","I need a key","I need the key"])]
+        stats = evaluate_openings(cases, visits, heard)
+        self.assertEqual(stats["all"]["winDrawLoss"], [1,1,0])
+        self.assertEqual(stats["changed"]["winDrawLoss"], [1,0,0])
+        self.assertEqual(stats["all"]["words"], 8)
+        self.assertEqual(stats["all"]["a"]["edits"], 2)
+        self.assertEqual(stats["all"]["b"]["edits"], 1)
+        with self.assertRaises(ValueError):
+            evaluate_openings(cases, visits, heard[::-1])
+        self.assertIsNone(evaluate_openings(cases[:1], visits[:1], heard[:1])["changed"])
 
     def test_digits(self):
         self.assertEqual(normalize(["Gate 15.", "7:05", "At 2%.", "$9.99", "25:70"]),

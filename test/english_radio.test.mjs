@@ -57,3 +57,20 @@ test("One script from stdin writes a synchronized SRT, editable plan and identic
   assert.notEqual(run("A: No.",out).status,0);
   assert.deepEqual(JSON.parse(read("json")),plan);
 });
+
+test("radio --linking keeps final D in the score and makes a replayable WAV",t=>{
+  const dir=mkdtempSync(join(tmpdir(),"radio-link-"));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const out=join(dir,"take");
+  const result=spawnSync(process.execPath,[
+    fileURLToPath(new URL("../concepts/genesis/english/radio.mjs",import.meta.url)),
+    "-",out,"--linking"],{input:"A: I need a smaller box.\nB: Really?",encoding:"utf8"});
+  assert.equal(result.status,0,result.stderr);
+  const plan=JSON.parse(readFileSync(join(out,"dialogue.json")));
+  assert.equal(plan.linking,true);
+  const end=plan.turns[0].words[1].timing.at(-1);
+  assert.equal(end.phone,"D");
+  assert.equal(end.link.movedMs,20);
+  const {audio,sampleRate}=replayDialogue(plan);
+  assert.deepEqual(readFileSync(join(out,"dialogue.wav")),Buffer.from(encodeWav(audio,sampleRate)));
+});

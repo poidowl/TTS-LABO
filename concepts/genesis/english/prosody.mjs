@@ -119,12 +119,35 @@ function keepTempo(phrase, words, budget) {
   return cursor;
 }
 
+// At a word boundary a final D can share time with a following weak
+// vowel. Move the boundary only, preserving each 10 ms pitch sample and
+// leaving pauses, focus, explicit phone edits and all other spans alone.
+// The caps come from SLT/BDL label durations. See tour/LINKING.md.
+function linkFinalD(events, words) {
+  for (let i=1; i+1<events.length; ++i) {
+    const previous=events[i-1], d=events[i], vowel=events[i+1];
+    if (d.phone!=="D" || !d.isCoda || vowel.stress==null ||
+        vowel.wordIndex!==d.wordIndex+1 || (!vowel.reduced && vowel.stress!==0)) continue;
+    const left=words[d.wordIndex], right=words[vowel.wordIndex];
+    if (left.focus || right.focus || left.source==="edited" || right.source==="edited") continue;
+    const cap=previous.phone==="N" ? 4 : 5;
+    const moved=d.hi-d.lo-cap;
+    if (moved<=0) continue;
+    d.link={previous:previous.phone, next:vowel.phone, movedMs:moved*10};
+    vowel.hz=d.hz.slice(cap).concat(vowel.hz);
+    d.hz=d.hz.slice(0,cap);
+    d.hi-=moved;
+    vowel.lo=left.hi=right.lo=d.hi;
+  }
+}
+
 export function planEnglish(text, options = {}) {
   const { speed = 1, pitch = 165, range = 1 } = options;
   if (typeof text !== "string" || !text.trim() || text.length > 1500)
     throw Error("Expected 1–1500 characters of English");
   for (const [key,v,lo,hi] of [["pitch",pitch,110,310],["speed",speed,0.6,1.65],["range",range,0,1.6]])
     if (!Number.isFinite(v) || v < lo || v > hi) throw RangeError(key + " outside " + lo + "–" + hi);
+  if (options.linking!==undefined && typeof options.linking!=="boolean") throw TypeError("Expected boolean linking");
   const words = readEnglish(text, options);
   if (!words.length) throw Error("No English words");
   const d = delivery(words,options);
@@ -219,5 +242,6 @@ export function planEnglish(text, options = {}) {
       silence(gap);
     }
   }
+  if (options.linking) linkFinalD(events,words);
   return {words, events, phrases, style:d.style};
 }

@@ -2422,6 +2422,16 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：英語TTSをニューラル音声トークンによる内容評価と高さの自然さの評価に分離し、SOMOS、VoiceMOS、TTSArenaで従来の指標より人間の総合評価との相関が強かった。高さを乱した再合成にも反応。抑揚側は主にF0で、リズム・息・日本語・kawaiiは未検証。
   - ラボで一つ試す：英語の同一Genesis音素列で、言葉を保ちF0曲線だけ変えた対照を利用し、内容スコアと抑揚スコアが混同されないか検証。ニューラル評価器を本番採否の決定者にはしない。
 
+### 声道正規化：年齢差と発音差を混同しない（2026-12-31 追記）
+
+- **Normalization of the acoustic vowel space across development: Evaluating ratio measurements for children's speech** — Henry, Bent & Munson, JASA 160 (2026-12-22), 5024–5041. [原典](https://doi.org/10.1121/10.0047694)
+  - 何がわかった：米語5〜17歳の既刊フォルマント群平均（原データ228名、解析は7年齢×2性別×4母音の56集計値）では、母音系全体のF1/F2比を使うVAI/FCR（互いに逆数）は母音空間面積より年齢間の変動が小さく、単純なF2/F1はF2−F1に有意な優位なし。Neareyの一様倍率補正は面積の変動を減らすが発達情報も弱める。個人の識別・ASR精度やkawaiiは未評価。
+  - ラボで何を一つ試す：MIMI R20のVesselOp補正前後で未学習話者の母音混同行列を比較し、認識に不要な声道スケールとGenesisに残すべき個性の情報を別に記録する。群平均から個人の音素規則は作らない。
+
+- **Vocal-tract length estimation from vowel formants benchmarked against acoustic pharyngometry** — Friedrichs et al., JASA 159 (2026-06), 5650–5666. [原典](https://doi.org/10.1121/10.0044192) / [著者要旨](https://pubmed.ncbi.nlm.nih.gov/42329038/)
+  - 何がわかった（要旨確認）：成人42名の実測声道長と40万超の母音中央フレームのF1–F4を比較。従来推定は短い声道を長め・長い声道を短めに見積もる傾向があり、二段階線形補正で母音別MAE中央値0.39cm、外部検証R²中央値0.83。話者単位の一致限界は約±0.9cmで、個人の厳密な解剖推定ではない。
+  - ラボで何を一つ試す：MIMIの声道倍率推定を実装し直すのではなく、現行推定の未学習話者での誤差・母音別性能を既存補正なし条件と比較する。音響正規化の有効性と解剖学的な正確さを同一視しない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

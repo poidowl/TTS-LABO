@@ -48,8 +48,8 @@ const CORONALS = new Set(["t", "d", "n", "r", "ts", "ch", "j", "z", "s", "sh"]);
 const CASE_PARTICLES = new Set(["が", "を", "に", "で", "と", "も", "の"]);
 const NON_PARTICLE_NEXT = new Set(["ん", "ー", "っ", "が", "を", "に", "へ", "の"]);
 const CONS_MS = Object.freeze({
-  k:55,t:50,p:35,ch:65,ts:65,s:135,sh:130,f:85,h:80,
-  r:20,m:45,n:40,N:80,g:35,d:30,b:30,z:45,j:50,v:40,y:25,w:25,
+  k:45,t:30,p:25,ch:55,ts:55,s:125,sh:125,f:55,h:45,
+  r:20,m:50,n:45,N:75,g:45,d:40,b:35,z:45,j:50,v:40,y:45,w:35,
 });
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 
@@ -115,8 +115,9 @@ function buildClauseAps(items) {
     curAp.push(m);
     lastMora = m;
     const rem = items.slice(i + 1).filter((x) => x.type === "mora").length;
-    const isCase = CASE_PARTICLES.has(m.k) && curAp.length >= 1 && nextK !== "ん" && nextK !== "ー" && !(m.k === "で" && nextK === "す");
-    if ((isTopic || isCase) && rem >= 2) aps.push([]);
+    const isCase = CASE_PARTICLES.has(m.k) && curAp.length >= 1 && nextK !== "ん" && nextK !== "ー" && !(m.k === "で" && nextK === "す") && !(m.k === "に" && curAp.at(-2)?.k === "ん" && curAp.length <= 3);
+    const isLongSplit = ((curAp.length >= 4 && "くてりた".includes(m.k)) || curAp.length >= 5) && rem >= 4;
+    if (((isTopic || isCase) && rem >= 2) || isLongSplit) aps.push([]);
   }
   const cleanAps = aps.filter((ap) => ap.length);
   for (const ap of cleanAps) {
@@ -134,12 +135,13 @@ function buildClauseAps(items) {
   for (let i = 0; i < flatMoras.length; i++) {
     const m = flatMoras[i], nxt = flatMoras[i + 1], nx = nxt ? nxt.syms[0] : "";
     if (m.syms[0] === "N") {
+      m.isMoraicN = true;
       m.syms = [LABIALS.has(nx) ? "m" : CORONALS.has(nx) ? "n" : "N"];
       prevDev = false; continue;
     }
     const lastV = m.syms.at(-1);
     const isPoliteEnd = !nxt && m.k === "す" && (flatMoras[i - 1]?.k === "で" || flatMoras[i - 1]?.k === "ま");
-    const canPair = Boolean(nxt) && VOICELESS.has(nx) && !(flatMoras.length <= 2 && i === flatMoras.length - 1);
+    const canPair = Boolean(nxt) && VOICELESS.has(nx) && !(FRICATIVES.has(m.syms[0]) && FRICATIVES.has(nx)) && !(flatMoras.length <= 2 && i === flatMoras.length - 1);
     const dev = m.syms.length === 2 && VOICELESS.has(m.syms[0]) && (lastV === "i" || lastV === "u") && !m.long && !m.acc && !prevDev && (canPair || isPoliteEnd);
     m.devoiced = dev; prevDev = dev;
   }
@@ -156,13 +158,13 @@ function buildApPitchNodes(ap, apPeak, totM, isLastAp, cl) {
     for (let j = 1; j <= accIdx + 1; j++) pNode[j] = pNode[0] + ((apPeak + 6 - pNode[0]) * j) / (accIdx + 1);
     for (let j = accIdx + 2; j <= M; j++) pNode[j] = Math.max(232, apPeak - 36 - (j - accIdx - 2) * 9);
   } else if (M === 1) {
-    pNode[0] = apPeak - 6; pNode[1] = Math.max(236, apPeak - 24);
+    pNode[0] = apPeak - 2; pNode[1] = Math.max(236, apPeak - 34);
   } else if (M === 2 && totM <= 2) {
     pNode[0] = 322; pNode[1] = 302; pNode[2] = 262;
   } else {
     const nuc = Math.min(M - 1, M <= 3 ? 1 : 2);
-    pNode[0] = apPeak - 18; pNode[1] = apPeak + 3;
-    for (let j = 2; j <= M; j++) pNode[j] = j <= nuc ? apPeak - 3 * (j - 1) : Math.max(232, apPeak - 20 - (j - nuc - 1) * 8);
+    pNode[0] = apPeak - 26; pNode[1] = apPeak + 8;
+    for (let j = 2; j <= M; j++) pNode[j] = j <= nuc ? apPeak + 1 - 5 * (j - 1) : Math.max(234, apPeak - 24 - (j - nuc - 1) * 16);
   }
   if (isLastAp) {
     if (cl.isQuestion) { pNode[M - 1] = Math.min(pNode[M - 1], 282); pNode[M] = Math.min(362, pNode[M - 1] + 54); }
@@ -183,32 +185,36 @@ export function resolveDemonDm02(text, options = {}) {
     const cl = clauses[ci], aps = buildClauseAps(cl.items);
     const totM = aps.reduce((a, ap) => a + ap.length, 0);
     const prevSent = ci > 0 && clauses[ci - 1].pauseAfter === "sent";
-    const clTop = ci === 0 ? 354 : prevSent ? 348 - ((ci * 7) % 16) : 300 - ((ci * 11) % 24);
+    const clTop = ci === 0 ? 354 : prevSent ? 348 - ((ci * 7) % 16) : 302 - ((ci * 11) % 24);
     let cm = 0;
     for (let ai = 0; ai < aps.length; ai++) {
-      const ap = aps[ai], M = ap.length, apPeak = Math.max(240, clTop - ai * 26);
+      const ap = aps[ai], M = ap.length, apPeak = Math.max(242, clTop - ai * 24);
       const pNode = buildApPitchNodes(ap, apPeak, totM, ai === aps.length - 1, cl);
       for (let j = 0; j < M; j++) {
         const m = ap[j], isClLast = ai === aps.length - 1 && j === M - 1, isApLast = j === M - 1;
         const uCl = totM > 1 ? cm / (totM - 1) : 0;
-        const baseDrv = -26.2 - ai * 1.5 - 8.2 * Math.pow(uCl, 1.12) + 2.8 * Math.sin(Math.PI * Math.pow(uCl, 0.72));
+        const baseDrv = -24.8 - Math.min(ai, 2) * 1.1 - 9.6 * Math.pow(uCl, 1.15) + 3.2 * Math.sin(Math.PI * Math.pow(uCl, 0.72));
         const vDrv = totM <= 2 ? (cl.isComma ? (cm === 0 ? -27.8 : -30.0) : (cm === 0 ? -26.2 : -29.0))
-          : isClLast ? (cl.isQuestion ? clamp(baseDrv, -33.5, -28.5) : cl.isComma ? Math.min(baseDrv - 2.5, -36.5) : Math.min(baseDrv - 5.2, -41.5))
-          : (cm === totM - 2 && !cl.isQuestion && !cl.isComma ? baseDrv - 2.6 : baseDrv);
+          : isClLast ? (cl.isQuestion ? clamp(baseDrv, -32.5, -28.0) : cl.isComma ? clamp(baseDrv - 2.2, -36.5, -34.0) : clamp(baseDrv - 4.5, -40.2, -38.2))
+          : (cm === totM - 2 && !cl.isQuestion && !cl.isComma ? Math.max(-35.2, baseDrv - 1.8) : baseDrv);
+        const nxtM = ap[j + 1] ?? aps[ai + 1]?.[0];
+        const nDur = m.long ? 125 : (nxtM && nxtM.syms[0] === m.syms[0]) ? 55 : 75;
         const p0 = pNode[j], p1 = pNode[j + 1], syms = m.syms;
         const firstUnv = !VOWELS.has(syms[0]) && VOICELESS.has(syms[0]);
         for (let s = 0; s < syms.length; s++) {
           const sym = syms[s], isV = VOWELS.has(sym);
-          if (s === 0 && UNVOICED_STOPS.has(sym) && (m.gem || cm > 0)) events.push({ ms: scaleMs(m.gem ? 110 : 50), sym: "sil" });
-          if (isV && m.devoiced) { events.push({ ms: scaleMs(50), sym, voiced: false, driveDb: -58.0 }); continue; }
+          const prevDev = j > 0 ? ap[j - 1].devoiced : (ai > 0 && aps[ai - 1].at(-1)?.devoiced);
+          if (s === 0 && UNVOICED_STOPS.has(sym) && (m.gem || cm > 0)) events.push({ ms: scaleMs(m.gem ? 105 : prevDev ? 40 : 50), sym: "sil" });
+          if (isV && m.devoiced) { events.push({ ms: scaleMs(nxtM && (FRICATIVES.has(nxtM.syms[0]) || UNVOICED_STOPS.has(nxtM.syms[0])) ? 30 : 50), sym, voiced: false, driveDb: -58.0 }); continue; }
           const isGemFric = m.gem && s === 0 && FRICATIVES.has(sym);
-          const durMs = isV ? (sym === "N" ? (m.long ? 130 : 80) : m.long ? 150 : m.preGem ? 55 : isClLast ? 115 : isApLast ? 95 : 85)
-            : isGemFric ? (sym === "s" || sym === "sh" ? 205 : 140) : (CONS_MS[sym] ?? 40);
+          const durMs = isV ? (m.isMoraicN || sym === "N" ? nDur : m.long ? 130 : m.preGem ? 55 : isClLast ? 95 : isApLast ? 85 : (sym === "i" || sym === "u") ? 65 : 75)
+            : isGemFric ? (sym === "s" || sym === "sh" ? 200 : 115) : m.isMoraicN ? nDur : (CONS_MS[sym] ?? 40);
           const ev = { ms: scaleMs(durMs), sym };
           if (!flat) {
             if (isV || !VOICELESS.has(sym)) {
               const split = syms.length > 1 && !firstUnv ? (s === 0 ? [p0, p0 + (p1 - p0) * 0.25] : [p0 + (p1 - p0) * 0.25, p1]) : [p0, p1];
-              ev.f0 = split[0]; ev.f0End = split[1]; ev.driveDb = vDrv;
+              ev.f0 = split[0]; ev.f0End = split[1];
+              ev.driveDb = (s === 0 && !isV && isClLast && !cl.isQuestion) ? Math.max(vDrv + 3.0, -35.5) : vDrv;
             } else ev.driveDb = -44.2;
           }
           events.push(ev);

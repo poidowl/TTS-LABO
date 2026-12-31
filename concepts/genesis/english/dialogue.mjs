@@ -108,7 +108,8 @@ export function renderDialogue(lines, options={}) {
       return {
         offset:index, ...(w.letters ? {letters:w.letters} : {}), ...(w.spoken ? {spoken:w.spoken} : {}),
         word:w.word, startMs:ms(offset+w.lo*hop),endMs:ms(offset+w.hi*hop),
-        focus:Boolean(w.focus),source:w.source,
+        focus:Boolean(w.focus),source:w.source,phones:w.phones,
+        ...(w.cue ? {cue:w.cue} : {}),
       };
     });
     turns.push({speaker,text,cue,gapMs,startMs:ms(start),endMs:ms(end),

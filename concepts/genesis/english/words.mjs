@@ -1,3 +1,4 @@
+import { ambiguous, localReading } from "./context.mjs";
 import { compileSpelling } from "./spelling.mjs";
 import { numberWords } from "./numbers.mjs";
 import { vocabulary } from "./lexicon.mjs";
@@ -33,9 +34,14 @@ function tokenize(text) {
   const tokens = [];
   // Match clock and title dots before punctuation, ordinals before word tails.
   const pattern = /\d{1,2}:\d{2}(?![\d:])(?:[ \t]*[ap]\.?m\b\.?)?|(?:mr|mrs|ms|dr|prof)\.(?=[ \t]+[a-z])|[A-Za-z]+(?:['’][A-Za-z]+)*|(?:(?<!\w)-)?(?:\$)?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:%|(?:st|nd|rd|th)\b)?|\n[ \t]*\n|\S/giu;
-  for (const [word] of text.replace(/\r\n?/g, "\n").matchAll(pattern)) {
+  const source = text.replace(/\r\n?/g, "\n");
+  for (const match of source.matchAll(pattern)) {
+    const [word] = match;
     if (/^(?:[a-z]|-?\$?\d)/i.test(word)) {
-      tokens.push({ word, key: fold(word), after: "" });
+      // A clock abbreviation can also terminate a complete sentence.
+      const stop = /^\d.*[ap]\.?m\.$/i.test(word) &&
+        /^\s+[A-Z]/.test(source.slice(match.index+word.length));
+      tokens.push({ word, key: fold(word), after: stop ? "." : "" });
     } else if (!/^[.,:;?!…—–\n'"“”‘’()[\]{}-]/u.test(word)) {
       throw new Error(`Unsupported English character: ${word}`);
     } else if (tokens.length) {
@@ -46,31 +52,6 @@ function tokenize(text) {
     }
   }
   return tokens;
-}
-
-// Local cues only. Ambiguous cases without a cue use the usual base form.
-function context(tokens, i) {
-  const { key, after } = tokens[i];
-  const prev = tokens[i - 1]?.after ? "" : tokens[i - 1]?.key;
-  const next = after ? "" : tokens[i + 1]?.key;
-  if (key === "record" || key === "present") {
-    const verb = /^(to|i|we|you|they|can|could|will|would|should|must|please|do|let's)$/.test(prev);
-    if (key === "record") return verb ? "R IH0 K AO1 R D" : "R EH1 K ER0 D";
-    return verb ? "P R IH0 Z EH1 N T" : "P R EH1 Z AH0 N T";
-  }
-  if (key === "live") {
-    const copula = i>=2 && !tokens[i-2].after && /^(am|is|are|was|were)$/.test(tokens[i-2].key)
-      && /^(i|we|you|he|she|it|they)$/.test(prev);
-    const adj = copula || /^(a|the|are|is|was|were|go|going|it's|we're|i'm|you're|they're|he's|she's)$/.test(prev)
-      || /^(show|concert|music|broadcast|stream|radio)$/.test(next);
-    return adj ? "L AY1 V" : "L IH1 V";
-  }
-  if (key === "read") {
-    if (/^(have|has|had|already|yesterday|i've|we've|they've|you've)$/.test(prev)) return "R EH1 D";
-    for (let j = i; j < Math.min(tokens.length, i + 6) && !tokens[j].after; j++)
-      if (tokens[j + 1]?.key === "yesterday") return "R EH1 D";
-    return "R IY1 D";
-  }
 }
 
 function sEnding(last) {
@@ -293,13 +274,13 @@ export function readEnglish(text, { dictionary, strict = false, previousWords, s
     // A one-word clarification can quote the last reading. Don't borrow
     // across other turns, conflicting readings, or a new sentence.
     if (tokens.length===1 && after==="?" && previousWords &&
-        /^(live|record|present|read)$/.test(key)) {
+        ambiguous(key)) {
       const prior = previousWords.filter(w=>fold(w.word)===key);
       if (prior.length && prior.every(w=>w.phones.join(" ")===prior[0].phones.join(" ")))
         return result("echo", [...prior[0].phones]);
     }
-    const special = context(tokens, i);
-    if (special) return result("context", special.split(" "));
+    const special = localReading(tokens, i);
+    if (special) return {...result("context", special.phones), cue:special.cue};
     const exact = lookup(key);
     if (exact) return result(dictionary?.has(key) ? "cmu" : "lexicon", [...exact]);
     if (/^[A-Z]{1,5}$/.test(word)) return result("letters", spell(key));

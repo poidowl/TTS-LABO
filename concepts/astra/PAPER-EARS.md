@@ -2412,6 +2412,16 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：ドイツ語圏110人が女性30話者の挨拶音声を評価。音響的典型性に加え、聴き手と話者の性格の近さが、特に非典型的な声の魅力・好感・信頼の評価に関係した。観察的関連で、平均化すると魅力が増すという因果証明でも日本語kawaiiの評価でもない。
   - ラボで一つ試す：同一台詞・音量を揃えた声質違いで、好みの個人差を保存し、平均だけでキャラクターの個性を淘汰しない。
 
+## 音素内の時間構造と合成音評価 / Within-phone structure and speech assessment
+
+- **[Subphonetic Acoustic Modeling via Optimal Transport for Pronunciation Assessment](https://arxiv.org/abs/2609.13694)**（Geng, Li, Saito & Minematsu、2026-09-12、[本文](https://arxiv.org/html/2609.13694v1)・preprint）
+  - 何がわかった：音素を順序付きの内部状態に分けるニューラル認識法。英語LibriSpeech約972時間を学習し、正解台本なしのBuckeye 40話者の分割R値が73.82（20ms版、Charsiu 70.02）、音素誤り率も29.74%（Charsiu 31.83%）。一方10ms版では音素誤り36.53%に悪化するため、境界と認識の両方の評価が必要。DSPでの効果は未検証。
+  - ラボで一つ試す：既存MIMIの動的計画法で、同じ音素表の各音素に開始・中心・終端という順序付き状態を与え、未学習の音素連鎖で境界誤差とPERを別採点する。
+
+- **[Objective Evaluation of Prosody and Intelligibility in Speech Synthesis via Conditional Prediction of Discrete Tokens](https://doi.org/10.1109/OJSP.2026.3653666)**（Ulgen et al.、2026、IEEE OJSP、[本文](https://arxiv.org/html/2509.20485v2)・[著者コード](https://github.com/rsmlgen/TTScore)）
+  - 何がわかった：英語TTSをニューラル音声トークンによる内容評価と高さの自然さの評価に分離し、SOMOS、VoiceMOS、TTSArenaで従来の指標より人間の総合評価との相関が強かった。高さを乱した再合成にも反応。抑揚側は主にF0で、リズム・息・日本語・kawaiiは未検証。
+  - ラボで一つ試す：英語の同一Genesis音素列で、言葉を保ちF0曲線だけ変えた対照を利用し、内容スコアと抑揚スコアが混同されないか検証。ニューラル評価器を本番採否の決定者にはしない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

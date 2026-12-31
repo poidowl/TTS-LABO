@@ -1,11 +1,11 @@
-"""MIMI R22 Unified Continuous Pure-DSP Frontend (Zero Threshold Staircases).
+"""MIMI R22 Pure-DSP Frontend (continuous speech field, discrete warp grid).
 
 100% pure DSP (zero neural weights, zero external audio libraries):
   1. Single continuous physical speech-presence posterior field `p_sp(t) = P_utt * e_sp(t)`
      computed via smooth sigmoids and the explicit 49-tap 120 ms Gaussian kernel
      (replaces binary `speech_mask`, 14/18/24 dB cliffs, and ad-hoc +25.0 walls).
   2. Continuous FS01 periodic/aperiodic Wiener+Harmonic-Comb cleaning.
-  3. Continuous `v_core`-weighted 1-pass blind `VesselOp^-1` (`lambda in [0.80, 1.32]`)
+  3. `v_core`-weighted 1-pass blind `VesselOp^-1` (`lambda in [0.80, 1.32]`)
      with smooth quadratic prior and smooth cavity shrinkage.
   4. Continuous `p_sp`-weighted CMVN DCT-16 + 120 ms Motion DCT-16 + 6 physics + 6 deltas (44 dims)
      and clamped 9-frame ±120 ms splice (`WIN_DIM = 396`), bit-exact with `mimi22_rust`.
@@ -16,6 +16,7 @@ from __future__ import annotations
 import math
 import sys
 from pathlib import Path
+from typing import NamedTuple
 
 import numpy as np
 
@@ -47,6 +48,9 @@ OFFSETS = (-12, -7, -4, -2, 0, 2, 4, 7, 12)  # ±120 ms (250 ms span)
 N_OFFSETS = len(OFFSETS)
 WIN_DIM = C_FRAME * N_OFFSETS  # 396
 
+TILT_LIMIT = 2.2
+CORE_MIN = 0.05
+SPECTRAL_LIMIT = 5.0
 CMVN_STD_FLOOR = 0.15
 MOTION_RADIUS = 24
 MOTION_SIGMA = 12.0
@@ -256,6 +260,40 @@ def analyze_continuous_speech_field(
     }
 
 
+class VesselTrial(NamedTuple):
+    lam: float
+    score: float
+    alpha: float
+    base: np.ndarray
+    raw_alpha: float
+    weight: np.ndarray
+    offset: float
+
+
+def vessel_grid(vm: np.ndarray, wn: np.ndarray, canon_mu: np.ndarray, canon_std: np.ndarray):
+    """The same 27 objectives used for inference and for warp sensitivity analysis."""
+    band_w = np.ones(N_MELS, dtype=np.float64)
+    band_w[2:18] = 1.6
+    w_tot = band_w / (canon_std * canon_std + 0.5)
+
+    for lam in LAMBDA_GRID:
+        lf = float(lam)
+        wv = warp_mel_spectrum(vm, lf)
+        cent = wv - wv.mean(axis=1, keepdims=True)
+        mu_u = wn @ cent
+        std_u = np.maximum(np.sqrt(np.maximum(wn @ ((cent - mu_u[None, :]) ** 2), 0.0)), 0.25)
+        raw_alpha = np.dot(mu_u - canon_mu, _TILT_BASIS) / _TILT_NORM2
+        alpha = float(np.clip(raw_alpha, -TILT_LIMIT, TILT_LIMIT))
+        diff = (mu_u - canon_mu) - alpha * _TILT_BASIS
+        diff -= diff.mean()
+        mc = float(np.mean(w_tot * diff * diff))
+        vc = float(np.mean(band_w * np.log(std_u / canon_std) ** 2))
+        # Smooth quadratic prior on (lambda - 1)^2
+        variance, prior = 0.50 * vc, 0.55 * (lf - 1.0) ** 2
+        yield VesselTrial(lf, mc + variance + prior, alpha, mu_u - canon_mu,
+                          raw_alpha, w_tot, variance + prior)
+
+
 def apply_continuous_vessel_inv(
     mel_clean: np.ndarray,
     v_core: np.ndarray,
@@ -264,10 +302,13 @@ def apply_continuous_vessel_inv(
     canon_std: np.ndarray,
     *,
     enabled: bool = True,
+    profile_static: bool = False,
 ) -> tuple[np.ndarray, dict]:
-    """Continuous `v_core`-weighted 1-pass blind VesselOp^-1 (zero hard dead-zone discontinuities)."""
+    """R22 blind normalization. For the controlled study only, profile out a
+    time-constant per-band response. The remaining cost is trial.offset.
+    """
     T = mel_clean.shape[0]
-    idx = np.flatnonzero(v_core >= 0.05)
+    idx = np.flatnonzero(v_core >= CORE_MIN)
     if (not enabled) or len(idx) < 4:
         w = p_sp if float(np.sum(p_sp)) >= 4.0 else np.ones(T, dtype=np.float64)
         c0 = float(np.sum(w[:, None] * mel_clean) / (float(np.sum(w)) * N_MELS))
@@ -278,26 +319,12 @@ def apply_continuous_vessel_inv(
     wn = w / w_sum
     vm = mel_clean[idx]
 
-    band_w = np.ones(N_MELS, dtype=np.float64)
-    band_w[2:18] = 1.6
-    w_tot = band_w / (canon_std * canon_std + 0.5)
-
     best_sc, best_l, best_a = 1e18, 1.0, 0.0
-    for lam in LAMBDA_GRID:
-        lf = float(lam)
-        wv = warp_mel_spectrum(vm, lf)
-        cent = wv - wv.mean(axis=1, keepdims=True)
-        mu_u = wn @ cent
-        std_u = np.maximum(np.sqrt(np.maximum(wn @ ((cent - mu_u[None, :]) ** 2), 0.0)), 0.25)
-        alpha = float(np.clip(np.dot(mu_u - canon_mu, _TILT_BASIS) / _TILT_NORM2, -2.2, 2.2))
-        diff = (mu_u - canon_mu) - alpha * _TILT_BASIS
-        diff -= diff.mean()
-        mc = float(np.mean(w_tot * diff * diff))
-        vc = float(np.mean(band_w * np.log(std_u / canon_std) ** 2))
-        # Smooth quadratic prior on (lambda - 1)^2
-        sc = mc + 0.50 * vc + 0.55 * (lf - 1.0) ** 2
+    for trial in vessel_grid(vm, wn, canon_mu, canon_std):
+        w_tot = trial.weight
+        sc = trial.offset if profile_static else trial.score
         if sc < best_sc:
-            best_sc, best_l, best_a = sc, lf, alpha
+            best_sc, best_l, best_a = sc, trial.lam, trial.alpha
 
     warped = warp_mel_spectrum(mel_clean, best_l)
     c0 = float(np.sum(wn[:, None] * warped[idx]) / float(N_MELS))
@@ -310,6 +337,16 @@ def apply_continuous_vessel_inv(
     shrink = 0.55 * (w_sum / (w_sum + 30.0)) * (post_dist / (post_dist + 0.06))
     out = out - shrink * cav[None, :]
     return out, {"lambda": best_l, "alpha": best_a, "c0": c0, "voiced_weight": w_sum}
+
+
+def active_weights(p_sp: np.ndarray | None, T: int) -> tuple[np.ndarray, np.ndarray]:
+    """Return both R22 frame weights and their unit-sum form."""
+    if p_sp is not None and float(np.sum(p_sp)) >= 4.0:
+        w = p_sp
+    else:
+        w = np.ones(T, dtype=np.float64)
+    wn = w / float(np.sum(w))
+    return w, wn
 
 
 def assemble_frame_channels_44(
@@ -325,18 +362,14 @@ def assemble_frame_channels_44(
     T = mel_canon.shape[0]
     cep = mel_canon @ DCT_MAT.T  # [T, 16]
 
-    if p_sp is not None and float(np.sum(p_sp)) >= 4.0:
-        w = p_sp
-    else:
-        w = np.ones(T, dtype=np.float64)
-    wn = w / float(np.sum(w))
+    w, wn = active_weights(p_sp, T)
     mu = wn @ cep
     sd = np.maximum(np.sqrt(np.maximum(wn @ ((cep - mu[None, :]) ** 2), 0.0)), CMVN_STD_FLOOR)
-    cep_cmvn = np.clip((cep - mu[None, :]) / sd[None, :], -5.0, 5.0)
+    cep_cmvn = np.clip((cep - mu[None, :]) / sd[None, :], -SPECTRAL_LIMIT, SPECTRAL_LIMIT)
 
     # 120 ms slow-background Motion DCT-16
     mel_bg = smooth_120ms_clamped(mel_canon)
-    motion_cep = np.clip(((mel_canon - mel_bg) * 0.5) @ DCT_MAT.T, -5.0, 5.0)
+    motion_cep = np.clip(((mel_canon - mel_bg) * 0.5) @ DCT_MAT.T, -SPECTRAL_LIMIT, SPECTRAL_LIMIT)
 
     # Continuous weighted-95th-percentile utterance energy reference
     rms_ref = _weighted_percentile(log_rms, w, 95.0)
@@ -411,8 +444,10 @@ def extract_r22_frontend(
     use_noise: bool = True,
     use_comb: bool = True,
     allow_low_putt: bool = False,
+    keep_contrast: bool = False,
+    profile_static: bool = False,
 ) -> dict:
-    """Full unified continuous R22 pure-DSP front-end."""
+    """R22 front-end. Request keep_contrast for an in-memory log-Mel inverse."""
     raw = extract_raw_frames(x16)
     T = raw["mel"].shape[0]
     field = analyze_continuous_speech_field(
@@ -443,6 +478,7 @@ def extract_r22_frontend(
         canon_mu,
         canon_std,
         enabled=use_vessel,
+        profile_static=profile_static,
     )
     feats_44 = assemble_frame_channels_44(
         mel_c,
@@ -453,7 +489,7 @@ def extract_r22_frontend(
         raw["burst"],
         p_sp=field["p_sp"],
     )
-    return {
+    result = {
         "has_speech": has_speech,
         "feats_44": feats_44,
         "p_sp": field["p_sp"],
@@ -461,9 +497,18 @@ def extract_r22_frontend(
         "est_snr_db": float(field["est_snr_db"]),
         "vessel": v_params,
     }
+    if keep_contrast:
+        if __package__:
+            from .contrast22 import Contrast
+        else:
+            from contrast22 import Contrast
+
+        result["contrast"] = Contrast.capture(field["mel_clean"], feats_44, field["p_sp"], v_params["lambda"])
+    return result
 
 
 __all__ = [
+    "active_weights",
     "C_FRAME",
     "CMVN_STD_FLOOR",
     "LAMBDA_GRID",

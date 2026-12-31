@@ -1,5 +1,7 @@
 # MIMI R22 — Heavyweight Unified Pure-DSP Neural Slayer (`1.40 MB` raw / `0.92 MB` gzip9)
 
+[何を聞き取り、何を引き去るか](CONTRAST.md) — 伸縮率の切替と情報の復元を検証する Python 研究用オプション。既定の復号は維持。
+
 **MIMI R22** moves Genesis MIMI up from the `115.8 KB` featherweight monophone tier (R21.2) into the **`1.40 MB` (`0.916 MB` gzip9)** heavyweight pure-DSP tier while eliminating R21's threshold staircases and duplicate DP loops.
 
 - **Zero neural weights · Zero hidden layers · Zero ONNX · Zero word dictionary · Zero neural alignment teacher · Zero external Rust crates.**

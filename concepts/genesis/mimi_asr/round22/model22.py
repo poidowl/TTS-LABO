@@ -652,6 +652,8 @@ def decode_mimi22(
     bound_weight: float = 0.50,
     phone_penalty: float = -0.70,
     align_phones: list[str] | None = None,
+    keep_contrast: bool = False,
+    profile_static: bool = False,
 ) -> dict:
     """Unified Full-DSP MIMI R22 pipeline (handles both free decoding and forced alignment)."""
     is_align = align_phones is not None
@@ -663,6 +665,8 @@ def decode_mimi22(
         use_noise=use_noise,
         use_comb=use_comb,
         allow_low_putt=is_align,
+        keep_contrast=keep_contrast,
+        profile_static=profile_static,
     )
     if (not is_align) and (not fe["has_speech"]):
         return {
@@ -716,6 +720,7 @@ def decode_mimi22(
     )
     phones = [s for s, _, _ in segs if s != "sil"]
     return {
+        **({"frontend": fe} if keep_contrast else {}),
         "phones": phones,
         "segments": segs,
         "guard": guard,
@@ -731,6 +736,8 @@ def train_mimi22_small(
     vocab: list[str] | None = None,
     epochs: int = 8,
     seed: int = 2201,
+    use_vessel: bool = True,
+    profile_static: bool = False,
 ) -> Mimi22Model:
     """Self-contained small trainer for unit tests and fast synthetic ablations."""
     from dsp22 import extract_raw_frames, fit_canonical_vowel_template_iter2
@@ -755,7 +762,8 @@ def train_mimi22_small(
     lm_seqs: list[list[int]] = []
 
     for x16, segs in utterances:
-        fe = extract_r22_frontend(x16, canon_mu, canon_std, allow_low_putt=True)
+        fe = extract_r22_frontend(x16, canon_mu, canon_std, allow_low_putt=True,
+                                  use_vessel=use_vessel, profile_static=profile_static)
         F = fe["feats_44"].astype(np.float32)
         T = F.shape[0]
         if T < 4:

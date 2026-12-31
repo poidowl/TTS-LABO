@@ -97,13 +97,16 @@ def evaluate(root, group, names):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("root", type=Path)
-    ap.add_argument("group", choices=("dev", "more", "test", "replicate", "tempo"))
-    ap.add_argument("candidate", choices=("front", "contrast", "fixed", "clock"))
+    ap.add_argument("group", choices=("dev", "more", "test", "replicate", "tempo", "path"))
+    ap.add_argument("candidate", choices=("front", "contrast", "fixed", "clock", "contour"))
     ap.add_argument("--base", default="original", choices=("original", "front", "contrast"))
     args = ap.parse_args()
     if (args.group=="tempo") != (args.candidate in ("clock", "fixed")) or (
             args.group=="tempo" and args.base!="contrast"):
         ap.error("Compare tempo with --base contrast against clock or fixed")
+    if (args.group=="path") != (args.candidate=="contour") or (
+            args.group=="path" and args.base!="contrast"):
+        ap.error("Compare path with --base contrast against contour")
     names = [args.base, args.candidate]
     result = evaluate(args.root, args.group, names)
     path = args.root / f"{args.group}-{args.base}-{args.candidate}.json"

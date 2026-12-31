@@ -39,6 +39,22 @@ def split(root):
         dump(root / f"{name}.json", prompts)
 
 
+def split_contour(root):
+    slt, bdl = (texts(root / key) for key in ("slt", "bdl"))
+    norm = lambda s: re.sub("[^a-z]", "", s.lower())
+    used = {norm(slt[f"arctic_{part}{i:04}"])
+            for part, stop in (("a", 480), ("b", 180)) for i in range(1, stop+1)}
+    rows = {}
+    for i in range(181, 261):
+        key = f"arctic_b{i:04}"
+        text = slt[key]
+        if bdl[key] != text or not norm(text) or norm(text) in used:
+            raise ValueError(f"Conflicting or repeated prompt {key}")
+        used.add(norm(text))
+        rows[key] = text
+    dump(root / "path.json", rows)
+
+
 def fit(root):
     from fit import write_laws
     baseline = root / "baseline"
@@ -106,16 +122,18 @@ def listen(root, group, condition, method, model_dir):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("action", choices=("split", "fit", "render", "listen"))
+    ap.add_argument("action", choices=("split", "fit", "render", "listen", "split-contour"))
     ap.add_argument("root", type=Path)
-    ap.add_argument("group", nargs="?", choices=(*SPLITS, "tempo"))
-    ap.add_argument("condition", nargs="?", choices=("original", "front", "contrast", "fixed", "clock"))
+    ap.add_argument("group", nargs="?", choices=(*SPLITS, "tempo", "path"))
+    ap.add_argument("condition", nargs="?", choices=("original", "front", "contrast", "fixed", "clock", "contour"))
     ap.add_argument("method", nargs="?", choices=("v", "w"))
     ap.add_argument("model", nargs="?", type=Path)
     args = ap.parse_args()
     root = args.root.resolve()
     if args.action == "split":
         split(root)
+    elif args.action == "split-contour":
+        split_contour(root)
     elif args.action == "fit":
         fit(root)
     elif not args.condition:
@@ -123,6 +141,9 @@ def main():
     elif (args.condition in ("fixed", "clock") and args.group != "tempo") or (
             args.group == "tempo" and args.condition not in ("contrast", "fixed", "clock")):
         ap.error("Use contrast, fixed or clock for the separate tempo study")
+    elif (args.condition == "contour" and args.group != "path") or (
+            args.group == "path" and args.condition not in ("contrast", "contour")):
+        ap.error("Use contrast or contour for the path study")
     elif args.action == "render":
         repo = root / "baseline" if args.condition == "original" else REPO
         subprocess.run(["node", HERE / "readback.mjs", "render", repo, root,

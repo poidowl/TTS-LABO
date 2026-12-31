@@ -94,3 +94,60 @@ test("Both dialogue voices can use the same contrast without changing the script
     assert.ok(x.audio.subarray(lo,hi).some((v,i)=>v!==y.audio[lo+i]));
   }
 });
+
+function moving(channel) {
+  const data=recorded(1,channel);
+  const frication=articulate([{phone:"S",stress:null,lo:0,hi:7,hz:Array(7).fill(180)}]);
+  data.phones.S={n:18,rows:frication.map(({row})=>row.slice(0,134).map((v,j)=>
+    j>=129 ? v : Math.max(-68,v)+(channel ? 0.06*j-4 : 0)))};
+  for (const key of ["N","S","OW1"])
+    data.phones[key].rows.forEach((row,i)=>{row[11]+=2*(i-3);});
+  return data;
+}
+
+test("A changing contrast keeps intra-phone direction, cancels common channel colour and leaves stops alone",()=>{
+  const [a,b]=[false,true].map(c=>learnContrast([moving(c)],{contour:true}));
+  assert.deepEqual(a.phones,b.phones);
+  assert.equal(a.phones.S.motion.length,7);
+  assert.equal(a.phones.T,undefined);
+  assert.ok(a.phones.N.motion[0][11]<0 && a.phones.N.motion[6][11]>0);
+  assert.equal(a.phones.N.support,0.5);
+  for (const tract of [0.75,1,1.3]) {
+    const ref=englishScore("No, stop.",{tract});
+    const moved=englishScore("No, stop.",{contrast:a,tract});
+    assert.deepEqual(moved.phrases,ref.phrases);
+    const active=[];
+    for (const [k,e] of moved.events.entries()) {
+      const {contrast,...unchanged}=e;
+      assert.deepEqual(unchanged,ref.events[k]);
+      if (contrast) {
+        assert.ok(contrast.contour && contrast.peakDb>0 && contrast.peakDb<=10);
+        active.push(e.phone);
+      }
+      for (let i=e.lo;i<e.hi;i++) {
+        const x=ref.frames[i],y=moved.frames[i];
+        if (!contrast) {assert.deepEqual(x,y);continue;}
+        assert.equal(x.hz,y.hz);
+        assert.deepEqual(x.row.slice(75),y.row.slice(75));
+        assert.ok(y.row.every((v,j)=>Number.isFinite(v) && Math.abs(v-x.row[j])<=10+1e-10));
+      }
+    }
+    assert.deepEqual(active,["N","OW","S","AA"]);
+  }
+});
+
+test("A contour is indivisible and cannot double-count a movement model",()=>{
+  const a=learnContrast([moving(false)],{contour:true});
+  assert.throws(()=>englishScore("No.",{contrast:a,movement:moving(false)}),/already includes/);
+  const b=structuredClone(a);
+  b.phones.N.motion[3][0]=Infinity;
+  assert.throws(()=>validateContrast(b),/Invalid English contour/);
+  for (const key of ["support","motion"]) {
+    const t=structuredClone(a);
+    delete t.phones.N[key];
+    assert.throws(()=>validateContrast(t),/Invalid English contour/);
+  }
+  const t=structuredClone(a);
+  delete t.contour;
+  assert.throws(()=>validateContrast(t),/Invalid English/);
+});

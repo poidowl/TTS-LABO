@@ -10,6 +10,8 @@ export function englishScore(text, options = {}) {
     throw Error("Choose full English laws or movement only");
   if (options.laws !== undefined && options.contrast !== undefined)
     throw Error("Absolute English laws already include phone contrasts");
+  if (options.movement !== undefined && options.contrast?.contour)
+    throw Error("A contrast contour already includes spectral movement");
   const plan = planEnglish(text, options);
   const frames = articulate(plan.events, options);
   if (options.laws !== undefined) useEnglishLaws(plan.events, frames, options.laws);

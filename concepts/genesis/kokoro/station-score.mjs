@@ -1,6 +1,7 @@
 // The station, not the dialogue simulator, owns the text, channel and floor.
 // Every mark comes from the same directed phone run as the sound.
 import { expressVowels, vesselDb } from "./vowel-expression.mjs";
+import { applyVocalTract } from "./vocal-tract.mjs";
 import { writeAkina, directAkina, directMyna } from "./yamato-akina.mjs";
 import { readNotes } from "./reading.mjs";
 import { encode132 } from "../algebra/desk-engine.mjs";
@@ -213,8 +214,11 @@ export function planLine(request, { model, unit }, format = "fs01", continues = 
       ? directAkina(reading, voice, decisions)
       : planUtterance(reading, voice, { station: true }, { ...direction, focus });
   if (!score.events.some((e) => isCore(e) && e.spelling !== "cl")) throw Error("No vocal nucleus");
-  const fricativeFrames = format === "fs01" && !annotated ? friction(score, model.A) : undefined;
-  if (annotated && format === "fs01") expressVowels(score, state, unit, vessel);
+  let fricativeFrames = format === "fs01" && !annotated ? friction(score, model.A) : undefined;
+  if (annotated && format === "fs01") {
+    expressVowels(score, state, unit, vessel);
+    fricativeFrames = applyVocalTract(score, model.A);
+  }
   return { expected, score, state, fricativeFrames };
 }
 

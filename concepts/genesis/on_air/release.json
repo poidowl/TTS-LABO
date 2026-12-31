@@ -13,6 +13,7 @@
     "concepts/genesis/cognition/epistemic_algebra.mjs",
     "concepts/genesis/cognition/noemes.mjs",
     "concepts/genesis/kokoro/vowel-expression.mjs",
+    "concepts/genesis/kokoro/vocal-tract.mjs",
     "concepts/genesis/operators/algebra.mjs",
     "concepts/genesis/operators/vessel-envelope.mjs",
     "concepts/genesis/kokoro/mind.mjs",
@@ -44,6 +45,7 @@
     "test/kokoro-accent.test.mjs",
     "test/kokoro-yamato.test.mjs",
     "test/kokoro-expression.test.mjs",
+    "test/kokoro-vocal-tract.test.mjs",
     "concepts/genesis/english/clock.mjs",
     "concepts/genesis/english/delivery.mjs",
     "concepts/genesis/english/instrument.mjs",
@@ -68,6 +70,7 @@
     "test/kokoro-accent.test.mjs",
     "test/kokoro-yamato.test.mjs",
     "test/kokoro-expression.test.mjs",
+    "test/kokoro-vocal-tract.test.mjs",
     "test/kokoro-title.test.mjs"
   ]
 }

@@ -1,14 +1,15 @@
 /**
  * neon/dm/fs01.mjs — Pure FS01/132 Operator Projection & Sparkless v2 Output Line
  *
- * Adapted directly from poidowl/genesis@16d86f7 (concepts/genesis/operators/fs01.mjs).
  * Zero post-hoc EQ, zero staircase envelope patches, zero manual pause floor.
  * Exact pre-quantization energy conservation: P_harm + P_noise === 10^(0.1 * LEVEL).
  *
- * Physical harmonic-to-silk crossover:
- *   Below ~1.6 kHz on voiced frames, harmonics remain crystal-pure (HNR ~ 19-21 dB);
- *   above ~1.6 kHz, stochastic vocal-tract-shaped silk breath smoothly blends in so
- *   upper formants (2-8 kHz) glow with living breath instead of metallic harmonic buzz.
+ * Crystal-clear Genesis-grade harmonic purity:
+ *   - Below 4.5 kHz on voiced frames (F1, F2, F3, F4), 99.6%+ of energy stays in pure
+ *     coherent harmonics (matching Genesis quickstart's crystal clarity), with silky
+ *     vocal-tract-shaped breath halo entering cleanly above 4.5 kHz (4.5-7.4 kHz).
+ *   - Cepstrally liftered (n <= 20), strictly causal smoothed minimum phase on H1..H7,
+ *     coherent LF asymmetry on H1..H4, and golden-angle Schroeder dispersion on H5..H24.
  */
 
 import sparkless132 from "./sparkless132.cjs";
@@ -38,20 +39,23 @@ export function linearAt(arr, pos, length = arr.length) {
 }
 
 /**
- * Voicing-aware harmonic-to-silk-air partition shared identically by both
+ * Genesis-grade voicing-aware harmonic-to-halo partition shared identically by both
  * `partitionFramePower` and `projectFs01_132` (guaranteeing exact <1e-12 energy conservation).
+ * Keeps F1/F2/F3/F4 (<4.5 kHz) crystal-pure harmonic and opens silky breath halo >4.5 kHz.
  */
 export function makeAperiodicShare(aper) {
-  const voiceDeg = clamp(1 - aper[0] * 1.4, 0, 1);
+  const voiceDeg = clamp(1 - aper[0] * 1.35, 0, 1);
   return (f) => {
     const raw = linearAt(aper, f / 3000) ** 2;
     if (voiceDeg <= 0.05) return raw;
-    const bandGate = 0.005 + 0.995 * smoothstep(f, 1500, 4400);
-    return voiceDeg * (raw * bandGate) + (1 - voiceDeg) * raw;
+    const hiS = smoothstep(f, 4500, 7400);
+    const midS = 0.0035 * smoothstep(f, 2200, 4300);
+    const clean = raw * (0.0004 + midS + (1 - 0.0004 - midS) * hiS);
+    return voiceDeg * clean + (1 - voiceDeg) * raw;
   };
 }
 
-// Minimum-phase response from 129-point log magnitude (real cepstrum)
+// Cepstrally liftered minimum-phase response from 129-point log magnitude (real cepstrum)
 const COS256 = Float64Array.from({ length: 256 }, (_, k) => Math.cos((TAU * k) / 256));
 const SIN256 = Float64Array.from({ length: 256 }, (_, k) => Math.sin((TAU * k) / 256));
 
@@ -60,7 +64,9 @@ export function minPhase129(env129) {
   for (let n = 1; n < 128; n++) {
     let a = env129[0] + (n & 1 ? -1 : 1) * env129[128];
     for (let k = 1; k < 128; k++) a += 2 * env129[k] * COS256[(k * n) & 255];
-    c[n] = (a * Math.LN10) / (20 * 128);
+    let q = (a * Math.LN10) / (20 * 128);
+    if (n > 20) q *= Math.exp(-0.5 * ((n - 20) / 8) ** 2);
+    c[n] = q;
   }
   const phi = new Float64Array(N_ENV);
   for (let k = 0; k < N_ENV; k++) {
@@ -182,20 +188,21 @@ export function createPacket(nFrames) {
 
 /**
  * Project canonical / vessel-transformed Genesis frames onto FS01/132.
- * Locks H1 phase continuously via relative minimum phase (phi - h*phiH1),
- * preserves LF glottal asymmetry on H1..H3, and applies Schroeder quadratic
- * dispersion on H4..H24 to eliminate high-frequency impulse buzz without EQ.
+ * Strictly causal: smoothed liftered minimum phase on H1..H7, coherent LF
+ * asymmetry on H1..H4, and Schroeder golden-angle dispersion on H5..H24.
  */
 export function projectFs01_132(frames, opts = {}) {
   const disperseHighPhase = opts.disperseHighPhase ?? true;
   const { code, write } = createPacket(frames.length);
   let angle = 0;
   let prev = 0;
+  let prevPhi = null;
   for (let i = 0; i < frames.length; i++) {
     const frame = frames[i];
     if (!frame) {
       angle = 0;
       prev = 0;
+      prevPhi = null;
       continue;
     }
     const { row, hz } = frame;
@@ -207,7 +214,12 @@ export function projectFs01_132(frames, opts = {}) {
     }
     if (prev) angle = (angle + 0.005 * (prev + hz)) % 1;
     prev = hz;
-    const phi = minPhase129(row);
+    const rawPhi = minPhase129(row);
+    const phi = new Float64Array(N_ENV);
+    for (let k = 0; k < N_ENV; k++) {
+      phi[k] = prevPhi ? 0.45 * prevPhi[k] + 0.55 * rawPhi[k] : rawPhi[k];
+    }
+    prevPhi = phi;
     const phiH1 = linearAt(phi, hz / BIN_HZ);
     const aper = row.slice(129, 134).map((q) => clamp(q, 0, 1));
     write(
@@ -217,13 +229,14 @@ export function projectFs01_132(frames, opts = {}) {
       row,
       makeAperiodicShare(aper),
       (h, freq) => {
-        const relMp = h <= 7 ? (linearAt(phi, freq / BIN_HZ) - h * phiH1) / TAU : 0;
+        const wLow = 1 - clamp((freq - 1500) / 1100, 0, 1);
+        const relMp = h <= 7 ? (0.2 * wLow * clamp(linearAt(phi, freq / BIN_HZ) - h * phiH1, -1, 1)) / TAU : 0;
         const disp = !disperseHighPhase
           ? 0
-          : h <= 3
+          : h <= 4
             ? (0.37 * (h - 1)) / TAU
-            : 0.5 * (h - 3) * (h - 2) * GOLDEN_CYCLE;
-        return angle * h + 0.25 * relMp + disp;
+            : 0.5 * (h - 4) * (h - 3) * GOLDEN_CYCLE;
+        return angle * h + relMp + disp;
       },
     );
   }
@@ -235,10 +248,10 @@ export function projectFs01_132(frames, opts = {}) {
  */
 export function renderSparkless132(bytes, opts = {}) {
   return sparkless132(bytes, {
-    glottalDepth: 0.52,
+    glottalDepth: 0.42,
     plosiveGuard: false,
     fricativeGuard: true,
-    residualScale: 1,
+    residualScale: 0.92,
     seed: 108,
     ...opts,
   });

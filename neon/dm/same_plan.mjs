@@ -32,12 +32,26 @@ export function dm02RowsToDm12(dm02RowsOrParsed, opts = {}) {
   }
   const refVessel = resolveVessel(opts.sourceVessel ?? "demon");
   const lam = opts.sourceLambda ?? refVessel.lambda;
-  const baseSt = opts.sourcePitchMeanSt ?? refVessel.pitchMeanSt;
+  const baseSt = opts.sourcePitchMeanSt ?? (refVessel.pitchMeanSt + (refVessel.bowSt ?? 0) * 0.56);
+  const pScale = opts.sourcePitchRangeScale ?? (refVessel.pitchRangeScale || 1);
 
+  let pSubPrev = 0;
+  let oqPrev = 0.95;
+  let carryPitchSt = 0;
   const dmRows = srcRows.map((r) => {
     const voiced = r.f0 > 50;
     const active = r.driveDb > -74;
-    if (!active) {
+    const pGoal = active ? clamp(10 ** ((r.driveDb + 20) / 26), 0.01, 1) : 0;
+    // Causal respiratory inertia (asymmetric onset/release prevents abrupt DM02 block cliffs)
+    const pSub = pGoal > pSubPrev ? 0.5 * pGoal + 0.5 * pSubPrev : 0.35 * pGoal + 0.65 * pSubPrev;
+    const oqGoal = active
+      ? (voiced ? clamp(0.42 + 0.32 * clamp((-28 - r.driveDb) / 28, 0, 1), 0.36, 0.82) : 0.92)
+      : 0.95;
+    const oq = pSub < 0.03 ? 0.95 : clamp(0.5 * oqGoal + 0.5 * oqPrev + 0.25 * (1 - pSub) ** 3, 0.25, 0.95);
+    pSubPrev = pSub;
+    oqPrev = oq;
+
+    if (pSub < 0.008) {
       return {
         dPitchSt: null,
         subglottal: 0,
@@ -52,13 +66,13 @@ export function dm02RowsToDm12(dm02RowsOrParsed, opts = {}) {
         supraglottalP: 0,
       };
     }
-    const pSub = clamp(10 ** ((r.driveDb + 20) / 26), 0.01, 1);
-    const oq = voiced ? clamp(0.42 + 0.35 * clamp((-28 - r.driveDb) / 28, 0, 1), 0.36, 0.82) : 0.92;
     const constr = voiced ? clamp(r.constr * 0.85, 0, 0.85) : clamp(Math.max(0.45, r.constr), 0.45, 0.88);
     // Map DM02 place nibble (0=bilabial, 0.33=velar, 0.67=postalveolar, 0.93=alveolar) -> DM10 anatomical axis
     const place = r.place > 0.78 ? 0.46 : r.place > 0.55 ? 0.7 : r.place > 0.25 ? 0.85 : 0.12;
+    const dPitchSt = voiced ? clamp((12 * Math.log2(r.f0 / 220) - baseSt) / pScale, -24, 24) : null;
+    if (dPitchSt !== null) carryPitchSt = dPitchSt;
     return {
-      dPitchSt: voiced ? clamp(12 * Math.log2(r.f0 / 220) - baseSt, -24, 24) : null,
+      dPitchSt: voiced ? dPitchSt : (active ? null : (oq < 0.90 ? carryPitchSt : null)),
       subglottal: pSub,
       glottalOq: oq,
       f1: clamp(r.f1 / lam, DM12_F1_MIN, DM12_F1_MAX),
@@ -66,9 +80,9 @@ export function dm02RowsToDm12(dm02RowsOrParsed, opts = {}) {
       f3: clamp(r.f3 / lam, DM12_F3_MIN, DM12_F3_MAX),
       lipRound: r.f2 < 1450 ? 0.45 : 0.04,
       velumNasal: clamp(r.nasal ?? 0, 0, 1),
-      constrDeg: constr,
+      constrDeg: active ? constr : 0,
       constrPlace: place,
-      supraglottalP: voiced ? 0 : clamp(pSub * 0.85, 0.12, 0.85),
+      supraglottalP: voiced || !active ? 0 : clamp(pSub * 0.85, 0.12, 0.85),
     };
   });
 

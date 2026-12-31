@@ -46,10 +46,12 @@ import {
   dm02RowsToDm12,
 } from "../neon/dm/index.mjs";
 import { evaluateEnv129 } from "../neon/dm/algebra.mjs";
+import { makeAperiodicShare } from "../neon/dm/fs01.mjs";
 import { resolveDemonDm02 } from "../neon/dm01/demon_dm02_resolver.mjs";
 import { decodeDm02, parseDm02Bytes } from "../neon/dm01/dm02_body_codec.mjs";
 import { measureAirCaress1D } from "../src/air_caress.mjs";
 import { measureCrossBandLink1D } from "../src/cross_band_link.mjs";
+import { evaluateMimi01 } from "../src/mimi_audit.mjs";
 import { measureVowelSobriety } from "../src/vowel_svd_flight.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -204,6 +206,16 @@ test("DM10 Gate: 12 B/10 ms (9.6 kbps) format, bit-exact .akina round-trip, Fant
   assert.ok(sob10.sobrietyScorePct >= 90 && sob10.sobrietyScorePct > sob02.sobrietyScorePct + 30, `DM10 Sobriety (${sob10.sobrietyScorePct}%) must beat DM02 (${sob02.sobrietyScorePct}%)`);
   assert.ok(mud10 < mud02, `DM10 <140 Hz mud (${(mud10 * 100).toFixed(3)}%) must be lower than DM02 (${(mud02 * 100).toFixed(3)}%)`);
   assert.ok(mid10 > mid02 * 3, `DM10 1-2.5 kHz Mid clarity (${(mid10 * 100).toFixed(2)}%) must exceed 3x DM02 (${(mid02 * 100).toFixed(2)}%)`);
+
+  // Crystal harmonic purity lock: < 4 kHz on voiced vowels stays >= 99.5% pure harmonic (zero mid-band static regression)
+  const shareModal = makeAperiodicShare([0.02, 0.02, 0.1, 0.9, 0.92]);
+  assert.ok(shareModal(3000) < 0.002, `expected < 0.2% noise at 3 kHz on modal vowels, got ${(shareModal(3000) * 100).toFixed(3)}%`);
+  assert.ok(shareModal(4000) < 0.005, `expected < 0.5% noise at 4 kHz on modal vowels, got ${(shareModal(4000) * 100).toFixed(3)}%`);
+
+  // MIMI_01 SOLO=PASS (0 events) lock on full long utterance with stops, fricatives, and rising question
+  const longDemon = synthesizeDm("おはよう、きょうもいいてんきだね。ねえ、わたしのこえ、ちゃんととどいてる？", { vessel: "demon" });
+  const mimiSolo = evaluateMimi01(longDemon.pcm, DM12_SR).rules.SOLO;
+  assert.equal(mimiSolo.status, "PASS", `expected MIMI_01 SOLO=PASS (0 events) on demon, got ${mimiSolo.count} events (+${mimiSolo.maxViolationDb} dB)`);
 
   // Full spoken sentence round-trip + FS01 exact power conservation
   const spokenDm = resolveDmFromJapanese("おはよう、きょうもいいてんきだね。");

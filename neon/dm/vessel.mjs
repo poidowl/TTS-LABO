@@ -467,7 +467,7 @@ export const BUILT_IN_VESSELS = Object.freeze({
   akina_mc: new VesselOp({
     name: "akina_mc",
     description: "明菜・局アナ — crisp, balanced studio announcer",
-    lambda: 1.05, dAlpha: -0.15, cavityCos: [0.35, -0.35, 0.25, -0.08], cavitySin: [0.18, 0.22, -0.15, 0],
+    lambda: 1.05, dAlpha: 0.05, cavityCos: [0.35, -0.35, 0.25, -0.08], cavitySin: [0.18, 0.22, -0.15, 0],
     sigmaScale: [0.75, 0.78, 0.85, 0.92, 1.00], depthScale: 1.05,
     pitchRangeScale: 0.94, pitchMeanSt: 2.6, slopeSt: -0.5, bowSt: 0.5, endingSt: -0.4, endingFeatherDb: -1.4,
     logSpeed: 0.06, vowelTilt: -0.08, pauseScale: -0.08, finalLengthening: 0.06,
@@ -476,7 +476,7 @@ export const BUILT_IN_VESSELS = Object.freeze({
   hidamari: new VesselOp({
     name: "hidamari",
     description: "陽だまり — bright, smiling, high female voice",
-    lambda: 1.11, dAlpha: 0.00, cavityCos: [0.45, 0.18, -0.16, 0.08], cavitySin: [-0.20, 0.32, 0.08, -0.08],
+    lambda: 1.11, dAlpha: 0.05, cavityCos: [0.45, 0.18, -0.16, 0.08], cavitySin: [-0.20, 0.32, 0.08, -0.08],
     sigmaScale: [0.90, 0.94, 1.02, 1.06, 1.08], depthScale: 0.95,
     pitchRangeScale: 1.18, pitchMeanSt: 4.8, slopeSt: 0.2, bowSt: 1.0, endingSt: 0.5, endingFeatherDb: -1.2,
     logSpeed: -0.02, vowelTilt: 0.10, pauseScale: 0.10, finalLengthening: 0.14,
@@ -485,7 +485,7 @@ export const BUILT_IN_VESSELS = Object.freeze({
   yorukaze: new VesselOp({
     name: "yorukaze",
     description: "夜風・深夜便 — intimate, airy, unhurried late-night delivery",
-    lambda: 0.96, dAlpha: 0.00, cavityCos: [-0.28, 0.20, -0.20, 0], cavitySin: [-0.32, -0.14, 0.14, 0],
+    lambda: 0.96, dAlpha: 0.20, cavityCos: [-0.28, 0.20, -0.20, 0], cavitySin: [-0.32, -0.14, 0.14, 0],
     sigmaScale: [0.98, 1.04, 1.08, 1.06, 1.02], depthScale: 0.88,
     pitchRangeScale: 0.84, pitchMeanSt: -1.2, slopeSt: -0.8, bowSt: 0.2, endingSt: -0.6, endingFeatherDb: -2.0,
     logSpeed: -0.14, vowelTilt: 0.18, pauseScale: 0.25, finalLengthening: 0.22,
@@ -494,7 +494,7 @@ export const BUILT_IN_VESSELS = Object.freeze({
   haku_baritone: new VesselOp({
     name: "haku_baritone",
     description: "珀・バリトン — deep long vocal tract baritone male",
-    lambda: 0.83, dAlpha: -0.40, cavityCos: [0.55, -0.28, -0.26, 0.14], cavitySin: [-0.38, -0.20, 0.14, -0.08],
+    lambda: 0.83, dAlpha: -0.25, cavityCos: [0.55, -0.28, -0.26, 0.14], cavitySin: [-0.38, -0.20, 0.14, -0.08],
     sigmaScale: [0.68, 0.72, 0.78, 0.86, 0.92], depthScale: 1.12,
     pitchRangeScale: 0.85, pitchMeanSt: -8.6, slopeSt: -0.8, bowSt: -0.2, endingSt: -0.5, endingFeatherDb: -1.5,
     logSpeed: -0.05, vowelTilt: -0.05, pauseScale: 0.15, finalLengthening: 0.08,
@@ -503,7 +503,7 @@ export const BUILT_IN_VESSELS = Object.freeze({
   suzume_bright: new VesselOp({
     name: "suzume_bright",
     description: "雀・軽快 — nimble, bright, short-tract voice",
-    lambda: 1.16, dAlpha: -0.25, cavityCos: [-0.35, 0.40, 0.28, -0.12], cavitySin: [0.40, 0.16, -0.22, 0.08],
+    lambda: 1.16, dAlpha: -0.05, cavityCos: [-0.35, 0.40, 0.28, -0.12], cavitySin: [0.40, 0.16, -0.22, 0.08],
     sigmaScale: [0.85, 0.90, 0.98, 1.05, 1.10], depthScale: 1.02,
     pitchRangeScale: 1.24, pitchMeanSt: 6.0, slopeSt: 0.5, bowSt: 0.9, endingSt: 0.8, endingFeatherDb: -0.8,
     logSpeed: 0.14, vowelTilt: -0.12, pauseScale: -0.20, finalLengthening: -0.04,
@@ -512,7 +512,7 @@ export const BUILT_IN_VESSELS = Object.freeze({
   demon: new VesselOp({
     name: "demon",
     description: "demon — true velvet-silk intimate female vessel (~285 Hz, HNR~21 dB, 0 B recordings)",
-    lambda: 1.15, dAlpha: 0.22, cavityCos: [0.22, -0.18, -0.25, 0.10], cavitySin: [-0.14, 0.22, 0.16, -0.08],
+    lambda: 1.15, dAlpha: 0.35, cavityCos: [0.22, -0.18, -0.25, 0.10], cavitySin: [-0.14, 0.22, 0.16, -0.08],
     sigmaScale: [0.95, 1.08, 1.15, 1.12, 1.08], depthScale: 0.96,
     pitchRangeScale: 1.24, pitchMeanSt: 4.1, slopeSt: -0.7, bowSt: 0.6, endingSt: -0.4, endingFeatherDb: -1.6,
     logSpeed: -0.06, vowelTilt: 0.14, pauseScale: 0.14, finalLengthening: 0.18,

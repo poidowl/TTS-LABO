@@ -36,23 +36,23 @@ function nextRand(state) {
 export const DYNAMICS_PARAMS = Object.freeze({
   substeps: 10,
   dtSec: 0.001,
-  // Eq. 4.1: Respiratory & glottal aerodynamics (cubic tail relaxation keeps modal vowels crisp)
-  tauOnSec: 0.018,
+  // Eq. 4.1: Respiratory & glottal aerodynamics (silky low-jitter flutter & physiological VOT adduction)
+  tauOnSec: 0.026,
   tauOffSec: 0.068,
   kappaRelax: 0.5,
   gammaRelax: 3,
-  betaPitchP: 1.4,
-  betaPitchVel: 0.06,
-  ouPitchTauSec: 0.055,
-  ouPitchAmpSt: 0.14,
-  ouPressAmp: 0.032,
+  betaPitchP: 0.9,
+  betaPitchVel: 0.03,
+  ouPitchTauSec: 0.09,
+  ouPitchAmpSt: 0.045,
+  ouPressAmp: 0.015,
   // Eq. 4.2: Critically-damped 2nd-order organ natural frequencies (rad/s)
   omegaBody: 96,
   omegaLip: 108,
   omegaTip: 145,
   omegaVelum: 58,
   omegaPitch: 56,
-  omegaGlottis: 175,
+  omegaGlottis: 85,
   // Eq. 4.3: Supraglottal charge/bleed & nozzle-shear Reynolds turbulence
   alphaCharge: 150,
   alphaBleed: 400,

@@ -78,7 +78,17 @@ test("Both dialogue voices can use the same contrast without changing the script
   const lines=[{speaker:"A",text:"No."},{speaker:"B",text:"No?"}];
   const x=renderDialogue(lines);
   const y=renderDialogue(lines,{contrast:learnContrast([recorded(1,false,12,10)])});
-  assert.deepEqual(x.turns,y.turns);
+  // The only permitted difference in the plans is the new per-phone
+  // evidence for the spectral correction. Timing must be bit-identical.
+  const traced=structuredClone(y.turns);
+  for (const t of traced) {
+    const nasal=t.words[0].timing[0];
+    assert.equal(nasal.phone,"N");
+    assert.equal(nasal.contrast.n,12);
+    assert.ok(nasal.contrast.peakDb>0);
+    for (const word of t.words) for (const event of word.timing) delete event.contrast;
+  }
+  assert.deepEqual(x.turns,traced);
   for(const t of y.turns) {
     const lo=t.startMs*48,hi=t.endMs*48;
     assert.ok(x.audio.subarray(lo,hi).some((v,i)=>v!==y.audio[lo+i]));

@@ -14,12 +14,13 @@ parser.add_argument("output", type=Path)
 parser.add_argument("--dialogue", action="store_true", help="Build the conversation player")
 parser.add_argument("--spelling", type=Path, help="Optional locally fitted spelling table for the conversation player")
 parser.add_argument("--contrast", type=Path, help="Optional aggregate English phone contrasts")
+parser.add_argument("--clock", type=Path, help="Optional English phrase timing table")
 parser.add_argument("--notice", action="append", type=Path, default=[], help="Retain an additional source notice")
 args = parser.parse_args()
-if (args.spelling or args.contrast) and not args.dialogue:
+if (args.spelling or args.contrast or args.clock) and not args.dialogue:
     parser.error("Use --dialogue with additional tables")
-if args.contrast and not args.notice:
-    parser.error("Include --notice with the source and license for the learned contrasts")
+if (args.contrast or args.clock) and not args.notice:
+    parser.error("Include --notice with the source and license for the learned voice rules")
 entry = "dialogue-player.mjs" if args.dialogue else "bench.mjs"
 template = "dialogue.html" if args.dialogue else "bench.html"
 data = (args.cmudict / "cmudict.dict").read_bytes()
@@ -41,7 +42,7 @@ notice = "\n".join(p.read_text(encoding="utf-8") for p in licenses)
 code = subprocess.check_output(["esbuild", entry, "--platform=browser", "--format=iife",
                                 "--minify", "--bundle"], cwd=here).decode()
 page = (here / template).read_text(encoding="utf-8")
-for key, path in [("SPELLING", args.spelling), ("CONTRAST", args.contrast)]:
+for key, path in [("SPELLING", args.spelling), ("CONTRAST", args.contrast), ("CLOCK", args.clock)]:
     encoded = ""
     if path:
         raw = path.read_bytes()
@@ -49,7 +50,8 @@ for key, path in [("SPELLING", args.spelling), ("CONTRAST", args.contrast)]:
 import { readFileSync } from "node:fs";
 import { parseSpelling } from "./words.mjs";
 import { validateContrast } from "./contrast.mjs";
-const fn = process.argv[1] === "SPELLING" ? parseSpelling : validateContrast;
+import { validateClock } from "./clock.mjs";
+const fn = {SPELLING:parseSpelling, CONTRAST:validateContrast, CLOCK:validateClock}[process.argv[1]];
 fn(JSON.parse(readFileSync(0, "utf8")));
 """, key], cwd=here, input=raw, check=True)
         encoded = base64.b64encode(gzip.compress(raw, mtime=0)).decode()

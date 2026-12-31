@@ -1,5 +1,6 @@
 import {readingOptions} from "./context.mjs";
 import {parseSpelling} from "./words.mjs";
+import {validateClock} from "./clock.mjs";
 import {validateContrast} from "./contrast.mjs";
 import {scenes} from "./scenes.mjs";
 import {renderDialogue} from "./dialogue.mjs";
@@ -14,7 +15,8 @@ const pad = n => String(n).padStart(2,"0");
 const clock = ms => Math.floor(ms/60000) + ":" + pad(Math.floor(ms/1000)%60);
 const player = new Audio();
 const library = [...scenes];
-let selection;
+let selection, timing, planURL;
+let useContrast=false, pace="plain";
 let spelling, contrast, dictionary, scene = scenes[0], acted = true;
 let turns, duration, current = -1, frame, wavURL, activeWord;
 let inspect = false;
@@ -208,7 +210,9 @@ function load(next, performance, compare = false) {
   const resume = compare && !player.paused;
   const startTurn = compare && !player.ended && player.currentTime>0 ? current : -1;
   player.pause();
-  const result = renderDialogue(next.lines,{acted:performance,dictionary,spelling,contrast});
+  const result = renderDialogue(next.lines,{acted:performance,dictionary,spelling,
+    contrast:useContrast ? contrast : undefined,
+    rhythm:pace==="plain" ? undefined : timing, keepTempo:pace==="fixed"});
   const wav = encodeWav(result.audio,result.sampleRate);
   const url = URL.createObjectURL(new Blob([wav],{type:"audio/wav"}));
   if (wavURL) URL.revokeObjectURL(wavURL);
@@ -221,7 +225,9 @@ function load(next, performance, compare = false) {
   $("estimated").hidden=!count;
   $("estimated").textContent=count ? t(count+" estimated","推定 "+count+" 語") : "";
   duration = result.audio.length*1000/result.sampleRate;
-  $("save").download = "Genesis-" + scene.id + "-" + (acted ? "acted" : "plain") + ".wav";
+  const suffix=(pace==="plain" ? "" : "-"+pace)+(contrast && !useContrast ? "-base" : "");
+  $("save").download = "Genesis-" + scene.id + "-" + (acted ? "acted" : "plain") + suffix + ".wav";
+  $("rules").classList.toggle("active",Boolean(suffix));
   $("acted").setAttribute("aria-pressed",String(acted));
   $("plain").setAttribute("aria-pressed",String(!acted));
   $("scene").value = scene.id;
@@ -264,6 +270,7 @@ function editing(open) {
   player.pause();
   for (const id of ["tools","chooser","turns","note"]) $(id).hidden = open;
   $("controls").disabled = open;
+  $("rules").disabled = open;
   $("editor").hidden = !open;
   if (open) {
     $("save").removeAttribute("href");
@@ -307,12 +314,30 @@ $("apply").onclick = () => {
 
 // A pronunciation changes one occurrence in this tab. The next line can
 // still quote it. Rendering always starts from the selected script.
+const reasonJA={
+  "base form":"原形","past participle":"過去分詞","past time":"過去の出来事",
+  "present default":"現在形","live broadcast or adjective":"生放送・形容詞","verb default":"動詞",
+  "plural noun":"複数名詞","material":"素材","guide or front":"先導・先頭",
+  "eye":"涙","rip":"引き裂く","music":"音楽","fish":"魚","very small":"微小",
+  "near":"近い","moving air":"風","noun":"名詞","object to":"反対する",
+  "verb cue":"動詞","noun or adjective default":"名詞・形容詞",
+};
+
 function openReading(i,j) {
   player.pause();
   const w=turns[i].words[j];
   selection={i,j};
   $("target").textContent=w.word;
-  $("source").textContent=[names[turns[i].speaker],readingName[w.source],w.cue].filter(Boolean).join(" · ");
+  const reason=japanese ? reasonJA[w.cue] ?? w.cue : w.cue;
+  $("source").textContent=[names[turns[i].speaker],readingName[w.source],reason].filter(Boolean).join(" · ");
+  $("timings").replaceChildren(...w.timing.map(({phone,startMs,endMs})=>{
+    const chip=document.createElement("span");
+    chip.textContent=phone;
+    const ms=document.createElement("small");
+    ms.textContent=(endMs-startMs)+" ms";
+    chip.append(ms);
+    return chip;
+  }));
   $("resetReading").hidden=w.source!=="edited";
   $("phoneError").hidden=true;
   $("phones").value=w.phones.join(" ");
@@ -355,6 +380,32 @@ $("pronounce").onsubmit=e=>{e.preventDefault();setReading($("phones").value);};
 $("resetReading").onclick=()=>setReading(null);
 $("cancelReading").onclick=()=>$("wordEditor").close();
 
+$("rules").onclick=()=>{
+  player.pause();
+  $("useContrast").checked=useContrast;
+  $("ruleForm").elements.pace.value=pace;
+  if (planURL) URL.revokeObjectURL(planURL);
+  const plan=JSON.stringify({lines:scene.lines,acted,useContrast,pace,turns},null,2);
+  $("plan").href=planURL=URL.createObjectURL(new Blob([plan],{type:"application/json"}));
+  $("plan").download=$("save").download.replace(/\.wav$/,".json");
+  $("ruleEditor").showModal();
+};
+$("cancelRules").onclick=()=>$("ruleEditor").close();
+$("ruleForm").onsubmit=e=>{
+  e.preventDefault();
+  const old={useContrast,pace}, i=Math.max(0,current);
+  useContrast=$("useContrast").checked;
+  pace=$("ruleForm").elements.pace.value;
+  $("ruleEditor").close();
+  try {
+    load(scene,acted);
+    playAt(turns[i].startMs);
+  } catch (e) {
+    ({useContrast,pace}=old);
+    error(e.message);
+  }
+};
+
 async function unpack(id) {
   const encoded=$(id).textContent;
   if (!encoded) return null;
@@ -364,13 +415,18 @@ async function unpack(id) {
 }
 
 async function start() {
-  const [entries,rules,corrections]=await Promise.all(["dict","spelling","contrast"].map(unpack));
+  const [entries,rules,corrections,clockText]=await Promise.all(["dict","spelling","contrast","clockTable"].map(unpack));
   dictionary=parsePackedCMU(entries);
   if (rules) spelling=parseSpelling(JSON.parse(rules));
   if (corrections) {
     contrast=JSON.parse(corrections);
     validateContrast(contrast);
+    useContrast=true;
   }
+  if (clockText) timing=validateClock(JSON.parse(clockText));
+  $("toneOptions").hidden=!contrast;
+  $("clockOptions").hidden=!timing;
+  $("rules").hidden=!contrast && !timing;
   load(scene,acted);
   for (const id of ["scene","tools","controls"]) $(id).disabled = false;
 }

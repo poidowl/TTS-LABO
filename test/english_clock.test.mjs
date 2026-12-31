@@ -83,3 +83,30 @@ test("Treat an invalid clock as input error",()=>{
     fixture({"edge/37":[2,0]}),fixture({bias:[0,1]}),fixture({bias:[20,NaN]}),fixture({bias:[10,20]})])
     assert.throws(()=>validateClock(bad),/clock/);
 });
+
+test("Dialogue traces locate the rendered phones and their timing evidence in absolute milliseconds",()=>{
+  const lines=[{speaker:"A",text:"Go go."},{speaker:"B",text:"Go?"},
+    {speaker:"A",text:"Go at 7:05."}];
+  const rhythm=fixture({"phone/G":[40,0.5],"edge/OW1/0":[10,-0.6]});
+  const ref=renderDialogue(lines);
+  const fixed=renderDialogue(lines,{rhythm,keepTempo:true});
+  for (const [i,t] of fixed.turns.entries()) {
+    assert.deepEqual([t.startMs,t.endMs],[ref.turns[i].startMs,ref.turns[i].endMs]);
+    const phones=t.words.flatMap(w=>w.timing);
+    assert.deepEqual(phones.map(e=>e.phone),t.phones);
+    assert.equal(phones[0].startMs,t.startMs);
+    assert.equal(phones.at(-1).endMs,t.endMs);
+    assert.ok(phones[0].rhythm.matches.some(m=>m.name==="phone/G" && m.n===40));
+    assert.notEqual(phones[0].endMs,ref.turns[i].words[0].timing[0].endMs);
+    for (const word of t.words) {
+      assert.equal(word.timing[0].startMs,word.startMs);
+      assert.equal(word.timing.at(-1).endMs,word.endMs);
+      for (const [j,e] of word.timing.entries()) {
+        assert.ok(e.startMs<e.endMs && e.startMs>=word.startMs && e.endMs<=word.endMs);
+        if (j) assert.equal(e.startMs,word.timing[j-1].endMs);
+        assert.deepEqual(Object.keys(e).sort(),["endMs","phone","rhythm","startMs"]);
+      }
+    }
+  }
+  assert.equal(fixed.audio.length,ref.audio.length);
+});

@@ -110,8 +110,8 @@ fieldset { padding:0; margin:0; border:0; min-width:0 }
 #turns.inspect button.word:hover:not([data-playing]) { background:#ade6d5 }
 #turns.inspect .name { justify-content:flex-start; padding:6px 0; text-decoration:underline; text-underline-offset:4px }
 .word[data-edited] .reading { font-weight:800; text-decoration:underline; text-underline-offset:2px }
-#wordEditor { color:var(--ink); background:var(--paper); border:2px solid; border-radius:18px; padding:clamp(16px,4vw,28px); width:min(390px,94vw); box-shadow:0 5px var(--ink) }
-#wordEditor::backdrop { background:#102e38aa }
+dialog { color:var(--ink); background:var(--paper); border:2px solid; border-radius:18px; padding:clamp(16px,4vw,28px); width:min(390px,94vw); box-shadow:0 5px var(--ink) }
+dialog::backdrop { background:#102e38aa }
 #wordEditor p,#wordEditor label { font-size:14px; color:#425953 }
 #wordEditor #target { font:bold 30px/1.2 Georgia,serif; overflow-wrap:anywhere; margin:0 0 9px }
 #wordEditor #phoneError { color:var(--red); margin-top:4px }
@@ -119,10 +119,10 @@ fieldset { padding:0; margin:0; border:0; min-width:0 }
 #choices button { color:var(--teal); background:#dbede4; border:1px solid #88b0ab; border-radius:6px; padding:8px 10px; font:600 14px monospace }
 #choices button:hover { background:#b4e4d7 }
 #phones { width:100%; cursor:text; padding:10px; font:16px monospace; text-transform:uppercase; border:1px solid #668690; color:var(--ink); border-radius:7px; margin:6px 0; }
-#wordEditor .editor-tools { margin-top:20px; flex-wrap:wrap; gap:7px }
-#wordEditor .editor-tools button { padding:9px 12px }
+dialog .editor-tools { margin-top:20px; flex-wrap:wrap; gap:7px }
+dialog .editor-tools button { padding:9px 12px }
 #resetReading { margin-right:auto }
-#hear { background:var(--ink); color:white }
+#hear,#applyRules { background:var(--ink); color:white }
 #turns.inspect .focus { text-decoration:none; border-bottom:2px solid var(--red) }
 #showWords { color:var(--teal); border:1px solid #91aca3; border-radius:25px; padding:6px 11px; font-size:13px; margin-left:auto }
 #showWords[aria-pressed=true] { background:var(--teal); color:var(--paper); border-color:var(--teal) }
@@ -141,6 +141,18 @@ textarea { resize:none; flex:1 0 220px; width:100%; background:#fffef8; padding:
 #error { color:#9a2317; margin-top:10px }
 footer { margin:21px 3px 0; color:#526460; font-size:13px; align-items:baseline }
 footer p { display:flex; gap:8px; align-items:center; flex:none }
+#rules { padding:3px 5px; font-size:inherit; color:var(--teal); text-decoration:underline; text-underline-offset:3px }
+#rules.active::before { content:""; width:6px; height:6px; border-radius:50%; background:var(--red) }
+#ruleEditor h2 { margin:0 0 14px; font:bold 29px/1.1 Georgia,serif }
+#ruleEditor fieldset { display:flex; flex-direction:column; gap:6px; margin-top:17px; min-width:0 }
+#ruleEditor legend { margin-bottom:4px; padding:0; font-weight:700; color:var(--teal) }
+#ruleEditor label { display:flex; align-items:baseline; gap:7px; cursor:pointer }
+#ruleEditor input { margin:0; accent-color:var(--teal) }
+#ruleEditor p { font-size:14px; color:#475e5d }
+#plan { margin:17px 0 0; font-size:14px; color:var(--teal); text-decoration:underline; text-underline-offset:3px }
+#timings { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 }
+#timings span { background:#eeeadd; font:14px/1.4 monospace; padding:4px 7px; border-radius:5px }
+#timings small { display:block; font-size:11px; color:var(--teal) }
 footer p::before { content:""; background:var(--teal); width:7px; height:7px; border-radius:50% }
 details { min-width:0 }
 summary { cursor:pointer; text-align:right }
@@ -334,6 +346,7 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:12px }
   </section>
   <footer>
     <p data-ja="オフラインで動作">Works offline</p>
+    <button id="rules" aria-haspopup="dialog" hidden data-ja="声の規則">Voice rules</button>
     <details><summary data-ja="ライセンス">Licenses</summary><pre>@@LICENSE@@</pre></details>
   </footer>
 </main>
@@ -341,10 +354,11 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:12px }
   <form id="pronounce">
     <h2 id="target" lang="en"></h2>
     <p id="source"></p>
+    <div id="timings"></div>
     <div id="choices"></div>
     <label for="phones" data-ja="この単語の読みを指定">Sounds for this word</label>
     <input id="phones" autocomplete="off" spellcheck="false" autocapitalize="characters" lang="en" aria-describedby="guide phoneError" maxlength="192">
-    <p id="guide" data-ja="英語の発音記号 ARPAbet を使います。母音の数字は 1 が強く、2 が次に強く、0 は弱く読みます。">Use ARPAbet, like R IY1 D. Vowels take 1 for primary stress, 2 for secondary, 0 for unstressed.</p>
+    <p id="guide" data-ja="例は R IY1 D。母音の数字は 1 が強く、2 が次に強く、0 は弱く読みます。">Use ARPAbet, like R IY1 D. Vowels take 1 for primary stress, 2 for secondary, 0 for unstressed.</p>
     <p id="phoneError" role="alert" hidden></p>
     <div class="editor-tools">
       <button id="resetReading" type="button" data-ja="元に戻す">Reset</button>
@@ -353,6 +367,28 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:12px }
     </div>
   </form>
 </dialog>
+<dialog id="ruleEditor" aria-labelledby="ruleTitle">
+  <form id="ruleForm">
+    <h2 id="ruleTitle" data-ja="声の規則">Voice rules</h2>
+    <p data-ja="米語の朗読から学んだ規則です。設定を変えると、同じ行から再生します。">Learned from US English readings. Change one setting to replay the same line.</p>
+    <fieldset id="toneOptions">
+      <legend data-ja="響き">Tone</legend>
+      <label><input id="useContrast" type="checkbox"><span data-ja="母音や鼻音などの響きの違いを反映">Apply the measured differences between sounds</span></label>
+    </fieldset>
+    <fieldset id="clockOptions">
+      <legend data-ja="リズム">Rhythm</legend>
+      <label><input type="radio" name="pace" value="plain" checked><span data-ja="標準">Original timing</span></label>
+      <label><input type="radio" name="pace" value="fixed"><span data-ja="句の長さを保って音を配分">Learned rhythm, same phrase length</span></label>
+      <label><input type="radio" name="pace" value="clock"><span data-ja="速さも朗読に寄せる">Learned rhythm and speed</span></label>
+    </fieldset>
+    <a id="plan" download data-ja="現在の発声計画を保存・JSON">Save current speech plan · JSON</a>
+    <div class="editor-tools">
+      <button type="button" id="cancelRules" data-ja="戻る">Cancel</button>
+      <button type="submit" id="applyRules" data-ja="適用して再生">Apply &amp; play</button>
+    </div>
+  </form>
+</dialog>
+<script type="text/plain" id="clockTable">@@CLOCK@@</script>
 <script type="text/plain" id="spelling">@@SPELLING@@</script>
 <script type="text/plain" id="contrast">@@CONTRAST@@</script>
 <script type="text/plain" id="dict">@@DICT@@</script>

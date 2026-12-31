@@ -100,15 +100,25 @@ export function renderDialogue(lines, options={}) {
       throw Error("Unexpected audio outside renderer padding");
     chunks.push({samples:audio.slice(a,b),at:offset+a});
     const ms = sample=>sample/(hz/1000);
+    const phoneTiming=words.map(()=>[]);
+    for (const e of events) {
+      if (e.phone==="SIL") continue;
+      phoneTiming[e.wordIndex].push({
+        phone:e.phone+(e.stress??""),
+        startMs:ms(offset+e.lo*hop),endMs:ms(offset+e.hi*hop),
+        ...(e.contrast ? {contrast:e.contrast} : {}),
+        ...(e.rhythm ? {rhythm:e.rhythm} : {}),
+      });
+    }
     let from=0;
-    const wordsMs = words.map(w=>{
+    const wordsMs = words.map((w,j)=>{
       const index=text.indexOf(w.word,from);
       if (index<0) throw Error("Lost English caption alignment");
       from=index+w.word.length;
       return {
         offset:index, ...(w.letters ? {letters:w.letters} : {}), ...(w.spoken ? {spoken:w.spoken} : {}),
         word:w.word, startMs:ms(offset+w.lo*hop),endMs:ms(offset+w.hi*hop),
-        focus:Boolean(w.focus),source:w.source,phones:w.phones,
+        focus:Boolean(w.focus),source:w.source,phones:w.phones,timing:phoneTiming[j],
         ...(w.cue ? {cue:w.cue} : {}),
       };
     });

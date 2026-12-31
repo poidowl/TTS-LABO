@@ -4,13 +4,14 @@
  * Maps speaker-neutral 12 B physiological frames (lambda = 1.0, base F0 = 220 Hz)
  * into exact analytic Genesis `VocalState` objects via `FrameOp` on `VACUUM`.
  *
- * Calibrated to true human velvet-silk acoustics (`demon-54.9s.wav`, 48 kHz):
- *   - Warm open-quotient LF glottal tilt (`alphaModal = 2.85`, H1-H2 ~ 8-10 dB) with
- *     gentle sub-F0 lip radiation (`220 Hz`, +10 dB) keeping H1 round and 120 Hz clean.
- *   - Zero-asymptote pole-zero formant bandpasses (`Res(+1) + Res(-1)`) preserving
- *     exact `VesselOp` lambda-equivariance and crystal vowel clarity with zero cliff.
- *   - Piriform fossa canyon (`~2550 Hz` neutral) + soft `3.6-5.4 kHz` silk ring +
- *     wet mucosal wall damping (`6000 Hz`) + harmonic-to-silk crossover (`1.6-4.6 kHz`).
+ * True All-Pole Vocal Tract Cascade (F1..F5) + Exact Fant (1960) Higher-Pole Correction:
+ *   - 5 pure vocal-tract poles Res(F_k, bw_k, +1) preserve Fant's full 35 dB inter-vowel
+ *     all-pole spectral coupling (/a/ vs /i/ vs /o/), unlike shallow pole-zero bumps.
+ *   - 5 fixed broad neutral-tube inverse poles (500, 1500, 2500, 3500, 4500 Hz) cancel
+ *     the asymptotic rolloff while preserving exact lambda-equivariance (< 1e-12 VesselOp
+ *     invertibility) and zero high-frequency cliff.
+ *   - Warm LF glottal spectral tilt + O_q return-phase corner f_a(O_q) + piriform (2700 Hz)
+ *     & epilaryngeal (6350 Hz) natural zeros + uniform viscous lip rolloff (9400 Hz).
  *
  * Zero post-hoc EQ tables, zero staircase envelope patches, zero phoneme if-else branches.
  */
@@ -25,34 +26,44 @@ const smoothstep = (x, lo, hi) => {
   return t * t * (3 - 2 * t);
 };
 
+// Exact Fant (1960) neutral 17.5 cm uniform-tube inverse poles for higher-pole correction
+const FANT_HPC_POLES = Object.freeze([
+  [500, 560],
+  [1500, 760],
+  [2500, 920],
+  [3500, 1080],
+  [4500, 1240],
+]);
+
 // Canonical physiological constants (17.5 cm neutral vocal tract, lambda = 1.0)
 const CANON = Object.freeze({
-  levelRefDb: -16,
+  levelRefDb: -13.5,
   silencePower: 1e-8,
-  oqModal: 0.48,
-  alphaModal: 2.6,
-  alphaOqSlope: 2.5,
+  oqModal: 0.45,
+  oqRollStart: 0.48,
+  alphaModal: 3.15,
+  alphaOqSlope: 3.6,
   lipScaleDrop: 0.1,
-  lipRadHz: 195,
-  lipRadBwHz: 60,
-  lipRadGainDb: 5.5,
-  faModalHz: 2600,
-  faMinHz: 900,
-  faMaxHz: 4600,
-  lfRollMaxDb: -20,
-  epiZeroHz: 7200,
-  epiZeroBwHz: 1200,
-  airRollHz: 9200,
-  airRollDb: -14,
-  piriformHz: 2650,
+  lipRadHz: 210,
+  lipRadBwHz: 65,
+  lipRadGainDb: 6,
+  faModalHz: 2700,
+  faMinHz: 850,
+  faMaxHz: 4800,
+  lfRollMaxDb: -19,
+  piriformHz: 2700,
   piriformBwHz: 440,
+  epiZeroHz: 6350,
+  epiZeroBwHz: 1050,
+  airRollHz: 9400,
+  airRollBwHz: 1100,
+  airRollDb: -12,
   f4CanonHz: 3550,
-  f5CanonHz: 4650,
+  f5CanonHz: 4550,
   nasalPoleHz: 270,
-  nasalZeroHz: 950,
-  aspGain: 0.032,
-  turbGain: 0.065,
-  bwSlope: 0.06,
+  nasalZeroHz: 980,
+  aspGain: 0.036,
+  turbGain: 0.08,
   minSigma: 0.002,
 });
 
@@ -60,20 +71,10 @@ const CANON = Object.freeze({
  * Continuous Hawks & Miller physiological formant bandwidth (Hz).
  * Open glottis (high O_q) smoothly widens F1 damping.
  */
-function formantBandwidth(fc, oq, isF1) {
-  const base = (isF1 ? 72 : 96) + CANON.bwSlope * fc;
-  return isF1 ? base + 95 * Math.max(0, oq - CANON.oqModal) : base;
-}
-
-/**
- * Zero-asymptote pole-zero vocal-tract formant resonance:
- *   0 dB at DC, +20*log10(skirtMul) dB peak at fc, 0 dB/oct high-frequency asymptote.
- */
-function pushPoleZeroFormant(terms, weight, fc, bw, skirtMul) {
-  terms.push(
-    { scale: 1, weight, spec: { kind: "resonator", fc, bw, sign: 1 } },
-    { scale: 1, weight, spec: { kind: "resonator", fc, bw: bw * skirtMul, sign: -1 } },
-  );
+function formantBandwidth(fc, oq, idx) {
+  if (idx === 1) return 68 + 0.055 * fc + 95 * Math.max(0, oq - CANON.oqModal);
+  if (idx === 2) return 108 + 0.065 * fc;
+  return 145 + 0.065 * fc;
 }
 
 /**
@@ -83,7 +84,7 @@ function placeTurbulenceHz(place, f2) {
   const alvBell = Math.exp(-((place - 0.46) ** 2) / 0.045);
   const postBell = Math.exp(-((place - 0.72) ** 2) / 0.032);
   const velWeight = smoothstep(place, 0.75, 1);
-  const base = 1750 + 4250 * alvBell + 1550 * postBell;
+  const base = 1750 + 4450 * alvBell + 1650 * postBell;
   return base * (1 - velWeight) + Math.max(1500, f2) * velWeight;
 }
 
@@ -103,9 +104,9 @@ export function dmRowToCanonicalState(row, carryPitchSt = 0) {
 
   // Single parent aerodynamic energy partition with continuous Titze oscillation-threshold closure
   const dpGlottis = Math.max(0, pSub - 0.85 * pOral);
-  const closureEff = clamp((0.9 - oq) / 0.65, 0, 1);
+  const closureEff = clamp((0.92 - oq) / 0.67, 0, 1);
   const ac = (1 - constr) * (1 - constr);
-  const oralGate = 1 - 0.8 * constr * constr;
+  const oralGate = 1 - 0.82 * constr * constr;
   const eVoice = voiced ? dpGlottis * dpGlottis * closureEff * oralGate : 0;
   const eAsp = CANON.aspGain * (dpGlottis ** 1.5) * (oq ** 2.6) * ac;
   const eTurb = CANON.turbGain * computeTurbulenceDrive(pOral, constr);
@@ -123,38 +124,42 @@ export function dmRowToCanonicalState(row, carryPitchSt = 0) {
   const f4 = CANON.f4CanonHz * lipMul;
   const f5 = CANON.f5CanonHz * lipMul;
 
-  // Warm open-quotient LF glottal spectral tilt + O_q return-phase corner f_a(O_q)
-  const oqExcess = Math.max(0, oq - CANON.oqModal);
+  // LF glottal spectral tilt + O_q return-phase corner f_a(O_q)
+  const oqExcess = Math.max(0, oq - CANON.oqRollStart);
   const turbShare = eTurb / eTotal;
   const aspShare = eAsp / eTotal;
   const voiceShare = eVoice / eTotal;
   const tractWeight = 1 - turbShare;
-  const glottalAlpha = CANON.alphaModal + CANON.alphaOqSlope * (oq - CANON.oqModal) + 0.3 * lip;
+  const glottalAlpha = CANON.alphaModal + CANON.alphaOqSlope * (oq - CANON.oqModal) + 0.4 * lip;
   const alpha = glottalAlpha * tractWeight;
-  const faHz = clamp(CANON.faModalHz * ((CANON.oqModal / oq) ** 1.7), CANON.faMinHz, CANON.faMaxHz);
-  const lfRollDb = CANON.lfRollMaxDb * Math.min(1, oqExcess * 2.2);
+  const faHz = clamp(CANON.faModalHz * ((CANON.oqModal / oq) ** 1.85), CANON.faMinHz, CANON.faMaxHz);
+  const lfRollDb = CANON.lfRollMaxDb * Math.min(1, oqExcess * 2.15);
 
-  // Vocal-tract transfer: sub-F0 lip radiation + 5 pole-zero formants + piriform & epilaryngeal zeros + viscous lip rolloff
+  // Sub-F0 lip radiation + True All-Pole Vocal Tract F1..F5 + Exact Fant (1960) HPC
   const terms = [
     { scale: 1, weight: tractWeight, spec: { kind: "highshelf", cornerHz: CANON.lipRadHz * lipMul, widthHz: CANON.lipRadBwHz * lipMul, gainDb: CANON.lipRadGainDb } },
+    { scale: 1, weight: tractWeight, spec: { kind: "resonator", fc: f1, bw: formantBandwidth(f1, oq, 1), sign: 1 } },
+    { scale: 1, weight: tractWeight, spec: { kind: "resonator", fc: f2, bw: formantBandwidth(f2, oq, 2), sign: 1 } },
+    { scale: 1, weight: tractWeight, spec: { kind: "resonator", fc: f3, bw: formantBandwidth(f3, oq, 3), sign: 1 } },
+    { scale: 1, weight: tractWeight, spec: { kind: "resonator", fc: f4, bw: 360, sign: 1 } },
+    { scale: 1, weight: tractWeight, spec: { kind: "resonator", fc: f5, bw: 460, sign: 1 } },
   ];
-  pushPoleZeroFormant(terms, tractWeight, f1, formantBandwidth(f1, oq, true), 2.5);
-  pushPoleZeroFormant(terms, tractWeight, f2, formantBandwidth(f2, oq, false), 2.8);
-  pushPoleZeroFormant(terms, tractWeight, f3, formantBandwidth(f3, oq, false), 2.65);
-  pushPoleZeroFormant(terms, 1.15 * tractWeight, f4, 260, 3.5);
-  pushPoleZeroFormant(terms, 1.1 * tractWeight, f5, 340, 3.4);
+  for (let i = 0; i < FANT_HPC_POLES.length; i++) {
+    const [fc, bw] = FANT_HPC_POLES[i];
+    terms.push({ scale: 1, weight: tractWeight, spec: { kind: "resonator", fc, bw, sign: -1 } });
+  }
   terms.push(
-    { scale: 1, weight: 0.58 * tractWeight, spec: { kind: "resonator", fc: CANON.piriformHz * lipMul, bw: CANON.piriformBwHz * lipMul, sign: -1 } },
-    { scale: 1, weight: 0.78 * tractWeight, spec: { kind: "resonator", fc: CANON.epiZeroHz * lipMul, bw: CANON.epiZeroBwHz * lipMul, sign: -1 } },
-    { scale: 1, weight: 1, spec: { kind: "highshelf", cornerHz: CANON.airRollHz * lipMul, widthHz: 1100 * lipMul, gainDb: CANON.airRollDb } },
+    { scale: 1, weight: 0.48 * tractWeight, spec: { kind: "resonator", fc: CANON.piriformHz * lipMul, bw: CANON.piriformBwHz * lipMul, sign: -1 } },
+    { scale: 1, weight: 0.85 * tractWeight, spec: { kind: "resonator", fc: CANON.epiZeroHz * lipMul, bw: CANON.epiZeroBwHz * lipMul, sign: -1 } },
     { scale: 1, weight: tractWeight, spec: { kind: "highshelf", cornerHz: faHz, widthHz: 0.45 * faHz, gainDb: lfRollDb } },
+    { scale: 1, weight: 1, spec: { kind: "highshelf", cornerHz: CANON.airRollHz * lipMul, widthHz: CANON.airRollBwHz * lipMul, gainDb: CANON.airRollDb } },
   );
 
   // Continuous velopharyngeal nasal pole & oral anti-resonance zero
   if (velum > CANON.minSigma) {
-    pushPoleZeroFormant(terms, 0.65 * velum * tractWeight, CANON.nasalPoleHz, 105, 2.5);
     terms.push(
-      { scale: 1, weight: 0.7 * velum * tractWeight, spec: { kind: "resonator", fc: CANON.nasalZeroHz, bw: 150, sign: -1 } },
+      { scale: 1, weight: 0.62 * velum * tractWeight, spec: { kind: "resonator", fc: CANON.nasalPoleHz, bw: 140, sign: 1 } },
+      { scale: 1, weight: 0.82 * velum * tractWeight, spec: { kind: "resonator", fc: CANON.nasalZeroHz, bw: 170, sign: -1 } },
     );
   }
 
@@ -162,19 +167,22 @@ export function dmRowToCanonicalState(row, carryPitchSt = 0) {
   if (turbShare > CANON.minSigma) {
     const fcTurb = placeTurbulenceHz(place, f2);
     terms.push(
-      { scale: 1, weight: 1.0 * turbShare, spec: { kind: "resonator", fc: fcTurb, bw: 260 + 0.16 * fcTurb, sign: 1 } },
-      { scale: 1, weight: turbShare, spec: { kind: "highshelf", cornerHz: 0.6 * fcTurb, widthHz: 0.18 * fcTurb, gainDb: 12 } },
+      { scale: 1, weight: 1.05 * turbShare, spec: { kind: "resonator", fc: fcTurb, bw: 280 + 0.2 * fcTurb, sign: 1 } },
+      { scale: 1, weight: turbShare, spec: { kind: "highshelf", cornerHz: 0.55 * fcTurb, widthHz: 0.18 * fcTurb, gainDb: 12 } },
     );
   }
 
-  // 5-band stochastic share sigma[0..4]: pure velvet harmonics <1.5 kHz, smooth mouth-shaped silk breath >2 kHz
-  const oqBreath = clamp((oq - 0.32) / 0.58, 0.16, 1);
+  // O_q-coupled harmonic-to-silk-breath crossover
+  const oqBreath = clamp((oq - 0.3) / 0.55, 0.08, 1);
+  const xStart = 3000 - 1600 * oqBreath;
+  const xEnd = 6400 - 2200 * oqBreath;
   const sigma = new Array(5);
   for (let j = 0; j < 5; j++) {
-    const xover = smoothstep(AP_HZ[j], 1500, 4800);
-    const silkBreath = voiceShare * (0.006 + 0.58 * oqBreath * xover);
+    const xover = smoothstep(AP_HZ[j], xStart, xEnd);
+    const silkShare = 0.08 + 0.82 * oqBreath;
+    const silkBreath = voiceShare * (CANON.minSigma + silkShare * xover);
     const noiseBand = aspShare * (0.04 + 0.96 * xover) + turbShare * (0.16 + 0.84 * xover) + silkBreath;
-    const harmonicBand = voiceShare * (1 - 0.58 * oqBreath * xover);
+    const harmonicBand = voiceShare * (1 - silkShare * xover);
     const rawS = voiced ? noiseBand / Math.max(1e-9, harmonicBand + noiseBand) : 1;
     sigma[j] = clamp(rawS, CANON.minSigma, 1);
   }

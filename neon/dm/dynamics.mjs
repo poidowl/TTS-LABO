@@ -36,28 +36,28 @@ function nextRand(state) {
 export const DYNAMICS_PARAMS = Object.freeze({
   substeps: 10,
   dtSec: 0.001,
-  // Eq. 4.1: Respiratory & glottal aerodynamics (calibrated to real human onset/offset runs)
+  // Eq. 4.1: Respiratory & glottal aerodynamics (cubic tail relaxation keeps modal vowels crisp)
   tauOnSec: 0.018,
   tauOffSec: 0.068,
-  kappaRelax: 0.46,
-  gammaRelax: 1.35,
+  kappaRelax: 0.5,
+  gammaRelax: 3,
   betaPitchP: 1.4,
   betaPitchVel: 0.06,
   ouPitchTauSec: 0.055,
   ouPitchAmpSt: 0.14,
   ouPressAmp: 0.032,
   // Eq. 4.2: Critically-damped 2nd-order organ natural frequencies (rad/s)
-  omegaBody: 78,
-  omegaLip: 88,
-  omegaTip: 124,
-  omegaVelum: 54,
-  omegaPitch: 52,
-  omegaGlottis: 72,
+  omegaBody: 96,
+  omegaLip: 108,
+  omegaTip: 145,
+  omegaVelum: 58,
+  omegaPitch: 56,
+  omegaGlottis: 175,
   // Eq. 4.3: Supraglottal charge/bleed & nozzle-shear Reynolds turbulence
   alphaCharge: 150,
   alphaBleed: 400,
-  reCrit: 0.026,
-  reWidth: 0.008,
+  reCrit: 0.018,
+  reWidth: 0.0025,
   gTurb: 2,
 });
 

@@ -69,6 +69,16 @@ function uqU8(q, lo = 0, hi = 1) {
   return lo + (clamp(q, 0, 255) / 255) * (hi - lo);
 }
 
+// Perceptual square-root pressure quantization: 6x finer resolution below -30 dB
+function qSqrtU8(v) {
+  return Math.round(Math.sqrt(clamp(Number(v), 0, 1)) * 255);
+}
+
+function uqSqrtU8(q) {
+  const u = clamp(q, 0, 255) / 255;
+  return u * u;
+}
+
 function qErbU8(hz, erbLo, erbHi) {
   return qU8(hzToErbRate(hz), erbLo, erbHi);
 }
@@ -107,7 +117,7 @@ export function encodeDm12(rows) {
     const r = rows[i] ?? {};
     const off = DM12_HEADER_BYTES + i * DM12_ROW_BYTES;
     view.setInt16(off, packPitchSt(r.dPitchSt), true);
-    buf[off + 2] = qU8(r.subglottal ?? 0);
+    buf[off + 2] = qSqrtU8(r.subglottal ?? 0);
     buf[off + 3] = qU8(r.glottalOq ?? DM12_OQ_MAX, DM12_OQ_MIN, DM12_OQ_MAX);
     buf[off + 4] = qErbU8(r.f1 ?? 500, F1_ERB_MIN, F1_ERB_MAX);
     buf[off + 5] = qErbU8(r.f2 ?? 1500, F2_ERB_MIN, F2_ERB_MAX);
@@ -116,7 +126,7 @@ export function encodeDm12(rows) {
     buf[off + 8] = qU8(r.velumNasal ?? 0);
     buf[off + 9] = qU8(r.constrDeg ?? 0);
     buf[off + 10] = qU8(r.constrPlace ?? 0.5);
-    buf[off + 11] = qU8(r.supraglottalP ?? 0);
+    buf[off + 11] = qSqrtU8(r.supraglottalP ?? 0);
   }
   return buf;
 }
@@ -151,7 +161,7 @@ export function decodeDm12(input) {
     const off = DM12_HEADER_BYTES + i * DM12_ROW_BYTES;
     rows[i] = {
       dPitchSt: unpackPitchSt(view.getInt16(off, true)),
-      subglottal: uqU8(buf[off + 2]),
+      subglottal: uqSqrtU8(buf[off + 2]),
       glottalOq: uqU8(buf[off + 3], DM12_OQ_MIN, DM12_OQ_MAX),
       f1: uqErbU8(buf[off + 4], F1_ERB_MIN, F1_ERB_MAX),
       f2: uqErbU8(buf[off + 5], F2_ERB_MIN, F2_ERB_MAX),
@@ -160,7 +170,7 @@ export function decodeDm12(input) {
       velumNasal: uqU8(buf[off + 8]),
       constrDeg: uqU8(buf[off + 9]),
       constrPlace: uqU8(buf[off + 10]),
-      supraglottalP: uqU8(buf[off + 11]),
+      supraglottalP: uqSqrtU8(buf[off + 11]),
     };
   }
   return { magic, version, sr, hop, rowCount, rows };
@@ -181,10 +191,10 @@ export function formatAkina12(bufOrRows) {
     const r = rows[i];
     const pitchTok = r.dPitchSt === null ? "-" : r.dPitchSt.toFixed(4);
     lines.push(
-      `ROW ${pitchTok} ${r.subglottal.toFixed(4)} ${r.glottalOq.toFixed(4)} ` +
+      `ROW ${pitchTok} ${r.subglottal.toFixed(6)} ${r.glottalOq.toFixed(4)} ` +
       `${r.f1.toFixed(2)} ${r.f2.toFixed(2)} ${r.f3.toFixed(2)} ` +
       `${r.lipRound.toFixed(4)} ${r.velumNasal.toFixed(4)} ${r.constrDeg.toFixed(4)} ` +
-      `${r.constrPlace.toFixed(4)} ${r.supraglottalP.toFixed(4)}`,
+      `${r.constrPlace.toFixed(4)} ${r.supraglottalP.toFixed(6)}`,
     );
   }
   return lines.join("\n") + "\n";

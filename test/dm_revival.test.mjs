@@ -28,6 +28,7 @@ import {
   computeTurbulenceDrive,
   integrateDmTrajectory,
   simulateDmTrajectory,
+  dmRowToCanonicalState,
   dmToCanonicalStates,
   applyVesselExact,
   renderDmBytes,
@@ -41,10 +42,15 @@ import {
   auditVesselPrivacy,
   vesselLog,
   vesselExp,
+  DM_PHONEMES,
+  dm02RowsToDm12,
 } from "../neon/dm/index.mjs";
 import { evaluateEnv129 } from "../neon/dm/algebra.mjs";
+import { resolveDemonDm02 } from "../neon/dm01/demon_dm02_resolver.mjs";
+import { decodeDm02, parseDm02Bytes } from "../neon/dm01/dm02_body_codec.mjs";
 import { measureAirCaress1D } from "../src/air_caress.mjs";
 import { measureCrossBandLink1D } from "../src/cross_band_link.mjs";
+import { measureVowelSobriety } from "../src/vowel_svd_flight.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -97,7 +103,33 @@ function spectralCentroidHz(pcm, sr, startSec, endSec, fMin = 500, fMax = 9000) 
   return den > 1e-18 ? num / den : 0;
 }
 
-test("DM10 Gate: 12 B/10 ms (9.6 kbps) format, bit-exact .akina round-trip, FS01 energy conservation, strict t+2 causality", () => {
+function bandPowerShare(pcm, sr, fLo, fHi) {
+  const N = 1024;
+  const step = 960;
+  let bPow = 0;
+  let tPow = 0;
+  const kLo = Math.max(1, Math.floor((fLo * N) / sr));
+  const kHi = Math.ceil((fHi * N) / sr);
+  const kMax = Math.ceil((8000 * N) / sr);
+  for (let s = 0; s + N <= pcm.length; s += step) {
+    for (let k = 1; k <= kMax; k++) {
+      let re = 0;
+      let im = 0;
+      const w = (2 * Math.PI * k) / N;
+      for (let n = 0; n < N; n++) {
+        const x = pcm[s + n] * (0.5 - 0.5 * Math.cos((2 * Math.PI * n) / N));
+        re += x * Math.cos(w * n);
+        im -= x * Math.sin(w * n);
+      }
+      const p = re * re + im * im;
+      tPow += p;
+      if (k >= kLo && k <= kHi) bPow += p;
+    }
+  }
+  return bPow / Math.max(1e-18, tPow);
+}
+
+test("DM10 Gate: 12 B/10 ms (9.6 kbps) format, bit-exact .akina round-trip, Fant All-Pole contrast, same-plan vs DM02, FS01 conservation & strict t+2 causality", () => {
   assert.equal(DM_RANK, "DM06");
   const rows = [
     { dPitchSt: null, subglottal: 0, glottalOq: 0.95, f1: 500, f2: 1500, f3: 2500, lipRound: 0, velumNasal: 0, constrDeg: 0, constrPlace: 0.5, supraglottalP: 0 },
@@ -116,6 +148,62 @@ test("DM10 Gate: 12 B/10 ms (9.6 kbps) format, bit-exact .akina round-trip, FS01
 
   const akina = formatAkina12(bin);
   assert.deepEqual(parseAkina12(akina), bin, ".akina text score round-trip must be bit-exact");
+
+  // Exhaustive 256-level perceptual sqrt pressure round-trip (binary + .akina)
+  const sweep = Array.from({ length: 256 }, (_, q) => ({
+    dPitchSt: q === 0 ? null : 0,
+    subglottal: (q / 255) ** 2,
+    glottalOq: 0.45,
+    f1: 500,
+    f2: 1500,
+    f3: 2500,
+    lipRound: 0,
+    velumNasal: 0,
+    constrDeg: 0,
+    constrPlace: 0.5,
+    supraglottalP: ((255 - q) / 255) ** 2,
+  }));
+  const sweepBin = encodeDm12(sweep);
+  assert.deepEqual(parseAkina12(formatAkina12(sweepBin)), sweepBin, "all 256 sqrt pressure levels must round-trip bit-exact through .akina");
+
+  // Fant (1960) All-Pole + HPC inter-vowel contrast: /a/ vs /i/ >= 20 dB in F1-F2 valley (938 Hz & 1500 Hz)
+  const vowelEnv = (sym) => {
+    const sp = DM_PHONEMES[sym];
+    const st = dmRowToCanonicalState({
+      dPitchSt: 0, subglottal: 0.75, glottalOq: 0.42,
+      f1: sp.f1, f2: sp.f2, f3: sp.f3, lipRound: sp.lip,
+      velumNasal: 0, constrDeg: 0, constrPlace: sp.place, supraglottalP: 0,
+    }).state;
+    const e = evaluateEnv129(st);
+    return e.map((v) => v - e[3]); // relative to ~281 Hz H1 anchor
+  };
+  const envA = vowelEnv("a");
+  const envI = vowelEnv("i");
+  const envO = vowelEnv("o");
+  assert.ok(envA[10] - envI[10] >= 20, `expected Fant all-pole /a/-/i/ contrast >= 20 dB at 938 Hz, got ${(envA[10] - envI[10]).toFixed(1)} dB`);
+  assert.ok(envA[16] - envI[16] >= 20, `expected Fant all-pole /a/-/i/ contrast >= 20 dB at 1500 Hz, got ${(envA[16] - envI[16]).toFixed(1)} dB`);
+  assert.ok(envA[16] - envO[16] >= 15, `expected Fant all-pole /a/-/o/ contrast >= 15 dB at 1500 Hz, got ${(envA[16] - envO[16]).toFixed(1)} dB`);
+
+  // Blueprint DM10 `same-plan` gate: exact same DM02 plan rendered via old 7-branch IIR vs new DM10 -> FS01 -> Sparkless
+  const dm02Bytes = resolveDemonDm02("おはよう、きょうもいいてんきだね。");
+  const dm02Out = decodeDm02(dm02Bytes);
+  const dm02Pcm = dm02Out instanceof Float32Array ? dm02Out : dm02Out.pcm;
+  const dm10Same = renderDmBytes(dm02RowsToDm12(parseDm02Bytes(dm02Bytes)), { vessel: "demon", causalOnly: true });
+  const cbl02 = measureCrossBandLink1D(dm02Pcm, DM12_SR);
+  const cbl10 = measureCrossBandLink1D(dm10Same.pcm, DM12_SR);
+  const sob02 = measureVowelSobriety(dm02Pcm, DM12_SR);
+  const sob10 = measureVowelSobriety(dm10Same.pcm, DM12_SR);
+  const ac10 = measureAirCaress1D(dm10Same.pcm, DM12_SR);
+  const mud02 = bandPowerShare(dm02Pcm, DM12_SR, 40, 140);
+  const mud10 = bandPowerShare(dm10Same.pcm, DM12_SR, 40, 140);
+  const mid02 = bandPowerShare(dm02Pcm, DM12_SR, 1000, 2500);
+  const mid10 = bandPowerShare(dm10Same.pcm, DM12_SR, 1000, 2500);
+  assert.equal(ac10.electricClickFlag, false, "DM10 same-plan must be click-free");
+  assert.equal(cbl10.status, "COHERENT", `expected DM10 same-plan COHERENT, got ${cbl10.diffCosine}`);
+  assert.ok(cbl10.diffCosine > cbl02.diffCosine + 0.25, `DM10 Link (${cbl10.diffCosine}) must decisively beat DM02 (${cbl02.diffCosine})`);
+  assert.ok(sob10.sobrietyScorePct >= 90 && sob10.sobrietyScorePct > sob02.sobrietyScorePct + 30, `DM10 Sobriety (${sob10.sobrietyScorePct}%) must beat DM02 (${sob02.sobrietyScorePct}%)`);
+  assert.ok(mud10 < mud02, `DM10 <140 Hz mud (${(mud10 * 100).toFixed(3)}%) must be lower than DM02 (${(mud02 * 100).toFixed(3)}%)`);
+  assert.ok(mid10 > mid02 * 3, `DM10 1-2.5 kHz Mid clarity (${(mid10 * 100).toFixed(2)}%) must exceed 3x DM02 (${(mid02 * 100).toFixed(2)}%)`);
 
   // Full spoken sentence round-trip + FS01 exact power conservation
   const spokenDm = resolveDmFromJapanese("おはよう、きょうもいいてんきだね。");

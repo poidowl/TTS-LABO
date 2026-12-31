@@ -1,71 +1,79 @@
-# `neon/dm/` — DM01 カウントダウン再起動 (`DM10` → `DM06` / True-`demon` ベルベットシルク再校正版)
+# `neon/dm/` — DM01 カウントダウン再起動 (`DM10` 全極＋Fant HPC 刷新 / `DM10` → `DM06` 検証済み)
 
 **「DM は二度と直接波形を鳴らさない。」**
 
-旧 `DM02`（`dm02_body_codec.mjs` 3,036行・7系統IIR＋OLA乱数合成）と現行 `fs01_vocalizer.mjs` の事後パッチ・`speech.mjs` の安全ダンパーを廃し、**三段直交分離**で `DM10` → `DM06` を構築。混入サンプル（`TalkV1`, 371 Hz）ではなく **本物の `demon`（`demon-54.9s.wav`, 48 kHz, `F0 ≈ 287 Hz`, `HNR ≈ 20 dB`, `PEACOCK silk=0.96, intimacy=0.71`）** の音響物理を基準に **`DM09` → `DM06` を全面再校正**しました（リポジトリ内生音声 0 Byte・声紋監査 100% 通過）。
+旧 `DM02`（`dm02_body_codec.mjs` 3,036行・7系統IIR＋OLA乱数合成）と現行 `fs01_vocalizer.mjs` の事後パッチ・`speech.mjs` の安全ダンパーを廃し、**三段直交分離**で **`DM10` の器そのもの**を物理から組み直しました（リポジトリ内生音声 0 Byte・声紋監査 100% 通過）。
 
 ```text
-Text / IPA Segments (o+u -> oː assimilation, clean AP phrasing, 0 st = 220 Hz)
-  └─▶ Continuous ODEs (Eq. 4.1–4.3, dt = 1 ms, causal, smooth Titze phonation threshold)
-        └─▶ DM (12 B / 10 ms = 9.6 kbps, speaker-neutral lambda = 1.0)  <──▶ .akina (bit-exact)
-              └─▶ Phi_canon (Pole-Zero Formants + 3.5-4.7 kHz Silk Ring + Piriform/Epilaryngeal Zeros)
+Text / IPA Segments / DM02 Articulatory Score (dm02RowsToDm12)
+  └─▶ Continuous ODEs (Eq. 4.1–4.3, dt = 1 ms, causal, cubic tail O_q & 15 ms glottal adduction)
+        └─▶ DM (12 B / 10 ms = 9.6 kbps, speaker-neutral lambda = 1.0, sqrt pressure U8)  <──▶ .akina (bit-exact)
+              └─▶ Phi_canon (True All-Pole F1..F5 Cascade + Exact Fant 1960 Higher-Pole Correction)
                     └─▶ VesselOp (damper-free exact-invertible 31-DOF Lie group, 7 speakers)
                           └─▶ FS01 / 132 B (Harmonic-to-Silk Crossover + Rel MinPhase + LF H1–H3 + Schroeder H4–H24)
                                 └─▶ Unmodified Sparkless v2 ──▶ 48 kHz PCM
 ```
 
-## True-`demon`（ベルベットシルク）再校正の 6 つの物理ブレイクスルー
+## `DM10` 全面作り直しの 5 つの物理刷新
 
-1. **有声ハーモニック→シルク息クロスオーバー（[`fs01.mjs`](./fs01.mjs) `makeAperiodicShare`）**: `AP_HZ` 第1区間（`0–3 kHz`）の線形補間による低域ノイズ漏れを物理ゲート（`< 1.5 kHz` は純粋倍音 `0.005` 床 → `1.5–4.4 kHz` で滑らかに口腔整形シルク息へ移行）で根治。`partitionFramePower` と `projectFs01_132` が同一関数を共有するため FS01 エネルギー保存誤差 `< 1e-12` を厳密維持しつつ、`HNR ≈ 21–23 dB`・`PEACOCK silk = 0.98–1.00, intimacy = 0.80–0.82` を実現。
-2. **連続 Titze 発声閉鎖効率（[`canon_map.mjs`](./canon_map.mjs) `closureEff = clamp((0.9 - oq)/0.65, 0, 1)`）＋ `makeRest` 二重外転バグ修正**: 語尾の `voiced: 1→0` で起きていた `-14.4 dB` 断崖をゼロ化し、疑問文上昇語尾（`「とどいてる？」`）を含め **全7話者・短文/長文 14/14 本で `F5_ABRUPT_TAIL = false`（Core-6 = 0/6）** を達成。
-3. **極零フォルマント対＋喉頭上（`7.2 kHz`）反共振ゼロ＋粘性口唇ロールオフ（`9.2 kHz`, `weight = 1`）**: 5極カスケードの `-51 dB/oct` 絶壁と 11 kHz 砂嵐ジャークを同時解消。対 本物 `demon-54.9s.wav` の **`H1..H12` MAE は `20.78 dB → 3.79 dB`**、**20-ERB 包絡 MAE は `29.21 dB → 3.99 dB`**（`276–7,872 Hz` の主可聴15帯域は中央値誤差 `1.3 dB`、`F0 = 285.7 Hz` vs 実音 `287.4 Hz`）。
-4. **相対最小位相（`phi - h*phiH1`）＋ LF `H1..H3` 非対称＋ `H4..H24` Schroeder 2次分散**: [`fs01.mjs`](./fs01.mjs) で `LAG-RGB asym = 0.41–0.86`（健康な声門非対称）と `F65 = N`（位相粒立ちゼロ）を両立。
-5. **日本語音韻・韻律の本格改善（[`planner.mjs`](./planner.mjs)）**: `/o/ + う → /oː/` 長音同化（`おはよう → おはよー`、`きょうも → きょーも`）、`と` の誤分割防止（`ちゃんと | とどいてる`）、軽快な渡り音（`y 28 ms / w 32 ms / r 26 ms`）、中立 `0 st = 220 Hz` センタリング、躍動ある音節呼吸圧レンジ。
-6. **ゼロ依存・超クリーン骨格維持**: コア4ファイル（`format12.mjs`, `dynamics.mjs`, `canon_map.mjs`, `fs01.mjs`）の浮動小数密度は **`103個 / 904行 = 11.39 / 100行`**（上限 `12.00` 以下）、禁止絆創膏シンボル `0`、リポジトリ内音声ファイル `0 Byte`。
+1. **真の全極声道カスケード（`F1..F5`）＋厳密 Fant (1960) 高次極補正（[`canon_map.mjs`](./canon_map.mjs)）**:
+   - 従来の浅い極零バンプ（`+8 dB` 止まりで母音間の谷が潰れ、`KIND = music` / `Mid = 2–3%` へ籠もる原因）を廃止。
+   - 5本の純極 `Res(F1..F5, bw, +1)` と、17.5 cm 中立一様管の固定広帯域逆極 5本（`500, 1500, 2500, 3500, 4500 Hz`, `sign = -1`）を既存の `FrameOp` 内で合成。
+   - 直流 `0 dB`・高域漸近 `0 dB/oct`（`-60 dB/oct` 絶壁ゼロ）かつ **`VesselOp` の $\lambda$ 同変性・厳密可逆性（`< 1e-11`）を 100% 維持**したまま、`/a/` vs `/i/` で **`938 Hz: 43 dB`・`1500 Hz: 41 dB`** という Fant 理論どおりの鮮明な母音コントラストを復元。
+2. **知覚平方根 8-bit 圧量子化（[`format12.mjs`](./format12.mjs) `qSqrtU8` / `uqSqrtU8`）**:
+   - `subglottalU8` と `supraglottalP8` を線形量子化から平方根量子化へ刷新。`-30 dB` 以下の子音・ささやき・語尾溶解で **6倍細かい分解能**を確保し、全 256 階調（`0..255`）でバイナリ・`.akina` ともに bit-exact 往復を保証。
+3. **第4.1式 $O_q$ 二重オフセット解消＆第4.3式シャープ Reynolds 遷移（[`dynamics.mjs`](./dynamics.mjs), [`planner.mjs`](./planner.mjs)）**:
+   - `gammaRelax = 3`（3次テール弛緩）＋ `omegaGlottis = 175 rad/s`（VOT 時約 15 ms の自然な声門内転）により、通常母音が語尾用 LF ローパスで籠もる二重オフセットを根治しつつ、語尾の高域→中域→低域シャットオフ連鎖を維持。
+   - `reCrit = 0.018, reWidth = 0.0025` により、無声破裂音の閉鎖区間（`c ≈ 0.97`）を真に静寂化し、`Cross-Band Link` 逆相関を解消。
+4. **設計書 `DM10` `same-plan` 検証アダプタ（[`same_plan.mjs`](./same_plan.mjs) `dm02RowsToDm12`）**:
+   - `neon/dm/` 内に旧 IIR コードを 1 行も持ち込まず、`parseDm02Bytes` の調音行を 1対1 で話者中立 12 B `DM10` バイナリへ写像。
+   - 同一調音計画（`おはよう、きょうもいいてんきだね。ねえ、わたしのこえ、ちゃんととどいてる？`）対決で、旧 `DM02`（7系統IIR, 3,036行）に対し **`<140 Hz` IIR 濁り低減（`0.043% → 0.031%`、短文 `0.040% → 0.021%`）、`1–2.5 kHz Mid` 鮮明度 `8.0×`（`0.90% → 7.21%`）、`Vowel Sobriety` `43% → 100%`、`Cross-Band Link` `0.116 (DESYNC) → 0.576 (COHERENT)`** を実証。
+5. **超クリーン骨格（定数密度 `10.41 / 100行`）**:
+   - コア4ファイル（`format12.mjs`, `dynamics.mjs`, `canon_map.mjs`, `fs01.mjs`）の浮動小数密度は **`96個 / 922行 = 10.41 / 100行`**（上限 `12.00` 以下）、禁止絆創膏シンボル `0`、リポジトリ内音声 `0 Byte`。
+
+## 実音 `demon-54.9s.wav` 12 B 透過テスト（リポジトリ非収録・私的検証）
+
+| パイプライン | ビットレート | `10..15s` 有声 `LSD(0.2–6k)` | 未見 `0..5s` 有声 `LSD(0.2–6k)` | `HNR` | `Core-6` |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `REAL demon-54.9s.wav`（参照真値） | `768 kbps` | `0.00 dB` | `0.00 dB` | `19.6–20.4 dB` | `0/6` |
+| `FS01/132` 透過上限（`observePcm10ms → FS01 → Sparkless v2`） | `105.6 kbps` | **`2.81 dB`** (全 `2.92 dB`) | — | `20.6 dB` | `0/6` |
+| 旧 `a7f80d1` `DM10`（極零バンプ・最適フィット） | `9.6 kbps` | `4.97 dB` (全 `5.39 dB`) | — | `18.7 dB` | `0/6` |
+| **新 `DM10`（全極 `F1..F5` ＋ Fant HPC・平方根圧）** | **`9.6 kbps` (1/11)** | **`4.78 dB`** (全 `5.38 dB`) | **`4.43 dB`** (全 `5.53 dB`) | **`20.1–20.8 dB`** | **`0/6`** |
+
+※ 同一の未見 12 B バイナリから `VesselOp` 差替のみで `akina_mc`（`261 Hz`, `HNR 20.3 dB`, `SOB 87%`, `clk=false`）・`haku_baritone`（`134 Hz`, `HNR 18.0 dB`, `clk=false`）へ声紋ゼロ変換を確認。
 
 ## カウントダウン反証ゲート（`test/dm_revival.test.mjs` 6/6 PASS）
 
 | 称号 | モジュール | 実測結果 |
 | :---: | :--- | :--- |
-| **`DM10`** | [`format12.mjs`](./format12.mjs) / [`fs01.mjs`](./fs01.mjs) | **PASS** — `9.60 kbps`、`.akina` bit-exact 往復、FS01 保存誤差 `< 1e-12`、厳密 `t+2` 因果差分 `0` |
-| **`DM09`** | [`dynamics.mjs`](./dynamics.mjs) (Eq. 4.1) | **PASS** — 非対称 `18 ms / 68 ms` 呼吸圧・$O_q$ 連続外転・因果 OU 微揺れ、`hi < mid < low` 自動シャットオフ、クリックゼロ |
-| **`DM08`** | [`dynamics.mjs`](./dynamics.mjs) (Eq. 4.2) | **PASS** — 器官別臨界減衰2次系（`velum 54 < body 78 < lip 88 < tip 124 rad/s`）、30 ms 短子音伏せ時 ±20 ms 痕跡復元 `>= 85%` |
-| **`DM07`** | [`dynamics.mjs`](./dynamics.mjs) (Eq. 4.3) / [`canon_map.mjs`](./canon_map.mjs) | **PASS** — 4レジーム、調音点重心 `/s/ > /sh/ > /p/`、コア浮動小数密度 **`11.39 / 100行`**（`<= 12`） |
-| **`DM06`** | [`vessel.mjs`](./vessel.mjs) / [`planner.mjs`](./planner.mjs) | **PASS** — ダンパー無し `applyVesselExact` 誤差 `< 1e-11`、Lie `log/exp < 1e-12`、声紋監査 100%、同一 12 B 譜面から **7話者（`demon` 含む）** 全員 `COHERENT` & `clk=false` |
+| **`DM10`** | [`format12.mjs`](./format12.mjs) / [`canon_map.mjs`](./canon_map.mjs) / [`same_plan.mjs`](./same_plan.mjs) / [`fs01.mjs`](./fs01.mjs) | **PASS** — `9.60 kbps`、全256階調平方根圧 `.akina` bit-exact 往復、Fant 全極母音コントラスト（`/a/-/i/ >= 20 dB`）、`DM02` `same-plan` 濁り一掃＆`COHERENT`/`SOB>=90%`、FS01 保存誤差 `< 1e-12`、厳密 `t+2` 因果差分 `0` |
+| **`DM09`** | [`dynamics.mjs`](./dynamics.mjs) (Eq. 4.1) | **PASS** — 非対称 `18 ms / 68 ms` 呼吸圧・3次 $O_q$ 弛緩・`175 rad/s` 声門内転、`hi < mid < low` 自動シャットオフ、クリックゼロ |
+| **`DM08`** | [`dynamics.mjs`](./dynamics.mjs) (Eq. 4.2) | **PASS** — 器官別臨界減衰2次系（`velum 58 < body 96 < lip 108 < tip 145 rad/s`）、30 ms 短子音伏せ時 ±20 ms 痕跡復元 `>= 85%` |
+| **`DM07`** | [`dynamics.mjs`](./dynamics.mjs) (Eq. 4.3) / [`canon_map.mjs`](./canon_map.mjs) | **PASS** — 4レジーム、調音点重心 `/s/ > /sh/ > /p/`、コア浮動小数密度 **`10.41 / 100行`**（`<= 12`） |
+| **`DM06`** | [`vessel.mjs`](./vessel.mjs) / [`planner.mjs`](./planner.mjs) | **PASS** — ダンパー無し `applyVesselExact` 誤差 `< 1e-11`、Lie `log/exp < 1e-12`、声紋監査 100%、同一 12 B 譜面から **7話者全員** `COHERENT` & `clk=false` |
 
-## `yata` `dev/v0.14` 外部物理レンズ監査（True-`demon` 校正版）
+## `yata` `dev/v0.14` 外部物理レンズ監査（全7話者・直接テキスト合成）
 
-### 短文: `「おはよう、きょうもいいてんきだね。」`
+### 短文共有 12 B 譜面: `「おはよう、きょうもいいてんきだね。」`
 
-| 話者 | Core-6 | F0 | HNR | Silk | Intimacy | Alive | F65 / F74 | Link 01 (共有DM / 単独) | Air-Caress | Sobriety | LAG asym |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `DM06:neutral` | **0/6** | 224 Hz | 22.1 dB | 0.93 | 0.80 | 0.89 | N / N | **0.423 / 0.423 ✓** | **clk=false ✓** | **99%** | 0.67 |
-| `DM06:akina_mc` | **0/6** | 263 Hz | 22.6 dB | 0.99 | 0.79 | 0.89 | N / N | **0.485 / 0.522 ✓** | **clk=false ✓** | **96%** | 0.58 |
-| `DM06:hidamari` | **0/6** | 304 Hz | 22.3 dB | 0.99 | 0.80 | 0.92 | N / N | **0.435 / 0.435 ✓** | **clk=false ✓** | **100%** | 0.79 |
-| `DM06:yorukaze` | **0/6** | 209 Hz | 23.1 dB | 0.92 | 0.82 | 0.92 | N / N | **0.350 / 0.445 ✓** | **clk=false ✓** | **100%** | 0.63 |
-| `DM06:haku_baritone` | **0/6** | 135 Hz | 21.2 dB | 0.23 | 0.49 | 0.88 | N / N | **0.357 / 0.403 ✓** | **clk=false ✓** | **80%** | 0.41 |
-| `DM06:suzume_bright` | **0/6** | 328 Hz | 20.3 dB | 0.98 | 0.75 | 0.94 | N / N | **0.516 ✓** / 0.335 | **clk=false ✓** | **97%** | 0.70 |
-| **`DM06:demon`** | **0/6** | **288 Hz** | **22.7 dB** | **0.98** | **0.82** | **0.92** | **N / N** | **0.404 / 0.441 ✓** | **clk=false ✓** | **100%** | **0.85** |
+| 話者 | Core-6 | Kind | F0 | HNR | Silk | Intimacy | F65 / F74 | Link 01 | Air-Caress | Sobriety |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `neutral` | **0/6** | `speech` | 224 Hz | 22.8 dB | 0.90 | 0.74 | N / N | **0.452 ✓** | **clk=false ✓** | **84%** |
+| `akina_mc` | **0/6** | `speech` | 263 Hz | 23.8 dB | 0.96 | 0.75 | N / N | **0.534 ✓** | **clk=false ✓** | **93%** |
+| `hidamari` | **0/6** | `speech` | 302 Hz | 23.6 dB | 1.00 | 0.77 | N / N | **0.497 ✓** | **clk=false ✓** | **97%** |
+| `yorukaze` | **0/6** | `music` | 209 Hz | 23.1 dB | 0.89 | 0.82 | N / N | **0.481 ✓** | **clk=false ✓** | 51% |
+| `haku_baritone` | **0/6** | `music` | 135 Hz | 20.8 dB | 0.21 | 0.47 | N / N | **0.512 ✓** | **clk=false ✓** | 0% |
+| `suzume_bright` | **0/6** | `speech` | 322 Hz | 22.5 dB | 0.99 | 0.73 | N / N | **0.515 ✓** | **clk=false ✓** | **94%** |
+| **`demon`** | **0/6** | **`speech`** | **288 Hz** | **23.5 dB** | **1.00** | **0.79** | **N / N** | **0.487 ✓** | **clk=false ✓** | **98%** |
 
 ### 長文（疑問文＋摩擦・破擦多め）: `「おはよう、きょうもいいてんきだね。ねえ、わたしのこえ、ちゃんととどいてる？」`
 
-| 話者 | Core-6 | F0 | HNR | Silk | Intimacy | Alive | F65 / F74 | Air-Caress | Sobriety | LAG asym |
+| 話者 | Core-6 | Kind | F0 | HNR | Silk | Intimacy | F65 / F74 | Link 01 | Air-Caress | Sobriety |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `DM06:neutral` | **0/6** | 224 Hz | 21.9 dB | 0.93 | 0.64 | 0.91 | N / N | **clk=false ✓** | **96%** | 0.69 |
-| `DM06:akina_mc` | **0/6** | 261 Hz | 22.0 dB | 0.98 | 0.58 | 0.90 | N / N | **clk=false ✓** | **92%** | 0.67 |
-| `DM06:hidamari` | **0/6** | 299 Hz | 21.5 dB | 1.00 | 0.64 | 0.93 | N / N | **clk=false ✓** | **98%** | 0.75 |
-| `DM06:yorukaze` | **0/6** | 208 Hz | 22.5 dB | 0.90 | 0.65 | 0.92 | N / N | **clk=false ✓** | **99%** | 0.72 |
-| `DM06:haku_baritone` | **0/6** | 135 Hz | 20.5 dB | 0.23 | 0.33 | 0.88 | N / N | clk=true | 49% | 0.42 |
-| `DM06:suzume_bright` | **0/6** | 321 Hz | 19.7 dB | 0.98 | 0.58 | 0.94 | N / N | **clk=false ✓** | **95%** | 0.65 |
-| **`DM06:demon`** | **0/6** | **286 Hz** | **22.3 dB** | **0.98** | **0.66** | **0.92** | **N / N** | **clk=false ✓** | **98%** | **0.86** |
-
-### 対 本物 `demon-54.9s.wav` スペクトル一致（長文 `DM06:demon`）
-
-- **F0 中央値**: 本物 `287.4 Hz` vs `DM06:demon` **`285.7 Hz`**（旧混入 `e481f84`: `352 Hz`）
-- **倍音傾斜 `H1..H12` MAE**: 旧 `e481f84` `20.78 dB` → **`3.79 dB`**
-- **20-ERB 包絡 MAE（120 Hz–11.5 kHz）**: 旧 `e481f84` `29.21 dB` → **`3.99 dB`**（`276–7,872 Hz` 15帯域の中央値誤差 `1.3 dB`）
-- **5母音ブラインド分離（`DM06:demon`）**: `/a/` `[889, 1638]`, `/i/` `[381, 2600]`, `/u/` `[466, 1862]`, `/e/` `[568, 2502]`, `/o/` `[608, 1168]` Hz（全5母音 Core-6 `0/6`）
-
-## 次段（`DM05` → `DM01`）への宿題
-
-- 日本語アクセント辞書の自動連携（`きょう↓も`, `い↓い て↓んき` 等）および無声破裂音（`/k, t/`）の `MIMI` 局所境界最適化、さらに長文における `haku_baritone` の低域ジャーク低減は、次段 **`DM05`（`MIMI R21.2` ＋ `VesselOp⁻¹` による声紋ゼロ逆蒸留）** で実話者の調音軌跡から直接最適化する。
+| `neutral` | **0/6** | **`speech`** | 224 Hz | 22.6 dB | 0.88 | 0.58 | N / N | **0.350 ✓** | **clk=false ✓** | **81%** |
+| `akina_mc` | **0/6** | **`speech`** | 261 Hz | 22.9 dB | 0.95 | 0.52 | N / N | 0.296 | **clk=false ✓** | 61% |
+| `hidamari` | **0/6** | **`speech`** | 299 Hz | 23.0 dB | 0.99 | 0.57 | N / N | **0.367 ✓** | **clk=false ✓** | **90%** |
+| `yorukaze` | **0/6** | **`speech`** | 209 Hz | 23.4 dB | 0.86 | 0.65 | N / N | **0.342 ✓** | **clk=false ✓** | 44% |
+| `haku_baritone` | **0/6** | **`speech`** | 135 Hz | 20.3 dB | 0.21 | 0.32 | N / N | **0.385 ✓** | **clk=false ✓** | 0% |
+| `suzume_bright` | **0/6** | **`speech`** | 320 Hz | 21.1 dB | 0.98 | 0.55 | N / N | **0.386 ✓** | **clk=false ✓** | 60% |
+| **`demon`** | **0/6** | **`speech`** | **286 Hz** | **23.1 dB** | **0.97** | **0.55** | **N / N** | **0.361 ✓** | **clk=false ✓** | **93%** |

@@ -23,6 +23,7 @@ import {
 } from "./vessel.mjs";
 import { auditEnergyConservation, partitionFramePower, projectFs01_132, renderSparkless132 } from "./fs01.mjs";
 import { DM_PHONEMES, planJapaneseSegments, resolveDmFromJapanese, segmentsToTargets } from "./planner.mjs";
+import { dm02RowsToDm12 } from "./same_plan.mjs";
 
 export const DM_RANK = "DM06";
 export const DM_SR = DM12_SR;
@@ -103,4 +104,5 @@ export {
   planJapaneseSegments,
   segmentsToTargets,
   resolveDmFromJapanese,
+  dm02RowsToDm12,
 };

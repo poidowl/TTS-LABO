@@ -81,3 +81,35 @@ test("numeric echoes use spoken words and point at the original display token",(
   for (const t of turns) for (const w of t.words)
     assert.equal(t.text.slice(w.offset,w.offset+w.word.length),w.word);
 });
+
+test("A reader can change one occurrence and reproduce the original take by removing the edit",()=>{
+  const lines=exchange("I read. I read.","Read?");
+  const edit={index:3,word:"read",phones:["R","EH1","D"]};
+  const a=renderDialogue(lines);
+  const b=renderDialogue([{...lines[0],pronunciations:[edit]},lines[1]]);
+  assert.deepEqual(b.turns[0].words[1].phones,["R","IY1","D"]);
+  assert.deepEqual(b.turns[0].words[3].phones,edit.phones);
+  assert.equal(b.turns[0].words[3].source,"edited");
+  assert.equal(b.turns[1].words[0].source,"context");
+  assert.deepEqual(b.turns[0].phones.slice(-3),edit.phones);
+  assert.ok(b.audio.length!==a.audio.length || a.audio.some((v,i)=>b.audio[i]!==v));
+  assert.deepEqual(renderDialogue(lines).audio,a.audio);
+  const question=renderDialogue([{...lines[0],text:"I read.",pronunciations:[{...edit,index:1}]},lines[1]]);
+  assert.equal(question.turns[1].words[0].source,"echo");
+  assert.deepEqual(question.turns[1].words[0].phones,edit.phones);
+  assert.deepEqual(edit.phones,["R","EH1","D"]);
+});
+
+test("Pronunciation edits survive articles and reject stale targets and invalid phones",()=>{
+  const edit={index:0,word:"the",phones:["DH","AH0"]};
+  assert.deepEqual(readEnglish("the apple",{pronunciations:[edit]})[0].phones,edit.phones);
+  assert.deepEqual(readEnglish("the apple")[0].phones,["DH","IY0"]);
+  const read=pronunciations=>readEnglish("the apple",{pronunciations});
+  for (const entry of [null,{},[null],[edit,edit],[{...edit,word:"The"}],[{...edit,index:1}],
+      [{...edit,index:-1}],[{...edit,phones:[]}],[{...edit,phones:["aa"]}],
+      [{...edit,phones:["ER"]}],[{...edit,phones:Array(49).fill("AH1")}],
+      [{...edit,phones:Array(2)}],[{...edit,phones:[["T"]]}]]) assert.throws(()=>read(entry),/pronunciation/);
+  assert.throws(()=>readEnglish("3",{pronunciations:[{...edit,word:"3"}]}),/target/);
+  const custom=readEnglish("Jixloo",{strict:true,pronunciations:[{...edit,word:"Jixloo",phones:["JH","IH1","K","S","L","UW0"]}]});
+  assert.equal(custom[0].source,"edited");
+});

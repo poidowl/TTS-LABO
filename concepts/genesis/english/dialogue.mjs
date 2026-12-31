@@ -55,13 +55,13 @@ function prepare(lines, {acted=true,dictionary,spelling,contrast,strict=false}={
   if (typeof acted!=="boolean") throw Error("Expected a boolean for acted");
   let previous, total = 0;
   return lines.map((line,i)=>{
-    const {speaker,text} = line ?? {};
+    const {speaker,text,pronunciations} = line ?? {};
     if (speaker!=="A" && speaker!=="B") throw Error("Use speaker A or B on line "+(i+1));
     if (typeof text!=="string" || !text.trim() || text.length>240 || (total+=text.length)>2400)
       throw Error("Use 1–240 characters per line and up to 2400 in total");
     const prior = previous?.speaker!==speaker ? previous : null;
     const previousWords = prior?.words;
-    const words = readEnglish(text,{dictionary,spelling,strict,previousWords});
+    const words = readEnglish(text,{dictionary,spelling,strict,previousWords,pronunciations});
     if (!words.length) throw Error("Missing English words on line "+(i+1));
     const keys = words.map(fold), last = words.at(-1);
     const question = last.after==="?";
@@ -76,7 +76,7 @@ function prepare(lines, {acted=true,dictionary,spelling,contrast,strict=false}={
     const style = cue==="plain" ? "plain" : cue==="hesitation" ? "reflective" :
       cue==="exclamation" ? "lively" : "conversational";
     const gapMs = i===0 ? 0 : acted && !prior ? 315 : gap;
-    const options = {...voices[speaker],dictionary,spelling,contrast,strict,previousWords,style,focus,ending:multi ? undefined : ending};
+    const options = {...voices[speaker],dictionary,spelling,contrast,strict,previousWords,pronunciations,style,focus,ending:multi ? undefined : ending};
     previous = {speaker,keys,question,words};
     return {speaker,text,cue,gapMs,options};
   });

@@ -249,9 +249,25 @@ function guess(key) {
 
 /** Return one inspectable pronunciation per spoken token. Strict mode
  * rejects unknown spellings instead of applying the approximate rules. */
-export function readEnglish(text, { dictionary, strict = false, previousWords, spelling } = {}) {
+export function readEnglish(text, { dictionary, strict = false, previousWords, spelling, pronunciations = [] } = {}) {
   if (spelling!==undefined && typeof spelling!=="function") throw Error("Expected parsed spelling rules");
   const tokens = tokenize(text);
+  // Pin an edit to one occurrence of an ordinary word. Refuse stale indices
+  // instead of quietly applying the correction to a different word.
+  if (!Array.isArray(pronunciations)) throw Error("Expected an array of pronunciations");
+  const edits = new Map();
+  let size = 0;
+  for (const edit of pronunciations) {
+    const {index, word, phones} = edit ?? {};
+    if (!Number.isInteger(index) || typeof word !== "string" || tokens[index]?.word !== word ||
+        !/^[A-Za-z]+(?:['’][A-Za-z]+)*$/.test(word) || edits.has(index))
+      throw Error("Invalid pronunciation target");
+    if (!Array.isArray(phones) || !phones.length || phones.length > 48 ||
+        (size += phones.length) > 480 ||
+        ![...phones].every(p=>typeof p === "string" && phone.test(p)))
+      throw Error("Invalid pronunciation for " + word);
+    edits.set(index, [...phones]);
+  }
   const lookup = (key) => dictionary?.get(key) ?? lexicon.get(key);
   const words = tokens.map(({ word, key, after }, i) => {
     const result = (source, phones) => {
@@ -259,6 +275,7 @@ export function readEnglish(text, { dictionary, strict = false, previousWords, s
         throw new Error(`Invalid English pronunciation: ${word}`);
       return { word, phones, source, after };
     };
+    if (edits.has(i)) return result("edited", edits.get(i));
     if (/^-?\$?\d/.test(key)) {
       if (key.includes("$") && /[a-z%]$/.test(key)) throw Error("Conflicting number units");
       const spoken = numberWords(key);
@@ -294,7 +311,7 @@ export function readEnglish(text, { dictionary, strict = false, previousWords, s
     return result("guess", guess(key.replaceAll("'", "")));
   });
   for (const [i, { key, after }] of tokens.entries()) {
-    if (key === "the" && !after && vowel(words[i + 1]?.phones[0])) {
+    if (key === "the" && !edits.has(i) && !after && vowel(words[i + 1]?.phones[0])) {
       words[i].phones = ["DH", "IY0"];
       words[i].source = "context";
     }

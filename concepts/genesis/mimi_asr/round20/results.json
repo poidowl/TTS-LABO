@@ -1,0 +1,286 @@
+{
+  "version": "MIMI-R20-Neural-Slayer",
+  "zero_neural_weights": true,
+  "zero_word_dictionary": true,
+  "train_corpus": "jsut_train (45 utts)",
+  "footprint": {
+    "model_raw_bytes": 83715,
+    "model_raw_kb": 81.75,
+    "model_gzip9_bytes": 66564,
+    "model_gzip9_kb": 65.0,
+    "rust_binary_kb": 533.5,
+    "python_rust_parity": true
+  },
+  "dev_jsut": {
+    "utts": 10,
+    "ref_phones": 709,
+    "edits": 252,
+    "S": 120,
+    "D": 123,
+    "I": 9,
+    "per_pct": 35.543,
+    "rtf": 34.52,
+    "audio_s": 62.58,
+    "cpu_ms": 1812.6,
+    "median_lambda": 1.0,
+    "n_cl_ref": 26,
+    "n_cl_hyp": 34,
+    "short40ms_ref": 117
+  },
+  "ablations": {
+    "full": {
+      "label": "R20 Full (all 4 weapons)",
+      "jsut_heldout": {
+        "utts": 15,
+        "ref_phones": 1075,
+        "edits": 359,
+        "S": 194,
+        "D": 156,
+        "I": 9,
+        "per_pct": 33.395,
+        "rtf": 36.51,
+        "audio_s": 92.63,
+        "cpu_ms": 2537.2,
+        "median_lambda": 1.0,
+        "n_cl_ref": 49,
+        "n_cl_hyp": 49,
+        "short40ms_ref": 163
+      },
+      "amitaro_0shot": {
+        "utts": 15,
+        "ref_phones": 764,
+        "edits": 399,
+        "S": 264,
+        "D": 131,
+        "I": 4,
+        "per_pct": 52.225,
+        "rtf": 36.9,
+        "audio_s": 67.02,
+        "cpu_ms": 1816.3,
+        "median_lambda": 1.2,
+        "n_cl_ref": 23,
+        "n_cl_hyp": 10,
+        "short40ms_ref": 0
+      }
+    },
+    "no_vessel": {
+      "label": "Ablation: -VesselOp^-1",
+      "jsut_heldout": {
+        "utts": 15,
+        "ref_phones": 1075,
+        "edits": 364,
+        "S": 194,
+        "D": 159,
+        "I": 11,
+        "per_pct": 33.86,
+        "rtf": 34.63,
+        "audio_s": 92.63,
+        "cpu_ms": 2675.1,
+        "median_lambda": 1.0,
+        "n_cl_ref": 49,
+        "n_cl_hyp": 50,
+        "short40ms_ref": 163
+      },
+      "amitaro_0shot": {
+        "utts": 15,
+        "ref_phones": 764,
+        "edits": 506,
+        "S": 320,
+        "D": 183,
+        "I": 3,
+        "per_pct": 66.23,
+        "rtf": 37.36,
+        "audio_s": 67.02,
+        "cpu_ms": 1793.9,
+        "median_lambda": 1.0,
+        "n_cl_ref": 23,
+        "n_cl_hyp": 5,
+        "short40ms_ref": 0
+      }
+    },
+    "no_locus_short20": {
+      "label": "Ablation: -Locus -20ms",
+      "jsut_heldout": {
+        "utts": 15,
+        "ref_phones": 1075,
+        "edits": 358,
+        "S": 197,
+        "D": 148,
+        "I": 13,
+        "per_pct": 33.302,
+        "rtf": 40.36,
+        "audio_s": 92.63,
+        "cpu_ms": 2295.3,
+        "median_lambda": 1.0,
+        "n_cl_ref": 49,
+        "n_cl_hyp": 56,
+        "short40ms_ref": 163
+      },
+      "amitaro_0shot": {
+        "utts": 15,
+        "ref_phones": 764,
+        "edits": 411,
+        "S": 278,
+        "D": 127,
+        "I": 6,
+        "per_pct": 53.796,
+        "rtf": 39.41,
+        "audio_s": 67.02,
+        "cpu_ms": 1700.9,
+        "median_lambda": 1.2,
+        "n_cl_ref": 23,
+        "n_cl_hyp": 13,
+        "short40ms_ref": 0
+      }
+    },
+    "no_rank4": {
+      "label": "Ablation: -Rank4 (diag)",
+      "jsut_heldout": {
+        "utts": 15,
+        "ref_phones": 1075,
+        "edits": 373,
+        "S": 205,
+        "D": 157,
+        "I": 11,
+        "per_pct": 34.698,
+        "rtf": 43.12,
+        "audio_s": 92.63,
+        "cpu_ms": 2148.2,
+        "median_lambda": 1.0,
+        "n_cl_ref": 49,
+        "n_cl_hyp": 51,
+        "short40ms_ref": 163
+      },
+      "amitaro_0shot": {
+        "utts": 15,
+        "ref_phones": 764,
+        "edits": 418,
+        "S": 284,
+        "D": 130,
+        "I": 4,
+        "per_pct": 54.712,
+        "rtf": 41.14,
+        "audio_s": 67.02,
+        "cpu_ms": 1629.2,
+        "median_lambda": 1.2,
+        "n_cl_ref": 23,
+        "n_cl_hyp": 12,
+        "short40ms_ref": 0
+      }
+    },
+    "no_noise": {
+      "label": "Ablation: -NoiseGate/MF",
+      "jsut_heldout": {
+        "utts": 15,
+        "ref_phones": 1075,
+        "edits": 360,
+        "S": 195,
+        "D": 157,
+        "I": 8,
+        "per_pct": 33.488,
+        "rtf": 34.65,
+        "audio_s": 92.63,
+        "cpu_ms": 2673.3,
+        "median_lambda": 1.0,
+        "n_cl_ref": 49,
+        "n_cl_hyp": 47,
+        "short40ms_ref": 163
+      },
+      "amitaro_0shot": {
+        "utts": 15,
+        "ref_phones": 764,
+        "edits": 402,
+        "S": 268,
+        "D": 128,
+        "I": 6,
+        "per_pct": 52.618,
+        "rtf": 37.04,
+        "audio_s": 67.02,
+        "cpu_ms": 1809.4,
+        "median_lambda": 1.24,
+        "n_cl_ref": 23,
+        "n_cl_hyp": 9,
+        "short40ms_ref": 0
+      }
+    }
+  },
+  "noise": {
+    "gust_motor_10db": {
+      "full": {
+        "utts": 15,
+        "ref_phones": 1075,
+        "edits": 786,
+        "S": 320,
+        "D": 466,
+        "I": 0,
+        "per_pct": 73.116
+      },
+      "no_noise": {
+        "utts": 15,
+        "ref_phones": 1075,
+        "edits": 836,
+        "S": 262,
+        "D": 574,
+        "I": 0,
+        "per_pct": 77.767
+      }
+    },
+    "modulated_r17_10db": {
+      "full": {
+        "utts": 15,
+        "ref_phones": 1075,
+        "edits": 754,
+        "S": 517,
+        "D": 211,
+        "I": 26,
+        "per_pct": 70.14
+      },
+      "no_noise": {
+        "utts": 15,
+        "ref_phones": 1075,
+        "edits": 765,
+        "S": 563,
+        "D": 172,
+        "I": 30,
+        "per_pct": 71.163
+      }
+    },
+    "modulated_r17_0db": {
+      "full": {
+        "utts": 15,
+        "ref_phones": 1075,
+        "edits": 859,
+        "S": 643,
+        "D": 209,
+        "I": 7,
+        "per_pct": 79.907
+      },
+      "no_noise": {
+        "utts": 15,
+        "ref_phones": 1075,
+        "edits": 882,
+        "S": 714,
+        "D": 154,
+        "I": 14,
+        "per_pct": 82.047
+      }
+    }
+  },
+  "nonspeech_30x5s": {
+    "full_triggers": 0,
+    "full_phones": 0,
+    "no_noise_triggers": 18,
+    "no_noise_phones": 640,
+    "clips": 30
+  },
+  "sparse_6ph_5s_silence": {
+    "utts": 15,
+    "ref_phones": 90,
+    "edits": 44,
+    "S": 28,
+    "D": 14,
+    "I": 2,
+    "per_pct": 48.889,
+    "empty_utts": 0
+  }
+}

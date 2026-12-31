@@ -8,3 +8,6 @@
 *.deb
 rival/lib/
 rival/models/
+*.mimi20
+round20/rust_r20/target/
+round20/rust_r20/Cargo.lock

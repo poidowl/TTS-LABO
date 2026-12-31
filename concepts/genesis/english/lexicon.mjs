@@ -233,4 +233,6 @@ saw S AO1
 see S IY1
 use Y UW1 Z
 made M EY1 D
+scale S K EY1 L
+model M AA1 D AH0 L
 `;

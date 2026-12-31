@@ -1,3 +1,4 @@
+import { numberWords } from "./numbers.mjs";
 import { vocabulary } from "./lexicon.mjs";
 
 const phone = /^(?:[BDFGKLMNPRSTVWYZ]|CH|DH|HH|JH|NG|SH|TH|ZH|(?:AA|AE|AH|AO|AW|AY|EH|ER|EY|IH|IY|OW|OY|UH|UW)[012])$/;
@@ -20,34 +21,15 @@ export function parseCMU(text) {
 }
 
 const lexicon = parseCMU(vocabulary);
-const small = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" ");
-const tens = "zero ten twenty thirty forty fifty sixty seventy eighty ninety".split(" ");
-const scales = ["", "thousand", "million", "billion"];
-
-function cardinal(n) {
-  if (n < 20) return [small[n]];
-  if (n < 100) return [tens[Math.floor(n / 10)], ...(n % 10 ? [small[n % 10]] : [])];
-  const scale = n < 1000 ? 0 : Math.floor(Math.log10(n) / 3);
-  const divisor = scale ? 1000 ** scale : 100;
-  return [...cardinal(Math.floor(n / divisor)), scales[scale] || "hundred", ...(n % divisor ? cardinal(n % divisor) : [])];
-}
-
-function numberPhones(key) {
-  const [whole, fraction] = key.replace(/[-,]/g, "").split(".");
-  const digits = (s) => [...s].map((d) => small[d]);
-  const words = /^0\d/.test(whole) || whole.length > 12 ? digits(whole) : cardinal(Number(whole));
-  if (key.startsWith("-")) words.unshift("minus");
-  if (fraction) words.push("point", ...digits(fraction));
-  return words.flatMap((w) => lexicon.get(w));
-}
 
 // Keep punctuation on the preceding token. A line wrap within a paragraph
 // is whitespace and a blank line is a break.
 function tokenize(text) {
   const tokens = [];
-  const pattern = /[A-Za-z]+(?:['’][A-Za-z]+)*|(?:(?<!\w)-)?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\n[ \t]*\n|\S/gu;
+  // Match clock and title dots before punctuation, ordinals before word tails.
+  const pattern = /\d{1,2}:\d{2}(?![\d:])(?:[ \t]*[ap]\.?m\b\.?)?|(?:mr|mrs|ms|dr|prof)\.(?=[ \t]+[a-z])|[A-Za-z]+(?:['’][A-Za-z]+)*|(?:(?<!\w)-)?(?:\$)?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:%|(?:st|nd|rd|th)\b)?|\n[ \t]*\n|\S/giu;
   for (const [word] of text.replace(/\r\n?/g, "\n").matchAll(pattern)) {
-    if (/^(?:[a-z]|-?\d)/i.test(word)) {
+    if (/^(?:[a-z]|-?\$?\d)/i.test(word)) {
       tokens.push({ word, key: fold(word), after: "" });
     } else if (!/^[.,:;?!…—–\n'"“”‘’()[\]{}-]/u.test(word)) {
       throw new Error(`Unsupported English character: ${word}`);
@@ -290,7 +272,18 @@ export function readEnglish(text, { dictionary, strict = false, previousWords } 
         throw new Error(`Invalid English pronunciation: ${word}`);
       return { word, phones, source, after };
     };
-    if (/^-?\d/.test(key)) return result("number", numberPhones(key));
+    if (/^-?\$?\d/.test(key)) {
+      if (key.includes("$") && /[a-z%]$/.test(key)) throw Error("Conflicting number units");
+      const spoken = numberWords(key);
+      const parts = spoken.map(w => lexicon.get(w));
+      if (parts.some(p=>!p)) throw Error("Missing pronunciation for " + word);
+      return {...result("number", parts.flat()), spoken,
+        partLengths:parts.map(p=>p.length)};
+    }
+    if (key.endsWith(".")) {
+      const title = {"mr.":"mister","mrs.":"missus","ms.":"miz","dr.":"doctor","prof.":"professor"}[key];
+      return {...result("title", [...lexicon.get(title)]),spoken:[title]};
+    }
     // A one-word clarification can quote the last reading. Don't borrow
     // across other turns, conflicting readings, or a new sentence.
     if (tokens.length===1 && after==="?" && previousWords &&

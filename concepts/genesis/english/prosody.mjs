@@ -127,7 +127,18 @@ export function planEnglish(text, options = {}) {
   const words = readEnglish(text, options);
   if (!words.length) throw Error("No English words");
   const d = delivery(words,options);
-  const parts = words.map(w=>syllabify(w.phones));
+  const parts = words.map(w=>{
+    if (!w.partLengths) return syllabify(w.phones);
+    // Never reassign a coda to the onset of another word inside $5.08.
+    let offset=0, syllables=0;
+    return w.partLengths.flatMap(size=>{
+      const pp=syllabify(w.phones.slice(offset,offset+size));
+      offset+=size;
+      for (const p of pp) p.syllable+=syllables;
+      syllables=pp.at(-1).syllable+1;
+      return pp;
+    });
+  });
   const clock = rhythmTable(options.rhythm);
   if (options.keepTempo && !clock) throw Error("Keeping tempo requires measured rhythm");
   if (clock) for (const pp of parts) for (const p of pp) {

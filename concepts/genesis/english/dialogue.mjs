@@ -12,7 +12,7 @@ const hz = 48000, hop = hz / 100;
 const acknowledgements = new Set(["yes","yeah","yep","okay","ok","right","sure","exactly","absolutely","wow","oh","great","thanks","really"]);
 const wh = new Set(["what","what's","who","who's","when","which","where","where's","how","why","whose"]);
 const particles = new Set("a an the to for of and at on in is are was were do does did would can will it my your i you we they he she this that".split(" "));
-const fold = w=>w.word.toLowerCase().replaceAll("’","'");
+const fold = w=>(w.spoken?.join(" ") ?? w.word).toLowerCase().replaceAll("’","'");
 
 // Only mark a replacement if the surrounding words give us evidence.
 // A single word after "No" can be a correction without a shared frame.
@@ -100,10 +100,17 @@ export function renderDialogue(lines, options={}) {
       throw Error("Unexpected audio outside renderer padding");
     chunks.push({samples:audio.slice(a,b),at:offset+a});
     const ms = sample=>sample/(hz/1000);
-    const wordsMs = words.map(w=>({
-      word:w.word, startMs:ms(offset+w.lo*hop),endMs:ms(offset+w.hi*hop),
-      focus:Boolean(w.focus),source:w.source,
-    }));
+    let from=0;
+    const wordsMs = words.map(w=>{
+      const index=text.indexOf(w.word,from);
+      if (index<0) throw Error("Lost English caption alignment");
+      from=index+w.word.length;
+      return {
+        offset:index, ...(w.spoken ? {spoken:w.spoken} : {}),
+        word:w.word, startMs:ms(offset+w.lo*hop),endMs:ms(offset+w.hi*hop),
+        focus:Boolean(w.focus),source:w.source,
+      };
+    });
     turns.push({speaker,text,cue,gapMs,startMs:ms(start),endMs:ms(end),
       focusWord:words.find(w=>w.focus)?.word ?? null,
       style:result.style,ending:phrases.at(-1).ending,words:wordsMs,

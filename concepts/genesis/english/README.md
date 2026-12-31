@@ -22,6 +22,25 @@ node --test test/english*.test.mjs
 - `prosody.mjs` は音節を分け、強勢、弱形、語尾、休止から長さと音高を決めます。`street` は S T R IY1 T で、母音は一つです。計画の lo 以上 hi 未満がその音素に割り当てた10 ms単位のフレーム番号です。
 - `instrument.mjs` は隣り合う音をつなぎ、二重母音の共鳴の移動、摩擦、閉鎖と解放を記述します。`speak.mjs` が Genesis 拡張 FS01 の132バイトずつに変換し、Sparkless で 48 kHz モノラル音声を生成します。WAV は PCM16 です。日本語側と配信の入口は変更しません。
 
+### 時刻・値段・順番
+
+```sh
+node concepts/genesis/english/cli.mjs 'At 8:05, the 21st ticket costs $2.05.' --trace ticket.json --wav ticket.wav
+```
+
+| 元の表示 | `words[].spoken` の読み |
+|---|---|
+| `8:05` | eight oh five |
+| `4:00 pm` | four p.m. |
+| `$2.05` | two dollars and five cents |
+| `$0.50` | fifty cents |
+| `21st` | twenty first |
+| `-12.5%` | minus twelve point five percent |
+
+語番号は表示単位で数えます。例えば `$2.08` は1語で、中の `dollars` と `eight` の音節境界は保ちます。
+`Dr.` などの敬称は後ろに英字の名前があれば文の区切りを作りません。
+米ドルはセントまでです。時刻の秒、日付、単位の自動判別は対象外です。曖昧な数字は意図した英語を直接書けます。
+
 ## 同じ英文の言い方を変える
 
 ```sh

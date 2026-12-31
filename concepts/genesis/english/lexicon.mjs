@@ -304,4 +304,51 @@ million M IH1 L Y AH0 N
 billion B IH1 L Y AH0 N
 point P OY1 N T
 minus M AY1 N AH0 S
+
+oh OW1
+o'clock AH0 K L AA1 K
+midnight M IH1 D N AY2 T
+a.m. EY1 EH1 M
+p.m. P IY1 EH1 M
+dollar D AA1 L ER0
+dollars D AA1 L ER0 Z
+cent S EH1 N T
+cents S EH1 N T S
+percent P ER0 S EH1 N T
+second S EH1 K AH0 N D
+third TH ER1 D
+fifth F IH1 F TH
+eighth EY1 T TH
+ninth N AY1 N TH
+twelfth T W EH1 L F TH
+mister M IH1 S T ER0
+missus M IH1 S AH0 Z
+miz M IH1 Z
+doctor D AA1 K T ER0
+professor P R AH0 F EH1 S ER0
+zeroth Z IH1 R OW0 TH
+fourth F AO1 R TH
+sixth S IH1 K S TH
+seventh S EH1 V AH0 N TH
+tenth T EH1 N TH
+eleventh IH0 L EH1 V AH0 N TH
+thirteenth TH ER0 T IY1 N TH
+fourteenth F AO0 R T IY1 N TH
+fifteenth F IH0 F T IY1 N TH
+sixteenth S IH0 K S T IY1 N TH
+seventeenth S EH2 V AH0 N T IY1 N TH
+eighteenth EY0 T IY1 N TH
+nineteenth N AY0 N T IY1 N TH
+twentieth T W EH1 N T IY0 IH0 TH
+thirtieth TH ER1 T IY0 IH0 TH
+fortieth F AO1 R T IY0 IH0 TH
+fiftieth F IH1 F T IY0 IH0 TH
+sixtieth S IH1 K S T IY0 IH0 TH
+seventieth S EH1 V AH0 N T IY0 IH0 TH
+eightieth EY1 T IY0 IH0 TH
+ninetieth N AY1 N T IY0 IH0 TH
+hundredth HH AH1 N D R AH0 D TH
+thousandth TH AW1 Z AH0 N D TH
+millionth M IH1 L Y AH0 N TH
+billionth B IH1 L Y AH0 N TH
 `;

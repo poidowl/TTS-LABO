@@ -72,6 +72,37 @@ test("Unseen words are inspectable approximations, with a strict opt-out", () =>
   assert.deepEqual(abbreviation.phones, ["T", "IY1", "T", "IY1", "EH1", "S"]);
   assert.throws(() => readEnglish("shleep", { strict: true }), /shleep/);
   assert.throws(() => readEnglish("Hello 世界"), /Unsupported English character/);
-  assert.throws(() => readEnglish("10%"), /Unsupported English character/);
+  assert.throws(() => readEnglish("10‰"), /Unsupported English character/);
   assert.throws(() => readEnglish("hi", { dictionary: new Map([["hi", ["HH", "AY"]]]) }), /Invalid English pronunciation/);
+});
+
+test("English quantities keep their spelling, spoken words and sentence boundary", () => {
+  const examples = new Map([
+    ["8:05","eight oh five"], ["8:00","eight o'clock"], ["8:00 PM","eight p.m."],
+    ["09:08 a.m.","nine oh eight a.m."], ["20:15","twenty fifteen"], ["00:00","midnight"],
+    ["$2.05","two dollars and five cents"], ["$1.01","one dollar and one cent"],
+    ["$0.50","fifty cents"], ["$5.3","five dollars and thirty cents"],
+    ["-$6,040.00","minus six thousand forty dollars"], ["$0","zero dollars"],
+    ["9.5%","nine point five percent"], ["-12%","minus twelve percent"],
+    ["1st","first"], ["102nd","one hundred second"], ["3RD","third"], ["4th","fourth"],
+    ["12th","twelfth"], ["111th","one hundred eleventh"], ["42nd","forty second"],
+    ["80th","eightieth"], ["1,000th","one thousandth"], ["004","zero zero four"],
+  ]);
+  for (const [word,spoken] of examples) {
+    const [w,extra]=readEnglish(word+"?",{strict:true});
+    assert.equal(extra,undefined,word);
+    assert.equal(w.word,word);
+    assert.equal(w.source,"number");
+    assert.equal(w.after,"?");
+    assert.equal(w.spoken.join(" "),spoken,word);
+    assert.equal(w.partLengths.reduce((a,b)=>a+b),w.phones.length);
+    if (!spoken.includes("."))
+      assert.deepEqual(w.phones,readEnglish(spoken,{strict:true}).flatMap(v=>v.phones));
+  }
+  const [dr,who,at,when] = readEnglish("Dr. Who, at 5:30?",{strict:true});
+  assert.deepEqual([dr.word,dr.after,dr.spoken[0],who.after,at.word,when.after],["Dr.","","doctor",",","at","?"]);
+  assert.equal(spoken("The 8th."),"DH IY0 / EY1 T TH");
+  for (const bad of ["10:75","38:05","14:15pm","$1.245","$1%","$2nd","11st","1.5th"]) {
+    assert.throws(()=>readEnglish(bad),Error,bad);
+  }
 });

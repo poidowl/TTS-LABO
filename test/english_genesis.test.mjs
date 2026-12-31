@@ -80,3 +80,14 @@ test("CLI returns real PCM and an aligned score and never replaces existing outp
   assert.throws(run,/EEXIST/);
   assert.deepEqual(data,readFileSync(resolve(directory,"line.wav")));
 });
+
+test("a price has one focus address and retains the internal coda of its dollars", () => {
+  const {words,events,phrases} = planEnglish("Pay $2.08 at 8:05.",{focus:1});
+  assert.deepEqual(words.map(w=>w.word),["Pay","$2.08","at","8:05"]);
+  assert.equal(phrases.length,1);
+  assert.equal(words[1].focus,true);
+  const price=events.filter(e=>e.wordIndex===1);
+  assert.equal(price.find(e=>e.phone==="Z").isCoda,true);
+  assert.deepEqual(price.map(e=>e.phone),words[1].phones.map(p=>p.replace(/[012]/,"")));
+  assert.equal(price.filter(p=>p.emphasis).length,1);
+});

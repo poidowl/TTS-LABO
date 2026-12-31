@@ -51,7 +51,7 @@ function direction({cue,focusWord,ending}) {
 
 // Keep the author's spelling and punctuation, including in user-edited scripts.
 function transcript() {
-  const rows = turns.map(({speaker,text,focusWord},i) => {
+  const rows = turns.map(({speaker,text,words},i) => {
     const row = document.createElement("button");
     row.title = t("Play from this line","このセリフから再生");
     const name = document.createElement("span");
@@ -59,13 +59,17 @@ function transcript() {
     name.dataset.speaker = speaker;
     name.textContent = names[speaker];
     const line = document.createElement("span");
-    const match = focusWord && [...text.matchAll(/[a-z0-9]+(?:['’][a-z0-9]+)*/gi)]
-      .find(m => m[0].toLowerCase().replaceAll("’","'") === focusWord.toLowerCase().replaceAll("’","'"));
-    if (match) {
-      const mark = document.createElement("mark");
-      mark.textContent = match[0];
-      line.append(text.slice(0,match.index), mark, text.slice(match.index + match[0].length));
-    } else line.textContent = text;
+    let end = 0;
+    for (const {word,offset,focus,spoken} of words) {
+      line.append(text.slice(end,offset));
+      const token = document.createElement(focus ? "mark" : "span");
+      token.textContent = word;
+      token.className = "word";
+      if (spoken) token.title = spoken.join(" ");
+      line.append(token);
+      end = offset + word.length;
+    }
+    line.append(text.slice(end));
     row.append(name,line);
     row.onclick = () => playAt(turns[i].startMs);
     return row;

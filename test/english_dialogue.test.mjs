@@ -71,3 +71,13 @@ test("Reject invalid dialogue and unknown strict words without partial rendering
   assert.equal(new Set(scenes.map(s=>s.id)).size,scenes.length);
   assert.ok(scenes.every(s=>s.lines.length>=2));
 });
+
+test("numeric echoes use spoken words and point at the original display token",()=>{
+  const {turns}=renderDialogue(exchange("Gate 15.","Fifteen?","No, 50!","$5.01 at 8:05?"));
+  assert.equal(turns[1].cue,"echo");
+  assert.equal(turns[2].focusWord,"50");
+  assert.deepEqual(turns[3].words[0].spoken,["five","dollars","and","one","cent"]);
+  assert.deepEqual(turns[3].words[2].spoken,["eight","oh","five"]);
+  for (const t of turns) for (const w of t.words)
+    assert.equal(t.text.slice(w.offset,w.offset+w.word.length),w.word);
+});

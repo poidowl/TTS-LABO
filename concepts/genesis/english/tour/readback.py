@@ -108,8 +108,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("action", choices=("split", "fit", "render", "listen"))
     ap.add_argument("root", type=Path)
-    ap.add_argument("group", nargs="?", choices=SPLITS)
-    ap.add_argument("condition", nargs="?", choices=("original", "front", "contrast"))
+    ap.add_argument("group", nargs="?", choices=(*SPLITS, "tempo"))
+    ap.add_argument("condition", nargs="?", choices=("original", "front", "contrast", "fixed", "clock"))
     ap.add_argument("method", nargs="?", choices=("v", "w"))
     ap.add_argument("model", nargs="?", type=Path)
     args = ap.parse_args()
@@ -120,6 +120,9 @@ def main():
         fit(root)
     elif not args.condition:
         ap.error("Group and condition required")
+    elif (args.condition in ("fixed", "clock") and args.group != "tempo") or (
+            args.group == "tempo" and args.condition not in ("contrast", "fixed", "clock")):
+        ap.error("Use contrast, fixed or clock for the separate tempo study")
     elif args.action == "render":
         repo = root / "baseline" if args.condition == "original" else REPO
         subprocess.run(["node", HERE / "readback.mjs", "render", repo, root,

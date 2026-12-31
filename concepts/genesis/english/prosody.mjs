@@ -1,5 +1,6 @@
 // General American timing and intonation. Durations are authored hypotheses
 // in 10 ms FS01 rows. No silent vowel may be inferred between consonants.
+import { clockVersion, validateClock, measureClock } from "./clock.mjs";
 import { validateEnglishLaws } from "./laws.mjs";
 import { readEnglish } from "./words.mjs";
 import { delivery, nucleus, timing, terminal, intonate } from "./delivery.mjs";
@@ -139,8 +140,9 @@ export function planEnglish(text, options = {}) {
       return pp;
     });
   });
-  const clock = rhythmTable(options.rhythm);
-  if (options.keepTempo && !clock) throw Error("Keeping tempo requires measured rhythm");
+  const conditional = options.rhythm?.version===clockVersion ? validateClock(options.rhythm) : null;
+  const clock = conditional ? null : rhythmTable(options.rhythm);
+  if (options.keepTempo && !clock && !conditional) throw Error("Keeping tempo requires measured rhythm");
   if (clock) for (const pp of parts) for (const p of pp) {
     const measured = clock.get(p.phone + (p.stress ?? ""));
     if (measured) p.rhythm = measured;
@@ -151,6 +153,24 @@ export function planEnglish(text, options = {}) {
   });
   const pauses = d.phrasing==="auto" ? planBreaks(words,neutralMs) : new Map();
   for (const [index,pause] of d.manual) pauses.set(index,pause);
+  // Compute the conditional clock only after wording, stress, pause and
+  // focus decisions. The new duration cannot invent or move a boundary.
+  if (conditional) {
+    let phrase=[];
+    for (const [wordIndex,pp] of parts.entries()) {
+      const word=words[wordIndex];
+      const final=Boolean(word.after || pauses.has(wordIndex) || wordIndex===words.length-1);
+      const reduced=!d.marked.has(wordIndex) && !final && weak.has(word.word.toLowerCase());
+      for (const p of pp) phrase.push({...p,wordIndex,reduced});
+      if (final) {
+        for (const [i,e] of phrase.entries()) e.rhythm=measureClock(conditional,phrase,i);
+        let i=0;
+        for (let w=phrase[0].wordIndex; w<=wordIndex; w++)
+          for (const p of parts[w]) p.rhythm=phrase[i++].rhythm;
+        phrase=[];
+      }
+    }
+  }
   const events = [], phrases = [];
   let cursor = 0, begin = 0, budget = 0;
   function append(e,n) {

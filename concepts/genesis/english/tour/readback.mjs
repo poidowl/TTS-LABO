@@ -27,8 +27,12 @@ if (mode==="phones") {
   const options={dictionary,style:"conversational"};
   if (condition!=="original") {
     options.spelling=parseSpelling(json("reader-all.json"));
-    if (condition==="contrast") options.contrast=json("contrast.json");
-    if (!["front","contrast"].includes(condition)) throw Error("Unknown condition");
+    if (condition!=="front") options.contrast=json("contrast.json");
+    if (condition==="clock" || condition==="fixed") {
+      if (group!=="tempo") throw Error("Use the separate tempo group for measured clocks");
+      options.rhythm=json("clocks/clock-12.json");
+      options.keepTempo=condition==="fixed";
+    } else if (!["front","contrast"].includes(condition)) throw Error("Unknown condition");
   }
   for (const [index,[id,text]] of prompts.entries()) {
     if (!/^arctic_[ab]\d{4}$/.test(id)) throw Error("Not an ARCTIC prompt");

@@ -49,7 +49,7 @@ function respond(now, previous, question, bang) {
   return {cue:previous ? "reply" : "opening",gap:previous?.question ? 280 : 240};
 }
 
-function prepare(lines, {acted=true,dictionary,spelling,contrast,strict=false}={}) {
+function prepare(lines, {acted=true,dictionary,spelling,contrast,rhythm,keepTempo,strict=false}={}) {
   if (!Array.isArray(lines) || !lines.length || lines.length>40)
     throw Error("Expected 1 to 40 turns");
   if (typeof acted!=="boolean") throw Error("Expected a boolean for acted");
@@ -76,7 +76,7 @@ function prepare(lines, {acted=true,dictionary,spelling,contrast,strict=false}={
     const style = cue==="plain" ? "plain" : cue==="hesitation" ? "reflective" :
       cue==="exclamation" ? "lively" : "conversational";
     const gapMs = i===0 ? 0 : acted && !prior ? 315 : gap;
-    const options = {...voices[speaker],dictionary,spelling,contrast,strict,previousWords,pronunciations,style,focus,ending:multi ? undefined : ending};
+    const options = {...voices[speaker],dictionary,spelling,contrast,rhythm,keepTempo,strict,previousWords,pronunciations,style,focus,ending:multi ? undefined : ending};
     previous = {speaker,keys,question,words};
     return {speaker,text,cue,gapMs,options};
   });

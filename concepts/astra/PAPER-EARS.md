@@ -2574,6 +2574,20 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：日本語自然会話21819発話のうち、二人の聴取者が共に息漏れ／ささやきを認めた1134発話を質的に分析。息は強調、相づちの関心、柔らかな声と組み合わさった優しさ、低出力では内緒話などにも現れた。意味ラベルの一致は当初38.9%、協議後69.5%。同じ息が常に好ましさを生む証拠ではなく、kawaiiの評価もない。
   - ラボで何を一つ試す：同文・同じF0・総音量で、息の量を全体に増やすのではなく、冒頭・アクセント・末尾のうち一箇所だけ変えた短い聴き比べを作る。
 
+### 声道長に依存しない音素認識・テンプレート圧縮・聴感音量（2027-01-01）
+
+- **[Invariant-integration method for robust feature extraction in speaker-independent speech recognition](https://doi.org/10.21437/Interspeech.2009-753)**（Müller・Mertins、2009、[本文 §3–4・表1](https://www.isca-archive.org/interspeech_2009/muller09b_interspeech.pdf)）。
+  - 何がわかった：対数周波数軸での帯域の移動に強い積和特徴（IIF）を20種類選ぶ。TIMIT、39音素・3状態/8混合のモノフォンHMMと音素bigramで、男女混合学習/評価の音素正解率66.57→66.46%、男性学習/女性評価55.00→60.53%、逆52.42→59.08%（90特徴で62.31/61.95%まで）。複数の伸縮を探索するVTLNは64.02/63.39%とさらに高いが計算量増。LDAは男女双方を含むデータを使っており厳密な片方だけの学習ではない。子供・雑音未検証。
+  - ラボで何を一つ試す：MIMIの帯域同士の相対関係を20項程度の積和特徴で表し、同容量で元の特徴と比較する。話者差の情報を消すのは認識側だけに限定し、Genesisへ還元する声色情報は別保存する。
+
+- **[New Methods for Template Selection and Compression in Continuous Speech Recognition](https://doi.org/10.21437/Interspeech.2011-405)**（Sun・Zhao、2011、[本文 §4–5・図2・3](https://www.isca-archive.org/interspeech_2011/sun11d_interspeech.pdf)）。
+  - 何がわかった：TIMIT462人3696文で学習、168人1344文で評価。39音素・bigramのHMM候補をDTWで再採点、約15万の文脈付き音素テンプレートの全使用で音素正解率74.18%、5%選択で74.13%、5%の代表に外れ値除去と混合分布の統合を加え74.29%（HMM単体72.72%）。追加749 GMMがあり5%は全体バイト数でない。1%では劣化。
+  - ラボで何を一つ試す：代表テンプレートの単純抜粋と、分布の広がりを保持する圧縮を同じ記憶量で比較する。未知話者の自由音素列PERで判定し、元の発声・声質ルールを平均化しない。
+
+- **[Perceived Loudness and Voice Quality in Affect Cueing](https://doi.org/10.21437/Interspeech.2009-479)**（Yanushevskaya・Gobl・Ní Chasaide、2009、[本文 §2–3・図3.1](https://www.isca-archive.org/interspeech_2009/yanushevskaya09_interspeech.pdf)）。
+  - 何がわかった：スウェーデン語の一発話から5声質×3音量をKlatt型合成し、アイルランド英語母語話者16人が6組の情動・態度を評定。知覚上同じ大きさでも声質の効果は残る。一定の声質で±2dB変えると、息漏れ/ささやき等は小さい側で低活性の情動が強まり、緊張声は大きい側で高活性の情動が強まる傾向。単一発話・小人数、kawaiiの判定なし。
+  - ラボで何を一つ試す：同じ声質で出力音量だけ±2dB、同じ知覚音量で声質だけ変えた2組を分け、優しさと可愛さを独立して聴き比べる。RMS一致と知覚音量一致を同一視しない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

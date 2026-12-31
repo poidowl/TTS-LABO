@@ -72,7 +72,9 @@ function context(tokens, i) {
     return verb ? "P R IH0 Z EH1 N T" : "P R EH1 Z AH0 N T";
   }
   if (key === "live") {
-    const adj = /^(a|the|are|is|was|were|go|going|it's|we're)$/.test(prev)
+    const copula = i>=2 && !tokens[i-2].after && /^(am|is|are|was|were)$/.test(tokens[i-2].key)
+      && /^(i|we|you|he|she|it|they)$/.test(prev);
+    const adj = copula || /^(a|the|are|is|was|were|go|going|it's|we're|i'm|you're|they're|he's|she's)$/.test(prev)
       || /^(show|concert|music|broadcast|stream|radio)$/.test(next);
     return adj ? "L AY1 V" : "L IH1 V";
   }
@@ -279,7 +281,7 @@ function guess(key) {
 
 /** Return one inspectable pronunciation per spoken token. Strict mode
  * rejects unknown spellings instead of applying the approximate rules. */
-export function readEnglish(text, { dictionary, strict = false } = {}) {
+export function readEnglish(text, { dictionary, strict = false, previousWords } = {}) {
   const tokens = tokenize(text);
   const lookup = (key) => dictionary?.get(key) ?? lexicon.get(key);
   const words = tokens.map(({ word, key, after }, i) => {
@@ -289,6 +291,14 @@ export function readEnglish(text, { dictionary, strict = false } = {}) {
       return { word, phones, source, after };
     };
     if (/^-?\d/.test(key)) return result("number", numberPhones(key));
+    // A one-word clarification can quote the last reading. Don't borrow
+    // across other turns, conflicting readings, or a new sentence.
+    if (tokens.length===1 && after==="?" && previousWords &&
+        /^(live|record|present|read)$/.test(key)) {
+      const prior = previousWords.filter(w=>fold(w.word)===key);
+      if (prior.length && prior.every(w=>w.phones.join(" ")===prior[0].phones.join(" ")))
+        return result("echo", [...prior[0].phones]);
+    }
     const special = context(tokens, i);
     if (special) return result("context", special.split(" "));
     const exact = lookup(key);

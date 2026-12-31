@@ -2630,6 +2630,20 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：喉頭の共調音による声源波形の周期単位の系統的変化を聴取者が知覚できると報告し、KLSYN88合成の再現と、英国英語男女の歯茎阻害音に接する母音の逆フィルタ分析を行った。本文にアクセスできず人数・効果量・音素別数値は未確認。kawaiiは測っていない。
   - ラボで何を一つ試す：同じ発話・F0・響きの条件で子音前後の数周期の声源波形のつながりだけを保持した版と消した版を比較し、自然さとkawaiiを分けて聴く。
 
+### 2027-01-01：揺れの聴覚的重要性と小さな識別器
+
+- **[Jitter, Shimmer, and Noise in Pathological Voice Quality Perception](https://www.isca-archive.org/voqual_2003/kreiman03_voqual.pdf)**（Kreiman・Gerratt、2003、本文 §2–4）
+  - 何がわかった：病的な声の持続/a/男女各10人の20素材を、70人が合成音の周期長揺れ・振幅揺れ・スペクトル整形ノイズを調整して原音に寄せ、別の18人が差の識別を行った。適切なノイズを含む条件では周期長揺れ約3%差、振幅揺れ2dB差でも識別困難な場合があり、ノイズ量の調整は個人間で比較的一致。病的持続母音・10kHz合成に関する結果で、健康な会話やkawaiiに外挿しない。
+  - ラボで何を一つ試す：同じGenesis声に対し周期揺れのみの変更と、声源ノイズ量のみの変更をそれぞれ必要最小限の段階で比較。数値改善を聴感改善と同一視しない。
+
+- **[Improved Linear Discriminant Analysis Considering Empirical Pairwise Classification Error Rates](https://www.isca-archive.org/iscslp_2008/lee08b_iscslp.pdf)**（Lee・Chen、2008、本文 §3–4・表1–2）
+  - 何がわかった：台湾北京語ニュース、約25時間で音響学習開始、1.5時間評価、72k語彙・n-gram LM・HMM。162次元→39次元のLDAで実測されたクラス混同と距離の関係を4次式にし、射影の学習時だけ重み付け。CER32.16%（MFCC）→31.03%（LDA）→30.29%（DE-LDA）、別の既存重み法29.60%。特徴次元を保った小幅改善であり、辞書なし自由音素列との順位比較ではない。
+  - ラボで何を一つ試す：MIMIの学習側だけで音素対混同を求め、現行72次元射影を重み付きLDAで置換。評価話者を別に固定し、表サイズ・PER・個別混同の増減を検査。
+
+- **[Bayesian Networks for Phonetic Classification Using Time-Scale Features](https://doi.org/10.21437/Interspeech.2006-234)**（Pernkopf・Pham、2006、[本文 §3–4・表1–2](https://www.isca-archive.org/interspeech_2006/pernkopf06_interspeech.pdf)）
+  - 何がわかった：TIMIT方言地域4の男女各16人320発話、121,629フレーム、70/30分割（話者非重複の明記なし）。ウェーブレット等8特徴で無音・有声・無声・混合・有声閉鎖・破裂開放を分類。木構造ベイズ分類器の男女混合6分類83.50%、13特徴MFCC比較83.40%；4分類90.96%対90.62%。ニューラルネットでなく条件付き確率表。自由音素列・音声全体のモデル容量は未検証。
+  - ラボで何を一つ試す：MIMIの有声/無声・閉鎖/開放検出について、同じ出力の既存特徴を8特徴の表引きと比較し、未知話者の混同行列および後段PERを確認。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

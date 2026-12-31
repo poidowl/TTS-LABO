@@ -2602,6 +2602,20 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：英語話者女性一人の再合成/ma/列、基音11段階と傾斜条件4通り、英語聴取者40人ずつ別集団。高域を6dB/oct強めると低めの女性F0範囲153–187Hzではより低く、高め198–243Hzではより高く聞く傾向。低域条件は個人差あり。知覚ピッチの二択であり、声の好み・kawaii評価ではない。
   - ラボで何を一つ試す：同じGenesisのF0輪郭・発音・長さを固定し、声源スペクトル傾斜だけを変えた素材を低め・高めの声域それぞれで盲検比較。聴感上の高さとkawaiiを別の回答として記録。
 
+### 2027-01-01：識別に必要な時間周波数の形と声質規則
+
+- **[Discriminant Spectrotemporal Features for Phoneme Recognition](https://doi.org/10.21437/Interspeech.2009-755)**（Mesgarani ほか、2009、[本文 §2–4・図1–4](https://www.isca-archive.org/interspeech_2009/mesgarani09_interspeech.pdf)）
+  - 何がわかった：TIMIT 375人3000発話学習、168人1344発話テスト、39音素。可視化可能な線形フィルタを時間×周波数の入力に学習し、正しく分類できなかった残りの例から追加フィルタを得る。/s/と/ʃ/の中域の符号差、/t/と/k/の急変帯域差などを可視化。RLS/MLDA特徴で基準よりPER約1.0/1.3ポイント低下。ただし後段はニューラルMLP＋Viterbiであり、非ニューラル全体の成績ではない。
+  - ラボで何を一つ試す：MIMIの間違いが多い音素対に限り、時間周波数上の少数の線形マスクを追加せず既存特徴と置換。未学習話者PER・追加バイト数・マスクの読みやすさを比較する。
+
+- **[LDA Based Feature Estimation Methods for LVCSR](https://doi.org/10.21437/Interspeech.2006-129)**（Pylkkönen、2006、[本文 §2–4・表1](https://www.isca-archive.org/interspeech_2006/pylkkonen06_interspeech.pdf)）
+  - 何がわかった：フィンランド語21時間学習、未学習31人1.5時間の読上げ評価。21帯域×15フレームから39次元へ線形射影。区別しやすい対200組を除いて学習した二クラス識別方向（PLD reduced）は文字誤り率4.26%、単語誤り率16.5%、MFCC基準5.22%/18.4%、通常LDA4.50%/17.2%。後段はGMM・triphone HMM・n-gram LMで、MIMIの自由音素列とは異なる。39×315の射影係数だけならfloat32で49,140バイト（計算値、全モデル容量ではない）。
+  - ラボで何を一つ試す：MIMIの現行LDAと同じ出力次元を維持し、混同しやすい音素対を重視した線形射影に置換。PERと話者別誤り、係数表容量で判断する。
+
+- **[Rule-Based Voice Quality Variation with Formant Synthesis](https://doi.org/10.21437/Interspeech.2009-499)**（Burkhardt、2009、[本文 §4–6](https://www.isca-archive.org/interspeech_2009/burkhardt09_interspeech.pdf)）
+  - 何がわかった：Klatt型合成で息声・緊張声・軋み声・裏声等を可読式で作り、ドイツ語母語30人が6種類の情動を強制選択。息声・軋み声は悲しみや退屈、緊張声は怒り、裏声は恐れや悲しみ寄り。音高・開口率・傾斜・息・第一フォルマント帯域等を連動させた声質変形で、録音からのパラメータ再合成を含む。kawaii測定はない。論文記載のデモ・ソースサイトは今回アクセスできず。
+  - ラボで何を一つ試す：Genesisの既存声を保ち、息声レシピのうち第一フォルマント帯域だけ変えて聴き比べる。息声＝かわいいと仮定せず、悲しそう／柔らかい／かわいいを別々に記録する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

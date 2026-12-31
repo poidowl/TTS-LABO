@@ -81,6 +81,28 @@ node concepts/genesis/english/cli.mjs "Hello, world." \
 
 WORLD で音素と強勢ごとにスペクトル包絡129点と非周期性5点を測り、音素の進行に沿って7時点の中央値を保存します。分析の音高推定は窓を選ぶために使います。声の高さと長さは引き続き英語の発声計画が決めます。音素ごとに有効観測数 n と適用割合 n/(n+6) を記録します。6例で半分、未観測なら手書き規則のみを使う暫定設定です。話者の再現精度は未評価です。
 
+## 読み、時間配分、響きの動きを分けて試す
+
+外部辞書にない単語の推測では、接尾辞と綴りから母音、強勢、屈折語尾を決めます。内蔵語彙と外部辞書が優先されます。推測を避けるには `--strict` を使ってください。
+
+```sh
+g=concepts/genesis
+laws=/private/english.laws.json
+python3 -B "$g/english/fit.py" --rhythm /private/aligned "$laws"
+node "$g/shared/cli.mjs" --demo --lang en --text "The light is on the right." \
+  --movement "$laws" --out /private/english-motion
+node "$g/english/cli.mjs" "The light is on the right." \
+  --rhythm "$laws" --keep-tempo --wav /private/relative.wav --trace /private/relative.json
+```
+
+どちらの入口でも次の実験を同じ英語の発声計画に適用できます。共有経路ではその後に目的話者の特性を適用します。
+
+- `--rhythm` は録音の有効区間で15〜450 ms の音を集め、強勢を区別した音素ごとの中央値と基準時間の比を0.55〜1.6に制限し、観測数に応じて効かせます。弱形、強調、句末などは引き続き計画側が扱います。適用した値は `events[].rhythm` に残ります。
+- `--keep-tempo` を添えると句内の観測済みの音の時間だけを再配分し、元の句の長さ、休止、未観測音の長さを保ちます。
+- `--movement` は音素内の周波数ごとの時間平均と各時点の帯域共通の変化を除き、残った動きを移します。6〜7 kHz で効果を落とし、補正は最大6 dB から観測数に応じて縮めます。`--laws` との併用はできません。話者の特徴を完全に除去できたかは未確認です。
+
+[録音と合成音を使った検証](tour/README.md) では、録音に近い持続時間と、音声認識が通りやすい持続時間に差がありました。このため録音由来の変更は全て任意です。
+
 ## 音声認識による確認
 
 [readback.json](readback.json) は合成コードの固定後に使った短文8本と、認識器が返した全文です。上記の CMUdict を指定し、既定の音声、strict、話者規則なしで各文を別々の WAV に変換しました。FFmpeg で16 kHz に変換して whisper.cpp v1.7.6 の base.en に英語指定、プロンプトなしで入力しました。認識モデルの SHA-256 は `a03779c86df3323075f5e796cb2ce5029f00ec8869eee3fdfb897afe36c6d002` です。

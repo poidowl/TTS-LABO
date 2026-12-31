@@ -1,6 +1,18 @@
 # June & Max — Genesis Radio
 
-12本の短い英会話を、同じ声と台本で「淡々と」と「演じる」に切り替えて聴けます。ブラウザで単体版の HTML を開き、台詞を押すとその行から再生します。再生中にモードを替えると、同じ行の頭から聴けます。英語の台本は「台本を編集」で書き換えられます。
+**Choose a scene, press Play, then change one word.** This offline player synthesizes 24 English conversations with 146 lines. Open **Private message** and select **Sounds**. June asks “Did you read my note?” Max says “I read it yesterday.” Both spellings are *read*. Click the second one to change the pronunciation and replay that line. Reset it to hear the original again.
+
+日本語設定のブラウザでは日本語の操作画面、それ以外では英語の操作画面になります。台詞はどちらでも英語。台詞を押すとその行から聴けます。上の例で最初の read は「リード」に近い R IY1 D、2つ目は「レッド」に近い R EH1 D です。
+
+## 3つの聴きどころ
+
+| 場面 | 試す操作 | 聴きどころ |
+|---|---|---|
+| Private message | 発音 → 2行目の read | 文脈で変わる同じ綴りの発音。自分で指定した箇所には印が付きます |
+| A breath of fresh air | 発音 → wind | 時計を巻く動詞、聞き返し、最後の風を指す名詞。直前の相手の音を引き継いだかを確認できます |
+| Five more minutes | 演じる ↔ 淡々と | 同じ2人と同じ単語列のまま、返事までの間と強調語が変わります |
+
+**台本を編集** で会話を書き換えられます。A は June、B は Max です。次の例では最初の訂正で blue、2度目で box を強調します。
 
 ```text
 A: The red bird?
@@ -9,54 +21,62 @@ A: The blue bird?
 B: The blue box.
 ```
 
-最初の返答では blue、次の返答では box に強勢を置きます。別の例では、相手の “We're live.” を聞き返す “Live?” は /laɪv/、相手の “Where do you live?” を聞き返す “Live?” は /lɪv/ です。
+- 1〜40行、本文は1行240文字以内、合計2,400文字以内。1行の長さは合成器の上限60秒までです。推定した読みには印が付きます。辞書外の語や、語の使い方で発音が変わる語は誤ることがあります。
+- **発音** を押してから単語を選ぶと、語の出所や音の長さを表示します。読みを直接指定する場合は米語の ARPAbet を空白で区切り、母音に強勢の数字を付けます。0 は無強勢、1 は主強勢、2 は副強勢。数字の展開は表示のみです。
+- **声の規則** で米語の朗読から測った[響き](tour/CONTRAST.md)をオン・オフできます。[リズム](tour/CLOCK.md)は、元のまま、句の長さを保って再配分、速さまで反映の3通り。適用すると同じ行から再生します。初期値は響きあり、リズムは標準です。
+- **WAV 保存** で今の音を、**声の規則 → 発声計画を保存** で再編集できる台本と設定を残せます。保存されるのはすでに音にした設定です。選び直した設定は一度適用してから保存します。**計画を開く** で同じ版に戻してください。開くと自作欄の1本を置き換えます。保存しなかった編集は再読み込みで消えます。
 
-- A が June、B が Max。1〜40行、本文は1行240文字以内、合計2,400文字以内です。自作の台本はタブ内に1本だけ保持します。再読み込みで消えるので、残したい音は WAV で保存してください。
-- 合成も発音辞書の展開も端末内で行います。最近のブラウザで開いてください。表示は日本語環境で日本語、それ以外は英語です。発話は英語です。
-- [台本](scenes.mjs)と[演技規則](dialogue.mjs)は手書きです。二人とも英語の発声計画を同じ FS01 と Sparkless で鳴らします。音声を聞いて応答文を考える機能はありません。
+## 発声計画の読み方
 
-## 相手の言葉で何が変わるか
+[台本](scenes.mjs)と[演技規則](dialogue.mjs)は手書きです。二人とも英語の発声計画から FS01 を経て Sparkless で鳴らします。音声認識や応答文の生成はプレイヤーに含みません。発音辞書の展開から合成、保存まで端末内で完結します。
 
-両モードとも直前の別話者の単語を参照できます。live、read、record、present の一語での聞き返しは、相手の発音が一意なら引き継ぎます。正書法だけを採点すると、この読み違いは検出できません。
+淡々と読む場合の行間は一律300 ms。演じる場合は相づち150 ms、聞き返し170 ms、一語の訂正195 ms、ためらい470 ms など。両モードとも通常は相手の前の行を参照できます。live、read などの一語の聞き返しでは、相手の使った読みが一意ならそれを引き継ぎます。通常の綴りだけを採点すると、この読み違いは検出できません。
 
-淡々と読む場合の台詞間隔は一律300 ms。演じる場合は、例えば相づち150 ms、聞き返し170 ms、一語の訂正195 ms、選択肢への返事245 ms、言いよどみ470 msです。発声計画の境界で測ります。短い聞き返しは重なる語を、一語だけ置き換えた返事は変化した語を強調します。JSON には時刻、演技の根拠となった分類、強調語、語尾、読みの出所、音素列を出します。母音に付いた数字は語彙上の強勢です。
+JSON の lines に台本と指定した読み、acted、useContrast、pace に各設定があります。turns は演技の根拠となった分類、行間、強調語、語尾を記録。words は各語の原文位置、出所、読み、timing は各音の開始・終了時刻を会話の先頭からミリ秒で記録します。適用された音だけに contrast の観測数と最大変化量や rhythm の係数と標本数が入ります。復元時は台本から再合成して発声計画を照合します。音声波形は JSON に入りません。音まで一致させるには同じ声・辞書・規則・合成器を使ってください。
 
-## 同じ台本を外部の耳にかけた結果
+## 機械による聞き取り
 
-全24本を合成し、各組で音素列の一致と PCM の範囲を確認しました。評価には [英語朗読の実験](tour/README.md)と同じ Whisper tiny 多言語版を使用。英語指定、プロンプトなし、CPU int8、ビーム幅3、VAD なしで、1場面ずつ認識しました。表の右2列は単語の置換、削除、挿入の合計です。
+開発用の24本、602語です。各組の音素列の一致と PCM の範囲を確認後、[朗読の試験](tour/CONTRAST.md)と同じ2台に全文を1場面ずつ渡しました。台詞や正解文字列は認識器に渡していません。数字は原則そのまま採点し、15 と fifteen などの表記をそろえた結果も別に出しています。
 
-| 場面 | 発話 | 語数 | 淡々と | 演じる |
-|---|---:|---:|---:|---:|
-| Are we live? | 7 | 19 | 0 | 0 |
-| The usual | 6 | 20 | 1 | 1 |
-| Last call | 7 | 22 | 71 | 71 |
-| The night shift | 6 | 23 | 0 | 4 |
-| The talking bird | 6 | 26 | 3 | 2 |
-| The quiet car | 6 | 23 | 0 | 4 |
-| A perfect fit | 6 | 21 | 0 | 0 |
-| The spare key | 6 | 27 | 5 | 5 |
-| Piano lessons | 6 | 22 | 3 | 7 |
-| A red umbrella | 6 | 22 | 1 | 1 |
-| Customer support | 6 | 31 | 2 | 0 |
-| One small step | 6 | 29 | 1 | 0 |
-| 合計 | 74 | 285 | 87 | 95 |
+| 認識器 | 淡々と | 演じる | 数字展開後の淡々と | 数字展開後の演じる | 演技で改善・同数・悪化 |
+|---|---:|---:|---:|---:|---|
+| Whisper tiny | 209 / 34.72% | 223 / 37.04% | 186 / 30.90% | 202 / 33.55% | 7・8・9 |
+| Vosk small en-US | 111 / 18.44% | 121 / 20.10% | 111 / 18.44% | 121 / 20.10% | 6・10・8 |
 
-単語誤り率は30.53%から33.33%へ悪化。演技ありで3場面が改善、6場面が同数、3場面が悪化しました。これは開発用の台本です。人間の聴感や未知の会話での性能は未評価です。
+各欄は単語の置換・削除・挿入の合計と単語誤り率。演技ありは両認識器で誤りが増えました。既存の12場面285語に限った旧版と新版の比較では、同じ方法で取り直した Whisper の誤りが平読み160→157、演技168→168、Vosk が49→47、52→50でした。旧12場面は版による読み上げ全体の改善を強く支持しません。未知の朗読文での改善、会話での聞き取り、人間が感じる自然さは別々に扱います。
 
-Last call では両モードとも認識結果に “Gate 15” が反復して現れました。合成した7発話にその回数の反復はありません。既存の採点は英字と語中のアポストロフィだけを拾うため、数字の 15 と英単語の fifteen は一致しません。全体の誤り率にはこの影響も含みます。
+### 空港の場面で何が起きたか
 
-事後にこの場面だけ発話ごとに startMs から endMs まで切り出して同じ設定で再認識しました。“Gate fifty.” は平読みで “Day 15.”、演技ありで “Day 50.” ですが、“Fifty?” は順に “15.” と “with me.” でした。切り出しの結果は表に混ぜていません。
+Last call は7行22語です。Whisper は両モードで「Gate 15」を反復しました。数字を展開しても誤りは141件、内訳は置換13件、挿入128件。元の WAV を行間の中央で7つに切り、同じ全サンプルを同じ順に1行ずつ認識すると、同じ採点法で平読み5件、演技4件でした。演技ありで最初の gate を date と取り違えた箇所も残ります。Vosk は場面全体で平読み2件、演技4件。これは反復を見てから行った診断で、通しの採点は置き換えていません。[語頭の破裂の測定](tour/STOPS.md)に進んだきっかけです。
 
 ## 再現
 
-Node.js 20 以降を使います。[CMUdict](https://github.com/cmusphinx/cmudict/tree/74790861f652b15e4ac49015a90074ad62a27690) の cmudict.dict と LICENSE を同じフォルダに置きます。HTML の生成には Python 3 と PATH 上の esbuild 0.25.12、任意の認識実験には faster-whisper とローカルのモデルが必要です。モデルは合成に使いません。
+Node.js 20 以降、Python 3 と PATH 上の esbuild 0.25.12 を使います。[CMUdict](https://github.com/cmusphinx/cmudict/tree/74790861f652b15e4ac49015a90074ad62a27690) の cmudict.dict と LICENSE を同じディレクトリに置きます。学習済みの表は[綴り](tour/SPELLING.md)、[響き](tour/CONTRAST.md)、[リズム](tour/CLOCK.md)の各実験から用意します。D はそれらの作業ディレクトリです。音響資料の利用条件に従い、NOTICE に出所、変更内容とライセンスを記載してください。
 
 ```sh
 g=concepts/genesis/english
+t="$g/tour"
 d=./cmudict
 out=$(mktemp -d)
-node --test test/english_dialogue.test.mjs
-node "$g/tour/dialogues.mjs" "$d/cmudict.dict" "$out/pairs"
-python3 "$g/build-bench.py" --dialogue "$d" "$out/Genesis-Radio.html"
-python3 "$g/tour/dialogue_asr.py" "$out/pairs/manifest.json" "$MODEL" > "$out/results.json"
+node --test test/english*.test.mjs
+node "$t/dialogues.mjs" "$d/cmudict.dict" "$out/pairs" "$D/contrast.json" "$D/reader-all.json"
+python3 "$g/build-bench.py" --dialogue --spelling "$D/reader-all.json" \
+  --contrast "$D/contrast.json" --clock "$D/clocks/clock-12.json" --notice "$NOTICE" \
+  "$d" "$out/Genesis-Radio.html"
+```
+
+プレイヤーで保存した発声計画を PLAN とすると、同じ合成を端末で行えます。既存の WAV を上書きしません。
+
+```sh
+node "$t/replay.mjs" "$PLAN" "$out/replayed.wav" --dict "$d/cmudict.dict" \
+  --spelling "$D/reader-all.json" --contrast "$D/contrast.json" --rhythm "$D/clocks/clock-12.json"
+```
+
+任意の動作確認には Python 版 Playwright と Chromium、認識実験には faster-whisper、Vosk、SciPy、ローカルモデルの W と V を使います。合成に認識器は不要です。
+
+```sh
+python3 "$t/check-player.py" "$out/Genesis-Radio.html" "$out/pairs"
+python3 "$t/dialogue_asr.py" "$out/pairs/manifest.json" "$W" --recognizer w > "$out/whisper.json"
+python3 "$t/dialogue_asr.py" "$out/pairs/manifest.json" "$V" --recognizer v > "$out/vosk.json"
+python3 "$t/turns.py" "$out/pairs" "$out/whisper.json" gate "$W" > "$out/gate.json"
 ```

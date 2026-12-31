@@ -2528,6 +2528,24 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：ドイツ語母語聴者30人、男女合成各5単語・声帯設定405通り。女声側15人の自然さ評価で、上下声帯縁の位相差50°・緩い周期内波形の非対称性（s=0.2）・微小な交互振幅変化（d=0.05）の組合せが最高2.1/3、極端な非対称性は概して好まれない。位相差単独の影響は小さめ。VocalTractLabの幾何型声帯モデルに限る結果で、かわいさや特定声優の近さは測っていない。
   - ラボで何を一つ試す：Genesisの同じ声・文章・F0・音量・声道設定で周期内開閉の非対称性だけを段階的に動かし、ブザー感と息の一体感の聴き比べ。声帯の幾何入力をそのままGenesisの係数値に流用しない。
 
+### 話者補正で保つべき音の細部・好みの個人差（2026-12-31 23時台）
+
+- **[Speaker Normalization in the MFCC Domain](https://www.isca-archive.org/icslp_2000/cox00_icslp.pdf)** — Stephen Cox（ICSLP 2000、本文 §3–5）。
+  - 何がわかった：英語WSJCAM0、20話者・1,928文・131,663音素。非ニューラル単一ガウス3状態HMMの平均を話者のMFCCに合わせて周波数帯別に移動すると、教師付き2発話の適応で音素正解率42.8→45.2%（26帯別移動、著者の評価は適応文も含む）。逆に入力特徴そのものを直接適応させた方式は尤度が上がったのに正解率は約3分の1へ低下し、高次ケプストラムの細部が平滑化された。 
+  - ラボで何を一つ試す：MIMIで入力を平滑化する補正と規則表側の可逆な周波数移動を分離し、未学習話者のPERと失われる音響細部を測る。尤度の改善を採用理由にしない。
+
+- **[Speaker normalization for template based speech recognition](https://www.isca-archive.org/interspeech_2009/demange09_interspeech.pdf)** — Demange & Van Compernolle（Interspeech 2009、本文 §4–5）。
+  - 何がわかった：WSJ 284話者・280万音素テンプレート、5千語制約付き連続文評価。文単位の声道長補正（男女別GMMの尤度で周波数移動を推定）によって同じ性別の候補に偏る率75→60%、候補提供話者210→230人、著者集計でWERが約10%相対改善。HMM候補グラフ＋単語言語モデルを使う大型テンプレート方式で、MIMIの小型自由音素列と同条件ではない。
+  - ラボで何を一つ試す：男女を固定カテゴリで別辞書化する前に、学習・試験の双方に同じ周波数補正を適用した際の候補分布と未知話者PERを比較し、必要な規則数の削減につながるか調べる。
+
+- **[Personalized Quantification of Voice Attractiveness in Multidimensional Merit Space](https://www.isca-archive.org/interspeech_2017/obuchi17_interspeech.html)** — Yasunari Obuchi（Interspeech 2017、[本文](https://www.isca-archive.org/interspeech_2017/obuchi17_interspeech.pdf) §4）。
+  - 何がわかった：日本語「いらっしゃいませ」115学生、聴者18人の3択から1,388ペア比較を得た。単一魅力度と違い、声の2次元位置＋聴者ごとの好み方向を推定すると、順位一致指標 Kendall τb が0.622→0.705。音響特徴による予測では0.566→0.653。ただし全データで評価値を推定後に特徴量の予測を10分割評価する半開放試験で、完全な未知音声・未知聴者・英語kawaiiの検証ではない。
+  - ラボで何を一つ試す：既存の聴き比べ判定を一律に平均せず、声質・動き等の異なる好みが交差する場合を保った少次元の比較モデルを検証。過去に未提示の音声だけで予測を検算する。
+
+- **[Perception of vocal attractiveness by Mandarin native listeners](https://www.isca-archive.org/speechprosody_2018/xu18_speechprosody.pdf)** — Anqi Xu & Albert Lee（Speech Prosody 2018、本文 §2–4）。
+  - 何がわかった：中国語母語の成人聴者32人（各性16人）が男女各108合成刺激の異性声を評価。女声では息のある声が押しつぶした声やきしみ声より好まれ、同じ合成条件でF0±2半音のペア差は有意でない一方、母音共鳴の間隔を広げすぎる条件とF0変動幅を0.25倍に狭める条件は不利。VocalTractLab男性声のPraat変換で作った女声、一文・魅力評価でありkawaiiではない。
+  - ラボで何を一つ試す：英語・日本語・中国語の声を比較する時、F0上昇を一律なかわいさの規則とせず、同一文章・声色のまま抑揚幅だけ独立に変化させる。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

@@ -1,0 +1,281 @@
+/**
+ * neon/dm/planner.mjs — Ultra-Thin Zero-EQ Symbolic Gesture Planner -> 12 B DM Targets
+ *
+ * Reuses `kanaToMoras` (including `DM02_READING_REQUIRED` unread-token protection) and
+ * maps symbolic phonemes (Japanese + multilingual IPA targets using `f3Rhotic` & `lipRound`)
+ * into speaker-neutral physiological targets. All temporal dynamics (attack/release inertia,
+ * coarticulation, oral charge/release burst, VOT) emerge solely from `dynamics.mjs`.
+ */
+
+import { kanaToMoras } from "../dm01/demon_dm02_resolver.mjs";
+import { integrateDmTrajectory } from "./dynamics.mjs";
+import { encodeDm12 } from "./format12.mjs";
+
+const clamp = (x, lo, hi) => (x < lo ? lo : x > hi ? hi : x);
+
+// Speaker-neutral canonical IPA targets (lambda = 1.0, 17.5 cm tract, zero EQ!)
+// constrPlace: 0.05 bilabial | 0.20 labiodental | 0.45 alveolar | 0.70 postalveolar | 0.90 velar/glottal
+export const DM_PHONEMES = Object.freeze({
+  // Japanese & core vowels
+  a:  Object.freeze({ f1: 760, f2: 1280, f3: 2620, lip: 0.05, velum: 0.00, constr: 0.00, place: 0.35, voiced: 1, oq: 0.46, ms: 85 }),
+  i:  Object.freeze({ f1: 310, f2: 2380, f3: 3120, lip: 0.00, velum: 0.00, constr: 0.00, place: 0.80, voiced: 1, oq: 0.45, ms: 75 }),
+  u:  Object.freeze({ f1: 340, f2: 1420, f3: 2520, lip: 0.42, velum: 0.00, constr: 0.00, place: 0.25, voiced: 1, oq: 0.46, ms: 75 }),
+  e:  Object.freeze({ f1: 520, f2: 2050, f3: 2780, lip: 0.02, velum: 0.00, constr: 0.00, place: 0.68, voiced: 1, oq: 0.46, ms: 85 }),
+  o:  Object.freeze({ f1: 490, f2: 960,  f3: 2480, lip: 0.68, velum: 0.00, constr: 0.00, place: 0.16, voiced: 1, oq: 0.47, ms: 85 }),
+  // Multilingual rounded & rhotic vowels (same kernel, zero language DSP branches)
+  er: Object.freeze({ f1: 480, f2: 1380, f3: 1650, lip: 0.38, velum: 0.00, constr: 0.12, place: 0.68, voiced: 1, oq: 0.46, ms: 90 }),
+  ue: Object.freeze({ f1: 310, f2: 2050, f3: 2550, lip: 0.86, velum: 0.00, constr: 0.00, place: 0.72, voiced: 1, oq: 0.46, ms: 85 }),
+  oe: Object.freeze({ f1: 470, f2: 1680, f3: 2460, lip: 0.78, velum: 0.00, constr: 0.00, place: 0.62, voiced: 1, oq: 0.46, ms: 85 }),
+  ae: Object.freeze({ f1: 690, f2: 1760, f3: 2620, lip: 0.00, velum: 0.00, constr: 0.00, place: 0.55, voiced: 1, oq: 0.46, ms: 90 }),
+  eh: Object.freeze({ f1: 560, f2: 1840, f3: 2660, lip: 0.02, velum: 0.00, constr: 0.00, place: 0.60, voiced: 1, oq: 0.46, ms: 80 }),
+  ih: Object.freeze({ f1: 410, f2: 2080, f3: 2760, lip: 0.00, velum: 0.00, constr: 0.00, place: 0.70, voiced: 1, oq: 0.46, ms: 70 }),
+  ah: Object.freeze({ f1: 560, f2: 1320, f3: 2540, lip: 0.12, velum: 0.00, constr: 0.00, place: 0.45, voiced: 1, oq: 0.48, ms: 65 }),
+  // Nasals & sonorants
+  N:  Object.freeze({ f1: 300, f2: 1180, f3: 2480, lip: 0.10, velum: 0.88, constr: 0.35, place: 0.82, voiced: 1, oq: 0.50, ms: 80 }),
+  m:  Object.freeze({ f1: 280, f2: 1080, f3: 2450, lip: 0.35, velum: 0.92, constr: 0.72, place: 0.05, voiced: 1, oq: 0.50, ms: 55 }),
+  n:  Object.freeze({ f1: 330, f2: 1680, f3: 2680, lip: 0.05, velum: 0.82, constr: 0.65, place: 0.45, voiced: 1, oq: 0.50, ms: 50 }),
+  r:  Object.freeze({ f1: 390, f2: 1850, f3: 2620, lip: 0.05, velum: 0.00, constr: 0.58, place: 0.48, voiced: 1, oq: 0.48, ms: 30 }),
+  l:  Object.freeze({ f1: 380, f2: 1220, f3: 2740, lip: 0.10, velum: 0.00, constr: 0.42, place: 0.45, voiced: 1, oq: 0.48, ms: 55 }),
+  y:  Object.freeze({ f1: 300, f2: 2350, f3: 3080, lip: 0.00, velum: 0.00, constr: 0.25, place: 0.78, voiced: 1, oq: 0.46, ms: 45 }),
+  w:  Object.freeze({ f1: 330, f2: 880,  f3: 2380, lip: 0.88, velum: 0.00, constr: 0.28, place: 0.08, voiced: 1, oq: 0.47, ms: 45 }),
+  // Voiced obstruents
+  b:  Object.freeze({ f1: 310, f2: 1050, f3: 2420, lip: 0.40, velum: 0.00, constr: 0.86, place: 0.05, voiced: 1, oq: 0.48, ms: 40 }),
+  d:  Object.freeze({ f1: 330, f2: 1780, f3: 2680, lip: 0.05, velum: 0.00, constr: 0.84, place: 0.45, voiced: 1, oq: 0.48, ms: 40 }),
+  g:  Object.freeze({ f1: 350, f2: 1920, f3: 2560, lip: 0.05, velum: 0.00, constr: 0.82, place: 0.88, voiced: 1, oq: 0.48, ms: 45 }),
+  z:  Object.freeze({ f1: 340, f2: 1760, f3: 2720, lip: 0.05, velum: 0.00, constr: 0.70, place: 0.46, voiced: 1, oq: 0.54, ms: 55 }),
+  j:  Object.freeze({ f1: 340, f2: 2050, f3: 2780, lip: 0.25, velum: 0.00, constr: 0.72, place: 0.70, voiced: 1, oq: 0.54, ms: 60 }),
+  v:  Object.freeze({ f1: 360, f2: 1320, f3: 2480, lip: 0.28, velum: 0.00, constr: 0.68, place: 0.20, voiced: 1, oq: 0.54, ms: 50 }),
+  // Voiceless stops (closure + natural release via Eq. 4.3 P_oral discharge!)
+  p:  Object.freeze({ f1: 320, f2: 1050, f3: 2400, lip: 0.42, velum: 0.00, constr: 1.00, place: 0.05, voiced: 0, oq: 0.90, ms: 50, isStop: true }),
+  t:  Object.freeze({ f1: 340, f2: 1750, f3: 2820, lip: 0.05, velum: 0.00, constr: 1.00, place: 0.45, voiced: 0, oq: 0.90, ms: 50, isStop: true }),
+  k:  Object.freeze({ f1: 360, f2: 2150, f3: 2380, lip: 0.05, velum: 0.00, constr: 1.00, place: 0.88, voiced: 0, oq: 0.90, ms: 55, isStop: true }),
+  // Voiceless affricates & fricatives
+  ts: Object.freeze({ f1: 340, f2: 1800, f3: 2720, lip: 0.05, velum: 0.00, constr: 0.72, place: 0.46, voiced: 0, oq: 0.92, ms: 65, isStop: true }),
+  ch: Object.freeze({ f1: 340, f2: 2050, f3: 2780, lip: 0.28, velum: 0.00, constr: 0.72, place: 0.70, voiced: 0, oq: 0.92, ms: 65, isStop: true }),
+  s:  Object.freeze({ f1: 340, f2: 1780, f3: 2720, lip: 0.05, velum: 0.00, constr: 0.72, place: 0.46, voiced: 0, oq: 0.92, ms: 90 }),
+  sh: Object.freeze({ f1: 340, f2: 2080, f3: 2780, lip: 0.30, velum: 0.00, constr: 0.72, place: 0.70, voiced: 0, oq: 0.92, ms: 90 }),
+  f:  Object.freeze({ f1: 380, f2: 1320, f3: 2480, lip: 0.32, velum: 0.00, constr: 0.72, place: 0.20, voiced: 0, oq: 0.92, ms: 70 }),
+  th: Object.freeze({ f1: 380, f2: 1620, f3: 2560, lip: 0.05, velum: 0.00, constr: 0.72, place: 0.28, voiced: 0, oq: 0.92, ms: 70 }),
+  h:  Object.freeze({ f1: 520, f2: 1580, f3: 2620, lip: 0.08, velum: 0.00, constr: 0.35, place: 0.92, voiced: 0, oq: 0.94, ms: 55 }),
+  sil: Object.freeze({ f1: 500, f2: 1500, f3: 2500, lip: 0.00, velum: 0.00, constr: 0.00, place: 0.50, voiced: 0, oq: 0.95, ms: 80, isRest: true }),
+});
+
+const VOWEL_SET = new Set(["a", "i", "u", "e", "o", "er", "ue", "oe", "ae", "eh", "ih", "ah"]);
+const VOICELESS_SET = new Set(["p", "t", "k", "ts", "ch", "s", "sh", "f", "th", "h"]);
+const CASE_PARTICLES = new Set(["が", "を", "に", "で", "と", "も", "の"]);
+const NON_PARTICLE_NEXT = new Set(["ん", "ー", "っ", "が", "を", "に", "へ", "の"]);
+
+/**
+ * Expand a list of symbolic gesture segments into 10 ms target frames for `dynamics.mjs`.
+ * Each segment: `{ sym, ms?, dPitchSt?, dPitchEndSt?, pTarget?, oqTarget?, voiced?, gem? }`.
+ */
+export function segmentsToTargets(segments, opts = {}) {
+  const leadFrames = Math.max(0, Math.round((opts.leadMs ?? 60) / 10));
+  const tailFrames = Math.max(0, Math.round((opts.tailMs ?? 120) / 10));
+  const targets = [];
+
+  const firstSpec = DM_PHONEMES[segments.find((s) => s.sym !== "sil")?.sym] ?? DM_PHONEMES.a;
+  const makeRest = (refSpec, pitchSt) => ({
+    uPhrase: 0,
+    pTarget: 0,
+    oqTarget: 0.95,
+    voiced: 0,
+    dPitchSt: pitchSt,
+    f1: refSpec.f1,
+    f2: refSpec.f2,
+    f3: refSpec.f3,
+    lipRound: refSpec.lip,
+    velumNasal: 0,
+    constrDeg: 0,
+    constrPlace: refSpec.place,
+  });
+
+  let lastSpec = firstSpec;
+  let lastPitch = segments.find((s) => Number.isFinite(s.dPitchSt))?.dPitchSt ?? 0;
+  for (let i = 0; i < leadFrames; i++) targets.push(makeRest(firstSpec, lastPitch));
+
+  for (let si = 0; si < segments.length; si++) {
+    const seg = segments[si];
+    const spec = DM_PHONEMES[seg.sym];
+    if (!spec) throw new RangeError(`Unknown DM phoneme symbol: ${JSON.stringify(seg.sym)}`);
+    const nFr = Math.max(1, Math.round((seg.ms ?? spec.ms) / 10));
+    const p0 = Number.isFinite(seg.dPitchSt) ? seg.dPitchSt : lastPitch;
+    const p1 = Number.isFinite(seg.dPitchEndSt) ? seg.dPitchEndSt : p0;
+    lastPitch = p1;
+
+    if (spec.isRest) {
+      for (let f = 0; f < nFr; f++) targets.push(makeRest(lastSpec, p0));
+      continue;
+    }
+
+    // Coarticulatory vowel anticipation: /h/ adopts vowel posture (55%), stops preserve place locus (20%)
+    const nextSeg = segments[si + 1];
+    const nextSpec = nextSeg && DM_PHONEMES[nextSeg.sym] && VOWEL_SET.has(nextSeg.sym)
+      ? DM_PHONEMES[nextSeg.sym]
+      : null;
+    const blendV = nextSpec ? (seg.sym === "h" ? 0.55 : spec.isStop ? 0.2 : 0) : 0;
+    const f1 = spec.f1 * (1 - blendV) + (nextSpec ? nextSpec.f1 * blendV : 0);
+    const f2 = spec.f2 * (1 - blendV) + (nextSpec ? nextSpec.f2 * blendV : 0);
+    const f3 = spec.f3 * (1 - blendV) + (nextSpec ? nextSpec.f3 * blendV : 0);
+    const lip = spec.lip * (1 - blendV) + (nextSpec ? nextSpec.lip * blendV : 0);
+
+    // For voiceless stops, charge pressure during closure frames, then release in final 10 ms
+    const closeFr = spec.isStop ? Math.max(1, nFr - 1) : 0;
+
+    // Browman-Goldstein gestural overlap: during the last 20 ms (2 frames) of a vowel,
+    // the upcoming consonant's constrictor/velum/lip articulators begin anticipating its locus.
+    const nextCons =
+      VOWEL_SET.has(seg.sym) && nextSeg && DM_PHONEMES[nextSeg.sym] && !VOWEL_SET.has(nextSeg.sym) && !DM_PHONEMES[nextSeg.sym].isRest
+        ? DM_PHONEMES[nextSeg.sym]
+        : null;
+
+    for (let f = 0; f < nFr; f++) {
+      const u = nFr > 1 ? f / (nFr - 1) : 0.5;
+      const isRelease = spec.isStop && f >= closeFr;
+      let constrDeg = isRelease ? (seg.sym === "ts" || seg.sym === "ch" ? 0.72 : 0.35) : spec.constr;
+      let place = spec.place;
+      let velum = spec.velum;
+      let f1Cur = f1;
+      let f2Cur = f2;
+      let f3Cur = f3;
+      let lipCur = lip;
+
+      if (nextCons && f >= nFr - 2) {
+        const wAnt = f === nFr - 1 ? 0.55 : 0.25;
+        f1Cur = f1 * (1 - wAnt) + nextCons.f1 * wAnt;
+        f2Cur = f2 * (1 - wAnt) + nextCons.f2 * wAnt;
+        f3Cur = f3 * (1 - wAnt) + nextCons.f3 * wAnt;
+        lipCur = lip * (1 - wAnt) + nextCons.lip * wAnt;
+        velum = velum * (1 - wAnt) + nextCons.velum * wAnt;
+        place = place * (1 - wAnt) + nextCons.place * wAnt;
+        constrDeg = constrDeg * (1 - 0.5 * wAnt) + nextCons.constr * (0.5 * wAnt);
+      }
+
+      targets.push({
+        uPhrase: 1,
+        pTarget: clamp(seg.pTarget ?? 0.78, 0.1, 1),
+        oqTarget: clamp(seg.oqTarget ?? spec.oq, 0.25, 0.95),
+        voiced: seg.voiced !== undefined ? Number(seg.voiced) : spec.voiced,
+        dPitchSt: p0 + (p1 - p0) * u,
+        f1: f1Cur,
+        f2: f2Cur,
+        f3: f3Cur,
+        lipRound: lipCur,
+        velumNasal: velum,
+        constrDeg,
+        constrPlace: place,
+      });
+    }
+    lastSpec = spec;
+  }
+
+  for (let i = 0; i < tailFrames; i++) targets.push(makeRest(lastSpec, lastPitch));
+  return targets;
+}
+
+/**
+ * Plan Japanese text into speaker-neutral gesture segments (pitch in relative semitones around 0 st).
+ */
+export function planJapaneseSegments(text, options = {}) {
+  const speed = clamp(options.speed ?? 1, 0.5, 2);
+  const moras = kanaToMoras(text, options);
+  const clauses = [];
+  let cur = { items: [], isComma: false, isQuestion: false, pauseAfter: null };
+  for (const m of moras) {
+    if (m.type === "pause") {
+      if (cur.items.some((x) => x.type === "mora")) {
+        Object.assign(cur, { isQuestion: Boolean(m.question), isComma: m.kind === "comma", pauseAfter: m.kind });
+        clauses.push(cur);
+        cur = { items: [], isComma: false, isQuestion: false, pauseAfter: null };
+      }
+    } else cur.items.push(m);
+  }
+  if (cur.items.some((x) => x.type === "mora")) clauses.push(cur);
+  if (!clauses.length) throw new Error("planJapaneseSegments: empty text");
+
+  const scaleMs = (ms) => Math.max(10, Math.round(ms / speed / 10) * 10);
+  const segments = [];
+
+  for (let ci = 0; ci < clauses.length; ci++) {
+    const cl = clauses[ci];
+    const aps = [[]];
+    let pendGem = false;
+    let lastMora = null;
+    for (let i = 0; i < cl.items.length; i++) {
+      const it = cl.items[i];
+      if (it.type === "bound") { if (aps.at(-1).length) aps.push([]); continue; }
+      if (it.type === "sokuon") { if (lastMora) pendGem = true; continue; }
+      const nextK = cl.items.slice(i + 1).find((x) => x.type === "mora")?.k ?? "";
+      const curAp = aps.at(-1);
+      const m = { k: it.k, syms: [...it.syms], long: Boolean(it.long), acc: Boolean(it.acc), gem: pendGem };
+      pendGem = false;
+      const isOhayo = m.k === "は" && lastMora?.k === "お" && nextK === "よ";
+      const isTopic = (m.k === "は" || m.k === "へ") && !isOhayo && curAp.length >= 1 && !NON_PARTICLE_NEXT.has(nextK);
+      if (isTopic) m.syms = m.k === "は" ? ["w", "a"] : ["e"];
+      curAp.push(m);
+      lastMora = m;
+      const rem = cl.items.slice(i + 1).filter((x) => x.type === "mora").length;
+      const isCase = CASE_PARTICLES.has(m.k) && curAp.length >= 1 && nextK !== "ん" && nextK !== "ー" && !(m.k === "で" && nextK === "す");
+      if (((isTopic || isCase) && rem >= 2) || (curAp.length >= 5 && rem >= 4)) aps.push([]);
+    }
+    const cleanAps = aps.filter((ap) => ap.length);
+    const totM = cleanAps.reduce((a, ap) => a + ap.length, 0);
+    let cm = 0;
+
+    for (let ai = 0; ai < cleanAps.length; ai++) {
+      const ap = cleanAps[ai];
+      const M = ap.length;
+      const apTopSt = 2.4 - Math.min(ai, 3) * 1.1 - ci * 0.4;
+      const accIdx = ap.findIndex((m) => m.acc);
+      const pNodes = new Array(M + 1);
+      for (let j = 0; j <= M; j++) {
+        if (accIdx === 0) pNodes[j] = j === 0 ? apTopSt + 0.4 : apTopSt - 2.6 - 0.35 * (j - 1);
+        else if (accIdx > 0) pNodes[j] = j <= accIdx ? apTopSt - 1.8 + (2.2 * j) / accIdx : apTopSt - 2.2 - 0.4 * (j - accIdx);
+        else pNodes[j] = j === 0 ? apTopSt - 1.5 : apTopSt + 0.3 - 0.55 * Math.max(0, j - 1);
+      }
+      if (ai === cleanAps.length - 1 && cl.isQuestion) {
+        pNodes[M] = pNodes[M - 1] + 3.8;
+      }
+
+      for (let j = 0; j < M; j++) {
+        const m = ap[j];
+        const uCl = totM > 1 ? cm / (totM - 1) : 0;
+        const p0 = pNodes[j];
+        const p1 = pNodes[j + 1];
+        const pMid = 0.5 * (p0 + p1);
+        // Subglottal effort naturally co-moves with pitch contour (eliminating F74 decoupling)
+        const pTarget = clamp(0.66 + 0.085 * pMid - 0.06 * uCl, 0.36, 0.95);
+        const isLast = ai === cleanAps.length - 1 && j === M - 1;
+        for (let s = 0; s < m.syms.length; s++) {
+          const sym = m.syms[s];
+          const spec = DM_PHONEMES[sym] ?? DM_PHONEMES.a;
+          const isV = VOWEL_SET.has(sym) || sym === "N";
+          const gemExtra = m.gem && s === 0 ? 50 : 0;
+          const rawMs = (isV ? (m.long ? 140 : isLast ? 105 : spec.ms) : spec.ms) + gemExtra;
+          segments.push({
+            sym,
+            ms: scaleMs(rawMs),
+            dPitchSt: p0 + (p1 - p0) * (s / m.syms.length),
+            dPitchEndSt: p0 + (p1 - p0) * ((s + 1) / m.syms.length),
+            pTarget: VOICELESS_SET.has(sym) ? Math.max(0.62, pTarget) : pTarget,
+          });
+        }
+        cm++;
+      }
+    }
+
+    if (ci + 1 < clauses.length && cl.pauseAfter) {
+      segments.push({ sym: "sil", ms: scaleMs(cl.pauseAfter === "comma" ? 140 : 220) });
+    }
+  }
+  return segments;
+}
+
+/**
+ * Compile Japanese text directly to speaker-neutral 12 B DM binary bytes.
+ */
+export function resolveDmFromJapanese(text, options = {}) {
+  const segments = planJapaneseSegments(text, options);
+  const targets = segmentsToTargets(segments, options);
+  return encodeDm12(integrateDmTrajectory(targets, options.dynamics));
+}

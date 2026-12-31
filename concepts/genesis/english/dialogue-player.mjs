@@ -1,3 +1,5 @@
+import {parseSpelling} from "./words.mjs";
+import {validateContrast} from "./contrast.mjs";
 import {scenes} from "./scenes.mjs";
 import {renderDialogue} from "./dialogue.mjs";
 import {parsePackedCMU} from "./slim-dict.mjs";
@@ -11,8 +13,16 @@ const pad = n => String(n).padStart(2,"0");
 const clock = ms => Math.floor(ms/60000) + ":" + pad(Math.floor(ms/1000)%60);
 const player = new Audio();
 const library = [...scenes];
-let dictionary, scene = scenes[0], acted = true;
-let turns, duration, current = -1, frame, wavURL;
+let spelling, contrast, dictionary, scene = scenes[0], acted = true;
+let turns, duration, current = -1, frame, wavURL, activeWord;
+let inspect = false;
+const readingName = {
+  cmu:t("CMUdict","発音辞書"), lexicon:t("Vocabulary","基本語"),
+  number:t("Number","数字の読み"), title:t("Title","敬称"),
+  context:t("Context","前後の語"), echo:t("Echo","前のセリフ"),
+  letters:t("Spelled out","字の名前"), morphology:t("Word ending","語尾の規則"),
+  spelling:t("Estimated from spelling","綴りから推定"), guess:t("Rule estimate","簡易規則で推定"),
+};
 
 document.documentElement.lang = t("en","ja");
 if (japanese) {
@@ -50,6 +60,28 @@ function direction({cue,focusWord,ending}) {
 }
 
 // Keep the author's spelling and punctuation, including in user-edited scripts.
+function pronunciation(w) {
+  const label=w.spoken?.join(" ") ?? w.word;
+  return [label, w.phones.join(" "), readingName[w.source], w.cue].filter(Boolean).join("  ·  ");
+}
+
+function showWords() {
+  const list=$("turns");
+  for (let i=0; i<turns.length; i++) {
+    const line=list.children[i], words=turns[i].words;
+    line.querySelectorAll(".word").forEach((token,j) => {
+      const label=pronunciation(words[j]);
+      token.title=label;
+      if (!inspect) return;
+      const note=document.createElement("small");
+      note.className="reading";
+      note.textContent=words[j].spoken?.join(" ") ?? words[j].phones.join(" ");
+      token.append(note);
+    });
+  }
+  list.classList.toggle("inspect",inspect);
+}
+
 function transcript() {
   const rows = turns.map(({speaker,text,words},i) => {
     const row = document.createElement("button");
@@ -60,12 +92,12 @@ function transcript() {
     name.textContent = names[speaker];
     const line = document.createElement("span");
     let end = 0;
-    for (const {word,offset,focus,spoken} of words) {
+    for (const {word,offset,focus,source} of words) {
       line.append(text.slice(end,offset));
       const token = document.createElement(focus ? "mark" : "span");
       token.textContent = word;
       token.className = "word";
-      if (spoken) token.title = spoken.join(" ");
+      if (source==="spelling" || source==="guess") token.dataset.estimate="true";
       line.append(token);
       end = offset + word.length;
     }
@@ -76,6 +108,8 @@ function transcript() {
   });
   $("turns").replaceChildren(...rows);
   current = -1;
+  activeWord = null;
+  showWords();
 }
 
 function waveform(audio) {
@@ -99,17 +133,30 @@ function position(ms) {
   $("fill").setAttribute("width",360*progress);
   $("time").textContent = clock(ms);
   const index = Math.max(0,turns.findLastIndex(turn => turn.startMs<=ms));
-  if (index===current) return;
   const list = $("turns");
+  const word=turns[index].words.findIndex(w => w.startMs<=ms && ms<w.endMs);
+  const wordNode=word<0 ? null : list.children[index].querySelectorAll(".word")[word];
+  if (activeWord!==wordNode) {
+    activeWord?.removeAttribute("data-playing");
+    activeWord=wordNode;
+    activeWord?.setAttribute("data-playing","true");
+    if (activeWord && current===index) followText(activeWord);
+  }
+  if (index===current) return;
   list.children[current]?.removeAttribute("aria-current");
   current = index;
   const row = list.children[current];
   row.setAttribute("aria-current","true");
   $("cue").textContent = direction(turns[index]);
+  followText(row);
+}
+
+function followText(row) {
   // Scroll just the transcript. Never move the page away from the controls.
+  const list=$("turns");
   const line = row.getBoundingClientRect(), box = list.getBoundingClientRect();
   if (line.top < box.top || line.bottom > box.bottom)
-    list.scrollTop += line.top - box.top - (box.height-line.height)/2;
+    list.scrollTop += line.top - box.top - Math.max(0,(box.height-line.height)/2);
 }
 
 function updatePlayer() {
@@ -147,7 +194,7 @@ function load(next, performance, compare = false) {
   const resume = compare && !player.paused;
   const startTurn = compare && !player.ended && player.currentTime>0 ? current : -1;
   player.pause();
-  const result = renderDialogue(next.lines,{acted:performance,dictionary});
+  const result = renderDialogue(next.lines,{acted:performance,dictionary,spelling,contrast});
   const wav = encodeWav(result.audio,result.sampleRate);
   const url = URL.createObjectURL(new Blob([wav],{type:"audio/wav"}));
   if (wavURL) URL.revokeObjectURL(wavURL);
@@ -156,6 +203,9 @@ function load(next, performance, compare = false) {
   scene = next;
   acted = performance;
   turns = result.turns;
+  const count=turns.flatMap(t=>t.words).filter(w=>["spelling","guess"].includes(w.source)).length;
+  $("estimated").hidden=!count;
+  $("estimated").textContent=count ? t(count+" estimated","推定 "+count+" 語") : "";
   duration = result.audio.length*1000/result.sampleRate;
   $("save").download = "Genesis-" + scene.id + "-" + (acted ? "acted" : "plain") + ".wav";
   $("acted").setAttribute("aria-pressed",String(acted));
@@ -187,6 +237,13 @@ $("prev").onclick = () => choose($("scene").selectedIndex-1);
 $("next").onclick = () => choose($("scene").selectedIndex+1);
 $("acted").onclick = () => !acted && choose($("scene").selectedIndex,true);
 $("plain").onclick = () => acted && choose($("scene").selectedIndex,false);
+
+$("showWords").onclick = () => {
+  inspect=!inspect;
+  $("showWords").setAttribute("aria-pressed",String(inspect));
+  transcript();
+  position(player.ended ? duration : player.currentTime*1000);
+};
 
 function editing(open) {
   error();
@@ -231,10 +288,22 @@ $("apply").onclick = () => {
   }
 };
 
-async function start() {
-  const data = Uint8Array.from(atob($("dict").textContent),ch=>ch.charCodeAt(0));
+async function unpack(id) {
+  const encoded=$(id).textContent;
+  if (!encoded) return null;
+  const data = Uint8Array.from(atob(encoded),ch=>ch.charCodeAt(0));
   const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream("gzip"));
-  dictionary = parsePackedCMU(await new Response(stream).text());
+  return new Response(stream).text();
+}
+
+async function start() {
+  const [entries,rules,corrections]=await Promise.all(["dict","spelling","contrast"].map(unpack));
+  dictionary=parsePackedCMU(entries);
+  if (rules) spelling=parseSpelling(JSON.parse(rules));
+  if (corrections) {
+    contrast=JSON.parse(corrections);
+    validateContrast(contrast);
+  }
   load(scene,acted);
   for (const id of ["scene","tools","controls"]) $(id).disabled = false;
 }

@@ -16,6 +16,7 @@ test("Stress and final voicing follow a local cue within a clause",()=>{
     ["Please project the project.","project",["P R AH0 JH EH1 K T","P R AA1 JH EH0 K T"]],
     ["Permit me to see your permit.","permit",["P ER0 M IH1 T","P ER1 M IH2 T"]],
     ["Use this one. It's still in use.","use",["Y UW1 Z","Y UW1 S"]],
+    ["Are we close? Can we close?", "close",["K L OW1 S","K L OW1 Z"]],
     ["Close the door. We're close to home.","close",["K L OW1 Z","K L OW1 S"]],
     ["Wind the clock. The wind is cold.","wind",["W AY1 N D","W IH1 N D"]],
     ["I lead the team. It was a lead pipe.","lead",["L IY1 D","L EH1 D"]],

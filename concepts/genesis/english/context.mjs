@@ -60,6 +60,7 @@ export function localReading(tokens,i) {
   }
   if (key==="lead") {
     if (/^(?:pencil|metal|molten|pure|contains|contain|poisonous)$/.test(prev) && next!=="singer" ||
+        prev==="of" && /^(?:made|full|piece|bar|lump)$/.test(prev2) ||
         /^(?:pipe|pipes|paint|pencil|poisoning|bullet|metal|weight|balloon|battery|miner|ore)$/.test(next))
       return pick("L EH1 D","material");
     return pick("L IY1 D","guide or front");
@@ -89,7 +90,8 @@ export function localReading(tokens,i) {
   const [noun,action]=pairs[key];
   if (key==="close" && (/^(?:to|enough|by|friend|friends|call|range|relative|look|finish|together)$/.test(next) ||
       /^(?:come|get|look|stay|keep|stand|sit|feel)$/.test(left)
-      || /^(?:too|very|so|how|pretty|quite|as|that)$/.test(prev) || copula.test(left)))
+      || /^(?:too|very|so|how|pretty|quite|as|that)$/.test(prev) || copula.test(left) ||
+        subject.test(left) && copula.test(second)))
     return pick(noun,"near");
   if (key==="wind" && (article.test(prev) || /^(?:cold|strong|warm|north|south|east|west|chilly|high|light|fresh|against)$/.test(prev)))
     return pick(noun,"moving air");

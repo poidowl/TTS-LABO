@@ -12,7 +12,14 @@ parser = argparse.ArgumentParser()
 parser.add_argument("cmudict", type=Path)
 parser.add_argument("output", type=Path)
 parser.add_argument("--dialogue", action="store_true", help="Build the conversation player")
+parser.add_argument("--spelling", type=Path, help="Optional locally fitted spelling table for the conversation player")
+parser.add_argument("--contrast", type=Path, help="Optional aggregate English phone contrasts")
+parser.add_argument("--notice", action="append", type=Path, default=[], help="Retain an additional source notice")
 args = parser.parse_args()
+if (args.spelling or args.contrast) and not args.dialogue:
+    parser.error("Use --dialogue with additional tables")
+if args.contrast and not args.notice:
+    parser.error("Include --notice with the source and license for the learned contrasts")
 entry = "dialogue-player.mjs" if args.dialogue else "bench.mjs"
 template = "dialogue.html" if args.dialogue else "bench.html"
 data = (args.cmudict / "cmudict.dict").read_bytes()
@@ -29,13 +36,26 @@ const text = packCMU(entries);
 deepStrictEqual([...parsePackedCMU(text)], [...entries]);
 process.stdout.write(text);
 """], input=data, cwd=here)
-licenses = [here.parents[2] / "LICENSE", args.cmudict / "LICENSE"]
+licenses = [here.parents[2] / "LICENSE", args.cmudict / "LICENSE", *args.notice]
 notice = "\n".join(p.read_text(encoding="utf-8") for p in licenses)
 code = subprocess.check_output(["esbuild", entry, "--platform=browser", "--format=iife",
                                 "--minify", "--bundle"], cwd=here).decode()
 page = (here / template).read_text(encoding="utf-8")
-page = page.replace("@@LICENSE@@", html.escape(notice))
+for key, path in [("SPELLING", args.spelling), ("CONTRAST", args.contrast)]:
+    encoded = ""
+    if path:
+        raw = path.read_bytes()
+        subprocess.run(["node", "--input-type=module", "-e", """
+import { readFileSync } from "node:fs";
+import { parseSpelling } from "./words.mjs";
+import { validateContrast } from "./contrast.mjs";
+const fn = process.argv[1] === "SPELLING" ? parseSpelling : validateContrast;
+fn(JSON.parse(readFileSync(0, "utf8")));
+""", key], cwd=here, input=raw, check=True)
+        encoded = base64.b64encode(gzip.compress(raw, mtime=0)).decode()
+    page = page.replace("@@"+key+"@@", encoded)
 page = page.replace("@@DICT@@", base64.b64encode(gzip.compress(packed, mtime=0)).decode())
 page = page.replace("@@BUNDLE@@", code.replace("</script", r"<\/script"))
+page = page.replace("@@LICENSE@@", html.escape(notice))
 with args.output.open("x", encoding="utf-8") as f:
     f.write(page)

@@ -88,14 +88,14 @@ fieldset { padding:0; margin:0; border:0; min-width:0 }
 .chooser:focus-within { outline:3px solid #167acb; outline-offset:4px }
 #scene { position:absolute; inset:0; width:100%; height:100%; opacity:0; font:16px system-ui,sans-serif }
 #turns { flex:1 1 0; min-height:0; overflow-y:auto; margin:10px -12px; padding:0 4px; scrollbar-width:thin; scrollbar-color:#c4c5b9 transparent }
-#turns button {
+#turns .line {
   display:grid; grid-template-columns:60px 1fr; align-items:baseline; text-align:left;
   padding:12px 10px; width:100%; border-radius:6px; font:normal clamp(17px,1.75vw,20px)/1.4 Georgia,"Times New Roman",serif;
   overflow-wrap:anywhere;
 }
-#turns button:focus-visible { outline-offset:-3px }
-#turns button:hover { background:#f2efdf }
-#turns button[aria-current=true] { background:#ffe7ad }
+#turns .line:focus-visible { outline-offset:-3px }
+#turns button.line:hover { background:#f2efdf }
+#turns .line[aria-current=true] { background:#ffe7ad }
 .name { color:var(--red); font:800 12px Arial,sans-serif; letter-spacing:.085em }
 .name[data-speaker=B] { color:var(--teal) }
 .word { border-radius:3px }
@@ -104,14 +104,32 @@ fieldset { padding:0; margin:0; border:0; min-width:0 }
 .reading { display:block; font:500 11px/1.5 ui-monospace,Menlo,monospace; color:var(--teal); text-decoration:none }
 .word[data-playing] .reading { color:#ffe7ad }
 #turns.inspect .word { display:inline-block; max-width:100%; vertical-align:top; margin:2px 0; padding:1px 3px; text-align:center }
-#turns.inspect button { line-height:1.25 }
-#turns.inspect mark { text-decoration:none; border-bottom:2px solid var(--red) }
+#turns.inspect .line { line-height:1.25 }
+#turns.inspect button.word { font:inherit; color:inherit }
+#turns.inspect button.word[data-playing] { color:var(--paper) }
+#turns.inspect button.word:hover:not([data-playing]) { background:#ade6d5 }
+#turns.inspect .name { justify-content:flex-start; padding:6px 0; text-decoration:underline; text-underline-offset:4px }
+.word[data-edited] .reading { font-weight:800; text-decoration:underline; text-underline-offset:2px }
+#wordEditor { color:var(--ink); background:var(--paper); border:2px solid; border-radius:18px; padding:clamp(16px,4vw,28px); width:min(390px,94vw); box-shadow:0 5px var(--ink) }
+#wordEditor::backdrop { background:#102e38aa }
+#wordEditor p,#wordEditor label { font-size:14px; color:#425953 }
+#wordEditor #target { font:bold 30px/1.2 Georgia,serif; overflow-wrap:anywhere; margin:0 0 9px }
+#wordEditor #phoneError { color:var(--red); margin-top:4px }
+#choices { display:flex; flex-wrap:wrap; gap:6px; margin:16px 0 }
+#choices button { color:var(--teal); background:#dbede4; border:1px solid #88b0ab; border-radius:6px; padding:8px 10px; font:600 14px monospace }
+#choices button:hover { background:#b4e4d7 }
+#phones { width:100%; cursor:text; padding:10px; font:16px monospace; text-transform:uppercase; border:1px solid #668690; color:var(--ink); border-radius:7px; margin:6px 0; }
+#wordEditor .editor-tools { margin-top:20px; flex-wrap:wrap; gap:7px }
+#wordEditor .editor-tools button { padding:9px 12px }
+#resetReading { margin-right:auto }
+#hear { background:var(--ink); color:white }
+#turns.inspect .focus { text-decoration:none; border-bottom:2px solid var(--red) }
 #showWords { color:var(--teal); border:1px solid #91aca3; border-radius:25px; padding:6px 11px; font-size:13px; margin-left:auto }
 #showWords[aria-pressed=true] { background:var(--teal); color:var(--paper); border-color:var(--teal) }
 #estimated { font:600 12px/1.3 Arial,sans-serif; color:var(--red) }
 #note > div { display:flex; flex-direction:column; gap:4px; min-width:0 }
-#turns button > span:last-child { min-width:0 }
-mark { color:inherit; font-weight:bold; background:none; text-decoration:underline #c0682a 2px; text-underline-offset:3px }
+#turns .line > span:last-child { min-width:0 }
+.focus { color:inherit; font-weight:bold; background:none; text-decoration:underline #c0682a 2px; text-underline-offset:3px }
 .note { border-top:1px solid var(--line); display:flex; align-items:center; gap:12px; min-height:58px; padding-top:12px; color:#465d59; font-size:14px }
 .note svg { width:25px; height:25px; fill:var(--red) }
 #editor { flex:1; display:flex; flex-direction:column; gap:12px }
@@ -149,7 +167,7 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:12px }
   #showWords { padding-inline:9px; font-size:12px }
   #edit { padding-inline:4px; font-size:13px }
   #turns { flex:0 1 auto; min-height:186px; max-height:clamp(216px,100svh - 487px,455px); margin-block:6px }
-  #turns button { grid-template-columns:44px 1fr; padding:9px 8px; font-size:17px; gap:5px }
+  #turns .line { grid-template-columns:44px 1fr; padding:9px 8px; font-size:17px; gap:5px }
   .name { font-size:11px }
   .note { font-size:13px; min-height:46px; gap:9px; padding-top:8px }
   footer { font-size:12px; margin-top:16px }
@@ -189,7 +207,7 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:12px }
             <circle cx="2" cy="2" r="1" fill="#142f34" opacity=".22"/>
           </pattern>
           <path id="spark" d="M0-13 Q1-1 10 0 Q1 1 0 13 Q-1 1 -10 0 Q-1-1 0-13Z"/>
-          <g id="phones" fill="#142f34">
+          <g id="headphones" fill="#142f34">
             <path d="M-11 5Q-20-99 48-94Q70-92 79-74" fill="none" stroke="#142f34" stroke-width="14"/>
             <path d="M-11 4Q-20-99 48-94" fill="none" stroke="#fff0c5" stroke-width="4"/>
             <rect x="-30" y="-32" width="55" height="70" rx="25"/>
@@ -221,7 +239,7 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:12px }
           <path d="M0 332V298Q15 260 64 255L113 279Q144 291 150 332Z" fill="#ffbf51"/>
           <path d="M0 297L58 278L82 332H0Z" fill="url(#dots)"/>
           <path d="M50 262L62 243L115 275L113 299Z" fill="#fff0c5"/>
-          <use href="#phones" transform="translate(62 192) rotate(-5)"/>
+          <use href="#headphones" transform="translate(62 192) rotate(-5)"/>
           <circle cx="74" cy="236" r="8" fill="#fff0c5"/>
         </g>
         <!-- Max -->
@@ -237,7 +255,7 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:12px }
           <path d="M245 332Q249 292 285 276L345 250Q387 258 400 280V332Z"/>
           <path d="M281 277L294 294L347 256L340 238Z" fill="#fff0c5"/>
           <path d="M317 332L376 267L400 281V332Z" fill="url(#dots)" style="filter:brightness(6)"/>
-          <use href="#phones" transform="translate(345 190) scale(-1 1) rotate(-5)"/>
+          <use href="#headphones" transform="translate(345 190) scale(-1 1) rotate(-5)"/>
         </g>
         <!-- Studio microphone -->
         <g stroke="#142f34" stroke-width="6" fill="#fff0c5">
@@ -319,6 +337,22 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:12px }
     <details><summary data-ja="ライセンス">Licenses</summary><pre>@@LICENSE@@</pre></details>
   </footer>
 </main>
+<dialog id="wordEditor" aria-labelledby="target" aria-describedby="source">
+  <form id="pronounce">
+    <h2 id="target" lang="en"></h2>
+    <p id="source"></p>
+    <div id="choices"></div>
+    <label for="phones" data-ja="この単語の読みを指定">Sounds for this word</label>
+    <input id="phones" autocomplete="off" spellcheck="false" autocapitalize="characters" lang="en" aria-describedby="guide phoneError" maxlength="192">
+    <p id="guide" data-ja="英語の発音記号 ARPAbet を使います。母音の数字は 1 が強く、2 が次に強く、0 は弱く読みます。">Use ARPAbet, like R IY1 D. Vowels take 1 for primary stress, 2 for secondary, 0 for unstressed.</p>
+    <p id="phoneError" role="alert" hidden></p>
+    <div class="editor-tools">
+      <button id="resetReading" type="button" data-ja="元に戻す">Reset</button>
+      <button id="cancelReading" type="button" data-ja="戻る">Cancel</button>
+      <button id="hear" type="submit" data-ja="適用して再生">Apply &amp; play</button>
+    </div>
+  </form>
+</dialog>
 <script type="text/plain" id="spelling">@@SPELLING@@</script>
 <script type="text/plain" id="contrast">@@CONTRAST@@</script>
 <script type="text/plain" id="dict">@@DICT@@</script>

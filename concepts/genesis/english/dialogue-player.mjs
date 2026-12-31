@@ -1,3 +1,4 @@
+import {readingOptions} from "./context.mjs";
 import {parseSpelling} from "./words.mjs";
 import {validateContrast} from "./contrast.mjs";
 import {scenes} from "./scenes.mjs";
@@ -13,11 +14,12 @@ const pad = n => String(n).padStart(2,"0");
 const clock = ms => Math.floor(ms/60000) + ":" + pad(Math.floor(ms/1000)%60);
 const player = new Audio();
 const library = [...scenes];
+let selection;
 let spelling, contrast, dictionary, scene = scenes[0], acted = true;
 let turns, duration, current = -1, frame, wavURL, activeWord;
 let inspect = false;
 const readingName = {
-  cmu:t("CMUdict","発音辞書"), lexicon:t("Vocabulary","基本語"),
+  edited:t("Your reading","指定した読み"), cmu:t("CMUdict","発音辞書"), lexicon:t("Vocabulary","基本語"),
   number:t("Number","数字の読み"), title:t("Title","敬称"),
   context:t("Context","前後の語"), echo:t("Echo","前のセリフ"),
   letters:t("Spelled out","字の名前"), morphology:t("Word ending","語尾の規則"),
@@ -84,26 +86,36 @@ function showWords() {
 
 function transcript() {
   const rows = turns.map(({speaker,text,words},i) => {
-    const row = document.createElement("button");
-    row.title = t("Play from this line","このセリフから再生");
-    const name = document.createElement("span");
+    const row = document.createElement(inspect ? "div" : "button");
+    row.className="line";
+    const name = document.createElement(inspect ? "button" : "span");
+    const play = inspect ? name : row;
+    play.title = t("Play from this line","このセリフから再生");
+    play.setAttribute("aria-label",names[speaker]+" · "+text);
     name.className = "name";
     name.dataset.speaker = speaker;
     name.textContent = names[speaker];
     const line = document.createElement("span");
     let end = 0;
-    for (const {word,offset,focus,source} of words) {
+    for (const [j,{word,offset,focus,source,spoken}] of words.entries()) {
       line.append(text.slice(end,offset));
-      const token = document.createElement(focus ? "mark" : "span");
-      token.textContent = word;
-      token.className = "word";
+      const editable = inspect && !spoken;
+      const token = document.createElement(editable ? "button" : "span");
+      const punctuation = inspect ? text.slice(offset+word.length).match(/^[.,:;!?…”’"]+/)?.[0] ?? "" : "";
+      token.textContent = word + punctuation;
+      token.className = focus ? "word focus" : "word";
+      if (editable) {
+        token.setAttribute("aria-haspopup","dialog");
+        token.onclick=()=>openReading(i,j);
+      }
+      if (source==="edited") token.dataset.edited="true";
       if (source==="spelling" || source==="guess") token.dataset.estimate="true";
       line.append(token);
-      end = offset + word.length;
+      end = offset + word.length + punctuation.length;
     }
     line.append(text.slice(end));
     row.append(name,line);
-    row.onclick = () => playAt(turns[i].startMs);
+    play.onclick = () => playAt(turns[i].startMs);
     return row;
   });
   $("turns").replaceChildren(...rows);
@@ -147,7 +159,9 @@ function position(ms) {
   current = index;
   const row = list.children[current];
   row.setAttribute("aria-current","true");
-  $("cue").textContent = direction(turns[index]);
+  $("cue").textContent = inspect ?
+    t("Select a word to change its sound. Select a name to play the line.",
+      "単語を押すと発音を変更。名前を押すと、その行から再生します。") : direction(turns[index]);
   followText(row);
 }
 
@@ -213,7 +227,7 @@ function load(next, performance, compare = false) {
   $("scene").value = scene.id;
   $("title").textContent = scene.title;
   $("counter").textContent = scene.id === "custom" ? t("Custom","自作") :
-    t("Scene ","会話 ") + pad(scenes.indexOf(scene)+1) + " / " + pad(scenes.length);
+    t("Scene ","会話 ") + pad(scenes.findIndex(s=>s.id===scene.id)+1) + " / " + pad(scenes.length);
   $("duration").textContent = clock(duration);
   $("seek").max = duration;
   waveform(result.audio);
@@ -270,7 +284,10 @@ $("apply").onclick = () => {
     const match = line.trim().match(/^([ab])\s*[:：]\s*(.+)$/i);
     if (!match) return error(t("Start line "+(i+1)+" with A: or B: and add English text.",
       (i+1)+" 行目の先頭に A: または B: を付け、英文を書いてください。"));
-    lines.push({speaker:match[1].toUpperCase(),text:match[2]});
+    const speaker=match[1].toUpperCase(), text=match[2];
+    const old=scene.lines[lines.length];
+    // Never relocate a word-level edit to another line of a revised script.
+    lines.push(old?.text===text && old.speaker===speaker ? old : {speaker,text});
   }
   if (!lines.length || lines.length>40)
     return error(t("Write 1 to 40 lines.","1～40 行で書いてください。"));
@@ -287,6 +304,56 @@ $("apply").onclick = () => {
     error(e.message);
   }
 };
+
+// A pronunciation changes one occurrence in this tab. The next line can
+// still quote it. Rendering always starts from the selected script.
+function openReading(i,j) {
+  player.pause();
+  const w=turns[i].words[j];
+  selection={i,j};
+  $("target").textContent=w.word;
+  $("source").textContent=[names[turns[i].speaker],readingName[w.source],w.cue].filter(Boolean).join(" · ");
+  $("resetReading").hidden=w.source!=="edited";
+  $("phoneError").hidden=true;
+  $("phones").value=w.phones.join(" ");
+  const choices=readingOptions(w.word).map(value=>{
+    const button=document.createElement("button");
+    button.type="button";
+    button.textContent=value;
+    button.onclick=()=>setReading(value);
+    return button;
+  });
+  $("choices").replaceChildren(...choices);
+  $("wordEditor").showModal();
+  $("phones").select();
+}
+function setReading(value) {
+  const {i,j}=selection;
+  const word=turns[i].words[j].word;
+  const lines=[...scene.lines];
+  const pronunciations=(lines[i].pronunciations ?? []).filter(p=>p.index!==j);
+  if (value!==null)
+    pronunciations.push({index:j,word,phones:value.toUpperCase().trim().split(/\s+/)});
+  lines[i]={...lines[i],pronunciations};
+  const index=library.indexOf(scene);
+  try {
+    load({...scene,lines},acted);
+  } catch(e) {
+    $("phoneError").hidden=false;
+    $("phoneError").textContent=/Invalid pronunciation/.test(e.message)
+      ? t("Use English sounds separated by spaces. Add 0, 1 or 2 to vowels.",
+          "音をスペースで区切り、母音に 0・1・2 のどれかを付けてください。") : e.message;
+    return;
+  }
+  library[index]=scene;
+  $("wordEditor").close();
+  const token=$("turns").children[i].querySelectorAll(".word")[j];
+  token.focus({preventScroll:true});
+  playAt(turns[i].startMs);
+}
+$("pronounce").onsubmit=e=>{e.preventDefault();setReading($("phones").value);};
+$("resetReading").onclick=()=>setReading(null);
+$("cancelReading").onclick=()=>$("wordEditor").close();
 
 async function unpack(id) {
   const encoded=$(id).textContent;

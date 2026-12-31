@@ -2482,6 +2482,14 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：6種の音響指標で自動区間分割し、安定部・移行部・区間全体から適切な5フレームを選んで連続するガウス混合分布にした。日本語男性10人4920語・34430音素の閉じた実験で音素正解率90.23%、テンプレート80.39%、通常HMM89.49%。同じ録音を訓練とテストに使用（テンプレートだけは同一入力を候補から除く）したため汎化精度とは言えず、実行容量・ソースは未確認。
   - ラボで何を一つ試す：MIMIの固定時間系列に対して、5点の選び方だけを安定部／境界中心／区間等分に切り替え、同じ容量・未学習話者でPERを比較する。
 
+- **A reliable technique for detecting the second subglottal resonance and its use in cross-language speaker adaptation** — Wang, Lulich & Alwan, Interspeech 2008. [本文](https://www.isca-archive.org/interspeech_2008/wang08h_interspeech.pdf) / [DOI](https://doi.org/10.21437/Interspeech.2008-383)
+  - 何がわかった：声門の下の気道の第2共鳴（Sg2）をF2軌跡とF3から推定。英西バイリンガル6〜7歳20人の同一話者内変動係数は英0.009・西0.008・言語間約0.008。英語限定単語認識で、英4語／西5語から話者適応すると通常VTLNの単語正解率86.85%／75.01%に対しSg2で86.59%／85.97%。言語横断の手がかりだが成人・日本語自由音素列・kawaiiでの検証ではない。
+  - ラボで何を一つ試す：MIMI R22の単一声道補正係数の推定だけにSg2を用いる比較群を作り、別言語への持ち越しと未学習話者PERを測る。Genesisでは言語と話者規則の分離検証に使う。
+
+- **Bark-shift based nonlinear speaker normalization using the second subglottal resonance** — Wang et al., Interspeech 2009. [本文](https://www.isca-archive.org/interspeech_2009/wang09b_interspeech.pdf)
+  - 何がわかった：F2周波数の跳びだけでなく共鳴付近の5〜12 dBの強度の落ち込みも参照しSg2を推定、非線形周波数軸補正を行う。成人男性55人で学習・子ども50人の数字列識別でPLPCCのWER37.47%から、数字1個による適応で5.17%（通常の最尤Bark補正6.21%）。ただし適応発話は試験集合から選択、フォルマント軌跡は目視確認・必要に応じ修正しており、自動の未知話者自由音素認識での再現性は未確認。
+  - ラボで何を一つ試す：声道補正を線形と非線形（Bark軸）で比較し、同一コーパスと完全に独立した適応録音で評価。F2軌跡の手直しなしの成績も明示する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

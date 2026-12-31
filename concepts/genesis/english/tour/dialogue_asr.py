@@ -1,77 +1,84 @@
-"""Compare plain and acted English scenes. WER is pooled over reference words."""
+"""Paired full-scene readback, with a separate numeral spelling diagnostic."""
 import argparse
+from hashlib import sha256
 import json
 from pathlib import Path
+import subprocess
 
-from faster_whisper import WhisperModel
-from asr import tokenize
+from paired import alignment, words
+from readback import load_asr
 
 VARIANTS = ("plain", "acted")
+EXPAND = Path(__file__).resolve().with_name("spoken-text.mjs")
 
 
 def counts(ref, hyp):
-    """Each cell stores (edits, S, D, I). Ties favor diagonal, then deletion."""
-    row = [(j, 0, 0, j) for j in range(len(hyp) + 1)]
-    for i, word in enumerate(ref, 1):
-        new = [(i, 0, i, 0)]
-        for j, guess in enumerate(hyp, 1):
-            if word == guess:
-                new.append(row[j - 1])
-                continue
-            e, s, d, ins = row[j - 1]
-            sub = (e + 1, s + 1, d, ins)
-            e, s, d, ins = row[j]
-            delete = (e + 1, s, d + 1, ins)
-            e, s, d, ins = new[-1]
-            insert = (e + 1, s, d, ins + 1)
-            new.append(min(sub, delete, insert, key=lambda cell: cell[0]))
-        row = new
-    return dict(zip(("edits", "S", "D", "I"), row[-1]))
+    s, d, i = alignment(ref, hyp)
+    return dict(edits=s+d+i, S=s, D=d, I=i)
 
 
-def evaluate(manifest, model):
-    items = json.loads(manifest.read_text(encoding="utf-8"))
-    if not isinstance(items, list) or not items:
-        raise ValueError("Expected a nonempty list of scenes")
-    scenes = []
-    for item in items:
-        ref = tokenize(item["text"])
-        if not ref:
-            raise ValueError(f"No reference words in scene {item['id']}")
-        scene = {"id": item["id"], "text": item["text"], "words": len(ref)}
-        for version in VARIANTS:
-            wav = manifest.parent / item[version]
-            segments, _ = model.transcribe(
-                str(wav), language="en", temperature=0.0, beam_size=3,
-                vad_filter=False, condition_on_previous_text=False,
-            )
-            transcript = "".join(seg.text for seg in segments).strip()
-            errors = counts(ref, tokenize(transcript))
-            scene[version] = {"file": item[version], "transcript": transcript,
-                              **errors, "wer": errors["edits"] / len(ref)}
-        scenes.append(scene)
+def normalize(texts):
+    expanded = subprocess.run(["node", str(EXPAND)], input=json.dumps(texts), text=True,
+                              capture_output=True, check=True)
+    return [words(s) for s in json.loads(expanded.stdout)]
 
-    words = sum(scene["words"] for scene in scenes)
-    aggregate = {"scenes": len(scenes), "words": words}
+
+def summary(scenes, field=None):
+    total = sum(scene["words"] for scene in scenes)
+    aggregate = {"scenes": len(scenes), "words": total}
     for version in VARIANTS:
-        totals = {key: sum(scene[version][key] for scene in scenes)
-                  for key in ("edits", "S", "D", "I")}
-        wer = totals["edits"] / words
+        rows = [scene[version][field] if field else scene[version] for scene in scenes]
+        totals = {key: sum(row[key] for row in rows) for key in ("edits", "S", "D", "I")}
+        wer = totals["edits"] / total
         aggregate[version] = {**totals, "wer": wer, "wer_pct": 100 * wer}
     aggregate["acted_minus_plain_pp"] = (
-        100 * (aggregate["acted"]["edits"] - aggregate["plain"]["edits"]) / words
+        100 * (aggregate["acted"]["edits"] - aggregate["plain"]["edits"]) / total
     )
-    return {"scenes": scenes, "aggregate": aggregate}
+    return aggregate
+
+
+def evaluate(manifest, transcribe):
+    items = json.loads(manifest.read_text(encoding="utf-8"))
+    if not isinstance(items, list) or not items or len({i["id"] for i in items}) != len(items):
+        raise ValueError("Expected distinct nonempty scenes")
+    # The recognizer gets only a path. Decode each complete scene once.
+    results = []
+    for item in items:
+        scene = {"id": item["id"], "text": item["text"],
+                 "spoken": item.get("spoken", item["text"])}
+        for version in VARIANTS:
+            wav = manifest.parent / item[version]
+            scene[version] = {"file": wav.name, "sha256": sha256(wav.read_bytes()).hexdigest(),
+                              "transcript": transcribe(wav)}
+        results.append(scene)
+    expanded = iter(normalize([s for scene in results for s in (
+        scene["spoken"], *(scene[v]["transcript"] for v in VARIANTS))]))
+    for scene in results:
+        ref = next(expanded)
+        if not ref:
+            raise ValueError(f"No reference words in scene {scene['id']}")
+        scene["words"] = len(ref)
+        for version in VARIANTS:
+            record = scene[version]
+            # Primary: keep digit strings, even when the author spells the
+            # number out. Secondary: count differences after expansion.
+            errors = counts(ref, words(record["transcript"]))
+            record.update(**errors, wer=errors["edits"] / len(ref),
+                          expanded=counts(ref, next(expanded)))
+    return {"scenes": results, "aggregate": summary(results),
+            "expanded": summary(results, "expanded")}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("manifest", type=Path)
     parser.add_argument("model", type=Path)
+    parser.add_argument("--recognizer", choices=("w", "v"), default="w",
+                        help="w for faster-whisper, v for Vosk")
     args = parser.parse_args()
-    model = WhisperModel(str(args.model), device="cpu", compute_type="int8",
-                         cpu_threads=1, local_files_only=True)
-    print(json.dumps(evaluate(args.manifest, model), ensure_ascii=False, indent=2))
+    result = evaluate(args.manifest, load_asr(args.recognizer, args.model))
+    result["recognizer"] = args.recognizer
+    print(json.dumps(result, ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":

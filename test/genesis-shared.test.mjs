@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {mkdtempSync, readFileSync, rmSync, symlinkSync, existsSync} from "node:fs";
+import {mkdtempSync, readFileSync, rmSync, symlinkSync, existsSync, mkdirSync, writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {spawnSync} from "node:child_process";
@@ -136,10 +136,16 @@ test("CLI emits a replayable voice outside Git and refuses overwrites",t=>{
   assert.notEqual(generate().status,0);
   assert.equal(run("--voice",join(a,"voice.json"),"--lang","es","--out",b).status,0);
   assert.deepEqual(readFileSync(join(a,"es.wav")),readFileSync(join(b,"es.wav")));
-  const alias=join(tmp,"repo");
-  symlinkSync(process.cwd(),alias,"dir");
+  // The downloadable lab also runs this test outside a Git checkout.
+  // Make a disposable repository marker and enter it through a symlink.
+  const repo=join(tmp,"checkout"), alias=join(tmp,"repo");
+  mkdirSync(join(repo,".git"),{recursive:true});
+  writeFileSync(join(repo,".git","HEAD"),"ref: refs/heads/main\n");
+  symlinkSync(repo,alias,"dir");
   const path=join(alias,"test-output-forbidden");
-  assert.notEqual(run("--demo","--out",path).status,0);
+  const refused=run("--demo","--out",path);
+  assert.notEqual(refused.status,0);
+  assert.match(refused.stderr,/Keep outputs outside Git/);
   assert.equal(existsSync(path),false);
 });
 

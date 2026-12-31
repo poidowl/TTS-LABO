@@ -496,16 +496,17 @@ def score_frames_mimi20(
     quad = wx2 @ dp.T - 2.0 * (wx @ dp_mu.T) + weights @ dp_mu2.T  # [T, S]
 
     if use_rank4:
-        # Rank-4 correction: sum_r (sum_j w[t,j] * U[s,r,j] * (x[t,j] - mu[s,j]))^2
+        # Rank-4 correction matching W^(1/2) Sigma^-1 W^(1/2):
+        # sum_r (sum_j sqrt(w[t,j]) * U[s,r,j] * (x[t,j] - mu[s,j]))^2
+        sw = np.sqrt(weights)                # [T, D]
+        swx = sw * feats                     # [T, D]
         U_flat = model.U.reshape(S, RANK, D)
         for r in range(RANK):
             Ur = U_flat[:, r, :]             # [S, D]
             Ur_mu = Ur * mu                  # [S, D]
-            proj = wx @ Ur.T - weights @ Ur_mu.T  # [T, S]
+            proj = swx @ Ur.T - sw @ Ur_mu.T # [T, S]
             quad += proj * proj
 
-    # Scale per-dimension average to keep acoustic vs LM/duration weights well-balanced
-    # (exact 0.5 * quad + 0.5 * w_mean * ld, scaled by 1/FEAT_DIM * 6.5)
     nll = 0.5 * (quad + w_mean[:, None] * ld[None, :])
     return nll.reshape(T, P, 3)
 
@@ -571,7 +572,6 @@ def decode_mimi20(
         lm_c = model.locus_mean  # [C, C, 27]
         lp_c = model.locus_prec  # [C, C, 27]
         lld_c = model.locus_logdet  # [C, C]
-        # Vectorized: [T, C*C]
         CC = N_CLASSES * N_CLASSES
         lm_f = lm_c.reshape(CC, LOCUS_DIM)
         lp_f = lp_c.reshape(CC, LOCUS_DIM)
@@ -579,8 +579,10 @@ def decode_mimi20(
         b2 = locus_vec * locus_vec
         q_l = b2 @ lp_f.T - 2.0 * (locus_vec @ (lp_f * lm_f).T) + np.sum(lp_f * lm_f * lm_f, axis=1)[None, :]
         locus_nll = (0.5 * (q_l + lld_f[None, :]) * (locus_weight / float(LOCUS_DIM)) * 8.0).reshape(T, N_CLASSES, N_CLASSES)
-        # Center per frame so locus acts as a clean relative transition preference
-        locus_nll -= locus_nll.min(axis=(1, 2), keepdims=True)
+        # Zero-mean center per frame (log-odds preference: negative bonus for good boundaries,
+        # positive penalty for mismatched ones — zero hidden boundary-tax deletion bias!)
+        locus_nll -= locus_nll.mean(axis=(1, 2), keepdims=True)
+        np.clip(locus_nll, -2.0, 2.0, out=locus_nll)
     else:
         locus_nll = None
 
@@ -602,11 +604,17 @@ def decode_mimi20(
                 c += 0.55
             dur_cost[pi, d] = dur_weight * c
 
-    # Segmental HSMM Viterbi DP: dp[t, p] = min cost of phone sequence ending at frame t with phone p
+    # Segmental HSMM Viterbi DP in O(T * (P^2 + D_max * P)):
+    # Precompute entry_cost[t0, p] = min_{pp} (dp[t0, pp] + trans[pp, p] + locus[t0, cls(pp), cls(p)])
+    # once per finalized frame t0 instead of repeating it inside the duration loop!
     INF = 1e18
     dp = np.full((T + 1, P), INF, dtype=np.float64)
     bp_prev_p = np.full((T + 1, P), -1, dtype=np.int32)
     bp_prev_t = np.full((T + 1, P), -1, dtype=np.int32)
+
+    entry_cost = np.full((T + 1, P), INF, dtype=np.float64)
+    entry_pp = np.full((T + 1, P), -1, dtype=np.int32)
+    entry_cost[0] = lm_weight * model.unigram_nll
 
     # Precompute transition matrix: trans[prev_p, cur_p]
     trans = lm_weight * model.bigram_nll.copy()
@@ -623,13 +631,15 @@ def decode_mimi20(
             if hi_d < lo_d:
                 continue
             pen = 0.0 if p == 0 else phone_penalty
-            c_cur = int(p_cls[p])
             best_val = INF
             best_pp = -1
             best_pt = -1
 
             for d in range(lo_d, hi_d + 1):
                 t0 = t - d
+                ec = float(entry_cost[t0, p])
+                if ec >= INF * 0.5:
+                    continue
                 # 3-state segmental acoustic cost in O(1) via prefix sums!
                 if p == 0:
                     ac = pref[t, 0, 1] - pref[t0, 0, 1]
@@ -645,27 +655,24 @@ def decode_mimi20(
                     # d == 2: onset + coda
                     ac = (pref[t0 + 1, p, 0] - pref[t0, p, 0]) + (pref[t, p, 2] - pref[t0 + 1, p, 2])
 
-                seg_c = ac + dur_cost[p, d] + pen
-                if t0 == 0:
-                    cand = seg_c + lm_weight * model.unigram_nll[p]
-                    if cand < best_val:
-                        best_val = cand
-                        best_pp = -1
-                        best_pt = 0
-                else:
-                    prev_costs = dp[t0] + trans[:, p]
-                    if locus_nll is not None and t0 < T:
-                        prev_costs = prev_costs + locus_nll[t0, p_cls, c_cur]
-                    pp = int(np.argmin(prev_costs))
-                    cand = float(prev_costs[pp]) + seg_c
-                    if cand < best_val:
-                        best_val = cand
-                        best_pp = pp
-                        best_pt = t0
+                cand = ec + ac + dur_cost[p, d] + pen
+                if cand < best_val:
+                    best_val = cand
+                    best_pp = int(entry_pp[t0, p])
+                    best_pt = t0
 
             dp[t, p] = best_val
             bp_prev_p[t, p] = best_pp
             bp_prev_t[t, p] = best_pt
+
+        # Precompute best transition entry into every phone p starting at boundary t (O(P^2) once!)
+        if t < T:
+            mat = dp[t][:, None] + trans  # [P_prev, P_cur]
+            if locus_nll is not None:
+                mat = mat + locus_nll[t][p_cls[:, None], p_cls[None, :]]
+            best_pp_row = np.argmin(mat, axis=0)
+            entry_pp[t] = best_pp_row
+            entry_cost[t] = mat[best_pp_row, np.arange(P)]
 
     # Backtrack from best ending state at T
     end_p = int(np.argmin(dp[T]))

@@ -882,7 +882,13 @@ fn decode_wav(model: &Mimi20Model, dsp: &DspTables, x16: &[f64], flags: DecodeFl
     for t in 0..t_len {
         let x_t = &feats[t];
         let w_t = &feat_w[t];
-        let w_mean = w_t.iter().sum::<f64>() / (FEAT_DIM as f64);
+        let mut sw_t = [1.0; FEAT_DIM];
+        let mut w_sum = 0.0;
+        for j in 0..FEAT_DIM {
+            w_sum += w_t[j];
+            sw_t[j] = w_t[j].sqrt();
+        }
+        let w_mean = w_sum / (FEAT_DIM as f64);
         let non_sp = flags.use_noise && !speech_mask[t];
         for s in 0..s_cnt {
             let base = s * FEAT_DIM;
@@ -897,7 +903,7 @@ fn decode_wav(model: &Mimi20Model, dsp: &DspTables, x16: &[f64], flags: DecodeFl
                     let rb = u_base + r * FEAT_DIM;
                     let mut proj = 0.0;
                     for j in 0..FEAT_DIM {
-                        proj += w_t[j] * model.u_mat[rb + j] * (x_t[j] - model.mean[base + j]);
+                        proj += sw_t[j] * model.u_mat[rb + j] * (x_t[j] - model.mean[base + j]);
                     }
                     quad += proj * proj;
                 }
@@ -934,7 +940,7 @@ fn decode_wav(model: &Mimi20Model, dsp: &DspTables, x16: &[f64], flags: DecodeFl
         }
         let scale_l = flags.locus_w / (LOCUS_DIM as f64) * 8.0;
         for t in 0..t_len {
-            let mut mn = f64::INFINITY;
+            let mut sum_v = 0.0;
             for idx in 0..cc {
                 let lb = idx * LOCUS_DIM;
                 let mut q = 0.0;
@@ -944,15 +950,16 @@ fn decode_wav(model: &Mimi20Model, dsp: &DspTables, x16: &[f64], flags: DecodeFl
                 }
                 let val = 0.5 * (q + model.locus_logdet[idx]) * scale_l;
                 locus_nll[t * cc + idx] = val;
-                if val < mn { mn = val; }
+                sum_v += val;
             }
+            let mean_v = sum_v / (cc as f64);
             for idx in 0..cc {
-                locus_nll[t * cc + idx] -= mn;
+                locus_nll[t * cc + idx] = (locus_nll[t * cc + idx] - mean_v).clamp(-2.0, 2.0);
             }
         }
     }
 
-    // Segmental HSMM Viterbi DP
+    // Segmental HSMM Viterbi DP in O(T * (P^2 + D_max * P)) via precomputed entry_cost[t0, p]
     let lm_w = flags.lm_w;
     let dur_w = flags.dur_w;
     let phone_pen = flags.phone_pen;
@@ -971,6 +978,11 @@ fn decode_wav(model: &Mimi20Model, dsp: &DspTables, x16: &[f64], flags: DecodeFl
     let mut dp = vec![inf; (t_len + 1) * p_cnt];
     let mut bp_p = vec![-1i32; (t_len + 1) * p_cnt];
     let mut bp_t = vec![-1i32; (t_len + 1) * p_cnt];
+    let mut entry_cost = vec![inf; (t_len + 1) * p_cnt];
+    let mut entry_pp = vec![-1i32; (t_len + 1) * p_cnt];
+    for p in 0..p_cnt {
+        entry_cost[p] = lm_w * model.unigram_nll[p];
+    }
 
     for t in 2..=t_len {
         for p in 0..p_cnt {
@@ -978,12 +990,13 @@ fn decode_wav(model: &Mimi20Model, dsp: &DspTables, x16: &[f64], flags: DecodeFl
             let hi_d = model.dur_max[p].min(t);
             if hi_d < lo_d { continue; }
             let pen = if p == 0 { 0.0 } else { phone_pen };
-            let c_cur = model.p_cls[p];
             let s0 = p * 3;
             let (mut best_val, mut best_pp, mut best_pt) = (inf, -1i32, -1i32);
 
             for d in lo_d..=hi_d {
                 let t0 = t - d;
+                let ec = entry_cost[t0 * p_cnt + p];
+                if ec >= inf * 0.5 { continue; }
                 let ac = if p == 0 {
                     pref[t * s_cnt + 1] - pref[t0 * s_cnt + 1]
                 } else if d >= 3 {
@@ -996,38 +1009,41 @@ fn decode_wav(model: &Mimi20Model, dsp: &DspTables, x16: &[f64], flags: DecodeFl
                     (pref[(t0 + 1) * s_cnt + s0] - pref[t0 * s_cnt + s0])
                         + (pref[t * s_cnt + s0 + 2] - pref[(t0 + 1) * s_cnt + s0 + 2])
                 };
-                let seg_c = ac + dur_cost[p * (max_d_all + 1) + d] + pen;
-                if t0 == 0 {
-                    let cand = seg_c + lm_w * model.unigram_nll[p];
-                    if cand < best_val {
-                        best_val = cand; best_pp = -1; best_pt = 0;
-                    }
-                } else {
-                    let dp_row = &dp[t0 * p_cnt..(t0 + 1) * p_cnt];
-                    let loc_off = if flags.use_locus && t0 < t_len { t0 * cc } else { usize::MAX };
-                    let mut min_prev = inf;
-                    let mut arg_pp = -1i32;
-                    for pp in 0..p_cnt {
-                        if pp == p && p != 0 { continue; }
-                        let trans_c = if pp == 0 && p == 0 { 0.0 } else { lm_w * model.bigram_nll[pp * p_cnt + p] };
-                        let mut v = dp_row[pp] + trans_c;
-                        if loc_off != usize::MAX {
-                            v += locus_nll[loc_off + model.p_cls[pp] * N_CLASSES + c_cur];
-                        }
-                        if v < min_prev {
-                            min_prev = v;
-                            arg_pp = pp as i32;
-                        }
-                    }
-                    let cand = min_prev + seg_c;
-                    if cand < best_val {
-                        best_val = cand; best_pp = arg_pp; best_pt = t0 as i32;
-                    }
+                let cand = ec + ac + dur_cost[p * (max_d_all + 1) + d] + pen;
+                if cand < best_val {
+                    best_val = cand;
+                    best_pp = entry_pp[t0 * p_cnt + p];
+                    best_pt = t0 as i32;
                 }
             }
             dp[t * p_cnt + p] = best_val;
             bp_p[t * p_cnt + p] = best_pp;
             bp_t[t * p_cnt + p] = best_pt;
+        }
+
+        // Precompute best transition entry into every phone p starting at boundary t (O(P^2) once!)
+        if t < t_len {
+            let dp_row = &dp[t * p_cnt..(t + 1) * p_cnt];
+            let loc_off = if flags.use_locus { t * cc } else { usize::MAX };
+            for p in 0..p_cnt {
+                let c_cur = model.p_cls[p];
+                let mut min_prev = inf;
+                let mut arg_pp = -1i32;
+                for pp in 0..p_cnt {
+                    if pp == p && p != 0 { continue; }
+                    let trans_c = if pp == 0 && p == 0 { 0.0 } else { lm_w * model.bigram_nll[pp * p_cnt + p] };
+                    let mut v = dp_row[pp] + trans_c;
+                    if loc_off != usize::MAX {
+                        v += locus_nll[loc_off + model.p_cls[pp] * N_CLASSES + c_cur];
+                    }
+                    if v < min_prev {
+                        min_prev = v;
+                        arg_pp = pp as i32;
+                    }
+                }
+                entry_cost[t * p_cnt + p] = min_prev;
+                entry_pp[t * p_cnt + p] = arg_pp;
+            }
         }
     }
 

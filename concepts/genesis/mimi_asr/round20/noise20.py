@@ -11,22 +11,6 @@ from __future__ import annotations
 import numpy as np
 from dsp20 import DCT_SQ, FEAT_DIM, N_CEP, N_MELS
 
-# 3–8 Hz syllabic modulation FIR bandpass @ 100 Hz frame rate (25 frames = 250 ms)
-def _build_mod_kernel() -> np.ndarray:
-    t = np.arange(-12, 13, dtype=np.float64) / 100.0
-    win = 0.54 + 0.46 * np.cos(np.pi * np.arange(-12, 13, dtype=np.float64) / 12.0)
-    # 5.5 Hz modulation carrier (orthogonal cosine/sine energy)
-    c = np.cos(2.0 * np.pi * 5.5 * t) * win
-    s = np.sin(2.0 * np.pi * 5.5 * t) * win
-    c -= c.mean()
-    s -= s.mean()
-    c /= np.linalg.norm(c) + 1e-12
-    s /= np.linalg.norm(s) + 1e-12
-    return np.stack([c, s], axis=0)
-
-
-MOD_KERNEL = _build_mod_kernel()
-
 
 def track_noise_floor(mel: np.ndarray, win_frames: int = 80) -> np.ndarray:
     """Minimum-statistics per-band noise floor tracker (15th percentile in sliding 0.8s window)."""
@@ -56,27 +40,6 @@ def track_noise_floor(mel: np.ndarray, win_frames: int = 80) -> np.ndarray:
     return out
 
 
-def compute_syllabic_modulation(mel: np.ndarray) -> np.ndarray:
-    """Compute per-frame 3–8 Hz syllabic modulation strength across mid-speech bands (2..18)."""
-    T = mel.shape[0]
-    if T < 5:
-        return np.zeros(T, dtype=np.float64)
-    sub = mel[:, 2:18]
-    pad = 12
-    padded = np.pad(sub, ((pad, pad), (0, 0)), mode="edge")
-    # Convolve each band with cos & sin 5.5 Hz kernels
-    c_resp = np.zeros_like(sub)
-    s_resp = np.zeros_like(sub)
-    kc, ks = MOD_KERNEL[0], MOD_KERNEL[1]
-    for k in range(25):
-        sl = padded[k : k + T]
-        c_resp += kc[k] * sl
-        s_resp += ks[k] * sl
-    mod_mag = np.sqrt(c_resp * c_resp + s_resp * s_resp)
-    # Syllabic speech modulates DIFFERENT formant bands differently (spectral diversity!)
-    return mod_mag.mean(axis=1)
-
-
 def analyze_noise_and_speech(
     mel: np.ndarray,
     log_rms: np.ndarray,
@@ -89,7 +52,7 @@ def analyze_noise_and_speech(
 
     Returns:
       - mel_clean: float64[T, 24] gently Wiener-cleaned Mel log-power (preserves weak consonants!)
-      - feat_weights: float64[T, 76] Bayesian missing-feature precision weights in [0.08, 1.0]
+      - feat_weights: float64[T, 53] Bayesian missing-feature precision weights in [0.14, 1.0]
       - speech_mask: bool[T] local speech-island mask (immune to silence padding)
       - has_speech: bool (utterance-level non-speech rejection)
       - est_snr_db: float (estimated active speech SNR in dB)
@@ -120,7 +83,6 @@ def analyze_noise_and_speech(
     snr_log = np.maximum(0.0, mel - noise_floor)
     snr_mid = snr_log[:, 2:18].mean(axis=1)
     snr_hi = snr_log[:, 14:24].mean(axis=1)
-    mod_env = compute_syllabic_modulation(mel)
 
     # Spectral flatness / tone rejection: pure tones concentrate energy in 1–2 bands
     lin_p = np.exp(mel - mel.max(axis=1, keepdims=True))

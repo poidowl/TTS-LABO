@@ -1,5 +1,6 @@
 // General American timing and intonation. Durations are authored hypotheses
 // in 10 ms FS01 rows. No silent vowel may be inferred between consonants.
+import { validateEnglishLaws } from "./laws.mjs";
 import { readEnglish } from "./words.mjs";
 import { delivery, nucleus, timing, terminal, intonate } from "./delivery.mjs";
 import { planBreaks } from "./phrasing.mjs";
@@ -60,6 +61,63 @@ function length(parts, index, reduced, final) {
   return n;
 }
 
+// Learn a phone's clock once. Preserve contextual shortening, phrase
+// lengthening, focus and user rate as separate controls.
+function rhythmTable(laws) {
+  if (laws === undefined) return null;
+  validateEnglishLaws(laws);
+  const table = new Map();
+  for (const [key, profile] of Object.entries(laws.phones)) {
+    if (profile.rhythm === undefined) continue;
+    const {n, medianMs} = profile.rhythm ?? {};
+    if (!Number.isSafeInteger(n) || n < 1 || n > profile.n ||
+        !Number.isFinite(medianMs) || medianMs < 15 || medianMs > 450)
+      throw Error("Invalid English rhythm " + key);
+    const vowel = /[012]$/.test(key);
+    const p = {phone: vowel ? key.slice(0,-1) : key, stress: vowel ? Number(key.at(-1)) : null};
+    const baseMs = 10 * length([p], 0, false, false);
+    const ratio = Math.max(0.55, Math.min(1.6, medianMs / baseMs));
+    table.set(key, {n, medianMs, baseMs, factor: 1 + n / (n + 6) * (ratio - 1)});
+  }
+  if (!table.size) throw Error("No measured English rhythm. Fit with --rhythm");
+  return table;
+}
+
+// Distribute the original phrase budget among measured phones only.
+// Fix any sub-minimum spans first, then round cumulative boundaries so
+// that the last boundary lands on the original hop. Never stretch silences.
+function keepTempo(phrase, words, budget) {
+  const supported = phrase.filter(e=>e.rhythm);
+  const widths = new Map(phrase.map(e=>[e,e.hi-e.lo]));
+  let active = supported;
+  while (active.length) {
+    const scale = budget / active.reduce((sum,e)=>sum+widths.get(e),0);
+    const fixed = active.filter(e=>widths.get(e)*scale < 3);
+    if (!fixed.length) {
+      let end = 0;
+      for (const e of active) {
+        const start = Math.round(end);
+        end += widths.get(e)*scale;
+        widths.set(e,Math.round(end)-start);
+      }
+      break;
+    }
+    active = active.filter(e=>widths.get(e)*scale >= 3);
+    for (const e of fixed) widths.set(e,3);
+    budget -= fixed.length*3;
+  }
+  let cursor = phrase[0].lo, previous;
+  for (const e of phrase) {
+    const w = words[e.wordIndex];
+    if (previous !== w) w.lo = cursor;
+    e.lo = cursor;
+    cursor += widths.get(e);
+    w.hi = e.hi = cursor;
+    previous = w;
+  }
+  return cursor;
+}
+
 export function planEnglish(text, options = {}) {
   const { speed = 1, pitch = 165, range = 1 } = options;
   if (typeof text !== "string" || !text.trim() || text.length > 1500)
@@ -70,14 +128,20 @@ export function planEnglish(text, options = {}) {
   if (!words.length) throw Error("No English words");
   const d = delivery(words,options);
   const parts = words.map(w=>syllabify(w.phones));
+  const clock = rhythmTable(options.rhythm);
+  if (options.keepTempo && !clock) throw Error("Keeping tempo requires measured rhythm");
+  if (clock) for (const pp of parts) for (const p of pp) {
+    const measured = clock.get(p.phone + (p.stress ?? ""));
+    if (measured) p.rhythm = measured;
+  }
   const neutralMs = parts.map((pp,i)=>{
     const reduced = !words[i].after && weak.has(words[i].word.toLowerCase());
-    return pp.reduce((ms,_,j)=>ms+10*Math.round(length(pp,j,reduced,false)),0);
+    return pp.reduce((ms,_,j)=>ms+10*Math.round(length(pp,j,reduced,false)*(options.keepTempo ? 1 : pp[j].rhythm?.factor ?? 1)),0);
   });
   const pauses = d.phrasing==="auto" ? planBreaks(words,neutralMs) : new Map();
   for (const [index,pause] of d.manual) pauses.set(index,pause);
   const events = [], phrases = [];
-  let cursor = 0, begin = 0;
+  let cursor = 0, begin = 0, budget = 0;
   function append(e,n) {
     events.push({...e,lo:cursor,hi:cursor+n});
     cursor += n;
@@ -97,7 +161,9 @@ export function planEnglish(text, options = {}) {
     if (highlight) w.focus=true;
     for (const [i,p] of pp.entries()) {
       const emphasis=p===highlight;
-      const duration=length(pp,i,reduced,final)*timing(p,emphasis,reduced,final,d);
+      const base=length(pp,i,reduced,final)*timing(p,emphasis,reduced,final,d);
+      const duration=base*(p.rhythm?.factor ?? 1);
+      if (options.keepTempo && p.rhythm) budget += Math.max(3,Math.round(base/speed));
       const n = Math.max(3, Math.round(duration/speed));
       const gain=(p.stress===1 ? 1 : p.stress===2 ? 0 : -2.8) - (reduced ? 2 : 0);
       const db=p.stress===null ? 0 : emphasis ? 3.8+d.gain : gain+(p.stress && !reduced ? d.gain : 0);
@@ -106,6 +172,10 @@ export function planEnglish(text, options = {}) {
     w.hi = cursor;
     if (final) {
       const phrase=events.slice(begin);
+      if (options.keepTempo) {
+        cursor = keepTempo(phrase,words,budget);
+        budget = 0;
+      }
       const kind=terminal(d,w.after,last,pause && !w.after);
       intonate(phrase,kind,pitch,range,d);
       // Explicit pauses are wall-clock values. Automatic and punctuation

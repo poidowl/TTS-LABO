@@ -1,13 +1,9 @@
-import { useEnglishLaws } from "./laws.mjs";
-import { planEnglish } from "./prosody.mjs";
-import { articulate } from "./instrument.mjs";
+import { englishScore } from "./score.mjs";
 import { encode132 } from "../algebra/desk-engine.mjs";
 import sparkless from "../on_air/sparkless.cjs";
 
 export function speakEnglish(text, options = {}) {
-  const plan = planEnglish(text, options);
-  const frames = articulate(plan.events, options);
-  if (options.laws !== undefined) useEnglishLaws(plan.events, frames, options.laws);
+  const {frames, ...plan} = englishScore(text, options);
   const fs01 = encode132(frames);
   const audio = sparkless(fs01, { glottalDepth:0, plosiveGuard:false, residualScale:1 });
   let peak = 0;

@@ -3,7 +3,7 @@
 // shrinkage n/(n+6) as the Genesis retention estimator. Weight is exposed
 // per event. No changes to word choice, timing, voicing clock or RMS budget.
 const phoneKey = /^(?:[BDFGKLMNPRSTVWYZ]|CH|DH|HH|JH|NG|SH|TH|ZH|(?:AA|AE|AH|AO|AW|AY|EH|ER|EY|IH|IY|OW|OY|UH|UW)[012])$/;
-export function useEnglishLaws(events,frames,laws) {
+export function validateEnglishLaws(laws) {
   if (laws?.version !== "en-1" || !laws.phones || typeof laws.phones !== "object" ||
       Array.isArray(laws.phones) || !Object.keys(laws.phones).length)
     throw Error("Expected English en-1 acoustic rules");
@@ -15,6 +15,10 @@ export function useEnglishLaws(events,frames,laws) {
           r.every((x,j)=>Number.isFinite(x) && (j<129 ? x>=-80 && x<=22 : x>=0 && x<=1))))
       throw Error("Invalid English target " + name);
   }
+}
+
+export function useEnglishLaws(events,frames,laws) {
+  validateEnglishLaws(laws);
   for (const e of events) {
     if (e.phone === "SIL") continue;
     const key = e.phone + (e.stress ?? "");

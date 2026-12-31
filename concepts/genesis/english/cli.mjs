@@ -6,15 +6,15 @@ import {encodeWav} from "../../../src/wav.mjs";
 import {parseCMU} from "./words.mjs";
 import {speakEnglish} from "./speak.mjs";
 
-const spec = { pause:{type:"string",multiple:true}, strict:{type:"boolean"}, help:{type:"boolean"} };
-for (const key of ["style","focus","ending","phrasing","dict","laws","speed","pitch","range","tract","wav","fs01","trace"])
+const spec = { pause:{type:"string",multiple:true}, strict:{type:"boolean"}, "keep-tempo":{type:"boolean"}, help:{type:"boolean"} };
+for (const key of ["style","focus","ending","phrasing","dict","laws","rhythm","movement","speed","pitch","range","tract","wav","fs01","trace"])
   spec[key] = {type:"string"};
 try {
   const {values:v,positionals} = parseArgs({options:spec,allowPositionals:true});
   if (v.help) {
     console.log('node concepts/genesis/english/cli.mjs "Hello, world." --wav hello.wav\n' +
       'Use - for stdin. Optional --fs01 file.koe --trace plan.json --dict cmudict.dict --strict\n' +
-      '--pitch 165 --range 1 --speed 1 --tract 1 --laws speaker.laws.json\n' +
+      '--pitch 165 --range 1 --speed 1 --tract 1 [--laws speaker.laws.json | --movement file] [--rhythm file [--keep-tempo]]\n' +
       '--style plain|conversational|lively|reflective --ending auto|rise|fall|level|fall-rise\n' +
       '--focus auto|none|N --phrasing auto|punctuation --pause N=MS (repeatable, 1-based words)\n' +
       'No output paths prints the score on stdout. Existing files are never overwritten.');
@@ -28,8 +28,9 @@ try {
       if(!m) throw Error("Expected --pause N=MS");
       return {after:Number(m[1])-1,ms:Number(m[2])};
     });
+    if (v["keep-tempo"]) options.keepTempo = true;
     if (v.dict!==undefined) options.dictionary = parseCMU(readFileSync(v.dict,"utf8"));
-    if (v.laws!==undefined) options.laws = JSON.parse(readFileSync(v.laws,"utf8"));
+    for (const key of ["laws","movement","rhythm"]) if (v[key]!==undefined) options[key] = JSON.parse(readFileSync(v[key],"utf8"));
     for (const key of ["pitch","range","speed","tract"]) if (v[key]!==undefined) options[key]=Number(v[key]);
     const line=positionals[0]==="-" ? readFileSync(0,"utf8") : positionals[0];
     const {audio,fs01,sampleRate,...trace}=speakEnglish(line,options);

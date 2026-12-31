@@ -31,8 +31,8 @@ export function exampleSpeaker() {
   return fitSpeaker(["ja","en","es","ca"].map(artificial));
 }
 
-export function speak(lang,text,profile) {
-  const score = plan(lang,text);
+export function speak(lang,text,profile,options = {}) {
+  const score = plan(lang,text,options);
   const frames = project(score.frames,profile);
   const pcm = render(Buffer.from(encode132(frames)));
   const {bytes,clipped} = wav(pcm);

@@ -80,7 +80,7 @@ def shapes(signal, centres):
     return valid, np.column_stack((db, ap[valid]))
 
 
-def observations(signal, spans):
+def observations(signal, spans, *, with_duration=False):
     # Partition each label independently. A loud neighbour must not make
     # an empty label eligible. Each phone occurrence gets one vote.
     centres, regions = [], []
@@ -104,16 +104,19 @@ def observations(signal, spans):
         phase = (np.asarray(centres[first:last]) - start) / (stop - start)
         phase = phase[valid[first:last]]
         knots = np.column_stack([np.interp(PHASES, phase, lane) for lane in measured[a:b].T])
-        yield symbol, knots
+        yield (symbol, knots, 1000 * (stop - start) / RATE) if with_duration else (symbol, knots)
 
 
-def fit(folder):
+def fit(folder, *, rhythm=False):
     if not folder.is_dir():
         raise ValueError("Expected a folder of aligned WAV and JSON pairs")
     pool = defaultdict(list)
+    durations = defaultdict(list)
     for wav in sorted(folder.glob("*.wav")):
-        for symbol, knots in observations(*pair(wav)):
+        for symbol, knots, ms in observations(*pair(wav), with_duration=True):
             pool[symbol].append(knots)
+            if rhythm and 15 <= ms <= 450:
+                durations[symbol].append(ms)
     if not pool:
         raise ValueError("No usable English phone observations")
     phones = {}
@@ -125,10 +128,15 @@ def fit(folder):
         db -= 10 * np.log10(np.mean(10 ** (db / 10), axis=1, keepdims=True))
         np.maximum(db, -80, out=db)
         phones[symbol] = {"n": len(examples), "rows": rows.round(6).tolist()}
+        if durations[symbol]:
+            phones[symbol]["rhythm"] = {
+                "n": len(durations[symbol]),
+                "medianMs": round(float(np.median(durations[symbol])), 3),
+            }
     return {"version": "en-1", "phones": phones}
 
 
-def write_laws(folder, destination):
+def write_laws(folder, destination, *, rhythm=False):
     parent = destination.parent.resolve(strict=True)
     if not destination.name.endswith(".laws.json"):
         raise ValueError("Expected a .laws.json destination")
@@ -142,7 +150,7 @@ def write_laws(folder, destination):
     output = parent / destination.name
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)
-    payload = json.dumps(fit(folder), allow_nan=False, separators=(",", ":")) + "\n"
+    payload = json.dumps(fit(folder, rhythm=rhythm), allow_nan=False, separators=(",", ":")) + "\n"
     # Exclusive creation also protects against a file appearing during fit.
     fd = os.open(output, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as dst:
@@ -153,8 +161,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
     parser.add_argument("destination", type=Path)
+    parser.add_argument("--rhythm", action="store_true", help="Also measure stressed phone durations")
     args = parser.parse_args()
     try:
-        write_laws(args.folder, args.destination)
+        write_laws(args.folder, args.destination, rhythm=args.rhythm)
     except (ValueError, OSError, wave.Error, EOFError) as exc:
         parser.error(str(exc))

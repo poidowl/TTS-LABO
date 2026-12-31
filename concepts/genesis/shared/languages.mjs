@@ -2,7 +2,7 @@
 // the observation language. The planner knows only the requested output.
 import { generate } from "../../akina/neon/algebra.mjs";
 import { articulate } from "../english/instrument.mjs";
-import { planEnglish } from "../english/prosody.mjs";
+import { englishScore } from "../english/score.mjs";
 import { romancePlan, romanceVowel } from "./romance.mjs";
 import { demoModel } from "./demo-model.mjs";
 
@@ -34,19 +34,20 @@ export function reference(lang, key) {
   });
 }
 
-export function plan(lang, text = samples[lang]) {
+export function plan(lang, text = samples[lang], options = {}) {
+  if (lang !== "en" && Object.keys(options).length) throw Error("English options require --lang en");
   if (!languages.includes(lang)) throw Error("Unsupported output language");
   let score;
   if (lang === "ja") score = generate(text, japanese);
   else if (lang === "en") {
-    score = planEnglish(text, {pitch: 220});
-    score.frames = articulate(score.events);
+    score = englishScore(text, {...options, pitch: 220});
   } else score = romancePlan(lang, text);
   const events = score.events.map(e => ({
     phone: e.group === -1 || e.phone === "SIL" ? "SIL"
       : lang === "en" ? e.phone + (e.stress ?? "") : e.requested,
     stress: lang === "en" ? e.stress ?? null : lang === "ja" ? null : e.acc ?? false,
     lo: e.lo, hi: e.hi,
+    ...(e.rhythm ? {rhythm:e.rhythm} : {}),
   }));
   if (!events.some(e => e.phone && e.phone !== "SIL") ||
       events.at(-1).hi !== score.frames.length || events.some((e,i) =>

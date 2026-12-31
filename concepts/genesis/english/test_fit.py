@@ -50,6 +50,22 @@ class EnglishFit(unittest.TestCase):
         self.assertEqual(self.out.stat().st_mode & 0o077, 0)
         self.assertEqual(len(list(self.folder.iterdir())), 3)
 
+    def test_optional_rhythm_uses_eligible_label_spans_per_stress(self):
+        # A silent B, a sub-15 ms AH0 and an over-450 ms SH get no duration vote.
+        labels = [["B", 600], ["AH0", 360], ["AH0", 960], ["AH0", 1440],
+                  ["AH0", 120], ["AH1", 10800], ["SH", 10920]]
+        self.fixture(labels, count=sum(n for _, n in labels))
+        fit.write_laws(self.folder, self.out, rhythm=True)
+        phones = json.loads(self.out.read_text())["phones"]
+        self.assertEqual(set(phones), {"AH0", "AH1", "SH"})
+        self.assertEqual(phones["AH0"]["n"], 4)
+        self.assertEqual(phones["AH0"]["rhythm"], {"n": 3, "medianMs": 40})
+        self.assertEqual(phones["AH1"]["rhythm"], {"n": 1, "medianMs": 450})
+        self.assertNotIn("rhythm", phones["SH"])
+        for profile in phones.values():
+            profile.pop("rhythm", None)
+        self.assertEqual(phones, fit.fit(self.folder)["phones"])
+
     def test_outlier_and_unstable_frames(self):
         self.fixture([["SIL", 600], ["EY1", 1200], ["EY1", 1200], ["EY1", 1200], ["S", 600]])
         power = np.ones((35, 513))

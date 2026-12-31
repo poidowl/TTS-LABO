@@ -53,7 +53,7 @@ function tap(palatal) {
 function onset(key, next) {
   const phone = consonants[key];
   const event = (phone, lo, n) => ({ phone, lo, hi: lo + n, hz: Array(n).fill(220) });
-  const rows = articulate([event("AH", 0, 2), event(phone, 2, 7), event(next, 9, 2)])
+  const rows = articulate([{ ...event("AH", 0, 2), padding: true }, event(phone, 2, 7), event(next, 9, 2)])
     .slice(2, 9).map(x => x.row);
   // Carry low-band voicing through the closure and resume it immediately
   // after the mixed burst, without the instrument's trailing hop of air.

@@ -65,3 +65,22 @@ test("silence bounds coarticulation and malformed plans are rejected", () => {
   assert.throws(() => articulate([{ ...plan("R")[0], hz: [165] }]), /prosody/);
   assert.throws(() => articulate(plan("R"), { tract: NaN }), /tract/);
 });
+
+test("intervocalic consonants retain the transition on each side", () => {
+  const middle = (before, phone, after) =>
+    articulate(plan([before, phone, after].join(" "))).slice(10, 20).map(f => f.row.slice(0, 129));
+  for (const p of ["L", "R", "N", "M", "W", "Y"]) {
+    const original = middle("AA", p, "IY");
+    const onset = middle("UW", p, "IY");
+    const offset = middle("AA", p, "UW");
+    assert.notDeepEqual(original[0], onset[0], p);
+    assert.deepEqual(original[0], offset[0], p);
+    assert.notDeepEqual(original[9], offset[9], p);
+    assert.deepEqual(original[9], onset[9], p);
+  }
+  // The tongue moves between two different places of velar closure.
+  const f2 = articulate(plan("UW NG IY")).slice(10, 20).map(f => f.row[135]);
+  assert.ok(f2[0] < f2[5] && f2[5] < f2[9]);
+  // Air through the following vowel remains the special case.
+  assert.deepEqual(middle("AA", "HH", "IY"), middle("UW", "HH", "IY"));
+});

@@ -44,7 +44,7 @@ export function romanceVowel(lang, symbol) {
 function consonant(phone, isCoda = false) {
   const event = (p, lo, n) => ({ phone: p, lo, hi: lo + n, hz: Array(n).fill(220) });
   const left = ["P", "T", "K"].includes(phone) ? "S" : "AH";
-  return articulate([event(left, 0, 2), { ...event(phone, 2, 7), isCoda }, event("AH", 9, 2)])
+  return articulate([{ ...event(left, 0, 2), padding: true }, { ...event(phone, 2, 7), isCoda }, event("AH", 9, 2)])
     .slice(2, 9).map(x => x.row);
 }
 

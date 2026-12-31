@@ -74,8 +74,16 @@ function trajectory(event, prev, next, age, left, t) {
   const p = event.phone;
   let f = target(event, t);
   if (p === "HH" && !rest(next)) return target(next, 0);
+  // A consonant has a single path through its constriction. Establish
+  // that path before applying either edge. Otherwise the following
+  // vowel resets the preceding transition even at zero influence.
+  if (!isVowel(p)) {
+    const incoming = !prev?.padding && isVowel(prev?.phone) ? locus(event, target(prev, 1), t) : null;
+    const outgoing = isVowel(next?.phone) ? locus(event, target(next, 0), t) : null;
+    f = incoming && outgoing ? blend(incoming, outgoing, ease(t)) : incoming ?? outgoing ?? f;
+  }
   for (const [neighbor, distance, edge] of [[prev, age, 1], [next, left, 0]]) {
-    if (rest(neighbor)) continue;
+    if (rest(neighbor) || neighbor.padding) continue;
     const q = neighbor.phone;
     // Keep a stable target even in a short, unstressed nucleus.
     const span = Math.min((age + left) * 0.56, approximant.has(q) ? 6 : 4);
@@ -85,7 +93,7 @@ function trajectory(event, prev, next, age, left, t) {
       f = blend(f, locus(neighbor, f, edge), w * pull);
     } else if (isVowel(q)) {
       const v = target(neighbor, edge);
-      f = blend(locus(event, v, t), v, w * (approximant.has(p) ? 0.22 : 0.12));
+      f = blend(f, v, w * (approximant.has(p) ? 0.22 : 0.12));
     } else if (approximant.has(p) && (approximant.has(q) || nasal.has(q))) {
       f = blend(f, target(neighbor, edge), w * 0.44);
     }

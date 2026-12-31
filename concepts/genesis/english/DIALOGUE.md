@@ -35,7 +35,7 @@ B: The blue box.
 
 淡々と読む場合の行間は一律300 ms。演じる場合は相づち150 ms、聞き返し170 ms、一語の訂正195 ms、ためらい470 ms など。両モードとも通常は相手の前の行を参照できます。live、read などの一語の聞き返しでは、相手の使った読みが一意ならそれを引き継ぎます。通常の綴りだけを採点すると、この読み違いは検出できません。
 
-JSON の lines に台本と指定した読み、acted、useContrast、pace に各設定があります。響きの移り変わりを選んだときだけ motion が true で加わります。turns は演技の根拠となった分類、行間、強調語、語尾を記録。words は各語の原文位置、出所、読み、timing は各音の開始・終了時刻を会話の先頭からミリ秒で記録します。適用された音だけに contrast の観測数と最大変化量や rhythm の係数と標本数が入ります。復元時は台本から再合成して発声計画を照合します。音声波形は JSON に入りません。音まで一致させるには同じ声・辞書・規則・合成器を使ってください。
+JSON の lines に台本と指定した読み、acted、useContrast、pace に各設定があります。響きの移り変わりを選ぶと motion、単語の連結を選ぶと linking が true で加わります。連結で時間を移した場合、D の timing に link が付き、移動量を movedMs で確認できます。turns は演技の根拠となった分類、行間、強調語、語尾を記録。words は各語の原文位置、出所、読み、timing は各音の開始・終了時刻を会話の先頭からミリ秒で記録します。適用された音だけに contrast の観測数と最大変化量や rhythm の係数と標本数が入ります。復元時は台本から再合成して発声計画を照合します。音声波形は JSON に入りません。音まで一致させるには同じ声・辞書・規則・合成器を使ってください。
 
 ## 機械による聞き取り
 
@@ -68,7 +68,7 @@ python3 "$g/build-bench.py" --dialogue --spelling "$D/reader-all.json" \
   "$d" "$out/Genesis-Radio.html"
 ```
 
-響きの移り変わりの表は[作成手順](tour/CONTOUR.md)を参照してください。両コマンドで --contour を省くと中央の響きまでの版で使えます。
+響きの移り変わりの表は[作成手順](tour/CONTOUR.md)を参照してください。ビルド時に `--contour` を省くと中央の響きまでの版で使えます。標準の48音声はどちらのビルドでも同じです。
 
 プレイヤーで保存した発声計画を PLAN とすると、同じ合成を端末で行えます。既存の WAV を上書きしません。
 
@@ -95,6 +95,6 @@ g=concepts/genesis/english
 printf '%s\n' 'A: Did you read my note?' 'B: I read it yesterday.' | node "$g/radio.mjs" - take
 ```
 
-With the fitted tables, add `--dict cmudict/cmudict.dict --spelling rules/reader-all.json --contrast rules/contrast.json`. Use `--plain` for even pauses, `--strict` to reject unknown words, or replace the last table with `rules/contour.json` to try the changing tone. For learned timing add `--rhythm rules/clocks/clock-12.json` and optionally `--keep-tempo`.
+With the fitted tables, add `--dict cmudict/cmudict.dict --spelling rules/reader-all.json --contrast rules/contrast.json`. Use `--plain` for even pauses, `--strict` to reject unknown words, or replace the last table with `rules/contour.json` to try the changing tone. Add `--linking` to let a final d share its duration with the following weak vowel. For learned timing add `--rhythm rules/clocks/clock-12.json` and optionally `--keep-tempo`.
 
 The new directory contains a 48 kHz mono **dialogue.wav**, timed **dialogue.srt** and a **dialogue.json** speech plan. Captions follow the displayed words, including dollar signs and times. Long turns split at word boundaries using the synthesis clock. The WAV itself is continuous. Open the JSON in the player built with the same rules or use [replay.mjs](tour/replay.mjs). For the same script, voice rules and performance, the desktop CLI and browser are expected to make the same plan. Different math libraries can affect the last bit of the PCM.

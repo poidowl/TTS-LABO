@@ -26,19 +26,19 @@ def checked(path, digest):
     return json.loads(raw)
 
 
-def select(root):
+def select(root, *, history=HISTORY, seed="default-r8:", count_per_file=8, files=FILES):
     def key(line):
         return re.sub("[^a-z]", "", line.lower())
 
     def rank(row):
-        return sha256(("default-r8:" + row["dialogue_id"]).encode()).digest()
+        return sha256((seed + row["dialogue_id"]).encode()).digest()
 
-    old = [s for name, digest in HISTORY.items()
+    old = [s for name, digest in history.items()
            for s in checked(root/(name+".json"), digest)]
     used = {s["id"] for s in old}
     seen = {key(t["text"]) for s in old for t in s.get("lines", [s])}
     chosen = []
-    for n in FILES:
+    for n in files:
         folder = root/"service-input"
         path = folder/f"dialogues_{n:03}.json"
         if not path.exists():
@@ -61,10 +61,10 @@ def select(root):
             seen.update(key(t["text"]) for t in lines)
             chosen.append(dict(id=ident, lines=lines, order="ab" if count % 4 < 2 else "ba"))
             count += 1
-            if count == 8:
+            if count == count_per_file:
                 break
-        if count != 8:
-            raise ValueError("Insufficient independent openings")
+        if count != count_per_file:
+            raise ValueError(f"Insufficient independent openings in {n}")
     return chosen
 
 

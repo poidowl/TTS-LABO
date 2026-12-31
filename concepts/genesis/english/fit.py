@@ -136,10 +136,8 @@ def fit(folder, *, rhythm=False):
     return {"version": "en-1", "phones": phones}
 
 
-def write_laws(folder, destination, *, rhythm=False):
+def private_destination(destination):
     parent = destination.parent.resolve(strict=True)
-    if not destination.name.endswith(".laws.json"):
-        raise ValueError("Expected a .laws.json destination")
     source_root = Path(__file__).resolve().parents[3]
     for directory in (parent, *parent.parents):
         git = directory / ".git"
@@ -150,6 +148,13 @@ def write_laws(folder, destination, *, rhythm=False):
     output = parent / destination.name
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)
+    return output
+
+
+def write_laws(folder, destination, *, rhythm=False):
+    if not destination.name.endswith(".laws.json"):
+        raise ValueError("Expected a .laws.json destination")
+    output = private_destination(destination)
     payload = json.dumps(fit(folder, rhythm=rhythm), allow_nan=False, separators=(",", ":")) + "\n"
     # Exclusive creation also protects against a file appearing during fit.
     fd = os.open(output, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)

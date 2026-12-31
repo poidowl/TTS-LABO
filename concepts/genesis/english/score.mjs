@@ -2,6 +2,7 @@ import { planEnglish } from "./prosody.mjs";
 import { articulate } from "./instrument.mjs";
 import { useEnglishLaws } from "./laws.mjs";
 import { applyContrast } from "./contrast.mjs";
+import { coarticulationVersion } from "./coarticulation.mjs";
 import { applyMovement } from "./movement.mjs";
 
 // Shared and standalone English take the same path up to speaker projection.
@@ -12,6 +13,8 @@ export function englishScore(text, options = {}) {
     throw Error("Absolute English laws already include phone contrasts");
   if (options.movement !== undefined && options.contrast?.contour)
     throw Error("A contrast contour already includes spectral movement");
+  if (options.contrast?.version===coarticulationVersion && options.rhythm?.release)
+    throw Error("Coarticulation already models stop releases. Use a duration-only clock.");
   const plan = planEnglish(text, options);
   const frames = articulate(plan.events, options);
   if (options.laws !== undefined) useEnglishLaws(plan.events, frames, options.laws);

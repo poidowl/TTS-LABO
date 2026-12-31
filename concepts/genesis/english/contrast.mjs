@@ -1,5 +1,6 @@
 // Learn how a phone differs from the *same reader's* other phones.
 // No absolute recording spectrum, pitch, timing, or sampled excitation.
+import { coarticulationVersion, validateCoarticulation, applyCoarticulation } from "./coarticulation.mjs";
 import { validateEnglishLaws } from "./laws.mjs";
 import { articulate } from "./instrument.mjs";
 
@@ -109,6 +110,7 @@ export function learnContrast(sources,{contour=false}={}) {
 }
 
 export function validateContrast(table) {
+  if (table?.version===coarticulationVersion) return validateCoarticulation(table);
   if (table?.version!=="en-contrast-1" || !Array.isArray(table.fits) || !table.fits.length ||
       !table.fits.every(f => Number.isFinite(f?.scale) && f.scale>=0.875 && f.scale<=1.125 &&
         f.correlation>0 && Number.isFinite(f.correlation) && f.correlation<=1 &&
@@ -156,6 +158,8 @@ function correction(e,frames,tract,profile,nominalRow) {
 export function applyContrast(events,frames,table,tract=1) {
   validateContrast(table);
   if (!Number.isFinite(tract) || tract<0.75 || tract>1.3) throw RangeError("Invalid tract scale");
+  if (table.version===coarticulationVersion)
+    return applyCoarticulation(events,frames,table,tract);
   const templates=new Map();
   for (const e of events) {
     const key = e.phone+(e.stress??"");

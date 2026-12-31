@@ -2560,6 +2560,20 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：WAV/マイクの信号から声門3次・声道46次の線形予測フィルタと励振信号を分け、母音フォルマントと声門共鳴・傾斜を独立に編集する非ニューラル方式。44.1kHz、2012年Intel i7 MacBook Proで遅延46ms（著者報告）。学習不要の解析・再合成デモであり、励振残差を再利用するので新規文の完全合成ではない。本文に大規模聴取評価はなく、kawaiiも未検証。
   - ラボで何を一つ試す：既存の原音・Genesis生成音について、同じ音素/抑揚区間で声門3係数と声道側の残差を別々に見て、響きと発音規則の分離が安定するかを調べる。
 
+### 音響モデルの係数共有・低次元化と会話中の息（2027-01-01）
+
+- **[Designing a Reduced Feature-Vector Set for Speech Recognition by Using KL/GPD Competitive Training](https://doi.org/10.21437/Eurospeech.1997-557)**（Nitta・Kawamura、東芝、1997、[本文 §3–4](https://www.isca-archive.org/eurospeech_1997/nitta97_eurospeech.pdf)）。
+  - 何がわかった：日本語の音響区間652種類を168種類にまとめ、192次元の時系列特徴を32–48次元に射影して重心との距離で分類。著者によれば区間量子化段の処理量・記憶量は従来の1/30–1/40で同程度の性能。従来500kBのcodebookが対象で、全ASRの容量ではない。未知男性5人×492孤立語のHMM評価で、24次元の射影まで識別学習すると単語誤り率6→4%。自由音素列のPERではない。
+  - ラボで何を一つ試す：MIMIの既存LDA射影を固定した場合と、同じ次元・同じ学習分割で誤分類する音素の距離を離すよう射影を再推定した場合の、未学習話者PER・係数数を比較する。
+
+- **[Effective Vector Quantization for a Highly Compact Acoustic Model for LVCSR](https://doi.org/10.21437/ICSLP.2000-814)**（Pan・Yuan・Yan、Intel China、2000、[本文 §4・表1–3](https://www.isca-archive.org/icslp_2000/pan00d_icslp.pdf)）。
+  - 何がわかった：中国語51,000語の音声認識で、非ニューラルHMMのガウス平均と分散を別々の共有表に置く（平均8192、分散256の代表ベクトル／特徴群）。110発話・男女11人のテストで音響モデル21.42→2.75MB、WER9.8→10.3%。分散だけ共有した場合11.95MB、WER9.7%。辞書や実行部の容量を含まず、現代の自由音素列とは別競技。
+  - ラボで何を一つ試す：MIMIの線形項・二次項の係数共有を切り分け、元の係数をそのまま丸める方法と同サイズでPER差を測る。語彙モデルを変えず、未学習話者で検証する。
+
+- **[The roles of breathy/whispery voice qualities in dialogue speech](https://www.isca-archive.org/speechprosody_2008/ishi08_speechprosody.html)**（Ishi・Ishiguro・Hagita、2008、[本文 §2–3](https://www.isca-archive.org/speechprosody_2008/ishi08_speechprosody.pdf)）。
+  - 何がわかった：日本語自然会話21819発話のうち、二人の聴取者が共に息漏れ／ささやきを認めた1134発話を質的に分析。息は強調、相づちの関心、柔らかな声と組み合わさった優しさ、低出力では内緒話などにも現れた。意味ラベルの一致は当初38.9%、協議後69.5%。同じ息が常に好ましさを生む証拠ではなく、kawaiiの評価もない。
+  - ラボで何を一つ試す：同文・同じF0・総音量で、息の量を全体に増やすのではなく、冒頭・アクセント・末尾のうち一箇所だけ変えた短い聴き比べを作る。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

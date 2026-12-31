@@ -2588,6 +2588,20 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：スウェーデン語の一発話から5声質×3音量をKlatt型合成し、アイルランド英語母語話者16人が6組の情動・態度を評定。知覚上同じ大きさでも声質の効果は残る。一定の声質で±2dB変えると、息漏れ/ささやき等は小さい側で低活性の情動が強まり、緊張声は大きい側で高活性の情動が強まる傾向。単一発話・小人数、kawaiiの判定なし。
   - ラボで何を一つ試す：同じ声質で出力音量だけ±2dB、同じ知覚音量で声質だけ変えた2組を分け、優しさと可愛さを独立して聴き比べる。RMS一致と知覚音量一致を同一視しない。
 
+### 2027-01-01：音素列の直接学習・声門と知覚の独立性
+
+- **[Discriminative Kernel-Based Phoneme Sequence Recognition](https://doi.org/10.21437/Interspeech.2006-217)**（Keshet ほか、2006、[本文 §3–5・表2](https://www.isca-archive.org/interspeech_2006/keshet06_interspeech.pdf)）
+  - 何がわかった：TIMIT 3600発話学習・96検証、39音素のcore test自由列認識。音響・区間長・音素遷移カーネルの分解で動的計画法を用い、編集距離に応じた識別学習でPER45.1%、比較HMM40.9%。挿入が5.9対3.6%と多い。小型モデルとは実証されておらず、コード所在は当時の論文に記載、現在の配布未確認。
+  - ラボで何を一つ試す：MIMIの同一デコーダ・未学習話者分割で、区間スコア学習時の挿入/削除コストを編集距離で調整した場合のPERとサイズ増加を測る。非ニューラルだが現行MIMIと直接順位比較不可。
+
+- **[On the Interdependencies between Voice Quality, Glottal Gaps, and Voice-Source related Acoustic Measures](https://doi.org/10.21437/Interspeech.2010-5)**（Shue・Chen・Alwan、2010、[本文 §2–4・表3](https://www.isca-archive.org/interspeech_2010/shue10_interspeech.pdf)）
+  - 何がわかった：6人（男女各3）の持続/i/、3段階の高さと3種の発声、音声と高速声門画像を同期計測。H1−H2は開口時間比OQだけでなくパルス非対称度αとも相関（r=.6563、−.4730）。声門の隙間と息っぽさは同一でなく、HNRはOQよりαにやや強く相関。持続母音・少人数の研究で、kawaiiの知覚測定なし。
+  - ラボで何を一つ試す：F0・声道・OQ・音量を固定して周期内パルス非対称度だけを振った音を作り、H1−H2とHNRを別々に記録し聴き比べる。単一指標から声門運動を逆算しない。
+
+- **[Pitch-Range Perception: The Dynamic Interaction Between Voice Quality and Fundamental Frequency](https://doi.org/10.21437/Interspeech.2016-1483)**（Kuang・Liberman、2016、[本文 §2–4・図5–6](https://www.isca-archive.org/interspeech_2016/kuang16_interspeech.pdf)）
+  - 何がわかった：英語話者女性一人の再合成/ma/列、基音11段階と傾斜条件4通り、英語聴取者40人ずつ別集団。高域を6dB/oct強めると低めの女性F0範囲153–187Hzではより低く、高め198–243Hzではより高く聞く傾向。低域条件は個人差あり。知覚ピッチの二択であり、声の好み・kawaii評価ではない。
+  - ラボで何を一つ試す：同じGenesisのF0輪郭・発音・長さを固定し、声源スペクトル傾斜だけを変えた素材を低め・高めの声域それぞれで盲検比較。聴感上の高さとkawaiiを別の回答として記録。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

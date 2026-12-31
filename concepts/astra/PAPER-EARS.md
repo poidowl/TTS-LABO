@@ -2546,6 +2546,20 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：中国語母語の成人聴者32人（各性16人）が男女各108合成刺激の異性声を評価。女声では息のある声が押しつぶした声やきしみ声より好まれ、同じ合成条件でF0±2半音のペア差は有意でない一方、母音共鳴の間隔を広げすぎる条件とF0変動幅を0.25倍に狭める条件は不利。VocalTractLab男性声のPraat変換で作った女声、一文・魅力評価でありkawaiiではない。
   - ラボで何を一つ試す：英語・日本語・中国語の声を比較する時、F0上昇を一律なかわいさの規則とせず、同一文章・声色のまま抑揚幅だけ独立に変化させる。
 
+### 2027-01-01 JST — 省メモリ音響モデル・音素間依存・声門と声道の分離
+
+- **[Quantizing mixture-weights in a tied-mixture HMM](https://doi.org/10.21437/ICSLP.1996-470)** — Gupta・Soong・Haimi-Cohen（Bell Labs、1996、[本文](https://www.isca-archive.org/icslp_1996/gupta96_icslp.pdf) Tables 1–9）。
+  - 何がわかった：41サブワードモデルの学習に電話音声12,140句、評価は指令8種431発話。重みの小さい混合成分を単純に削ると正解率92.8→62.2%まで落ちる設定があった一方、低重みのまとめと入力別候補絞り込みでは92.8→92.6%。別の車内連続数字課題では128値量子化＋候補絞り込みで数字正解率95.5→95.2%、数字列81.0→80.3%。混合重みの記憶量約1/3、計算・メモリアクセス約60–80%減は著者の報告（モデル全体のサイズではない）。自由音素列認識ではない。
+  - ラボで何を一つ試す：MIMIの実測に効く係数を単純削除せず、値の共有・量子化と入力別候補削減を独立に比較し、未知話者PERと表サイズ・実時間を同時に記録する。
+
+- **[Speech intelligibility derived from time-frequency and source smearing](https://doi.org/10.21437/Interspeech.2005-287)** — Irino・Satou・Nomura・Banno・Kawahara（2005、[本文](https://www.isca-archive.org/interspeech_2005/irino05_interspeech.pdf) §3）。
+  - 何がわかった：日本語聴者12名を6名ずつに分け、低親密度の4モーラ語を男女各1話者から作成、各条件100刺激。STRAIGHT＋DCTで時間方向の変化・周波数方向の精細さ・声源周期を別々に粗くした。清音声源と中間的な拡散声源の単語了解度は近く、ささやきにした条件で約15ポイント低下。時間変化の制限は特に子音を損ない、音素/モーラの正答は独立ではなかった。静音下の聞き取り実験であり、声色やkawaiiの不変性は示さない。
+  - ラボで何を一つ試す：Genesisの時系列間引きとMIMIの特徴量縮約に共通の刺激を作り、時間変化の上限・声源のみの拡散を分離して、音素誤りと声色の聴取結果を別々に比較する。
+
+- **[GFM-Voc: A Real-Time Voice Quality Modification System](https://www.isca-archive.org/interspeech_2019/perrotin19_interspeech.html)** — Perrotin・McLoughlin（2019、[本文](https://www.isca-archive.org/interspeech_2019/perrotin19_interspeech.pdf)、[著者のデモ](https://www.gipsa-lab.grenoble-inp.fr/~olivier.perrotin/_gfmVoc_en.html)、[分析コード](https://github.com/operrotin/GFM-IAIF) LGPL-3.0-or-later表記）。
+  - 何がわかった：WAV/マイクの信号から声門3次・声道46次の線形予測フィルタと励振信号を分け、母音フォルマントと声門共鳴・傾斜を独立に編集する非ニューラル方式。44.1kHz、2012年Intel i7 MacBook Proで遅延46ms（著者報告）。学習不要の解析・再合成デモであり、励振残差を再利用するので新規文の完全合成ではない。本文に大規模聴取評価はなく、kawaiiも未検証。
+  - ラボで何を一つ試す：既存の原音・Genesis生成音について、同じ音素/抑揚区間で声門3係数と声道側の残差を別々に見て、響きと発音規則の分離が安定するかを調べる。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

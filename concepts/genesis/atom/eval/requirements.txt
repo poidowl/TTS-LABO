@@ -1,0 +1,6 @@
+numpy==2.3.5
+scipy==1.17.0
+sherpa-onnx==2.0.4
+rapidfuzz==4.0.1
+pykakasi==2.3.0
+pywhispercpp==1.5.3

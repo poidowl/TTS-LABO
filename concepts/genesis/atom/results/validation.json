@@ -1,0 +1,1029 @@
+[
+  {
+    "class": "dev",
+    "text": "おかえり、まってたよ。",
+    "changes": {},
+    "sha256": "82d946d99d12973758fa798dedb9a105fa1f79934c37331b7551bbc2dbcbcff6",
+    "passedCount": 7,
+    "failedIds": [
+      "AXES_10_PHYSIOLOGY"
+    ],
+    "warnings": [
+      "T7_CAVITY_SEAM_STAIRCASE"
+    ],
+    "writeAllowed": false,
+    "values": {
+      "MIMI_01": "PASS (events=0, max=+0dB)",
+      "VOWEL_SOBRIETY": "SOBER_CRISP (100%, drift=0.314dB, comb=1.455dB)",
+      "CROSS_BAND_LINK_01": "COHERENT (diffCos=0.837, mad=1.301dB)",
+      "AIR_CARESS_1D": "84% (jerk/vel=1.09, click=false)",
+      "MIRROR_31_CORE": "coreVeto=0",
+      "MIRROR_31_DIAG": "diagDefect=1 [T7_CAVITY_SEAM_STAIRCASE]",
+      "YATA_EAR_F79_F93": "fired=0/15 [none]",
+      "AXES_10_PHYSIOLOGY": "41%"
+    },
+    "k2": "おかえり負けたよ",
+    "kanaEdits": 2
+  },
+  {
+    "class": "dev",
+    "text": "きょうもいいてんきだね。",
+    "changes": {},
+    "sha256": "218529c69b448ead999f96575fe28bc23d1cfb55787d3754a9d91410467125da",
+    "passedCount": 6,
+    "failedIds": [
+      "MIRROR_31_DIAG",
+      "YATA_EAR_F79_F93"
+    ],
+    "warnings": [
+      "T12_SLACK_GLOTTAL_MUMBLE",
+      "T15_MALE_F3_SKELETON_LOW_RIPPLE",
+      "T16_MUFFLED_F2_SLURRED_DICTION",
+      "T17_BELTED_EFFORT_HOARSE_DRIFT"
+    ],
+    "writeAllowed": false,
+    "values": {
+      "MIMI_01": "PASS (events=0, max=+0dB)",
+      "VOWEL_SOBRIETY": "SOBER_CRISP (100%, drift=0.292dB, comb=1.511dB)",
+      "CROSS_BAND_LINK_01": "COHERENT (diffCos=0.722, mad=1.416dB)",
+      "AIR_CARESS_1D": "83% (jerk/vel=1.142, click=false)",
+      "MIRROR_31_CORE": "coreVeto=0",
+      "MIRROR_31_DIAG": "diagDefect=4 [T12_SLACK_GLOTTAL_MUMBLE, T15_MALE_F3_SKELETON_LOW_RIPPLE, T16_MUFFLED_F2_SLURRED_DICTION, T17_BELTED_EFFORT_HOARSE_DRIFT]",
+      "YATA_EAR_F79_F93": "fired=4/15 [F80_STATIC_SLACK_ADDUCTION_MUMBLE, F83_RESIDUAL_MALE_F3_SKELETON, F84_MUFFLED_F2_SLURRED_DICTION, F85_BELTED_EFFORT_SLOPE_AND_JITTER_HOARSENESS]",
+      "AXES_10_PHYSIOLOGY": "54%"
+    },
+    "k2": "どれもいい便利だね",
+    "kanaEdits": 5
+  },
+  {
+    "class": "dev",
+    "text": "きってをはりました。",
+    "changes": {},
+    "sha256": "e16671d8f59acae7f9a23238119f82b14ece9a22f83aba76c44cd9c8b9d0c475",
+    "passedCount": 8,
+    "failedIds": [],
+    "warnings": [
+      "T7_CAVITY_SEAM_STAIRCASE"
+    ],
+    "writeAllowed": false,
+    "values": {
+      "MIMI_01": "PASS (events=0, max=+0dB)",
+      "VOWEL_SOBRIETY": "SOBER_CRISP (100%, drift=0.328dB, comb=1.534dB)",
+      "CROSS_BAND_LINK_01": "COHERENT (diffCos=0.590, mad=1.797dB)",
+      "AIR_CARESS_1D": "68% (jerk/vel=1.124, click=false)",
+      "MIRROR_31_CORE": "coreVeto=0",
+      "MIRROR_31_DIAG": "diagDefect=1 [T7_CAVITY_SEAM_STAIRCASE]",
+      "YATA_EAR_F79_F93": "fired=0/15 [none]",
+      "AXES_10_PHYSIOLOGY": "59%"
+    },
+    "k2": "聞いてわかりました",
+    "kanaEdits": 3
+  },
+  {
+    "class": "dev",
+    "text": "ゆっくり、あるこう。",
+    "changes": {},
+    "sha256": "7ba27cc0ed75372bde7a8c53f27c87c968147feed1b1c9c03e0d5ad622f48a12",
+    "passedCount": 7,
+    "failedIds": [
+      "AXES_10_PHYSIOLOGY"
+    ],
+    "warnings": [
+      "T7_CAVITY_SEAM_STAIRCASE"
+    ],
+    "writeAllowed": false,
+    "values": {
+      "MIMI_01": "PASS (events=0, max=+0dB)",
+      "VOWEL_SOBRIETY": "SOBER_CRISP (100%, drift=0.244dB, comb=1.72dB)",
+      "CROSS_BAND_LINK_01": "COHERENT (diffCos=0.874, mad=1.369dB)",
+      "AIR_CARESS_1D": "83% (jerk/vel=1.051, click=false)",
+      "MIRROR_31_CORE": "coreVeto=0",
+      "MIRROR_31_DIAG": "diagDefect=1 [T7_CAVITY_SEAM_STAIRCASE]",
+      "YATA_EAR_F79_F93": "fired=0/15 [none]",
+      "AXES_10_PHYSIOLOGY": "41%"
+    },
+    "k2": "ゆっくりある声",
+    "kanaEdits": 1
+  },
+  {
+    "class": "dev",
+    "text": "あのね、ちょっときいて。",
+    "changes": {},
+    "sha256": "fa6edc6152c594dbcf0048e7ac2c367775ad9e0bfeae16b614137ac63858dd81",
+    "passedCount": 7,
+    "failedIds": [
+      "YATA_EAR_F79_F93"
+    ],
+    "warnings": [
+      "T12_SLACK_GLOTTAL_MUMBLE",
+      "T16_MUFFLED_F2_SLURRED_DICTION"
+    ],
+    "writeAllowed": false,
+    "values": {
+      "MIMI_01": "PASS (events=0, max=+0dB)",
+      "VOWEL_SOBRIETY": "SOBER_CRISP (100%, drift=0.291dB, comb=1.609dB)",
+      "CROSS_BAND_LINK_01": "COHERENT (diffCos=0.651, mad=1.638dB)",
+      "AIR_CARESS_1D": "80% (jerk/vel=1.348, click=false)",
+      "MIRROR_31_CORE": "coreVeto=0",
+      "MIRROR_31_DIAG": "diagDefect=2 [T12_SLACK_GLOTTAL_MUMBLE, T16_MUFFLED_F2_SLURRED_DICTION]",
+      "YATA_EAR_F79_F93": "fired=2/15 [F80_STATIC_SLACK_ADDUCTION_MUMBLE, F84_MUFFLED_F2_SLURRED_DICTION]",
+      "AXES_10_PHYSIOLOGY": "54%"
+    },
+    "k2": "あのねちょっといい",
+    "kanaEdits": 2
+  },
+  {
+    "class": "dev",
+    "text": "あまいみかんがすき。",
+    "changes": {},
+    "sha256": "5a6e468ffb9561c7c46f7d4865571f79a464e373812fe75abf0888117cf12bd0",
+    "passedCount": 7,
+    "failedIds": [
+      "YATA_EAR_F79_F93"
+    ],
+    "warnings": [
+      "T7_CAVITY_SEAM_STAIRCASE",
+      "T16_MUFFLED_F2_SLURRED_DICTION"
+    ],
+    "writeAllowed": false,
+    "values": {
+      "MIMI_01": "PASS (events=0, max=+0dB)",
+      "VOWEL_SOBRIETY": "SOBER_CRISP (100%, drift=0.347dB, comb=1.565dB)",
+      "CROSS_BAND_LINK_01": "COHERENT (diffCos=0.561, mad=1.74dB)",
+      "AIR_CARESS_1D": "82% (jerk/vel=1.467, click=false)",
+      "MIRROR_31_CORE": "coreVeto=0",
+      "MIRROR_31_DIAG": "diagDefect=2 [T7_CAVITY_SEAM_STAIRCASE, T16_MUFFLED_F2_SLURRED_DICTION]",
+      "YATA_EAR_F79_F93": "fired=1/15 [F84_MUFFLED_F2_SLURRED_DICTION]",
+      "AXES_10_PHYSIOLOGY": "58%"
+    },
+    "k2": "甘いみかんが好き",
+    "kanaEdits": 0
+  },
+  {
+    "class": "dev",
+    "text": "いっしょに、おさんぽしよ？",
+    "changes": {},
+    "sha256": "4212f0db8b8a94b1e140cba6b9fd6a84cc6dd0254e658c6c8aca5c4ef54ad041",
+    "passedCount": 7,
+    "failedIds": [
+      "CROSS_BAND_LINK_01"
+    ],
+    "warnings": [
+      "T7_CAVITY_SEAM_STAIRCASE"
+    ],
+    "writeAllowed": false,
+    "values": {
+      "MIMI_01": "PASS (events=0, max=+0dB)",
+      "VOWEL_SOBRIETY": "SOBER_CRISP (100%, drift=0.32dB, comb=1.307dB)",
+      "CROSS_BAND_LINK_01": "DESYNC_SUSPECT (diffCos=0.256, mad=2.015dB)",
+      "AIR_CARESS_1D": "74% (jerk/vel=1.773, click=false)",
+      "MIRROR_31_CORE": "coreVeto=0",
+      "MIRROR_31_DIAG": "diagDefect=1 [T7_CAVITY_SEAM_STAIRCASE]",
+      "YATA_EAR_F79_F93": "fired=0/15 [none]",
+      "AXES_10_PHYSIOLOGY": "53%"
+    },
+    "k2": "一緒にお散歩しよう",
+    "kanaEdits": 1
+  },
+  {
+    "class": "dev",
+    "text": "ちいさなはながさいた。",
+    "changes": {},
+    "sha256": "2225209692b3d41d2f82b05e74b1a3816f358d5f490d7812a9980beee857e1cb",
+    "passedCount": 6,
+    "failedIds": [
+      "CROSS_BAND_LINK_01",
+      "YATA_EAR_F79_F93"
+    ],
+    "warnings": [
+      "T7_CAVITY_SEAM_STAIRCASE",
+      "T12_SLACK_GLOTTAL_MUMBLE"
+    ],
+    "writeAllowed": false,
+    "values": {
+      "MIMI_01": "PASS (events=0, max=+0dB)",
+      "VOWEL_SOBRIETY": "SOBER_CRISP (92.9%, drift=0.33dB, comb=1.895dB)",
+      "CROSS_BAND_LINK_01": "DESYNC_SUSPECT (diffCos=0.224, mad=2.159dB)",
+      "AIR_CARESS_1D": "77% (jerk/vel=1.55, click=false)",
+      "MIRROR_31_CORE": "coreVeto=0",
+      "MIRROR_31_DIAG": "diagDefect=2 [T7_CAVITY_SEAM_STAIRCASE, T12_SLACK_GLOTTAL_MUMBLE]",
+      "YATA_EAR_F79_F93": "fired=1/15 [F80_STATIC_SLACK_ADDUCTION_MUMBLE]",
+      "AXES_10_PHYSIOLOGY": "50%"
+    },
+    "k2": "小さな花が咲いた",
+    "kanaEdits": 0
+  },
+  {
+    "class": "dev",
+    "text": "ねえ、こっちをみて。",
+    "changes": {},
+    "sha256": "4ec242c4fe0caee54a5e147fa19b76b01e544f5718208216d9fbb3be5f35ae46",
+    "passedCount": 6,
+    "failedIds": [
+      "MIRROR_31_DIAG",
+      "YATA_EAR_F79_F93"
+    ],
+    "warnings": [
+      "T7_CAVITY_SEAM_STAIRCASE",
+      "T10_DEAD_DIGITAL_PAUSE",
+      "T12_SLACK_GLOTTAL_MUMBLE",
+      "T16_MUFFLED_F2_SLURRED_DICTION"
+    ],
+    "writeAllowed": false,
+    "values": {
+      "MIMI_01": "PASS (events=0, max=+0dB)",
+      "VOWEL_SOBRIETY": "SOBER_CRISP (100%, drift=0.275dB, comb=1.372dB)",
+      "CROSS_BAND_LINK_01": "COHERENT (diffCos=0.711, mad=1.583dB)",
+      "AIR_CARESS_1D": "85% (jerk/vel=1.192, click=false)",
+      "MIRROR_31_CORE": "coreVeto=0",
+      "MIRROR_31_DIAG": "diagDefect=4 [T7_CAVITY_SEAM_STAIRCASE, T10_DEAD_DIGITAL_PAUSE, T12_SLACK_GLOTTAL_MUMBLE, T16_MUFFLED_F2_SLURRED_DICTION]",
+      "YATA_EAR_F79_F93": "fired=2/15 [F80_STATIC_SLACK_ADDUCTION_MUMBLE, F84_MUFFLED_F2_SLURRED_DICTION]",
+      "AXES_10_PHYSIOLOGY": "55%"
+    },
+    "k2": "クッキーを見て",
+    "kanaEdits": 5
+  },
+  {
+    "class": "dev",
+    "text": "ぽかぽかしてきたね。",
+    "changes": {},
+    "sha256": "e1b51228ea89e95dc254035656e6b16396cf1a60de1dcfbdd45b0bf6b4159c3d",
+    "passedCount": 8,
+    "failedIds": [],
+    "warnings": [],
+    "writeAllowed": true,
+    "values": {
+      "MIMI_01": "PASS (events=0, max=+0dB)",
+      "VOWEL_SOBRIETY": "SOBER_CRISP (100%, drift=0.291dB, comb=1.769dB)",
+      "CROSS_BAND_LINK_01": "COHERENT (diffCos=0.663, mad=2.047dB)",
+      "AIR_CARESS_1D": "81% (jerk/vel=1.13, click=false)",
+      "MIRROR_31_CORE": "coreVeto=0",
+      "MIRROR_31_DIAG": "diagDefect=0 [none]",
+      "YATA_EAR_F79_F93": "fired=0/15 [none]",
+      "AXES_10_PHYSIOLOGY": "51%"
+    },
+    "k2": "ごかぶかしてきたね",
+    "kanaEdits": 2
+  },
+  {
+    "class": "dev",
+    "text": "あしたもあそぼうね。",
+    "changes": {},
+    "sha256": "d65fd84ac9246739345710d105fa27848eac1631c7806ec6a68fcea23cbd1166",
+    "passedCount": 6,
+    "failedIds": [
+      "CROSS_BAND_LINK_01",
+      "AXES_10_PHYSIOLOGY"
+    ],
+    "warnings": [],
+    "writeAllowed": false,
+    "values": {
+      "MIMI_01": "PASS (events=0, max=+0dB)",
+      "VOWEL_SOBRIETY": "SOBER_CRISP (100%, drift=0.322dB, comb=1.749dB)",
+      "CROSS_BAND_LINK_01": "DESYNC_SUSPECT (diffCos=0.291, mad=1.929dB)",
+      "AIR_CARESS_1D": "80% (jerk/vel=1.288, click=false)",
+      "MIRROR_31_CORE": "coreVeto=0",
+      "MIRROR_31_DIAG": "diagDefect=0 [none]",
+      "YATA_EAR_F79_F93": "fired=0/15 [none]",
+      "AXES_10_PHYSIOLOGY": "33%"
+    },
+    "k2": "あしたも遊ぼうね",
+    "kanaEdits": 0
+  },
+  {
+    "class": "fresh",
+    "text": "しろいはこをあけた。",
+    "changes": {},
+    "sha256": "5e313150c6885ce79d10c877f74ae95b0f12657045bec817a1a1ade2d45936fc",
+    "passedCount": 6,
+    "failedIds": [
+      "YATA_EAR_F79_F93",
+      "AXES_10_PHYSIOLOGY"
+    ],
+    "warnings": [
+      "T7_CAVITY_SEAM_STAIRCASE",
+      "T12_SLACK_GLOTTAL_MUMBLE"
+    ],
+    "writeAllowed": false,
+    "values": {
+      "MIMI_01": "PASS (events=0, max=+0dB)",
+      "VOWEL_SOBRIETY": "SOBER_CRISP (100%, drift=0.274dB, comb=1.666dB)",
+      "CROSS_BAND_LINK_01": "COHERENT (diffCos=0.723, mad=1.645dB)",
+      "AIR_CARESS_1D": "70% (jerk/vel=1.039, click=false)",
+      "MIRROR_31_CORE": "coreVeto=0",
+      "MIRROR_31_DIAG": "diagDefect=2 [T7_CAVITY_SEAM_STAIRCASE, T12_SLACK_GLOTTAL_MUMBLE]",
+      "YATA_EAR_F79_F93": "fired=1/15 [F80_STATIC_SLACK_ADDUCTION_MUMBLE]",
+      "AXES_10_PHYSIOLOGY": "49%"
+    },
+    "k2": "白い箱を開けた",
+    "kanaEdits": 2
+  },
+  {
+    "class": "fresh",
+    "text": "おひさまがまぶしいね。",
+    "changes": {},
+    "sha256": "1dd81a558a9d7216bd93ee7ed6eeda81cd9d5b15a2ce0ccb3d7e67cf3cfe182a",
+    "passedCount": 6,
+    "failedIds": [
+      "YATA_EAR_F79_F93",
+      "AXES_10_PHYSIOLOGY"
+    ],
+    "warnings": [
+      "T12_SLACK_GLOTTAL_MUMBLE"
+    ],
+    "writeAllowed": false,
+    "values": {
+      "MIMI_01": "PASS (events=0, max=+0dB)",
+      "VOWEL_SOBRIETY": "SOBER_CRISP (100%, drift=0.356dB, comb=1.449dB)",
+      "CROSS_BAND_LINK_01": "COHERENT (diffCos=0.353, mad=1.982dB)",
+      "AIR_CARESS_1D": "77% (jerk/vel=1.517, click=false)",
+      "MIRROR_31_CORE": "coreVeto=0",
+      "MIRROR_31_DIAG": "diagDefect=1 [T12_SLACK_GLOTTAL_MUMBLE]",
+      "YATA_EAR_F79_F93": "fired=1/15 [F80_STATIC_SLACK_ADDUCTION_MUMBLE]",
+      "AXES_10_PHYSIOLOGY": "46%"
+    },
+    "k2": "お日様がまぶしいね",
+    "kanaEdits": 2
+  },
+  {
+    "class": "fresh",
+    "text": "ぴんくのぼうしだよ。",
+    "changes": {},
+    "sha256": "7fc988438ef72b7e076026466904fd15fdbc0e761180838601d6d56e70398469",
+    "passedCount": 7,
+    "failedIds": [
+      "YATA_EAR_F79_F93"
+    ],
+    "warnings": [
+      "T12_SLACK_GLOTTAL_MUMBLE"
+    ],
+    "writeAllowed": false,
+    "values": {
+      "MIMI_01": "PASS (events=0, max=+0dB)",
+      "VOWEL_SOBRIETY": "SOBER_CRISP (100%, drift=0.291dB, comb=1.594dB)",
+      "CROSS_BAND_LINK_01": "COHERENT (diffCos=0.558, mad=1.735dB)",
+      "AIR_CARESS_1D": "83% (jerk/vel=0.994, click=false)",
+      "MIRROR_31_CORE": "coreVeto=0",
+      "MIRROR_31_DIAG": "diagDefect=1 [T12_SLACK_GLOTTAL_MUMBLE]",
+      "YATA_EAR_F79_F93": "fired=1/15 [F80_STATIC_SLACK_ADDUCTION_MUMBLE]",
+      "AXES_10_PHYSIOLOGY": "59%"
+    },
+    "k2": "くる思いしなよ",
+    "kanaEdits": 7
+  },
+  {
+    "class": "fresh",
+    "text": "てをつないでかえろう。",
+    "changes": {},
+    "sha256": "7e85579b48bb7ab28e2812a9ada7b14183a846a965f9a75f162ed7bf4bf3c223",
+    "passedCount": 7,
+    "failedIds": [
+      "AXES_10_PHYSIOLOGY"
+    ],
+    "warnings": [],
+    "writeAllowed": false,
+    "values": {
+      "MIMI_01": "PASS (events=0, max=+0dB)",
+      "VOWEL_SOBRIETY": "SOBER_CRISP (100%, drift=0.3dB, comb=1.78dB)",
+      "CROSS_BAND_LINK_01": "COHERENT (diffCos=0.666, mad=1.54dB)",
+      "AIR_CARESS_1D": "73% (jerk/vel=1.171, click=false)",
+      "MIRROR_31_CORE": "coreVeto=0",
+      "MIRROR_31_DIAG": "diagDefect=0 [none]",
+      "YATA_EAR_F79_F93": "fired=0/15 [none]",
+      "AXES_10_PHYSIOLOGY": "43%"
+    },
+    "k2": "手をつないで帰ろう",
+    "kanaEdits": 0
+  },
+  {
+    "class": "fresh",
+    "text": "こねこがねむってる。",
+    "changes": {},
+    "sha256": "c09f530343d2b1f6e4bd50758d982cd41b88da88089742be8ceefcf7d89b1d2d",
+    "passedCount": 6,
+    "failedIds": [
+      "MIRROR_31_DIAG",
+      "YATA_EAR_F79_F93"
+    ],
+    "warnings": [
+      "T7_CAVITY_SEAM_STAIRCASE",
+      "T12_SLACK_GLOTTAL_MUMBLE",
+      "T16_MUFFLED_F2_SLURRED_DICTION",
+      "T17_BELTED_EFFORT_HOARSE_DRIFT"
+    ],
+    "writeAllowed": false,
+    "values": {
+      "MIMI_01": "PASS (events=0, max=+0dB)",
+      "VOWEL_SOBRIETY": "SOBER_CRISP (100%, drift=0.279dB, comb=1.752dB)",
+      "CROSS_BAND_LINK_01": "COHERENT (diffCos=0.812, mad=1.357dB)",
+      "AIR_CARESS_1D": "66% (jerk/vel=1.176, click=false)",
+      "MIRROR_31_CORE": "coreVeto=0",
+      "MIRROR_31_DIAG": "diagDefect=4 [T7_CAVITY_SEAM_STAIRCASE, T12_SLACK_GLOTTAL_MUMBLE, T16_MUFFLED_F2_SLURRED_DICTION, T17_BELTED_EFFORT_HOARSE_DRIFT]",
+      "YATA_EAR_F79_F93": "fired=3/15 [F80_STATIC_SLACK_ADDUCTION_MUMBLE, F84_MUFFLED_F2_SLURRED_DICTION, F85_BELTED_EFFORT_SLOPE_AND_JITTER_HOARSENESS]",
+      "AXES_10_PHYSIOLOGY": "55%"
+    },
+    "k2": "ねこが眠ってる",
+    "kanaEdits": 1
+  },
+  {
+    "class": "fresh",
+    "text": "はるのかぜがふいた。",
+    "changes": {},
+    "sha256": "4b6f630e83184dcd6d89e088d72f33c404bde32a47e371932de720bb643426b2",
+    "passedCount": 6,
+    "failedIds": [
+      "YATA_EAR_F79_F93",
+      "AXES_10_PHYSIOLOGY"
+    ],
+    "warnings": [
+      "T12_SLACK_GLOTTAL_MUMBLE",
+      "T16_MUFFLED_F2_SLURRED_DICTION"
+    ],
+    "writeAllowed": false,
+    "values": {
+      "MIMI_01": "PASS (events=0, max=+0dB)",
+      "VOWEL_SOBRIETY": "SOBER_CRISP (93.7%, drift=0.278dB, comb=1.884dB)",
+      "CROSS_BAND_LINK_01": "COHERENT (diffCos=0.701, mad=1.75dB)",
+      "AIR_CARESS_1D": "84% (jerk/vel=1.032, click=false)",
+      "MIRROR_31_CORE": "coreVeto=0",
+      "MIRROR_31_DIAG": "diagDefect=2 [T12_SLACK_GLOTTAL_MUMBLE, T16_MUFFLED_F2_SLURRED_DICTION]",
+      "YATA_EAR_F79_F93": "fired=2/15 [F80_STATIC_SLACK_ADDUCTION_MUMBLE, F84_MUFFLED_F2_SLURRED_DICTION]",
+      "AXES_10_PHYSIOLOGY": "45%"
+    },
+    "k2": "春が吹いた",
+    "kanaEdits": 3
+  },
+  {
+    "class": "fresh",
+    "text": "みんなでけーきをたべた。",
+    "changes": {},
+    "sha256": "a38ddb503d2b991b6937c92a455fde0f7b64a3ebfa1c79093a25fd076147bda6",
+    "passedCount": 7,
+    "failedIds": [
+      "AXES_10_PHYSIOLOGY"
+    ],
+    "warnings": [
+      "T7_CAVITY_SEAM_STAIRCASE"
+    ],
+    "writeAllowed": false,
+    "values": {
+      "MIMI_01": "PASS (events=0, max=+0dB)",
+      "VOWEL_SOBRIETY": "SOBER_CRISP (100%, drift=0.293dB, comb=1.558dB)",
+      "CROSS_BAND_LINK_01": "COHERENT (diffCos=0.759, mad=1.645dB)",
+      "AIR_CARESS_1D": "69% (jerk/vel=1.092, click=false)",
+      "MIRROR_31_CORE": "coreVeto=0",
+      "MIRROR_31_DIAG": "diagDefect=1 [T7_CAVITY_SEAM_STAIRCASE]",
+      "YATA_EAR_F79_F93": "fired=0/15 [none]",
+      "AXES_10_PHYSIOLOGY": "47%"
+    },
+    "k2": "みんなで",
+    "kanaEdits": 7
+  },
+  {
+    "class": "fresh",
+    "text": "すこしだけ、やすもうよ。",
+    "changes": {},
+    "sha256": "dff15a231e2b269d58f1a4a8383ce29ae029a1cf500b58dcae0222b40fe64cdd",
+    "passedCount": 5,
+    "failedIds": [
+      "MIRROR_31_DIAG",
+      "YATA_EAR_F79_F93",
+      "AXES_10_PHYSIOLOGY"
+    ],
+    "warnings": [
+      "T5_HYSTERESIS_LOOP_COLLAPSE",
+      "T7_CAVITY_SEAM_STAIRCASE",
+      "T15_MALE_F3_SKELETON_LOW_RIPPLE",
+      "T17_BELTED_EFFORT_HOARSE_DRIFT"
+    ],
+    "writeAllowed": false,
+    "values": {
+      "MIMI_01": "PASS (events=0, max=+0dB)",
+      "VOWEL_SOBRIETY": "SOBER_CRISP (100%, drift=0.318dB, comb=1.6dB)",
+      "CROSS_BAND_LINK_01": "COHERENT (diffCos=0.358, mad=2.068dB)",
+      "AIR_CARESS_1D": "79% (jerk/vel=1.561, click=false)",
+      "MIRROR_31_CORE": "coreVeto=0",
+      "MIRROR_31_DIAG": "diagDefect=4 [T5_HYSTERESIS_LOOP_COLLAPSE, T7_CAVITY_SEAM_STAIRCASE, T15_MALE_F3_SKELETON_LOW_RIPPLE, T17_BELTED_EFFORT_HOARSE_DRIFT]",
+      "YATA_EAR_F79_F93": "fired=2/15 [F83_RESIDUAL_MALE_F3_SKELETON, F85_BELTED_EFFORT_SLOPE_AND_JITTER_HOARSENESS]",
+      "AXES_10_PHYSIOLOGY": "45%"
+    },
+    "k2": "少しだけ休もうよ",
+    "kanaEdits": 0
+  },
+  {
+    "class": "fresh",
+    "text": "きれいなほしがみえる。",
+    "changes": {},
+    "sha256": "005f067716f06da9c430520e84509b79dde5549e59b4183bc7c0163c24155ea1",
+    "passedCount": 6,
+    "failedIds": [
+      "MIRROR_31_DIAG",
+      "YATA_EAR_F79_F93"
+    ],
+    "warnings": [
+      "T7_CAVITY_SEAM_STAIRCASE",
+      "T12_SLACK_GLOTTAL_MUMBLE",
+      "T22_SUBHARMONIC_CRACK_OR_DARK_VALLEY"
+    ],
+    "writeAllowed": false,
+    "values": {
+      "MIMI_01": "PASS (events=0, max=+0dB)",
+      "VOWEL_SOBRIETY": "SOBER_CRISP (100%, drift=0.309dB, comb=1.518dB)",
+      "CROSS_BAND_LINK_01": "COHERENT (diffCos=0.584, mad=1.588dB)",
+      "AIR_CARESS_1D": "84% (jerk/vel=1.082, click=false)",
+      "MIRROR_31_CORE": "coreVeto=0",
+      "MIRROR_31_DIAG": "diagDefect=3 [T7_CAVITY_SEAM_STAIRCASE, T12_SLACK_GLOTTAL_MUMBLE, T22_SUBHARMONIC_CRACK_OR_DARK_VALLEY]",
+      "YATA_EAR_F79_F93": "fired=2/15 [F80_STATIC_SLACK_ADDUCTION_MUMBLE, F90_SUBHARMONIC_DIPLOPHONIA_AND_DARK_VALLEY]",
+      "AXES_10_PHYSIOLOGY": "59%"
+    },
+    "k2": "きれいな星が見える",
+    "kanaEdits": 0
+  },
+  {
+    "class": "fresh",
+    "text": "ぱんをふたつください。",
+    "changes": {},
+    "sha256": "f8218f434b8d2b74a288829d299ce873f2b9e5de65d70ad5d9fedbe34aeacc42",
+    "passedCount": 8,
+    "failedIds": [],
+    "warnings": [],
+    "writeAllowed": true,
+    "values": {
+      "MIMI_01": "PASS (events=0, max=+0dB)",
+      "VOWEL_SOBRIETY": "SOBER_CRISP (100%, drift=0.321dB, comb=1.713dB)",
+      "CROSS_BAND_LINK_01": "COHERENT (diffCos=0.415, mad=2.263dB)",
+      "AIR_CARESS_1D": "72% (jerk/vel=1.536, click=false)",
+      "MIRROR_31_CORE": "coreVeto=0",
+      "MIRROR_31_DIAG": "diagDefect=0 [none]",
+      "YATA_EAR_F79_F93": "fired=0/15 [none]",
+      "AXES_10_PHYSIOLOGY": "51%"
+    },
+    "k2": "パンをたちください",
+    "kanaEdits": 2
+  },
+  {
+    "class": "fresh",
+    "text": "ほんとうに、いいの？",
+    "changes": {},
+    "sha256": "47f7cc438f0f39ab23d1c5684d05eff83d23a2fa59b3a51e727a99b9c8072998",
+    "passedCount": 7,
+    "failedIds": [
+      "YATA_EAR_F79_F93"
+    ],
+    "warnings": [
+      "T7_CAVITY_SEAM_STAIRCASE",
+      "T12_SLACK_GLOTTAL_MUMBLE"
+    ],
+    "writeAllowed": false,
+    "values": {
+      "MIMI_01": "PASS (events=0, max=+0dB)",
+      "VOWEL_SOBRIETY": "SOBER_CRISP (100%, drift=0.313dB, comb=1.626dB)",
+      "CROSS_BAND_LINK_01": "COHERENT (diffCos=0.778, mad=1.215dB)",
+      "AIR_CARESS_1D": "82% (jerk/vel=1.381, click=false)",
+      "MIRROR_31_CORE": "coreVeto=0",
+      "MIRROR_31_DIAG": "diagDefect=2 [T7_CAVITY_SEAM_STAIRCASE, T12_SLACK_GLOTTAL_MUMBLE]",
+      "YATA_EAR_F79_F93": "fired=1/15 [F80_STATIC_SLACK_ADDUCTION_MUMBLE]",
+      "AXES_10_PHYSIOLOGY": "51%"
+    },
+    "k2": "本当にいいの",
+    "kanaEdits": 0
+  },
+  {
+    "class": "fresh",
+    "text": "あおいふうせんがとんだ。",
+    "changes": {},
+    "sha256": "da41264eefb3504e43871b779ee6d08d40a8c2a8f97fe0c9b580ccaee9eb7e5b",
+    "passedCount": 7,
+    "failedIds": [
+      "AIR_CARESS_1D"
+    ],
+    "warnings": [],
+    "writeAllowed": false,
+    "values": {
+      "MIMI_01": "PASS (events=0, max=+0dB)",
+      "VOWEL_SOBRIETY": "SOBER_CRISP (100%, drift=0.282dB, comb=1.768dB)",
+      "CROSS_BAND_LINK_01": "COHERENT (diffCos=0.539, mad=1.862dB)",
+      "AIR_CARESS_1D": "61% (jerk/vel=1.636, click=false)",
+      "MIRROR_31_CORE": "coreVeto=0",
+      "MIRROR_31_DIAG": "diagDefect=0 [none]",
+      "YATA_EAR_F79_F93": "fired=0/15 [none]",
+      "AXES_10_PHYSIOLOGY": "64%"
+    },
+    "k2": "青いふうしなドーナ",
+    "kanaEdits": 6
+  },
+  {
+    "class": "variants",
+    "text": "あおいらんぷをつけました",
+    "changes": {},
+    "focus": "2,4,10",
+    "sha256": "0b8efac3700a3e5c15bf4c8437931729ef90f4a242883b9f2e8c823e8f2e1730",
+    "passedCount": 7,
+    "failedIds": [
+      "YATA_EAR_F79_F93"
+    ],
+    "warnings": [
+      "T21_MID_CHEST_BULK_AND_CLONE_DRIFT",
+      "T22_SUBHARMONIC_CRACK_OR_DARK_VALLEY"
+    ],
+    "writeAllowed": false,
+    "values": {
+      "MIMI_01": "PASS (events=0, max=+0dB)",
+      "VOWEL_SOBRIETY": "SOBER_CRISP (100%, drift=0.326dB, comb=1.625dB)",
+      "CROSS_BAND_LINK_01": "COHERENT (diffCos=0.517, mad=1.771dB)",
+      "AIR_CARESS_1D": "75% (jerk/vel=1.245, click=false)",
+      "MIRROR_31_CORE": "coreVeto=0",
+      "MIRROR_31_DIAG": "diagDefect=2 [T21_MID_CHEST_BULK_AND_CLONE_DRIFT, T22_SUBHARMONIC_CRACK_OR_DARK_VALLEY]",
+      "YATA_EAR_F79_F93": "fired=2/15 [F89_ANDROGYNOUS_MID_CHEST_BULK, F90_SUBHARMONIC_DIPLOPHONIA_AND_DARK_VALLEY]",
+      "AXES_10_PHYSIOLOGY": "64%"
+    },
+    "k2": "青いランプをつけました",
+    "kanaEdits": 0
+  },
+  {
+    "class": "variants",
+    "text": "しろいらんぷをつけました",
+    "changes": {},
+    "focus": "2,4,10",
+    "sha256": "579c29ecea55fc7aa43c0304b6a32e8dce31827e15b1be323b9894126c4e9478",
+    "passedCount": 6,
+    "failedIds": [
+      "MIRROR_31_DIAG",
+      "YATA_EAR_F79_F93"
+    ],
+    "warnings": [
+      "T7_CAVITY_SEAM_STAIRCASE",
+      "T16_MUFFLED_F2_SLURRED_DICTION",
+      "T17_BELTED_EFFORT_HOARSE_DRIFT",
+      "T21_MID_CHEST_BULK_AND_CLONE_DRIFT",
+      "T22_SUBHARMONIC_CRACK_OR_DARK_VALLEY"
+    ],
+    "writeAllowed": false,
+    "values": {
+      "MIMI_01": "PASS (events=0, max=+0dB)",
+      "VOWEL_SOBRIETY": "SOBER_CRISP (100%, drift=0.355dB, comb=1.586dB)",
+      "CROSS_BAND_LINK_01": "COHERENT (diffCos=0.441, mad=1.771dB)",
+      "AIR_CARESS_1D": "69% (jerk/vel=1.276, click=false)",
+      "MIRROR_31_CORE": "coreVeto=0",
+      "MIRROR_31_DIAG": "diagDefect=5 [T7_CAVITY_SEAM_STAIRCASE, T16_MUFFLED_F2_SLURRED_DICTION, T17_BELTED_EFFORT_HOARSE_DRIFT, T21_MID_CHEST_BULK_AND_CLONE_DRIFT, T22_SUBHARMONIC_CRACK_OR_DARK_VALLEY]",
+      "YATA_EAR_F79_F93": "fired=4/15 [F84_MUFFLED_F2_SLURRED_DICTION, F85_BELTED_EFFORT_SLOPE_AND_JITTER_HOARSENESS, F89_ANDROGYNOUS_MID_CHEST_BULK, F90_SUBHARMONIC_DIPLOPHONIA_AND_DARK_VALLEY]",
+      "AXES_10_PHYSIOLOGY": "64%"
+    },
+    "k2": "白いランプをつけました",
+    "kanaEdits": 0
+  },
+  {
+    "class": "variants",
+    "text": "あかいらんぷをけしました",
+    "changes": {},
+    "focus": "2,4,10",
+    "sha256": "a881c0ea012eaf797c0bd1392c9ef829667e5c3bdfdb3987b6bb36860a71ce11",
+    "passedCount": 7,
+    "failedIds": [
+      "YATA_EAR_F79_F93"
+    ],
+    "warnings": [
+      "T7_CAVITY_SEAM_STAIRCASE",
+      "T21_MID_CHEST_BULK_AND_CLONE_DRIFT"
+    ],
+    "writeAllowed": false,
+    "values": {
+      "MIMI_01": "PASS (events=0, max=+0dB)",
+      "VOWEL_SOBRIETY": "SOBER_CRISP (100%, drift=0.306dB, comb=1.647dB)",
+      "CROSS_BAND_LINK_01": "COHERENT (diffCos=0.544, mad=1.705dB)",
+      "AIR_CARESS_1D": "88% (jerk/vel=1.048, click=false)",
+      "MIRROR_31_CORE": "coreVeto=0",
+      "MIRROR_31_DIAG": "diagDefect=2 [T7_CAVITY_SEAM_STAIRCASE, T21_MID_CHEST_BULK_AND_CLONE_DRIFT]",
+      "YATA_EAR_F79_F93": "fired=1/15 [F89_ANDROGYNOUS_MID_CHEST_BULK]",
+      "AXES_10_PHYSIOLOGY": "69%"
+    },
+    "k2": "赤いランクを消しました",
+    "kanaEdits": 1
+  },
+  {
+    "class": "variants",
+    "text": "あかいりぼんをつけました",
+    "changes": {},
+    "focus": "2,4,10",
+    "sha256": "5798a951bfe891d924f8436a0eb1c7d61ea05125b6f6525a78382b2e41dea41a",
+    "passedCount": 7,
+    "failedIds": [
+      "YATA_EAR_F79_F93"
+    ],
+    "warnings": [
+      "T16_MUFFLED_F2_SLURRED_DICTION",
+      "T22_SUBHARMONIC_CRACK_OR_DARK_VALLEY"
+    ],
+    "writeAllowed": false,
+    "values": {
+      "MIMI_01": "PASS (events=0, max=+0dB)",
+      "VOWEL_SOBRIETY": "SOBER_CRISP (100%, drift=0.337dB, comb=1.559dB)",
+      "CROSS_BAND_LINK_01": "COHERENT (diffCos=0.642, mad=1.71dB)",
+      "AIR_CARESS_1D": "74% (jerk/vel=1.282, click=false)",
+      "MIRROR_31_CORE": "coreVeto=0",
+      "MIRROR_31_DIAG": "diagDefect=2 [T16_MUFFLED_F2_SLURRED_DICTION, T22_SUBHARMONIC_CRACK_OR_DARK_VALLEY]",
+      "YATA_EAR_F79_F93": "fired=2/15 [F84_MUFFLED_F2_SLURRED_DICTION, F90_SUBHARMONIC_DIPLOPHONIA_AND_DARK_VALLEY]",
+      "AXES_10_PHYSIOLOGY": "74%"
+    },
+    "k2": "赤いリモンをつけました",
+    "kanaEdits": 1
+  },
+  {
+    "class": "variants",
+    "text": "あかいぼたんをおしました",
+    "changes": {},
+    "focus": "2,4,10",
+    "sha256": "69564db33e6c23e633001f54163f7b32835ddf25769ae4efc398833b6eac89c1",
+    "passedCount": 7,
+    "failedIds": [
+      "YATA_EAR_F79_F93"
+    ],
+    "warnings": [
+      "T16_MUFFLED_F2_SLURRED_DICTION",
+      "T21_MID_CHEST_BULK_AND_CLONE_DRIFT"
+    ],
+    "writeAllowed": false,
+    "values": {
+      "MIMI_01": "PASS (events=0, max=+0dB)",
+      "VOWEL_SOBRIETY": "SOBER_CRISP (100%, drift=0.344dB, comb=1.664dB)",
+      "CROSS_BAND_LINK_01": "COHERENT (diffCos=0.502, mad=1.842dB)",
+      "AIR_CARESS_1D": "86% (jerk/vel=1.077, click=false)",
+      "MIRROR_31_CORE": "coreVeto=0",
+      "MIRROR_31_DIAG": "diagDefect=2 [T16_MUFFLED_F2_SLURRED_DICTION, T21_MID_CHEST_BULK_AND_CLONE_DRIFT]",
+      "YATA_EAR_F79_F93": "fired=2/15 [F84_MUFFLED_F2_SLURRED_DICTION, F89_ANDROGYNOUS_MID_CHEST_BULK]",
+      "AXES_10_PHYSIOLOGY": "56%"
+    },
+    "k2": "長いを堪能しました",
+    "kanaEdits": 5
+  },
+  {
+    "class": "variants",
+    "text": "あおいりんごをたべました",
+    "changes": {},
+    "focus": "2,4,10",
+    "sha256": "b8ce17f57fffc9bf02ce671922cba2eb31852af8034d4a846384cd33fe04c74a",
+    "passedCount": 7,
+    "failedIds": [
+      "YATA_EAR_F79_F93"
+    ],
+    "warnings": [
+      "T12_SLACK_GLOTTAL_MUMBLE",
+      "T16_MUFFLED_F2_SLURRED_DICTION"
+    ],
+    "writeAllowed": false,
+    "values": {
+      "MIMI_01": "PASS (events=0, max=+0dB)",
+      "VOWEL_SOBRIETY": "SOBER_CRISP (100%, drift=0.283dB, comb=1.559dB)",
+      "CROSS_BAND_LINK_01": "COHERENT (diffCos=0.657, mad=1.678dB)",
+      "AIR_CARESS_1D": "83% (jerk/vel=1.11, click=false)",
+      "MIRROR_31_CORE": "coreVeto=0",
+      "MIRROR_31_DIAG": "diagDefect=2 [T12_SLACK_GLOTTAL_MUMBLE, T16_MUFFLED_F2_SLURRED_DICTION]",
+      "YATA_EAR_F79_F93": "fired=2/15 [F80_STATIC_SLACK_ADDUCTION_MUMBLE, F84_MUFFLED_F2_SLURRED_DICTION]",
+      "AXES_10_PHYSIOLOGY": "67%"
+    },
+    "k2": "青いリンゴを食べました",
+    "kanaEdits": 0
+  },
+  {
+    "class": "variants",
+    "text": "まるいぼうしをかいました",
+    "changes": {},
+    "focus": "2,4,10",
+    "sha256": "4326422ab96beb65b8fca3529defcb9153fcd61ac5259726077a02c2f542586e",
+    "passedCount": 6,
+    "failedIds": [
+      "MIRROR_31_DIAG",
+      "YATA_EAR_F79_F93"
+    ],
+    "warnings": [
+      "T7_CAVITY_SEAM_STAIRCASE",
+      "T12_SLACK_GLOTTAL_MUMBLE",
+      "T16_MUFFLED_F2_SLURRED_DICTION",
+      "T21_MID_CHEST_BULK_AND_CLONE_DRIFT"
+    ],
+    "writeAllowed": false,
+    "values": {
+      "MIMI_01": "PASS (events=0, max=+0dB)",
+      "VOWEL_SOBRIETY": "SOBER_CRISP (99.7%, drift=0.381dB, comb=1.592dB)",
+      "CROSS_BAND_LINK_01": "COHERENT (diffCos=0.503, mad=1.641dB)",
+      "AIR_CARESS_1D": "79% (jerk/vel=1.05, click=false)",
+      "MIRROR_31_CORE": "coreVeto=0",
+      "MIRROR_31_DIAG": "diagDefect=4 [T7_CAVITY_SEAM_STAIRCASE, T12_SLACK_GLOTTAL_MUMBLE, T16_MUFFLED_F2_SLURRED_DICTION, T21_MID_CHEST_BULK_AND_CLONE_DRIFT]",
+      "YATA_EAR_F79_F93": "fired=3/15 [F80_STATIC_SLACK_ADDUCTION_MUMBLE, F84_MUFFLED_F2_SLURRED_DICTION, F89_ANDROGYNOUS_MID_CHEST_BULK]",
+      "AXES_10_PHYSIOLOGY": "77%"
+    },
+    "k2": "丸い帽子を買いました",
+    "kanaEdits": 0
+  },
+  {
+    "class": "variants",
+    "text": "あかいかばんをもちました",
+    "changes": {},
+    "focus": "2,4,10",
+    "sha256": "5026d6c42e0f05e3dc6d5ef227e020a0ef5d432b0ed61acc1679fa54e203fe18",
+    "passedCount": 6,
+    "failedIds": [
+      "MIRROR_31_DIAG",
+      "YATA_EAR_F79_F93"
+    ],
+    "warnings": [
+      "T7_CAVITY_SEAM_STAIRCASE",
+      "T16_MUFFLED_F2_SLURRED_DICTION",
+      "T21_MID_CHEST_BULK_AND_CLONE_DRIFT",
+      "T22_SUBHARMONIC_CRACK_OR_DARK_VALLEY"
+    ],
+    "writeAllowed": false,
+    "values": {
+      "MIMI_01": "PASS (events=0, max=+0dB)",
+      "VOWEL_SOBRIETY": "SOBER_CRISP (100%, drift=0.357dB, comb=1.612dB)",
+      "CROSS_BAND_LINK_01": "COHERENT (diffCos=0.689, mad=1.663dB)",
+      "AIR_CARESS_1D": "87% (jerk/vel=1.063, click=false)",
+      "MIRROR_31_CORE": "coreVeto=0",
+      "MIRROR_31_DIAG": "diagDefect=4 [T7_CAVITY_SEAM_STAIRCASE, T16_MUFFLED_F2_SLURRED_DICTION, T21_MID_CHEST_BULK_AND_CLONE_DRIFT, T22_SUBHARMONIC_CRACK_OR_DARK_VALLEY]",
+      "YATA_EAR_F79_F93": "fired=3/15 [F84_MUFFLED_F2_SLURRED_DICTION, F89_ANDROGYNOUS_MID_CHEST_BULK, F90_SUBHARMONIC_DIPLOPHONIA_AND_DARK_VALLEY]",
+      "AXES_10_PHYSIOLOGY": "56%"
+    },
+    "k2": "赤いカバンを持ちました",
+    "kanaEdits": 0
+  },
+  {
+    "class": "stress",
+    "label": "高音",
+    "text": "きらきらひかるよ。",
+    "changes": {
+      "pitch": 3.5
+    },
+    "sha256": "ac0db7ed15393c346e1b106cf2e81e9146d87a321613c6e045bdc766af34d624",
+    "passedCount": 6,
+    "failedIds": [
+      "YATA_EAR_F79_F93",
+      "AXES_10_PHYSIOLOGY"
+    ],
+    "warnings": [
+      "T7_CAVITY_SEAM_STAIRCASE",
+      "T15_MALE_F3_SKELETON_LOW_RIPPLE"
+    ],
+    "writeAllowed": false,
+    "values": {
+      "MIMI_01": "PASS (events=0, max=+0dB)",
+      "VOWEL_SOBRIETY": "SOBER_CRISP (100%, drift=0.306dB, comb=1.325dB)",
+      "CROSS_BAND_LINK_01": "COHERENT (diffCos=0.724, mad=1.587dB)",
+      "AIR_CARESS_1D": "70% (jerk/vel=0.972, click=false)",
+      "MIRROR_31_CORE": "coreVeto=0",
+      "MIRROR_31_DIAG": "diagDefect=2 [T7_CAVITY_SEAM_STAIRCASE, T15_MALE_F3_SKELETON_LOW_RIPPLE]",
+      "YATA_EAR_F79_F93": "fired=1/15 [F83_RESIDUAL_MALE_F3_SKELETON]",
+      "AXES_10_PHYSIOLOGY": "30%"
+    },
+    "k2": "キラキラ光るよ",
+    "kanaEdits": 0
+  },
+  {
+    "class": "stress",
+    "label": "低音",
+    "text": "そっととびらをしめて。",
+    "changes": {
+      "pitch": -4.5
+    },
+    "sha256": "65a98f0fa9e84daac4e619dd5a781b3066e921c4a5683ee8ce754658dd42b574",
+    "passedCount": 6,
+    "failedIds": [
+      "AIR_CARESS_1D",
+      "AXES_10_PHYSIOLOGY"
+    ],
+    "warnings": [
+      "T7_CAVITY_SEAM_STAIRCASE"
+    ],
+    "writeAllowed": false,
+    "values": {
+      "MIMI_01": "PASS (events=0, max=+0dB)",
+      "VOWEL_SOBRIETY": "SOBER_CRISP (100%, drift=0.366dB, comb=1.726dB)",
+      "CROSS_BAND_LINK_01": "COHERENT (diffCos=0.441, mad=2.054dB)",
+      "AIR_CARESS_1D": "61% (jerk/vel=1.515, click=false)",
+      "MIRROR_31_CORE": "coreVeto=0",
+      "MIRROR_31_DIAG": "diagDefect=1 [T7_CAVITY_SEAM_STAIRCASE]",
+      "YATA_EAR_F79_F93": "fired=0/15 [none]",
+      "AXES_10_PHYSIOLOGY": "46%"
+    },
+    "k2": "そっと扉を閉めて",
+    "kanaEdits": 0
+  },
+  {
+    "class": "stress",
+    "label": "息を増やす",
+    "text": "ひそひそばなし。",
+    "changes": {
+      "air": 1
+    },
+    "sha256": "cf559899e7f149c85094e2f5bab6836f0535298db5adc886c0b5f39fa2aa3c63",
+    "passedCount": 5,
+    "failedIds": [
+      "CROSS_BAND_LINK_01",
+      "MIRROR_31_CORE",
+      "AXES_10_PHYSIOLOGY"
+    ],
+    "warnings": [
+      "C3_APERIODIC_FLOOD",
+      "T4_SYMMETRIC_GLOTTAL_BUZZ"
+    ],
+    "writeAllowed": false,
+    "values": {
+      "MIMI_01": "PASS (events=0, max=+0dB)",
+      "VOWEL_SOBRIETY": "SOBER_CRISP (100%, drift=0dB, comb=0dB)",
+      "CROSS_BAND_LINK_01": "DESYNC_SUSPECT (diffCos=0.077, mad=2.984dB)",
+      "AIR_CARESS_1D": "78% (jerk/vel=1.634, click=false)",
+      "MIRROR_31_CORE": "coreVeto=1",
+      "MIRROR_31_DIAG": "diagDefect=1 [C3_APERIODIC_FLOOD, T4_SYMMETRIC_GLOTTAL_BUZZ]",
+      "YATA_EAR_F79_F93": "fired=0/15 [none]",
+      "AXES_10_PHYSIOLOGY": "18%"
+    },
+    "k2": "ヒソヒソ話",
+    "kanaEdits": 1
+  },
+  {
+    "class": "stress",
+    "label": "破裂音",
+    "text": "ぱたぱたとはしった。",
+    "changes": {},
+    "sha256": "ee02e68bcd889e225f5d022e0cae9d8584cf846d2a6a48369c96a370729931f4",
+    "passedCount": 6,
+    "failedIds": [
+      "AIR_CARESS_1D",
+      "YATA_EAR_F79_F93"
+    ],
+    "warnings": [
+      "T12_SLACK_GLOTTAL_MUMBLE"
+    ],
+    "writeAllowed": false,
+    "values": {
+      "MIMI_01": "PASS (events=0, max=+0dB)",
+      "VOWEL_SOBRIETY": "SOBER_CRISP (100%, drift=0.272dB, comb=1.793dB)",
+      "CROSS_BAND_LINK_01": "COHERENT (diffCos=0.594, mad=2.217dB)",
+      "AIR_CARESS_1D": "62% (jerk/vel=1.148, click=true)",
+      "MIRROR_31_CORE": "coreVeto=0",
+      "MIRROR_31_DIAG": "diagDefect=1 [T12_SLACK_GLOTTAL_MUMBLE]",
+      "YATA_EAR_F79_F93": "fired=1/15 [F80_STATIC_SLACK_ADDUCTION_MUMBLE]",
+      "AXES_10_PHYSIOLOGY": "50%"
+    },
+    "k2": "バラバラどかした",
+    "kanaEdits": 7
+  },
+  {
+    "class": "stress",
+    "label": "長母音",
+    "text": "ずーっとまってたよ。",
+    "changes": {},
+    "sha256": "ac69586965b96f8b960a897cffe155552cab32460a3763197aa41117a772d32f",
+    "passedCount": 7,
+    "failedIds": [
+      "YATA_EAR_F79_F93"
+    ],
+    "warnings": [
+      "T7_CAVITY_SEAM_STAIRCASE",
+      "T17_BELTED_EFFORT_HOARSE_DRIFT"
+    ],
+    "writeAllowed": false,
+    "values": {
+      "MIMI_01": "PASS (events=0, max=+0dB)",
+      "VOWEL_SOBRIETY": "SOBER_CRISP (100%, drift=0.289dB, comb=1.629dB)",
+      "CROSS_BAND_LINK_01": "COHERENT (diffCos=0.654, mad=1.587dB)",
+      "AIR_CARESS_1D": "70% (jerk/vel=1.121, click=false)",
+      "MIRROR_31_CORE": "coreVeto=0",
+      "MIRROR_31_DIAG": "diagDefect=2 [T7_CAVITY_SEAM_STAIRCASE, T17_BELTED_EFFORT_HOARSE_DRIFT]",
+      "YATA_EAR_F79_F93": "fired=1/15 [F85_BELTED_EFFORT_SLOPE_AND_JITTER_HOARSENESS]",
+      "AXES_10_PHYSIOLOGY": "50%"
+    },
+    "k2": "ずっと待ってたよ",
+    "kanaEdits": 1
+  },
+  {
+    "class": "stress",
+    "label": "語尾",
+    "text": "またあした、あえるかな？",
+    "changes": {},
+    "sha256": "aa66866a9297b802f5de9227b1bda494e72be0b6950d393a0c286a8b82efaa8a",
+    "passedCount": 5,
+    "failedIds": [
+      "MIRROR_31_DIAG",
+      "YATA_EAR_F79_F93",
+      "AXES_10_PHYSIOLOGY"
+    ],
+    "warnings": [
+      "T12_SLACK_GLOTTAL_MUMBLE",
+      "T16_MUFFLED_F2_SLURRED_DICTION",
+      "T21_MID_CHEST_BULK_AND_CLONE_DRIFT"
+    ],
+    "writeAllowed": false,
+    "values": {
+      "MIMI_01": "PASS (events=0, max=+0dB)",
+      "VOWEL_SOBRIETY": "SOBER_CRISP (94.3%, drift=0.309dB, comb=1.876dB)",
+      "CROSS_BAND_LINK_01": "COHERENT (diffCos=0.690, mad=1.521dB)",
+      "AIR_CARESS_1D": "86% (jerk/vel=1.079, click=false)",
+      "MIRROR_31_CORE": "coreVeto=0",
+      "MIRROR_31_DIAG": "diagDefect=3 [T12_SLACK_GLOTTAL_MUMBLE, T16_MUFFLED_F2_SLURRED_DICTION, T21_MID_CHEST_BULK_AND_CLONE_DRIFT]",
+      "YATA_EAR_F79_F93": "fired=3/15 [F80_STATIC_SLACK_ADDUCTION_MUMBLE, F84_MUFFLED_F2_SLURRED_DICTION, F89_ANDROGYNOUS_MID_CHEST_BULK]",
+      "AXES_10_PHYSIOLOGY": "40%"
+    },
+    "k2": "また明日会えるから",
+    "kanaEdits": 1
+  }
+]

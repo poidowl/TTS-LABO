@@ -11,6 +11,8 @@ Start with every available aid. Keep the source of each choice inspectable.
 
 [発話の心理モデル](kokoro/README.md) adds a local experiment on the next speaking decision, timing and delivery. A pair of histories can give identical first sounds and different continuations.
 
+[Genesis Atom — Phoneme Collider](atom/README.md) separates lip closure, nasal opening and release noise. A 40 ms swap changes how two recognizers transcribe one synthetic Japanese sentence.
+
 ## First run
 
 LIVE cec867a. Each host collected 11,600 mora units across 59 consonant/vowel keys from 500 lines. Each rendered 20 held-out combinations with 358/358 mora matches. The two banks remain separate on their hosts. This measures lookup coverage. The sentences share templates and the query engine supplies reading, duration and pitch. Voice identity, naturalness and generalization to unrelated scripts remain open.

@@ -1,0 +1,191 @@
+[
+  {
+    "id": "full",
+    "sha256": "e2689baab7a68c2dfc1cf87435675619277e6af55568af164bed205e41f3b904",
+    "gate": 8,
+    "warnings": [],
+    "asr": [
+      {
+        "transcript": "赤いランプをつけました",
+        "edits": 0
+      },
+      {
+        "transcript": "赤いランプをつけました。",
+        "edits": 0
+      }
+    ]
+  },
+  {
+    "id": "auto_focus",
+    "sha256": "c46ce038f263fe9e04401dc3e23e918c7472644e382005eb7c664bb9f307fde6",
+    "gate": 8,
+    "warnings": [
+      "T7_CAVITY_SEAM_STAIRCASE"
+    ],
+    "asr": [
+      {
+        "transcript": "赤いランプを付けました",
+        "edits": 0
+      },
+      {
+        "transcript": "赤いランプをつけました。",
+        "edits": 0
+      }
+    ]
+  },
+  {
+    "id": "no_overlap",
+    "sha256": "b7f69b82eb7c8f25108b11fe6dc517dcb29f4dce7c91578fde5f2225815aca81",
+    "gate": 5,
+    "warnings": [
+      "T7_CAVITY_SEAM_STAIRCASE",
+      "T17_BELTED_EFFORT_HOARSE_DRIFT",
+      "T21_MID_CHEST_BULK_AND_CLONE_DRIFT"
+    ],
+    "asr": [
+      {
+        "transcript": "赤いランプをつけました",
+        "edits": 0
+      },
+      {
+        "transcript": "赤いランプをつけました。",
+        "edits": 0
+      }
+    ]
+  },
+  {
+    "id": "no_nasal",
+    "sha256": "7b2c1ddfe673d69fcc160a2c52255325f5dfc63ffa47b398191c0f8fe9c121df",
+    "gate": 7,
+    "warnings": [
+      "T17_BELTED_EFFORT_HOARSE_DRIFT",
+      "T21_MID_CHEST_BULK_AND_CLONE_DRIFT"
+    ],
+    "asr": [
+      {
+        "transcript": "赤いランをつけました",
+        "edits": 1
+      },
+      {
+        "transcript": "赤いランプをつけました。",
+        "edits": 0
+      }
+    ]
+  },
+  {
+    "id": "no_motion",
+    "sha256": "d3d51737284862dbd0b118f8893c653410ebb52b05fd420595181ec381b696c9",
+    "gate": 7,
+    "warnings": [
+      "T21_MID_CHEST_BULK_AND_CLONE_DRIFT"
+    ],
+    "asr": [
+      {
+        "transcript": "赤いランクをつけました",
+        "edits": 1
+      },
+      {
+        "transcript": "赤いランクをつけました。",
+        "edits": 1
+      }
+    ]
+  },
+  {
+    "id": "tract_off",
+    "sha256": "ee86e9c76f519122de40b91724ecb22abeb2dc9e52d41596b0d29b2a34ec693a",
+    "gate": 7,
+    "warnings": [
+      "T21_MID_CHEST_BULK_AND_CLONE_DRIFT"
+    ],
+    "asr": [
+      {
+        "transcript": "赤いランプを付けました",
+        "edits": 0
+      },
+      {
+        "transcript": "赤いランプをつけました。",
+        "edits": 0
+      }
+    ]
+  },
+  {
+    "id": "jet_off",
+    "sha256": "08110e2e040a49cbf0ef40db25fe5b1c5ab9a7d8c8f6a2d2ff2740d130645f1f",
+    "gate": 8,
+    "warnings": [],
+    "asr": [
+      {
+        "transcript": "赤いランクをつけました",
+        "edits": 1
+      },
+      {
+        "transcript": "赤いランクをつけました。",
+        "edits": 1
+      }
+    ]
+  },
+  {
+    "id": "p_off",
+    "sha256": "6887185eaa58861c1f2459be30e3c3ffebd24d22386e9a9ff5f520a5028b475b",
+    "gate": 8,
+    "warnings": [],
+    "asr": [
+      {
+        "transcript": "赤いランクをつけました",
+        "edits": 1
+      },
+      {
+        "transcript": "赤いランクをつけました。",
+        "edits": 1
+      }
+    ]
+  },
+  {
+    "id": "p_only",
+    "sha256": "259d87cbbb439446bac72c27637f0da8bc2d5442dc2bf08ed1cfff539da76f47",
+    "gate": 8,
+    "warnings": [],
+    "asr": [
+      {
+        "transcript": "赤いランプをつけました",
+        "edits": 0
+      },
+      {
+        "transcript": "赤いランプをつけました。",
+        "edits": 0
+      }
+    ]
+  },
+  {
+    "id": "remove_40ms_cue",
+    "sha256": "3e76894e8be6297ac703b6c8a0031e1b0d445bd9493ef793f501017614a99cc2",
+    "gate": 8,
+    "warnings": [],
+    "asr": [
+      {
+        "transcript": "赤いランクをつけました",
+        "edits": 1
+      },
+      {
+        "transcript": "赤いランクをつけました。",
+        "edits": 1
+      }
+    ]
+  },
+  {
+    "id": "restore_40ms_cue",
+    "sha256": "ea28d4e8389e553c872a1f4b5d77860b3fd690a03dff621fa7401330183ae394",
+    "gate": 8,
+    "warnings": [],
+    "asr": [
+      {
+        "transcript": "赤いランプをつけました",
+        "edits": 0
+      },
+      {
+        "transcript": "赤いランプをつけました。",
+        "edits": 0
+      }
+    ]
+  }
+]

@@ -1,0 +1,10 @@
+{
+  "intervalMs": [
+    790,
+    830
+  ],
+  "samplesInInterval": 1920,
+  "differenceSquaredInt16": 320917538,
+  "insideSquaredInt16": 320909594,
+  "fraction": 0.9999752459773639
+}

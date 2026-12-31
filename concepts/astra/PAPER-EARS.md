@@ -2658,6 +2658,20 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：フィンランド語男女5人×3発声×5文の75発話、15人が元音参照で、GlottHMM再合成の自然位相・ゼロ位相・固定ランダム位相を評価。全体で自然位相が良く、低い男性声や通常/息声で差が比較的大きい。女性声ではランダム位相との差が有意でない条件もあり、話者や発声依存。録音分析再合成であり新規文生成・kawaii評価ではない。
   - ラボで何を一つ試す：Genesisの既存声源位相を固定した版と保持した版を、息声・通常声で比較し、高めの可愛い声でも位相の効果があるかを耳で確認する。
 
+### 2027-01-01：子音境界の時間解像度と倍音の息成分
+
+- **[A Comparison of Broad Phonetic and Acoustic Units for Noise Robust Segment-Based Phonetic Recognition](https://doi.org/10.21437/Interspeech.2008-123)**（Sainath・Zue、2008、[本文 §4–6・表1](https://www.isca-archive.org/interspeech_2008/sainath08_interspeech.pdf)）
+  - 何がわかった：TIMITに3種類の雑音（pink・babble・factory）を加え、粗い音素種別または音響クラスタの遷移を境界候補に使い、SUMMITのtriphone・Viterbiで自由音素認識。クリーンPER28.7%（スペクトル変化）→27.7%（粗音素種別）/27.3%（音響クラスタ）、0dBで70.7→57.9/58.0%。各雑音・SNRごとに学習した条件であり、未知雑音への汎化やモデル容量は未証明。
+  - ラボで何を一つ試す：MIMIの境界候補に母音・摩擦・閉鎖などの粗分類の遷移を使う条件と既存条件を比較し、未知話者のPER・境界誤差・処理時間を測る。
+
+- **[Dynamic Feature Extraction by Wavelet Analysis](https://doi.org/10.21437/ICSLP.2000-907)**（Farooq・Datta、2000、[本文 §3–4・図4–6](https://www.isca-archive.org/icslp_2000/farooq00b_icslp.pdf)）
+  - 何がわかった：TIMIT方言地域1・2の151人から抽出した15音素を、固定周波数分割のwavelet packetとLDAで分類。32msを4つの8ms区間に分け各8帯域、計32特徴。無声破裂音/p,t,k/で通常の離散waveletより最大約6ポイント認識率向上、ただし有声破裂音では優位でない。既知音素区間の分類であり、自由列PERや総モデル容量ではない。
+  - ラボで何を一つ試す：MIMIの破裂音周辺特徴を同じ総次元数で8ms×帯域エネルギーに置換し、未学習話者・自由列における破裂音混同と速度を検証。
+
+- **[Synthesizing Breathiness in Natural Speech with Sinusoidal Modelling](https://doi.org/10.21437/Interspeech.2006-495)**（Matthews・Bakis・Eide、2006、[本文 §3–5](https://www.isca-archive.org/interspeech_2006/matthews06_interspeech.pdf)）
+  - 何がわかった：北米英語母語話者28人が24文を評価。録音の2kHz以上の倍音に100Hz帯域のランダム信号で振幅または位相変調を施すと、息声判定は通常6.67%→振幅15.33%／位相22.67%。実際の息声演技84.67%には遠く、強い周期同期の追加は音質悪化により本評価から除外された。録音加工でありkawaiiや新規文合成の実証ではない。
+  - ラボで何を一つ試す：同じSparkless入力の高域倍音に対し、総エネルギーと低域を保って振幅変調だけ、または位相変調だけを個別に試聴。息と声の一体感および明瞭さを分けて評価。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

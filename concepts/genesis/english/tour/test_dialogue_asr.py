@@ -9,9 +9,25 @@ from service_turns import spoken_lines, boundaries
 from link_study import matched, report
 from link_dialogues import evaluate as evaluate_openings
 from dialogue_asr import evaluate, normalize
+from default_dialogue import score as compare_defaults
 
 
 class Readback(unittest.TestCase):
+    def test_radio_baseline_scores_from_script_even_when_new_voice_is_first(self):
+        selected = [dict(id="1", lines=[dict(text="Is it?"), dict(text="It is.")]),
+                    dict(id="2", lines=[dict(text="Go!")])]
+        recordings = [dict(file="default-pairs/"+ident+".wav", sha=ident, frames=3)
+                      for ident in ["1-b", "1-a", "2-a", "2-b"]]
+        heard = [dict(**r, text=t) for r, t in zip(recordings,
+                 ["is it it is", "it is", "go", "no"], strict=True)]
+        result = compare_defaults(selected, recordings, heard)
+        self.assertEqual(result["all"]["words"], 5)
+        self.assertEqual(result["all"]["a"]["edits"], 2)
+        self.assertEqual(result["all"]["b"]["edits"], 1)
+        self.assertEqual(result["omitOnePP"], [-50, 100])
+        with self.assertRaises(ValueError):
+            compare_defaults(selected, recordings, list(reversed(heard)))
+
     def test_service_reference(self):
         self.assertEqual(spoken_lines(["Dr. Smith, at 8:50 am, D&O #4."]),
                          ["doctor smith at eight fifty a m d and o number four".split()])

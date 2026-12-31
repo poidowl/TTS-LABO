@@ -5,10 +5,35 @@ from tempfile import TemporaryDirectory
 import unittest
 import wave
 from turns import segment, read_turns
+from service_turns import spoken_lines, boundaries
+from link_study import matched, report
 from dialogue_asr import evaluate, normalize
 
 
 class Readback(unittest.TestCase):
+    def test_service_reference(self):
+        self.assertEqual(spoken_lines(["Dr. Smith, at 8:50 am, D&O #4."]),
+                         ["doctor smith at eight fifty a m d and o number four".split()])
+        trace = dict(lines=[dict(text=t) for t in "abcd"],
+                     timing=[[["a", "cmu", [["EY1", 110*i, 110*i+90]]]] for i in range(4)])
+        self.assertEqual(boundaries(trace)[2], dict(text="c", startMs=220, endMs=310))
+        trace["lines"].pop()
+        with self.assertRaises(ValueError):
+            boundaries(trace)
+
+    def test_word_localization(self):
+        a = "find a table".split()
+        self.assertEqual(matched(a, "find the table".split()),
+                         (["find", "the", "table"], (1, 0, 0)))
+        self.assertEqual(matched(a, ["table"]), ([None, None, "table"], (0, 2, 0)))
+        self.assertEqual(matched(a, ["find", "a", "a", "table"]), (a, (0, 0, 1)))
+        self.assertEqual(matched(["a", "a"], ["a"]), ([None, "a"], (0, 1, 0)))
+        rows = [dict(n=3, a=[1,0,0], b=[1,0,0], left=[0,1], right=[1,0])]
+        result = report(rows)
+        self.assertEqual(result["right"], dict(a=1, b=0, fixed=1, broken=0))
+        self.assertEqual(result["left"], dict(a=0, b=1, fixed=0, broken=1))
+        self.assertEqual(result["deltaPP"], 0)
+
     def test_digits(self):
         self.assertEqual(normalize(["Gate 15.", "7:05", "At 2%.", "$9.99", "25:70"]),
                          [["gate", "fifteen"], ["seven", "oh", "five"], ["at", "two", "percent"],

@@ -106,3 +106,19 @@ test("English quantities keep their spelling, spoken words and sentence boundary
     assert.throws(()=>readEnglish(bad),Error,bad);
   }
 });
+
+test("Spoken service details retain printed times, signs and unit labels",()=>{
+  for (const [time, expansion] of [
+    ["5 pm","five p.m."], ["5PM", "five p.m."], ["6 a.m.","six a.m."], ["12am","twelve a.m."],
+  ]) {
+    const [word] = readEnglish(time+"?",{strict:true});
+    assert.deepEqual([word.word,word.spoken.join(" "),word.after],[time,expansion,"?"]);
+  }
+  const a = readEnglish("5 pm. It is late.");
+  assert.equal(a[0].after, ".");
+  assert.equal(readEnglish("I am here.")[1].word,"am");
+  for (const bad of ["13 pm", "0 AM", "5/8", "#happy"]) assert.throws(()=>readEnglish(bad));
+  assert.deepEqual(readEnglish("D&O / #4, # A16.",{strict:true}).map(w=>w.spoken?.join(" ") ?? w.word),
+    ["D","and","O","slash","number","four","number","A","sixteen"]);
+  assert.equal(spoken("A16, a 16."),"EY1 / S IH0 K S T IY1 N / AH0 / S IH0 K S T IY1 N");
+});

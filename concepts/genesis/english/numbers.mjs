@@ -1,5 +1,9 @@
 // Preserve one display token and one user focus index per written quantity.
 // The returned English words still have individual syllable boundaries.
+// Share time recognition with transcript normalization. A bare hour needs
+// an AM/PM marker. A period after "pm" is sentence punctuation.
+export const quantityPattern = /\d{1,2}:\d{2}(?![\d:])(?:[ \t]*[ap](?:\.m\b\.?|m\b))?|(?<![\w$.:,-])\d{1,2}[ \t]*[ap](?:\.m\b\.?|m\b)|(?:(?<!\w)-)?\$?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:%|(?:st|nd|rd|th)\b)?/gi;
+
 const small = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" ");
 const tens = "zero ten twenty thirty forty fifty sixty seventy eighty ninety".split(" ");
 const scales = ["", "thousand", "million", "billion"];
@@ -17,7 +21,9 @@ function cardinal(n) {
 }
 
 function clock(token) {
-  const [,h,m,marker] = /^(\d{1,2}):(\d{2})(?:\s*([ap])\.?m\.?)?$/i.exec(token);
+  const match = /^(\d{1,2})(?::(\d{2}))?(?:[ \t]*([ap])\.?m\.?)?$/i.exec(token);
+  if (!match || !match[2] && !match[3]) throw Error("Invalid English time " + token);
+  const [,h,m="00",marker] = match;
   const hour=Number(h), minute=Number(m);
   if (hour>23 || minute>59 || marker && (hour<1 || hour>12))
     throw Error("Invalid English time " + token);
@@ -55,7 +61,7 @@ function order(whole, suffix) {
 }
 
 export function numberWords(token) {
-  if (token.includes(":")) return clock(token);
+  if (token.includes(":") || /[ap]\.?m\.?$/i.test(token)) return clock(token);
   const sign = token.startsWith("-") ? ["minus"] : [];
   const [whole, fraction] = token.replace(/[^0-9.]/g,"").split(".");
   const suffix = /(st|nd|rd|th)$/i.exec(token);

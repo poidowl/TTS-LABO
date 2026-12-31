@@ -22,7 +22,7 @@ let turns, duration, current = -1, frame, wavURL, activeWord;
 let inspect = false;
 const readingName = {
   edited:t("Your reading","指定した読み"), cmu:t("CMUdict","発音辞書"), lexicon:t("Vocabulary","基本語"),
-  number:t("Number","数字の読み"), title:t("Title","敬称"),
+  symbol:t("Symbol","記号"), number:t("Number","数字の読み"), title:t("Title","敬称"),
   context:t("Context","前後の語"), echo:t("Echo","前のセリフ"),
   letters:t("Spelled out","字の名前"), morphology:t("Word ending","語尾の規則"),
   spelling:t("Estimated from spelling","綴りから推定"), guess:t("Rule estimate","簡易規則で推定"),

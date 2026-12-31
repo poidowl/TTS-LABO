@@ -1,6 +1,6 @@
 import { ambiguous, localReading } from "./context.mjs";
 import { compileSpelling } from "./spelling.mjs";
-import { numberWords } from "./numbers.mjs";
+import { numberWords, quantityPattern } from "./numbers.mjs";
 import { vocabulary } from "./lexicon.mjs";
 
 const phone = /^(?:[BDFGKLMNPRSTVWYZ]|CH|DH|HH|JH|NG|SH|TH|ZH|(?:AA|AE|AH|AO|AW|AY|EH|ER|EY|IH|IY|OW|OY|UH|UW)[012])$/;
@@ -33,15 +33,24 @@ const lexicon = parseCMU(vocabulary);
 function tokenize(text) {
   const tokens = [];
   // Match clock and title dots before punctuation, ordinals before word tails.
-  const pattern = /\d{1,2}:\d{2}(?![\d:])(?:[ \t]*[ap]\.?m\b\.?)?|(?:mr|mrs|ms|dr|prof)\.(?=[ \t]+[a-z])|[A-Za-z]+(?:['’][A-Za-z]+)*|(?:(?<!\w)-)?(?:\$)?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:%|(?:st|nd|rd|th)\b)?|\n[ \t]*\n|\S/giu;
+  const other = /(?:mr|mrs|ms|dr|prof)\.(?=[ \t]+[a-z])|[A-Za-z]+(?:['’][A-Za-z]+)*|\n[ \t]*\n|\S/u;
+  const pattern = new RegExp(quantityPattern.source + "|" + other.source,"giu");
   const source = text.replace(/\r\n?/g, "\n");
   for (const match of source.matchAll(pattern)) {
     const [word] = match;
-    if (/^(?:[a-z]|-?\$?\d)/i.test(word)) {
+    // A printed unit identifier retains its own offset. Never silently
+    // treat dates, fractions, URLs or hashtags as unit numbers.
+    const right = source.slice(match.index+1);
+    if (word==="&" ||
+        word==="#" && /^[ \t]*[a-z]?\d/i.test(right) ||
+        word==="/" && /\s/.test(source[match.index-1] ?? "") && /^\s/.test(right)) {
+      tokens.push({word,key:word,after:""});
+    } else if (/^(?:[a-z]|-?\$?\d)/i.test(word)) {
       // A clock abbreviation can also terminate a complete sentence.
       const stop = /^\d.*[ap]\.?m\.$/i.test(word) &&
         /^\s+[A-Z]/.test(source.slice(match.index+word.length));
-      tokens.push({ word, key: fold(word), after: stop ? "." : "" });
+      tokens.push({ word, key: fold(word), after: stop ? "." : "",
+        attached: /^[A-Za-z]$/.test(source[match.index-1] ?? "") });
     } else if (!/^[.,:;?!…—–\n'"“”‘’()[\]{}-]/u.test(word)) {
       throw new Error(`Unsupported English character: ${word}`);
     } else if (tokens.length) {
@@ -276,6 +285,10 @@ export function readEnglish(text, { dictionary, strict = false, previousWords, s
       return { word, phones, source, after };
     };
     if (edits.has(i)) return result("edited", edits.get(i));
+    if (key==="&" || key==="#" || key==="/") {
+      const name=key==="&" ? "and" : key==="#" ? "number" : "slash";
+      return {...result("symbol", [...lexicon.get(name)]),spoken:[name]};
+    }
     if (/^-?\$?\d/.test(key)) {
       if (key.includes("$") && /[a-z%]$/.test(key)) throw Error("Conflicting number units");
       const spoken = numberWords(key);
@@ -298,6 +311,9 @@ export function readEnglish(text, { dictionary, strict = false, previousWords, s
     }
     const special = localReading(tokens, i);
     if (special) return {...result("context", special.phones), cue:special.cue};
+    // An address such as B16 uses the name of the letter, including A.
+    if (/^[a-z]$/.test(key) && /^\d/.test(tokens[i+1]?.word) && !after &&
+        tokens[i+1].attached) return result("letters", spell(key));
     const exact = lookup(key);
     if (exact) return result(dictionary?.has(key) ? "cmu" : "lexicon", [...exact]);
     if (/^[A-Z]{1,5}$/.test(word)) return result("letters", spell(key));

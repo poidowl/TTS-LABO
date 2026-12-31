@@ -351,4 +351,6 @@ hundredth HH AH1 N D R AH0 D TH
 thousandth TH AW1 Z AH0 N D TH
 millionth M IH1 L Y AH0 N TH
 billionth B IH1 L Y AH0 N TH
+number N AH1 M B ER0
+slash S L AE1 SH
 `;

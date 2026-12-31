@@ -2462,6 +2462,14 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：共通音響GMMと音素状態別変換を分け、未学習160話者それぞれの別録り1〜5文で共通GMMの平均のみ適応。音素別変換は据え置きで、音素アラインメントも不要。フランス語車内限定指令11136本において、6千パラメータの最良条件で指令誤り5.11%→4.48%（5文適応）、11千モデル4.01%→3.64%。基礎学習BREF約100時間＋2712指令音声。自由音素列認識は未検証。
   - ラボで何を一つ試す：MIMIに話者共通変換だけの適応を比較条件として設け、別録りの少量音声で個人認識PERが改善するかを、音素規則は固定したまま測る。
 
+- **A New State-dependent Phonetic Tied-Mixture Model with Head-Body-Tail Structured HMM for Real-time Continuous Phoneme Recognition System** — Park & Ko, Interspeech 2006. [本文](https://www.isca-archive.org/interspeech_2006/park06b_interspeech.pdf)
+  - 何がわかった：韓国語452語セット中の単母音（複母音は統合）を話者非重複で評価。音素中央は共通、前後端は隣接音素に依存させるHMMでPER22.54%→9.58%。通常の分布共有では19.74%まで悪化したが、最初・最後の状態のガウス分布を共有対象から外すと9.21%（2,008分布）、可変コードブックで9.11%。母音・口パク向けの結果で全音素自由認識ではない。モデル全体のバイト数・実行測定は本文に明示されていない。
+  - ラボで何を一つ試す：MIMIの音素中央は共有したまま、異音素との境界だけ別分布にして、同一テーブル容量・話者分離条件でPERと削除率を比較する。
+
+- **Spectrogram reading knowledge applied in HMM speech recognition** — Anya Varnich Hansen, NORSIG 1998. [著者要旨・書誌](https://www.isca-archive.org/norsig_1998/hansen98b_norsig.html)（本文未確認）
+  - 何がわかった：TIMIT音素を区別する14の調音・音響上の特徴に対応するパラメータをHMMに入力。大分類ではMFCCより良く、話者差にも強いと報告する一方、音素認識ではMFCCが優位。数値・話者分割・モデルサイズは要旨だけでは未確認。
+  - ラボで何を一つ試す：MIMIで読みやすい調音特徴を候補絞り込みにだけ用い、音素の最終判定を音響特徴のままにする条件と、調音特徴単独を同じ話者分離で比較する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

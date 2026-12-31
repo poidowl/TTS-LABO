@@ -320,7 +320,9 @@ const reasonJA={
   "base form":"原形","past participle":"過去分詞","past time":"過去の出来事",
   "present default":"現在形","live broadcast or adjective":"生放送・形容詞","verb default":"動詞",
   "plural noun":"複数名詞","material":"素材","guide or front":"先導・先頭",
-  "eye":"涙","rip":"引き裂く","music":"音楽","fish":"魚","very small":"微小",
+  "eye":"涙","rip":"引き裂く","music":"音楽","fish":"魚","very small":"微小","time unit":"時間の単位",
+  "compound":"複合語","singular past":"単数主語の過去形","music default":"音楽の読みを推定",
+  "end of a period":"期間の終わり","plural or relative clause":"複数の主語・関係節",
   "near":"近い","moving air":"風","noun":"名詞","object to":"反対する",
   "verb cue":"動詞","noun or adjective default":"名詞・形容詞",
 };

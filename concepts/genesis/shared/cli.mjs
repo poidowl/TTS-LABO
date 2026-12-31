@@ -20,7 +20,7 @@ function parse(entries) {
 }
 function run() {
   const {values:v} = parseArgs({options:{
-    dict:{type:"string"}, spelling:{type:"string"}, rhythm:{type:"string"}, movement:{type:"string"},
+    dict:{type:"string"}, spelling:{type:"string"}, rhythm:{type:"string"}, movement:{type:"string"}, contrast:{type:"string"},
     demo:{type:"boolean"}, neutral:{type:"boolean"}, voice:{type:"string"},
     source:{type:"string",multiple:true}, control:{type:"string",multiple:true},
     baseline:{type:"string",multiple:true}, lang:{type:"string"},text:{type:"string"},out:{type:"string"},"keep-tempo":{type:"boolean"}, help:{type:"boolean"},
@@ -28,7 +28,7 @@ function run() {
   if (v.help) return console.log(
     "node concepts/genesis/shared/cli.mjs --demo --out /private/new-directory\n"+
     "Choose one of --demo | --neutral | --voice voice.json | --source lang=file [--source lang=file ...]\n"+
-    "Optional --control lang=file --baseline lang=file for the same language, --lang ja|en|es|ca [--text sentence]\nEnglish only: --dict cmudict.dict --spelling rules.json --rhythm file [--keep-tempo] --movement file");
+    "Optional --control lang=file --baseline lang=file for the same language, --lang ja|en|es|ca [--text sentence]\nEnglish only: --dict cmudict.dict --spelling rules.json --rhythm file [--keep-tempo] --movement file --contrast file");
   if ([v.demo,v.neutral,v.voice,v.source].filter(x => x !== undefined).length !== 1 ||
       !v.out || (v.control && !v.source) || (v.text !== undefined && !v.lang) ||
       (v.lang !== undefined && !languages.includes(v.lang))) throw Error("Invalid arguments. See --help");
@@ -47,7 +47,7 @@ function run() {
     : v.neutral ? {profile:neutral()} : v.voice ? {profile:validate(load(v.voice))}
     : fitSpeaker(Array.from(sources,([lang,laws])=>({lang,laws,control:controls.get(lang),registerControl:bases.get(lang)})));
   const options = {};
-  for (const key of ["rhythm","movement"]) if (v[key] !== undefined) options[key] = load(v[key]);
+  for (const key of ["rhythm","movement","contrast"]) if (v[key] !== undefined) options[key] = load(v[key]);
   if (v["keep-tempo"]) options.keepTempo = true;
   if (v.spelling !== undefined) options.spelling = parseSpelling(load(v.spelling));
   if (v.dict !== undefined) options.dictionary = parseCMU(readFileSync(v.dict,"utf8"));

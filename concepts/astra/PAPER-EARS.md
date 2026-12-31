@@ -2490,6 +2490,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：F2周波数の跳びだけでなく共鳴付近の5〜12 dBの強度の落ち込みも参照しSg2を推定、非線形周波数軸補正を行う。成人男性55人で学習・子ども50人の数字列識別でPLPCCのWER37.47%から、数字1個による適応で5.17%（通常の最尤Bark補正6.21%）。ただし適応発話は試験集合から選択、フォルマント軌跡は目視確認・必要に応じ修正しており、自動の未知話者自由音素認識での再現性は未確認。
   - ラボで何を一つ試す：声道補正を線形と非線形（Bark軸）で比較し、同一コーパスと完全に独立した適応録音で評価。F2軌跡の手直しなしの成績も明示する。
 
+## 発声の連動を音素認識と演技へつなぐ（2026-12-31）
+
+- **[On Acquiring Speech Production Knowledge from Articulatory Measurements for Phoneme Recognition](https://doi.org/10.21437/Interspeech.2009-428)**（Neiberg・Ananthakrishnan・Blomberg、2009、[本文](https://www.isca-archive.org/interspeech_2009/neiberg09_interspeech.pdf)）
+  - わかったこと：MOCHA の英語460文・男女2話者、学習時のみ7個のEMAセンサーの軌跡と音響を結合する非ニューラルHMM。音声だけから調音状態を平均71.5%推定する一方、音素正解率は女性58.41→58.65%、男性58.97→60.13%（男性のみ有意）。同自由パラメータ数では基準HMMと同等以下、摩擦音は悪化。未知話者への一般化・kawaii・モデル容量は未検証。
+  - ラボで試す：Genesis Atom の調音状態を MIMI の補助状態にする場合、同一容量・同一 held-out 音素列で基準と比較し、母音と摩擦音を独立集計。調音推定ができることと認識改善を同一視しない。
+- **[Consonant Recognition with Continuous-State Hidden Markov Models and Perceptually-Motivated Features](https://doi.org/10.21437/Interspeech.2015-418)**（Weberほか、2015、[本文](https://www.isca-archive.org/interspeech_2015/weber15_interspeech.pdf)）
+  - わかったこと：TIMIT の既知境界で切り出した13種類の主に無声子音。5 ms窓の9帯域エネルギー＋音長の10次元で区間分類72.51%。連続子音列（学習29,959区間・試験10,694区間）では平坦LMのPER44.4%、2-gramを入れた別条件で30.8%（MFCC単状態HMM38.8%）。自由発話全文のASRではなく、モデルファイルサイズも報告なし。
+  - ラボで試す：R22の52選択特徴に対し、無声子音だけ2–5 ms帯域エネルギー＋音長を使った容量一定のアブレーション。既知境界分類と自由音素列を分離する。
+- **[The Role of Voice Quality in the Perception of Prominence in Synthetic Speech](https://doi.org/10.21437/Interspeech.2019-2761)**（Murphyほか、2019、[本文](https://www.isca-archive.org/interspeech_2019/murphy19_interspeech.pdf)）
+  - わかったこと：英語母語話者42人が、アイルランド英語の男性1話者由来の一文を3声質・2焦点で操作（252回答）。F0と長さは同一に保ち、声門波形Rdだけで強調箇所をより張った声に、前後をより緩い声に変えた。絶対変位は声質による違いがあるが、対数尺度では有意差なし。強調の研究であって好み・kawaiiの証明ではない。
+  - ラボで試す：考素で強調を入れる母音のF0と長さを固定し、声門波形の張りと前後の緩みのみ連動させる対照を作る。単独音の強さだけでなく文脈で耳の印象を比較する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

@@ -279,8 +279,21 @@ class Mimi20Model:
         )
 
 
-def train_mimi20(utterances: list[tuple[np.ndarray, list[tuple[float, float, str]]]]) -> Mimi20Model:
-    """Train MIMI R20 strictly from labeled (x16, [(start_s, end_s, phone), ...]) tuples."""
+def train_mimi20(
+    utterances: list[tuple[np.ndarray, list[tuple[float, float, str]]]],
+    *,
+    discriminative_epochs: int = 10,
+    bmmi_lr: float = 0.22,
+    bmmi_margin: float = 12.0,
+    bmmi_l2: float = 0.06,
+) -> Mimi20Model:
+    """Train MIMI R20 strictly from labeled (x16, [(start_s, end_s, phone), ...]) tuples.
+
+    Pass 1-2 fit Empirical-Bayes Diagonal+Rank-4 MLE parameters.
+    Pass 3 (when discriminative_epochs > 0) runs Segment-level Boosted-MMI discriminative
+    mean refinement with an MLE L2 anchor, sharpening confusable phone boundaries while
+    keeping `.mimi20` byte size (81.8 KB) and inference speed completely unchanged.
+    """
     # Pass 1: extract raw frames & fit canonical VesselOp voiced-vowel template
     raw_cache = []
     voiced_mels = []
@@ -308,7 +321,7 @@ def train_mimi20(utterances: list[tuple[np.ndarray, list[tuple[float, float, str
 
     # Pass 2: canonicalize each training utterance with VesselOp⁻¹ and collect 3-state & locus stats
     state_frames: list[list[list[np.ndarray]]] = [[[] for _ in range(3)] for _ in range(P)]
-    all_frames = []
+    utt_cache: list[tuple[np.ndarray, list[tuple[int, int, int]]]] = []
     dur_lists: list[list[int]] = [[] for _ in range(P)]
     locus_lists: list[list[list[np.ndarray]]] = [[[] for _ in range(N_CLASSES)] for _ in range(N_CLASSES)]
     all_locus = []
@@ -328,7 +341,7 @@ def train_mimi20(utterances: list[tuple[np.ndarray, list[tuple[float, float, str
         )
         locus = extract_boundary_locus(mel_c, raw["log_rms"], raw["harm"], raw["zcr"])
         T = feats.shape[0]
-        all_frames.append(feats)
+        parsed_segs: list[tuple[int, int, int]] = []
 
         prev_pi = None
         for s_s, e_s, sym in segs:
@@ -338,6 +351,7 @@ def train_mimi20(utterances: list[tuple[np.ndarray, list[tuple[float, float, str
             f1 = min(T, int(round(e_s * 100.0)))
             if f1 <= f0:
                 continue
+            parsed_segs.append((f0, f1, pi))
             L = f1 - f0
             dur_lists[pi].append(L)
             unigram_counts[pi] += 1.0
@@ -368,6 +382,8 @@ def train_mimi20(utterances: list[tuple[np.ndarray, list[tuple[float, float, str
             else:
                 for st in range(3):
                     state_frames[pi][st].append(feats[f0:f1])
+
+        utt_cache.append((feats, parsed_segs))
 
     # Compute pooled within-phone variance across SPEECH phones (excluding silence!)
     # so rare phones shrink toward true within-phone acoustic variance instead of speech-vs-silence variance.
@@ -450,7 +466,7 @@ def train_mimi20(utterances: list[tuple[np.ndarray, list[tuple[float, float, str
     bigram_nll = -np.log(bigram_counts / row_sums)
     unigram_nll = -np.log(unigram_counts / unigram_counts.sum())
 
-    return Mimi20Model(
+    model = Mimi20Model(
         vocab=vocab,
         canon_mu=canon_mu,
         canon_std=canon_std,
@@ -468,6 +484,62 @@ def train_mimi20(utterances: list[tuple[np.ndarray, list[tuple[float, float, str
         bigram_nll=bigram_nll,
         unigram_nll=unigram_nll,
     )
+
+    if discriminative_epochs > 0 and P > 2:
+        # Pass 3: Segment-level Boosted-MMI (soft-margin competing-phone mean refinement)
+        # with an MLE L2 anchor. Sharpens confusable phone boundaries (a/o, i/e, k/t, N/n)
+        # without adding a single byte to `.mimi20` or a single FLOP to inference.
+        mu_mle = model.mean.copy()
+        w_cache = [np.ones_like(F) for F, _ in utt_cache]
+        for _ in range(discriminative_epochs):
+            num_mu = np.zeros_like(model.mean)
+            den_mu = np.zeros((P, 3), dtype=np.float64)
+            for (F, segs), W in zip(utt_cache, w_cache):
+                if F.shape[0] == 0:
+                    continue
+                nll = score_frames_mimi20(model, F, W, use_rank4=True)
+                for f0, f1, pi in segs:
+                    if pi == 0:
+                        continue
+                    L = f1 - f0
+                    if L >= 3:
+                        c1 = f0 + L // 3
+                        c2 = f0 + (2 * L) // 3
+                        seg_sc = (
+                            nll[f0:c1, :, 0].sum(axis=0)
+                            + nll[c1:c2, :, 1].sum(axis=0)
+                            + nll[c2:f1, :, 2].sum(axis=0)
+                        )
+                        slices = ((f0, c1, 0), (c1, c2, 1), (c2, f1, 2))
+                    elif L == 2:
+                        seg_sc = nll[f0 : f0 + 1, :, 0].sum(axis=0) + nll[f0 + 1 : f1, :, 2].sum(axis=0)
+                        slices = ((f0, f0 + 1, 0), (f0 + 1, f1, 2))
+                    else:
+                        seg_sc = nll[f0:f1, :, 1].sum(axis=0)
+                        slices = ((f0, f1, 1),)
+                    sc_true = float(seg_sc[pi])
+                    seg_comp = seg_sc.copy()
+                    seg_comp[pi] = 1e18
+                    seg_comp[0] = 1e18
+                    p_riv = int(np.argmin(seg_comp))
+                    sc_riv = float(seg_comp[p_riv])
+                    gap = bmmi_margin - (sc_riv - sc_true)
+                    gamma = 1.0 / (1.0 + math.exp(-max(-20.0, min(20.0, gap / 8.0))))
+                    if gamma < 0.02:
+                        continue
+                    for a, b, st in slices:
+                        if b <= a:
+                            continue
+                        Xm = F[a:b]
+                        cnt = float(b - a) * gamma
+                        num_mu[pi, st] += gamma * (Xm - model.mean[pi, st]).sum(axis=0)
+                        den_mu[pi, st] += cnt
+                        num_mu[p_riv, st] -= gamma * (Xm - model.mean[p_riv, st]).sum(axis=0)
+                        den_mu[p_riv, st] += cnt
+            step_mu = num_mu / (den_mu[:, :, None] + 15.0)
+            model.mean = model.mean + bmmi_lr * step_mu + bmmi_l2 * (mu_mle - model.mean)
+
+    return model
 
 
 def score_frames_mimi20(

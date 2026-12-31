@@ -151,14 +151,18 @@ class TestMimiR20(unittest.TestCase):
             _synth_utterance(scale=0.98, f0=175.0),
             _synth_utterance(scale=1.01, f0=185.0),
         ]
-        m = train_mimi20(utts)
+        m_mle = train_mimi20(utts, discriminative_epochs=0)
+        m = train_mimi20(utts, discriminative_epochs=4)
         self.assertEqual(m.mean.shape[2], FEAT_DIM)
         self.assertEqual(m.canon_mu.shape, (N_MELS,))
 
         with tempfile.TemporaryDirectory() as td:
             tdp = pathlib.Path(td)
+            mp_mle = tdp / "tiny_mle.mimi20"
             mp = tdp / "tiny.mimi20"
+            nbytes_mle = m_mle.save_mimi20(mp_mle)
             nbytes = m.save_mimi20(mp)
+            self.assertEqual(nbytes, nbytes_mle)
             self.assertLess(nbytes, 100_000)
 
             m2 = Mimi20Model.load_mimi20(mp)

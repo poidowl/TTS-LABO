@@ -2470,6 +2470,10 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：TIMIT音素を区別する14の調音・音響上の特徴に対応するパラメータをHMMに入力。大分類ではMFCCより良く、話者差にも強いと報告する一方、音素認識ではMFCCが優位。数値・話者分割・モデルサイズは要旨だけでは未確認。
   - ラボで何を一つ試す：MIMIで読みやすい調音特徴を候補絞り込みにだけ用い、音素の最終判定を音響特徴のままにする条件と、調音特徴単独を同じ話者分離で比較する。
 
+- **Recognition of voiced sounds with a Continuous State HMM** — Houghton, Champion & Weber, Interspeech 2015. [本文](https://www.isca-archive.org/interspeech_2015/houghton15_interspeech.pdf) / [DOI](https://doi.org/10.21437/Interspeech.2015-196)
+  - 何がわかった：声道のフォルマント目標とその間の連続的な遷移を、離散的な音素履歴と連続状態が共存する統計モデルで認識する。TIMIT VTRの有声区間に限り、音響110パラメータ＋音素bigram529パラメータで音素誤り率51.8%。1話者8発話（20秒未満）を学習・認識の両方に用いた実験であり、汎化成績でも全音素認識でもない。VTRのフォルマント軌跡を利用し、実行全体のバイト数は示されない。
+  - ラボで何を一つ試す：音素を境界で独立させる代わりに、音素の目標値と連続遷移を共有し、未学習話者における有声／無声それぞれの誤りと容量を別々に評価する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

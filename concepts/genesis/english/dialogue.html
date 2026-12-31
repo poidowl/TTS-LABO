@@ -149,7 +149,9 @@ footer p { display:flex; gap:8px; align-items:center; flex:none }
 #ruleEditor label { display:flex; align-items:baseline; gap:7px; cursor:pointer }
 #ruleEditor input { margin:0; accent-color:var(--teal) }
 #ruleEditor p { font-size:14px; color:#475e5d }
-#plan { margin:17px 0 0; font-size:14px; color:var(--teal); text-decoration:underline; text-underline-offset:3px }
+.plans { display:flex; gap:10px 20px; flex-wrap:wrap; margin:17px 0 0 }
+#ruleEditor #planError { color:var(--red); margin-top:8px }
+#plan,#openPlan { font-size:14px; color:var(--teal); text-decoration:underline; text-underline-offset:3px }
 #timings { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 }
 #timings span { background:#eeeadd; font:14px/1.4 monospace; padding:4px 7px; border-radius:5px }
 #timings small { display:block; font-size:11px; color:var(--teal) }
@@ -381,7 +383,12 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:12px }
       <label><input type="radio" name="pace" value="fixed"><span data-ja="句の長さを保って音を配分">Learned rhythm, same phrase length</span></label>
       <label><input type="radio" name="pace" value="clock"><span data-ja="速さも朗読に寄せる">Learned rhythm and speed</span></label>
     </fieldset>
-    <a id="plan" download data-ja="現在の発声計画を保存・JSON">Save current speech plan · JSON</a>
+    <div class="plans">
+      <a id="plan" download data-ja="発声計画を保存・JSON">Save speech plan · JSON</a>
+      <button id="openPlan" type="button" data-ja="計画を開く">Open plan</button>
+      <input id="planFile" type="file" accept=".json,application/json" hidden>
+    </div>
+    <p id="planError" role="alert" hidden></p>
     <div class="editor-tools">
       <button type="button" id="cancelRules" data-ja="戻る">Cancel</button>
       <button type="submit" id="applyRules" data-ja="適用して再生">Apply &amp; play</button>

@@ -3,7 +3,7 @@ import {parseSpelling} from "./words.mjs";
 import {validateClock} from "./clock.mjs";
 import {validateContrast} from "./contrast.mjs";
 import {scenes} from "./scenes.mjs";
-import {renderDialogue} from "./dialogue.mjs";
+import {renderDialogue,replayDialogue} from "./dialogue.mjs";
 import {parsePackedCMU} from "./slim-dict.mjs";
 import {encodeWav} from "../../../src/wav.mjs";
 
@@ -205,12 +205,12 @@ $("seek").oninput = () => {
 };
 
 // The player and the download share exactly the same WAV. Only retain the current take.
-function load(next, performance, compare = false) {
+function load(next, performance, compare = false, prepared) {
   error();
   const resume = compare && !player.paused;
   const startTurn = compare && !player.ended && player.currentTime>0 ? current : -1;
   player.pause();
-  const result = renderDialogue(next.lines,{acted:performance,dictionary,spelling,
+  const result = prepared ?? renderDialogue(next.lines,{acted:performance,dictionary,spelling,
     contrast:useContrast ? contrast : undefined,
     rhythm:pace==="plain" ? undefined : timing, keepTempo:pace==="fixed"});
   const wav = encodeWav(result.audio,result.sampleRate);
@@ -300,17 +300,21 @@ $("apply").onclick = () => {
     return error(t("Write 1 to 40 lines.","1～40 行で書いてください。"));
   if (lines.some(l=>l.text.length>240) || lines.reduce((sum,l)=>sum+l.text.length,0)>2400)
     return error(t("Use up to 240 characters per line and 2,400 in total.","各行 240 文字以内、合計 2,400 文字以内で書いてください。"));
-  const custom = {id:"custom",title:t("My conversation","自分の会話"),lines};
   try {
-    load(custom,acted);
-    if (library.length===scenes.length) $("scene").add(new Option(custom.title,custom.id));
-    library[scenes.length] = custom;
-    $("scene").value = custom.id;
+    loadCustom(lines,acted);
     editing(false);
   } catch (e) {
     error(e.message);
   }
 };
+
+function loadCustom(lines,performance,prepared) {
+  const custom = {id:"custom",title:t("My conversation","自分の会話"),lines};
+  load(custom,performance,false,prepared);
+  if (library.length===scenes.length) $("scene").add(new Option(custom.title,custom.id));
+  library[scenes.length]=custom;
+  $("scene").value=custom.id;
+}
 
 // A pronunciation changes one occurrence in this tab. The next line can
 // still quote it. Rendering always starts from the selected script.
@@ -382,6 +386,7 @@ $("cancelReading").onclick=()=>$("wordEditor").close();
 
 $("rules").onclick=()=>{
   player.pause();
+  $("planError").hidden=true;
   $("useContrast").checked=useContrast;
   $("ruleForm").elements.pace.value=pace;
   if (planURL) URL.revokeObjectURL(planURL);
@@ -389,6 +394,30 @@ $("rules").onclick=()=>{
   $("plan").href=planURL=URL.createObjectURL(new Blob([plan],{type:"application/json"}));
   $("plan").download=$("save").download.replace(/\.wav$/,".json");
   $("ruleEditor").showModal();
+};
+$("openPlan").onclick=()=>$("planFile").click();
+$("planFile").onchange=async e=>{
+  const file=e.target.files[0];
+  e.target.value="";
+  if (!file) return;
+  const dialog=$("ruleEditor");
+  const old={useContrast,pace};
+  try {
+    if (file.size>8*1024*1024) throw Error("Invalid speech plan");
+    const plan=JSON.parse(await file.text());
+    if (!dialog.open) return;
+    const result=replayDialogue(plan,{dictionary,spelling,contrast,rhythm:timing});
+    useContrast=plan.useContrast;
+    pace=plan.pace;
+    loadCustom(plan.lines,plan.acted,result);
+    dialog.close();
+    $("play").focus();
+  } catch (err) {
+    ({useContrast,pace}=old);
+    $("planError").hidden=false;
+    $("planError").textContent=t("Cannot restore this plan. Use the JSON saved by this player.",
+      "復元できません。このプレイヤーで保存した発声計画を選んでください。");
+  }
 };
 $("cancelRules").onclick=()=>$("ruleEditor").close();
 $("ruleForm").onsubmit=e=>{

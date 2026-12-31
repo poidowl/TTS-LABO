@@ -131,3 +131,34 @@ export function renderDialogue(lines, options={}) {
   for (const chunk of chunks) audio.set(chunk.samples,chunk.at);
   return {sampleRate:hz,audio,turns};
 }
+
+// Rebuild from the script and supplied rules, never from stored timing.
+// Compare the entire public trace. The reported spectral peak can differ
+// by a few last digits between JS math libraries.
+function sameTrace(a,b) {
+  if (a===b) return true;
+  if (typeof a==="number" && typeof b==="number") return Math.abs(a-b)<1e-9;
+  if (!a || !b || typeof a!=="object" || typeof b!=="object" ||
+      Array.isArray(a)!==Array.isArray(b)) return false;
+  const keys=Object.keys(a);
+  return keys.length===Object.keys(b).length &&
+    keys.every(k=>Object.hasOwn(b,k) && sameTrace(a[k],b[k]));
+}
+
+export function replayDialogue(plan,{dictionary,spelling,contrast,rhythm}={}) {
+  const {lines,acted,useContrast,pace,turns}=plan ?? {};
+  if (typeof acted!=="boolean" || typeof useContrast!=="boolean" ||
+      !["plain","fixed","clock"].includes(pace) || !Array.isArray(lines) ||
+      !Array.isArray(turns) || lines.length!==turns.length)
+    throw Error("Invalid speech plan");
+  if (useContrast && !contrast) throw Error("Missing English contrast table");
+  if (pace!=="plain" && !rhythm) throw Error("Missing English rhythm table");
+  const result=renderDialogue(lines,{
+    dictionary,spelling,acted,contrast:useContrast ? contrast : undefined,
+    rhythm:pace==="plain" ? undefined : rhythm,keepTempo:pace==="fixed",
+  });
+  // Compare JSON data as saved, including the omission of undefined fields.
+  if (!sameTrace(JSON.parse(JSON.stringify(result.turns)),turns))
+    throw Error("Speech plan does not match the script or this version of the rules");
+  return result;
+}

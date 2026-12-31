@@ -1,0 +1,192 @@
+"""Exercise an offline Genesis Radio build with optional Playwright and Chromium.
+
+Supply the player and a directory rendered by dialogues.mjs with the same rules.
+An optional output directory receives one edited speech plan and WAV per locale.
+"""
+import argparse
+import json
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+
+def check(page, locale, pairs, output):
+    def download(selector):
+        with page.expect_download() as event:
+            page.click(selector)
+        data = event.value.path().read_bytes()
+        event.value.delete()
+        return data
+
+    def plan():
+        return json.loads(download("#plan"))
+
+    def sample(name):
+        assert download("#save") == (pairs / name).read_bytes(), name
+
+    def stop():
+        page.wait_for_selector('#play[aria-pressed="true"]')
+        page.click("#play")
+        page.wait_for_selector('#play[aria-pressed="false"]')
+
+    def word(i, j):
+        return page.locator("#turns .line").nth(i).locator(".word").nth(j)
+
+    def layout(selector="html"):
+        assert page.locator(selector).evaluate("el=>el.scrollWidth<=el.clientWidth")
+
+    def compare(tone, pace):
+        page.locator("#useContrast").set_checked(tone)
+        page.locator(f'input[value="{pace}"]').check()
+        page.click("#applyRules")
+        stop()
+        page.click("#rules")
+        new = plan()
+        assert new["useContrast"] == tone and new["pace"] == pace
+        layout("#ruleEditor")
+        return new
+
+    page.wait_for_selector("#scene:enabled")
+    assert page.locator("html").get_attribute("lang") == ("ja" if locale == "ja-JP" else "en")
+    manifest = json.loads((pairs / "manifest.json").read_text())
+    assert page.locator("#scene option").count() == len(manifest)
+    assert page.locator("#play").get_attribute("aria-pressed") == "false"
+    layout()
+    sample("live-acted.wav")
+    page.click("#play")
+    page.locator("#turns .line").nth(4).click()
+    page.wait_for_selector('#turns .line:nth-child(5)[aria-current="true"]')
+    stop()
+    page.click("#plain")
+    sample("live-plain.wav")
+    page.select_option("#scene", "shop")
+    sample("shop-plain.wav")
+    page.click("#acted")
+    page.select_option("#scene", "note")
+    page.click("#showWords")
+    assert word(0, 2).locator(".reading").inner_text() == "R IY1 D"
+    red = word(1, 1)
+    assert red.locator(".reading").inner_text() == "R EH1 D"
+    hit = json.loads((pairs / "note-acted.json").read_text())[1]["words"][1]
+    page.locator("#seek").evaluate(
+        "(el,t)=>{el.value=t;el.dispatchEvent(new Event('input'));}",
+        (hit["startMs"] + hit["endMs"]) / 2,
+    )
+    assert page.locator(".word[data-playing] .reading").inner_text() == "R EH1 D"
+    layout()
+    red.click()
+    assert page.locator("#phones").input_value() == "R EH1 D"
+    assert page.locator("#choices button").count() == 2
+    page.fill("#phones", "R EH D")
+    page.click("#hear")
+    assert page.locator("#phoneError").is_visible()
+    layout("#wordEditor")
+    page.locator("#choices button").filter(has_text="R IY1 D").click()
+    stop()
+    assert red.locator(".reading").inner_text() == "R IY1 D"
+    assert page.locator("#turns .word[data-edited]").count() == 1
+    assert word(0, 2).locator(".reading").inner_text() == "R IY1 D"
+    assert download("#save") != (pairs / "note-acted.wav").read_bytes()
+    page.click("#plain")
+    page.select_option("#scene", "live")
+    page.select_option("#scene", "note")
+    page.click("#acted")
+    assert red.locator(".reading").inner_text() == "R IY1 D"
+    page.click("#rules")
+    saved = compare(True, "fixed")
+    assert saved["turns"][1]["words"][1]["source"] == "edited"
+    page.click("#cancelRules")
+    audio = download("#save")
+    if output:
+        (output / f"{locale}.json").write_text(json.dumps(saved))
+        (output / f"{locale}.wav").write_bytes(audio)
+    red.click()
+    page.fill("#phones", "r eh1 d")
+    page.click("#hear")
+    stop()
+    assert red.locator(".reading").inner_text() == "R EH1 D"
+    red.click()
+    page.click("#resetReading")
+    stop()
+    assert page.locator("#turns .word[data-edited]").count() == 0
+    page.click("#rules")
+    ref = compare(True, "plain")
+    assert ref["acted"] and "contrast" in ref["turns"][1]["words"][1]["timing"][1]
+    fixed = compare(True, "fixed")
+    bounds = lambda obj: [(t["startMs"], t["endMs"]) for t in obj["turns"]]
+    assert bounds(fixed) == bounds(ref)
+    assert fixed["turns"][0]["words"][0]["timing"][0]["rhythm"]["matches"]
+    free = compare(False, "clock")
+    assert bounds(free) != bounds(ref)
+    assert "contrast" not in free["turns"][1]["words"][1]["timing"][1]
+    assert compare(True, "plain") == ref
+    if output:
+        page.screenshot(path=output / f"{locale}.png", full_page=True)
+    page.click("#cancelRules")
+    sample("note-acted.wav")
+    page.click("#showWords")
+    page.select_option("#scene", "tip")
+    page.click("#showWords")
+    assert "nine dollars and ninety nine cents" in page.locator(".reading").all_inner_texts()
+    page.click("#showWords")
+    assert "$9.99." in page.locator("#turns .line").first.inner_text()
+    page.click("#edit")
+    page.fill("#script", "Test")
+    page.click("#apply")
+    assert page.locator("#error").is_visible()
+    page.fill("#script", "A: Zirilander?\nB: At 7:05.")
+    page.click("#apply")
+    assert page.locator("#estimated").is_visible()
+    assert "7:05" in page.locator("#turns .line").nth(1).inner_text()
+    page.click("#next")
+    assert page.locator("#scene").input_value() == "live"
+    page.click("#rules")
+    upload = {"name": "test.json", "mimeType": "application/json"}
+    page.set_input_files("#planFile", dict(**upload, buffer=b"{}"))
+    page.wait_for_selector("#planError:visible")
+    assert page.locator("#scene").input_value() == "live"
+    page.set_input_files("#planFile", dict(**upload, buffer=json.dumps(saved).encode()))
+    page.wait_for_selector("#ruleEditor", state="hidden")
+    assert page.locator("#scene").input_value() == "custom"
+    assert download("#save") == audio
+    page.click("#rules")
+    assert plan() == saved
+    compare(True, "plain")
+    page.click("#cancelRules")
+    if locale == "en-US":
+        for item in manifest:
+            page.select_option("#scene", item["id"])
+            sample(item["acted"])
+            page.click("#plain")
+            sample(item["plain"])
+            page.click("#acted")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("html", type=Path)
+    parser.add_argument("pairs", type=Path)
+    parser.add_argument("--chromium")
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
+    if args.output:
+        args.output.mkdir(mode=0o700)
+    with sync_playwright() as p:
+        browser = p.chromium.launch(executable_path=args.chromium, headless=True,
+                                    args=["--disable-dev-shm-usage", "--mute-audio"])
+        for locale, w, h in [("en-US", 1260, 835), ("ja-JP", 390, 844), ("fr-FR", 320, 740)]:
+            page = browser.new_page(locale=locale, viewport={"width": w, "height": h},
+                                    offline=True, accept_downloads=True)
+            errors = []
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            page.set_default_timeout(90000)
+            page.set_content(args.html.read_text(encoding="utf-8"))
+            check(page, locale, args.pairs, args.output)
+            assert not errors, errors
+            print(locale, "OK", flush=True)
+            page.close()
+        browser.close()
+
+
+if __name__ == "__main__":
+    main()

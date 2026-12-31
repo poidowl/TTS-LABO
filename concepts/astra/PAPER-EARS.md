@@ -2502,6 +2502,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - わかったこと：英語母語話者42人が、アイルランド英語の男性1話者由来の一文を3声質・2焦点で操作（252回答）。F0と長さは同一に保ち、声門波形Rdだけで強調箇所をより張った声に、前後をより緩い声に変えた。絶対変位は声質による違いがあるが、対数尺度では有意差なし。強調の研究であって好み・kawaiiの証明ではない。
   - ラボで試す：考素で強調を入れる母音のF0と長さを固定し、声門波形の張りと前後の緩みのみ連動させる対照を作る。単独音の強さだけでなく文脈で耳の印象を比較する。
 
+## 小容量の統計音響モデルと話者ごとの声質（2026-12-31）
+
+- **[Low Memory Acoustic Models for HMM Based Speech Recognition](https://doi.org/10.21437/Eurospeech.2003-683)**（Lahti・Viikki・Vasilache、Nokia Research Center、2003、[本文](https://www.isca-archive.org/eurospeech_2003/lahti03_eurospeech.pdf)）
+  - わかったこと：英・仏・葡・西の孤立単語認識。非ニューラルGMM-HMMの分散を64種類のベクトルに共有化したあと再推定し、平均値を6ビット化。音響モデル248.1→55.6 kB、未適応・清音の平均単語正解率95.5→95.5%、雑音90.1→90.0%。辞書や実行時RAM込みの容量ではなく、自由音素列のPERとも異なる。著者の実験でありコード・学習済みモデルは未確認。
+  - ラボで試す：MIMIの二次係数表の共有化と再推定、量子化を個別にアブレーションし、同じ未見発話のPER・容量・速度に対する変化を測る。読み解ける表を保持し、評価条件の異なる正解率を直接比較しない。
+- **[A System for Mandarin Short Phrase Recognition on Portable Devices](https://www.isca-archive.org/iscslp_2004/xu04_iscslp.html)**（Xuほか、香港科技大・清華大、2004、[本文](https://www.isca-archive.org/iscslp_2004/xu04_iscslp.pdf)）
+  - わかったこと：中国語電話音声37,326文で64単音素と無音の離散HMMを学習、233短句辞書の900発話を試験。モデル269 kB、単語正解率83.0%、復号時間0.89倍実時間（比較の連続HMM264 kB、84.7%、4.35倍）。雑音環境でフレームSNRに応じ音響スコアの重みを変えるとWER23.1→19.6%。自由文・自由音素列ではなく、実行コード・モデル公開は未確認。速度測定機種は当該表に明記なし。
+  - ラボで試す：実音声の摩擦音や子音を消す雑音除去ではなく、音響尤度の信頼度だけをSNRに応じ重み付けする隔離比較。R22の同じ独立試験で静音・雑音それぞれのPERを測り、清音悪化や子音脱落を確認する。
+- **[Voice Source and Vocal Tract Variations as Cues to Emotional States Perceived from Expressive Conversational Speech](https://doi.org/10.21437/Interspeech.2007-49)**（Mori・Kasuya、2007、[本文](https://www.isca-archive.org/interspeech_2007/mori07_interspeech.pdf)）
+  - わかったこと：日本語の自然対話、女性4・男性2話者の1,439発話を分析。女性3人では息漏れに関係する非周期帯域が不快な発話に多く、一人は親しげな小声にも使用した。別の女性の「あ／ああ」では快評価とF1/F2の相関が0.67/0.68。他の5人では資料不足または有意でなかった。声質変化は話者と文脈次第で、kawaiiそのものを測った研究でも因果実験でもない。
+  - ラボで試す：同一声・同一台詞・F0・長さ・音量を揃えて、息の非周期成分の帯域境界だけを変える。話者別・演技別に快／親しみ／kawaiiを独立評価し、平均で個性を消さない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

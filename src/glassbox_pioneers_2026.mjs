@@ -372,7 +372,7 @@ function getLfTable() {
   return _lfTable;
 }
 
-function evalLfPulsePoint(Rd, phase01) {
+export function evalLfPulsePoint(Rd, phase01) {
   const tab = getLfTable();
   const rPos = clamp((Rd - LF_RD_MIN) / (LF_RD_MAX - LF_RD_MIN), 0.0, 1.0) * (LF_TABLE_N - 1);
   const r0 = rPos | 0;

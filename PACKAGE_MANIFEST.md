@@ -36,9 +36,9 @@
 ### Lean 4（`lean/`）
 - `lean/GlassBoxCoreZeroDep.lean`（外部パッケージ不要・`lean` 単体で通る）、`lean/GlassBoxMathlib.lean`、`lean/lakefile.lean`
 
-### 純 Rust ＆ 文心局スプールブリッジ（`rust/`, `bunshin/`）
-- `rust/Cargo.toml`, `rust/src/lib.rs`, `rust/src/main.rs` — `[dependencies]` 空（`std` のみ）。`cargo test --release` は 3 件（`exact_vocaltrax_matches_recurrent_waveguide` / `bunshinkyoku_casts_pass_dual_falsifier_gate` / `boom_excess_passes_sober_vowels_and_still_flags_pharyngeal_mud`）
-- `bunshin/bunshin_spool_bridge.py` — `No Gate, No Spool` アトミック WAV スプーラ。本番ツリーは環境変数 `BUNSHINKYOKU_DIR`（既定 `./Nice_boat_period_minimal`）で指定し、その内側への出力は拒否
+### 純 Rust ＆ 文心局スプールブリッジ（`concepts/carbon-rust/`, `concepts/bunshin/`）
+- `concepts/carbon-rust/Cargo.toml`, `concepts/carbon-rust/src/lib.rs`, `concepts/carbon-rust/src/main.rs` — `[dependencies]` 空（`std` のみ）。`cargo test --release` は 3 件（`exact_vocaltrax_matches_recurrent_waveguide` / `bunshinkyoku_casts_pass_dual_falsifier_gate` / `boom_excess_passes_sober_vowels_and_still_flags_pharyngeal_mud`）
+- `concepts/bunshin/bunshin_spool_bridge.py` — `No Gate, No Spool` アトミック WAV スプーラ。本番ツリーは環境変数 `BUNSHINKYOKU_DIR`（既定 `./Nice_boat_period_minimal`）で指定し、その内側への出力は拒否
 
 ## 2. 検証コマンド
 
@@ -52,7 +52,7 @@ lean lean/GlassBoxCoreZeroDep.lean         # exit 0（elan の bin を PATH に�
 
 ## 3. v0.8.0-carbon 追加差分（`ae15e47` = v0.7.0-carbon の上に重ねる）
 
-`.koe2` 4ch 結合振動子フェーズジェスチャ（C-center 蔵本リング・3-PC 舌基底・Kirkham 非対称アトラクタ・東京方言高母音無声化・鼻音同化）と `.koe` 楽器パッドの追加です。外部依存ゼロ・学習重み 0 Byte・音声バイナリ 0 Byte。v0.7.0 の `src/avian_syrinx_mindlin.mjs` / `haruko_gap_audit.mjs` / `astra_koe_aris_bridge.mjs` / `diffvox_mcadams_fx.mjs` / `rust/` / `bunshin/` / `carbon_v070_orchestra_studio.html` / レガシー `carbon_koe` は変更していません。
+`.koe2` 4ch 結合振動子フェーズジェスチャ（C-center 蔵本リング・3-PC 舌基底・Kirkham 非対称アトラクタ・東京方言高母音無声化・鼻音同化）と `.koe` 楽器パッドの追加です。外部依存ゼロ・学習重み 0 Byte・音声バイナリ 0 Byte。v0.7.0 の `src/avian_syrinx_mindlin.mjs` / `haruko_gap_audit.mjs` / `astra_koe_aris_bridge.mjs` / `diffvox_mcadams_fx.mjs` / `concepts/carbon-rust/` / `concepts/bunshin/` / `carbon_v070_orchestra_studio.html` / レガシー `carbon_koe` は変更していません。
 
 ### 新規ファイル（9）
 - `src/koe2_coupled_phase_gestures.mjs` — `.koe2` エンジン本体（`solveCoupledMoraPhaseRing`・`modes3PcToFormants`・`compileKanaToKoe2PhaseScore`・`simulateKoe2DynamicsToFrames`・`auditKoe2Coarticulation`・`speakKanaViaKoe2PhaseGestures`（`engine: "aris" | "vocaltrax44"`）・`auditSteadyVowelSobriety`・`selectSteadyVowelAuditWindow(s)` ほか全 14 シンボル。`src/index.mjs` から `export *`、既存エクスポートとの名前衝突なし）
@@ -64,7 +64,7 @@ lean lean/GlassBoxCoreZeroDep.lean         # exit 0（elan の bin を PATH に�
 ### 既存ファイルの更新
 - `src/index.mjs` — `export * from "./koe2_coupled_phase_gestures.mjs";` を 1 行追記（既存エクスポート維持）
 - `lean/GlassBoxCoreZeroDep.lean` — `checkCCenterEquilibrium` / `checkGeminateCosineDecrease` と定理 `kernel_verified_koe2_c_center_and_geminate` を追加（v0.7.0 の定理は維持、外部パッケージ不要）
-- `TREASURES.md`（§6 追記・既存内容維持）, `PACKAGE_MANIFEST.md`（本節）, `package.json`（`version` を `0.8.0-carbon` に。`bin` / `scripts` は不変）, `.gitignore`（`*.wav` と `rust/target/` を追加）
+- `TREASURES.md`（§6 追記・既存内容維持）, `PACKAGE_MANIFEST.md`（本節）, `package.json`（`version` を `0.8.0-carbon` に。`bin` / `scripts` は不変）, `.gitignore`（`*.wav` と `concepts/carbon-rust/target/` を追加）
 
 ### 検証コマンド
 ```bash

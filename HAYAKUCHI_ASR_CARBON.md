@@ -3,40 +3,41 @@
 1コマンド再現（外部依存ゼロ・ニューラル重みゼロ・1D PCM波形のみを読むブラインド音響ASR検証）：
 
 ```bash
-node bunshin/bench_hayakuchi_asr.mjs
+node concepts/bunshin/bench_hayakuchi_asr.mjs
 node --test test/carbon_v070_full.test.mjs test/manzai_mac_pc_fast.test.mjs test/hayakuchi_asr_bench.test.mjs
 ```
 
-## 1. 実測スコアカード（1.00x 〜 2.00x 超早口 × ブラインド音響音素ASR）
+## 1. 実測スコアカード（`HEAD` 同期・1.32x 〜 2.00x 超早口 × ブラインド音響音素ASR）
+
+> 外部 ASR（`faster-whisper` / `Kanaria v1.0`）の 1 コマンド CER JSON 集計・Genesis / VOICEVOX 同文比較は [`tools/carbon-eval/`](tools/carbon-eval/README.md)（`npm run eval:asr`）を使用。
 
 `decodeWaveformPhoneticTokens(samples, sr)` は入力テキスト・`.koe`・ノット時刻・倍速パラメータを一切参照せず、合成後の 1D 波形 `(samples, sr)` のみから 3:1 デシメーション 8 kHz 11次プリエンファシス Levinson-Durbin LPC（昇順極割当 $F_1 < F_2 < F_3$ ＋硬口蓋 $F_2'$ クラスタ解決）、$F_3$ 中央値による話者声道長（VTL）自己正規化、非周期高域摩擦分離（$\text{nacf} < 0.48$）、およびテンポ比例の真無音閉鎖窓（$\le -45\text{ dB}$）によって音素列 `{a, i, u, e, o, Q}` をブラインド復元し、編集距離（`100 - CER`）を採点する。
 
 | 倍速 | 実効話速 (mora/s) | 等テンポ比 | CV母音核率 | F2到達率 | F2-Mud明瞭度 | 促音『っ』谷深さ | 音響音素正解率 (100-CER) | 全ゲート |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **1.00x** | 7.1 | 1.000 | 70.3% | 90.0% | 3.71 dB | 37.1 dB | **59.2%** | 2/6 PASS |
-| **1.32x** | 9.4 | 1.010 | 67.2% | 99.7% | 4.66 dB | 40.8 dB | **71.5%** | **5/6 PASS** |
-| **1.60x** | 11.4 | 1.010 | 64.3% | 100.0% | 5.08 dB | 45.0 dB | **74.1%** | **6/6 PASS** |
-| **1.85x** | 13.3 | 1.020 | 63.0% | 100.0% | 5.40 dB | 49.2 dB | **77.3%** | **5/6 PASS** |
-| **2.00x** | 14.3 | 1.020 | 63.1% | 100.0% | 5.47 dB | 49.7 dB | **78.0%** | **6/6 PASS** |
+| **1.32x** | 9.2 | 1.010 | 66.1% | 99.7% | 11.74 dB | 45.1 dB | **74.9%** | **5/6 PASS** |
+| **1.60x** | 11.2 | 1.010 | 63.1% | 99.8% | 11.76 dB | 44.0 dB | **75.8%** | **6/6 PASS** |
+| **1.85x** | 13.0 | 1.020 | 60.8% | 99.5% | 11.96 dB | 46.7 dB | **78.5%** | **5/6 PASS** |
+| **2.00x** | 14.0 | 1.020 | 60.1% | 99.6% | 11.97 dB | 46.7 dB | **76.8%** | **6/6 PASS** |
 
-1.32x〜2.00x の全24条件（6文 × 4倍速）において、`No Gate, No Spool` シラフ監査（`PASS_SOBER_CLEAN`）**24/24 合格**、発話内部 MIMI 境界異音監査 **24/24 合格**、等テンポ比 **1.010〜1.020**（時間水増し `0.0 ms`）、促音『っ』無音谷深さ **40.8〜49.7 dB** を維持したまま、2.00x 超早口で **78.0%（6/6 全文ゲート合格）** のブラインド音響音素正解率を達成した。
+（上記は `node concepts/bunshin/bench_hayakuchi_asr.mjs` で再計測した現行先端値。旧 `887b53c5` 時点では `1.32x〜2.00x` で `71.5%〜78.0%`・`F2-Mud 4.66〜5.47 dB`。）
 
 ## 2. 早口をTTSでどう処理するとダメなのか（8+2 アンチパターン単因子反証）
 
-同一コーパス・同一 ARIS 22極/2零点デコーダ上で物理因子を1つずつ壊した単因子反証マトリクス（実測値）：
+同一コーパス・同一 ARIS 22極/2零点デコーダ上で物理因子を1つずつ壊した単因子反証マトリクス（現行 `HEAD` 実測値）：
 
 | 条件 | 等テンポ比 | CV母音核率 | 単語/助詞母音長 | F2到達率 | F2-Mud | 促音谷深さ | 音響音素正解率 | シラフ/MIMI | 判定 |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Carbon 標準** (子音6分類 + `⟪単語⟫`目印再配分 + 等テンポプラトー) | **1.032** | **61.5%** | **53.1/39.9 ms** | **100.0%** | **2.75 dB** | **48.1 dB** | **75.0%** | **OK/PASS** | **PASS** |
-| **NG1**: 予算外 `.max(floor)` 足し算膨張 (`#152 d172867` 型) | 0.812 | 51.2% | 54.5/54.5 ms | 87.1% | 2.30 dB | 27.3 dB | 83.3% | OK/PASS | FAIL (`tempo,vowelCore,lexRelief`) |
-| **NG2**: 通常話速の子音比率のまま圧縮 (母音コア飢餓) | 1.032 | 22.0% | 23.4/19.7 ms | 100.0% | 1.41 dB | 48.3 dB | 37.5% | NG/PASS | FAIL (`vowelCore,soberClean,blindAsr`) |
-| **NG3A**: 低音キャラ×二重声道圧縮＋1150Hz中域ノッチ衝突 (旧PC型) | 1.009 | 64.6% | 53.3/40.2 ms | 100.0% | -10.91 dB | - | 12.0% | OK/PASS | FAIL (`mudClarity,blindAsr`) |
-| **NG3B**: 高音キャラ×二重ピッチ上昇(385Hz)＋母音音量バウンス過多 (旧Mac型) | 1.008 | 64.5% | 55.3/41.9 ms | 100.0% | 12.27 dB | - | 68.0% | OK/PASS | FAIL (`lexRelief`) |
-| **NG4**: 固定ミリ秒(38ms)ガウシアン平滑化＋プラトー無し (呂律崩壊) | 1.000 | 62.1% | 54.7/39.9 ms | 42.9% | 5.37 dB | 43.5 dB | 47.6% | NG/PASS | FAIL (`f2Reach,soberClean,blindAsr`) |
-| **NG5**: 1.55x 発動閾値の不感帯罠 (`97c0bdc` 型 @ 1.32x実戦帯) | 1.000 | 68.8% | 77.4/77.2 ms | 90.0% | 1.39 dB | 22.2 dB | 62.5% | NG/REVIEW | FAIL (`lexRelief,soberClean,mimi`) |
-| **NG6**: 促音『っ』閉鎖ゲート無し＋IIR共鳴残り・室内残響非ダッキング | 1.032 | 61.5% | 53.1/39.9 ms | 100.0% | 1.09 dB | -1.3 dB | 66.7% | OK/PASS | FAIL (`sokuon`) |
-| **NG7**: 子音摩擦ノイズの母音補間漏れ＋連続高母音無声化崩壊 | 1.000 | 62.1% | 54.7/39.9 ms | 100.0% | 8.55 dB | 24.8 dB | 61.9% | NG/PASS | FAIL (`soberClean,blindAsr`) |
-| **NG8**: 単語(`⟪辞書語⟫`)と非単語(助詞・語尾)の無差別ベタ読み | 1.014 | 62.5% | 49.7/49.8 ms | 100.0% | 4.61 dB | 48.4 dB | 78.6% | OK/PASS | FAIL (`lexRelief`) |
+| **Carbon 標準** (子音6分類完全攻略 + `⟪単語⟫`目印再配分 + 等テンポプラトー) | **1.031** | **58.5%** | **53.6/38.7 ms** | **99.2%** | **9.30 dB** | **46.3 dB** | **87.5%** | **OK/PASS** | **PASS** |
+| **NG1**: 予算外 `.max(floor)` 足し算膨張 (`#152 d172867` 型) | 0.839 | 51.2% | 54.5/54.5 ms | 70.6% | 2.49 dB | 1.0 dB | 66.7% | NG/PASS | FAIL (`tempo,vowelCore,f2Reach,sokuon,lexRelief,soberClean`) |
+| **NG2**: 通常話速の子音比率のまま圧縮 (母音コア飢餓) | 1.031 | 22.0% | 24.3/20.1 ms | 100.0% | 2.99 dB | 46.7 dB | 45.8% | NG/PASS | FAIL (`vowelCore,soberClean,blindAsr`) |
+| **NG3A**: 低音キャラ×二重声道圧縮＋1150Hz中域ノッチ衝突 (旧PC型) | 1.008 | 61.7% | 53.0/38.1 ms | 100.0% | -5.03 dB | - | 32.0% | OK/PASS | FAIL (`mudClarity,blindAsr`) |
+| **NG3B**: 高音キャラ×二重ピッチ上昇(385Hz)＋母音音量バウンス過多 (旧Mac型) | 1.008 | 61.9% | 55.2/39.8 ms | 99.7% | 10.22 dB | - | 44.0% | OK/PASS | FAIL (`lexRelief,blindAsr`) |
+| **NG4**: 固定ミリ秒(38ms)ガウシアン平滑化＋プラトー無し (呂律崩壊) | 1.000 | 61.0% | 54.9/39.6 ms | 29.5% | 5.92 dB | 44.1 dB | 52.4% | NG/PASS | FAIL (`f2Reach,soberClean,blindAsr`) |
+| **NG5**: 1.55x 発動閾値の不感帯罠 (`97c0bdc` 型 @ 1.32x実戦帯) | 1.000 | 65.5% | 77.4/77.2 ms | 91.1% | 8.00 dB | 23.3 dB | 66.7% | NG/REVIEW | FAIL (`lexRelief,soberClean,mimi`) |
+| **NG6**: 促音『っ』閉鎖ゲート無し＋IIR共鳴残り・室内残響非ダッキング | 1.031 | 58.5% | 53.6/38.7 ms | 99.2% | 1.39 dB | 0.6 dB | 58.3% | OK/PASS | FAIL (`sokuon,blindAsr`) |
+| **NG7**: 子音摩擦ノイズの母音補間漏れ＋連続高母音無声化崩壊 | 1.000 | 61.0% | 54.9/39.6 ms | 98.5% | 12.80 dB | 26.5 dB | 66.7% | NG/PASS | FAIL (`soberClean`) |
+| **NG8**: 単語(`⟪辞書語⟫`)と非単語(助詞・語尾)の無差別ベタ読み | 1.014 | 58.5% | 49.2/49.5 ms | 99.7% | 10.86 dB | 41.3 dB | 82.1% | OK/PASS | FAIL (`lexRelief`) |
 
 さらに実装・計測過程で判明した **2つの追加物理トラップ**：
 
@@ -47,7 +48,7 @@ node --test test/carbon_v070_full.test.mjs test/manzai_mac_pc_fast.test.mjs test
 
 ## 3. Carbon の3大攻略アーキテクチャ（JS & Pure-Rust `std` 1:1 同期）
 
-### 3.1 単語辞書目印 `⟪単語⟫` vs `単語でないもの`（`src/english_code_g2p.mjs`, `rust/src/lib.rs`）
+### 3.1 単語辞書目印 `⟪単語⟫` vs `単語でないもの`（`src/english_code_g2p.mjs`, `concepts/carbon-rust/src/lib.rs`）
 - 漢字かな変換・英単語G2Pの直後にテキストを平坦なひらがな汁へ潰さず、**辞書ヒットした漢字語・カタカナ語・数値・かな自立語幹・英語識別子** の前後を `⟪...⟫`（`LEX_OPEN = "⟪"`, `LEX_CLOSE = "⟫"`, PUA `\uE010`/`\uE011` 互換）で囲む。
 - `⟪...⟫` の外にある助詞のみ `は -> わ`、`へ -> え` を安全に適用し（単語内の `発表 -> ⟪はっぴょう⟫` を誤変換しない）、以下3点を同時に効かせる：
   1. **等テンポ情報密度再配分**: 予測容易な助詞・機能語尾（`から`、`で`、`と`、`しとんねん`）の母音を `-15%` 圧縮し、その時間予算を `⟪単語⟫` の母音核へ移転する（1.85x 実測：単語母音 `53.1 ms` vs 助詞母音 `39.9 ms`、発話総時間の水増し `0.0 ms`）。
@@ -71,8 +72,8 @@ node --test test/carbon_v070_full.test.mjs test/manzai_mac_pc_fast.test.mjs test
 注記：第1節の `decodeWaveformPhoneticTokens` は外部依存ゼロの内部5母音＋促音LPC音響診断であり、汎用日本語ASRスコアではない。外部実機ASRは **`Parakeet-Inc/kanaria` (`Kanaria v1.0`, ONNX `encoder.q8.onnx` + `ModernBERT-Ja-70M` コンテキスト + 2トークン Stateless RNN-T width-4 ビーム探索 + Parapper `320 ms` 無音・`10 ms` フェード)** で直接計測する：
 
 ```bash
-node bunshin/bench_hayakuchi_asr.mjs --kanaria
-python3 bunshin/kanaria_asr_eval.py <wav_files...>
+node concepts/bunshin/bench_hayakuchi_asr.mjs --kanaria
+python3 concepts/bunshin/kanaria_asr_eval.py <wav_files...>
 ```
 
 純粋 `.koe -> ARIS`（`kuda` 横流しゼロ、`887b53c` 時点では `3350 Hz` `/i/` 二重極スパイク・`-64 dB` 鼻音零点減衰・Fant-LF `Te` 不連続により `Kanaria v1.0` 出力が空文字 `""` だった経路）の修正後実測トランスクリプト：

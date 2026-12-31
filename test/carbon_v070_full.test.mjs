@@ -146,3 +146,38 @@ test("GFM-IAIF (3rd-order Glottis + 28th-order Tract) + Wakita 44-Cell Voice Clo
   const cloned = speakKanaWithClonedProfile("こんにちは、ひょういテストです。", profile, { engine: "aris" });
   assert.ok(cloned.samples.length > 20000);
 });
+
+test("Synthesizer-independent breath-leak falsifier: analytic harmonic comb + controlled white noise", () => {
+  const sr = 24000, f0 = 250.0;
+  const N = Math.round(sr * 0.36);
+  const evalNoise = (noiseAmp) => {
+    const pcm = new Float64Array(N);
+    let seed = 0x13579bdf;
+    const nextNoise = () => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return (seed / 4294967296.0) * 2.0 - 1.0;
+    };
+    for (let n = 0; n < N; n++) {
+      const t = n / sr;
+      let v = 0.0;
+      for (let k = 1; k <= 24; k++) {
+        const freq = k * f0;
+        const w = 1.0 / (1.0 + Math.pow((freq - 740.0) / 180.0, 2));
+        v += w * Math.sin(2.0 * Math.PI * freq * t);
+      }
+      pcm[n] = 0.2 * v + noiseAmp * nextNoise();
+    }
+    return measureHarukoSobrietyAndGap(pcm, sr, f0, { centerSec: 0.18 });
+  };
+
+  const levels = [0.0, 0.0002, 0.0015, 0.015];
+  const results = levels.map(evalNoise);
+  const midGaps = results.map((r) => r.gap.mid_2k_4k.gapMinusHarmonicDb);
+  for (let i = 1; i < midGaps.length; i++) {
+    assert.ok(midGaps[i] > midGaps[i - 1], `mid gap must rise monotonically: ${midGaps.join(", ")}`);
+  }
+  assert.equal(results[0].verdict, "PASS_SOBER_CLEAN");
+  assert.equal(results[3].verdict, "FAIL_GAP_BREATH_LEAK");
+  assert.equal(results[3].sobriety.status, "SOBER_CRISP");
+});
+

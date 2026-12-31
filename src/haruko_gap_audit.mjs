@@ -57,9 +57,22 @@ function referenceBoomDb(v, sr, windowSec = 0.08) {
   return boomRatioDb(pcm, sr, 0.25, windowSec);
 }
 
-function estimateLocalCentroidHz(samples, start, len, sr) {
+function estimateLocalCentroidHz(samples, start, len, sr, f0Hz = 0.0) {
   let num = 0.0;
   let den = 0.0;
+  if (f0Hz > 40.0) {
+    for (let k = 1; k * f0Hz <= 3600.0; k++) {
+      const f = k * f0Hz;
+      if (f < 200.0) continue;
+      let p = 0.0;
+      for (const d of [-0.012, 0.0, 0.012]) {
+        p = Math.max(p, goertzelBandPower(samples, start, len, sr, f * (1.0 + d), f * (1.0 + d), 80.0));
+      }
+      num += f * p;
+      den += p;
+    }
+    return den > 1e-18 ? num / den : 1000.0;
+  }
   for (let f = 200.0; f <= 3600.0; f += 80.0) {
     const p = goertzelBandPower(samples, start, len, sr, f, f, 80.0);
     num += f * p;
@@ -148,8 +161,8 @@ export function measureVowelSobriety(samples, sr, opts = {}) {
   const boomMinusCoreDb = Number((opts.referenceVowel ? rawBoomDb - referenceBoomDb(opts.referenceVowel, sr, effectiveWinSec) : rawBoomDb).toFixed(2));
 
   const halfWin = Math.max(32, winLen >> 1);
-  const cEarly = estimateLocalCentroidHz(samples, start, halfWin, sr);
-  const cLate = estimateLocalCentroidHz(samples, start + (winLen - halfWin), halfWin, sr);
+  const cEarly = estimateLocalCentroidHz(samples, start, halfWin, sr, f0Hz);
+  const cLate = estimateLocalCentroidHz(samples, start + (winLen - halfWin), halfWin, sr, f0Hz);
   const spanSec = Math.max(0.036, (winLen - halfWin) / sr);
   const centroidDriftHzPer100ms = Number(((Math.abs(cLate - cEarly) / spanSec) * 0.1).toFixed(1));
 

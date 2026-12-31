@@ -7,13 +7,14 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import {
   HAYAKUCHI_BENCH_CORPUS,
   speakKanaViaAstraAris,
   encodeWav16Bit,
   runHayakuchiAsrBenchmark,
   formatHayakuchiAsrScorecardMarkdown,
-} from "../src/carbon_v070_index.mjs";
+} from "../../src/carbon_v070_index.mjs";
 
 const args = process.argv.slice(2);
 const report = runHayakuchiAsrBenchmark({ tempos: [1.32, 1.60, 1.85, 2.00] });
@@ -32,7 +33,8 @@ if (args.includes("--kanaria")) {
   }
   const mfPath = path.join(tmpDir, "manifest.json");
   fs.writeFileSync(mfPath, JSON.stringify(manifest, null, 2));
-  const pyOut = execFileSync("python3", [path.resolve("bunshin/kanaria_asr_eval.py"), "--manifest", mfPath], {
+  const kanariaPy = fileURLToPath(new URL("./kanaria_asr_eval.py", import.meta.url));
+  const pyOut = execFileSync("python3", ["-B", kanariaPy, "--manifest", mfPath], {
     encoding: "utf-8",
   });
   console.log("\n## External ASR: Parakeet-Inc/kanaria (Kanaria v1.0, width-4 beam)\n" + pyOut);

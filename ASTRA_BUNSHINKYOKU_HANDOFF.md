@@ -11,14 +11,14 @@
    - 📡放送局（M1 Mac mini）の `minimal` ブランチ本番稼働ディレクトリには絶対に未検証コードを直接流し込まないこと。
    - まず `TTS-LABO`（`Carbon` / `Astra` ブランチ）および `Nice_boat_period` の `sing_like_talkin`（`tests_e2e/` 4層ゲート）側で `cargo test --release` と `No Gate, No Spool` 反証チェックを通過させてから、`auto_sync_minimal.sh` のホットリロード手順に乗せること。
 2. **`Cargo.toml` 外部クレート完全ゼロ & Python 3 標準ライブラリ限定**
-   - `rust/Cargo.toml` の `[dependencies]` は**完全空欄（`std` のみ）**で実装済みです。`Nice_boat_period` の `kuda/` モジュール隣へそのまま1ファイル（`rust/src/lib.rs`）としてコピーしても、`Cargo.lock` 汚染やネットワークビルド要求は一切発生しません。
-   - `bunshin/bunshin_spool_bridge.py` も Python 3 標準ライブラリのみで動作し、`.wav.tmp` → `os.replace()` によるアトミック WAV スプールを行うため、`ffmpeg` / `air.rs` が書きかけの RIFF ヘッダを掴む競合は原理的に起きません。
+   - `concepts/carbon-rust/Cargo.toml` の `[dependencies]` は**完全空欄（`std` のみ）**で実装済みです。`Nice_boat_period` の `kuda/` モジュール隣へそのまま1ファイル（`concepts/carbon-rust/src/lib.rs`）としてコピーしても、`Cargo.lock` 汚染やネットワークビルド要求は一切発生しません。
+   - `concepts/bunshin/bunshin_spool_bridge.py` も Python 3 標準ライブラリのみで動作し、`.wav.tmp` → `os.replace()` によるアトミック WAV スプールを行うため、`ffmpeg` / `air.rs` が書きかけの RIFF ヘッダを掴む競合は原理的に起きません。
 
 ## 2. Astra 研究員の独自発見と 2025–2026 世界最前線論文の合流マップ
 
-Astra 研究員が `Solo 01/02` および `Motion Audits 01–11` で実験的に掘り当てた物理法則は、2025〜2026年秋に欧米・日本で出た最新論文群と驚くほど一致していました。本パッケージ（`rust/src/lib.rs` & `src/`）では両者を以下のように直結しています：
+Astra 研究員が `Solo 01/02` および `Motion Audits 01–11` で実験的に掘り当てた物理法則は、2025〜2026年秋に欧米・日本で出た最新論文群と驚くほど一致していました。本パッケージ（`concepts/carbon-rust/src/lib.rs` & `src/`）では両者を以下のように直結しています：
 
-| Astra 研究員の既存資産 | 合流した 2025–2026 世界最前線機構 | `rust/src/lib.rs` / `src/` 内の統合関数 |
+| Astra 研究員の既存資産 | 合流した 2025–2026 世界最前線機構 | `concepts/carbon-rust/src/lib.rs` / `src/` 内の統合関数 |
 | :--- | :--- | :--- |
 | **タイムフリー位相 `.koe`**（子音 `0..1`・母音 `1..2`・撥音「ん」先読み同化） | **ライデン大 `ARIS`**（`arXiv:2609.29923`, 2026/09）の明示 $F_1\text{–}F_3$ ＋8残差極＋**2系統ゲート付き鼻音反共振零点**（計22極4零点） | `speak_japanese_kana(..., EngineKind::Aris22P2Z, ...)`（「さんぽ `[m] 880Hz`」「あんない `[n] 1060Hz`」「りんご `[ŋ] 1240Hz`」零点自動駆動） |
 | **`Clock 01` 曲率時計 ＆ `Motion 01 Ahead` 1手先読みエルミート** | **Smule / Perry Cook `Convolutional VocalTrax`**（`arXiv:2611.17181`, 2026/11）の偶数区間厳密伝達関数 $H(\omega)=H_h(\omega/2)/4$ 凍結ブロックFFT畳み込み ＋ **Cámara (2026) 舌下第2音源重唱** | `eval_waveguide_transfer_exact` ＋ `formants_to_44_cell_areas` ＋ `EngineKind::VocalTrax44` / `Biphonic44` |
@@ -28,7 +28,7 @@ Astra 研究員が `Solo 01/02` および `Motion Audits 01–11` で実験的�
 
 ## 3. 文心局（`Bunshinkyoku`）3キャスト標準プリセットと安全ヒューズ
 
-`rust/src/lib.rs` の `CastPreset::by_name` には、文心局のライブ漫才コーディング3役の声道・声門・知覚2軸プリセットと、`kuda` 互換の **`MAX_MORAE = 512`** ハード上限を組み込み済みです：
+`concepts/carbon-rust/src/lib.rs` の `CastPreset::by_name` には、文心局のライブ漫才コーディング3役の声道・声門・知覚2軸プリセットと、`kuda` 互換の **`MAX_MORAE = 512`** ハード上限を組み込み済みです：
 
 - **`--cast maru3`（📿イタコ / Mac役 丸三つぬくみ・ツッコミ）**：`F0 = 254 Hz`, `mora = 118 ms`, `Rd_off = -0.02`, `formant_scale = 1.00`, `brightness = +0.18`, `spaciousness = 0.10`（芯のある明瞭な女声ツッコミ）
 - **`--cast robo`（🏯神社 / PC役 ロボアンカ・高速ボケ）**：`F0 = 158 Hz`, `mora = 112 ms`, `Rd_off = -0.10`, `formant_scale = 0.86`, `brightness = +0.10`, `spaciousness = 0.08`（声道長約 1.16倍相当のチェスト共鳴高速ボケ）

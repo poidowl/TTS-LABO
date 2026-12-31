@@ -1,0 +1,74 @@
+[
+  {
+    "id": "s01_vowels",
+    "category": "vowels",
+    "text": "あおいえを、みながらあるく。",
+    "kana": "あおいえを、みながらあるく。"
+  },
+  {
+    "id": "s02_stops_tokyo",
+    "category": "plosives",
+    "text": "切符と発表と出席、東京特許許可局。",
+    "kana": "きっぷとはっぴょうとしゅっせき、とうきょうとっきょきょかきょく。"
+  },
+  {
+    "id": "s03_sibilants",
+    "category": "sibilants_affricates",
+    "text": "星の光、少しずつ、近づいてきたよ。",
+    "kana": "ほしのひかり、すこしずつ、ちかづいてきたよ。"
+  },
+  {
+    "id": "s04_nasals",
+    "category": "nasals_voiced",
+    "text": "散歩と案内、りんごをどうぞ。",
+    "kana": "さんぽとあんない、りんごをどうぞ。"
+  },
+  {
+    "id": "s05_geminate_fast",
+    "category": "geminates_long_vowels",
+    "text": "ちょっと待って、さっきからこつこつと計算しとんねん。",
+    "kana": "ちょっとまって、さっきからこつこつとけいさんしとんねん。"
+  },
+  {
+    "id": "s06_twister",
+    "category": "tongue_twister",
+    "text": "生麦、生米、生卵。",
+    "kana": "なまむぎ、なまごめ、なまたまご。"
+  },
+  {
+    "id": "s07_mc_greet",
+    "category": "conversational_mc",
+    "text": "こんにちは、今日も一緒に見ていきましょう。",
+    "kana": "こんにちは、きょうもいっしょにみていきましょう。"
+  },
+  {
+    "id": "s08_palatal_devoice",
+    "category": "palatal_devoicing",
+    "text": "汽車の切符をポケットにしまった。",
+    "kana": "きしゃのきっぷをぽけっとにしまった。"
+  },
+  {
+    "id": "s09_flap_liquids",
+    "category": "liquids",
+    "text": "くるりともどる、きらきらのかぜ。",
+    "kana": "くるりともどる、きらきらのかぜ。"
+  },
+  {
+    "id": "s10_voiced_obstruent",
+    "category": "voiced_obstruents",
+    "text": "ぶどうとばななを、かごにならべた。",
+    "kana": "ぶどうとばななを、かごにならべた。"
+  },
+  {
+    "id": "s11_question",
+    "category": "prosody_question",
+    "text": "これって、本当に聞こえてるかな？",
+    "kana": "これって、ほんとうにきこえてるかな？"
+  },
+  {
+    "id": "s12_closing",
+    "category": "conversational_mc",
+    "text": "ありがとうございます、とてもうれしいです。",
+    "kana": "ありがとうございます、とてもうれしいです。"
+  }
+]

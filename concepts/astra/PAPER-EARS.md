@@ -2454,6 +2454,14 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：ESP32-S3上の英語Conformer CTC、INT4版8.3MB。ニューラルアクセラレータなしはニューラル重みなしではない。物理ボード上の処理時間は音声長の1.97倍で、リアルタイム未達。言語モデルなし・あり、量子化版を分けて比較。
   - ラボで何を一つ試す：MIMIの同一ハード上の処理時間、音響テーブルサイズ、実行コード、ピークRAMを別々に記録する。
 
+- **Comparison of Low Footprint Acoustic Modeling Techniques for Embedded ASR Systems** — Leppänen & Kiss（Nokia Research Center）, Interspeech 2005. [本文](https://www.isca-archive.org/interspeech_2005/leppanen05_interspeech.pdf)
+  - 何がわかった：欧州7言語の75音素の非ニューラルHMM、各言語約120語の孤立単語試験（合計約4万語）。16混合・4bit特徴別分布コードブックで密度とコードブック合計71kB、清浄音で単語正解率97.19%（非圧縮1.1MBで97.33%）。8混合・4bitで36kB／96.41%。辞書・実行コード・全RAMのサイズではなく、自由音素列PERとも異なる。雑音・教師付き適応では別の量子化方式が優位。
+  - ラボで何を一つ試す：MIMIの音素別混合分布を特徴別コードブックの参照番号で表す実験を独立条件で行い、同じ話者分離・PERと雑音耐性・容量で比較する。
+
+- **Fast adaptation of GMM-based compact models** — Lévy, Linarès & Bonastre, Interspeech 2007. [本文](https://www.isca-archive.org/interspeech_2007/levy07_interspeech.pdf)
+  - 何がわかった：共通音響GMMと音素状態別変換を分け、未学習160話者それぞれの別録り1〜5文で共通GMMの平均のみ適応。音素別変換は据え置きで、音素アラインメントも不要。フランス語車内限定指令11136本において、6千パラメータの最良条件で指令誤り5.11%→4.48%（5文適応）、11千モデル4.01%→3.64%。基礎学習BREF約100時間＋2712指令音声。自由音素列認識は未検証。
+  - ラボで何を一つ試す：MIMIに話者共通変換だけの適応を比較条件として設け、別録りの少量音声で個人認識PERが改善するかを、音素規則は固定したまま測る。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

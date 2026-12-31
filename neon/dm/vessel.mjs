@@ -509,6 +509,15 @@ export const BUILT_IN_VESSELS = Object.freeze({
     logSpeed: 0.16, vowelTilt: -0.14, pauseScale: -0.22, finalLengthening: -0.05,
     coarticulationLogit: -0.15, releaseGainDb: -0.6, endingBreathLogit: 0.15,
   }),
+  demon: new VesselOp({
+    name: "demon",
+    description: "demon — bright, expressive, short-tract smiling female vessel (0 B recordings)",
+    lambda: 1.22, dAlpha: -0.14, cavityCos: [0.32, 0.18, -0.22, 0.10], cavitySin: [-0.18, 0.28, 0.12, -0.08],
+    sigmaScale: [0.85, 0.90, 1.05, 1.15, 1.18], depthScale: 0.95,
+    pitchRangeScale: 1.22, pitchMeanSt: 6.8, slopeSt: -0.5, bowSt: 0.9, endingSt: 0.4, endingFeatherDb: -1.2,
+    logSpeed: 0.04, vowelTilt: 0.08, pauseScale: 0.05, finalLengthening: 0.12,
+    coarticulationLogit: 0.20, releaseGainDb: -0.8, endingBreathLogit: 0.28,
+  }),
 });
 
 export function resolveVessel(spec = "neutral") {

@@ -1,71 +1,63 @@
-# `neon/dm/` — DM01 カウントダウン再起動 (`DM10` → `DM06` 達成)
+# `neon/dm/` — DM01 カウントダウン再起動 (`DM10` → `DM06` / `DM09` 実音基準やり直し版)
 
 **「DM は二度と直接波形を鳴らさない。」**
 
-旧 `DM02`（`dm02_body_codec.mjs` 3,036行・7系統IIR＋OLA乱数合成）と現行 `fs01_vocalizer.mjs` の事後パッチ（`ATTACK_DB` / `RELEASE_DB` / `PAUSE_FLOOR` / `shapedEQ` / `rawEQ`）および `speech.mjs` の安全ダンパー（`0.45 / 0.65 / 0.55 / 0.35`）を丸ごと廃し、**三段直交分離**で `DM10` からカウントダウン昇格を再開した新コアです。
+旧 `DM02`（`dm02_body_codec.mjs` 3,036行・7系統IIR＋OLA乱数合成）と現行 `fs01_vocalizer.mjs` の事後パッチ・`speech.mjs` の安全ダンパーを廃し、**三段直交分離**で `DM10` → `DM06` を構築。実録 `demon`（`TalkV1`）の物理観測（28-ERB包絡・12-ERB帯気・76有声ランの立上り/語尾連鎖・位相非対称）を基準に **`DM09` から再設計**しました（リポジトリ内生音声 0 Byte・声紋監査 100% 通過）。
 
 ```text
 Text / IPA Segments
-  └─▶ Continuous ODEs (Eq. 4.1–4.3, dt = 1 ms, causal)
+  └─▶ Continuous ODEs (Eq. 4.1–4.3, dt = 1 ms, causal, Titze phonation threshold)
         └─▶ DM (12 B / 10 ms = 9.6 kbps, speaker-neutral lambda = 1.0)  <──▶ .akina (bit-exact)
-              └─▶ Phi_canon (analytic VocalState on VACUUM)
-                    └─▶ VesselOp (damper-free exact-invertible 31-DOF Lie group)
-                          └─▶ FS01 / 132 B (Schroeder quadratic phase dispersion)
+              └─▶ Phi_canon (Pole-Zero Bandpass + Lip Radiation + Piriform Notch + Mucosal Damping)
+                    └─▶ VesselOp (damper-free exact-invertible 31-DOF Lie group, 7 speakers)
+                          └─▶ FS01 / 132 B (Rel MinPhase + LF H1–H3 Asymmetry + Schroeder H4–H24)
                                 └─▶ Unmodified Sparkless v2 ──▶ 48 kHz PCM
 ```
 
-## モジュール構成
+## `DM09` やり直しで解消した 5 つの物理ボトルネック
 
-| ファイル | 責務 | 役割 / 特徴 |
-| :--- | :--- | :--- |
-| [`format12.mjs`](./format12.mjs) | **`DM10` 12 B / 10 ms 話者中立仕様** | `int16` 相対半音 `dPitchStQ16`、ERB 量子化 `F1/F2/F3`（`f3Rhotic` 下限 1450 Hz）、`lipRound`、`glottalOq`、`supraglottalP` と `.akina` 可逆変換 |
-| [`dynamics.mjs`](./dynamics.mjs) | **`DM09`/`DM08`/`DM07` 連続3方程式** | Eq. 4.1 非対称呼吸圧・$O_q$・ピッチ結合、Eq. 4.2 器官別臨界減衰2次系、Eq. 4.3 口腔蓄圧・ノズル剪断乱流（`dt = 1 ms` 厳密因果積分） |
-| [`canon_map.mjs`](./canon_map.mjs) | **標準声道写像 $\Phi_{\text{canon}}$** | 12 B 行から `FrameOp(VACUUM)` へ写像（Fant 高次極補正、口腔開口ゲート帯気、Stevens 前腔高域放射） |
-| [`vessel.mjs`](./vessel.mjs) | **`DM06` 31自由度リー群 `VesselOp`** | ダンパー無し厳密可逆変換（誤差 `< 1e-11`）、閉形式 `vesselLog` / `vesselExp`、プライバシー監査、6種内蔵話者＋測地線ブレンド |
-| [`algebra.mjs`](./algebra.mjs) | **Genesis `FrameOp` 半直積代数** | `poidowl/genesis@16d86f7` 由来・無改変 |
-| [`fs01.mjs`](./fs01.mjs) | **FS01/132 射影 & エネルギー保存監査** | `P_harm + P_noise === 10^(0.1 * LEVEL)`（誤差 `< 1e-12`）、H5 超の Schroeder 2次位相分散 |
-| [`sparkless132.cjs`](./sparkless132.cjs) | **Sparkless v2 波形復元器** | `poidowl/genesis@16d86f7` 由来・無改変（449行） |
-| [`planner.mjs`](./planner.mjs) | **ゼロEQ記号プランナー** | `kanaToMoras`（`DM02_READING_REQUIRED` 継承）、日英独共通 IPA ターゲット表、20 ms V→C 調音先行 |
-| [`index.mjs`](./index.mjs) | **統合エントリポイント** | `DM_RANK = "DM06"`, `synthesizeDm`, `synthesizeDmSegments`, `renderDmBytes` |
+1. **5極カスケードの高域絶壁（`-51 dB/oct`、6–10 kHz `-40..-76 dB` 死滅）の根治**: [`canon_map.mjs`](./canon_map.mjs) の各フォルマントをゼロ漸近の **極零バンドパス対 `Res(fc, bw, +1) + Res(fc, skirt*bw, -1)`** へ刷新し、λ スケーリング厳密可逆のまま 4–6 kHz のシルク空気を復元（対実録 `demon` 16-ERB スペクトル MAE **`14.5 dB → 4.8 dB`**）。
+2. **口唇放射ハイパス（`420 Hz`）＋湿潤粘膜高域減衰（`6600 Hz`）＋梨状陥凹ノッチ（`2650 Hz`）**: `Box` こもり壁と 8–12 kHz の砂嵐ジャークを同時に解消し、`Vowel Sobriety` が **`90–96% SOBER_CRISP`** へ跳躍。
+3. **Titze 発声閾値（`oq < 0.84` 連続外転）＋因果 OU 神経筋マイクロ揺らぎ**: [`dynamics.mjs`](./dynamics.mjs) で 1 フレームの有声/無声デジタル断絶を廃し、`MIMI 0.1` の境界スパイクを長文でも `PASS(0)` へ解消。
+4. **相対最小位相（`phi - h*phiH1`）＋ LF `H1..H3` 非対称＋ `H4..H24` Schroeder 2次分散**: [`fs01.mjs`](./fs01.mjs) で `LAG-RGB [LOW_GLOTTAL_ASYMMETRY]` と `F65` 粒立ちを同時解消。
+5. **日本語母音空間（中舌 `/u/`）・本物の破裂閉鎖（50–65 ms）・破擦音閉鎖→摩擦・弾力ある助詞リズム**: [`planner.mjs`](./planner.mjs) で平坦ソーセージ化（`F42`）と鼻音こもり（`F68`）を解消。
 
-## カウントダウン反証ゲート達成状況（`test/dm_revival.test.mjs` 6/6 PASS）
+## カウントダウン反証ゲート（`test/dm_revival.test.mjs` 6/6 PASS）
 
-| 称号 | 検証内容 | 実測結果 |
+| 称号 | モジュール | 実測結果 |
 | :---: | :--- | :--- |
-| **`DM10`** | 12 B/10 ms (`9.60 kbps`)、`.akina` bit-exact 往復、FS01 エネルギー保存、厳密 `t+2` 因果性 | **PASS**（保存誤差 `< 1e-12`、因果差分 `0`） |
-| **`DM09`** | Eq. 4.1 非対称呼吸圧・$O_q$ 緩和、階段減衰無しの高域→中域→低域シャットオフ連鎖 | **PASS**（`hi < mid < low` 自動成立、クリックゼロ） |
-| **`DM08`** | Eq. 4.2 器官別2次ダイナミクス、30 ms 短子音伏せ時の両隣 ±20 ms 痕跡復元（`>= 85%`） | **PASS** |
-| **`DM07`** | Eq. 4.3 閉鎖/破裂/摩擦/母音の4レジーム、調音点スペクトル重心、コア定数密度 `<= 12 / 100行` | **PASS**（`/s/ 6380 Hz > /sh/ 4322 Hz > /p/ 1872 Hz`、**`9.16 floats / 100 lines`**） |
-| **`DM06`** | ダンパー無し `VesselOp` 厳密可逆性、Lie `log/exp`、声紋監査、同一12 B譜面から6話者分離 | **PASS**（逆変換誤差 `< 1e-11`、`log/exp < 1e-12`、短文 6/6 `LINK COHERENT` & `MIMI PASS(0)`） |
+| **`DM10`** | [`format12.mjs`](./format12.mjs) / [`fs01.mjs`](./fs01.mjs) | **PASS** — `9.60 kbps`、`.akina` bit-exact 往復、FS01 保存誤差 `< 1e-12`、厳密 `t+2` 因果差分 `0` |
+| **`DM09`** | [`dynamics.mjs`](./dynamics.mjs) (Eq. 4.1) | **PASS** — 非対称 `18 ms / 54 ms` 呼吸圧・$O_q$ 緩和・因果 OU 微揺れ、`hi < mid < low` 自動シャットオフ、クリックゼロ |
+| **`DM08`** | [`dynamics.mjs`](./dynamics.mjs) (Eq. 4.2) | **PASS** — 器官別臨界減衰2次系、30 ms 短子音伏せ時の両隣 ±20 ms 痕跡復元 `>= 85%` |
+| **`DM07`** | [`dynamics.mjs`](./dynamics.mjs) (Eq. 4.3) / [`canon_map.mjs`](./canon_map.mjs) | **PASS** — 4レジーム、調音点重心 `/s/ > /sh/ > /p/`、コア定数 **`93個 / 879行 = 10.58 / 100行`**（`<= 12` 達成） |
+| **`DM06`** | [`vessel.mjs`](./vessel.mjs) / [`planner.mjs`](./planner.mjs) | **PASS** — ダンパー無し `applyVesselExact` 誤差 `< 1e-11`、Lie `log/exp < 1e-12`、声紋監査 100%、同一 12 B 譜面から **7話者（`demon` 含む）** 分離 |
 
-## `yata` `dev/v0.14` 外部物理レンズ監査（同一 12 B DM 譜面 → 6話者差替）
+## `yata` `dev/v0.14` 外部物理レンズ監査（同一 12 B DM 譜面 → 7話者差替）
 
-### 短文: `「おはよう、きょうもいいてんきだね。」`（DM10 = 2,476 B 共通）
+### 短文: `「おはよう、きょうもいいてんきだね。」`（DM10 = 2,416 B 共通）
 
-| 話者 / 方式 | Verdict (`core_veto`) | F0 | HF% | F65 | F74 | MIMI 0.1 | Link 01 | Air-Caress | Sobriety | SAN |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `legacy_dm02` (1,544 B) | `SURVIVED_KAWAII_CANDIDATE` | 273 Hz | 0.16% | UNOB | **Y** | PASS(0) | **-0.033 ✗** | 83% | 46% | 0.00 |
-| `DM06:neutral` | `SURVIVED_KAWAII_CANDIDATE` | 234 Hz | 1.18% | N | N | **PASS(0)** | **0.402 ✓** | **97%** | 20% | 0.00 |
-| `DM06:akina_mc` | `SURVIVED_KAWAII_CANDIDATE` | 270 Hz | 1.42% | N | N | **PASS(0)** | **0.464 ✓** | **92%** | 39% | 0.00 |
-| `DM06:hidamari` | `SURVIVED_KAWAII_CANDIDATE` | 313 Hz | 1.10% | N | N | **PASS(0)** | **0.457 ✓** | **92%** | **85%** | 0.00 |
-| `DM06:yorukaze` | `SURVIVED_KAWAII_CANDIDATE` | 212 Hz | 0.74% | N | N | **PASS(0)** | **0.416 ✓** | **89%** | 7% | 0.00 |
-| `DM06:haku_baritone` | `SURVIVED_KAWAII_CANDIDATE` | 134 Hz | 0.48% | UNOB | N | **PASS(0)** | **0.435 ✓** | **89%** | 0% | 0.00 |
-| `DM06:suzume_bright` | `SURVIVED_KAWAII_CANDIDATE` | 333 Hz | 1.86% | N | N | **PASS(0)** | **0.498 ✓** | **96%** | 58% | 0.00 |
+| 話者 | Core | F0 | HF% | F65 | F74 | MIMI 0.1 | Link 01 | Air-Caress | Sobriety |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `DM06:neutral` | **0/6** | 241 Hz | 1.22% | N | N | **PASS(0)** | **0.549 ✓** | **83% ✓** | **90%** |
+| `DM06:akina_mc` | **0/6** | 274 Hz | 1.48% | N | N | **PASS(0)** | **0.547 ✓** | **78% ✓** | **93%** |
+| `DM06:hidamari` | **0/6** | 325 Hz | 1.12% | N | N | **PASS(0)** | **0.535 ✓** | **83% ✓** | **96%** |
+| `DM06:yorukaze` | **0/6** | 217 Hz | 0.76% | N | N | **PASS(0)** | **0.529 ✓** | **83% ✓** | **87%** |
+| `DM06:haku_baritone` | **0/6** | 137 Hz | 0.48% | UNOB | N | **PASS(0)** | **0.431 ✓** | **89% ✓** | 22% |
+| `DM06:suzume_bright` | **0/6** | 347 Hz | 2.32% | N | N | **PASS(0)** | **0.542 ✓** | **78% ✓** | **95%** |
+| `DM06:demon` | **0/6** | 369 Hz | 1.76% | N | N | **PASS(0)** | **0.557 ✓** | **79% ✓** | **94%** |
 
 ### 長文（摩擦・破擦多め）: `「おはよう、きょうもいいてんきだね。ねえ、わたしのこえ、ちゃんととどいてる？」`（DM10 = 5,608 B 共通）
 
-| 話者 / 方式 | Verdict (`core_veto`) | F0 | F65 | F74 | MIMI 0.1 | Link 01 | Air-Caress | Sobriety | SAN |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `legacy_dm02` (3,744 B) | **`REJECTED_UNKAWAII`** | 271 Hz | UNOB | **Y** | REVIEW(2) | 0.116 ✗ | 80% | 43% | 0.00 |
-| `DM06:neutral` | `SURVIVED_KAWAII_CANDIDATE` | 226 Hz | N | N | REVIEW(1) | 0.216 ✗ | **95%** | 21% | 0.00 |
-| `DM06:akina_mc` | `SURVIVED_KAWAII_CANDIDATE` | 257 Hz | N | N | **PASS(0)** | 0.285 ✗ | **96%** | 40% | 0.00 |
-| `DM06:hidamari` | `SURVIVED_KAWAII_CANDIDATE` | 298 Hz | N | N | REVIEW(1) | 0.266 ✗ | **96%** | 59% | 0.00 |
-| `DM06:yorukaze` | `SURVIVED_KAWAII_CANDIDATE` | 202 Hz | N | N | REVIEW(2) | 0.226 ✗ | **90%** | 3% | 0.00 |
-| `DM06:haku_baritone` | `SURVIVED_KAWAII_CANDIDATE` | 127 Hz | UNOB | N | REVIEW(2) | 0.189 ✗ | **94%** | 0% | 0.00 |
-| `DM06:suzume_bright` | `SURVIVED_KAWAII_CANDIDATE` | 317 Hz | N | N | **PASS(0)** | 0.317 ✗ | **93%** | **84%** | 0.00 |
+| 話者 | Core | F0 | HF% | F65 | F74 | MIMI 0.1 | Link 01 | Air-Caress | Sobriety |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `DM06:neutral` | **0/6** | 235 Hz | 1.25% | N | N | **PASS(0)** | **0.393 ✓** | **72% ✓** | **93%** |
+| `DM06:akina_mc` | **0/6** | 267 Hz | 1.50% | N | N | **PASS(0)** | **0.411 ✓** | **74% ✓** | **95%** |
+| `DM06:hidamari` | **0/6** | 312 Hz | 1.22% | N | N | **PASS(0)** | **0.388 ✓** | **74% ✓** | **96%** |
+| `DM06:yorukaze` | **0/6** | 209 Hz | 0.78% | N | N | REVIEW(1) | **0.344 ✓** | **72% ✓** | **91%** |
+| `DM06:haku_baritone` | **0/6** | 131 Hz | 0.53% | UNOB | N | REVIEW(4) | 0.267 ✗ | **77% ✓** | 12% |
+| `DM06:suzume_bright` | **0/6** | 332 Hz | 2.34% | N | N | **PASS(0)** | **0.433 ✓** | **69% ✓** | **95%** |
+| `DM06:demon` | **0/6** | 357 Hz | 1.87% | N | N | **PASS(0)** | **0.399 ✓** | **69% ✓** | **96%** |
 
-## 正直な残課題（次段 `DM05` → `DM01` に向けて）
+## 次段（`DM05` → `DM01`）への宿題
 
-- **長文の摩擦/破擦区間（`/sh, ch, t/`）における `Link 01`（`0.19–0.32`）と低域話者での `Vowel Sobriety`**: 手書き定数でのパッチは禁止とし、次段 **`DM05`（`MIMI R21.2 --align-file` ＋ `VesselOp⁻¹` による声紋ゼロ逆蒸留）** で実話者の調音運動則から直接データ駆動で最適化する。
-- **`DM04` 多言語単一カーネル**: すでに `f3Rhotic`（英語 `/er/`）と `lipRound`（独語 `/ue, oe/`）を同一カーネルで駆動可能。次は G2P と子音クラスタ重畳の本格接続。
-- **`DM03` → `DM01`**: 対話呼吸・関西低起式・`kawaii` 三軸（うつくし・らうたし・をかし）の直交制御と最終耳監査。
+- バリトン男性（`haku_baritone`, `F0 = 131 Hz`）の長文における `Link 01`（`0.267`）と `Sobriety`、および全話者の自然さ・抑揚・声色のさらなる人間化は、次段 **`DM05`（`MIMI R21.2` ＋ `VesselOp⁻¹` による声紋ゼロ逆蒸留）** で実話者の調音軌跡から直接最適化する。

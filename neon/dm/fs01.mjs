@@ -184,6 +184,7 @@ export function projectFs01_132(frames, opts = {}) {
     if (prev) angle = (angle + 0.005 * (prev + hz)) % 1;
     prev = hz;
     const phi = minPhase129(row);
+    const phiH1 = linearAt(phi, hz / BIN_HZ);
     const aper = row.slice(129, 134).map((q) => clamp(q, 0, 1));
     write(
       i,
@@ -192,8 +193,13 @@ export function projectFs01_132(frames, opts = {}) {
       row,
       (f) => linearAt(aper, f / 3000) ** 2,
       (h, freq) => {
-        const disp = disperseHighPhase && h > 5 ? 0.5 * (h - 4) * (h - 5) * GOLDEN_CYCLE : 0;
-        return angle * h + linearAt(phi, freq / BIN_HZ) / TAU + disp;
+        const relMp = h <= 7 ? (linearAt(phi, freq / BIN_HZ) - h * phiH1) / TAU : 0;
+        const disp = !disperseHighPhase
+          ? 0
+          : h <= 3
+            ? (0.37 * (h - 1)) / TAU
+            : 0.5 * (h - 3) * (h - 2) * GOLDEN_CYCLE;
+        return angle * h + 0.25 * relMp + disp;
       },
     );
   }

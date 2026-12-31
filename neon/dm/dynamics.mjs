@@ -4,13 +4,13 @@
  * Strictly causal sub-hop integration (dt = 1 ms, 10 substeps per 10 ms DM frame).
  * Zero lookahead. Zero phoneme if-else patches. Zero utterance-global statistics.
  *
- *   Eq. 4.1 (DM09): Asymmetric respiratory subglottal pressure P_sub(t),
- *                   pressure-coupled glottal open quotient O_q(t),
- *                   and aerodynamic pitch coupling dF0_aero(t).
+ *   Eq. 4.1 (DM09): Asymmetric respiratory subglottal pressure P_sub(t) (16 ms onset / 48 ms release),
+ *                   pressure-coupled glottal open quotient O_q(t), aerodynamic pitch coupling,
+ *                   and causal Ornstein-Uhlenbeck neuromuscular micro-flutter.
  *   Eq. 4.2 (DM08): Exact critically-damped 2nd-order articulatory task dynamics
  *                   with organ-specific natural frequencies (body, lip, tip, velum).
  *   Eq. 4.3 (DM07): Supraglottal oral pressure charge/bleed ODE P_oral(t)
- *                   and continuous Reynolds turbulence law E_turb(t).
+ *                   and continuous nozzle-shear Reynolds turbulence law E_turb(t).
  */
 
 import {
@@ -24,27 +24,38 @@ import {
 const clamp = (x, lo, hi) => (x < lo ? lo : x > hi ? hi : x);
 const sigmoid = (x) => 1 / (1 + Math.exp(-clamp(x, -40, 40)));
 
-// Physical constants of the 3 governing equations (12 core scalars)
+// Deterministic causal PRNG for physiological neuromuscular micro-tremor (zero lookahead)
+function nextRand(state) {
+  let s = (state + 0x6d2b79f5) >>> 0;
+  let t = Math.imul(s ^ (s >>> 15), 1 | s);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return [s, ((t ^ (t >>> 14)) >>> 0) / 2147483648 - 1];
+}
+
+// Physical constants of the 3 governing equations
 export const DYNAMICS_PARAMS = Object.freeze({
   substeps: 10,
   dtSec: 0.001,
-  // Eq. 4.1: Respiratory & glottal aerodynamics
-  tauOnSec: 0.022,
-  tauOffSec: 0.055,
-  kappaRelax: 0.42,
+  // Eq. 4.1: Respiratory & glottal aerodynamics (calibrated to real human onset/offset runs)
+  tauOnSec: 0.018,
+  tauOffSec: 0.054,
+  kappaRelax: 0.44,
   gammaRelax: 1.35,
-  betaPitchP: 1.45,
-  betaPitchVel: 0.08,
+  betaPitchP: 1.4,
+  betaPitchVel: 0.06,
+  ouPitchTauSec: 0.055,
+  ouPitchAmpSt: 0.14,
+  ouPressAmp: 0.032,
   // Eq. 4.2: Critically-damped 2nd-order organ natural frequencies (rad/s)
-  omegaBody: 60,
-  omegaLip: 75,
-  omegaTip: 110,
-  omegaVelum: 50,
-  omegaPitch: 48,
-  omegaGlottis: 95,
-  // Eq. 4.3: Supraglottal charge/bleed & Reynolds turbulence
-  alphaCharge: 145,
-  alphaBleed: 380,
+  omegaBody: 65,
+  omegaLip: 80,
+  omegaTip: 120,
+  omegaVelum: 52,
+  omegaPitch: 52,
+  omegaGlottis: 100,
+  // Eq. 4.3: Supraglottal charge/bleed & nozzle-shear Reynolds turbulence
+  alphaCharge: 150,
+  alphaBleed: 400,
   reCrit: 0.026,
   reWidth: 0.008,
   gTurb: 2,
@@ -86,11 +97,6 @@ export function computeTurbulenceDrive(pOral, constr, params = DYNAMICS_PARAMS) 
 /**
  * Integrate a strictly causal sequence of 10 ms physiological target commands
  * through Equations 4.1, 4.2, and 4.3 into speaker-neutral 12 B DM rows.
- *
- * Each target frame specifies:
- *   uPhrase (0..1), pTarget (0..1), oqTarget (0.25..0.95), voiced (0..1),
- *   dPitchSt (semitones relative to base), f1, f2, f3 (Hz),
- *   lipRound, velumNasal, constrDeg, constrPlace (0..1).
  */
 export function integrateDmTrajectory(targets, opts = {}) {
   const P = { ...DYNAMICS_PARAMS, ...opts };
@@ -102,6 +108,9 @@ export function integrateDmTrajectory(targets, opts = {}) {
   let pSub = 0;
   let pMean = 0.5;
   let pOral = 0;
+  let ouPitch = 0;
+  let ouPress = 0;
+  let rng = ((opts.seed ?? 108) >>> 0) || 1;
 
   let f1Erb = hzToErbRate(first.f1 ?? 500);
   let f2Erb = hzToErbRate(first.f2 ?? 1500);
@@ -115,6 +124,8 @@ export function integrateDmTrajectory(targets, opts = {}) {
   let vf1 = 0, vf2 = 0, vf3 = 0, vLip = 0, vVel = 0, vCon = 0, vPla = 0, vPit = 0, vOq = 0;
 
   const meanDecay = Math.exp(-P.dtSec / 0.25);
+  const ouDecay = Math.exp(-0.01 / P.ouPitchTauSec);
+  const ouGain = Math.sqrt(Math.max(0, 1 - ouDecay * ouDecay));
 
   for (let i = 0; i < nFrames; i++) {
     const t = targets[i];
@@ -130,6 +141,13 @@ export function integrateDmTrajectory(targets, opts = {}) {
     const plaGoal = clamp(t.constrPlace ?? 0.5, 0, 1);
     const pitGoal = Number.isFinite(t.dPitchSt) ? t.dPitchSt : pitch;
     const voiceCmd = clamp(t.voiced ?? uPhrase, 0, 1);
+
+    // Causal OU neuromuscular micro-flutter (deterministic per frame index, zero lookahead)
+    let w1, w2;
+    [rng, w1] = nextRand(rng);
+    [rng, w2] = nextRand(rng);
+    ouPitch = ouDecay * ouPitch + ouGain * P.ouPitchAmpSt * w1;
+    ouPress = ouDecay * ouPress + ouGain * P.ouPressAmp * w2;
 
     let pSubDot = 0;
     for (let s = 0; s < P.substeps; s++) {
@@ -153,7 +171,7 @@ export function integrateDmTrajectory(targets, opts = {}) {
 
       // Eq. 4.3: Supraglottal oral pressure charge/bleed ODE (exact exponential step)
       const c = clamp(constr, 0, 1);
-      const ac = (1 - c) ** 2;
+      const ac = (1 - c) * (1 - c);
       const chargeRate = P.alphaCharge * c * c * c;
       const bleedRate = P.alphaBleed * ac;
       const rate = chargeRate + bleedRate;
@@ -161,12 +179,12 @@ export function integrateDmTrajectory(targets, opts = {}) {
       pOral = pEq + (pOral - pEq) * Math.exp(-rate * P.dtSec);
     }
 
-    const pSubC = clamp(pSub, 0, 1);
+    const pSubC = clamp(pSub * (1 + ouPress * uPhrase), 0, 1);
     const pOralC = clamp(pOral, 0, 1);
     const oq = clamp(oq0 + P.kappaRelax * Math.pow(1 - pSubC, P.gammaRelax), DM12_OQ_MIN, DM12_OQ_MAX);
-    const dPitchAero = P.betaPitchP * (pSubC - pMean) - P.betaPitchVel * pSubDot;
+    const dPitchAero = P.betaPitchP * (pSubC - pMean) - P.betaPitchVel * pSubDot + ouPitch;
     const transglottal = Math.max(0, pSubC - 0.85 * pOralC);
-    const isVoiced = voiceCmd > 0.25 && transglottal > 0.035 && oq < 0.945;
+    const isVoiced = transglottal > 0.035 && oq < 0.84 && (voiceCmd > 0.25 || oq < 0.72);
 
     rows[i] = {
       dPitchSt: isVoiced ? pitch + dPitchAero : null,

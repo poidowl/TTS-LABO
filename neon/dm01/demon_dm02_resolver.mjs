@@ -53,15 +53,10 @@ const CONS_MS = Object.freeze({
 });
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 
-function readingError(token) {
-  return Object.assign(new Error("DM02: kana reading required for " + JSON.stringify(token)),
-    { code: "DM02_READING_REQUIRED", token });
-}
+const readingError = (token) => Object.assign(new Error("DM02: kana reading required for " + JSON.stringify(token)), { code: "DM02_READING_REQUIRED", token });
 
 function normalizeJa(text, readings) {
-  let s = String(text ?? "").normalize("NFC").trim();
-  // Match a whole ASCII identifier, not a substring of another name.
-  s = s.replace(/[A-Za-z0-9_$]+/g, (token) => {
+  let s = String(text ?? "").normalize("NFC").trim().replace(/[A-Za-z0-9_$]+/g, (token) => {
     if (!readings || !Object.hasOwn(readings, token)) throw readingError(token);
     const kana = readings[token];
     if (typeof kana !== "string" || !/^[ぁ-ゖァ-ヶー]+$/u.test(kana) || /^[っッー]|[っッ]$/u.test(kana)) throw readingError(token);
@@ -72,7 +67,6 @@ function normalizeJa(text, readings) {
   return s.replace(/[\u30a1-\u30f6]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
 }
 
-// options.readings maps exact ASCII names to kana; unknown lexical input is an error.
 export function kanaToMoras(text, options = {}) {
   const s = normalizeJa(text, options.readings);
   if (!s) return [];
@@ -80,8 +74,7 @@ export function kanaToMoras(text, options = {}) {
   for (let i = 0; i < s.length; i++) {
     const ch = s[i];
     if (ch === "、" || ch === "," || /\s/.test(ch)) moras.push({ type: "pause", kind: "comma" });
-    else if (ch === "。" || ch === "." || ch === "！" || ch === "!" || ch === "？" || ch === "?")
-      moras.push({ type: "pause", kind: "sent", question: ch === "？" || ch === "?" });
+    else if (ch === "。" || ch === "." || ch === "！" || ch === "!" || ch === "？" || ch === "?") moras.push({ type: "pause", kind: "sent", question: ch === "？" || ch === "?" });
     else if (ch === "ー") { if (moras.at(-1)?.type === "mora") moras.at(-1).long = true; }
     else if (ch === "'" || ch === "’") { if (moras.at(-1)?.type === "mora") moras.at(-1).acc = true; }
     else if (ch === "っ") moras.push({ type: "sokuon" });
@@ -92,9 +85,8 @@ export function kanaToMoras(text, options = {}) {
       else if (KANA_MAP[ch]) moras.push({ type: "mora", k: ch, syms: [...KANA_MAP[ch]] });
       else {
         const cp = String.fromCodePoint(s.codePointAt(i));
-        if (/[\p{L}\p{N}\p{M}\uFFFD]/u.test(cp) && !/\p{Variation_Selector}/u.test(cp))
-          throw readingError(/^\p{Script=Han}+/u.exec(s.slice(i))?.[0] ?? cp);
-        i += cp.length - 1; // Preserve legacy handling of non-lexical punctuation/symbols.
+        if (/[\p{L}\p{N}\p{M}\uFFFD]/u.test(cp) && !/\p{Variation_Selector}/u.test(cp)) throw readingError(/^\p{Script=Han}+/u.exec(s.slice(i))?.[0] ?? cp);
+        i += cp.length - 1;
       }
     }
   }

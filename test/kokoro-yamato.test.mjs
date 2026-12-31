@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { kanaToMoras } from "../concepts/akina/neon/resolver.mjs";
 import { readContrast, resolveContrast } from "../concepts/genesis/kokoro/yamato-akina.mjs";
+import { compileLine } from "../concepts/genesis/kokoro/station-score.mjs";
 import { renderLine } from "../concepts/genesis/kokoro/runtime.mjs";
 import { rules, unit } from "./kokoro-fixture.mjs";
 
@@ -59,7 +60,7 @@ printf '%s' "$phrases"
     model.moraPlan.weights.p["*"] = Array(3).fill(12 * Math.log2(hz / 220));
     const phrases = [];
     let ph;
-    for (const m of kanaToMoras(text)) {
+    for (const m of kanaToMoras(text.replaceAll("…", "。"))) {
       if (m.type === "pause") {
         if (ph) ph.pause_mora = true;
         ph = null;
@@ -202,4 +203,43 @@ test("question punctuation, unlicensed text, zero units and unannotated voices s
   assert.deepEqual(neutral.state.intonation, {});
   assert.equal(neutral.score.info.yamato, undefined);
   assert.throws(() => renderLine({...req, yamato:"カ"}, {model:rules,unit}), /mismatch/);
+});
+
+test("YAMATO distinguishes a handoff, a held thought and its release from the same reading", t => {
+  const pair = station(t);
+  const {live,control} = pair("きた、きた…きた…。きた？");
+  assert.deepEqual(live.score.info.yamato.decisions.map(d=>[d.id,d.event.group]),
+    [["ワタス",0],["タメル",1],["ヨイン",2]]);
+  assert.deepEqual(live.marks,control.marks);
+  assert.deepEqual(live.gaps,control.gaps);
+  assert.deepEqual(live.score.events.map(e=>e.symbol),control.score.events.map(e=>e.symbol));
+  assert.equal(live.pcm.length,control.pcm.length);
+  assert.notDeepEqual(live.pcm,control.pcm);
+  for (const [g, [end, arc]] of [[1,0],[1,-1],[-1,1],[0,0]].entries()) {
+    const section = live.marks.filter(m=>m.group===g);
+    const lo = section[0].start, hi = section.at(-1).end;
+    for (let i=lo; i<hi; i++) {
+      const x = (i-lo+0.5)/(hi-lo);
+      const a = live.score.frames[i], b = control.score.frames[i];
+      assert.ok(Math.abs(12*Math.log2(a.hz/b.hz) - (end*x + arc*4*x*(1-x))) < 1e-10);
+      assert.deepEqual(a.row,b.row);
+      assert.equal(a.db,b.db);
+    }
+  }
+  for(const bits of [[2,1,null],[2,null,1],[2,0,0]]) assert.equal(resolveContrast(bits).id,null);
+  for(const edge of ["…？","…！","？","！"," ","・","、"])
+    assert.equal(resolveContrast(readContrast("キタ",edge)).id,null);
+  for(const text of ["きた…？","きた…！","あ、きた。"]) {
+    const {live,control} = pair(text);
+    assert.deepEqual(live.pcm,control.pcm);
+  }
+});
+
+test("a Japanese slice before an English or German span still has a successor", t => {
+  const pair = station(t);
+  for (const [text,expected] of [["きた…","タメル"],["きた、","ワタス"],["できた",undefined],["できた。","オク"]]) {
+    const {request,voice} = pair(text);
+    const {score} = compileLine(request,voice,"fs01",true);
+    assert.equal(score.info.yamato?.decisions[0].id,expected);
+  }
 });

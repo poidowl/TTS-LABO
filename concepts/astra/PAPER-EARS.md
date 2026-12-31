@@ -2432,6 +2432,28 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった（要旨確認）：成人42名の実測声道長と40万超の母音中央フレームのF1–F4を比較。従来推定は短い声道を長め・長い声道を短めに見積もる傾向があり、二段階線形補正で母音別MAE中央値0.39cm、外部検証R²中央値0.83。話者単位の一致限界は約±0.9cmで、個人の厳密な解剖推定ではない。
   - ラボで何を一つ試す：MIMIの声道倍率推定を実装し直すのではなく、現行推定の未学習話者での誤差・母音別性能を既存補正なし条件と比較する。音響正規化の有効性と解剖学的な正確さを同一視しない。
 
+### 極小ASR・MIMIの比較相手（2026-12-31 追記）
+
+- **A probabilistic framework for segment-based speech recognition** — Glass, 2003, Computer Speech & Language 17, 137–152. [本文](https://sls.csail.mit.edu/publications/2003/glass.csl2003.pdf)
+  - 何がわかった：MIT SUMMITの可変長音素区間・境界を使った探索。Table 1のlandmark+anti-phoneは英語TIMIT core testの39音素PER 24.4%。R21の日本語JSUT同一話者15文24.28%と直接同等とはいえない。
+  - ラボで何を一つ試す：R21の境界スコアを同一の未学習話者・音素列データで評価して削除率と挿入率を別々に見る。
+
+- **PocketSUMMIT: Small-Footprint Continuous Speech Recognition** — Hetherington, Interspeech 2007. [本文](https://www.isca-archive.org/interspeech_2007/hetherington07_interspeech.pdf) / [実装概要](https://publications.csail.mit.edu/abstracts/abstracts07/ilh/ilh.html)
+  - 何がわかった：ガウス平均5bit・分散3bitを1バイトに詰め、約2千語の英語天気予報ドメインで音響・FST・トライグラム合計1.7MB、DLL130kB、400MHz ARMでほぼ実時間。自由音素認識や無辞書の成績ではない。
+  - ラボで何を一つ試す：現行MIMIのfloat16テーブルを同じ音素モデルのまま可逆な量子化前後で比べる（精度保証せず、実コード・実メモリ・テーブルの意味を分離）。
+
+- **GMM-based acoustic modeling for embedded speech recognition** — Lévy, Linarès & Bonastre, Interspeech 2006. [論文](https://www.isca-archive.org/interspeech_2006/levy06_interspeech.html)
+  - 何がわかった：フランス語数字・車内指令の限定語彙で共通GMMと状態別変換を利用、6千パラメータで数字誤り3.22%・コマンド誤り5.01%（別評価）、11千で各2.52%・4.14%。バイト数ではない。約100時間120話者のBREFで事前学習し、適応用と試験用話者を分離。
+  - ラボで何を一つ試す：共通分布＋音素別変換をR21の共有精度行列方式と同一容量・同一話者分離で比較する。
+
+- **Compact acoustic model for embedded implementation** — Park & Ko, Interspeech 2004. [本文](https://www.isca-archive.org/interspeech_2004/park04c_interspeech.pdf)
+  - 何がわかった：韓国語の音響HMMで状態の混合重みを量子化し、544kB/340kBでWER1.23%/1.69%（限定タスク、一般音声PERではない）。452語の話者非重複試験とは別に車内指令データも評価。
+  - ラボで何を一つ試す：MIMIの精度行列と混合重みを別々に量子化し、混同の増加と計算時間を測る。
+
+- **Oído: Open-Vocabulary Speech Recognition on a $5 Microcontroller without a Neural Accelerator** — 2026-10, [arXiv:2610.13447](https://arxiv.org/abs/2610.13447)（ニューラル比較枠、要旨確認）
+  - 何がわかった：ESP32-S3上の英語Conformer CTC、INT4版8.3MB。ニューラルアクセラレータなしはニューラル重みなしではない。物理ボード上の処理時間は音声長の1.97倍で、リアルタイム未達。言語モデルなし・あり、量子化版を分けて比較。
+  - ラボで何を一つ試す：MIMIの同一ハード上の処理時間、音響テーブルサイズ、実行コード、ピークRAMを別々に記録する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

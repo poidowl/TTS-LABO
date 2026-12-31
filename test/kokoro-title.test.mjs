@@ -90,3 +90,24 @@ test("English requires a whole dictionary token and its exact station reading",(
   assert.equal(dictionarySpans("three",make("スリー").moras).length,1);
   assert.equal(dictionarySpans("Mac PC",make("マックピーシー").moras).length,0);
 });
+
+test("mixed titles keep 3D, Japanese and unknown spans on the station clock", () => {
+  const scale="エスシーエーエルイー", model="エムオーディーイーエル";
+  const text="スリーディー リアル "+scale+" "+model+"、ア";
+  const moras=text.match(/[ァ-ヶ][ャュョァィゥェォ]?|ー/gu);
+  for (const phrase of ["Scale Model","scale MODEL","ＳＣＡＬＥ Ｍｏｄｅｌ"]) {
+    const caption="3D Real "+phrase+"、あ";
+    assert.deepEqual(dictionarySpans(caption,moras).map(h=>h.key),["scale","model"]);
+  }
+  for (const caption of ["rescale","modelX","scale_2","scale3D","3DModel","Qxz"])
+    assert.deepEqual(dictionarySpans(caption,moras),[]);
+  const input="ア、"+scale+" "+model+"、ア";
+  const reading=input.match(/[ァ-ヶ][ャュョァィゥェォ]?|ー/gu);
+  const line=renderWords({text:input,moras:reading},"あ、Scale Model、あ",voice);
+  assert.deepEqual(line.phones.map(e=>e.phone),["S","K","EY","L","M","AA","D","AH","L"]);
+  assert.equal(line.marks.length,reading.length);
+  for(const [i,m] of line.marks.entries()) {
+    assert.equal(Buffer.from(input).subarray(m.from,m.to).toString(),reading[i]);
+    assert.ok(m.start<m.end && (!i || line.marks[i-1].end<=m.start));
+  }
+});

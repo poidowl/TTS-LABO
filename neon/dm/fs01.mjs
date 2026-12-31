@@ -244,7 +244,9 @@ export function projectFs01_132(frames, opts = {}) {
 }
 
 /**
- * Render a 132-byte FS01 packet via unmodified Sparkless v2 (`sparkless132.cjs`).
+ * Render a 132-byte FS01 packet via Sparkless v2 Connected (`sparkless132.cjs`,
+ * upstream `origin/Genesis` `sparkless-connected.cjs`: 70-850 Hz H1 lock, opt-in
+ * cubic Hermite `connectHarmonics`, `interiorBreathSwingDb`, `fricativeFrames`).
  */
 export function renderSparkless132(bytes, opts = {}) {
   return sparkless132(bytes, {

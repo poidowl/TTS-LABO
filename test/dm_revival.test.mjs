@@ -217,6 +217,16 @@ test("DM10 Gate: 12 B/10 ms (9.6 kbps) format, bit-exact .akina round-trip, Fant
   const longDemon = synthesizeDm("おはよう、きょうもいいてんきだね。ねえ、わたしのこえ、ちゃんととどいてる？", { vessel: "demon" });
   const mimiSolo = evaluateMimi01(longDemon.pcm, DM12_SR).rules.SOLO;
   assert.equal(mimiSolo.status, "PASS", `expected MIMI_01 SOLO=PASS (0 events) on demon, got ${mimiSolo.count} events (+${mimiSolo.maxViolationDb} dB)`);
+  const longDemonStock = synthesizeDm("おはよう、きょうもいいてんきだね。ねえ、わたしのこえ、ちゃんととどいてる？", { vessel: "demon", connectHarmonics: false });
+  assert.equal(longDemon.pcm.length, longDemonStock.pcm.length);
+  for (let s = 240; s < longDemon.pcm.length; s += 480) {
+    assert.ok(Object.is(longDemon.pcm[s], longDemonStock.pcm[s]), `Sparkless Connected must preserve exact frame-center sample ${s}`);
+  }
+  assert.throws(
+    () => synthesizeDm("あ", { vessel: "demon", interiorBreathSwingDb: -1 }),
+    RangeError,
+    "negative interiorBreathSwingDb must throw RangeError",
+  );
   const longHidam = synthesizeDm("おはよう、きょうもいいてんきだね。ねえ、わたしのこえ、ちゃんととどいてる？", { vessel: "hidamari" });
   const demHi = bandPowerShare(longDemon.pcm, DM12_SR, 2000, 4000) / Math.max(1e-9, bandPowerShare(longDemon.pcm, DM12_SR, 180, 500));
   const hidHi = bandPowerShare(longHidam.pcm, DM12_SR, 2000, 4000) / Math.max(1e-9, bandPowerShare(longHidam.pcm, DM12_SR, 180, 500));

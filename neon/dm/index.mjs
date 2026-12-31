@@ -47,9 +47,12 @@ export function renderDmBytes(dmInput, opts = {}) {
   const pcm = renderSparkless132(fs01, {
     seed: opts.seed ?? 108,
     glottalDepth: opts.glottalDepth ?? 0.42,
-    plosiveGuard: false,
-    fricativeGuard: true,
+    plosiveGuard: opts.plosiveGuard ?? false,
+    fricativeGuard: opts.fricativeGuard ?? true,
     residualScale: opts.residualScale ?? 0.92,
+    connectHarmonics: opts.connectHarmonics ?? !opts.causalOnly,
+    ...(opts.interiorBreathSwingDb !== undefined ? { interiorBreathSwingDb: opts.interiorBreathSwingDb } : {}),
+    ...(opts.fricativeFrames !== undefined ? { fricativeFrames: opts.fricativeFrames } : {}),
   });
   return { dmBytes, fs01, pcm, sr: DM_SR, hop: DM_HOP, vessel, canonicalStates, transformedStates, frames };
 }

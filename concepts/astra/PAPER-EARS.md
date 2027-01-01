@@ -2788,6 +2788,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - わかったこと：多項式の声帯音源と、母音間の共鳴移動＋周辺子音の影響の和で構成するフォルマント軌道。分析合成対照より母音明瞭度は低速・高速ともわずかに改善、低速子音も改善したが高速子音は6%低下と報告。要旨のみ確認、聴取人数・条件の詳細は未確認。
   - ラボで一つ試す：同じGenesisの相互調音規則で通常速度と早口を別々に評価し、母音間の補間と子音由来の軌道を個別に切り替え、音素欠落と声質変化を分けて測る。
 
+- **[Variation of glottal LF parameters across F0, vowels, and phonetic environment](https://www.isca-archive.org/voqual_2003/tooher03_voqual.pdf)**（Tooher・McKenna、Dublin City University、VOQUAL 2003、§2–4）
+  - わかったこと：アイルランド英語男性2名、3母音×4子音環境×7指定音高90–210Hz×3回を録音し、カルマンフィルタ付き逆推定からLFパルスを当てはめた。音高に伴う開閉の時間変化は全パラメータ一様ではなく、母音や周辺子音にも依存。女性高音の一般化・聴感・kawaiiは未検証。
+  - ラボで一つ試す：同一話者の複数音高・母音・子音環境の発声を計測し、LF開閉時間を一律F0比例にした場合と、条件付き規則にした場合の声質を比較する。
+
+- **Voice quality dimensions of pitch accents**（Lintfert・Wokurek、Stuttgart大学、Interspeech 2005、[本文・DOI](https://doi.org/10.21437/Interspeech.2005-48)）
+  - わかったこと：独語1話者の約160分コーパスから約1100音節を解析し、上昇・下降の文アクセントと単語強勢を区別。スペクトルから推定した声帯開口率・音源強度はアクセントに対応し、EGGの開閉段階にも差があった。声帯運動の直接計測ではなく音響推定とEGGの相補的情報、話者一般化は未検証。
+  - ラボで一つ試す：同じ音素とF0軌道に対し独語のアクセント時だけ音源開口率を変えるA/Bを作り、強勢と響きの自然さを別評価する。
+
+- **Speech Recognition with a Generative Factor Analyzed Hidden Markov Model**（Yao・Paliwal・Lee、UC San Diego・Griffith大学、Eurospeech 2003、[本文・DOI](https://doi.org/10.21437/Eurospeech.2003-191)）
+  - わかったこと：音響状態ごとのガウス混合に低次元の連続潜在変数を導入して観測特徴の共分散を少数パラメータで表す非ニューラル統計モデル。Aurora2清音声1000発話学習・1000発話評価の数字認識で最高単語正解率88.96→90.93%、数字モデル当たり自由パラメータ624–2496の対照に対し最良672。公開モデル容量・速度・自由音素PERは未確認。
+  - ラボで一つ試す：MIMIの隣接・相関特徴に低ランクの共有成分を設け、現行分類器と同じ学習/未見話者評価でモデル実バイト・速度・PERを同時比較する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

@@ -2836,6 +2836,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - わかったこと：日本語216単語、男性10人清音で学習・別男性5人の計算機室録音で評価。16帯域の包絡時間軌道を511タップFIRで変調帯域制限するDTW認識で未処理86%、2–16Hz保持90.6%、4–16Hz保持65.5%。この条件では1–16Hz、とくに4Hz付近が有用。限定単語認識であり自由音素列や声の必要条件ではない。
   - ラボで一つ試す：MIMIの同一音響特徴で変調帯域を分けるアブレーションを行い、未見話者・雑音ありなしのPERと音素境界の影響を測る。
 
+- **[2010, a speech oddity: Phonetic transcription of reversed speech](https://doi.org/10.21437/Interspeech.2010-387)**（Pellegrino・Ferragne・Meunier、CNRS/Lyon・Paris 7、Interspeech 2010、表3）
+  - わかったこと：フランス語女性1話者の無意味語47個を全体逆再生、専門音声学者4人に転写させた。完全一致は9–15/47（合計52/188）、広い音素分類66.9%、口腔母音は平均90%以上識別。破裂音は複数音素と知覚されやすい。時間反転は音声の手掛かりを全消去するわけではなく、話者同定やkawaiiは未測定。
+  - ラボで一つ試す：同じ声の母音と破裂音を別々に局所反転して、持続部と過渡部の音素識別・声らしさを分けて評価する。
+
+- **[Hidden Feature Models for Speech Recognition Using Dynamic Bayesian Networks](https://doi.org/10.21437/Eurospeech.2003-693)**（Livescu・Glass・Bilmes、MIT・Washington大学、Eurospeech 2003、表1–2）
+  - わかったこと：有声性・鼻腔・調音位置等8特徴を条件付き確率表で表す非ニューラルDBN、Aurora2連結数字。雑音付き学習・評価のbabble 0dBで音素HMM単独WER46.0%→特徴併用43.7%、特徴単独は多くの条件で悪化。調音特徴の独立性や非同期性は未解決で、自由音素PER・バイト容量未検証。
+  - ラボで一つ試す：MIMIの音素表を残したまま調音特徴による共有モデルの寄与を調べ、単独・併用を同じバイト予算の未見話者で比較する。
+
+- **[Physiologically-motivated modeling of the voice source in articulatory analysis/synthesis](https://doi.org/10.21437/Eurospeech.1993-43)**（Schroeter・Cranen、Eurospeech 1993、要旨のみ）
+  - わかったこと：声帯が閉じ切らない漏れと、振動部から独立した声門の隙間という2種類を分けた声門幾何モデル。前者はスペクトル傾斜を急にするが、後者は雑音以外の決定論的音源の高域成分も増強しうるとシミュレーションで報告。実録・聴取評価詳細は未確認。
+  - ラボで一つ試す：同じ音高・声道で隙間の種類だけを変え、倍音高域と息雑音を別々に測り、単一の息量係数では表せない声質差があるか調べる。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

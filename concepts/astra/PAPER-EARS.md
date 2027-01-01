@@ -2896,6 +2896,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - わかったこと：39次元PLPを音響決定木で離散化し、末端の音素状態頻度で観測確率を得る非ニューラル方式。Switchboard12.5/200時間、RT03評価、44音素×3状態の強制アラインメント済みフレーム分類。MMI分割木は最尤GMMを上回り、識別学習GMMに近い精度でベクトル演算数を約1/16にできたが、同容量では識別学習GMMが最高。自由音素PER、デコーダ実装効果、実バイト数は未検証。
   - ラボで一つ試す：MIMIの音響スコアを可読な決定木＋頻度表に置き換える比較を、同容量・同デコーダ・未見話者で行い、フレーム分類でなく自由音素PERを測る。
 
+- **[HMM-based speech recognition using decision trees instead of GMMs](https://doi.org/10.21437/Interspeech.2007-567)**（Teunen・赤峯、東芝、Interspeech 2007、表1–3）
+  - わかったこと：Aurora2米英語連結数字・8440発話学習。0–20dB平均認識率はPLP+フィルタバンクの決定木89.2/87.9/89.1%、PLP+エネルギーの従来GMM89.2/88.6/88.7%（A/B/C）。3木混合では89.5/88.5/89.6%、閾値の両分岐を連続重みで混ぜる方式では91.2/89.6/90.9%だがパラメータ50%増。音響特徴と木の相性が重要。自由音素PER・実容量は未検証。
+  - ラボで一つ試す：MIMIの音響尤度に少数の可読条件分岐を使う比較で、特徴セットを固定した条件と各方式最適化条件を分離し、未見話者PER・サイズ・速度を測る。
+
+- **[Speech recognition using soft decision trees](https://www.isca-archive.org/interspeech_2008/ajmera08_interspeech.html)**（Ajmera・赤峯、東芝、Interspeech 2008、表1–2）
+  - わかったこと：Aurora2数字認識で最初から連続的な分岐を学習する木。小規模実験では硬い木から変換50kパラメータに対し33kで同程度（A/B/C 87.4/85.0/87.5%→86.3/86.0/88.4%）、全学習セット・同ノード数で新方式90.9/89.7/90.7%、標準GMM89.2/88.6/88.7%。バイト数、自由文・音素列性能なし。
+  - ラボで一つ試す：同じ未見話者評価で硬い分岐の小型木と連続閾値の木を比較し、境界付近の誤認とモデル容量の交換条件を測る。
+
+- **[R_d as a Control Parameter to Explore Affective Correlates of the Tense-Lax Continuum](https://doi.org/10.21437/Interspeech.2017-1448)**（Murphy・Yanushevskaya・Ní Chasaide・Gobl、Interspeech 2017、表1）
+  - わかったこと：同じ英語発話のLF声門波形をRd 0.49〜2.84で変化、F0固定で声門波形・励起強度・息を連動させた11合成刺激と元音を英語母語30人が5回評価。緊張側は怒り、弛緩側は悲しみ、中間は満足が多い傾向だが一対一対応はない。緊張最大の怒り27%、興奮21%。話者・発話限定、励起強度等も変化、kawaiiや日本語は未評価。
+  - ラボで一つ試す：同一声道・F0でLF波形の緊張度を段階的に変え、一定RMS対照も用意して、感情・可愛さ・ブザー感が独立かを比較する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

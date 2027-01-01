@@ -2848,6 +2848,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - わかったこと：声帯が閉じ切らない漏れと、振動部から独立した声門の隙間という2種類を分けた声門幾何モデル。前者はスペクトル傾斜を急にするが、後者は雑音以外の決定論的音源の高域成分も増強しうるとシミュレーションで報告。実録・聴取評価詳細は未確認。
   - ラボで一つ試す：同じ音高・声道で隙間の種類だけを変え、倍音高域と息雑音を別々に測り、単一の息量係数では表せない声質差があるか調べる。
 
+- **[The design of acoustic parameters for speaker-independent speech recognition](https://doi.org/10.21437/Eurospeech.1997-33)**（Bitar・Espy-Wilson、Boston大学、Eurospeech 1997、表2）
+  - わかったこと：周波数帯域エネルギーの相対量やF3基準の帯域からFisher基準・決定木で調音特徴を選択。TIMIT独立504文の特徴分類誤りはソノラント5.4%、摩擦の鋭さ5.0%、口蓋8.0%、破裂音の調音位置27.0%。特にF3基準で男女の分布差を縮める例。既知区間の特徴分類であり自由音素PERではない。
+  - ラボで一つ試す：MIMIの絶対周波数帯と話者のF3に相対化した帯域特徴を同一未見話者で比較し、声の細い話者・太い話者別の誤認と抽出コストを測る。
+
+- **[A new speech synthesis system based on the ARX speech production model](https://doi.org/10.21437/ICSLP.1996-361)**（Zhu・粕谷、宇都宮大学、ICSLP 1996、§2–5）
+  - わかったこと：録音から周期同期ARX・Kalman推定でRK声門音源とフォルマント/反共鳴を抽出し、WindowsのGUIで時系列を加筆・削除・拡縮、数値をテキスト保存して再合成する非ニューラル方式。開口率変更でも声門閉鎖時点を保存する構成。定量的聴取結果、コード公開、未見文合成は未確認。
+  - ラボで一つ試す：同じGenesisの声門閉鎖時刻を固定したまま開口率だけ動かし、響き・息・声の立ち上がりがどの程度独立に制御できるか比較する。
+
+- **[Speaker Recognition with Nonlinear Distortion: Clipping Analysis and Impact](https://doi.org/10.21437/Interspeech.2018-2430)**（Xia・Hansen、UT Dallas、Interspeech 2018、§3–4）
+  - わかったこと：ファイル内の極値付近が連続する平坦波形を検出するClipDaTは再正規化後の飽和にも対応する発想。15人の聴取評価で飽和0/0.5/1/5/10/15%のMOS4.6/4.5/4.2/4.0/3.8/3.0、TIMIT客観評価6300録音/条件。聴取素材数の本文記述に不整合があり、個々の音声やkawaii判定への適用は未証明。
+  - ラボで一つ試す：既存ゲートの飽和検出を、同じクリップを減衰・正規化して最大値を下げた対照で評価し、単なる大音量と真の平頂化を分離する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

@@ -2704,6 +2704,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - わかったこと：米英語母語30名、男女各2話者×2文をSTRAIGHTでF0 60–450Hz×F1–F3幾何平均850–2500Hzの10×10条件へ変形。自然さ評定（図3 N=10）は両者の自然な共変動に沿う組合せで高く、極端な条件は例外。同じF0・共鳴配置に揃えても元話者の男女で性別印象に差が残った。自然さと性別印象の実験であり、kawaiiの評価でも録音不要TTSの実証でもない。
   - ラボで一つ試す：Genesis同一台詞・声質規則を固定してF0のみ変える対と、F0を固定して共鳴位置のみ変える対を独立作成し、元声の聞こえ方・自然さ・kawaiiを別項目として聴き比べる。
 
+- **[Modal synthesis and modeling of vowels](https://doi.org/10.21437/Eurospeech.1999-266)**（Laine、Helsinki University of Technology、Eurospeech 1999、[本文 §2–5](https://www.isca-archive.org/eurospeech_1999/laine99_eurospeech.pdf)）
+  - わかったこと：声門の開閉に応じ、声門下と声道の並列共鳴器がエネルギーを交換する簡略物理モデル。フィンランド語 /a/ の第1共鳴は閉相700Hz弱、開相約525Hzへ変化し振幅も減衰。周期内の共鳴変動を入れると、特に低い男声母音で鼻声的な響きがほぼ消えたとの非正式試聴（人数・統計なし、母音のみ）。
+  - ラボで一つ試す：同一の固定声源・平均共鳴・音量・F0で、共鳴器の帯域幅だけを声門開閉に同期させた対照WAVを作り、周期内包絡と聴感を確認する。声門下との結合を完全に再現する実験ではない。
+
+- **[Spectral tilt as a perturbation-free measurement of noise levels in voice signals](https://doi.org/10.21437/Eurospeech.2001-370)**（Murphy、University of Limerick、Eurospeech 2001、[本文 §2–6](https://www.isca-archive.org/eurospeech_2001/murphy01_eurospeech.pdf)）
+  - わかったこと：人工 /a/ で周期・振幅ゆらぎと加法雑音を分離操作。0–1/1–4kHz、0–2/2–4kHzの帯域エネルギー比は周期・振幅ゆらぎに比較的鈍感だが加法雑音に反応し、基音80–350Hzによる非線形な変化も大きい。HNRも雑音特異的ではなくF0依存。固定声道条件での検証であり、自然声やkawaiiの評価ではない。
+  - ラボで一つ試す：Sparklessの同一声道・同一雑音比でF0だけを掃引し、HNRと上記帯域比の見かけの変動を測る。音源の改良と指標のF0依存を混同しない。
+
+- **[Comparative Analysis for Data-Driven Temporal Filters Obtained Via Principal Component Analysis (PCA) and Linear Discriminant Analysis (LDA) In Speech Recognition](https://doi.org/10.21437/Eurospeech.2001-462)**（Hung・Wang・Lee、Academia Sinica / National Taiwan University、Eurospeech 2001、[本文 §3–5・表1–2](https://www.isca-archive.org/eurospeech_2001/hung01_eurospeech.pdf)）
+  - わかったこと：Mandarin NUM-100A・100話者8000数字列（7520学習、480試験）、15MFCCの各時間系列を10点FIRで変換し差分を加えた30次元+5状態GMM-HMM。非圧縮・学習クリーン条件で数字認識率は通常92.63%、PCA94.19%、LDA91.54%。20dB白色雑音なら53.25%、PCA60.51%、PCA+CMS71.96%。10dBではLDA+RASTA45.54%が上。PCAのFIR学習に音素ラベル不要、ただし認識器の学習は別。限定数字列・総モデル容量未報告。
+  - ラボで一つ試す：MIMIの現行LDAの手前に、学習分割だけから得た同じ記憶予算の10点時間FIRを試し、未見話者と未見雑音の自由音素列PERおよび演算量を比較する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

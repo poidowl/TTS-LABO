@@ -18,9 +18,9 @@ const clamp = (x, lo, hi) => (x < lo ? lo : x > hi ? hi : x);
 export const DM_PHONEMES = Object.freeze({
   // Japanese & core vowels (Japanese /u/ is centralized/compressed [ɯ]; modal O_q ~ 0.40 -> ~0.44 after Eq. 4.1)
   a:  Object.freeze({ f1: 790, f2: 1400, f3: 2560, lip: 0.04, velum: 0.00, constr: 0.00, place: 0.35, voiced: 1, oq: 0.40, ms: 80 }),
-  i:  Object.freeze({ f1: 285, f2: 2480, f3: 3140, lip: 0.00, velum: 0.00, constr: 0.00, place: 0.80, voiced: 1, oq: 0.39, ms: 72 }),
+  i:  Object.freeze({ f1: 285, f2: 2420, f3: 2920, lip: 0.00, velum: 0.00, constr: 0.00, place: 0.80, voiced: 1, oq: 0.39, ms: 72 }),
   u:  Object.freeze({ f1: 330, f2: 1680, f3: 2520, lip: 0.20, velum: 0.00, constr: 0.00, place: 0.25, voiced: 1, oq: 0.41, ms: 72 }),
-  e:  Object.freeze({ f1: 485, f2: 2220, f3: 2840, lip: 0.02, velum: 0.00, constr: 0.00, place: 0.68, voiced: 1, oq: 0.40, ms: 80 }),
+  e:  Object.freeze({ f1: 485, f2: 2220, f3: 2800, lip: 0.02, velum: 0.00, constr: 0.00, place: 0.68, voiced: 1, oq: 0.40, ms: 80 }),
   o:  Object.freeze({ f1: 460, f2: 1050, f3: 2480, lip: 0.56, velum: 0.00, constr: 0.00, place: 0.16, voiced: 1, oq: 0.41, ms: 80 }),
   // Multilingual rounded & rhotic vowels (same kernel, zero language DSP branches)
   er: Object.freeze({ f1: 480, f2: 1380, f3: 1650, lip: 0.38, velum: 0.00, constr: 0.12, place: 0.68, voiced: 1, oq: 0.40, ms: 90 }),
@@ -36,7 +36,7 @@ export const DM_PHONEMES = Object.freeze({
   n:  Object.freeze({ f1: 310, f2: 1750, f3: 2700, lip: 0.05, velum: 0.80, constr: 0.65, place: 0.45, voiced: 1, oq: 0.45, ms: 38 }),
   r:  Object.freeze({ f1: 360, f2: 1920, f3: 2640, lip: 0.05, velum: 0.00, constr: 0.58, place: 0.48, voiced: 1, oq: 0.42, ms: 26 }),
   l:  Object.freeze({ f1: 370, f2: 1240, f3: 2740, lip: 0.10, velum: 0.00, constr: 0.42, place: 0.45, voiced: 1, oq: 0.42, ms: 48 }),
-  y:  Object.freeze({ f1: 285, f2: 2480, f3: 3120, lip: 0.00, velum: 0.00, constr: 0.22, place: 0.78, voiced: 1, oq: 0.40, ms: 28 }),
+  y:  Object.freeze({ f1: 285, f2: 2380, f3: 2900, lip: 0.00, velum: 0.00, constr: 0.22, place: 0.78, voiced: 1, oq: 0.40, ms: 28 }),
   w:  Object.freeze({ f1: 320, f2: 920,  f3: 2400, lip: 0.76, velum: 0.00, constr: 0.24, place: 0.08, voiced: 1, oq: 0.41, ms: 32 }),
   // Voiced obstruents
   b:  Object.freeze({ f1: 290, f2: 1050, f3: 2420, lip: 0.40, velum: 0.00, constr: 0.88, place: 0.05, voiced: 1, oq: 0.44, ms: 36 }),
@@ -78,7 +78,7 @@ export function segmentsToTargets(segments, opts = {}) {
   const makeRest = (refSpec, pitchSt) => ({
     uPhrase: 0,
     pTarget: 0,
-    oqTarget: 0.55,
+    oqTarget: 0.72,
     voiced: 0,
     dPitchSt: pitchSt,
     f1: refSpec.f1,
@@ -108,12 +108,14 @@ export function segmentsToTargets(segments, opts = {}) {
       continue;
     }
 
-    // Coarticulatory vowel anticipation: /h/ adopts vowel posture (65%), stops/affricates blend 20%
+    // Coarticulatory vowel anticipation: /h/ adopts vowel posture (65%), /y/ glides (35%), stops/affricates blend 20%
     const nextSeg = segments[si + 1];
     const nextSpec = nextSeg && DM_PHONEMES[nextSeg.sym] && VOWEL_SET.has(nextSeg.sym)
       ? DM_PHONEMES[nextSeg.sym]
       : null;
-    const blendV = nextSpec ? (seg.sym === "h" ? 0.65 : spec.isStop || spec.isAffricate ? 0.2 : 0) : 0;
+    const blendV = nextSpec
+      ? (seg.sym === "h" ? 0.65 : seg.sym === "y" ? 0.35 : spec.isStop || spec.isAffricate ? 0.2 : 0)
+      : 0;
     const f1 = spec.f1 * (1 - blendV) + (nextSpec ? nextSpec.f1 * blendV : 0);
     const f2 = spec.f2 * (1 - blendV) + (nextSpec ? nextSpec.f2 * blendV : 0);
     const f3 = spec.f3 * (1 - blendV) + (nextSpec ? nextSpec.f3 * blendV : 0);

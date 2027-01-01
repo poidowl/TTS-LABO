@@ -41,7 +41,7 @@ const CANON = Object.freeze({
   silencePower: 1e-8,
   oqModal: 0.45,
   oqRollStart: 0.48,
-  alphaModal: 1.9,
+  alphaModal: 1.85,
   alphaOqSlope: 3.2,
   unvSlope: -1.8,
   lipScaleDrop: 0.1,
@@ -54,7 +54,7 @@ const CANON = Object.freeze({
   lfRollMaxDb: -20,
   piriformHz: 2700,
   piriformBwHz: 460,
-  silkRollHz: 4300,
+  silkRollHz: 4350,
   silkRollBwHz: 950,
   silkRollDb: -21,
   airRollHz: 9400,
@@ -64,9 +64,9 @@ const CANON = Object.freeze({
   f5CanonHz: 4550,
   nasalPoleHz: 270,
   nasalZeroHz: 1000,
-  aspGain: 0.014,
-  turbGain: 0.045,
-  minSigma: 0.001,
+  aspGain: 0.012,
+  turbGain: 0.075,
+  minSigma: 0.0005,
 });
 
 /**
@@ -75,11 +75,11 @@ const CANON = Object.freeze({
  */
 function formantBandwidth(fc, oq, idx) {
   if (idx === 1) {
-    const wallDamp = 95 * Math.exp(-(((fc - 240) / 115) ** 2));
+    const wallDamp = 135 * Math.exp(-(((fc - 240) / 115) ** 2));
     return 72 + 0.04 * fc + wallDamp + 90 * Math.max(0, oq - CANON.oqModal);
   }
   if (idx === 2) return 96 + 0.055 * fc;
-  return 132 + 0.06 * fc;
+  return 155 + 0.08 * fc;
 }
 
 /**
@@ -107,13 +107,14 @@ export function dmRowToCanonicalState(row, carryPitchSt = 0) {
   const velum = clamp(row.velumNasal, 0, 1);
   const voiced = row.dPitchSt !== null && Number.isFinite(row.dPitchSt);
 
-  // Single parent aerodynamic energy partition with continuous Titze closure & nasal radiation balance
+  // Single parent aerodynamic energy partition: nasal-vented oralGate & sub-critical pause cutoff
   const dpGlottis = Math.max(0, pSub - 0.85 * pOral);
+  const dpJet = Math.max(0, dpGlottis - 0.16);
   const closureEff = clamp((0.92 - oq) / 0.67, 0, 1);
   const ac = (1 - constr) * (1 - constr);
-  const oralGate = (1 - 0.82 * constr * constr) * (1 - 0.45 * velum);
+  const oralGate = (1 - 0.65 * constr * constr * (1 - 0.85 * velum)) * (1 - 0.25 * velum);
   const eVoice = voiced ? dpGlottis * dpGlottis * closureEff * oralGate : 0;
-  const eAsp = CANON.aspGain * (dpGlottis ** 1.5) * (oq ** 2.8) * ac;
+  const eAsp = CANON.aspGain * dpJet * dpJet * oq * oq * oq * ac;
   const eTurb = CANON.turbGain * computeTurbulenceDrive(pOral, constr);
   const eTotal = eVoice + eAsp + eTurb;
 
@@ -182,20 +183,20 @@ export function dmRowToCanonicalState(row, carryPitchSt = 0) {
     );
   }
 
-  // Genesis-grade crystal harmonic sigma in power domain (algebra.mjs applies Math.sqrt)
+  // Genesis-grade crystal harmonic sigma in power domain (pure harmonics to 6 kHz, silky halo above)
   const tailBreath = clamp((oq - 0.48) / 0.42, 0, 1);
-  const xStart = 5000 - 2000 * tailBreath;
-  const xEnd = 8200 - 2400 * tailBreath;
+  const xStart = 6400 - 2200 * tailBreath;
+  const xEnd = 10200 - 2800 * tailBreath;
   const sigma = new Array(5);
   for (let j = 0; j < 5; j++) {
     const xover = smoothstep(AP_HZ[j], xStart, xEnd);
-    const sVoice = 0.002 + 0.88 * xover + 0.08 * tailBreath * smoothstep(AP_HZ[j], 2400, 5000);
+    const sVoice = CANON.minSigma + 0.86 * xover + 0.06 * tailBreath * smoothstep(AP_HZ[j], 3000, 5800);
     const sNoise = aspShare * (0.01 + 0.99 * xover) + turbShare;
     sigma[j] = voiced ? clamp(voiceShare * sVoice + sNoise, CANON.minSigma, 1) : 1;
   }
 
   const st = voiced ? row.dPitchSt : carryPitchSt;
-  const levelDb = CANON.levelRefDb + 10 * Math.log10(eTotal) - 11 * unvObstruent;
+  const levelDb = CANON.levelRefDb + 10 * Math.log10(eTotal) - 9 * unvObstruent;
   const depth = voiced ? clamp(0.52 * voiceShare, 0, 0.62) : 0;
 
   const op = new FrameOp({

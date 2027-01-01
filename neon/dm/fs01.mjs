@@ -48,9 +48,9 @@ export function makeAperiodicShare(aper) {
   return (f) => {
     const raw = linearAt(aper, f / 3000) ** 2;
     if (voiceDeg <= 0.05) return raw;
-    const hiS = smoothstep(f, 4500, 7400);
-    const midS = 0.003 * smoothstep(f, 2200, 4300);
-    const clean = raw * (0.0005 + midS + (1 - 0.0005 - midS) * hiS);
+    const hiS = smoothstep(f, 5600, 8600);
+    const midS = 0.001 * smoothstep(f, 2600, 5200);
+    const clean = raw * (0.0004 + midS + (1 - 0.0004 - midS) * hiS);
     return voiceDeg * clean + (1 - voiceDeg) * raw;
   };
 }

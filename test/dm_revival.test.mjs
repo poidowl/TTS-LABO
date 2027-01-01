@@ -213,11 +213,12 @@ test("DM10 Gate: 12 B/10 ms (9.6 kbps) format, bit-exact .akina round-trip, Fant
   assert.ok(shareModal(3000) < 0.002, `expected < 0.2% noise at 3 kHz on modal vowels, got ${(shareModal(3000) * 100).toFixed(3)}%`);
   assert.ok(shareModal(4000) < 0.005, `expected < 0.5% noise at 4 kHz on modal vowels, got ${(shareModal(4000) * 100).toFixed(3)}%`);
 
-  // MIMI_01 SOLO=PASS (0 events) + demon velvet-silk identity separation vs bright hidamari
-  const longDemon = synthesizeDm("おはよう、きょうもいいてんきだね。ねえ、わたしのこえ、ちゃんととどいてる？", { vessel: "demon" });
+  // MIMI_01 SOLO=PASS (0 events) + Zero-Mud consonant/pause/nasal cleanliness + demon velvet-silk separation
+  const longText = "おはよう、きょうもいいてんきだね。ねえ、わたしのこえ、ちゃんととどいてる？";
+  const longDemon = synthesizeDm(longText, { vessel: "demon" });
   const mimiSolo = evaluateMimi01(longDemon.pcm, DM12_SR).rules.SOLO;
   assert.equal(mimiSolo.status, "PASS", `expected MIMI_01 SOLO=PASS (0 events) on demon, got ${mimiSolo.count} events (+${mimiSolo.maxViolationDb} dB)`);
-  const longDemonStock = synthesizeDm("おはよう、きょうもいいてんきだね。ねえ、わたしのこえ、ちゃんととどいてる？", { vessel: "demon", connectHarmonics: false });
+  const longDemonStock = synthesizeDm(longText, { vessel: "demon", connectHarmonics: false });
   assert.equal(longDemon.pcm.length, longDemonStock.pcm.length);
   for (let s = 240; s < longDemon.pcm.length; s += 480) {
     assert.ok(Object.is(longDemon.pcm[s], longDemonStock.pcm[s]), `Sparkless Connected must preserve exact frame-center sample ${s}`);
@@ -227,7 +228,24 @@ test("DM10 Gate: 12 B/10 ms (9.6 kbps) format, bit-exact .akina round-trip, Fant
     RangeError,
     "negative interiorBreathSwingDb must throw RangeError",
   );
-  const longHidam = synthesizeDm("おはよう、きょうもいいてんきだね。ねえ、わたしのこえ、ちゃんととどいてる？", { vessel: "hidamari" });
+  // Zero-Mud regression lock: voiceless consonants (/h,k,t,p,s,sh,ch,ts/) have 0% voiced hum bleed & pauses reach clean NULL REST silence
+  const unvOnly = synthesizeDmSegments(
+    [{ sym: "a", ms: 80 }, { sym: "sh", ms: 80 }, { sym: "a", ms: 80 }, { sym: "sil", ms: 180 }, { sym: "k", ms: 60 }, { sym: "a", ms: 80 }],
+    { vessel: "demon", leadMs: 60, tailMs: 80 },
+  );
+  const unvRows = decodeDm12(unvOnly.dmBytes).rows;
+  for (let f = 14; f < 22; f++) {
+    assert.equal(unvRows[f].dPitchSt, null, `voiceless /sh/ frame ${f} must not leak voiced hum`);
+  }
+  for (let f = 48; f < 54; f++) {
+    assert.equal(unvRows[f].dPitchSt, null, `voiceless /k/ frame ${f} must not leak voiced hum`);
+  }
+  const silNulls = unvOnly.frames.slice(30, 48).filter((x) => x === null).length;
+  assert.ok(silNulls >= 10, `expected >= 100 ms clean NULL REST silence inside 180 ms pause, got ${silNulls * 10} ms`);
+
+  const longHidam = synthesizeDm(longText, { vessel: "hidamari" });
+  const mimiHidam = evaluateMimi01(longHidam.pcm, DM12_SR).rules.SOLO;
+  assert.equal(mimiHidam.status, "PASS", `expected MIMI_01 SOLO=PASS (0 events) on hidamari, got ${mimiHidam.count} events (+${mimiHidam.maxViolationDb} dB)`);
   const demHi = bandPowerShare(longDemon.pcm, DM12_SR, 2000, 4000) / Math.max(1e-9, bandPowerShare(longDemon.pcm, DM12_SR, 180, 500));
   const hidHi = bandPowerShare(longHidam.pcm, DM12_SR, 2000, 4000) / Math.max(1e-9, bandPowerShare(longHidam.pcm, DM12_SR, 180, 500));
   const velvetSepDb = 10 * Math.log10(hidHi / Math.max(1e-9, demHi));

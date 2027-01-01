@@ -36,9 +36,9 @@ function nextRand(state) {
 export const DYNAMICS_PARAMS = Object.freeze({
   substeps: 10,
   dtSec: 0.001,
-  // Eq. 4.1: Respiratory & glottal aerodynamics (silky low-jitter flutter & physiological VOT adduction)
-  tauOnSec: 0.026,
-  tauOffSec: 0.068,
+  // Eq. 4.1: Respiratory & glottal aerodynamics (silky low-jitter flutter & crisp glottal gating)
+  tauOnSec: 0.024,
+  tauOffSec: 0.036,
   kappaRelax: 0.5,
   gammaRelax: 3,
   betaPitchP: 0.9,
@@ -52,7 +52,7 @@ export const DYNAMICS_PARAMS = Object.freeze({
   omegaTip: 145,
   omegaVelum: 58,
   omegaPitch: 56,
-  omegaGlottis: 85,
+  omegaGlottis: 170,
   // Eq. 4.3: Supraglottal charge/bleed & nozzle-shear Reynolds turbulence
   alphaCharge: 150,
   alphaBleed: 400,
@@ -169,11 +169,11 @@ export function integrateDmTrajectory(targets, opts = {}) {
       [pitch, vPit] = stepCritDamped(pitch, vPit, pitGoal, P.omegaPitch, P.dtSec);
       [oq0, vOq] = stepCritDamped(oq0, vOq, oqGoal, P.omegaGlottis, P.dtSec);
 
-      // Eq. 4.3: Supraglottal oral pressure charge/bleed ODE (exact exponential step)
+      // Eq. 4.3: Supraglottal oral pressure charge/bleed ODE with velopharyngeal nasal venting
       const c = clamp(constr, 0, 1);
       const ac = (1 - c) * (1 - c);
       const chargeRate = P.alphaCharge * c * c * c;
-      const bleedRate = P.alphaBleed * ac;
+      const bleedRate = P.alphaBleed * (ac + 2 * clamp(velum, 0, 1));
       const rate = chargeRate + bleedRate;
       const pEq = rate > 1e-9 ? (chargeRate * pSub) / rate : pOral;
       pOral = pEq + (pOral - pEq) * Math.exp(-rate * P.dtSec);
@@ -184,7 +184,8 @@ export function integrateDmTrajectory(targets, opts = {}) {
     const oq = clamp(oq0 + P.kappaRelax * Math.pow(1 - pSubC, P.gammaRelax), DM12_OQ_MIN, DM12_OQ_MAX);
     const dPitchAero = P.betaPitchP * (pSubC - pMean) - P.betaPitchVel * pSubDot + ouPitch;
     const transglottal = Math.max(0, pSubC - 0.85 * pOralC);
-    const isVoiced = transglottal > 0.03 && oq < 0.88 && (voiceCmd > 0.25 || oq0 < 0.72);
+    // Active voiceless consonants stop glottal oscillation immediately; passive phrase tails coast cleanly to rest
+    const isVoiced = transglottal > 0.05 && oq < 0.86 && (voiceCmd > 0.25 || (uPhrase < 0.5 && pSubC > 0.14));
 
     rows[i] = {
       dPitchSt: isVoiced ? pitch + dPitchAero : null,

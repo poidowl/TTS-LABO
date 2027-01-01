@@ -2884,6 +2884,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - わかったこと：PACOは準周期成分とランダム共鳴波形を併用し、振幅を並列フォルマント、周期成分の位相を直列フォルマント、ランダム成分の位相を乱数で決める方式。並列合成の位相干渉を避けつつ各共鳴の強さを制御する設計で、単独のフォルマント合成と接合TTSへの実装が報告されている。ソース・定量評価未確認。
   - ラボで一つ試す：同じ振幅スペクトルのGenesis出力で周期成分の相対位相だけを変え、ブザー感と波形ピークの関係を耳と測定で分けて確かめる。
 
+- **[A Simulation Study on the Effect of Glottal Boundary Conditions on Vocal Tract Formants](https://www.isca-archive.org/interspeech_2017/uezu17_interspeech.html)**（Uezu・Kaburagi、九州大学、Interspeech 2017、図3–10）
+  - わかったこと：成人日本語男性1人のMRIから五母音の管形状を取り、声道・声門・声門下の連結管モデルを計算。F0 100 Hzで開口条件を走査すると、全母音のF1が声道単独モデルより上昇し、/i/では20%超、/o/では10%超の上昇例。声門開放度と幅のどちらが支配的かは要旨と結論の記述に不一致があり、F2は一貫した傾向なし。実測・聴取・高F0への一般化は未検証。
+  - ラボで一つ試す：同じ声道形状とF0で声門開放度だけを動かす物理モデルと完全独立の音源・フィルタを比較し、F1と母音識別の変化を測る。
+
+- **[Time-Domain Envelope Modulating the Noise Component of Excitation in a Continuous Residual-Based Vocoder for Statistical Parametric Speech Synthesis](https://doi.org/10.21437/Interspeech.2017-678)**（Al-Radhi・Csapó・Németh、Interspeech 2017、図4–5）
+  - わかったこと：CMU-ARCTIC男女各1人・100文ずつの分析再合成で、4種の高域雑音時間包絡を比較。Hilbert/True包絡は位相歪み偏差を元音に近づけた。一方12人（英語母語2人）、70音声のMUSHRA自然さ評定は従来方式との有意差なし。症例によってブザー感が出る可能性を著者自身が指摘。録音由来残差を使う方式で、Genesisの直接代替ではない。
+  - ラボで一つ試す：Sparklessの雑音包絡だけを変え、位相偏差の改善とブザー感減少が一致するか、同一音高・同一声道の聴き比べで確認する。
+
+- **[Towards a non-parametric acoustic model: an acoustic decision tree for observation probability calculation](https://doi.org/10.21437/Interspeech.2008-105)**（Droppo・Seltzer・Acero・Chiu、Interspeech 2008、図1–3）
+  - わかったこと：39次元PLPを音響決定木で離散化し、末端の音素状態頻度で観測確率を得る非ニューラル方式。Switchboard12.5/200時間、RT03評価、44音素×3状態の強制アラインメント済みフレーム分類。MMI分割木は最尤GMMを上回り、識別学習GMMに近い精度でベクトル演算数を約1/16にできたが、同容量では識別学習GMMが最高。自由音素PER、デコーダ実装効果、実バイト数は未検証。
+  - ラボで一つ試す：MIMIの音響スコアを可読な決定木＋頻度表に置き換える比較を、同容量・同デコーダ・未見話者で行い、フレーム分類でなく自由音素PERを測る。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

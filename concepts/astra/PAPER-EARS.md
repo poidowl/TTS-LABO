@@ -2740,6 +2740,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - わかったこと：TIMITの紛らわしい破裂音/p t k b d g/、12MFCC、学習各最大1万ベクトル。通常GMMは混合10で正答62.6%、変分Bayes GMMは初期10混合で最高66.3%。もう一方式では事前分布により実効混合5～7程度まで削り64.7%を記録する条件もある。過度に削ると57%前後まで悪化。限定音素分類であり自由音素列PER・総バイト数未報告。
   - ラボで一つ試す：MIMIで紛らわしい6破裂音について、固定混合数と学習時の自動枝刈りを同一容量・未見データで比較し、分類と連続認識を別測定。
 
+- **[Acoustic modeling based on the MDL principle for speech recognition](https://www.isca-archive.org/eurospeech_1997/shinoda97_eurospeech.html)**（Shinoda・Watanabe、NEC、Eurospeech 1997、[本文 §5–6・表1,3,4](https://www.isca-archive.org/eurospeech_1997/shinoda97_eurospeech.pdf)）
+  - わかったこと：日本語男性の音韻バランス単語（学習46名×250語、別の試験5名×250未学習語）。HMMの文脈依存状態を決定木で分割し、記述長最小基準で停止。2069状態80.4%に対し、通常最尤閾値12条件の最高77.9%（1248状態）、同程度の2034状態77.0%。7倍弱の学習語では6223状態86.0%。単語認識率であり自由音素列・総モデル容量は未報告。
+  - ラボで一つ試す：MIMIの文脈規則候補について、学習誤差と規則表の符号長の和で分割採否を決め、同一訓練量の未見PERとバイト数で比較する。
+
+- **[Formant diphone parameter extraction utilising a labelled single-speaker database](https://www.isca-archive.org/icslp_1998/mannell98_icslp.html)**（Mannell、Macquarie University、ICSLP 1998、[本文 §2–4](https://www.isca-archive.org/icslp_1998/mannell98_icslp.pdf)）
+  - わかったこと：ラベル済み単一豪州英語話者の録音から、14次/24次LPCと音素別分布で共鳴周波数を抽出し、再合成スペクトルを見て利得・帯域幅を調整。近接共鳴は単独でなく組にして評価。追跡誤り5%未満、再合成音質が原音に近いという著者報告。比較音声は当時CD-ROM、評価人数・未見文章成績は未報告。手修正と話者ごとの重い処理が必要、波形連結でなく数値diphone連結。
+  - ラボで一つ試す：Genesisの近接F2/F3の調整で、各利得単独探索と二つを組にした探索の誤差・計算量・聴感を比較する。
+
+- **[Formant analysis and synthesis using hidden Markov models](https://doi.org/10.21437/Eurospeech.1999-264)**（Acero、Microsoft Research、Eurospeech 1999、[本文 §2,5–7](https://www.isca-archive.org/eurospeech_1999/acero99_eurospeech.pdf)）
+  - わかったこと：話者録音由来のF1–F3・帯域幅と時間差分をHMMで学び、三重対角連立方程式で連続した共鳴軌道を生成。単純LPC励振はブザー感や話者らしさ低下を招き、著者は周期/非周期を独立整形する混合励振へ変更。11kHz再合成でBark帯域の周期10値・非周期4値まで減らしても数文では顕著な聴感差なしと報告。完全な合成評価未実施、音声テストは主に再合成であり現代の規則表方式と同一ではない。
+  - ラボで一つ試す：Sparklessの固定復号器・同じ音素軌道で、周期と非周期のバンド数を個別に間引き、元密度との比較を声質と明瞭さで別評価する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

@@ -2684,6 +2684,14 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：男女計3人、各約200の通常発声の孤立母音[a,i,u,e]を100〜450Hzの範囲で分析。息声指標H1−A3は低い音高域で増え、高域では減るか不変という傾向だが、全話者の[u]はほぼ一定、男性1人の[i]は単調増加。話者・母音ごとに関係が異なる。音響回帰であって聴取評価やkawaiiの証明ではない。
   - ラボで何を一つ試す：同じ話者の同じ母音でF0だけ動かす条件と、元音声のF0帯域別H1−A3の関係も保つ条件を、他の条件を固定して聴き比べる。
 
+- **[Factors Affecting Perceived Quality and Intelligibility in the CHATR Concatenative Speech Synthesiser](https://doi.org/10.21437/Eurospeech.1997-665)**（Campbell・Itoh・Ding・Higuchi、1997、[本文 §2–5・表1–2](https://www.isca-archive.org/eurospeech_1997/campbell97b_eurospeech.pdf)）
+  - 何がわかった：15話者の録音接合TTSで10文を作り、日本語母語の聴取者15人が評価。15声の正規化評価で自然さと聞き取りやすさの相関r=0.105、自然さと抑揚0.85、聞き取りやすさとリズム0.768。原音の声門開放率と発声の変動が評価に関係したが、録音条件も違うため因果関係やkawaiiは示していない。
+  - ラボで何を一つ試す：同一文・同一声で音素長を固定し、声門開放率のみを変え、明瞭さと響きの好みを別々に聴き比べる。
+
+- **[Segmentation and Modeling in Segment-Based Recognition](https://doi.org/10.21437/Eurospeech.1997-23)**（Chang・Glass、1997、[本文 §4–5・表1](https://www.isca-archive.org/eurospeech_1997/chang97_eurospeech.pdf)）
+  - 何がわかった：MIT SUMMIT、TIMIT学習462・開発50・コア試験24話者、39音素分類の自由列をガウス混合と音素n-gramで認識。音響変化から境界候補を作る基準PER38.7%から、一次認識による候補選択で34.3%（候補数半分）、境界付近の不採用候補も得点化して31.1%、diphoneとtrigramで28.4%、一次フレーム得点も合わせ26.6%。一次探索の計算量は大きく、総モデル容量は未報告。
+  - ラボで何を一つ試す：MIMIの候補境界を固定するのではなく、粗い音素得点から上位境界を残して同じDPで比較し、候補数・PER・実時間倍率の3軸を記録する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

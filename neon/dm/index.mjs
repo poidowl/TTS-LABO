@@ -44,9 +44,10 @@ export function renderDmBytes(dmInput, opts = {}) {
   const fs01 = projectFs01_132(frames, {
     disperseHighPhase: opts.disperseHighPhase ?? true,
   });
+  const defaultDepth = Math.max(0.10, Math.min(0.72, 0.42 * vessel.depthScale));
   const pcm = renderSparkless132(fs01, {
     seed: opts.seed ?? 108,
-    glottalDepth: opts.glottalDepth ?? 0.42,
+    glottalDepth: opts.glottalDepth ?? defaultDepth,
     plosiveGuard: opts.plosiveGuard ?? false,
     fricativeGuard: opts.fricativeGuard ?? true,
     residualScale: opts.residualScale ?? 0.92,
@@ -63,7 +64,12 @@ export function renderDmBytes(dmInput, opts = {}) {
 export function synthesizeDm(text, opts = {}) {
   const vessel = resolveVessel(opts.vessel ?? "neutral");
   const speed = (opts.speed ?? 1) * Math.exp(vessel.logSpeed);
-  const dmBytes = resolveDmFromJapanese(text, { ...opts, speed });
+  const dmBytes = resolveDmFromJapanese(text, {
+    ...opts,
+    speed,
+    pauseScale: opts.pauseScale ?? vessel.pauseScale,
+    finalLengthening: opts.finalLengthening ?? vessel.finalLengthening,
+  });
   return renderDmBytes(dmBytes, { ...opts, vessel });
 }
 

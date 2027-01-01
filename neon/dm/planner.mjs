@@ -197,6 +197,8 @@ export function planJapaneseSegments(text, options = {}) {
   if (cur.items.some((x) => x.type === "mora")) clauses.push(cur);
   if (!clauses.length) throw new Error("planJapaneseSegments: empty text");
 
+  const pauseMul = Math.exp(clamp(options.pauseScale ?? 0, -0.6, 0.8));
+  const finalMul = Math.exp(clamp(options.finalLengthening ?? 0, -0.4, 0.5));
   const scaleMs = (ms) => Math.max(10, Math.round(ms / speed / 10) * 10);
   const segments = [];
 
@@ -238,27 +240,33 @@ export function planJapaneseSegments(text, options = {}) {
     for (let ai = 0; ai < cleanAps.length; ai++) {
       const ap = cleanAps[ai];
       const M = ap.length;
-      // Natural conversational Japanese F0 contour centered near 0 st (220 Hz neutral, ~6.5 st span)
-      const apTopSt = 1.6 - Math.min(ai, 2) * 1.25 - Math.min(ci, 2) * 0.35;
+      // Natural conversational Japanese F0 contour with phrase downstep (~7 st expressive span)
+      const apTopSt = 2.0 - Math.min(ai, 2) * 1.45 - Math.min(ci, 2) * 0.45;
       const accIdx = ap.findIndex((m) => m.acc);
       const pNodes = new Array(M + 1);
       for (let j = 0; j <= M; j++) {
         if (accIdx === 0) {
-          pNodes[j] = j === 0 ? apTopSt + 0.9 : apTopSt - 2.6 - 0.35 * (j - 1);
+          pNodes[j] = j === 0 ? apTopSt + 1.2 : apTopSt - 2.6 - 0.42 * (j - 1);
         } else if (accIdx > 0) {
           pNodes[j] = j <= accIdx
-            ? apTopSt - 2.2 + (3.0 * j) / accIdx
-            : apTopSt - 2.0 - 0.42 * (j - accIdx);
+            ? apTopSt - 2.2 + (3.4 * j) / accIdx
+            : apTopSt - 2.0 - 0.48 * (j - accIdx);
         } else {
-          // Heiban / unaccented AP: crisp L->H initial rise (mora 0->1), warm plateau, gentle trailing smile
-          if (j === 0) pNodes[j] = apTopSt - 2.4;
-          else if (j === 1) pNodes[j] = apTopSt + 0.6;
-          else pNodes[j] = apTopSt + 0.6 - 0.48 * (j - 1);
+          // Unmarked AP: crisp L->H initial rise, natural Tokyo downstep after peak nucleus
+          const nuc = M >= 4 ? 2 : 1;
+          if (j === 0) pNodes[j] = apTopSt - 2.2;
+          else if (j <= nuc) pNodes[j] = apTopSt + 1.1 - 0.35 * (j - 1);
+          else pNodes[j] = apTopSt - 1.3 - 0.58 * (j - nuc);
         }
       }
-      // Question lift on final mora (bright upward conversational inflection)
-      if (ai === cleanAps.length - 1 && cl.isQuestion) {
-        pNodes[M] = Math.max(pNodes[M - 1] + 4.2, 1.8);
+      // Question lift or warm conversational particle lilt (ね/よ/な) on final mora
+      if (ai === cleanAps.length - 1) {
+        const endK = ap[M - 1].k;
+        if (cl.isQuestion) {
+          pNodes[M] = Math.max(pNodes[M - 1] + 4.4, 2.0);
+        } else if (!cl.isComma && (endK === "ね" || endK === "よ" || endK === "な")) {
+          pNodes[M] = pNodes[M - 1] + 1.3;
+        }
       }
 
       for (let j = 0; j < M; j++) {
@@ -269,17 +277,17 @@ export function planJapaneseSegments(text, options = {}) {
         const pMid = 0.5 * (p0 + p1);
         const isLast = ai === cleanAps.length - 1 && j === M - 1;
         const isFastPart = j > 0 && !isLast && FAST_PARTICLES.has(m.k);
-        // Living syllable loudness contour (natural prosodic peaks + soft particle dips & breathy tails)
-        const baseP = 0.68 + 0.095 * pMid - 0.09 * uCl - (isFastPart ? 0.13 : 0) - (isLast ? (cl.isQuestion ? 0.06 : 0.10) : 0);
-        const pTarget = clamp(baseP, 0.38, 0.96);
-        const oqAdj = isLast ? (cl.isQuestion ? 0.54 : 0.58) : undefined;
+        // Living syllable loudness & breath contour (warm peaks, light particles, tender breathy tails)
+        const baseP = 0.70 + 0.11 * pMid - 0.16 * uCl - (isFastPart ? 0.16 : 0) - (isLast ? (cl.isQuestion ? 0.08 : 0.18) : 0);
+        const pTarget = clamp(baseP, 0.28, 0.96);
+        const oqAdj = isLast ? (cl.isQuestion ? 0.56 : 0.65) : isFastPart ? 0.48 : undefined;
 
         for (let s = 0; s < m.syms.length; s++) {
           const sym = m.syms[s];
           const spec = DM_PHONEMES[sym] ?? DM_PHONEMES.a;
           const isV = VOWEL_SET.has(sym) || sym === "N";
           const gemExtra = m.gem && s === 0 ? 50 : 0;
-          const paceMul = isV ? (m.long ? 1.55 : isLast ? 1.35 : isFastPart ? 0.84 : 0.96) : 1;
+          const paceMul = isV ? (m.long ? 1.55 : isLast ? 1.35 * finalMul : isFastPart ? 0.84 : 0.96) : 1;
           const rawMs = spec.ms * paceMul + gemExtra;
           segments.push({
             sym,
@@ -295,7 +303,8 @@ export function planJapaneseSegments(text, options = {}) {
     }
 
     if (ci + 1 < clauses.length && cl.pauseAfter) {
-      segments.push({ sym: "sil", ms: scaleMs(cl.pauseAfter === "comma" ? 170 : 280) });
+      const basePause = cl.pauseAfter === "comma" ? 170 : 390;
+      segments.push({ sym: "sil", ms: scaleMs(basePause * pauseMul) });
     }
   }
   return segments;

@@ -45,10 +45,11 @@ export function linearAt(arr, pos, length = arr.length) {
  */
 export function makeAperiodicShare(aper) {
   const voiceDeg = clamp(1 - aper[0] * aper[0] * 4, 0, 1);
+  const breathDeg = smoothstep(aper[1], 0.18, 0.45);
   return (f) => {
     const raw = linearAt(aper, f / 3000) ** 2;
     if (voiceDeg <= 0.05) return raw;
-    const hiS = smoothstep(f, 5600, 8600);
+    const hiS = smoothstep(f, 5600 - 4000 * breathDeg, 8600 - 5000 * breathDeg);
     const midS = 0.001 * smoothstep(f, 2600, 5200);
     const clean = raw * (0.0004 + midS + (1 - 0.0004 - midS) * hiS);
     return voiceDeg * clean + (1 - voiceDeg) * raw;

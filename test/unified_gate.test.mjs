@@ -124,6 +124,13 @@ test("Unified Gate identifies the injected fault, including a cut hidden at a ze
   reject(train, "isolated step or impulse");
   reject(clean.map(v => Math.max(-0.15, Math.min(0.15, v))), "C6_CLIP_OR_JUMP_GLITCH");
   reject(clean.slice().fill(0, 16000, 30600), "T10_DEAD_DIGITAL_PAUSE");
+  // A 350 ms dropout must remain visible inside an otherwise airy pause.
+  const quiet = clean.slice();
+  for (let i = 11000; i < 37000; i++) quiet[i] *= 0.01;
+  assert.equal(evaluateUnifiedGate(quiet, sr).raw.mirror.invariants.deadPauseCount, 0);
+  const nearSilence = quiet.slice().fill(1 / 32768, 15600, 32400);
+  assert.equal(evaluateUnifiedGate(nearSilence, sr).raw.mirror.invariants.deadPauseCount, 0);
+  reject(quiet.fill(0, 15600, 32400), "T10_DEAD_DIGITAL_PAUSE");
   const crossing = clean.findIndex((v, i) => i > sr / 2 && v >= 0 && clean[i - 1] < 0);
   assert.ok(crossing > 0);
   reject(clean.slice().fill(0, crossing), "C5_LOCAL_ABRUPT_TAIL");

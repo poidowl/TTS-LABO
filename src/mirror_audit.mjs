@@ -420,33 +420,30 @@ export function extractZeroFftInvariants(samplesIn, srIn = 48000, lagAnalysis = 
   let deadPauseCount = 0;
   let pauseFloorRelDb = -42;
   if (activeIdx.length >= 6) {
-    const firstAct = activeIdx[0];
-    const lastAct = activeIdx[activeIdx.length - 1];
-    let pStart = -1;
-    const floors = [];
-    for (let i = firstAct + 1; i <= lastAct; i++) {
-      if (frames[i].rms < activeThr * 0.45) {
-        if (pStart < 0) pStart = i;
-      } else if (pStart >= 0) {
-        const pLenSec = (i - pStart) * 0.01;
-        if (pLenSec >= 0.14) {
-          interiorPauseCount++;
-          // Check actual raw sample RMS inside interior pause
-          const s0 = Math.round(frames[pStart + 1].tSec * sr);
-          const s1 = Math.max(s0 + 64, Math.round(frames[i - 1].tSec * sr));
-          let sq = 0, cnt = 0;
-          for (let k = s0; k < Math.min(n, s1); k++) {
-            sq += norm[k] * norm[k];
-            cnt++;
-          }
-          const relDb = 20 * Math.log10(Math.sqrt(sq / Math.max(1, cnt)) + 1e-7);
-          floors.push(relDb);
-          if (relDb <= -72) deadPauseCount++;
-        }
-        pStart = -1;
+    // Scan the original PCM between active frames. A whole-pause RMS
+    // hides a dropout under neighboring breath. A quiet microphone can
+    // also fall below -72 dB without losing any samples.
+    const start = Math.round(frames[activeIdx[0]].tSec * srIn);
+    const end = Math.round(frames[activeIdx.at(-1)].tSec * srIn);
+    const width = Math.max(1, Math.round(0.14 * srIn));
+    const quiet = width * (activeThr * 0.45 * rawPeak) ** 2;
+    let sq = 0, minSq = Infinity, zeros = 0, inPause = false;
+    for (let k = start; k < end; k++) {
+      sq += samplesIn[k] ** 2;
+      if (k >= start + width) sq -= samplesIn[k - width] ** 2;
+      zeros = samplesIn[k] === 0 ? zeros + 1 : 0;
+      if (k + 1 < start + width) continue;
+      if (zeros === width) deadPauseCount++;
+      if (sq < quiet) {
+        if (!inPause) interiorPauseCount++;
+        minSq = Math.min(minSq, sq);
       }
+      inPause = sq < quiet;
     }
-    if (floors.length) pauseFloorRelDb = Number(Math.min(...floors).toFixed(1));
+    if (interiorPauseCount) {
+      const rms = Math.sqrt(Math.max(0, minSq) / width) / rawPeak;
+      pauseFloorRelDb = Number((20 * Math.log10(rms + 1e-7)).toFixed(1));
+    }
   }
 
   // 6. Zero-FFT 1D 3-Band Energy Tilt & High-Band Periodicity Lock (T11 Android Metallic Comb Detector)

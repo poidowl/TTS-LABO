@@ -105,7 +105,9 @@ export function segmentsToTargets(segments, opts = {}) {
       const rest = makeRest(lastSpec, pitch);
       if (pressure !== undefined && prev?.voiced) {
         const release = Math.exp(-(f + 0.5) * 0.01 / tau);
-        const breath = pressure ? Math.sin(Math.PI * (f + 0.5) / count) ** 2 : 0;
+        // Pressure follows a half-sine. The canonical jet model already
+        // squares the pressure excess when converting it to breath power.
+        const breath = pressure ? Math.sin(Math.PI * (f + 0.5) / count) : 0;
         rest.uPhrase = release + (1 - release) * breath;
         rest.pTarget = release * prev.pTarget + (1 - release) * (pressure || prev.pTarget);
         rest.oqTarget += release * (prev.oqTarget - rest.oqTarget);

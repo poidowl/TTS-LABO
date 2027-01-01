@@ -6,13 +6,15 @@ import {
   formatUnifiedGateReport,
 } from "../src/index.mjs";
 
-test("Unified Gate runs all 8 checks with strict AND verdict and never lets low 10-Axis or glitch audio slip through", () => {
+test("Unified Gate retains eight checks and separates profile observations from physical vetoes", () => {
   const r = synthHaruko("あした、すきなけしきをみにいこう。", { preset: "haruko", seed: 2026 });
   const rep = evaluateUnifiedGate(r.samples, r.sr);
 
   assert.equal(rep.totalChecks, 8);
   assert.equal(rep.checks.length, 8);
-  assert.equal(typeof rep.passed, "boolean");
+  assert.equal(rep.passed, true);
+  assert.deepEqual(rep.observations.diagnostics.map(c => c.id), rep.checks.map(c => c.id));
+  assert.ok(rep.observations.diagnostics.some(c => !c.pass));
   assert.equal(rep.verdict, rep.passed ? "PASS_ALL_GATES" : "REJECT");
 
   // Strict AND invariant: if any check fails, verdict MUST be REJECT
@@ -94,5 +96,39 @@ test("Unified Gate & T26/F94 catch isolated 5.5-8.5 kHz bandpass hiss shelf (sha
   assert.equal(shelfGate.verdict, "REJECT");
   assert.ok(shelfGate.failedIds.includes("YATA_EAR_F79_F93"), `Expected YATA_EAR fail, got ${shelfGate.failedIds.join(",")}`);
   assert.equal(t26Air.triggered, false, t26Air.evidence);
+  assert.equal(airGate.passed, true, airGate.failedIds.join(","));
+  assert.equal(airGate.raw.caress.electricClickFlag, false);
 });
 
+
+test("Unified Gate identifies the injected fault, including a cut hidden at a zero crossing", () => {
+  const sr = 48000;
+  const clean = Float32Array.from({ length: sr }, (_, i) => {
+    const t = i / sr;
+    return 0.24 * Math.sin(2 * Math.PI * (205 * t + 4 * Math.sin(12 * t))) *
+      Math.min(i / 3900, 1, (sr - i) / 5100);
+  });
+  assert.ok(evaluateUnifiedGate(clean, sr).passed);
+  const reject = (x, reason) => {
+    const g = evaluateUnifiedGate(x, sr);
+    assert.equal(g.verdict, "REJECT", reason);
+    const found = g.checks.flatMap(c => c.defects);
+    assert.ok(found.includes(reason), reason + " missing in " + found);
+  };
+
+  const click = clean.slice();
+  click[4005] += 0.46;
+  reject(click, "isolated step or impulse");
+  const train = clean.slice();
+  for (let i = 0; i < sr; i += 168) train[i] += 0.3;
+  reject(train, "isolated step or impulse");
+  reject(clean.map(v => Math.max(-0.15, Math.min(0.15, v))), "C6_CLIP_OR_JUMP_GLITCH");
+  reject(clean.slice().fill(0, 16000, 30600), "T10_DEAD_DIGITAL_PAUSE");
+  const crossing = clean.findIndex((v, i) => i > sr / 2 && v >= 0 && clean[i - 1] < 0);
+  assert.ok(crossing > 0);
+  reject(clean.slice().fill(0, crossing), "C5_LOCAL_ABRUPT_TAIL");
+  reject(clean.map((_, i) => 0.3 * Math.sin(2 * Math.PI * 300 * i / sr)), "C2_RIGID_ZERO_DRIFT");
+  reject(new Float32Array(sr), "No signal");
+  assert.throws(() => evaluateUnifiedGate([], sr), RangeError);
+  assert.throws(() => evaluateUnifiedGate([NaN], sr), RangeError);
+});

@@ -8,10 +8,11 @@
  */
 
 import { kanaToMoras } from "../dm01/demon_dm02_resolver.mjs";
-import { integrateDmTrajectory } from "./dynamics.mjs";
+import { DYNAMICS_PARAMS, integrateDmTrajectory } from "./dynamics.mjs";
 import { encodeDm12 } from "./format12.mjs";
 
 const clamp = (x, lo, hi) => (x < lo ? lo : x > hi ? hi : x);
+const QUIET_PRESSURE = 0.28;
 
 // Speaker-neutral canonical IPA targets (lambda = 1.0, 17.5 cm tract, zero EQ!)
 // constrPlace: 0.05 bilabial | 0.20 labiodental | 0.45 alveolar | 0.70 postalveolar | 0.90 velar/glottal
@@ -94,6 +95,26 @@ export function segmentsToTargets(segments, opts = {}) {
   let lastPitch = segments.find((s) => Number.isFinite(s.dPitchSt))?.dPitchSt ?? 0;
   for (let i = 0; i < leadFrames; i++) targets.push(makeRest(firstSpec, lastPitch));
 
+  // Let the last voiced gesture relax on the respiratory time scale. A
+  // punctuation mark also requests one open-glottis breath in its allotted
+  // time. An explicit IPA silence has no pressure command and stays at rest.
+  const appendRest = (count, pitch, pressure) => {
+    const prev = targets.at(-1);
+    const tau = opts.dynamics?.tauOffSec ?? DYNAMICS_PARAMS.tauOffSec;
+    for (let f = 0; f < count; f++) {
+      const rest = makeRest(lastSpec, pitch);
+      if (pressure !== undefined && prev?.voiced) {
+        const release = Math.exp(-(f + 0.5) * 0.01 / tau);
+        const breath = pressure ? Math.sin(Math.PI * (f + 0.5) / count) ** 2 : 0;
+        rest.uPhrase = release + (1 - release) * breath;
+        rest.pTarget = release * prev.pTarget + (1 - release) * (pressure || prev.pTarget);
+        rest.oqTarget += release * (prev.oqTarget - rest.oqTarget);
+        rest.voiced = release * prev.voiced;
+      }
+      targets.push(rest);
+    }
+  };
+
   for (let si = 0; si < segments.length; si++) {
     const seg = segments[si];
     const spec = DM_PHONEMES[seg.sym];
@@ -104,7 +125,7 @@ export function segmentsToTargets(segments, opts = {}) {
     lastPitch = p1;
 
     if (spec.isRest) {
-      for (let f = 0; f < nFr; f++) targets.push(makeRest(lastSpec, p0));
+      appendRest(nFr, p0, seg.pTarget);
       continue;
     }
 
@@ -171,7 +192,7 @@ export function segmentsToTargets(segments, opts = {}) {
     lastSpec = spec;
   }
 
-  for (let i = 0; i < tailFrames; i++) targets.push(makeRest(lastSpec, lastPitch));
+  appendRest(tailFrames, lastPitch, 0);
   return targets;
 }
 
@@ -279,7 +300,7 @@ export function planJapaneseSegments(text, options = {}) {
         const isFastPart = j > 0 && !isLast && FAST_PARTICLES.has(m.k);
         // Living syllable loudness & breath contour (warm peaks, light particles, tender breathy tails)
         const baseP = 0.70 + 0.11 * pMid - 0.16 * uCl - (isFastPart ? 0.16 : 0) - (isLast ? (cl.isQuestion ? 0.08 : 0.18) : 0);
-        const pTarget = clamp(baseP, 0.28, 0.96);
+        const pTarget = clamp(baseP, QUIET_PRESSURE, 0.96);
         const oqAdj = isLast ? (cl.isQuestion ? 0.56 : 0.65) : isFastPart ? 0.48 : undefined;
 
         for (let s = 0; s < m.syms.length; s++) {
@@ -304,7 +325,7 @@ export function planJapaneseSegments(text, options = {}) {
 
     if (ci + 1 < clauses.length && cl.pauseAfter) {
       const basePause = cl.pauseAfter === "comma" ? 170 : 390;
-      segments.push({ sym: "sil", ms: scaleMs(basePause * pauseMul) });
+      segments.push({ sym: "sil", ms: scaleMs(basePause * pauseMul), pTarget: QUIET_PRESSURE });
     }
   }
   return segments;

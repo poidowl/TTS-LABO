@@ -55,10 +55,33 @@ export function splitCrossBandLr4(samples, sr, splitHz = 3000.0) {
   return { lo, hi };
 }
 
+// Flight's normalized periodicity floor on the LR4 low band. A 35 ms
+// window also covers low voices whose period exceeds one 10 ms hop.
+// Neither the sign nor size of the envelope changes enters this mask.
+function hasVoicing(lo, sr, center) {
+  const half = Math.round(sr * 0.0175);
+  const start = Math.max(0, center - half);
+  const end = Math.min(lo.length, center + half);
+  const stride = Math.max(1, Math.floor(sr / 12000));
+  let mean = 0;
+  for (let i = start; i < end; i++) mean += lo[i];
+  mean /= end - start;
+  for (let lag = Math.ceil(sr / 500); lag <= sr / 75; lag += stride) {
+    let dot = 0, power = 0;
+    for (let i = start; i + lag < end; i += stride) {
+      const a = lo[i] - mean, b = lo[i + lag] - mean;
+      dot += a * b;
+      power += a * a + b * b;
+    }
+    if (power > 0 && 2 * dot >= 0.57 * power) return true;
+  }
+  return false;
+}
+
 export function measureCrossBandLink1D(samples, sr, opts = {}) {
   const splitHz = opts.splitHz ?? 3000.0;
   const frameMs = opts.frameMs ?? 10.0;
-  const minCosine = opts.minCosine ?? 0.342; // Astra Link 01 L1 p10 threshold
+  const minCosine = opts.minCosine ?? 0.342; // Historical L1 reference, not calibrated for real speech
   const frameLen = Math.max(16, Math.round((sr * frameMs) / 1000.0));
   const nFrames = Math.floor(samples.length / frameLen);
 
@@ -101,9 +124,13 @@ export function measureCrossBandLink1D(samples, sr, opts = {}) {
   const gateDb = Math.max(-65.0, peakDb - 35.0);
   let dot = 0.0, normLo = 0.0, normHi = 0.0, balSum = 0.0;
   let pairs = 0;
+  let previousVoiced = false;
 
-  for (let f = 1; f < nFrames; f++) {
-    if (totDb[f] >= gateDb && totDb[f - 1] >= gateDb) {
+  for (let f = 0; f < nFrames; f++) {
+    // Exclude high-band-dominant frication even beside a periodic vowel.
+    const voiced = totDb[f] >= gateDb && loDb[f] >= hiDb[f] &&
+      hasVoicing(lo, sr, f * frameLen + (frameLen >> 1));
+    if (previousVoiced && voiced) {
       const dL = loDb[f] - loDb[f - 1];
       const dH = hiDb[f] - hiDb[f - 1];
       dot += dL * dH;
@@ -112,6 +139,7 @@ export function measureCrossBandLink1D(samples, sr, opts = {}) {
       balSum += Math.abs(dL - dH);
       pairs++;
     }
+    previousVoiced = voiced;
   }
 
   if (pairs < 5 || normLo < 1e-9 || normHi < 1e-9) {

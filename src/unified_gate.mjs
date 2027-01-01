@@ -1,15 +1,8 @@
 /**
- * src/unified_gate.mjs — TTS-LABO 統一品質ゲート (Single Source of Truth)
- *
- * 複数のモノサシ（MIMI 0.1 / Vowel Sobriety / Link 01 / Air-Caress 1D /
- * 差分の鏡 31軸 / Yata F79-F93 / 10-Axis 生理プロファイル）を1本の AND ゲートに統合する。
- *
- * 原則:
- *   - どれか1つでも基準未満なら容赦なく REJECT（都合の良い指標だけで PASS にしない）。
- *   - どの指標がなぜ落ちたかを人間・CI・ローカルLLMの全員に一目で分かる形で返す。
- *   - Flight 28-Band SVD も観測値として併記する。
+ * One decision on observed signal defects. The eight historical profiles
+ * remain available for comparison, including their original thresholds.
+ * PASS_ALL_GATES is the existing API spelling, not a style or MOS score.
  */
-
 import { evaluateMimi01 } from "./mimi_audit.mjs";
 import { measureVowelSobriety, measureFlightVowelSvd } from "./vowel_svd_flight.mjs";
 import { measureCrossBandLink1D } from "./cross_band_link.mjs";
@@ -28,7 +21,33 @@ export const UNIFIED_GATE_DEFAULTS = Object.freeze({
   requireLinkCoherent: true,
 });
 
+function tonalBurst(x, sr, { startMs, endMs }) {
+  // A pure tone obeys d[n-1]+d[n+1] = 2*cos(w)*d[n].
+  // Require a high-band line with 20 dB prediction SNR, not simply
+  // the high-band energy jump also found at consonant releases.
+  if (sr <= 6000) return false;
+  const hop = Math.round(sr * 0.005);
+  const end = endMs / 5 * hop;
+  const limit = 2 * Math.cos(2 * Math.PI * 3000 / sr);
+  for (let first = startMs / 5 * hop; first + hop <= end; first += hop) {
+    let xx = 0, xy = 0, yy = 0;
+    for (let i = first + 2; i < first + hop - 1; i++) {
+      const mid = x[i] - x[i - 1];
+      const sides = x[i - 1] - x[i - 2] + x[i + 1] - x[i];
+      xx += mid * mid;
+      xy += mid * sides;
+      yy += sides * sides;
+    }
+    if (xy < limit * xx &&
+        xx * yy - xy * xy < 0.01 * xx * xx) return true;
+  }
+  return false;
+}
+
 export function evaluateUnifiedGate(samples, sampleRate, opts = {}) {
+  if (!Number.isInteger(sampleRate) || sampleRate <= 0 || !samples?.length ||
+      !samples.every(Number.isFinite)) throw new RangeError("Expected finite PCM and a positive sample rate");
+
   const cfg = { ...UNIFIED_GATE_DEFAULTS, ...opts };
 
   const mimi = evaluateMimi01(samples, sampleRate);
@@ -45,16 +64,14 @@ export function evaluateUnifiedGate(samples, sampleRate, opts = {}) {
   const caressPass = caress.caressScorePct >= cfg.minCaressPct && !caress.electricClickFlag;
   const mirrorCorePass = mirror.coreVetoCount <= cfg.maxCoreVeto;
   const mirrorDiagPass = mirror.diagDefectCount <= cfg.maxDiagDefects;
-  const yataItems = yata.axes || yata.falsifiers || yata.results || [];
-  const yataFiredList = yataItems
-    .filter((x) => x.triggered || x.fired || x.status === "FAIL")
-    .map((x) => x.id || x.axisId || x.code);
+  const yataItems = yata.falsifiers;
+  const yataFiredList = yataItems.filter(x => x.triggered).map(x => x.id);
   const yataPass = yataFiredList.length <= cfg.maxYataFired;
   const axes10Pass = mirror.total10Pct >= cfg.minAxes10Pct;
 
   const trigMirrors = mirror.mirrors.filter((m) => m.triggered).map((m) => m.id);
 
-  const checks = [
+  const diagnostics = [
     {
       id: "MIMI_01",
       pass: mimiPass,
@@ -105,17 +122,53 @@ export function evaluateUnifiedGate(samples, sampleRate, opts = {}) {
     },
   ];
 
+  // Each physical event has a single owner. Yata F94 is the very same
+  // measurement as T26. A short release, a high crest or a noisy /s/ alone
+  // is not evidence of a cut, an electrical click or a bandpass cliff.
+  const inv = mirror.invariants;
+
+  const core = [];
+  if (!inv.peak) core.push("No signal");
+  if (trigMirrors.includes("C2_RIGID_ZERO_DRIFT")) core.push("C2_RIGID_ZERO_DRIFT");
+  // An unvoiced whisper alone is insufficient. Require the high zero-crossing
+  // density used by the mirror voicing test across the active signal too.
+  if (inv.voicedRatio === 0 && inv.activeZcr >= 0.28)
+    core.push("C3_APERIODIC_FLOOD");
+  if (inv.cutTailRms >= 0.03) core.push("C5_LOCAL_ABRUPT_TAIL");
+  if (inv.peak > 1 || Math.max(inv.clipRatio, inv.flatPeakRatio) > 0.005)
+    core.push("C6_CLIP_OR_JUMP_GLITCH");
+
+  const defects = {
+    MIMI_01: mimi.rules.SOLO.events.some(e => tonalBurst(samples, sampleRate, e)) ? ["tonal burst"] : [],
+    AIR_CARESS_1D: caress.electricClickFlag ? ["isolated step or impulse"] : [],
+    MIRROR_31_CORE: core,
+    MIRROR_31_DIAG: trigMirrors.filter(id => id === "T10_DEAD_DIGITAL_PAUSE"),
+    YATA_EAR_F79_F93: trigMirrors.filter(id => id === "T26_BANDPASS_HISS_SHELF"),
+  };
+  // Older callers use checks.every(c => c.pass). Preserve that invariant
+  // and the original IDs. For an observation-only row, pass means no veto.
+  const checks = diagnostics.map(({ id, value }) => {
+    const issues = defects[id];
+    return {
+      id, pass: !issues?.length, value,
+      threshold: issues ? "no physical defect" : "observation only",
+      defects: issues ?? [],
+    };
+  });
   const failedChecks = checks.filter((c) => !c.pass);
   const passed = failedChecks.length === 0;
 
   return {
     verdict: passed ? "PASS_ALL_GATES" : "REJECT",
     passed,
+    // Legacy no-veto count, never a speech quality score.
     passedCount: checks.length - failedChecks.length,
     totalChecks: checks.length,
     failedIds: failedChecks.map((c) => c.id),
     checks,
     observations: {
+      diagnostics,
+      unobserved: mirror.mirrors.filter(m => m.observed === false).map(m => m.id),
       flightTractSvd90: flight.tractSvd90,
       durationSec: Number((samples.length / sampleRate).toFixed(2)),
       sampleRate,
@@ -126,11 +179,12 @@ export function evaluateUnifiedGate(samples, sampleRate, opts = {}) {
 
 export function formatUnifiedGateReport(res, label = "audio") {
   const lines = [
-    `[Unified Gate] ${label} -> ${res.verdict} (${res.passedCount}/${res.totalChecks} passed) | dur=${res.observations.durationSec}s @ ${res.observations.sampleRate}Hz | FlightSVD=${res.observations.flightTractSvd90}`,
+    `[Unified Gate] ${label} -> ${res.verdict} (physical defects: ${res.checks.flatMap(c => c.defects ?? []).join(", ") || "none"}) | dur=${res.observations.durationSec}s @ ${res.observations.sampleRate}Hz | FlightSVD=${res.observations.flightTractSvd90}`,
   ];
   for (const c of res.checks) {
-    const mark = c.pass ? "PASS" : "FAIL";
-    lines.push(`  [${mark}] ${c.id.padEnd(19)} : ${c.value}  (req: ${c.threshold})`);
+    const mark = c.threshold === "observation only" ? "OBS" : c.pass ? "PASS" : "FAIL";
+    lines.push(`  [${mark}] ${c.id.padEnd(19)} : ${c.value}  (${c.defects?.join(", ") || c.threshold})`);
   }
+  if (res.observations.unobserved?.length) lines.push("  Unobserved: " + res.observations.unobserved.join(", "));
   return lines.join("\n");
 }

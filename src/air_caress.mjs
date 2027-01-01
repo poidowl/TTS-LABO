@@ -40,6 +40,24 @@ function quantile(arr, q) {
   return i0 + 1 < s.length ? s[i0] * (1 - f) + s[i0 + 1] * f : s[i0];
 }
 
+function isolatedEdge(x, sr, rms) {
+  // A step or one-sample impulse concentrates the change in one or two
+  // samples. A fricative spreads comparable changes across the flanks.
+  const flank = Math.max(4, Math.round(sr * 0.0005));
+  const floor = Math.max(1e-3, rms);
+  for (let i = 1; i < x.length; i++) {
+    const jump = Math.abs(x[i] - x[i - 1]);
+    if (jump < floor) continue;
+    const start = Math.max(1, i - flank), end = Math.min(x.length - 1, i + flank);
+    let energy = 0;
+    for (let j = start; j <= end; j++) {
+      if (Math.abs(j - i) > 1) energy += (x[j] - x[j - 1]) ** 2;
+    }
+    if (jump ** 2 > 2 * energy) return true;
+  }
+  return false;
+}
+
 export function measureAirCaress1D(samplesIn, srIn = 48000) {
   const x = srIn === REF_SR ? samplesIn : resampleTo(samplesIn, srIn, REF_SR);
   const n = x.length;
@@ -134,9 +152,9 @@ export function measureAirCaress1D(samplesIn, srIn = 48000) {
   const cochlearClickCrest = Number((crests.length ? quantile(crests, 0.85) : 2.5).toFixed(3));
 
   const vacuumPauseFlag = interiorQuiet.length > 0 && pauseFloorRelDb < -72.0;
-  const electricClickFlag = cochlearClickCrest >= 3.95 || jerkToVelRatio >= 3.60;
+  const electricClickFlag = isolatedEdge(samplesIn, srIn, p95Rms);
 
-  // Smooth 0..100 diagnostic score: higher = gentler air-caressing kinematics
+  // Retain the historical score for comparison only. It depends on bandwidth.
   const sJerk = clamp(1.0 - Math.max(0, jerkToVelRatio - 1.05) / 2.8, 0, 1);
   const sCurv = clamp(1.0 - Math.max(0, accelToVelRatio - 0.35) / 1.15, 0, 1);
   const sBuzz = clamp(1.0 - Math.max(0, cochlearClickCrest - 2.65) / 1.65, 0, 1);

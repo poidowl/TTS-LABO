@@ -77,6 +77,9 @@ export function extractZeroFftInvariants(samplesIn, srIn = 48000, lagAnalysis = 
       clipRatio: 0,
       maxJump: 0,
       localTailMs: 0,
+      cutTailRms: 0,
+      flatPeakRatio: 0,
+      activeZcr: 0,
       tailTruncatedAtEof: 0,
       voicedRatio: 0,
       voicedSpanCoupling: 0,
@@ -102,12 +105,17 @@ export function extractZeroFftInvariants(samplesIn, srIn = 48000, lagAnalysis = 
     };
   }
 
-  let rawPeak = 1e-8;
+  let rawPeak = 0;
   let clipCount = 0;
+  let flatPeaks = 0;
   let maxNativeJump = 0;
   for (let i = 0; i < samplesIn.length; i++) {
     const a = Math.abs(samplesIn[i]);
-    if (a > rawPeak) rawPeak = a;
+    if (a > rawPeak) {
+      rawPeak = a;
+      flatPeaks = 0;
+    }
+    if (a > 0 && a === rawPeak && samplesIn[i] === samplesIn[i - 1]) flatPeaks++;
     if (a >= 0.995) clipCount++;
     if (i > 0) {
       const d = Math.abs(samplesIn[i] - samplesIn[i - 1]);
@@ -262,6 +270,17 @@ export function extractZeroFftInvariants(samplesIn, srIn = 48000, lagAnalysis = 
     }
   }
 
+  // Keep the historical C5 timing. Separately measure the energy in the
+  // final 5 ms before a sustained drop to the T10 floor. A zero crossing
+  // can hide a hard cut from the peak jump measurement.
+  const block = Math.round(sr * 0.005);
+  let stop = n, preEnergy = 0;
+  const floor = 10 ** (-72 / 20);
+  while (stop > 0 && Math.abs(norm[stop - 1]) <= floor) stop--;
+  if (n - stop >= block && stop >= block) {
+    for (let k = stop - block; k < stop; k++) preEnergy += norm[k] ** 2;
+  }
+
   // 2. Voiced ratio, voiced RMS spread, and voiced-span signed intra-syllable coupling (C3, C4, T9)
   const actFrames = activeIdx.map((i) => frames[i]);
   const vFrames = actFrames.filter((f) => f.voiced);
@@ -410,7 +429,7 @@ export function extractZeroFftInvariants(samplesIn, srIn = 48000, lagAnalysis = 
         if (pStart < 0) pStart = i;
       } else if (pStart >= 0) {
         const pLenSec = (i - pStart) * 0.01;
-        if (pLenSec >= 0.14 && pLenSec <= 1.1) {
+        if (pLenSec >= 0.14) {
           interiorPauseCount++;
           // Check actual raw sample RMS inside interior pause
           const s0 = Math.round(frames[pStart + 1].tSec * sr);
@@ -961,7 +980,7 @@ export function extractZeroFftInvariants(samplesIn, srIn = 48000, lagAnalysis = 
   }
 
   return {
-    peak: Number(rawPeak.toFixed(4)),
+    peak: rawPeak,
     cochlearBuzzCrestMed,
     cochlearBuzzCrestP90,
     oralToMurMedDb,
@@ -989,6 +1008,9 @@ export function extractZeroFftInvariants(samplesIn, srIn = 48000, lagAnalysis = 
     clipRatio: Number((clipCount / Math.max(1, samplesIn.length)).toFixed(5)),
     maxJump: Number(maxNativeJump.toFixed(4)),
     localTailMs,
+    cutTailRms: Math.sqrt(preEnergy / block),
+    activeZcr: quantile(actFrames.map(f => f.zcr), 0.5),
+    flatPeakRatio: flatPeaks / samplesIn.length,
     tailTruncatedAtEof,
     voicedRatio: Number(voicedRatio.toFixed(3)),
     voicedSpanCoupling,
@@ -1037,7 +1059,9 @@ export function evaluateMirror16(samples, sampleRate, opts = {}) {
       tier: "core",
       label: "結晶周期・完全ロボ硬直 (Zero Drift)",
       score: round3(clamp01((0.08 - m.cycleDrift) / 0.06) * clamp01((s.macroRecurrenceP90 - 0.78) / 0.16)),
-      triggered: m.cycleDrift < 0.045 && s.macroRecurrenceP90 > 0.88 && s.f0SpanSemitones < 1.0,
+      triggered: m.cycleDrift < 0.045 && s.macroRecurrenceP90 > 0.88 &&
+        // A perfectly repeated cycle can lead lag tracking to jump octaves.
+        (s.f0SpanSemitones < 1.0 || (m.cycleDrift === 0 && s.voicedFrames > 0)),
       evidence: `cycleDrift=${m.cycleDrift}, macroP90=${s.macroRecurrenceP90}, f0Span=${s.f0SpanSemitones}st`,
     },
     {

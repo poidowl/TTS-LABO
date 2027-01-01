@@ -178,7 +178,7 @@ for (let i = 0; i < argv.length; i++) {
       "Usage:",
       "  node cli.mjs [options] \"<日本語テキスト>\"",
       "  node cli.mjs --gate <audio.wav> [--json]",
-      "  node cli.mjs --gate -e <engine> [\"<テキスト>\"] [--json]",
+      "  node cli.mjs --gate -e <engine|dm|dm:demon|dm:hidamari|dm:akina_mc|dm:neutral> [\"<テキスト>\"] [--json]",
       "  node cli.mjs --flight <audio.wav> [--json]",
       "  node cli.mjs --flight-corpus [-e haruko] [--vowel-richness 1.0] [--json]",
       "  node cli.mjs --caress <audio.wav> [--json]",
@@ -192,7 +192,7 @@ for (let i = 0; i < argv.length; i++) {
       "Options:",
       "  -e, --engine <haruko|koharu|sayo|tsuya_neon|tsuya_deep|tsuya_fresh|solo02|karui|chimera|astra|hikkoshi|kusanagi|bioref>  Engine (default: haruko). solo02 is Astra Solo 02 wasm. astra is the JS KUDA preset. node grok.mjs speaks the same Haruko and Solo 02 paths.",
       "  -o, --out <file>                                                     Output WAV or PNG file path",
-      "  --gate [in.wav]                                                      Run strict Unified Quality Gate (all 8 checks, exit 1 on REJECT)",
+      "  --gate [in.wav]                                                      Run Unified Quality Gate (physical defects, exit 1 on REJECT)",
       "  --flight <in.wav>                                                    Measure Flight 28-band voiced SVD & vowel sobriety",
       "  --sobriety <in.wav>                                                  Run Anti-Drunk / Anti-Shin-chan vowel sobriety falsifier",
       "  --flight-corpus                                                      Evaluate engine across Astra's 8-sentence Flight corpus",
@@ -222,14 +222,21 @@ for (let i = 0; i < argv.length; i++) {
 }
 
 if (runGate) {
+  const phrase = texts.length ? texts.join(" ") : "あした、すきなけしきをみにいこう。";
   let samples, sr, label;
   if (gateWav) {
     const dec = decodeWav(fs.readFileSync(gateWav));
     samples = dec.samples;
     sr = dec.sampleRate;
     label = path.basename(gateWav);
+  } else if (engine === "dm" || engine.startsWith("dm:")) {
+    const { synthesizeDm } = await import("./neon/dm/index.mjs");
+    const vessel = engine === "dm" ? "neutral" : engine.slice(3);
+    const dm = synthesizeDm(phrase, { vessel, seed });
+    samples = dm.pcm;
+    sr = dm.sr;
+    label = `dm:${vessel} ("${phrase.slice(0, 18)}")`;
   } else {
-    const phrase = texts.length ? texts.join(" ") : "あした、すきなけしきをみにいこう。";
     const r = runEngine(engine, phrase, { seed, eps, co, inertia, lung, f0, silkHz, tilt, tempo, async: asyncAmt, openA, consClarity, vowelRichness });
     samples = r.samples;
     sr = r.sr;

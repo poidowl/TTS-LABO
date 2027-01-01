@@ -52,6 +52,7 @@ import { decodeDm02, parseDm02Bytes } from "../neon/dm01/dm02_body_codec.mjs";
 import { measureAirCaress1D } from "../src/air_caress.mjs";
 import { measureCrossBandLink1D } from "../src/cross_band_link.mjs";
 import { evaluateMimi01 } from "../src/mimi_audit.mjs";
+import { evaluateUnifiedGate } from "../src/unified_gate.mjs";
 import { measureVowelSobriety } from "../src/vowel_svd_flight.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -270,6 +271,20 @@ test("DM10 Gate: 12 B/10 ms (9.6 kbps) format, bit-exact .akina round-trip, Fant
   assert.ok(medDf0 <= 0.16, `expected natural smooth F0 median |dF0| <= 0.16 st/10ms, got ${medDf0.toFixed(3)} st`);
 
   const longHidam = synthesizeDm(longText, { vessel: "hidamari" });
+  for (const [name, rendered] of [
+    ["demon", longDemon], ["hidamari", longHidam],
+    ["akina_mc", synthesizeDm(longText, { vessel: "akina_mc" })],
+    ["neutral", synthesizeDm(longText, { vessel: "neutral" })],
+  ]) {
+    const g = evaluateUnifiedGate(rendered.pcm, rendered.sr);
+    assert.equal(g.passed, true, name + ": " + g.checks.flatMap(c => c.defects));
+    // Also require a real release and non-vacuum breathing at the source.
+    const inv = g.raw.mirror.invariants;
+    assert.ok(inv.localTailMs >= 18, name);
+    assert.ok(inv.interiorPauseCount > 0, name);
+    assert.equal(inv.deadPauseCount, 0, name);
+    assert.ok(inv.hfShelfObservable && inv.hfShelfCliffDb < 16.5, name);
+  }
   const mimiHidam = evaluateMimi01(longHidam.pcm, DM12_SR).rules.SOLO;
   assert.equal(mimiHidam.status, "PASS", `expected MIMI_01 SOLO=PASS (0 events) on hidamari, got ${mimiHidam.count} events (+${mimiHidam.maxViolationDb} dB)`);
   const demHi = bandPowerShare(longDemon.pcm, DM12_SR, 2000, 4000) / Math.max(1e-9, bandPowerShare(longDemon.pcm, DM12_SR, 180, 500));

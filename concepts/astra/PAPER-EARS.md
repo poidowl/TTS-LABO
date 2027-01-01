@@ -2716,6 +2716,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - わかったこと：Mandarin NUM-100A・100話者8000数字列（7520学習、480試験）、15MFCCの各時間系列を10点FIRで変換し差分を加えた30次元+5状態GMM-HMM。非圧縮・学習クリーン条件で数字認識率は通常92.63%、PCA94.19%、LDA91.54%。20dB白色雑音なら53.25%、PCA60.51%、PCA+CMS71.96%。10dBではLDA+RASTA45.54%が上。PCAのFIR学習に音素ラベル不要、ただし認識器の学習は別。限定数字列・総モデル容量未報告。
   - ラボで一つ試す：MIMIの現行LDAの手前に、学習分割だけから得た同じ記憶予算の10点時間FIRを試し、未見話者と未見雑音の自由音素列PERおよび演算量を比較する。
 
+- **[Fepstrum: An improved modulation spectrum for ASR](https://www.isca-archive.org/interspeech_2007/tyagi07_interspeech.html)**（Tyagi、IBM India、Interspeech 2007、[本文 §3・表1](https://www.isca-archive.org/interspeech_2007/tyagi07_interspeech.pdf)）
+  - わかったこと：24帯域の解析信号の対数包絡を低域通過・間引きし、100ms区間の低次DCT 120次元→PCA60次元。TIMIT core 192文・39音素、音素bigram・triphone GMM-HMMでPERはMFCC+差分27.2%、包絡特徴28.0%、併用25.4%。併用は99次元になり容量も増えるため等サイズ比較ではない。
+  - ラボで一つ試す：MIMIの同一学習データ・音素LM・総次元予算で、現行時間文脈の一部を100ms包絡変調特徴に置換し未見PERを比較、演算時間と表サイズも計測する。
+
+- **[Relationship between acoustic measures of vocal perturbation and perceptual judgments of breathiness, harshness, and hoarseness](https://doi.org/10.21437/ICSLP.1994-502)**（Minifie・Huang・Green、ICSLP 1994、公開要旨のみ）
+  - わかったこと：障害声と合成母音を比較し、周期ゆらぎ・振幅ゆらぎ・声門雑音をそれぞれ5段階操作。雑音が息っぽさ・嗄声・耳障りさの評定をゆらぎ2種よりよく予測したと報告。息っぽさと嗄声の相関のほうが耳障りさより強い。人数・刺激条件・効果量は要旨から未確認、kawaiiの実験ではない。
+  - ラボで一つ試す：同一のGenesis母音で声門雑音量のみに差を付け、息っぽさと耳障りさを別の判断軸にして聴き比べる。
+
+- **[Glottal parameters contributing to the perception of loud voices](https://doi.org/10.21437/ICSLP.2000-878)**（Yi・Kim・Lee、Pusan National University、ICSLP 2000、公開要旨のみ・本文抽出不良）
+  - わかったこと：フォルマント合成でF0の傾き、声門開閉の相対速度、開放率、スペクトル傾斜を各3段階に変えた試聴。声の大きさの知覚への影響はこの順に強く、特にF0傾斜の寄与が大きい。F0傾斜を除くと開閉速度の寄与が増加。人数・効果量・音量統制の詳細は未確認、実音圧やkawaiiとは別。
+  - ラボで一つ試す：同一台詞で音量を合わせ、F0輪郭の傾きだけを変えた場合に声の押し出し感が変わるか確認する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

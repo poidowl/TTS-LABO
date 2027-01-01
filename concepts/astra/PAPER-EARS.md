@@ -2860,6 +2860,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - わかったこと：ファイル内の極値付近が連続する平坦波形を検出するClipDaTは再正規化後の飽和にも対応する発想。15人の聴取評価で飽和0/0.5/1/5/10/15%のMOS4.6/4.5/4.2/4.0/3.8/3.0、TIMIT客観評価6300録音/条件。聴取素材数の本文記述に不整合があり、個々の音声やkawaii判定への適用は未証明。
   - ラボで一つ試す：既存ゲートの飽和検出を、同じクリップを減衰・正規化して最大値を下げた対照で評価し、単なる大音量と真の平頂化を分離する。
 
+- **[Auditory-based Formant Estimation in Noise using a Probabilistic Framework](https://doi.org/10.21437/Interspeech.2008-646)**（Gläser・Heckmann・Joublin・Goerick、Honda Research Institute Europe、Interspeech 2008、図5・表1）
+  - わかったこと：128本のGammatone帯域と傾斜補正・周波数平滑化の後、F1〜F3を独立でなく同時にベイズ追跡。VTR-Formant手ラベルでクリーン時の相対誤差8〜23%改善、雑音条件全体の大誤差率はF1 22.4%、F2 17.7%、F3 24.1%（従来Snack 32.4/21.0/34.3%）。男女判定はクリーン男性96%・女性56%と偏り、女性F2の誤追跡も残る。ASR精度やkawaiiは未測定。
+  - ラボで一つ試す：Genesis抽出時の独立フォルマント追跡と順序・連続性を考慮した同時追跡を女性高F0の手ラベル付き未見素材で比較する。
+
+- **[Local Transformation Models for Speech Recognition](https://doi.org/10.21437/Interspeech.2006-447)**（Miguelほか、Zaragoza/Valencia、Interspeech 2006、図1・表1）
+  - わかったこと：音響HMMの状態探索で局所的な周波数伸縮も同時に推定する非ニューラルMATE。雑音なしTIDIGITS 326話者（成人男女・児童男女）の限定数字認識。話者群不一致の孤立数字3586学習・3582評価、42比較で最良HMM比WER相対70%減。一致条件で全話者2.67→2.34%、7群平均相対9.7%減。モデル間でパラメーターを共有するが探索コスト増はあり、自由音素PER・実バイト容量は未検証。
+  - ラボで一つ試す：MIMIの固定話者正規化と時間変動する少数の伸縮候補の比較で、未学習話者PER・速度・容量を同時に測る。
+
+- **[Rapid Porting of ASR-Systems to Mobile Devices](https://doi.org/10.21437/Interspeech.2005-116)**（Köhler・Fügen・Stüker・Waibel、Karlsruhe、Interspeech 2005、表7）
+  - わかったこと：400MHz PDA、ドイツ語ナビ2500語・約300文法規則、評価13話者52分。既存HMMを再学習せず整数演算/8bit量子化等でRTF28→5.2、WER19.7→20.2%、音響モデル容量1/4。全最適化ではRTF2.6・WER23.0%。近接フレームの平均統合は単独でWER20.2%、残響・雑音では効きにくい。自由音素認識ではない。
+  - ラボで一つ試す：MIMIの可読原表を残し、実行時量子化のみでPER・バイト数・速度の変化を未見話者で測り、フレーム平均化は別実験に分離する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

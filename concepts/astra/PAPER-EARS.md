@@ -2812,6 +2812,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - わかったこと：韓国語452単語中の単母音分類（複母音を統合、未見話者）で中央は音素共通、両端は隣接音条件付きのHMM。通常の共有混合モデルPER19.74%（2064ガウス）に対し、両端の一部を共有対象外にすると9.21%（2008ガウス）、可変コードブック9.11%。全音素の自由認識・実ファイル容量・速度は未確認。
   - ラボで一つ試す：MIMIの音素中央と開始・終了の統計を分離し、隣接条件で変わる端だけを残す圧縮法を、同一バイト予算の未見話者PERと境界誤差で比較する。
 
+- **[Glottal Spectral Separation for Parametric Speech Synthesis](https://doi.org/10.21437/Interspeech.2008-1760)**（Cabral・Renals・Richmond・Yamagishi、Edinburgh大学、Interspeech 2008、§3–4）
+  - わかったこと：スペクトル包絡から推定LF声門音源の振幅スペクトルを除いて声道と分離し、同じ元発話をLF音源とインパルス列で再合成。英語男性1話者・共鳴音のみ10文、実験室23人・Web12人の聴取でLFが一般に自然と選ばれ、F0固定の息声への変更も有効。強い調音・無声音・自由文TTS・kawaiiは未検証、実験室の音量差に注意。
+  - ラボで一つ試す：同一のGenesis声道包絡を固定し、音源の形だけ切り替える音量整合A/Bでブザー感と息の一体感を別評価する。
+
+- **[WAL - a speech recognition programming language](https://doi.org/10.21437/ICSLP.1990-59)**（Atkinsほか、ICSLP 1990、要旨のみ）
+  - わかったこと：波形や音響特徴から音素を判定する規則を関数型の記述言語にし、時間前後関係・文脈木・変形可能な形状テンプレートを組み合わせる。誤発火を逆向きに説明し、時間境界付き/なしの音素列を出力、PrologからCへ再実装。精度・サイズ・現行ソース公開は未確認。
+  - ラボで一つ試す：MIMIの既存分類器について、誤認した音素のどの特徴と文脈条件が判定を動かしたかを、同一音声に対する寄与の明細で比較する。
+
+- **[Efficient phone based recognition engines for Chinese and English isolated command applications](https://www.isca-archive.org/iscslp_2002/menendezpidal02_iscslp.pdf)**（Menéndez-Pidalほか、Sony NSCA、ISCSlP 2002、表3–4）
+  - わかったこと：英語・普通話・広東語の限定コマンドHMM、20 MFCC系特徴。単音素340KB/広い探索で平均96.0%、45KB/狭い探索81.4%、半MBの文脈付き三音素・300状態探索で英95.5%・普98.0%・広98.2%。話者非重複・辞書あり・中国語声調は省略、広東語同義統合も寄与。自由音素PERや自由文WERではない。
+  - ラボで一つ試す：MIMIの音響モデル容量・探索幅を別々に固定して、同一未見話者による精度/速度の曲線を出し、少量の文脈依存規則が単音素容量増より効くか測る。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

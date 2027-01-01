@@ -2932,6 +2932,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 - 何がわかった：話速を変えた産出では閉鎖長／先行モーラ長、閉鎖長／後続母音長の両比率が分類に有用。聴取では先行モーラ長の効果が大きく、後続母音長は限定的。分類器の情報量と人の手がかりの重みは同じとは限らない。要旨確認、人数・詳細成績は本文未確認。
 - ラボで何を一つ試す：閉鎖が一定で前後どちらか一方だけの長さを変更した対を別々に試し、MIMIの認識と人の二択を比較する。
 
+**Inducing decision tree pronunciation variation models from annotated speech data** — Jande (Interspeech 2005) [原典・公開要旨](https://www.isca-archive.org/interspeech_2005/jande05_interspeech.html) / DOI: 10.21437/Interspeech.2005-608
+- 何がわかった：会話の階層（談話・発話・句・語・音節・音素）に紐付けた注釈から、可読な発音変異の決定木を学習。標準発音列と実際の注釈のPER22.1%に対し、10分割交差検証の木は9.9%。音声波形からの自由認識ではなく既知語の発音変異の予測。本文のコーパス規模・言語・モデル容量は未確認。
+- ラボで何を一つ試す：MIMIの誤読例について、標準読みと自然発音のズレを別に記録し、発話前後の情報から読みの変異を説明できる小さな規則を未使用の文で検証する。
+
+**A robust glottal source model estimation technique** — Fu & Murphy (Interspeech 2004) [原典・本文](https://www.isca-archive.org/interspeech_2004/fu04_interspeech.html) / DOI: 10.21437/Interspeech.2004-86
+- 何がわかった：簡単なRosenberg波形から初期値を作り、LF声門波形と時変ARX声道をKalman推定・局所最適化で同時に推定。合成母音/IY/、5声質各100条件で開閉時刻等の相対誤差4.63–43.18%、特に閉鎖後の戻り時間・振幅の推定にばらつき。男性の実声1文でEGG由来の開口率に対応する時刻の平均相対差10.47%。声門周期・モデル仮定に依存し、自然さ・kawaii・他話者一般化は未確認。
+- ラボで何を一つ試す：正解の発声パラメータが既知のSparkless合成音で、声源と声道推定の初期値を一変数ずつ振り、数値表の復元誤差と波形誤差を分離する。
+
+**Decision Tree Acoustic Models for ASR** — Ajmera & Akamine (Interspeech 2009) [原典・本文](https://www.isca-archive.org/interspeech_2009/ajmera09_interspeech.html) / DOI: 10.21437/Interspeech.2009-432
+- 何がわかった：WSJ0英語約7000発話84話者で学習、5千語閉語彙330発話8話者、同じ辞書・2-gram LM・MFCC・HMMで音響尤度を比較。決定木451kパラメータ（monophone）77.1%、triphone766k 87.1%、話者性別情報770k 88.1%、音響分割した木の集合747k 89.1%、GMM1.74M 92.5%。いずれも単語認識成績、パラメータ数はバイト数と別。HMM単語辞書・LMあり、MIMIの自由音素PERとは直接比較できない。
+- ラボで何を一つ試す：現在の音響表を大きくせず、音素前後の文脈や音響的話者クラスタを条件分岐で持たせる比較。表の実バイト数と未学習話者PER・速度を同条件で測る。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

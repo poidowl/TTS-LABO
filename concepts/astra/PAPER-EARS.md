@@ -2672,6 +2672,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：北米英語母語話者28人が24文を評価。録音の2kHz以上の倍音に100Hz帯域のランダム信号で振幅または位相変調を施すと、息声判定は通常6.67%→振幅15.33%／位相22.67%。実際の息声演技84.67%には遠く、強い周期同期の追加は音質悪化により本評価から除外された。録音加工でありkawaiiや新規文合成の実証ではない。
   - ラボで何を一つ試す：同じSparkless入力の高域倍音に対し、総エネルギーと低域を保って振幅変調だけ、または位相変調だけを個別に試聴。息と声の一体感および明瞭さを分けて評価。
 
+- **[Acoustic Observation Context Modeling in Segment Based Speech Recognition](https://doi.org/10.21437/ICSLP.1998-187)**（Szarvas・Matsunaga、1998、[本文 §3–4・表2–4](https://www.isca-archive.org/icslp_1998/szarvas98_icslp.pdf)）
+  - 何がわかった：ATR日本語520単語、学習男女各15人、未学習男女各5人。多項式区間モデルで前音素末尾も含めて評価すると、39次元・triphone・正規持続時間モデルの音素分類誤り率10.18%→9.16%（前区間30ms）、50msでは10.09%。3状態HMMは13.57%。前区間の確率で除算する別方式は逆に悪化。区間分類の成績であり、自由音素列PERとは同一でない。
+  - ラボで何を一つ試す：MIMIで境界前の10〜50msの実音響変化を同じ容量条件で採る比較を行い、未知話者の自由列PERと計算時間を測る。
+
+- **[Parameter Tying for Flexible Speech Recognition](https://doi.org/10.21437/ICSLP.1996-286)**（Simonin・Bodin・Jouvet・Bartkova、1996、[本文 §4・図1–4](https://www.isca-archive.org/icslp_1996/simonin96_icslp.pdf)）
+  - 何がわかった：France Télécomの仏語電話音声、約700短文で学習し、話者独立の数字・36単語・00〜99の孤立語を評価。ガウス分布を分割・再推定して近い分布を共有すると、同数の分布の基準モデルに対し誤り率が相対28%・30%・21%低下する最適条件があった。過学習時には統合で成績悪化。分布数の比較であり、総バイト数・自由列PERではない。
+  - ラボで何を一つ試す：MIMIの規則表を一律削る代わりに、類似する音素文脈の係数を同一容量で共有・再推定し、未知話者と未観測文脈のPERを分けて比較。
+
+- **[Voice Quality Analysis under the Pitch Effect](https://www.isca-archive.org/iscslp_2002/jiang02_iscslp.html)**（Jiang・Tao・Cai、2002、[本文 §3–4・表1–6](https://www.isca-archive.org/iscslp_2002/jiang02_iscslp.pdf)）
+  - 何がわかった：男女計3人、各約200の通常発声の孤立母音[a,i,u,e]を100〜450Hzの範囲で分析。息声指標H1−A3は低い音高域で増え、高域では減るか不変という傾向だが、全話者の[u]はほぼ一定、男性1人の[i]は単調増加。話者・母音ごとに関係が異なる。音響回帰であって聴取評価やkawaiiの証明ではない。
+  - ラボで何を一つ試す：同じ話者の同じ母音でF0だけ動かす条件と、元音声のF0帯域別H1−A3の関係も保つ条件を、他の条件を固定して聴き比べる。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

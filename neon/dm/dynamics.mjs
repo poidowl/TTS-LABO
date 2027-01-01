@@ -51,7 +51,7 @@ export const DYNAMICS_PARAMS = Object.freeze({
   omegaLip: 108,
   omegaTip: 145,
   omegaVelum: 58,
-  omegaPitch: 56,
+  omegaPitch: 38,
   omegaGlottis: 170,
   // Eq. 4.3: Supraglottal charge/bleed & nozzle-shear Reynolds turbulence
   alphaCharge: 150,

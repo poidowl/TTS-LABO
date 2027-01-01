@@ -45,6 +45,7 @@ export function renderDmBytes(dmInput, opts = {}) {
     disperseHighPhase: opts.disperseHighPhase ?? true,
   });
   const defaultDepth = Math.max(0.10, Math.min(0.72, 0.42 * vessel.depthScale));
+  const defaultBreathSwing = opts.causalOnly ? null : 1.2;
   const pcm = renderSparkless132(fs01, {
     seed: opts.seed ?? 108,
     glottalDepth: opts.glottalDepth ?? defaultDepth,
@@ -52,7 +53,7 @@ export function renderDmBytes(dmInput, opts = {}) {
     fricativeGuard: opts.fricativeGuard ?? true,
     residualScale: opts.residualScale ?? 0.92,
     connectHarmonics: opts.connectHarmonics ?? !opts.causalOnly,
-    ...(opts.interiorBreathSwingDb !== undefined ? { interiorBreathSwingDb: opts.interiorBreathSwingDb } : {}),
+    interiorBreathSwingDb: opts.interiorBreathSwingDb !== undefined ? opts.interiorBreathSwingDb : defaultBreathSwing,
     ...(opts.fricativeFrames !== undefined ? { fricativeFrames: opts.fricativeFrames } : {}),
   });
   return { dmBytes, fs01, pcm, sr: DM_SR, hop: DM_HOP, vessel, canonicalStates, transformedStates, frames };

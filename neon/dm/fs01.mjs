@@ -45,12 +45,11 @@ export function linearAt(arr, pos, length = arr.length) {
  */
 export function makeAperiodicShare(aper) {
   const voiceDeg = clamp(1 - aper[0] * aper[0] * 4, 0, 1);
-  const breathDeg = smoothstep(aper[1], 0.18, 0.45);
+  if (voiceDeg <= 0.05) return () => 1;
   return (f) => {
     const raw = linearAt(aper, f / 3000) ** 2;
-    if (voiceDeg <= 0.05) return raw;
-    const hiS = smoothstep(f, 5600 - 4000 * breathDeg, 8600 - 5000 * breathDeg);
-    const midS = 0.001 * smoothstep(f, 2600, 5200);
+    const hiS = smoothstep(f, 4800, 7800);
+    const midS = 0.001 * smoothstep(f, 2400, 4600);
     const clean = raw * (0.0004 + midS + (1 - 0.0004 - midS) * hiS);
     return voiceDeg * clean + (1 - voiceDeg) * raw;
   };
@@ -213,16 +212,22 @@ export function projectFs01_132(frames, opts = {}) {
     if (!(hz >= 60 && hz <= 900)) {
       throw new RangeError(`Pitch out of FS01 range: ${hz}`);
     }
-    if (prev) angle = (angle + 0.005 * (prev + hz)) % 1;
-    prev = hz;
+    const aper = row.slice(129, 134).map((q) => clamp(q, 0, 1));
+    const voicedFrame = aper[0] < 0.48;
+    if (voicedFrame) {
+      if (prev) angle = (angle + 0.005 * (prev + hz)) % 1;
+      prev = hz;
+    } else {
+      prev = 0;
+      prevPhi = null;
+    }
     const rawPhi = minPhase129(row);
     const phi = new Float64Array(N_ENV);
     for (let k = 0; k < N_ENV; k++) {
       phi[k] = prevPhi ? 0.45 * prevPhi[k] + 0.55 * rawPhi[k] : rawPhi[k];
     }
-    prevPhi = phi;
+    if (voicedFrame) prevPhi = phi;
     const phiH1 = linearAt(phi, hz / BIN_HZ);
-    const aper = row.slice(129, 134).map((q) => clamp(q, 0, 1));
     write(
       i,
       hz,

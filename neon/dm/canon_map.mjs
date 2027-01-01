@@ -183,14 +183,14 @@ export function dmRowToCanonicalState(row, carryPitchSt = 0) {
     );
   }
 
-  // Physiological harmonic-to-aspiration sigma in power domain (pure <1.5 kHz; VesselOp.sigmaScale dials breathiness)
+  // Crystal-pure voiced harmonics below 5 kHz, silky breath halo entering smoothly above
   const tailBreath = clamp((oq - 0.48) / 0.42, 0, 1);
-  const xStart = 5200 - 1800 * tailBreath;
+  const xStart = 5800 - 1800 * tailBreath;
   const xEnd = 9200 - 2400 * tailBreath;
   const sigma = new Array(5);
   for (let j = 0; j < 5; j++) {
     const xover = smoothstep(AP_HZ[j], xStart, xEnd);
-    const sVoice = CANON.minSigma + 0.86 * xover + (0.02 + 0.14 * tailBreath) * smoothstep(AP_HZ[j], 1500, 4200);
+    const sVoice = CANON.minSigma + 0.86 * xover + 0.05 * tailBreath * smoothstep(AP_HZ[j], 3000, 5800);
     const sNoise = aspShare * (0.01 + 0.99 * xover) + turbShare;
     sigma[j] = voiced ? clamp(voiceShare * sVoice + sNoise, CANON.minSigma, 1) : 1;
   }

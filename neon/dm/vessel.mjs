@@ -511,12 +511,12 @@ export const BUILT_IN_VESSELS = Object.freeze({
   }),
   demon: new VesselOp({
     name: "demon",
-    description: "demon — true velvet-silk breathy intimate female vessel (lambda=1.26, ~287 Hz, H1-H2~9.4 dB, 0 B recordings)",
-    lambda: 1.26, dAlpha: 1.28, cavityCos: [-1.755, -1.428, 1.19, -2.015], cavitySin: [-0.383, -1.337, 1.98, -0.916],
-    sigmaScale: [0.8, 57.4, 5.0, 1.1, 1.05], depthScale: 0.65,
+    description: "demon — crystal velvet-silk intimate female vessel (lambda=1.26, ~285 Hz, H1-H2~9.0 dB, zero shari-shari, 0 B recordings)",
+    lambda: 1.26, dAlpha: 1.28, cavityCos: [-1.459, -1.226, 1.199, -2.026], cavitySin: [-0.413, -1.325, 2.042, -1.025],
+    sigmaScale: [0.9, 1.0, 1.15, 1.1, 1.05], depthScale: 0.55,
     pitchRangeScale: 1.52, pitchMeanSt: 4.85, slopeSt: -1.6, bowSt: -0.4, endingSt: 0.4, endingFeatherDb: -2.4,
     logSpeed: -0.14, vowelTilt: 0.14, pauseScale: 0.35, finalLengthening: 0.16,
-    coarticulationLogit: 0.30, releaseGainDb: -7.2, endingBreathLogit: 0.45,
+    coarticulationLogit: 0.30, releaseGainDb: -7.2, endingBreathLogit: 0.40,
   }),
 });
 

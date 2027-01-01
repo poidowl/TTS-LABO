@@ -236,9 +236,11 @@ test("DM10 Gate: 12 B/10 ms (9.6 kbps) format, bit-exact .akina round-trip, Fant
   const unvRows = decodeDm12(unvOnly.dmBytes).rows;
   for (let f = 14; f < 22; f++) {
     assert.equal(unvRows[f].dPitchSt, null, `voiceless /sh/ frame ${f} must not leak voiced hum`);
+    assert.equal(unvOnly.fs01[16 + f * 132 + 2], 0, `voiceless /sh/ frame ${f} must emit zero ghost H1 atom`);
   }
   for (let f = 48; f < 54; f++) {
     assert.equal(unvRows[f].dPitchSt, null, `voiceless /k/ frame ${f} must not leak voiced hum`);
+    assert.equal(unvOnly.fs01[16 + f * 132 + 2], 0, `voiceless /k/ frame ${f} must emit zero ghost H1 atom`);
   }
   const silNulls = unvOnly.frames.slice(30, 48).filter((x) => x === null).length;
   assert.ok(silNulls >= 10, `expected >= 100 ms clean NULL REST silence inside 180 ms pause, got ${silNulls * 10} ms`);

@@ -2872,6 +2872,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - わかったこと：400MHz PDA、ドイツ語ナビ2500語・約300文法規則、評価13話者52分。既存HMMを再学習せず整数演算/8bit量子化等でRTF28→5.2、WER19.7→20.2%、音響モデル容量1/4。全最適化ではRTF2.6・WER23.0%。近接フレームの平均統合は単独でWER20.2%、残響・雑音では効きにくい。自由音素認識ではない。
   - ラボで一つ試す：MIMIの可読原表を残し、実行時量子化のみでPER・バイト数・速度の変化を未見話者で測り、フレーム平均化は別実験に分離する。
 
+- **[Place of articulation cues for voiced and voiceless plosives and fricatives in syllable-initial position](https://doi.org/10.21437/ICSLP.2000-764)**（Chen・Alwan、UCLA、ICSLP 2000、表3–4）
+  - わかったこと：米英語成人男女各2人のCV（8子音×3母音×4反復）で、母音開始F1付近のレベルと直前の雑音レベルとの差から唇音／歯茎音を分類。摩擦音84〜100%、破裂音81〜100%（高域雑音との比較）。母音によってフォルマント単独は不安定。既知区間・同一小標本での分類で、未見話者PERや人間の聴取成績ではない。
+  - ラボで一つ試す：MIMIの子音特徴に母音開始と直前雑音の相対レベルを一項目だけ加え、自由音素列で未見話者の調音位置誤りが減るか評価する。
+
+- **[Effect of Formant and F0 Discontinuity on Perceived Vowel Duration: Impacts for Concatenative Speech Synthesis](https://doi.org/10.21437/Interspeech.2017-1161)**（Bořil・Šturm・Skarnitzl・Volín、Charles University、Interspeech 2017、図2）
+  - わかったこと：チェコ語男性合成4文、母語話者25人の二択聴取。母音後半だけのF1/F2 ±11.5%変化で実時間不変でも短く／長く知覚された例あり。F0 ±2半音単独は一貫した効果なし、同一F2変化を母音全体に施した1対照も非有意。/iː/ は全8対象操作で有意効果なし。文末では響きの変化も時間知覚に影響しうるが、可愛さや日本語のモーラは未測定。
+  - ラボで一つ試す：同じ実時間の母音で響きだけを終端に向けて変化させ、自然な滑らかさを維持した場合と急変の場合の耳で感じる長さを比べる。
+
+- **[A speech formant synthesizer based on harmonic + random formant-waveforms representations](https://doi.org/10.21437/Eurospeech.1993-387)**（Grau・d'Alessandro・Richard、Eurospeech 1993、要旨のみ）
+  - わかったこと：PACOは準周期成分とランダム共鳴波形を併用し、振幅を並列フォルマント、周期成分の位相を直列フォルマント、ランダム成分の位相を乱数で決める方式。並列合成の位相干渉を避けつつ各共鳴の強さを制御する設計で、単独のフォルマント合成と接合TTSへの実装が報告されている。ソース・定量評価未確認。
+  - ラボで一つ試す：同じ振幅スペクトルのGenesis出力で周期成分の相対位相だけを変え、ブザー感と波形ピークの関係を耳と測定で分けて確かめる。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

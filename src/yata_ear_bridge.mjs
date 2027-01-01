@@ -161,7 +161,7 @@ const YATA_EAR_AXES_F79_F93_AND_F94 = Object.freeze([
     relatedYataAxis: "Implemented directly in poidowl/yata (dev/v0.14) as F75_BANDPASS_HISS_SHELF",
     tier: "diagnostic_only",
     earQuote: "しゃりしゃりというか…S1とS3とS4とS6、しゃりっとる",
-    acoustics: "Audible 5.5-8.5 kHz hiss trapped below an abrupt >8.5 kHz brick-wall cutoff (Parseval-normalized 6.8 kHz / 10 kHz 4th-order SVF cliff >= +16.5 dB, shelfRel >= -48.5 dB, non-tonal lagR < 0.45).",
+    acoustics: "Audible 5.5-8.5 kHz hiss trapped below an abrupt >8.5 kHz brick-wall cutoff (Parseval-normalized 6.8 kHz / 10 kHz 4th-order SVF cliff >= +16.5 dB, 6.8/3.6 kHz active-frame lower quartile > 0 dB, shelfRel >= -48.5 dB, non-tonal lagR < 0.45).",
     causalFixSan0: "Replace brick-wall upper-band cutoff with smooth broadband upper-air taper past 8.5 kHz and continuous harmonic-to-residual crossover.",
   },
 ]);

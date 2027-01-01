@@ -37,8 +37,45 @@ test("Unified Gate retains eight checks and separates profile observations from 
   assert.ok(text.includes("[FAIL] MIMI_01"));
 });
 
+test("MIMI keeps the same energy event but distinguishes a moving resonance from a fixed tone", () => {
+  for (const sr of [24000, 48000]) {
+    const event = (slope) => {
+      const x = new Float32Array(sr / 2);
+      for (let i = 0; i < sr * 0.02; i++) {
+        const t = i / sr;
+        const envelope = Math.min(1, t / 0.003, (0.02 - t) / 0.003);
+        x[sr / 4 + i] = 0.25 * envelope * Math.sin(2 * Math.PI * (3600 + 0.5 * slope * t) * t);
+      }
+      return evaluateUnifiedGate(x, sr);
+    };
+    const steady = event(0);
+    const moving = event(120000);
+    assert.ok(steady.raw.mimi.rules.SOLO.count && moving.raw.mimi.rules.SOLO.count);
+    assert.ok(steady.failedIds.includes("MIMI_01"));
+    assert.ok(!moving.failedIds.includes("MIMI_01"));
+  }
+});
+
+// Additional offline controls for this regression (no recordings in git).
+// kyutai/tts-voices 323332d33f997de8394f24a193e1a76df720e01a, original voice-donations/
+// WAVs excluding enhanced files, Hub siblings in order, zero-based indices
+// 3,11,32,38,41,43,46,54,67,80,84,100,101,114,117,120,121,127,154,165,168,172,178,183,188,208,217,224.
+// First holdout, entries 1–10 per recursive rhasspy/dataset-voice-* tree (WAV/FLAC).
+// After fixing the tone estimator use the next 10 per speaker as a new holdout.
+// flemishguy 2576e9c8e5b6eec92e45010b5ede87c4f836f21e, kathleen c51cb971036a127359b43c621f26ca5081eab13e,
+// kerstin f73127135cf80d6ef52aef6af58c49774f4fd625, nathalie 3b3e91f39d13e2e681d8937575efb9bd3b3d8f5c.
+// Native rate, mono PCM16 (mean stereo). Controls use x scaled to peak 0.5. Compare
+// LP(x) and LP(x + 0.03*h/std(h)), h = BP(default_rng(2027 + index).standard_normal(n)).
+// SciPy Butterworth sosfiltfilt, LP(10,7800 Hz), BP(8,5500–8100 Hz). Use source indices
+// above or 0–39 then 40–79 in listed order. Round *32767 to PCM16 and run npm run gate -- file.wav --json.
+// On the second 40 (new recordings, same four speakers) neither raw nor LP alone vetoed.
+// T26 was unavailable on 11 raw and all 40 LP. C5 was unavailable on 3 raw.
+// All 40 LP+hiss copies vetoed specifically on T26. This is one injection level.
 test("Unified Gate & T26/F94 catch isolated 5.5-8.5 kHz bandpass hiss shelf (shari-shari cutoff) while passing broadband air", () => {
-  const sr = 48000;
+  for (const sr of [24000, 48000]) exerciseShelf(sr);
+});
+
+function exerciseShelf(sr) {
   const dur = 1.2;
   const n = Math.round(sr * dur);
   let seed = 9401;
@@ -98,6 +135,44 @@ test("Unified Gate & T26/F94 catch isolated 5.5-8.5 kHz bandpass hiss shelf (sha
   assert.equal(t26Air.triggered, false, t26Air.evidence);
   assert.equal(airGate.passed, true, airGate.failedIds.join(","));
   assert.equal(airGate.raw.caress.electricClickFlag, false);
+
+  // The same missing upper band with and without a persistent noise shelf.
+  // Both inputs contain broadband excitation below the cutoff.
+  const limited = base.slice();
+  for (let hz = 1000; hz < 7700; hz += 37) {
+    const phase = rng() * 2 * Math.PI;
+    for (let i = 0; i < n; i++) limited[i] += 0.0005 * Math.sin(2 * Math.PI * hz * i / sr + phase);
+  }
+  const noisy = limited.map((v, i) => v + 0.10 * shelfNoise[i]);
+  const clean = evaluateUnifiedGate(limited, sr);
+  const dirty = evaluateUnifiedGate(noisy, sr);
+  const id = t26Shelf.id;
+  assert.ok(clean.raw.mirror.invariants.hfShelfCliffDb >= 16.5);
+  assert.ok(clean.raw.mirror.invariants.hfShelfPresenceDb >= -48.5);
+  assert.ok(clean.raw.mirror.invariants.hfShelfLagR < 0.45);
+  assert.ok(clean.passed);
+  assert.ok(clean.observations.unobserved.includes(id));
+  assert.match(formatUnifiedGateReport(clean), /\[N\/A\] YATA_EAR/);
+  assert.ok(!dirty.passed && !dirty.observations.unobserved.includes(id));
+  assert.ok(dirty.checks.flatMap(c => c.defects).includes(id));
+  for (const g of [clean, dirty]) {
+    const m = g.raw.mirror.mirrors.find(t => t.id === id);
+    const f = g.raw.yata.falsifiers.find(t => t.id === f94Shelf.id);
+    assert.equal(f.observed, m.observed);
+    assert.equal(f.triggered, m.triggered);
+  }
+}
+
+test("T26 distinguishes an unavailable band or duration from a measured result", () => {
+  for (const [sr, ms] of [[16000, 1000], [48000, 500]]) {
+    const x = Float32Array.from({ length: sr * ms / 1000 }, (_, i) => 0.1 * Math.sin(i));
+    const g = evaluateUnifiedGate(x, sr);
+    const t = g.raw.mirror.mirrors.find(m => m.id.startsWith("T26_"));
+    assert.equal(t.observed, false);
+    assert.equal(t.triggered, false);
+    assert.ok(g.observations.unobserved.includes(t.id));
+    assert.ok(t.evidence.includes(sr + "Hz"));
+  }
 });
 
 

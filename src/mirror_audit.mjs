@@ -19,6 +19,8 @@ import { evaluate10Axes } from "./filter1d.mjs";
 import { analyzeLagRgb } from "./lag_rgb.mjs";
 import { resampleTo } from "./wav.mjs";
 
+const SHELF_CLIFF_DB = 16.5;
+
 export const DEFAULT_PROTOCOL = Object.freeze({
   L1: "こんにちは、きょうもかわいくしゃべるよ。",
   L2: "さしすせそ、たちつてと、ぱぴぷぺぽ。",
@@ -100,6 +102,7 @@ export function extractZeroFftInvariants(samplesIn, srIn = 48000, lagAnalysis = 
       midHollowDb: 0.0,
       hfShelfObservable: false,
       hfShelfCliffDb: 0.0,
+      hfShelfRiseDb: null,
       hfShelfPresenceDb: -90.0,
       hfShelfLagR: 0.0,
     };
@@ -894,6 +897,7 @@ export function extractZeroFftInvariants(samplesIn, srIn = 48000, lagAnalysis = 
   // 14. Zero-FFT 1D Parseval-Normalized Bandpass Hiss Shelf Detector (T26: catches trapped 5.5-8.5 kHz hiss cliff above 8.5 kHz)
   let hfShelfObservable = false;
   let hfShelfCliffDb = 0.0;
+  let hfShelfRiseDb = null;
   let hfShelfPresenceDb = -90.0;
   let hfShelfLagR = 0.0;
   if (srIn >= 24000 && samplesIn.length >= Math.round(srIn * 0.6)) {
@@ -931,6 +935,9 @@ export function extractZeroFftInvariants(samplesIn, srIn = 48000, lagAnalysis = 
     };
     const fAir = srNat >= 28000 ? 10000.0 : 9800.0;
     const bwAir = srNat >= 28000 ? 2200.0 : 1800.0;
+    // Compare both flanks. A low-pass recording alone has an upper
+    // cliff too. Use the same bandwidth and digital gain correction below.
+    const { out: bLow, impE: impL } = runBp2WithParseval(3600, 2200);
     const { out: bShelf, impE: impS } = runBp2WithParseval(6800.0, 2200.0);
     const { out: bAir, impE: impA } = runBp2WithParseval(fAir, bwAir);
     const wH = Math.max(160, Math.round(0.020 * srNat));
@@ -946,16 +953,18 @@ export function extractZeroFftInvariants(samplesIn, srIn = 48000, lagAnalysis = 
       frH.push({ s0, r });
     }
     let sumFullH = 1e-18, sumShelfH = 1e-18, sumAirH = 1e-18, actH = 0;
-    const shelfLagArr = [];
+    const shelfLagArr = [], shelfRise = [];
     for (const fr of frH) {
       if (fr.r < maxRH * 0.16) continue;
       actH++;
-      let eF = 0, eS = 0, eA = 0;
+      let eF = 0, eS = 0, eA = 0, eL = 0;
       for (let i = fr.s0; i < fr.s0 + wH; i++) {
         eF += samplesIn[i] * samplesIn[i];
+        eL += bLow[i] * bLow[i];
         eS += bShelf[i] * bShelf[i];
         eA += bAir[i] * bAir[i];
       }
+      shelfRise.push(10 * Math.log10((eS / impS + 1e-18) / (eL / impL + 1e-18)));
       sumFullH += eF;
       sumShelfH += eS;
       sumAirH += eA;
@@ -969,10 +978,14 @@ export function extractZeroFftInvariants(samplesIn, srIn = 48000, lagAnalysis = 
       }
     }
     if (actH >= 8) {
-      hfShelfObservable = true;
+      // Positive lower quartile means the shelf persists through at
+      // least three quarters of speech, rather than a brief fricative.
+      hfShelfRiseDb = Number(quantile(shelfRise, 0.25).toFixed(2));
       hfShelfCliffDb = Number((10.0 * Math.log10((sumShelfH / impS + 1e-18) / (sumAirH / impA + 1e-18))).toFixed(2));
       hfShelfPresenceDb = Number((10.0 * Math.log10((sumShelfH + 1e-18) / sumFullH)).toFixed(2));
       hfShelfLagR = Number((shelfLagArr.length ? quantile(shelfLagArr, 0.5) : 0).toFixed(3));
+      hfShelfObservable = shelfLagArr.length >= 8 && hfShelfPresenceDb >= -48.5 &&
+        (hfShelfCliffDb < SHELF_CLIFF_DB || hfShelfRiseDb > 0);
     }
   }
 
@@ -987,6 +1000,7 @@ export function extractZeroFftInvariants(samplesIn, srIn = 48000, lagAnalysis = 
     whisperSizzleP75Db,
     hfShelfObservable,
     hfShelfCliffDb,
+    hfShelfRiseDb,
     hfShelfPresenceDb,
     hfShelfLagR,
     consDryScratchDb,
@@ -1041,6 +1055,7 @@ export function evaluateMirror16(samples, sampleRate, opts = {}) {
   const l = axes10.ledgerVal;
   const s = lag.summary;
 
+  const hissShelf = inv.hfShelfObservable && inv.hfShelfRiseDb > 0 && inv.hfShelfLagR < 0.45;
   const mirrors = [
     // === Core-6 Veto Mirrors ===
     {
@@ -1539,18 +1554,12 @@ export function evaluateMirror16(samples, sampleRate, opts = {}) {
       tier: "tier1_cavity",
       label: "高域バンドパス帯域閉じ込めシャリつき・8.5kHz絶壁カットオフ (Bandpass-Trapped High-Band Hiss Shelf)",
       observed: inv.hfShelfObservable,
-      score:
-        inv.hfShelfObservable && inv.hfShelfPresenceDb >= -48.5 && inv.hfShelfLagR < 0.45
-          ? round3(clamp01((inv.hfShelfCliffDb - 11.5) / 10.0))
-          : 0,
-      triggered:
-        inv.hfShelfObservable &&
-        inv.hfShelfPresenceDb >= -48.5 &&
-        inv.hfShelfLagR < 0.45 &&
-        inv.hfShelfCliffDb >= 16.5,
-      evidence: inv.hfShelfObservable
-        ? `hfShelfCliff(6.8k/10k)=${inv.hfShelfCliffDb}dB (broadband<16.5dB), shelfRel=${inv.hfShelfPresenceDb}dB, lagR=${inv.hfShelfLagR}`
-        : `unobservable(sr=${sampleRate}Hz<24kHz)`,
+      score: hissShelf ? round3(clamp01((inv.hfShelfCliffDb - 11.5) / 10.0)) : 0,
+      triggered: hissShelf && inv.hfShelfCliffDb >= SHELF_CLIFF_DB,
+      evidence: inv.hfShelfRiseDb == null
+        ? `unobservable (requires >=24kHz, >=600ms and >=8 active frames, got ${sampleRate}Hz and ${samples.length} samples)`
+        : (inv.hfShelfObservable ? "" : "unobservable (weak shelf or upper cutoff alone) ") +
+          `cliff=${inv.hfShelfCliffDb}dB, riseP25(6.8k/3.6k)=${inv.hfShelfRiseDb}dB, shelfRel=${inv.hfShelfPresenceDb}dB, lagR=${inv.hfShelfLagR}`,
     },
   ];
 
@@ -1649,15 +1658,14 @@ export function auditDiscrimination(idealClips, candClips) {
     idealClips[0]?.mirror?.mirrors || candClips[0]?.mirror?.mirrors || [];
   const axisMeta = sampleMirrorList.map((m) => ({ id: m.id, tier: m.tier, label: m.label }));
 
-  const nIdeal = idealClips.length;
-  const nCand = candClips.length;
-
   const axisRows = axisMeta.map((ax) => {
+    let nIdeal = 0, nCand = 0;
     let iFire = 0, cFire = 0, iScoreSum = 0, cScoreSum = 0;
     const byEngine = {};
     for (const c of idealClips) {
       const m = c.mirror.mirrors.find((x) => x.id === ax.id);
-      if (m) {
+      if (m && m.observed !== false) {
+        nIdeal++;
         if (m.triggered) iFire++;
         iScoreSum += m.score;
       }
@@ -1665,9 +1673,10 @@ export function auditDiscrimination(idealClips, candClips) {
     for (const c of candClips) {
       const eng = c.voice || c.engine || c.label;
       if (!byEngine[eng]) byEngine[eng] = { fire: 0, total: 0 };
-      byEngine[eng].total++;
       const m = c.mirror.mirrors.find((x) => x.id === ax.id);
-      if (m) {
+      if (m && m.observed !== false) {
+        nCand++;
+        byEngine[eng].total++;
         if (m.triggered) {
           cFire++;
           byEngine[eng].fire++;
@@ -1679,7 +1688,8 @@ export function auditDiscrimination(idealClips, candClips) {
     const cRate = nCand ? cFire / nCand : 0;
     const gap = cRate - iRate;
     let role = "CLEAR";
-    if (ax.tier === "core" && iFire > 0) role = "CORE_IDEAL_FP";
+    if (!nIdeal || !nCand) role = "UNOBSERVED";
+    else if (ax.tier === "core" && iFire > 0) role = "CORE_IDEAL_FP";
     else if (iRate > 0.2) role = "IDEAL_FP";
     else if (iFire === 0 && cFire > 0) role = "TRUE_DISCRIMINATOR";
     else if (cFire > 0 && gap >= 0.15) role = "PARTIAL_DISCRIMINATOR";
@@ -1689,13 +1699,13 @@ export function auditDiscrimination(idealClips, candClips) {
       ...ax,
       idealFires: iFire,
       idealN: nIdeal,
-      idealRate: Number(iRate.toFixed(3)),
-      idealMeanScore: nIdeal ? Number((iScoreSum / nIdeal).toFixed(3)) : 0,
+      idealRate: nIdeal ? Number(iRate.toFixed(3)) : null,
+      idealMeanScore: nIdeal ? Number((iScoreSum / nIdeal).toFixed(3)) : null,
       candFires: cFire,
       candN: nCand,
-      candRate: Number(cRate.toFixed(3)),
-      candMeanScore: nCand ? Number((cScoreSum / nCand).toFixed(3)) : 0,
-      discrimGap: Number(gap.toFixed(3)),
+      candRate: nCand ? Number(cRate.toFixed(3)) : null,
+      candMeanScore: nCand ? Number((cScoreSum / nCand).toFixed(3)) : null,
+      discrimGap: nIdeal && nCand ? Number(gap.toFixed(3)) : null,
       role,
       byEngine,
     };
@@ -1732,8 +1742,8 @@ export function auditDiscrimination(idealClips, candClips) {
   const idealCoreFpClips = idealClips.filter((c) => c.mirror.coreVetoCount > 0).length;
 
   return {
-    idealN: nIdeal,
-    candN: nCand,
+    idealN: idealClips.length,
+    candN: candClips.length,
     idealCoreFpClips,
     trueDiscriminators: axisRows.filter((r) => r.role === "TRUE_DISCRIMINATOR").sort((a, b) => b.candRate - a.candRate),
     miscalibratedAxes: axisRows.filter((r) => r.role === "CORE_IDEAL_FP" || r.role === "IDEAL_FP" || r.role === "NON_DISCRIMINATING"),
@@ -1766,11 +1776,11 @@ export function formatDiscriminationMarkdown(audit) {
     lines.push("");
   }
 
-  lines.push(`### 2. 真の欠陥候補軸（理想棚 0/${audit.idealN} かつ 実験候補のみ発火）`);
+  lines.push(`### 2. 真の欠陥候補軸（両群の観測分のうち実験候補のみ発火）`);
   lines.push(`| 軸ID | 層 | 診断内容 | 理想棚 | 実験候補棚 | 識別ギャップ |`);
   lines.push(`|---|---|---|---:|---:|---:|`);
   if (!audit.trueDiscriminators.length) {
-    lines.push(`| (該当なし) | - | すべての候補が理想棚と同等にクリア | 0/${audit.idealN} | 0/${audit.candN} | +0.0% |`);
+    lines.push(`| (該当なし) | - | 該当軸なし | - | - | - |`);
   } else {
     for (const r of audit.trueDiscriminators) {
       lines.push(
@@ -1784,12 +1794,17 @@ export function formatDiscriminationMarkdown(audit) {
   lines.push(`| 軸ID | 判定タグ | 理想棚 | 実験候補棚 | 平均スコア (理想 -> 候補) |`);
   lines.push(`|---|---|---:|---:|---|`);
   if (!audit.miscalibratedAxes.length) {
-    lines.push(`| (誤爆なし) | CLEAN | 0/${audit.idealN} | - | 全軸が理想棚 <= 20% を維持 |`);
+    lines.push(`| (該当なし) | - | - | - | - |`);
   } else {
     for (const r of audit.miscalibratedAxes) {
       lines.push(
         `| \`${r.id}\` | ${r.role} | ${r.idealFires}/${r.idealN} | ${r.candFires}/${r.candN} | ${r.idealMeanScore} -> ${r.candMeanScore} |`
       );
+    }
+  }
+  for (const r of audit.axisRows) {
+    if (r.idealN !== audit.idealN || r.candN !== audit.candN) {
+      lines.push(`| ${r.id} | N/A（未観測数） | ${audit.idealN - r.idealN} | ${audit.candN - r.candN} | 集計対象外 |`);
     }
   }
   return lines.join("\n");

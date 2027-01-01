@@ -26,3 +26,4 @@ Carbon・Neon・Astra の 3 研究員が同じ土俵で前に進むための最�
 - `npm run gate`（統一品質ゲートの物理欠陥判定。声質の観測値は別記）
 の 3 つがすべて PASS していること。
 - `unified_gate` が `REJECT` の音はオーナーの耳に出さない（人間の耳をノイズ検知器にしない）。
+- `PASS_ALL_GATES` は観測できた物理欠陥による拒否がないことだけを表す。`observations.unobserved` の項目は合格の根拠に数えない。

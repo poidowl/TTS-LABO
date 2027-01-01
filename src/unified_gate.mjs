@@ -22,24 +22,31 @@ export const UNIFIED_GATE_DEFAULTS = Object.freeze({
 });
 
 function tonalBurst(x, sr, { startMs, endMs }) {
-  // A pure tone obeys d[n-1]+d[n+1] = 2*cos(w)*d[n].
-  // Require a high-band line with 20 dB prediction SNR, not simply
-  // the high-band energy jump also found at consonant releases.
+  // A sinusoid satisfies d[n-k]+d[n+k] = 2*cos(k*w)*d[n] at EVERY lag.
+  // One adjacent pair also fits ordinary resonant speech. Check up to
+  // a quarter of the window so each fit keeps at least half the samples.
   if (sr <= 6000) return false;
   const hop = Math.round(sr * 0.005);
   const end = endMs / 5 * hop;
   const limit = 2 * Math.cos(2 * Math.PI * 3000 / sr);
-  for (let first = startMs / 5 * hop; first + hop <= end; first += hop) {
-    let xx = 0, xy = 0, yy = 0;
-    for (let i = first + 2; i < first + hop - 1; i++) {
-      const mid = x[i] - x[i - 1];
-      const sides = x[i - 1] - x[i - 2] + x[i + 1] - x[i];
-      xx += mid * mid;
-      xy += mid * sides;
-      yy += sides * sides;
+  frame: for (let first = startMs / 5 * hop; first + hop <= end; first += hop) {
+    let residual = 0, energy = 0;
+    for (let k = 1; k <= hop / 4; k++) {
+      let xx = 0, xy = 0, yy = 0;
+      for (let i = first + k + 1; i < first + hop - k; i++) {
+        const mid = x[i] - x[i - 1];
+        const sides = x[i - k] - x[i - k - 1] + x[i + k] - x[i + k - 1];
+        xx += mid * mid;
+        xy += mid * sides;
+        yy += sides * sides;
+      }
+      if (!xx || (k === 1 && xy >= limit * xx)) continue frame;
+      const a = xy / xx;
+      // Normalize by the squared norm of the residual filter [1, -a, 1].
+      residual += Math.max(0, yy - a * xy) / (2 + a * a);
+      energy += xx;
     }
-    if (xy < limit * xx &&
-        xx * yy - xy * xy < 0.01 * xx * xx) return true;
+    if (residual < 0.01 * energy) return true; // 20 dB prediction SNR
   }
   return false;
 }
@@ -149,9 +156,10 @@ export function evaluateUnifiedGate(samples, sampleRate, opts = {}) {
   // and the original IDs. For an observation-only row, pass means no veto.
   const checks = diagnostics.map(({ id, value }) => {
     const issues = defects[id];
+    const unavailable = id === "YATA_EAR_F79_F93" && !inv.hfShelfObservable;
     return {
       id, pass: !issues?.length, value,
-      threshold: issues ? "no physical defect" : "observation only",
+      threshold: unavailable ? "unobserved" : issues ? "no physical defect" : "observation only",
       defects: issues ?? [],
     };
   });
@@ -182,7 +190,8 @@ export function formatUnifiedGateReport(res, label = "audio") {
     `[Unified Gate] ${label} -> ${res.verdict} (physical defects: ${res.checks.flatMap(c => c.defects ?? []).join(", ") || "none"}) | dur=${res.observations.durationSec}s @ ${res.observations.sampleRate}Hz | FlightSVD=${res.observations.flightTractSvd90}`,
   ];
   for (const c of res.checks) {
-    const mark = c.threshold === "observation only" ? "OBS" : c.pass ? "PASS" : "FAIL";
+    const mark = !c.pass ? "FAIL" : c.threshold === "observation only" ? "OBS" :
+      c.threshold === "unobserved" ? "N/A" : "PASS";
     lines.push(`  [${mark}] ${c.id.padEnd(19)} : ${c.value}  (${c.defects?.join(", ") || c.threshold})`);
   }
   if (res.observations.unobserved?.length) lines.push("  Unobserved: " + res.observations.unobserved.join(", "));

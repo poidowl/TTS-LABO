@@ -54,6 +54,27 @@ test("Tier-1 Long-Tract Skeleton mirror catches male falsetto disguise while pas
   assert.ok(diff.skeletonDelta.cavityMsDelta > 0.15, `Expected longer cavity lag on male falsetto: delta=${diff.skeletonDelta.cavityMsDelta}ms`);
 });
 
+test("auditDiscrimination excludes missing observations from both denominators", () => {
+  const clip = (observed, triggered) => ({
+    engine: "test",
+    mirror: { mirrors: [{ id: "T26_BANDPASS_HISS_SHELF", observed, triggered, score: Number(triggered) }] },
+  });
+  const missing = clip(false, false);
+  const hiss = clip(true, true);
+  const unavailable = auditDiscrimination([missing], [hiss]);
+  assert.equal(unavailable.trueDiscriminators.length, 0);
+  assert.equal(unavailable.axisRows[0].idealRate, null);
+  assert.equal(unavailable.axisRows[0].discrimGap, null);
+  assert.match(formatDiscriminationMarkdown(unavailable), /N\/A（未観測数）/);
+  const mixed = auditDiscrimination([missing, clip(true, false)], [missing, hiss]);
+  const [r] = mixed.trueDiscriminators;
+  assert.equal(r.idealN, 1);
+  assert.equal(r.candN, 1);
+  assert.equal(r.candRate, 1);
+  assert.equal(r.candMeanScore, 1);
+  assert.deepEqual(r.byEngine.test, { fire: 1, total: 1 });
+});
+
 test("auditDiscrimination separates True Discriminators from Ideal Shelf and formats GitHub Issue Markdown", () => {
   const sIdeal = synthBioReference(DEFAULT_PROTOCOL.L2, { preset: "female_ideal", sr: 48000 });
   const sChimera = synthChimera01(DEFAULT_PROTOCOL.L2, { seed: 2024 });

@@ -2908,6 +2908,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - わかったこと：同じ英語発話のLF声門波形をRd 0.49〜2.84で変化、F0固定で声門波形・励起強度・息を連動させた11合成刺激と元音を英語母語30人が5回評価。緊張側は怒り、弛緩側は悲しみ、中間は満足が多い傾向だが一対一対応はない。緊張最大の怒り27%、興奮21%。話者・発話限定、励起強度等も変化、kawaiiや日本語は未評価。
   - ラボで一つ試す：同一声道・F0でLF波形の緊張度を段階的に変え、一定RMS対照も用意して、感情・可愛さ・ブザー感が独立かを比較する。
 
+**Speech intelligibility derived from exceedingly sparse spectral information** — Greenberg, Arai & Silipo (ICSLP 1998) [原典・本文](https://www.isca-archive.org/icslp_1998/greenberg98_icslp.html) / DOI: 10.21437/ICSLP.1998-473
+- 何がわかった：TIMIT英語朗読を16kHzで4本の狭帯域（298–375、750–945、1890–2381、4762–6000Hz）に分離。米英語母語の聴者13名は単独帯域2–9%に対し全4本同時88.8%の単語正答。別17名の実験では帯域間の50msずれで53.6–65.0%（同期88.3%）。各文4回まで聴取可。人間による文脈ありの単語正答率であり、挿入誤り込みWERでも音素単独認識でもない。
+- ラボで何を一つ試す：同一発話の4帯域を同期・25/50msずらしで比較し、MIMIのPERと人の聴き取りを分ける。帯域の平均強度だけでなく、帯域間の変化の時刻を保持する価値を測る。
+
+**Temporal constraints on speech intelligibility as deduced from exceedingly sparse spectral representations** — Silipo, Greenberg & Arai (Eurospeech 1999) [原典・本文](https://www.isca-archive.org/eurospeech_1999/silipo99_eurospeech.html) / DOI: 10.21437/Eurospeech.1999-677
+- 何がわかった：TIMIT英語朗読の4狭帯域、遅延実験16名。同期84%の単語正答から中央2帯域250ms遅延で41%。低域2帯域の包絡変調は約15Hzで成績が飽和する一方、高域2本は21Hzでも未飽和。各条件10文、4回まで聴取可能、同期70%未満の聴者は分析除外。3–8Hzだけを言語情報・声成立の必要十分条件とする根拠ではない。
+- ラボで何を一つ試す：同じ波形の高域包絡だけ8/15/25Hzで低域通過させ、摩擦・破裂音のPERと声質の変化を別々に測る。全帯域一律の平滑化と比較する。
+
+**Phone transition acoustic modeling: application to speaker independent and spontaneous speech systems** — Nedel, Singh & Stern (ICSLP 2000) [原典・本文](https://www.isca-archive.org/icslp_2000/nedel00_icslp.html) / DOI: 10.21437/ICSLP.2000-876
+- 何がわかった：CMU Sphinx-IIIのHMMで音素中央と隣接音への移行を別の単位にした。MULT_REG朗読約2時間で学習、朗読・自発話各約0.5時間の試験。中央状態を復号辞書から省くと自発話WER52.5→50.7%、朗読19.8→23.4%。ただし通常の文脈依存triphoneは同データで14.0/38.5%と強く、境界だけの方式が全般的に優れるわけではない。辞書付き単語認識でありMIMIの自由PERとは別競技。
+- ラボで何を一つ試す：MIMIの中央音素状態を必須から任意にした比較を、同一の読み・自然会話の未学習データで行う。音素破壊の仮説を、中央省略の利益と損失の両方から検証する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

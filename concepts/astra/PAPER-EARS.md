@@ -2752,6 +2752,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - わかったこと：話者録音由来のF1–F3・帯域幅と時間差分をHMMで学び、三重対角連立方程式で連続した共鳴軌道を生成。単純LPC励振はブザー感や話者らしさ低下を招き、著者は周期/非周期を独立整形する混合励振へ変更。11kHz再合成でBark帯域の周期10値・非周期4値まで減らしても数文では顕著な聴感差なしと報告。完全な合成評価未実施、音声テストは主に再合成であり現代の規則表方式と同一ではない。
   - ラボで一つ試す：Sparklessの固定復号器・同じ音素軌道で、周期と非周期のバンド数を個別に間引き、元密度との比較を声質と明瞭さで別評価する。
 
+- **[The voice source as a causal/anticausal linear filter](https://www.isca-archive.org/voqual_2003/doval03_voqual.pdf)**（Doval・d'Alessandro・Henrich、VOQUAL 2003、§4–6）
+  - わかったこと：声帯パルスの立上りを逆時間方向の2次フィルタ、閉鎖後の高域減衰を順方向の1次フィルタで表すCALM。パルス列から周期成分を合成可能で、音源と声道の分離を通常のLPC残差だけに任せる危うさも指摘。張りと強弱の独立調整はモデル上の仮説で、体系的な聴感評価・kawaii評価は未実施。
+  - ラボで一つ試す：FS01で同一F0・声道・強度を固定し、逆時間側の共鳴位置だけ変えた波形と現行励振を比較する。
+
+- **[Metric learning for unsupervised phoneme segmentation](https://doi.org/10.21437/Interspeech.2008-328)**（Qiao・Minematsu、東京大学、Interspeech 2008、[本文 §4・表1–3](https://www.isca-archive.org/interspeech_2008/qiao08_interspeech.pdf)）
+  - わかったこと：TIMIT学習部462人4620文、12次メルケプストラム・16ms窓1msシフト。56文で距離行列を推定する方法と、ラベルなし反復推定を比較。20ms許容境界再現率は通常距離76.8%、教師あり距離77.7%、反復10回77.9%、パワー別項併用の最良81.8%（挿入20.9%）。評価時に文ごとの正解音素数を停止条件に使用し、独立テスト・自由音素認識成績ではない。
+  - ラボで一つ試す：既知台本のMIMIアラインメントで、パワー変化の独立項あり/なしを手修正済み境界と比較し、±10/20msと挿入率を別集計する。
+
+- **[Voice quality modification for emotional speech synthesis](https://doi.org/10.21437/Eurospeech.2003-474)**（d'Alessandro・Doval、LIMSI-CNRS、Eurospeech 2003、[本文 §3–4](https://www.isca-archive.org/eurospeech_2003/dalessandro03_eurospeech.pdf)）
+  - わかったこと：録音単位の周期・非周期成分を個別に整形し、声道変換後に連結する方法。息漏れの多さと声の張り・強弱を一つの軸にせず、周期ごとの不規則性と加算的な息雑音も区別する設計。感情に適切な変換規則の自動決定は難しいと著者も述べ、かわいさの定量評価はない。録音単位を使うためGenesisの直接合成とは別。
+  - ラボで一つ試す：同じ音声計画で声帯閉鎖形状を固定し、加算的な息雑音のみ操作したA/Bと、その逆を比較する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

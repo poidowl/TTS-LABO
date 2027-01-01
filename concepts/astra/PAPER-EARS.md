@@ -2800,6 +2800,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - わかったこと：音響状態ごとのガウス混合に低次元の連続潜在変数を導入して観測特徴の共分散を少数パラメータで表す非ニューラル統計モデル。Aurora2清音声1000発話学習・1000発話評価の数字認識で最高単語正解率88.96→90.93%、数字モデル当たり自由パラメータ624–2496の対照に対し最良672。公開モデル容量・速度・自由音素PERは未確認。
   - ラボで一つ試す：MIMIの隣接・相関特徴に低ランクの共有成分を設け、現行分類器と同じ学習/未見話者評価でモデル実バイト・速度・PERを同時比較する。
 
+- **[A New Pitch Synchronous Time Domain Phoneme Recognizer Using Component Analysis and Pitch Clustering](https://doi.org/10.21437/Eurospeech.2003-681)**（Prieto・Jiang・Choi、Stanford大学、Eurospeech 2003、表1）
+  - わかったこと：TIMIT英語男性の有声音20種を声帯閉鎖間の周期波形から正規化・PCAし、ガウス分布で識別。20次元でほぼ頭打ち、1音高群37.40%→3群37.45%の正解率、混合数を増やしても改善しない条件が多い。閉鎖位置誤差に敏感。未見話者分割・実測容量・速度・連続音素PERは未確認。
+  - ラボで一つ試す：MIMIの有声音認識に周期同期の20次元特徴を追加する比較を行い、閉鎖位置誤差を意図的にずらして現行特徴との頑健性差を測る。
+
+- **[Amplitude-Based Source Parameters for Measuring Voice Quality](https://www.isca-archive.org/voqual_2003/gobl03_voqual.pdf)**（Gobl・Ní Chasaide、Trinity College Dublin、VOQUAL 2003、§4–5）
+  - わかったこと：日本語女性1話者の自発発話から弛緩3・緊張5音節、各10声帯周期を逆推定。音高の範囲が広い例では、周期正規化したNAQより非正規化AQの方が著者の聴感分類に近く、閉鎖後減衰時間TaとAQの相関0.85。高音との交絡・少数の選別例につき一般化やkawaiiの証明ではない。
+  - ラボで一つ試す：同一の声質で音高だけ変えた合成と、同じ音高で声門閉鎖だけ変えた合成を用意し、AQ/NAQの変化と聴感を別々に対応させる。
+
+- **[A New State-dependent Phonetic Tied-Mixture Model with Head-Body-Tail Structured HMM for Real-time Continuous Phoneme Recognition System](https://doi.org/10.21437/Interspeech.2006-443)**（Park・Ko、Korea University、Interspeech 2006、表1–3）
+  - わかったこと：韓国語452単語中の単母音分類（複母音を統合、未見話者）で中央は音素共通、両端は隣接音条件付きのHMM。通常の共有混合モデルPER19.74%（2064ガウス）に対し、両端の一部を共有対象外にすると9.21%（2008ガウス）、可変コードブック9.11%。全音素の自由認識・実ファイル容量・速度は未確認。
+  - ラボで一つ試す：MIMIの音素中央と開始・終了の統計を分離し、隣接条件で変わる端だけを残す圧縮法を、同一バイト予算の未見話者PERと境界誤差で比較する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

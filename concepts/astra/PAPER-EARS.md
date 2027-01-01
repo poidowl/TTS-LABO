@@ -2692,6 +2692,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：MIT SUMMIT、TIMIT学習462・開発50・コア試験24話者、39音素分類の自由列をガウス混合と音素n-gramで認識。音響変化から境界候補を作る基準PER38.7%から、一次認識による候補選択で34.3%（候補数半分）、境界付近の不採用候補も得点化して31.1%、diphoneとtrigramで28.4%、一次フレーム得点も合わせ26.6%。一次探索の計算量は大きく、総モデル容量は未報告。
   - ラボで何を一つ試す：MIMIの候補境界を固定するのではなく、粗い音素得点から上位境界を残して同じDPで比較し、候補数・PER・実時間倍率の3軸を記録する。
 
+- **[Real-time probabilistic segmentation for segment-based speech recognition](https://doi.org/10.21437/ICSLP.1998-168)**（Lee & Glass、MIT、ICSLP 1998、[本文 §3–5・表1–2](https://www.isca-archive.org/icslp_1998/lee98d_icslp.pdf)）
+  - わかったこと：TIMIT 39音素・音素bigram・対角Gaussian混合。第1段の固定10ms探索を音響変化点（平均33ms間隔）へ変更すると開発集合のPER28.9→28.5%、200MHz Pentium ProでRTF3.01→0.92。最終core testの区間認識はPER29.1→28.4%、候補87.2→56.6区間/秒。境界を絶対視せず柔らかく扱うほうが探索を絞った際の精度を維持（追加計算との交換）。モデル総容量は未報告。
+  - ラボで一つ試す：MIMIの同一固定音響表・LM・未見音声で、均等間隔の境界候補とスペクトル変化点＋近傍候補を比較し、PER・境界欠落率・実時間・候補数を分離集計する。
+
+- **[On the Influence of the Delta Coefficients in a HMM-based Speech Recognition System](https://doi.org/10.21437/ICSLP.1998-839)**（Lefèvre・Montacié・Caraty、Paris VI、ICSLP 1998、[本文 §2–5](https://www.isca-archive.org/icslp_1998/lefevre98_icslp.pdf)）
+  - わかったこと：TIMIT core 192文・57,919フレーム。13静的特徴に50ms窓の変化量を加えると8-Gaussian HMMではフレーム・既知区間・自由音素列認識（音素bigram）の各成績が改善する一方、50近傍法では単純追加も別ストリーム化も改善せず。変化の時相を始・中・終の共通クラスに分ける試みも改善なし。静的GMMの挿入削除を含む認識での削除増加も確認。特徴量追加の効果は識別器・時間モデル依存、総容量未報告。
+  - ラボで一つ試す：MIMIの現行時間文脈特徴から差分だけを外した対照を同一データ分割で比較。区間既知の分類と自由音素列PER・削除数を別集計して、特徴による識別改善と区間探索改善を区別する。
+
+- **[Effects of frequency shifts on perceived naturalness and gender information in speech](https://doi.org/10.21437/Interspeech.2006-297)**（Assmann・Dembling・Nearey、UT Dallas / Alberta、Interspeech 2006、[本文 §2–4](https://www.isca-archive.org/interspeech_2006/assmann06_interspeech.pdf)）
+  - わかったこと：米英語母語30名、男女各2話者×2文をSTRAIGHTでF0 60–450Hz×F1–F3幾何平均850–2500Hzの10×10条件へ変形。自然さ評定（図3 N=10）は両者の自然な共変動に沿う組合せで高く、極端な条件は例外。同じF0・共鳴配置に揃えても元話者の男女で性別印象に差が残った。自然さと性別印象の実験であり、kawaiiの評価でも録音不要TTSの実証でもない。
+  - ラボで一つ試す：Genesis同一台詞・声質規則を固定してF0のみ変える対と、F0を固定して共鳴位置のみ変える対を独立作成し、元声の聞こえ方・自然さ・kawaiiを別項目として聴き比べる。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

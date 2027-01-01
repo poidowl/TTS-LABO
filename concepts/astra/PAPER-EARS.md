@@ -2728,6 +2728,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - わかったこと：フォルマント合成でF0の傾き、声門開閉の相対速度、開放率、スペクトル傾斜を各3段階に変えた試聴。声の大きさの知覚への影響はこの順に強く、特にF0傾斜の寄与が大きい。F0傾斜を除くと開閉速度の寄与が増加。人数・効果量・音量統制の詳細は未確認、実音圧やkawaiiとは別。
   - ラボで一つ試す：同一台詞で音量を合わせ、F0輪郭の傾きだけを変えた場合に声の押し出し感が変わるか確認する。
 
+- **[Aperiodicity Control in ARX-Based Speech Analysis-Synthesis Method](https://doi.org/10.21437/Eurospeech.2001-540)**（Ohtsuka・Kasuya、宇都宮大学、Eurospeech 2001、[本文 §4–6](https://www.isca-archive.org/eurospeech_2001/ohtsuka01_eurospeech.pdf)）
+  - わかったこと：声道逆フィルタ・周期長/振幅補償後の隣接周期相関から非周期成分の始まる周波数を時変推定し、それ以上の群遅延をランダム化。日本語の女声4名・子供1名の文を再合成し、4聴取者が非周期制御ありを自然と85%選択。例では/k/直後/i/の3kHz以上の息感を復元。元音声の分析再合成で、未見テキスト合成・kawaiiの証明ではなく少人数。
+  - ラボで一つ試す：同一Genesis規則・F0・振幅・声道で、非周期成分開始周波数を固定したものと/k/直後の/i/を含め局所時変にしたものを対照試聴し、息感とブザー感を独立評価。
+
+- **[The perceptual relevance of glottal-pulse parameter variations](https://doi.org/10.21437/Eurospeech.2001-372)**（van Dinther・Veldhuis・Kohlrausch、Eindhoven、Eurospeech 2001、[本文 §4–6](https://www.isca-archive.org/eurospeech_2001/dinther01_eurospeech.pdf)）
+  - わかったこと：LF音源の小変化の聴取閾値を聴覚励起パターン距離で近似（4名、110Hz、距離1.5–10dB程度、個人差大）。オランダ語/a i u/・文献由来27パラメータ組の局所感度解析では、強い感度の方向は主に閉鎖後の戻り時間Ra、次に非対称性Rkで、変化の大きな領域は実効1～2方向。ただし静的母音・仮定した10%閾値、声質嗜好やkawaiiを検証していない。
+  - ラボで一つ試す：同一合成母音でRaとRkを各独立に小幅掃引し、励起パターン距離による聞き分け候補絞り込みと実際のAB聴取を照合する。
+
+- **[Variational Bayesian GMM for Speech Recognition](https://doi.org/10.21437/Eurospeech.2003-165)**（Valente・Wellekens、Institut Eurecom、Eurospeech 2003、[本文 §5–6・表1–3](https://www.isca-archive.org/eurospeech_2003/valente03_eurospeech.pdf)）
+  - わかったこと：TIMITの紛らわしい破裂音/p t k b d g/、12MFCC、学習各最大1万ベクトル。通常GMMは混合10で正答62.6%、変分Bayes GMMは初期10混合で最高66.3%。もう一方式では事前分布により実効混合5～7程度まで削り64.7%を記録する条件もある。過度に削ると57%前後まで悪化。限定音素分類であり自由音素列PER・総バイト数未報告。
+  - ラボで一つ試す：MIMIで紛らわしい6破裂音について、固定混合数と学習時の自動枝刈りを同一容量・未見データで比較し、分類と連続認識を別測定。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

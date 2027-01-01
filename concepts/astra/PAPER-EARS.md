@@ -2764,6 +2764,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - わかったこと：録音単位の周期・非周期成分を個別に整形し、声道変換後に連結する方法。息漏れの多さと声の張り・強弱を一つの軸にせず、周期ごとの不規則性と加算的な息雑音も区別する設計。感情に適切な変換規則の自動決定は難しいと著者も述べ、かわいさの定量評価はない。録音単位を使うためGenesisの直接合成とは別。
   - ラボで一つ試す：同じ音声計画で声帯閉鎖形状を固定し、加算的な息雑音のみ操作したA/Bと、その逆を比較する。
 
+- **A perceptually and physiologically motivated voice source model**（Chen・Garellek・Kreiman・Gerratt・Alwan、UCLA、Interspeech 2013、[本文・DOI](https://doi.org/10.21437/Interspeech.2013-475)）
+  - わかったこと：男女20人ずつの逆フィルタ・分析合成で得た声帯音源を、LF等と開き始めの形状に2パラメータを足したモデルで近似。声道、F0、振幅、雑音を固定した40人の聴取実験で、LFに対する新モデルの分析合成目標からの正規化知覚距離は男性0.46→0.26、女性0.42→0.32。開き始めも重要。連続発話の検証、かわいさの評価ではない。
+  - ラボで一つ試す：声帯閉鎖の負ピークと声道を固定し、開口時の傾斜・曲率だけ可読な2パラメータで動かして、声の似方と耳障りを別に聴く。
+
+- **Analysis of voice source characteristics using a constrained polynomial model**（Kaburagi・Kawai、九州芸術工科大学、Eurospeech 2003、[本文・DOI](https://doi.org/10.21437/Eurospeech.2003-170)）
+  - わかったこと：声帯音源を4種の多項式基底の重ね合わせで表し、開閉時刻の探索をDP、音源係数と全極声道フィルタを同時推定。男性1名の/a/（通常・裏声・押し声）で予測SNR10–15 dB、開口率やスペクトル差を抽出。開閉初期値は同時収録EGGなのでWAV単独の実証ではない。
+  - ラボで一つ試す：既知の合成開閉時刻で基底係数を逆推定し、固定した声道を再構成できるか確認してからWAV由来の時刻推定へ進む。
+
+- **An evaluation of using mutual information for selection of acoustic-features representation of phonemes for speech recognition**（Omar・Chen・Hasegawa-Johnson・Brandman、Illinois/Phonetact、ICSLP 2002、[本文・DOI](https://doi.org/10.21437/ICSLP.2002-582)）
+  - わかったこと：TIMIT 4500発話の153候補特徴から39次元を相互情報量で選び、48音素・3状態HMMで比較。言語モデルなしでMFCC→混合特徴の音素認識精度は清音声58.15→58.59%、白色雑音10 dBで41.93→42.65%。候補順位との相関0.71（KL距離0.28）。独立評価分割やサイズ・速度はここから確定できない。
+  - ラボで一つ試す：MIMI R22の学習データだけで特徴を順位付け、同じ分類器・予算でLDAと選抜実特徴を比較し、未見話者PERも追う。評価集合を選抜に使わない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

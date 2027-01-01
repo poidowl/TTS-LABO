@@ -48,8 +48,8 @@ export function makeAperiodicShare(aper) {
   if (voiceDeg <= 0.05) return () => 1;
   return (f) => {
     const raw = linearAt(aper, f / 3000) ** 2;
-    const hiS = smoothstep(f, 4800, 7800);
-    const midS = 0.001 * smoothstep(f, 2400, 4600);
+    const hiS = smoothstep(f, 3800, 7600);
+    const midS = 0.002 * smoothstep(f, 1800, 3800);
     const clean = raw * (0.0004 + midS + (1 - 0.0004 - midS) * hiS);
     return voiceDeg * clean + (1 - voiceDeg) * raw;
   };
@@ -82,11 +82,18 @@ const EDGES_36 = Array.from({ length: FS01_RES_BANDS + 1 }, (_, i) =>
 );
 
 function bandPowers(hz, density, share, resEdges = EDGES_36) {
+  const ceilHi = (FS01_ATOMS + 0.5) * hz;
+  const ceilLo = (FS01_ATOMS - 4) * hz;
+  const effShare = (f) => {
+    const s = share(f);
+    return s + (1 - s) * smoothstep(f, ceilLo, ceilHi);
+  };
+
   const harmPowers = new Array(FS01_ATOMS);
   let rawSum = 0;
   for (let k = 0; k < FS01_ATOMS; k++) {
     const freq = (k + 1) * hz;
-    const p = freq >= 12000 ? 0 : density(freq) * hz * (1 - share(freq));
+    const p = freq >= 12000 ? 0 : density(freq) * hz * (1 - effShare(freq));
     harmPowers[k] = p;
     rawSum += p;
   }
@@ -97,7 +104,7 @@ function bandPowers(hz, density, share, resEdges = EDGES_36) {
     let p = 0;
     for (let k = resEdges[b]; k < resEdges[b + 1]; k++) {
       const f = k * 50;
-      p += 50 * density(f) * (f <= (FS01_ATOMS + 0.5) * hz ? share(f) : 1);
+      p += 50 * density(f) * (f <= ceilHi ? effShare(f) : 1);
     }
     noisePowers[b] = p;
     rawSum += p;

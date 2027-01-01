@@ -245,6 +245,30 @@ test("DM10 Gate: 12 B/10 ms (9.6 kbps) format, bit-exact .akina round-trip, Fant
   const silNulls = unvOnly.frames.slice(30, 48).filter((x) => x === null).length;
   assert.ok(silNulls >= 10, `expected >= 100 ms clean NULL REST silence inside 180 ms pause, got ${silNulls * 10} ms`);
 
+  // Zero-Shari autonomous regression lock: broadband 5.7-11.8 kHz air without >8 dB bandpass hiss cliff,
+  // open /h/ upper-air presence (no 220 Hz-only mud), and natural smooth F0 fluidity (dF0 <= 0.16 st/10ms)
+  const nLongFr = longDemon.frames.length;
+  let vMidHi = 0, vTop = 0, uMidHi = 0, uTop = 0;
+  const demDf0 = [];
+  for (let i = 0; i < nLongFr; i++) {
+    const o = 16 + i * 132;
+    const isV = longDemon.fs01[o + 2] > 0;
+    let pMid = 0, pTop = 0;
+    for (let b = 28; b <= 32; b++) { const q = longDemon.fs01[o + 96 + b]; if (q > 0) pMid += 10 ** ((q - 210) / 20); }
+    for (let b = 33; b <= 35; b++) { const q = longDemon.fs01[o + 96 + b]; if (q > 0) pTop += 10 ** ((q - 210) / 20); }
+    if (isV) { vMidHi += pMid / 5; vTop += pTop / 3; } else { uMidHi += pMid / 5; uTop += pTop / 3; }
+    if (i > 0 && longDemon.frames[i] && longDemon.frames[i - 1] && isV && longDemon.fs01[o - 132 + 2] > 0) {
+      demDf0.push(Math.abs(12 * Math.log2(longDemon.frames[i].hz / longDemon.frames[i - 1].hz)));
+    }
+  }
+  const vBandCliffDb = 10 * Math.log10((vMidHi + 1e-18) / (vTop + 1e-18));
+  const uBandCliffDb = 10 * Math.log10((uMidHi + 1e-18) / (uTop + 1e-18));
+  demDf0.sort((a, b) => a - b);
+  const medDf0 = demDf0[demDf0.length >> 1] ?? 0;
+  assert.ok(vBandCliffDb < 7.5, `voiced 5.7-8.4k vs 9.3-11.8k bandpass cliff too steep (${vBandCliffDb.toFixed(1)} dB >= 7.5 dB -> shari-shari risk)`);
+  assert.ok(uBandCliffDb < 7.5, `unvoiced 5.7-8.4k vs 9.3-11.8k consonant cliff too steep (${uBandCliffDb.toFixed(1)} dB >= 7.5 dB)`);
+  assert.ok(medDf0 <= 0.16, `expected natural smooth F0 median |dF0| <= 0.16 st/10ms, got ${medDf0.toFixed(3)} st`);
+
   const longHidam = synthesizeDm(longText, { vessel: "hidamari" });
   const mimiHidam = evaluateMimi01(longHidam.pcm, DM12_SR).rules.SOLO;
   assert.equal(mimiHidam.status, "PASS", `expected MIMI_01 SOLO=PASS (0 events) on hidamari, got ${mimiHidam.count} events (+${mimiHidam.maxViolationDb} dB)`);

@@ -43,7 +43,8 @@ const CANON = Object.freeze({
   oqRollStart: 0.48,
   alphaModal: 1.85,
   alphaOqSlope: 3.2,
-  unvSlope: -1.8,
+  aspAlpha: 1.2,
+  unvSlope: -1.9,
   lipScaleDrop: 0.1,
   lipRadHz: 320,
   lipRadBwHz: 120,
@@ -54,12 +55,12 @@ const CANON = Object.freeze({
   lfRollMaxDb: -20,
   piriformHz: 2700,
   piriformBwHz: 460,
-  silkRollHz: 4350,
-  silkRollBwHz: 950,
-  silkRollDb: -21,
-  airRollHz: 9400,
-  airRollBwHz: 1200,
-  airRollDb: -12,
+  silkRollHz: 3000,
+  silkRollBwHz: 1050,
+  silkRollDb: -18,
+  airRollHz: 10000,
+  airRollBwHz: 1800,
+  airRollDb: -5,
   f4CanonHz: 3550,
   f5CanonHz: 4550,
   nasalPoleHz: 270,
@@ -136,14 +137,16 @@ export function dmRowToCanonicalState(row, carryPitchSt = 0) {
   const unvObstruent = voiced ? turbShare : clamp(turbShare + 0.35 * constr, 0, 1);
   const tractWeight = 1 - unvObstruent;
 
-  // Net LF glottal + lip-radiation slope on voiced tract; upward anterior-dipole slope on unvoiced obstruents
+  // Periodic glottal slope vs smooth open-glottis aspiration jet & upward anterior-dipole obstruents
   const oqExcess = Math.max(0, oq - CANON.oqRollStart);
   const glottalAlpha = CANON.alphaModal + CANON.alphaOqSlope * (oq - CANON.oqModal) + 0.35 * lip;
-  const alpha = glottalAlpha * tractWeight + CANON.unvSlope * unvObstruent;
+  const tractAlpha = glottalAlpha * voiceShare + CANON.aspAlpha * (1 - voiceShare);
+  const alpha = tractAlpha * tractWeight + CANON.unvSlope * unvObstruent;
   const faHz = clamp(CANON.faModalHz * ((CANON.oqModal / oq) ** 1.8), CANON.faMinHz, CANON.faMaxHz);
   const lfRollDb = CANON.lfRollMaxDb * Math.min(1, oqExcess * 2.2);
 
-  // Vocal tract: lip radiation + True All-Pole F1..F5 + Exact Fant (1960) HPC + post-F3 silk rolloff
+  // Vocal tract: lip radiation + True All-Pole F1..F5 + Exact Fant (1960) HPC + Fant post-F2/F3 silk rolloff
+  // (Gentle -5 dB @ 10 kHz taper replaces the -12 dB @ 9.4 kHz brick wall -> open broadband 8-12 kHz air!)
   const terms = [];
   if (tractWeight > 0.005) {
     terms.push(
@@ -179,18 +182,18 @@ export function dmRowToCanonicalState(row, carryPitchSt = 0) {
     const fcTurb = placeTurbulenceHz(place, f2);
     terms.push(
       { scale: 1, weight: 0.85 * unvObstruent, spec: { kind: "resonator", fc: fcTurb, bw: 320 + 0.24 * fcTurb, sign: 1 } },
-      { scale: 1, weight: unvObstruent, spec: { kind: "highshelf", cornerHz: 0.55 * fcTurb, widthHz: 0.22 * fcTurb, gainDb: 8 } },
+      { scale: 1, weight: unvObstruent, spec: { kind: "highshelf", cornerHz: 0.55 * fcTurb, widthHz: 0.22 * fcTurb, gainDb: 9 } },
     );
   }
 
-  // Crystal-pure voiced harmonics below 5 kHz, silky breath halo entering smoothly above
+  // Crystal-pure voiced harmonics below 4 kHz, smooth broadband air entering gently above (zero 4.8 kHz razor cliff)
   const tailBreath = clamp((oq - 0.48) / 0.42, 0, 1);
-  const xStart = 5800 - 1800 * tailBreath;
-  const xEnd = 9200 - 2400 * tailBreath;
+  const xStart = 4000 - 1200 * tailBreath;
+  const xEnd = 7800 - 1800 * tailBreath;
   const sigma = new Array(5);
   for (let j = 0; j < 5; j++) {
     const xover = smoothstep(AP_HZ[j], xStart, xEnd);
-    const sVoice = CANON.minSigma + 0.86 * xover + 0.05 * tailBreath * smoothstep(AP_HZ[j], 3000, 5800);
+    const sVoice = CANON.minSigma + 0.86 * xover + 0.08 * smoothstep(AP_HZ[j], 2200, 4800);
     const sNoise = aspShare * (0.01 + 0.99 * xover) + turbShare;
     sigma[j] = voiced ? clamp(voiceShare * sVoice + sNoise, CANON.minSigma, 1) : 1;
   }

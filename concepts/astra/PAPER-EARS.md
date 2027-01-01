@@ -2944,6 +2944,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 - 何がわかった：WSJ0英語約7000発話84話者で学習、5千語閉語彙330発話8話者、同じ辞書・2-gram LM・MFCC・HMMで音響尤度を比較。決定木451kパラメータ（monophone）77.1%、triphone766k 87.1%、話者性別情報770k 88.1%、音響分割した木の集合747k 89.1%、GMM1.74M 92.5%。いずれも単語認識成績、パラメータ数はバイト数と別。HMM単語辞書・LMあり、MIMIの自由音素PERとは直接比較できない。
 - ラボで何を一つ試す：現在の音響表を大きくせず、音素前後の文脈や音響的話者クラスタを条件分岐で持たせる比較。表の実バイト数と未学習話者PER・速度を同条件で測る。
 
+**Exploratory study in ethnophonetics: Comparison of cross-cultural perceptions of Japanese cake seller voices among Japanese, Chinese and American English listeners** — Erickson et al. (Speech Prosody 2018) [原典・本文](https://www.isca-archive.org/speechprosody_2018/erickson18_speechprosody.html) / DOI: 10.21437/SpeechProsody.2018-80
+- 何がわかった：女性3名の接客声／普段声の6サンプルを日本語話者110名、中国語話者38名（日本語学習者）、米英語話者20名（日本語未学習）が5段階で接客適性を評価。日本の最高評3.7の声は中国2.3、米2.1。最高F0の声を中国、F0の振幅が大きい声を米、息っぽさ＋twangを伴う声を日本が好んだとの著者の解釈。3話者の自然発声なので各因子は共変し、かわいさの一般規則ではない。
+- ラボで何を一つ試す：同一声・同一台詞でF0平均を固定し、F0の変動幅だけを変えて聴き比べる。好みと司会らしさは別質問、言語圏ごとの印象も混ぜない。
+
+**Cross cultural differences in arousal and valence perceptions of voice quality** — Erickson et al. (Speech Prosody 2020) [原典・本文](https://www.isca-archive.org/speechprosody_2020/erickson20b_speechprosody.html) / DOI: 10.21437/SpeechProsody.2020-147
+- 何がわかった：英語母語の女性1名が9種の持続母音を発声し、日本40・中国24・ブラジルポルトガル語20名が評価。全群で開口率（OQ）が小さい刺激は興奮寄り。好意では日中は高F0・小OQ、ブラジルは低F0・急なスペクトル傾斜（OQは統計的有意でない、p=.16）。録音は少数の組合せで、提示方法にも群差があり、単独母音の好意はkawaiiや長文の自然さと別。
+- ラボで何を一つ試す：同じ声道とF0を保ち、声門開口時間だけを可逆に振った母音と長文を比較し、息・明るさ・かわいさを別々に聴く。
+
+**Who Finds This Voice Attractive? A Large-Scale Experiment Using In-the-Wild Data** — Suda, Watanabe & Takamichi (Interspeech 2024) [原典・本文](https://www.isca-archive.org/interspeech_2024/suda24_interspeech.html) / DOI: 10.21437/Interspeech.2024-173 / [研究データ](https://github.com/sarulab-speech/Coco-Nut)
+- 何がわかった：日本語が分かる885名が既に魅力的と評価されていた自然音声1800区間の一部（各30区間）を6段階で評定。検証・試験の発話別男女群平均の相関r=.65、同じ声に正反対の判定もあった。F0以外の要因も示唆、WavLM話者表現とt-SNEは探索的可視化であり好みの予測器が実証されたわけではない。元データの選抜、話者性別が聴取者の注釈であることに注意。録音の再配布・学習許諾は別途確認。
+- ラボで何を一つ試す：ユーザーが既に判定した許可済み音声について、可読DSP特徴と好みの順位を話者別・未評価の文で検証。平均MOSに還元せず、判定一致度や好みの分布も保存する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

@@ -2824,6 +2824,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - わかったこと：英語・普通話・広東語の限定コマンドHMM、20 MFCC系特徴。単音素340KB/広い探索で平均96.0%、45KB/狭い探索81.4%、半MBの文脈付き三音素・300状態探索で英95.5%・普98.0%・広98.2%。話者非重複・辞書あり・中国語声調は省略、広東語同義統合も寄与。自由音素PERや自由文WERではない。
   - ラボで一つ試す：MIMIの音響モデル容量・探索幅を別々に固定して、同一未見話者による精度/速度の曲線を出し、少量の文脈依存規則が単音素容量増より効くか測る。
 
+- **[The temporal properties of spoken Japanese are similar to those of English](https://doi.org/10.21437/Eurospeech.1997-355)**（Arai・Greenberg、ICSI/UC Berkeley、Eurospeech 1997、§2–6）
+  - わかったこと：日本語電話自発話90話者の休止等を除いた素材から日本語15分・5358音節の変調スペクトルと音節長分布を比較、英語Switchboardの2925音節・別の2分間スペクトルと大筋が似る。日本語のモーラも時間長は一定でなく、2–8Hzは音節スケールの広い傾向であって音素が固定周期で跳ぶ証明ではない。
+  - ラボで一つ試す：同じ台詞の日英Genesisで均一拍と実録から抽出した長短分布を比較し、変調分布・明瞭度・自然さを別々に測る。
+
+- **[The Influence of Vocal Effort on Human Speaker Identification](https://doi.org/10.21437/Eurospeech.2001-236)**（Brungart・Scott・Simpson、Eurospeech 2001、表1–3）
+  - わかったこと：男女各4話者の英語3短句を囁き・普通・叫びで録音、音量を揃えて30人に4択の話者識別を学習させた。同一発声法で囁き男性69%/女性67%、普通90%/86%、普通で学習して囁き51%/37%（偶然25%）。F0がなくても識別情報が残り、発声法をまたぐと低下。声の有無・親しい話者への一般化・kawaiiは別問題。
+  - ラボで一つ試す：同一話者から普通声で抽出した響きの規則と囁き専用の響き規則を比較し、発話内容固定で話者の識別と声らしさを別評価する。
+
+- **[On the importance of various modulation frequencies for speech recognition](https://doi.org/10.21437/Eurospeech.1997-104)**（Kanedera・Arai・Hermansky・Pavel、Eurospeech 1997、図1–2）
+  - わかったこと：日本語216単語、男性10人清音で学習・別男性5人の計算機室録音で評価。16帯域の包絡時間軌道を511タップFIRで変調帯域制限するDTW認識で未処理86%、2–16Hz保持90.6%、4–16Hz保持65.5%。この条件では1–16Hz、とくに4Hz付近が有用。限定単語認識であり自由音素列や声の必要条件ではない。
+  - ラボで一つ試す：MIMIの同一音響特徴で変調帯域を分けるアブレーションを行い、未見話者・雑音ありなしのPERと音素境界の影響を測る。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

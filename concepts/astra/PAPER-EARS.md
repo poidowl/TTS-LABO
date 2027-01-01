@@ -2776,6 +2776,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - わかったこと：TIMIT 4500発話の153候補特徴から39次元を相互情報量で選び、48音素・3状態HMMで比較。言語モデルなしでMFCC→混合特徴の音素認識精度は清音声58.15→58.59%、白色雑音10 dBで41.93→42.65%。候補順位との相関0.71（KL距離0.28）。独立評価分割やサイズ・速度はここから確定できない。
   - ラボで一つ試す：MIMI R22の学習データだけで特徴を順位付け、同じ分類器・予算でLDAと選抜実特徴を比較し、未見話者PERも追う。評価集合を選抜に使わない。
 
+- **[On the Representation of Voice Source Aperiodicities in the MBE Speech Coding Model](https://www.isca-archive.org/voqual_2003/rao03_voqual.pdf)**（Rao・Patwardhan、IIT Bombay、VOQUAL 2003、表1・§4–5）
+  - わかったこと：20ms固定窓の非ニューラルMBE分析合成では、600msの合成母音の周期ごとの揺れが高F0ほど消える。元jitter 0.6%は80Hzで0.3%、250Hzでは0.05%へ低下し、元shimmer約10%も80Hzで9.4%、250Hzで1.0%。170–400Hzの日本語自然音声でも周期変動と息雑音の誤分離を観察。狭帯域再合成と非公式聴取の報告で、かわいさの評価ではない。
+  - ラボで一つ試す：同じ母音・揺らぎ・声道でF0のみを変えて、現行の固定窓解析と周期同期解析が復元したjitter/shimmerを比較し、息の融合感を別に聴く。
+
+- **High-density Discrete HMM with the Use of Scalar Quantization Indexing**（Mak・Au Yeung・Lai・Siu、香港科技大学、Interspeech 2005、[本文・DOI](https://doi.org/10.21437/Interspeech.2005-690)）
+  - わかったこと：39次元MFCCを4グループに分け、各次元の少数ビット量子化から組合せの番地を作り、ガウス混合の状態確率を事前計算した表で置換。英語WSJ0約14時間/83人学習・330発話/8人評価、5000語・bigram LM付きでWER9.71%→11.60%。音響パラメータ格納量15.8→157MBと膨らみ、Pentium4 3.2GHzで速度優位は実時間5倍未満の待ち時間を狙う場合。小型化や自由音素PERの実証ではない。
+  - ラボで一つ試す：MIMIの分類器に全次元の巨大な表を作らず、少数特徴だけの離散表を試し、単一CPUの速度・表容量・未見話者PERの3軸で現行の連続値モデルと比較する。
+
+- **A model of dynamic characteristics of the voice source and formant trajectories**（Imaizumi・Imagawa・Kiritani、ICSLP 1990、[要旨・DOI](https://doi.org/10.21437/ICSLP.1990-44)）
+  - わかったこと：多項式の声帯音源と、母音間の共鳴移動＋周辺子音の影響の和で構成するフォルマント軌道。分析合成対照より母音明瞭度は低速・高速ともわずかに改善、低速子音も改善したが高速子音は6%低下と報告。要旨のみ確認、聴取人数・条件の詳細は未確認。
+  - ラボで一つ試す：同じGenesisの相互調音規則で通常速度と早口を別々に評価し、母音間の補間と子音由来の軌道を個別に切り替え、音素欠落と声質変化を分けて測る。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

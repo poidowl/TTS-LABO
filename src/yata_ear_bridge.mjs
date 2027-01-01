@@ -15,7 +15,7 @@
 
 import { evaluateMirror16 } from "./mirror_audit.mjs";
 
-export const YATA_EAR_AXES_F79_F93 = Object.freeze([
+const YATA_EAR_AXES_F79_F93_AND_F94 = Object.freeze([
   {
     yataId: "F79_ANDROID_HIGH_BAND_COMB_LOCK",
     ttsLabId: "T11_ANDROID_HIGH_BAND_LOCK",
@@ -154,16 +154,28 @@ export const YATA_EAR_AXES_F79_F93 = Object.freeze([
     acoustics: "Post-hoc 860 Hz fixed honk pole + 1820 Hz notch + parallel all-pole DC-gain=1 bypass cancels moving oral F1 (oral/murmur < 0 dB, F1 < F2 on /a,o,u/) and leaves twang/oralMed > -12.8 dB.",
     causalFixSan0: "Pure open-mouth 5-formant cascade primary (>85% vowel energy, B1=86-104 Hz, spherical-baffle lip differentiation, SAN=0.00) + strictly bandpass-isolated >5.7 kHz airy silk.",
   },
+  {
+    yataId: "F94_BANDPASS_HISS_SHELF",
+    ttsLabId: "T26_BANDPASS_HISS_SHELF",
+    unitCaught: "DM12 Shari-Shari X-Ray (S1, S3, S4, S6, F0..F3)",
+    relatedYataAxis: "Implemented directly in poidowl/yata (dev/v0.14) as F75_BANDPASS_HISS_SHELF",
+    tier: "diagnostic_only",
+    earQuote: "しゃりしゃりというか…S1とS3とS4とS6、しゃりっとる",
+    acoustics: "Audible 5.5-8.5 kHz hiss trapped below an abrupt >8.5 kHz brick-wall cutoff (Parseval-normalized 6.8 kHz / 10 kHz 4th-order SVF cliff >= +16.5 dB, shelfRel >= -48.5 dB, non-tonal lagR < 0.45).",
+    causalFixSan0: "Replace brick-wall upper-band cutoff with smooth broadband upper-air taper past 8.5 kHz and continuous harmonic-to-residual crossover.",
+  },
 ]);
 
+export const YATA_EAR_AXES_F79_F94 = YATA_EAR_AXES_F79_F93_AND_F94;
+export const YATA_EAR_AXES_F79_F93 = Object.freeze(YATA_EAR_AXES_F79_F94.slice(0, 15));
+
 /**
- * Evaluate the 15 tts-lab mirror axes (T11..T25) and return them under the proposed yata-style ids (F79..F93).
- * These ids are proposals; they are not defined in yata.
+ * Evaluate the 16 tts-lab mirror axes (T11..T26) and return them under yata-style ids (F79..F94).
  */
 export function evaluateYataEarFalsifiers(samples, sampleRate, opts = {}) {
-  const audit = evaluateMirror16(samples, sampleRate, opts);
+  const audit = opts.mirrorResult || evaluateMirror16(samples, sampleRate, opts);
   const byTtsId = new Map(audit.mirrors.map((m) => [m.id, m]));
-  const falsifiers = YATA_EAR_AXES_F79_F93.map((meta) => {
+  const falsifiers = YATA_EAR_AXES_F79_F94.map((meta) => {
     const m = byTtsId.get(meta.ttsLabId);
     return {
       id: meta.yataId,
@@ -177,7 +189,7 @@ export function evaluateYataEarFalsifiers(samples, sampleRate, opts = {}) {
     };
   });
   return {
-    schemaVersion: "yata-ear-bridge/v0.8",
+    schemaVersion: "yata-ear-bridge/v0.9",
     sanPostEqPenalty: 0.0,
     triggeredCount: falsifiers.filter((f) => f.triggered).length,
     falsifiers,
@@ -186,14 +198,14 @@ export function evaluateYataEarFalsifiers(samples, sampleRate, opts = {}) {
 }
 
 /**
- * Export a proposed ear_precedents payload (shape v0.8). Not an existing yata file; nothing is merged anywhere.
+ * Export a proposed ear_precedents payload (shape v0.9). Not an existing yata file; nothing is merged anywhere.
  */
 export function exportYataEarPrecedentsJson() {
   return {
-    version: "0.8-ear-precedents-proposal",
-    source: "tts-lab ear-to-axis iterations 01..16 (private experimental synthesizer, not in this repo)",
-    coreVetoPolicy: "unchanged (F1..F6 sole veto core; F79..F93 proposed as diagnostic_only)",
-    precedents: YATA_EAR_AXES_F79_F93.map((ax, idx) => ({
+    version: "0.9-ear-precedents-proposal",
+    source: "tts-lab ear-to-axis iterations 01..16 + DM12 shari-shari X-ray",
+    coreVetoPolicy: "unchanged (F1..F6 sole veto core; F79..F94 diagnostic_only; F94 mirrors yata F75_BANDPASS_HISS_SHELF)",
+    precedents: YATA_EAR_AXES_F79_F94.map((ax, idx) => ({
       precedent_id: `EP_EAR_${String(idx + 1).padStart(2, "0")}`,
       falsifier_id: ax.yataId,
       tts_lab_mirror: ax.ttsLabId,
@@ -205,3 +217,4 @@ export function exportYataEarPrecedentsJson() {
     })),
   };
 }
+

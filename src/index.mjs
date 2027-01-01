@@ -56,7 +56,12 @@ export {
   formatDiscriminationMarkdown,
 } from "./mirror_audit.mjs";
 export { encodeWav, decodeWav, resampleTo, concatSamplesWithPause } from "./wav.mjs";
-export { YATA_EAR_AXES_F79_F93, evaluateYataEarFalsifiers, exportYataEarPrecedentsJson } from "./yata_ear_bridge.mjs";
+export {
+  YATA_EAR_AXES_F79_F93,
+  YATA_EAR_AXES_F79_F94,
+  evaluateYataEarFalsifiers,
+  exportYataEarPrecedentsJson,
+} from "./yata_ear_bridge.mjs";
 export {
   UNIFIED_GATE_DEFAULTS,
   evaluateUnifiedGate,

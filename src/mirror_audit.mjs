@@ -95,6 +95,10 @@ export function extractZeroFftInvariants(samplesIn, srIn = 48000, lagAnalysis = 
       adductionSwingDb: 8.7,
       h2ToH1Db: -2.1,
       midHollowDb: 0.0,
+      hfShelfObservable: false,
+      hfShelfCliffDb: 0.0,
+      hfShelfPresenceDb: -90.0,
+      hfShelfLagR: 0.0,
     };
   }
 
@@ -871,6 +875,91 @@ export function extractZeroFftInvariants(samplesIn, srIn = 48000, lagAnalysis = 
     }
   }
 
+  // 14. Zero-FFT 1D Parseval-Normalized Bandpass Hiss Shelf Detector (T26: catches trapped 5.5-8.5 kHz hiss cliff above 8.5 kHz)
+  let hfShelfObservable = false;
+  let hfShelfCliffDb = 0.0;
+  let hfShelfPresenceDb = -90.0;
+  let hfShelfLagR = 0.0;
+  if (srIn >= 24000 && samplesIn.length >= Math.round(srIn * 0.6)) {
+    const srNat = srIn;
+    const nNat = samplesIn.length;
+    const runBp2WithParseval = (fHz, bwHz) => {
+      const g = Math.tan((Math.PI * fHz) / srNat);
+      const k = Math.max(0.08, bwHz / fHz);
+      const a1 = 1.0 / (1.0 + g * (g + k));
+      const a2 = g * a1;
+      const a3 = g * a2;
+      // Exact digital white-noise power gain (Parseval theorem on 256-sample impulse response)
+      let ic1 = 0, ic2 = 0, ic3 = 0, ic4 = 0, impE = 0;
+      for (let i = 0; i < 256; i++) {
+        const x0 = i === 0 ? 1.0 : 0.0;
+        const v3a = x0 - ic2, v1a = a1 * ic1 + a2 * v3a, v2a = ic2 + a2 * ic1 + a3 * v3a;
+        ic1 = 2.0 * v1a - ic1; ic2 = 2.0 * v2a - ic2;
+        const y1 = k * v1a;
+        const v3b = y1 - ic4, v1b = a1 * ic3 + a2 * v3b, v2b = ic4 + a2 * ic3 + a3 * v3b;
+        ic3 = 2.0 * v1b - ic3; ic4 = 2.0 * v2b - ic4;
+        const y2 = k * v1b;
+        impE += y2 * y2;
+      }
+      const out = new Float32Array(nNat);
+      ic1 = 0; ic2 = 0; ic3 = 0; ic4 = 0;
+      for (let i = 0; i < nNat; i++) {
+        const v3a = samplesIn[i] - ic2, v1a = a1 * ic1 + a2 * v3a, v2a = ic2 + a2 * ic1 + a3 * v3a;
+        ic1 = 2.0 * v1a - ic1; ic2 = 2.0 * v2a - ic2;
+        const y1 = k * v1a;
+        const v3b = y1 - ic4, v1b = a1 * ic3 + a2 * v3b, v2b = ic4 + a2 * ic3 + a3 * v3b;
+        ic3 = 2.0 * v1b - ic3; ic4 = 2.0 * v2b - ic4;
+        out[i] = k * v1b;
+      }
+      return { out, impE: Math.max(1e-12, impE) };
+    };
+    const fAir = srNat >= 28000 ? 10000.0 : 9800.0;
+    const bwAir = srNat >= 28000 ? 2200.0 : 1800.0;
+    const { out: bShelf, impE: impS } = runBp2WithParseval(6800.0, 2200.0);
+    const { out: bAir, impE: impA } = runBp2WithParseval(fAir, bwAir);
+    const wH = Math.max(160, Math.round(0.020 * srNat));
+    const hH = Math.max(80, Math.round(0.010 * srNat));
+    const lag2ms = Math.round(0.002 * srNat);
+    let maxRH = 1e-9;
+    const frH = [];
+    for (let s0 = 0; s0 + wH <= nNat; s0 += hH) {
+      let sq = 0.0;
+      for (let k = 0; k < wH; k++) sq += samplesIn[s0 + k] * samplesIn[s0 + k];
+      const r = Math.sqrt(sq / wH);
+      if (r > maxRH) maxRH = r;
+      frH.push({ s0, r });
+    }
+    let sumFullH = 1e-18, sumShelfH = 1e-18, sumAirH = 1e-18, actH = 0;
+    const shelfLagArr = [];
+    for (const fr of frH) {
+      if (fr.r < maxRH * 0.16) continue;
+      actH++;
+      let eF = 0, eS = 0, eA = 0;
+      for (let i = fr.s0; i < fr.s0 + wH; i++) {
+        eF += samplesIn[i] * samplesIn[i];
+        eS += bShelf[i] * bShelf[i];
+        eA += bAir[i] * bAir[i];
+      }
+      sumFullH += eF;
+      sumShelfH += eS;
+      sumAirH += eA;
+      if (eS > 1e-14 && wH - lag2ms > 32) {
+        let dot = 0, a2 = 0, b2 = 0;
+        for (let i = 0; i < wH - lag2ms; i++) {
+          const u = bShelf[fr.s0 + i], v = bShelf[fr.s0 + i + lag2ms];
+          dot += u * v; a2 += u * u; b2 += v * v;
+        }
+        shelfLagArr.push(a2 > 1e-18 && b2 > 1e-18 ? Math.abs(dot) / Math.sqrt(a2 * b2) : 0);
+      }
+    }
+    if (actH >= 8) {
+      hfShelfObservable = true;
+      hfShelfCliffDb = Number((10.0 * Math.log10((sumShelfH / impS + 1e-18) / (sumAirH / impA + 1e-18))).toFixed(2));
+      hfShelfPresenceDb = Number((10.0 * Math.log10((sumShelfH + 1e-18) / sumFullH)).toFixed(2));
+      hfShelfLagR = Number((shelfLagArr.length ? quantile(shelfLagArr, 0.5) : 0).toFixed(3));
+    }
+  }
+
   return {
     peak: Number(rawPeak.toFixed(4)),
     cochlearBuzzCrestMed,
@@ -880,6 +969,10 @@ export function extractZeroFftInvariants(samplesIn, srIn = 48000, lagAnalysis = 
     twangToOralP75Db,
     whisperSizzleMedDb,
     whisperSizzleP75Db,
+    hfShelfObservable,
+    hfShelfCliffDb,
+    hfShelfPresenceDb,
+    hfShelfLagR,
     consDryScratchDb,
     maleF3BandG,
     comb07Prominence,
@@ -1419,6 +1512,24 @@ export function evaluateMirror16(samples, sampleRate, opts = {}) {
       evidence: opts.whisperMode
         ? `whisper_exempt (oral/murmur=${inv.oralToMurMedDb}dB, twangMed=${inv.twangToOralMedDb}dB)`
         : `oral/murmur=${inv.oralToMurMedDb}dB (open_mouth>=+0.2dB, pinched<0dB), twang/oralMed=${inv.twangToOralMedDb}dB (open<=-12.8dB, pinched>-11.5dB), twang/oralP75=${inv.twangToOralP75Db}dB`,
+    },
+    {
+      id: "T26_BANDPASS_HISS_SHELF",
+      tier: "tier1_cavity",
+      label: "高域バンドパス帯域閉じ込めシャリつき・8.5kHz絶壁カットオフ (Bandpass-Trapped High-Band Hiss Shelf)",
+      observed: inv.hfShelfObservable,
+      score:
+        inv.hfShelfObservable && inv.hfShelfPresenceDb >= -48.5 && inv.hfShelfLagR < 0.45
+          ? round3(clamp01((inv.hfShelfCliffDb - 11.5) / 10.0))
+          : 0,
+      triggered:
+        inv.hfShelfObservable &&
+        inv.hfShelfPresenceDb >= -48.5 &&
+        inv.hfShelfLagR < 0.45 &&
+        inv.hfShelfCliffDb >= 16.5,
+      evidence: inv.hfShelfObservable
+        ? `hfShelfCliff(6.8k/10k)=${inv.hfShelfCliffDb}dB (broadband<16.5dB), shelfRel=${inv.hfShelfPresenceDb}dB, lagR=${inv.hfShelfLagR}`
+        : `unobservable(sr=${sampleRate}Hz<24kHz)`,
     },
   ];
 

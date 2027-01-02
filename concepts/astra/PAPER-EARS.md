@@ -3040,6 +3040,22 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 - 何がわかった：12制御信号・10msごとの並列フォルマント合成。高F0（200Hz以上）で励振パルスの残響が過剰に重なるため、声門開放時のF1〜F3減衰を強め、女声のF4設定も3500→4000Hzへ。合成器自身の試験信号でFFT振幅と制御値の差を補正表にしたため、補正表作成に原音は不要。男女各2人・5文の原音に基づく再合成、著者の聴感とスペクトログラム比較であり、自由テキストやkawaiiの検証ではない。
 - ラボで何を一つ試す：Genesis高音女声で合成器のF0・共鳴間隔別に振幅補正表を作り、声門開放時の減衰だけを変えた試聴と区別する。高音声の連続励振の濁りを声質の個性と誤認しない。
 
+**A real-time filled pause detection system for spontaneous speech recognition** — Goto, Itou & Hayamizu (Eurospeech 1999) [原典・本文](https://www.isca-archive.org/eurospeech_1999/goto99_eurospeech.pdf) / DOI: 10.21437/Eurospeech.1999-60
+- 何がわかった：F0とスペクトル包絡の動きが少ない有声区間を、言語モデルなしのルールで検出。日本語男女各5人、各10発話（すべて少なくとも1回の言いよどみ）、再現率107/126、適合率107/117。かすれた低い声の一名では再現率53.8%、平坦な連続母音も誤検出。既知の音素列への整列の事例はあるが、自由音素PER改善の実測ではない。
+- ラボで何を一つ試す：MIMIで「えー」「あのー」や長い母音を無音・脱落と扱わず、一定の共鳴とF0の継続を別のイベントとして保存できるか確認する。Genesisの自然なターン保持にも応用し、平坦な母音や声のかすれを誤検出しないか測る。
+
+**Recognition of digit strings in noisy speech with limited resources** — O'Shaughnessy & Gabrea (ICSLP 2000) [原典・本文](https://www.isca-archive.org/icslp_2000/oshaughnessy00_icslp.pdf) / DOI: 10.21437/ICSLP.2000-595
+- 何がわかった：ラベル付きF1〜F3を無理に追わず、平滑化したFFTのピーク位置・帯域幅を数個保存、音素に近い区間へまとめる。数字10語の仮定でFFT後の平滑化・比較約600演算対MFCC＋ガウス評価約6800演算/フレームと概算（追加ロジック・探索・F0は別、実測速度でない）。騒音下の電話数字列の数値精度・資料数は本文に記載なし。
+- ラボで何を一つ試す：MIMIのピーク列について、ラベル固定対複数候補・局所信頼度で比較し、数字認識から始めて自由音素認識でも計算量・誤り率を同時計測する。
+
+**Speaker independent phoneme recognition using a heuristic search** — Moyal & Cohen (Eurospeech 1993) [原典・要旨](https://www.isca-archive.org/eurospeech_1993/moyal93_eurospeech.html) / DOI: 10.21437/Eurospeech.1993-141
+- 何がわかった：ヘブライ語の連続音素認識で長さと隣接確率を使い複数の候補列を保持。提案法は置換30.00%、脱落2.86%、挿入33.25%、Viterbi比較は34.94%、11.43%、22.21%。要旨の加重編集距離による集計であり、通常のPER・データ量・計算量・辞書有無は本文未確認。正解・脱落の改善だけでは挿入増を見逃す。
+- ラボで何を一つ試す：MIMIの一列選択とN-bestの読みを同じ音源・同じ規則表で評価し、挿入と脱落を別集計、確信度の校正も記録する。
+
+**Voice source dynamics for female speakers** — Karlsson (ICSLP 1990) [原典・要旨](https://www.isca-archive.org/icslp_1990/karlsson90_icslp.html)
+- 何がわかった：張りのある声から細い声までの女性3人の母音・文を逆フィルタ処理し、LF声門波モデルに適合。口をより開く母音で声門閉鎖時間が短くなる傾向が3人に共通し、個人差もある。対象少数、要旨のみ、好みや可愛さの評価ではない。
+- ラボで何を一つ試す：Genesisの単一話者内で母音開きと声門閉鎖時間の関係を可読ルールで変化させる条件と固定条件を比べ、抑揚・声質・聞き取りを分けて確認する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

@@ -23,7 +23,7 @@ const html = `<!DOCTYPE html>
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>MIMI-Jidou v1.1 (耳道) — Zero-Doping Pure-DSP Auditory &amp; Parrot Resynthesis Studio</title>
+<title>MIMI-Jidou v1.2 (耳道) — Zero-Doping Pure-DSP Auditory &amp; Parrot Resynthesis Studio</title>
 <style>
   :root {
     --bg: #0b1017;
@@ -233,7 +233,7 @@ const html = `<!DOCTYPE html>
 <body>
 <header>
   <div>
-    <h1>MIMI-Jidou v1.1（耳道）— Pure-DSP Auditory &amp; 12 B/10 ms Parrot Studio</h1>
+    <h1>MIMI-Jidou v1.2（耳道）— Pure-DSP Auditory &amp; 12 B/10 ms Parrot Studio</h1>
     <div class="subtitle">Zero Neural Weights (0 B) · Zero N-gram Dictionary (0 B) · 2-Axis Fant VesselOp⁻¹ · 2nd-Order Articulatory ODE DP</div>
   </div>
   <div class="badge-row">
@@ -569,6 +569,18 @@ function renderAll(samples, sr) {
       drawCurve((f) => f.supraglottalP, "#fb7185");
       drawCurve((f) => f.constrDeg, "#fbbf24");
       drawCurve((f) => f.velumNasal, "#a78bfa");
+      // Draw 2.5ms sub-frame ballistic shutoff/release/tap markers (v1.2 Byte-6 subEdgeCode)
+      for (let t = 0; t < frames.length; t++) {
+        const ec = frames[t].subEdgeCode || 0;
+        if (ec === 0) continue;
+        const x = ((t + (ec === 7 ? 0.5 : (ec <= 3 ? 0.25 * ec : 0.25 * (ec - 3)))) / T) * w;
+        ctx.strokeStyle = ec === 7 ? "#34d399" : (ec <= 3 ? "#f43f5e" : "#38bdf8");
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(x, 4);
+        ctx.lineTo(x, 18);
+        ctx.stroke();
+      }
     }
   }
 

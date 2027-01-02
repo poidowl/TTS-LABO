@@ -10,6 +10,7 @@ import {
   JIDOU_PACKET_BYTES,
   hzToErbRate,
   erbRateToHz,
+  synthCanonicalErbTemplate,
   extractJidouFrontend,
   packJidou12B,
   unpackJidou12B,
@@ -200,4 +201,45 @@ test("Closed-Loop Blind-Spot Residual Oracle decomposes per-manner and 3-subband
   assert.ok(oracle.byPhone.length >= 6);
   const md = formatJidouBlindSpotOracleMarkdown(oracle);
   assert.ok(md.includes("Blind-Spot Ranking by Articulatory Manner"));
+});
+
+test("v1.2 Byte-6 subEdgeCode 2.5ms phase, Fujimura place-dependent nasal zero (/m/ vs /n/ vs /N/), and /r/ tap", () => {
+  // 1. Byte-6 [5-bit lipRound | 3-bit subEdgeCode] lossless code round-trip inside 12 B / 10 ms
+  const syntheticFrames = [0, 1, 2, 3, 4, 5, 6, 7].map((code, idx) => ({
+    dPitchSt: 0.0,
+    subglottalP: 0.8,
+    glottalOq: 0.56,
+    f1Hz: 450,
+    f2Hz: 1500,
+    f3Hz: 2500,
+    lipRound: idx / 7.0,
+    velumNasal: 0.0,
+    constrDeg: 0.3,
+    constrPlace: 0.5,
+    supraglottalP: 0.1,
+    pSp: 0.95,
+    subEdgeCode: code,
+  }));
+  const pkt = packJidou12B(syntheticFrames);
+  assert.equal(pkt.length, 8 * JIDOU_PACKET_BYTES);
+  const dec = unpackJidou12B(pkt, 165);
+  for (let i = 0; i < 8; i++) {
+    assert.equal(dec[i].subEdgeCode, i, `subEdgeCode mismatch at ${i}`);
+    assert.ok(Math.abs(dec[i].lipRound - syntheticFrames[i].lipRound) <= 0.035);
+  }
+
+  // 2. Fujimura (1962) place-dependent oral side-branch zero shifts spectral notch across /m/ (place=0.16) vs /n/ (place=0.48)
+  const tplM = synthCanonicalErbTemplate(280, 1050, 2380, 0.0, 0.90, 0.16);
+  const tplN = synthCanonicalErbTemplate(285, 1680, 2560, 0.0, 0.90, 0.48);
+  let l2Diff = 0.0;
+  for (let b = 7; b <= 16; b++) l2Diff += Math.pow(tplM[b] - tplN[b], 2);
+  assert.ok(Math.sqrt(l2Diff) > 0.8, `Expected distinct Fujimura oral zero envelopes for /m/ vs /n/, got L2=${Math.sqrt(l2Diff)}`);
+
+  // 3. Ballistic alveolar tap /r/ utterance emits subEdgeCode=7 and avoids fake high-band Reynolds hiss
+  const uTap = synthJidouPhysiologicalUtterance(["sil", "a", "r", "a", "sil"], { baseF0Hz: 210, lambda0: 1.15 });
+  const decTap = unpackJidou12B(uTap.packet12B, 210);
+  assert.ok(decTap.some((r) => r.subEdgeCode === 7), "Expected subEdgeCode=7 on /r/ tap");
+  const orcTap = auditJidouBlindSpots({ id: "tap_ara", samples: uTap.samples, sr: uTap.sr, guidePhones: ["sil", "a", "r", "a", "sil"] });
+  const flapRec = orcTap.byManner.find((m) => m.key === "flap");
+  assert.ok(flapRec && flapRec.maeDb < 7.0, `Expected clean closed-loop /r/ tap MAE < 7.0 dB, got ${flapRec?.maeDb}`);
 });

@@ -143,6 +143,8 @@ export {
   extractJidouFrontend,
   packJidou12B,
   unpackJidou12B,
+  reconstructFrontendFromJidou12B,
+  decodeJidouFrom12B,
   runJidouSemimarkovDp,
   phonesToHiragana,
   resynthesizeFromJidou12B,

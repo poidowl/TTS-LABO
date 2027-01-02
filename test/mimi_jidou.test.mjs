@@ -14,6 +14,8 @@ import {
   extractJidouFrontend,
   packJidou12B,
   unpackJidou12B,
+  reconstructFrontendFromJidou12B,
+  decodeJidouFrom12B,
   resynthesizeFromJidou12B,
   evaluateMimiJidou,
   synthJidouPhysiologicalUtterance,
@@ -107,8 +109,9 @@ test("0/20 non-speech adversarial hallucination immunity + sample-rate invarianc
   assert.equal(ev48.kana, "あいうえお");
 });
 
-test("6-pillar MIMI-Jidou benchmark passes VesselOp^-1, forced alignment, acoustic honesty, and closed-loop resynthesis", () => {
+test("7-pillar MIMI-Jidou v1.5 benchmark passes VesselOp^-1, forced alignment, acoustic honesty, closed-loop Parrot, and 2-pass 12B idempotence", () => {
   const rep = runMimiJidouBenchmark();
+  assert.equal(rep.version, "1.5.0-jidou");
   assert.equal(rep.allPass, true, formatMimiJidouBenchmarkMarkdown(rep));
   assert.equal(rep.neuralWeightsBytes, 0);
   assert.equal(rep.languageModelBytes, 0);
@@ -117,7 +120,10 @@ test("6-pillar MIMI-Jidou benchmark passes VesselOp^-1, forced alignment, acoust
   assert.ok(rep.pillars.zeroTeacherForcedAlignment.meanBoundaryMaeMs <= 15.0);
   assert.equal(rep.pillars.acousticPronunciationHonesty.geminateStopVsFricPass, true);
   assert.equal(rep.pillars.acousticPronunciationHonesty.vowelReductionHonestyPass, true);
-  assert.ok(rep.pillars.closedLoopParrot12B.meanErbMaeDb <= 8.0);
+  assert.ok(rep.pillars.closedLoopParrot12B.meanErbMaeDb <= 4.5);
+  assert.equal(rep.pillars.twoPassIdempotence12B.pass, true);
+  assert.ok(rep.pillars.twoPassIdempotence12B.twoPassDriftPerPct <= 25.0);
+  assert.ok(rep.pillars.twoPassIdempotence12B.strict12BDriftPerPct <= 25.0);
 });
 
 test("CLI --jidou / --parrot-out and carbon-eval --backend jidou execute offline cleanly", () => {
@@ -285,4 +291,37 @@ test("v1.4 Delattre-Liberman locus crossover, Stevens-Blumstein /t/ vs /k/ burst
   const uVd = synthJidouPhysiologicalUtterance(["sil", "a", "b", "a", "d", "a", "sil"], { baseF0Hz: 175, lambda0: 1.02 });
   const evVd = evaluateMimiJidou(uVd.samples, uVd.sr);
   assert.ok(evVd.closedLoopErbMaeDb < 5.5, `Expected voiced stop closed-loop MAE < 5.5 dB, got ${evVd.closedLoopErbMaeDb}`);
+});
+
+test("v1.5 12B single-chokepoint decoder, 315 Hz soprano harmonic-comb /a/ recovery, and 2-pass closed-loop idempotence", () => {
+  // 1. Pure 12 B / 10 ms single-chokepoint decoding (zero raw 24-ERB side-channel) on 315 Hz soprano vowels
+  const uSop = synthJidouPhysiologicalUtterance(["sil", "a", "o", "i", "e", "u", "sil"], {
+    baseF0Hz: 315,
+    lambda0: 1.16,
+  });
+  const feSop = extractJidouFrontend(uSop.samples, uSop.sr);
+  const metaSop = {
+    baseF0Hz: feSop.medianF0Hz,
+    lambda0: feSop.vessel.lambda0,
+    alphaOq: feSop.vessel.alphaOq,
+  };
+  const fe12 = reconstructFrontendFromJidou12B(feSop.trajectory12B, metaSop);
+  assert.equal(fe12.frames.length, feSop.frames.length);
+  const dec12 = decodeJidouFrom12B(feSop.trajectory12B, metaSop);
+  const evSop = evaluateMimiJidou(uSop.samples, uSop.sr, { returnResynth: true });
+  const evSopStrict = evaluateMimiJidou(uSop.samples, uSop.sr, { strict12B: true, closedLoop: false });
+  assert.equal(evSop.kana, "あおいえう", `Expected 315 Hz soprano /a o i e u/ recovery, got ${evSop.kana}`);
+  assert.equal(dec12.kana, "あおいえう", `Expected pure 12B single-chokepoint decode あおいえう, got ${dec12.kana}`);
+  assert.equal(evSopStrict.kana, "あおいえう");
+
+  // 2. 2-Pass closed-loop idempotence on 165 Hz 5-vowel suite: Jidou(Parrot(x)) === Jidou(x) with <4.3 dB spectral MAE
+  const u5 = synthJidouPhysiologicalUtterance(["sil", "a", "i", "u", "e", "o", "sil"], {
+    baseF0Hz: 165,
+    lambda0: 1.0,
+  });
+  const p1 = evaluateMimiJidou(u5.samples, u5.sr, { returnResynth: true });
+  const p2 = evaluateMimiJidou(p1.resynth.samples, p1.resynth.sr, { closedLoop: false });
+  assert.equal(p1.kana, "あいうえお");
+  assert.equal(p2.kana, "あいうえお", `Expected 2-pass idempotence Jidou(Parrot(x))==あいうえお, got ${p2.kana}`);
+  assert.ok(p1.closedLoopErbMaeDb < 4.3, `Expected Hann-centered closed-loop MAE < 4.3 dB, got ${p1.closedLoopErbMaeDb}`);
 });

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>MIMI-Jidou v1.4 (耳道) — Zero-Doping Pure-DSP Auditory &amp; Parrot Resynthesis Studio</title>
+<title>MIMI-Jidou v1.5 (耳道) — Zero-Doping Pure-DSP Auditory &amp; Parrot Resynthesis Studio</title>
 <style>
   :root {
     --bg: #0b1017;
@@ -213,7 +213,7 @@
 <body>
 <header>
   <div>
-    <h1>MIMI-Jidou v1.4（耳道）— Pure-DSP Auditory &amp; 12 B/10 ms Parrot Studio</h1>
+    <h1>MIMI-Jidou v1.5（耳道）— Pure-DSP Auditory &amp; 12 B/10 ms Single-Chokepoint Studio</h1>
     <div class="subtitle">Zero Neural Weights (0 B) · Zero N-gram Dictionary (0 B) · 2-Axis Fant VesselOp⁻¹ · 2nd-Order Articulatory ODE DP</div>
   </div>
   <div class="badge-row">
@@ -229,6 +229,7 @@
     <div class="btn-row">
       <button id="btnMaleSakki" class="primary">Male 92 Hz (λ=0.82)「さっき」</button>
       <button id="btnFemSakki" class="primary">Female 265 Hz (λ=1.22)「さっき」</button>
+      <button id="btnSopAoieu" class="primary">Soprano 315 Hz (λ=1.16)「あおいえう」</button>
       <button id="btnSasshi">Geminate Fric「さっし」</button>
       <button id="btnAiueo">5-Vowel「あいうえお」</button>
       <button id="btnTaiikukan">Full /ii/「たいいくかん」</button>
@@ -239,7 +240,7 @@
       <span>Phones:</span>
       <input type="text" id="inPhones" value="sil s a cl k i sil" />
       <span>F0: <strong id="lblF0">165</strong>Hz</span>
-      <input type="range" id="rngF0" min="80" max="310" value="165" />
+      <input type="range" id="rngF0" min="80" max="340" value="165" />
       <span>λ₀: <strong id="lblLam">1.00</strong></span>
       <input type="range" id="rngLam" min="0.78" max="1.28" step="0.02" value="1.00" />
       <button id="btnSynthCustom">Synthesize &amp; Listen</button>
@@ -332,7 +333,7 @@
 <script>
 const JIDOU = (() => {
 /**
- * src/mimi_jidou.mjs — MIMI-Jidou v1.4 ("耳道" / Way of the Ear)
+ * src/mimi_jidou.mjs — MIMI-Jidou v1.5 ("耳道" / Way of the Ear)
  *
  * Zero-dependency, zero-neural-weight, zero-dictionary pure-DSP Japanese auditory front-end,
  * inverse-articulatory trajectory extractor, unified Semi-Markov phoneme recognizer/aligner,
@@ -1065,12 +1066,25 @@ function invertTwoAxisVessel(erbCleanSeq, vCore, pSp, opts = {}) {
     }
     const alpha = clamp(dot / TILT_BASIS_24.norm2, -JIDOU_PHYSICS.maxAlphaOq, JIDOU_PHYSICS.maxAlphaOq);
 
+    const medF0ForBand = opts.medianF0Hz ?? 165.0;
+    const bandW = new Float64Array(JIDOU_N_ERB);
+    let bandWSum = 0.0;
+    for (let b = 2; b <= 19; b++) {
+      // Soprano sub-H1 harmonic-vacancy guard: below 0.84 * F0 there are zero harmonics (only cepstral cap)
+      const fObs = lam * ERB_BANK.centerHz[b];
+      const wb = medF0ForBand >= 215.0
+        ? clamp(0.24 + 0.76 * sigmoid((fObs - 0.84 * medF0ForBand) / 42.0), 0.24, 1.0)
+        : 1.0;
+      bandW[b] = wb;
+      bandWSum += wb;
+    }
+
     let ltasCost = 0.0;
     for (let b = 2; b <= 19; b++) {
       const d = mu[b] - alpha * TILT_BASIS_24.basis[b] - NEUTRAL_LTAS_ERB[b];
-      ltasCost += d * d;
+      ltasCost += bandW[b] * d * d;
     }
-    ltasCost /= 18.0;
+    ltasCost /= Math.max(1.0, bandWSum);
 
     let polyCost = 0.0;
     for (let j = 0; j < activeIdx.length; j++) {
@@ -1083,9 +1097,9 @@ function invertTwoAxisVessel(erbCleanSeq, vCore, pSp, opts = {}) {
         let dist = 0.0;
         for (let b = 2; b <= 19; b++) {
           const d = wr[b] - alpha * TILT_BASIS_24.basis[b] - tpl[b];
-          dist += d * d;
+          dist += bandW[b] * d * d;
         }
-        dist /= 18.0;
+        dist /= Math.max(1.0, bandWSum);
         if (dist < bestV) bestV = dist;
       }
       polyCost += w * bestV;
@@ -1094,7 +1108,7 @@ function invertTwoAxisVessel(erbCleanSeq, vCore, pSp, opts = {}) {
     let boundPen = 0.0;
     const medF0 = opts.medianF0Hz ?? 165.0;
     // Soft physiological lower/upper guard: high-F0 (>235 Hz) larynx anatomically pairs with lambda0 >= 0.98; low-F0 (<115 Hz) with <= 1.08
-    const physMin = medF0 > 145.0 ? clamp(0.83 + 0.21 * ((medF0 - 155.0) / 100.0), 0.83, 1.04) : JIDOU_PHYSICS.plateauLambdaMin;
+    const physMin = medF0 > 145.0 ? clamp(0.94 + 0.075 * ((medF0 - 155.0) / 75.0), 0.83, 1.01) : JIDOU_PHYSICS.plateauLambdaMin;
     const physMax = medF0 < 125.0 ? clamp(1.26 - 0.20 * ((125.0 - medF0) / 35.0), 1.04, 1.26) : JIDOU_PHYSICS.plateauLambdaMax;
     if (lam < physMin) {
       const d = physMin - lam;
@@ -1145,7 +1159,11 @@ function invertTwoAxisVessel(erbCleanSeq, vCore, pSp, opts = {}) {
   for (let t = 0; t < T; t++) {
     const wr = warpErbRowFant(erbCleanSeq[t], bestLambda);
     for (let b = 0; b < JIDOU_N_ERB; b++) {
-      wr[b] -= bestAlpha * TILT_BASIS_24.basis[b];
+      // Softly taper upper F3/F4 upward boost when bestAlpha < 0 so F3 (bins 15..17) never artificially eclipses mid-band F2
+      const basisB = b >= 15 && bestAlpha < 0.0
+        ? TILT_BASIS_24.basis[14] + 0.58 * (TILT_BASIS_24.basis[b] - TILT_BASIS_24.basis[14])
+        : TILT_BASIS_24.basis[b];
+      wr[b] -= bestAlpha * basisB;
     }
     erbCanon[t] = centerErbPassband(wr);
   }
@@ -1202,6 +1220,7 @@ function extractJidouFrontend(samples, sr = JIDOU_SR, opts = {}) {
   const bandConc = new Float64Array(T);
   const subShutQ = new Uint8Array(T);
   const subRelQ = new Uint8Array(T);
+  const harmCombPeaks = new Array(T);
 
   const frameRaw = new Float64Array(JIDOU_FRAME_SAMPLES);
   const re = new Float64Array(JIDOU_N_FFT);
@@ -1258,6 +1277,31 @@ function extractJidouFrontend(samples, sr = JIDOU_SR, opts = {}) {
     for (let k = 0; k < JIDOU_N_BINS; k++) {
       const p = re[k] * re[k] + im[k] * im[k];
       logPwr[k] = Math.log(p + 1e-12);
+    }
+
+    if (hf.f0Hz >= 205.0 && hf.harm >= 0.45) {
+      const hs = [];
+      for (let m = 1; m <= 5; m++) {
+        const fh = m * hf.f0Hz;
+        if (fh > 1750.0) break;
+        const binC = Math.round((fh * JIDOU_N_FFT) / JIDOU_SR);
+        let bestK = clamp(binC, 1, JIDOU_N_BINS - 2);
+        let bestP = -1e18;
+        for (let d = -2; d <= 2; d++) {
+          const bk = clamp(binC + d, 1, JIDOU_N_BINS - 2);
+          if (logPwr[bk] > bestP) {
+            bestP = logPwr[bk];
+            bestK = bk;
+          }
+        }
+        const yL = logPwr[bestK - 1], yC = logPwr[bestK], yR = logPwr[bestK + 1];
+        const den = yL - 2.0 * yC + yR;
+        const pk = den < -1e-6 ? yC - (0.125 * (yL - yR) * (yL - yR)) / den : yC;
+        hs.push({ fh, logP: pk });
+      }
+      harmCombPeaks[t] = hs.length >= 2 ? hs : null;
+    } else {
+      harmCombPeaks[t] = null;
     }
 
     const rErb = projectLogSpectrumToErb24(logPwr);
@@ -1540,7 +1584,9 @@ function extractJidouFrontend(samples, sr = JIDOU_SR, opts = {}) {
     pSp,
     vesselOut.meta.alphaOq,
     subShutQ,
-    subRelQ
+    subRelQ,
+    harmCombPeaks,
+    vesselOut.meta
   );
 
   const trajectory12B = packJidou12B(frames);
@@ -1608,6 +1654,149 @@ function findBandPeakHz(erbRow, bMin, bMax, fallbackHz) {
   return erbRateToHz(ERB_BANK.centerErb[0] + pos * ERB_BANK.eStep);
 }
 
+/**
+ * Fant (1960) Quarter-Wave Mode-Ordered F2 Extractor:
+ * Prevents high-frequency F3 (bins 15..16, ~2400..2760 Hz) from masquerading as F2 when a genuine
+ * Mode-2 oral resonance already stands in bins [bMin..12] (~750..1620 Hz: /o, a, u/) separated by an anti-valley.
+ * Genuine palatal /i, y, e/ has a deep pharyngeal trough across bins 7..12 and passes straight through to high F2.
+ */
+function findModeOrderedF2Hz(erbRow, bMin, bMax, fallbackHz) {
+  const fullHz = findBandPeakHz(erbRow, bMin, bMax, fallbackHz);
+  if (fullHz < 1920.0) return fullHz;
+
+  const lowCap = fullHz >= 2240.0 ? Math.min(14, bMax - 2) : Math.min(12, bMax - 2);
+  let bestLowB = -1;
+  let bestLowProm = -1e18;
+  for (let b = bMin; b <= lowCap; b++) {
+    const l = erbRow[Math.max(0, b - 1)];
+    const r = erbRow[Math.min(JIDOU_N_ERB - 1, b + 1)];
+    if (erbRow[b] >= l && erbRow[b] >= r && erbRow[b] >= -0.45) {
+      const prom = erbRow[b] + 0.30 * (2.0 * erbRow[b] - l - r);
+      if (prom > bestLowProm) {
+        bestLowProm = prom;
+        bestLowB = b;
+      }
+    }
+  }
+  if (bestLowB < 0) return fullHz;
+
+  let upperMax = -1e18;
+  let upperB = Math.min(15, bMax);
+  for (let b = bestLowB + 2; b <= bMax; b++) {
+    if (erbRow[b] > upperMax) {
+      upperMax = erbRow[b];
+      upperB = b;
+    }
+  }
+  let valleyMin = 1e18;
+  for (let b = bestLowB + 1; b < upperB; b++) {
+    if (erbRow[b] < valleyMin) valleyMin = erbRow[b];
+  }
+  if ((erbRow[bestLowB] - valleyMin) >= 0.48 && erbRow[bestLowB] >= upperMax - 1.30) {
+    const kLo = Math.max(bMin, bestLowB - 1);
+    const kHi = Math.min(13, bestLowB + 1);
+    let maxLocal = -1e18;
+    for (let k = kLo; k <= kHi; k++) if (erbRow[k] > maxLocal) maxLocal = erbRow[k];
+    let num = 0.0, den = 0.0;
+    for (let k = kLo; k <= kHi; k++) {
+      const w = Math.exp(1.75 * (erbRow[k] - maxLocal));
+      num += k * w;
+      den += w;
+    }
+    const pos = den > 1e-9 ? num / den : bestLowB;
+    return erbRateToHz(ERB_BANK.centerErb[0] + pos * ERB_BANK.eStep);
+  }
+  return fullHz;
+}
+
+/**
+ * Discrete Harmonic-Comb Duality H(k * F0 | F1, F2, F3) for High-F0 Soprano Voices (F0 >= 215 Hz):
+ * Instead of inflating Cepstral True-Envelope across wide 250..420 Hz harmonic gaps, samples the exact
+ * unity-DC Fant 3-pole cascade transfer function at the observed discrete harmonics f_m = m * F0.
+ */
+function evalFantCombLogPoint(fHz, f1Obs, f2Obs, f3Obs) {
+  const pre = JIDOU_PHYSICS.preEmph;
+  const w = (2.0 * Math.PI * fHz) / JIDOU_SR;
+  const cw = Math.cos(w), sw = Math.sin(w);
+  const c2w = Math.cos(2.0 * w), s2w = Math.sin(2.0 * w);
+  const pre2 = 1.0 + pre * pre - 2.0 * pre * cw;
+  const fg = Math.max(25.0, fHz) / 185.0;
+  const fa = fHz / 2500.0;
+  const glot2 = ((fg * fg) / Math.pow(1.0 + fg * fg, 1.88)) / Math.pow(1.0 + fa * fa, 0.52);
+  let h2 = pre2 * glot2;
+  const poles = [
+    [f1Obs, 85.0 + 0.06 * f1Obs],
+    [f2Obs, 105.0 + 0.05 * f2Obs],
+    [f3Obs, 165.0 + 0.05 * f3Obs],
+  ];
+  for (let m = 0; m < 3; m++) {
+    const fp = poles[m][0], bw = poles[m][1];
+    const r = Math.exp((-Math.PI * bw) / JIDOU_SR);
+    const a1 = -2.0 * r * Math.cos((2.0 * Math.PI * fp) / JIDOU_SR);
+    const a2 = r * r;
+    const g = 1.0 + a1 + a2;
+    const re = 1.0 + a1 * cw + a2 * c2w;
+    const im = a1 * sw + a2 * s2w;
+    h2 *= (g * g) / (re * re + im * im + 1e-12);
+  }
+  return Math.log(h2 + 1e-18);
+}
+
+function estimateHarmonicCombF1CanonHz(hs, rawF2CanonHz, rawF3CanonHz, vesselMeta) {
+  if (!hs || hs.length < 2) return null;
+  const lPhar = vesselMeta?.lambdaPharynx ?? 1.0;
+  const lOral = vesselMeta?.lambdaOral ?? 1.0;
+  const f2Obs = clamp(rawF2CanonHz * lOral, 700.0, 3200.0);
+  const f3Obs = clamp(rawF3CanonHz * lOral, Math.max(2000.0, f2Obs + 250.0), 3900.0);
+  const nH = hs.length;
+  let obsMean = 0.0;
+  for (let j = 0; j < nH; j++) obsMean += hs[j].logP;
+  obsMean /= nH;
+
+  const fMin = 260.0, fStep = 25.0, nGrid = 24; // 260..835 Hz canonical F1
+  const errs = new Float64Array(nGrid);
+  const predBuf = new Float64Array(nH);
+  let bestIdx = 0, bestErr = 1e18;
+  for (let g = 0; g < nGrid; g++) {
+    const candCanon = fMin + g * fStep;
+    const f1Obs = candCanon * lPhar;
+    let pMean = 0.0;
+    for (let j = 0; j < nH; j++) {
+      const v = evalFantCombLogPoint(hs[j].fh, f1Obs, f2Obs, f3Obs);
+      predBuf[j] = v;
+      pMean += v;
+    }
+    pMean /= nH;
+    let err = 0.0;
+    for (let j = 0; j < nH; j++) {
+      const d = (hs[j].logP - obsMean) - (predBuf[j] - pMean);
+      err += d * d;
+    }
+    errs[g] = err;
+    if (err < bestErr) {
+      bestErr = err;
+      bestIdx = g;
+    }
+  }
+  let bestCanon = fMin + bestIdx * fStep;
+  if (bestIdx > 0 && bestIdx < nGrid - 1) {
+    const yL = errs[bestIdx - 1], yC = errs[bestIdx], yR = errs[bestIdx + 1];
+    const den = yL - 2.0 * yC + yR;
+    if (den > 1e-9) {
+      bestCanon += clamp((0.5 * (yL - yR)) / den, -0.5, 0.5) * fStep;
+    }
+  }
+  // Syrdal & Gopal (1986) / Hirahara & Kato (1992) high-F0 open-jaw law:
+  // When F0 >= 245 Hz and H2 (2*F0) exceeds H1 (F0) by >= 6 dB (1.38 nepers) in pre-emphasized spectrum
+  // while F2 is central (1050..1620 Hz), the jaw is physically in open /a/ (never closed /u/ where H1 >= H2).
+  const h2MinusH1 = hs[1].logP - hs[0].logP;
+  if (hs[0].fh >= 245.0 && h2MinusH1 >= 1.35 && rawF2CanonHz >= 1040.0 && rawF2CanonHz <= 1650.0) {
+    const openFloor = clamp(560.0 + 75.0 * (h2MinusH1 - 1.35), 560.0, 720.0);
+    bestCanon = Math.max(bestCanon, openFloor);
+  }
+  return clamp(bestCanon, 250.0, 860.0);
+}
+
 function extractPhysiologicalFrames(
   erbCanon,
   glimpse,
@@ -1628,7 +1817,9 @@ function extractPhysiologicalFrames(
   pSp,
   baseAlphaOq,
   subShutQ = null,
-  subRelQ = null
+  subRelQ = null,
+  harmCombPeaks = null,
+  vesselMeta = null
 ) {
   const T = erbCanon.length;
   const frames = new Array(T);
@@ -1646,10 +1837,22 @@ function extractPhysiologicalFrames(
     const activeHarm = harm[t] * sigmoid((relDb + 26.5) / 2.8);
     const pSub = clamp((relDb + 38.0) / 36.0, 0.0, 1.0) * clamp(pSp[t] * 1.15, 0.0, 1.0);
 
-    const rawF1 = clamp(findBandPeakHz(row, 1, 8, 500.0), 230.0, 960.0);
-    const f2MinBand = rawF1 > 620.0 ? 7 : 6;
-    const rawF2 = clamp(findBandPeakHz(row, f2MinBand, 16, 1450.0), Math.max(720.0, rawF1 + 220.0), 2680.0);
-    const rawF3 = clamp(findBandPeakHz(row, 13, 20, 2580.0), Math.max(1920.0, rawF2 + 240.0), 3480.0);
+    const envF1 = clamp(findBandPeakHz(row, 1, 8, 500.0), 230.0, 960.0);
+    const f2MinBand = envF1 > 620.0 ? 7 : 6;
+    const f2MaxBand = envF1 >= 395.0 ? 15 : 16;
+    const f2CeilHz = envF1 >= 395.0 ? 2450.0 : 2650.0;
+    const rawF2Prelim = clamp(findModeOrderedF2Hz(row, f2MinBand, f2MaxBand, 1450.0), Math.max(720.0, envF1 + 200.0), f2CeilHz);
+    const rawF3 = clamp(findBandPeakHz(row, 13, 20, 2580.0), Math.max(1920.0, rawF2Prelim + 240.0), 3480.0);
+    let rawF1 = envF1;
+    if (harmCombPeaks && harmCombPeaks[t] && f0Hz[t] >= 215.0 && activeHarm >= 0.48) {
+      const combF1 = estimateHarmonicCombF1CanonHz(harmCombPeaks[t], rawF2Prelim, rawF3, vesselMeta);
+      if (combF1 !== null) {
+        const nonNasal = 1.0 - 0.88 * sigmoid(10.0 * (nasalRatio[t] - 0.48));
+        const combMix = clamp((f0Hz[t] - 215.0) / 75.0, 0.0, 0.82) * activeHarm * nonNasal;
+        rawF1 = clamp(envF1 * (1.0 - combMix) + combF1 * combMix, 230.0, 920.0);
+      }
+    }
+    const rawF2 = clamp(rawF2Prelim, Math.max(720.0, rawF1 + 190.0), 2680.0);
 
     const tapOrReleaseBoost = localDipDb[t] >= 1.8 ? 1.0 + 0.45 * clamp(flux[t], 0.0, 1.0) : 1.0;
     const obsTrust = clamp(0.30 + 0.70 * activeHarm * pSp[t], 0.22, 1.0);
@@ -1663,10 +1866,18 @@ function extractPhysiologicalFrames(
     const f2 = Math.max(f1 + 180.0, erbRateToHz(f2E));
     const f3 = Math.max(f2 + 220.0, erbRateToHz(f3E));
 
-    // Constriction degree grounded in physical syllabic oral dip (`localDipDb`), sibilance, or murmur
+    // Constriction degree grounded in physical syllabic oral dip (`localDipDb`), stop occlusion, sibilance, or murmur
     const dipConstr = sigmoid((localDipDb[t] - 4.0) / 2.2);
-    const interiorSilenceClosure = pSp[t] >= 0.25 && hiRatio[t] < 0.22 && activeHarm < 0.32 ? sigmoid((-17.5 - relDb) / 2.2) : 0.0;
-    const fricConstr = sigmoid(8.0 * (hiRatio[t] - 0.24)) * sigmoid(6.0 * (0.55 - activeHarm));
+    let distLeft = 99, distRight = 99;
+    for (let d = 1; d <= 11 && t - d >= 0; d++) {
+      if (8.68589 * (logRms[t - d] - rmsPeak) > -15.5) { distLeft = d; break; }
+    }
+    for (let d = 1; d <= 11 && t + d < T; d++) {
+      if (8.68589 * (logRms[t + d] - rmsPeak) > -15.5) { distRight = d; break; }
+    }
+    const shortStopHold = distLeft <= 10 && distRight <= 10 && (distLeft + distRight - 1) <= 11 && relDb < -17.0;
+    const interiorSilenceClosure = pSp[t] >= 0.25 && (localDipDb[t] >= 4.2 || shortStopHold) && hiRatio[t] < 0.22 && activeHarm < 0.32 ? sigmoid((-17.5 - relDb) / 2.2) : 0.0;
+    const fricConstr = sigmoid(8.0 * (hiRatio[t] - 0.24)) * sigmoid(6.0 * (0.55 - activeHarm)) * sigmoid((relDb + 33.0) / 2.8);
     const murmurConstr = sigmoid(8.0 * (nasalRatio[t] - 0.54)) * sigmoid((380.0 - f1) / 45.0) * sigmoid((localDipDb[t] - 1.8) / 2.0);
     const constrDeg = clamp(
       Math.max(0.975 * interiorSilenceClosure, 0.86 * dipConstr, 0.78 * fricConstr + 0.12, 0.82 * murmurConstr, clamp((650.0 - f1) / 2200.0, 0.02, 0.22)),
@@ -1743,17 +1954,33 @@ function extractPhysiologicalFrames(
     const backHelmholtzDrop = Math.max(row[5], row[6], row[7]) - Math.max(row[10], row[11], row[12]);
     const lipRound = clamp(sigmoid((1180.0 - f2) / 150.0) * sigmoid((backHelmholtzDrop - 0.55) / 0.42), 0.0, 1.0);
 
+    const expectedErb = synthCanonicalErbTemplate(f1, f2, f3, 0.0, velumNasal, finalPlace);
     let frameTilt = 0.0;
-    for (let b = 2; b <= 19; b++) frameTilt += row[b] * TILT_BASIS_24.basis[b];
+    for (let b = 2; b <= 19; b++) frameTilt += (row[b] - expectedErb[b]) * TILT_BASIS_24.basis[b];
     frameTilt /= TILT_BASIS_24.norm2;
-    const totalPhysicalTilt = baseAlphaOq + frameTilt;
-    let glottalOq = clamp(0.56 - 0.145 * totalPhysicalTilt + 0.22 * (1.0 - activeHarm), 0.30, 0.95);
-    if (activeHarm >= 0.28 && hiRatio[t] >= 0.22) {
-      glottalOq = Math.max(glottalOq, 0.66); // Voiced coronal sibilant abduction (/z, j/)
+    const totalPhysicalTilt = 0.30 * baseAlphaOq + frameTilt;
+    let glottalOq = clamp(0.56 - 0.095 * totalPhysicalTilt + 0.16 * (1.0 - activeHarm), 0.44, 0.67);
+    if (activeHarm < 0.28) {
+      glottalOq = clamp(0.56 - 0.11 * totalPhysicalTilt + 0.22 * (1.0 - activeHarm), 0.35, 0.92);
+    } else if (activeHarm >= 0.42 && hiRatio[t] >= 0.28 && localDipDb[t] >= 1.8 && nasalRatio[t] < 0.42) {
+      glottalOq = Math.max(glottalOq, 0.76); // Deliberate voiced coronal sibilant abduction (/z, j/)
     }
 
-    const isVoiced = activeHarm >= 0.28 && f0Hz[t] >= 70.0 && pSp[t] >= 0.15;
-    const dPitchSt = isVoiced ? 12.0 * Math.log2(f0Hz[t] / Math.max(60.0, medianF0Hz)) : null;
+    const tLook = (t + 1 < T && harm[t + 1] >= 0.60 && f0Hz[t + 1] >= 70.0)
+      ? t + 1
+      : ((t + 2 < T && harm[t + 2] >= 0.72 && f0Hz[t + 2] >= 70.0) ? t + 2 : -1);
+    const nextCleanVowel =
+      tLook > 0 &&
+      relDb > -18.5 &&
+      hiRatio[t] < 0.20 &&
+      localDipDb[t] < 1.5 &&
+      8.68589 * (logRms[Math.max(0, t - 2)] - rmsPeak) < -22.0;
+    const effF0 = f0Hz[t] >= 70.0 ? f0Hz[t] : (nextCleanVowel ? f0Hz[tLook] : 0.0);
+    const isVoiced = (activeHarm >= 0.28 || nextCleanVowel) && effF0 >= 70.0 && pSp[t] >= 0.15;
+    if (nextCleanVowel && activeHarm < 0.28) {
+      glottalOq = clamp(glottalOq, 0.48, 0.62);
+    }
+    const dPitchSt = isVoiced ? 12.0 * Math.log2(effF0 / Math.max(60.0, medianF0Hz)) : null;
 
     // Sub-frame 2.5 ms ballistic shutoff / release / alveolar tap (/r/) code (3 bits: 0..7)
     const dbL2 = 8.68589 * logRms[Math.max(0, t - 2)];
@@ -1768,12 +1995,13 @@ function extractPhysiologicalFrames(
       dbL2 - curDbAbs >= 1.8 &&
       dbR2 - curDbAbs >= 1.8 &&
       f3 < 2620.0;
+    const hasInteriorConstriction = localDipDb[t] >= 1.8 || pOral >= 0.18 || hiRatio[t] >= 0.18 || constrDeg >= 0.42;
     let subEdgeCode = 0;
     if (isBallisticTap) {
       subEdgeCode = 7;
-    } else if (subShutQ && subShutQ[t] > 0) {
+    } else if (subShutQ && subShutQ[t] > 0 && hasInteriorConstriction) {
       subEdgeCode = subShutQ[t]; // 1..3 (2.5ms, 5.0ms, 7.5ms shutoff)
-    } else if (subRelQ && subRelQ[t] > 0) {
+    } else if (subRelQ && subRelQ[t] > 0 && hasInteriorConstriction) {
       subEdgeCode = 3 + subRelQ[t]; // 4..6 (2.5ms, 5.0ms, 7.5ms release)
     }
 
@@ -1870,6 +2098,153 @@ function unpackJidou12B(bytes, baseF0Hz = 175.0) {
   return rows;
 }
 
+/**
+ * Reconstructs a full Semi-Markov DP frontend state strictly from a quantized 12 B / 10 ms
+ * physiological packet + speaker header { baseF0Hz, lambda0, alphaOq } with ZERO access to raw audio
+ * or side-channel 24-ERB observations (the "Single 12 B Chokepoint" test).
+ */
+function reconstructFrontendFromJidou12B(bytes, meta = {}) {
+  const baseF0Hz = meta.baseF0Hz ?? meta.medianF0Hz ?? 175.0;
+  const lambda0 = meta.lambda0 ?? 1.0;
+  const alphaOq = meta.alphaOq ?? 0.0;
+  const rows = unpackJidou12B(bytes, baseF0Hz);
+  const T = rows.length;
+  if (T === 0) {
+    return {
+      hasSpeech: false,
+      numFrames: 0,
+      pUtt: 0.0,
+      estSnrDb: 0.0,
+      specVar: 0.0,
+      medianF0Hz: 0.0,
+      vessel: { lambda0, lambdaPharynx: Math.pow(lambda0, JIDOU_PHYSICS.fantPharynxExp), lambdaOral: Math.pow(lambda0, JIDOU_PHYSICS.fantOralExp), alphaOq, voicedWeight: 0.0 },
+      frames: [],
+      trajectory12B: bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes),
+    };
+  }
+
+  const relDbArr = new Float64Array(T);
+  let maxPSp = 0.0;
+  for (let t = 0; t < T; t++) {
+    const r = rows[t];
+    if (r.pSp > maxPSp) maxPSp = r.pSp;
+    const pGate = Math.max(0.12, clamp(r.pSp * 1.15, 0.0, 1.0));
+    relDbArr[t] = 36.0 * clamp(r.subglottalP / pGate, 0.0, 1.0) - 38.0;
+  }
+
+  const localDipDb = new Float64Array(T);
+  const onsetRiseDb = new Float64Array(T);
+  const leftDropDb = new Float64Array(T);
+  const moraDropDb = new Float64Array(T);
+  for (let t = 0; t < T; t++) {
+    let roofL = -1e18, roofL16 = -1e18, roofR = -1e18;
+    for (let k = Math.max(0, t - 16); k <= t; k++) {
+      if (relDbArr[k] > roofL16) roofL16 = relDbArr[k];
+      if (k >= t - 7 && relDbArr[k] > roofL) roofL = relDbArr[k];
+    }
+    for (let k = t; k <= Math.min(T - 1, t + 7); k++) {
+      if (relDbArr[k] > roofR) roofR = relDbArr[k];
+    }
+    localDipDb[t] = Math.max(0.0, Math.min(roofL, roofR) - relDbArr[t]);
+    onsetRiseDb[t] = Math.max(0.0, roofR - relDbArr[t]);
+    leftDropDb[t] = Math.max(0.0, roofL - relDbArr[t]);
+    moraDropDb[t] = Math.max(0.0, roofL16 - relDbArr[t]);
+  }
+
+  const fullGlimpse = new Float64Array(JIDOU_N_ERB).fill(1.0);
+  const frames = new Array(T);
+  for (let t = 0; t < T; t++) {
+    const r = rows[t];
+    const rPrev = rows[Math.max(0, t - 1)];
+    const rNext = rows[Math.min(T - 1, t + 1)];
+    const voiced = r.dPitchSt !== null && r.pSp >= 0.16;
+    const harmVal = voiced ? clamp(0.92 - 0.55 * Math.max(0.0, r.glottalOq - 0.62), 0.42, 0.98) : 0.0;
+    const isRelEdge = (r.subEdgeCode >= 4 && r.subEdgeCode <= 6) ||
+      (rPrev.supraglottalP >= 0.34 && (r.constrDeg - rPrev.constrDeg) < -0.10) ||
+      (r.supraglottalP >= 0.45 && (rNext.constrDeg - r.constrDeg) < -0.12);
+    const isSustainedFric = !isRelEdge && r.velumNasal < 0.35 && (
+      (!voiced && r.constrDeg >= 0.45 && r.constrDeg < 0.91 && r.subglottalP >= 0.06) ||
+      (voiced && r.glottalOq >= 0.73 && r.constrDeg >= 0.62 && r.constrPlace >= 0.56)
+    );
+    const hiRatioVal = isSustainedFric
+      ? clamp(0.14 + 0.46 * r.constrPlace * clamp((r.constrDeg - 0.40) / 0.40, 0.25, 1.0), 0.12, 0.68)
+      : (isRelEdge ? clamp(0.12 + 0.34 * r.constrPlace, 0.10, 0.48) : 0.03);
+    const isVowelOnsetRamp = rPrev.subglottalP < 0.08 && (voiced || rNext.dPitchSt !== null) && rNext.constrDeg < 0.34;
+    const burstVal = isRelEdge && !isVowelOnsetRamp
+      ? clamp(0.38 + 0.55 * Math.max(r.supraglottalP, rPrev.supraglottalP), 0.35, 0.98)
+      : (isVowelOnsetRamp ? 0.0 : clamp(0.07 * Math.max(0.0, relDbArr[t] - relDbArr[Math.max(0, t - 1)]), 0.0, 0.18));
+    const erb = synthCanonicalErbTemplate(r.f1Hz, r.f2Hz, r.f3Hz, 0.0, r.velumNasal, r.constrPlace);
+    if (isSustainedFric || isRelEdge) {
+      const centerB = clamp(12.5 + 8.5 * r.constrPlace, 12.0, 21.5);
+      const boost = isSustainedFric ? 2.6 : 1.5;
+      for (let b = 12; b < JIDOU_N_ERB; b++) {
+        erb[b] += boost * Math.exp(-0.5 * Math.pow((b - centerB) / 2.4, 2));
+      }
+    }
+    const burstTilt = (r.constrPlace - 0.46) * 2.5;
+    const fujimuraNotch = 2.1 * r.velumNasal - 1.1 * burstVal - 0.35;
+
+    frames[t] = {
+      tSec: r.tSec,
+      pSp: r.pSp,
+      harm: harmVal,
+      f0Hz: r.f0Hz,
+      dPitchSt: r.dPitchSt,
+      relDb: relDbArr[t],
+      localDipDb: localDipDb[t],
+      onsetRiseDb: onsetRiseDb[t],
+      leftDropDb: leftDropDb[t],
+      moraDropDb: moraDropDb[t],
+      zcr: isSustainedFric ? 0.34 : 0.07,
+      flux: burstVal * 0.5,
+      burst: burstVal,
+      hiRatio: hiRatioVal,
+      nasalRatio: r.velumNasal * 0.72 + 0.12,
+      erb,
+      glimpse: fullGlimpse,
+      subglottalP: r.subglottalP,
+      supraglottalP: r.supraglottalP,
+      glottalOq: r.glottalOq,
+      f1Hz: r.f1Hz,
+      f2Hz: r.f2Hz,
+      f3Hz: r.f3Hz,
+      f1Erb: hzToErbRate(r.f1Hz),
+      f2Erb: hzToErbRate(r.f2Hz),
+      lipRound: r.lipRound,
+      velumNasal: r.velumNasal,
+      constrDeg: r.constrDeg,
+      constrPlace: r.constrPlace,
+      burstTilt,
+      fujimuraNotch,
+      subEdgeCode: r.subEdgeCode,
+    };
+  }
+
+  const hasSpeech = maxPSp >= 0.22;
+  return {
+    hasSpeech,
+    numFrames: T,
+    pUtt: Number(maxPSp.toFixed(5)),
+    estSnrDb: 24.0,
+    specVar: 0.5,
+    medianF0Hz: Number(baseF0Hz.toFixed(2)),
+    vessel: {
+      lambda0: Number(lambda0.toFixed(4)),
+      lambdaPharynx: Number(Math.pow(lambda0, JIDOU_PHYSICS.fantPharynxExp).toFixed(4)),
+      lambdaOral: Number(Math.pow(lambda0, JIDOU_PHYSICS.fantOralExp).toFixed(4)),
+      alphaOq: Number(alphaOq.toFixed(4)),
+      voicedWeight: T * 0.5,
+    },
+    frames,
+    trajectory12B: bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes),
+  };
+}
+
+function decodeJidouFrom12B(bytes, meta = {}, opts = {}) {
+  const fe12 = reconstructFrontendFromJidou12B(bytes, meta);
+  return runJidouSemimarkovDp(fe12, opts);
+}
+
 /* ============================================================================
  * 5. Pillar 3B: Fast Vectorized Unified Semi-Markov Articulatory ODE Graph DP
  * ========================================================================== */
@@ -1941,7 +2316,8 @@ function precomputeFramePhoneCosts(frames, phoneList) {
     const spCost = -JIDOU_PHYSICS.spPriorWeight * Math.log(
       JIDOU_PHYSICS.spEps + (1.0 - JIDOU_PHYSICS.spEps) * f.pSp
     );
-    const voicePen = 2.4 * Math.max(0.0, 0.46 - f.harm) + 2.2 * Math.max(0.0, f.hiRatio - 0.24);
+    const aperHi = f.hiRatio * (1.0 - 0.80 * sigmoid(12.0 * (f.harm - 0.76)) * sigmoid((3.0 - f.localDipDb) / 0.8));
+    const voicePen = 2.4 * Math.max(0.0, 0.46 - f.harm) + 2.2 * Math.max(0.0, aperHi - 0.24);
     const closurePen = sigmoid((f.localDipDb - 3.8) / 1.35) * 3.1;
     vowelBaseVoice[t] = 0.88 * (voicePen + closurePen) + spCost;
   }
@@ -1971,11 +2347,14 @@ function precomputeFramePhoneCosts(frames, phoneList) {
 
       let acCost = 0.0;
       if (spec.kind === "vowel" || spec.kind === "glide") {
+        // Above F0 >= 225 Hz, True-Envelope bins 2..8 carry H1-H2 cepstral dome smearing while (f1Erb, f2Erb) holds Harmonic-Comb F1*!
+        const hiPitchScallop = f.f0Hz >= 225.0 ? clamp((f.f0Hz - 225.0) / 75.0, 0.0, 0.85) : 0.0;
         let erbDist = 0.0;
         let gSum = 0.0;
         for (let b = 2; b <= 19; b++) {
           const d = (f.erb[b] - tpl[b]) * 0.34;
-          const w = tpl[b] > 0 ? 1.3 : f.glimpse[b];
+          const scallopW = b <= 8 ? 1.0 - 0.82 * hiPitchScallop : 1.0;
+          const w = (tpl[b] > 0 ? 1.3 : f.glimpse[b]) * scallopW;
           erbDist += w * d * d;
           gSum += w;
         }
@@ -1983,8 +2362,11 @@ function precomputeFramePhoneCosts(frames, phoneList) {
 
         const df1 = ((f.f1Erb ?? hzToErbRate(f.f1Hz)) - spec.f1Erb) / 1.50;
         const df2 = ((f.f2Erb ?? hzToErbRate(f.f2Hz)) - spec.f2Erb) / 1.45;
+        const dLip = (f.lipRound ?? 0.0) - (spec.lip ?? 0.0);
+        const poleWeight = 0.58 + 0.24 * hiPitchScallop;
+        const erbWeight = 0.62 - 0.22 * hiPitchScallop;
         const glideDipPen = spec.kind === "glide" ? 0.65 + (f.localDipDb < 1.2 ? 0.55 : 0.0) : 0.0;
-        const fCost = 0.88 * (0.62 * erbDist + 0.58 * (df1 * df1 + df2 * df2) + glideDipPen);
+        const fCost = 0.88 * (erbWeight * erbDist + poleWeight * (df1 * df1 + df2 * df2) + 0.16 * dLip * dLip + glideDipPen);
         vFormRow[t] = fCost;
         row[t] = vowelBaseVoice[t] + fCost;
         continue;
@@ -2006,7 +2388,9 @@ function precomputeFramePhoneCosts(frames, phoneList) {
         acCost = 0.52 + 0.88 * nasalMiss + dipMiss + 0.75 * placeDiff + openBlock;
       } else if (spec.kind === "fric" || spec.kind === "vfric") {
         const needVoice = spec.voiced === 1;
-        const purePeriodicBlock = f.harm > 0.82 && f.zcr < 0.18 ? 3.8 : 0.0;
+        const fAhead2 = frames[Math.min(T - 1, t + 2)];
+        const isVowelFadeIn = f.localDipDb < 1.0 && (f.onsetRiseDb ?? 0.0) > 8.5 && f.supraglottalP < 0.12 && fAhead2.harm >= 0.72 && fAhead2.localDipDb < 1.5;
+        const purePeriodicBlock = ((f.harm > 0.82 && f.zcr < 0.18) || (f.harm > 0.80 && f.localDipDb < 1.8) || isVowelFadeIn) ? 3.8 : 0.0;
         const voicePen = needVoice
           ? 1.4 * Math.max(0.0, 0.28 - f.harm) + purePeriodicBlock + (isOpenVowelCrest ? 3.6 : 0.0) + (f.relDb < -23.0 ? 2.6 : 0.0)
           : 3.9 * Math.max(0.0, f.harm - 0.35);
@@ -2077,10 +2461,17 @@ function buildBoundaryOdeTable(frames, uniquePhones) {
     const sp = specs[p];
     if (sp.kind !== "ustop" && sp.kind !== "affr") continue;
     for (let t0 = 0; t0 < T; t0++) {
+      const pCharge = frames[Math.max(0, t0 - 1)].supraglottalP;
+      const f0 = frames[t0];
+      const f1 = frames[Math.min(T - 1, t0 + 1)];
+      const isUnchargedVowelStep = pCharge < 0.12 && f0.localDipDb < 1.5 && (f0.harm >= 0.42 || (f1.harm >= 0.65 && f0.hiRatio < 0.22));
+      if (isUnchargedVowelStep) {
+        burstBonus[p][t0] = 0.0;
+        continue;
+      }
       let maxB = 0.0;
       const tEnd = Math.min(T, t0 + 6);
       for (let t = t0; t < tEnd; t++) if (frames[t].burst > maxB) maxB = frames[t].burst;
-      const pCharge = frames[Math.max(0, t0 - 1)].supraglottalP;
       burstBonus[p][t0] = -1.1 * clamp(maxB + 0.35 * pCharge, 0.0, 1.4);
     }
   }
@@ -2144,7 +2535,7 @@ function buildBoundaryOdeTable(frames, uniquePhones) {
     }
     if (spCur.kind === "vowel" || spCur.kind === "glide") {
       // Replace static formant cost on the initial kTrans coarticulatory frames with 2nd-order ODE trajectory cost!
-      const kTrans = spPrev.kind === "sil" ? 0 : Math.min(4, Math.max(0, (t1 - t0) - 2));
+      const kTrans = (spPrev.kind === "sil" || prevIdx === curIdx) ? 0 : Math.min(4, Math.max(0, (t1 - t0) - 2));
       if (kTrans > 0) {
         const key = prevIdx * P + curIdx;
         const f1Arr = odeTrajF1[key];
@@ -2497,6 +2888,7 @@ function resynthesizeFromJidou12B(packet12B, opts = {}) {
   let prevGlot = 0.0;
   let glotLpState = 0.0;
   let prevGlotRaw = 0.0;
+  let voiceEnvState = 0.0;
   let cavityBrownState = 0.0;
   let aspirLpState = 0.0;
   let rng = 0x51f15eed >>> 0;
@@ -2512,6 +2904,7 @@ function resynthesizeFromJidou12B(packet12B, opts = {}) {
   const nMurmurSt = { y1: 0, y2: 0 };
   const wallBarSt = { y1: 0, y2: 0 };
   const fricSt = { y1: 0, y2: 0 };
+  const burstSt = { y1: 0, y2: 0 };
 
   const stepCascadePole = (x, freqHz, bwHz, s) => {
     if (freqHz >= sr * 0.485) return x;
@@ -2552,26 +2945,30 @@ function resynthesizeFromJidou12B(packet12B, opts = {}) {
     return y;
   };
 
+  const halfWin = JIDOU_FRAME_SAMPLES >> 1;
   for (let idx = 0; idx < totalSamples; idx++) {
-    let i = Math.floor(idx / hop);
+    const pos = clamp((idx - halfWin) / hop, 0.0, Math.max(0, rows.length - 1));
+    let i = Math.floor(pos);
     let a = 0.0;
     if (i >= rows.length - 1) {
-      i = rows.length - 1;
+      i = Math.max(0, rows.length - 1);
       a = 0.0;
     } else {
-      a = (idx - i * hop) / hop;
+      a = pos - i;
     }
 
     const r = rows[i];
     const rNext = rows[Math.min(rows.length - 1, i + 1)];
     const edge = r.subEdgeCode ?? 0;
 
-    // 2.5 ms sub-frame ballistic warp for rapid oral shutoffs (1..3) and burst releases (4..6)
+    // 2.5 ms sub-frame ballistic warp for rapid oral shutoffs (1..3), burst releases (4..6), and sealed stop holds
     let aFast = a;
     if (edge >= 1 && edge <= 3) {
       aFast = sigmoid((a - 0.25 * edge) / 0.065);
     } else if (edge >= 4 && edge <= 6) {
       aFast = sigmoid((a - 0.25 * (edge - 3)) / 0.065);
+    } else if (r.constrDeg >= 0.91 && rNext.constrDeg < 0.91) {
+      aFast = sigmoid((a - 0.78) / 0.055);
     }
 
     // Ballistic alveolar tap /r/ (subEdgeCode === 7): 14 ms tongue-tip flick contact & retroflex F3 dip
@@ -2611,35 +3008,68 @@ function resynthesizeFromJidou12B(packet12B, opts = {}) {
       const glotRaw = (gPulse - prevGlot) * 2.4;
       prevGlot = gPulse;
 
-      // Fant-LF Return-Phase Filter driven by Byte 2 (glottalOq): soft/breathy oq>0.56 rolls off >1.5 kHz; pressed oq<0.56 crisps
-      const faHz = clamp(3500.0 * Math.exp(-3.3 * (oq - 0.555)), 600.0, 7600.0);
+      // Fant-LF Return-Phase Filter driven by Byte 2 (glottalOq)
+      const faHz = clamp(3700.0 * Math.exp(-3.2 * (oq - 0.565)), 650.0, 7600.0);
       const alphaLp = Math.exp((-2.0 * Math.PI * faHz) / sr);
       glotLpState = (1.0 - alphaLp) * glotRaw + alphaLp * glotLpState;
-      const lpMix = clamp((oq - 0.555) / 0.19, 0.0, 0.96);
-      const crispBoost = oq < 0.52 ? clamp((0.52 - oq) * 0.85, 0.0, 0.25) * (glotRaw - prevGlotRaw) : 0.0;
+      const lpMix = clamp((oq - 0.565) / 0.20, 0.0, 0.94);
+      const crispBoost = oq < 0.53 ? clamp((0.53 - oq) * 0.85, 0.0, 0.24) * (glotRaw - prevGlotRaw) : 0.0;
       prevGlotRaw = glotRaw;
-      glot = glotRaw * (1.0 - lpMix) + glotLpState * lpMix + crispBoost;
+      voiceEnvState = 0.935 * voiceEnvState + 0.065 * 1.0;
+      glot = (glotRaw * (1.0 - lpMix) + glotLpState * lpMix + crispBoost) * voiceEnvState;
     } else {
       prevGlot *= 0.9;
       glotLpState *= 0.9;
       prevGlotRaw = 0.0;
+      voiceEnvState *= 0.92;
     }
 
-    // Stevens (1971) Critical Reynolds Number & Klatt & Klatt (1990) Glottal Aspiration (A_H) vs Anterior Frication (A_F)
+    // v1.5 Aerodynamic Turbulence Control: zero hiss on voiced non-sibilants/flaps, crisp decay on stop releases
     const dConstr = rNext.constrDeg - r.constrDeg;
-    const isClosingIntoWall = dConstr > 0.16 && pOral < 0.38;
-    const closingGate = isClosingIntoWall ? 0.12 : 1.0;
-    let glottalFlowGate = 1.0;
-    if (tapPulse > 0.15) {
+    const isClosingIntoWall = dConstr > 0.14 && pOral < 0.40;
+    const closingGate = isClosingIntoWall ? 0.08 : 1.0;
+    const rBack2 = rows[Math.max(0, i - 2)];
+    const rFwd2 = rows[Math.min(rows.length - 1, i + 2)];
+    const isTrueSilence = (row) => row.pSp < 0.22 && row.subglottalP < 0.06 && row.supraglottalP < 0.08 && row.constrDeg < 0.32;
+    const isUttEdgeRamp =
+      (isTrueSilence(rBack2) && rFwd2.dPitchSt !== null && rFwd2.constrDeg < 0.32 && r.supraglottalP < 0.12) ||
+      (isTrueSilence(rFwd2) && rBack2.dPitchSt !== null && rBack2.constrDeg < 0.32 && r.supraglottalP < 0.12);
+    let glottalFlowGate = 0.0;
+    if (tapPulse > 0.12 || nasal >= 0.42) {
       glottalFlowGate = 0.0;
-    } else if (voicedHere) {
-      const isReleasing = dConstr < -0.05 || (edge >= 4 && edge <= 6);
-      const burstReleaseFlow = isReleasing ? clamp((pOral - 0.10) * 2.1, 0.0, 0.85) : clamp((pOral - 0.32) * 1.5, 0.0, 0.60);
-      const sibilantGrooveFlow = clamp((oq - 0.58) * 3.0, 0.0, 0.82) * sigmoid((place - 0.54) / 0.06);
+    } else if (!voicedHere) {
+      const rPrev1 = rows[Math.max(0, i - 1)];
+      const rPrev2 = rows[Math.max(0, i - 2)];
+      const rPrev3 = rows[Math.max(0, i - 3)];
+      const isPureVowelBoundary = isUttEdgeRamp ||
+        (isTrueSilence(rPrev1) && rNext.dPitchSt !== null && rNext.constrDeg < 0.34 && r.supraglottalP < 0.12) ||
+        (isTrueSilence(rNext) && rPrev1.dPitchSt !== null && rPrev1.constrDeg < 0.34 && r.supraglottalP < 0.12);
+      if (isPureVowelBoundary) {
+        glottalFlowGate = 0.0;
+      } else {
+        const burstFrame1 = r.constrDeg < 0.91 && rPrev1.constrDeg >= 0.91;
+        const burstFrame2 = r.constrDeg < 0.88 && rPrev1.constrDeg < 0.91 && rPrev2.constrDeg >= 0.91;
+        const trailingAspiration = r.constrDeg < 0.85 && rPrev1.constrDeg < 0.91 && rPrev2.constrDeg < 0.91 && rPrev3.constrDeg >= 0.91;
+        let releaseTaper = 1.0;
+        const isStopOpening = burstFrame1 || burstFrame2 || (edge >= 4 && edge <= 6) || (dConstr < -0.18 && rNext.constrDeg < 0.45);
+        if (isStopOpening) {
+          releaseTaper = 0.32 + 0.92 * Math.exp(-a / 0.32);
+        } else if (trailingAspiration) {
+          releaseTaper = 0.22;
+        }
+        glottalFlowGate = clamp((Math.max(pSub, 0.85 * pOral) - 0.05) / 0.08, 0.0, 1.15) * releaseTaper;
+      }
+    } else {
+      // Voiced: brief plosive burst ONLY on high-pressure release, or sustained groove ONLY on abducted voiced sibilant (oq >= 0.73)
+      const isVoicedBurst = (dConstr < -0.12 || (edge >= 4 && edge <= 6)) && pOral >= 0.38;
+      const burstReleaseFlow = isVoicedBurst ? clamp((pOral - 0.25) * 1.4, 0.0, 0.55) * Math.exp(-a / 0.30) : 0.0;
+      const sibilantGrooveFlow = oq >= 0.73 && constr >= 0.60
+        ? clamp((oq - 0.71) * 4.8, 0.0, 0.85) * sigmoid((place - 0.56) / 0.05)
+        : 0.0;
       glottalFlowGate = Math.max(burstReleaseFlow, sibilantGrooveFlow);
     }
 
-    const nozzle = constr >= 0.935 || constr <= 0.38
+    const nozzle = constr >= 0.935 || constr <= 0.40
       ? 0.0
       : Math.max(0.0, 1.0 - Math.pow((constr - 0.74) / 0.20, 2));
     const nasalShunt = Math.max(0.0, 1.0 - 0.96 * nasal);
@@ -2648,15 +3078,15 @@ function resynthesizeFromJidou12B(packet12B, opts = {}) {
     // 1-pole glottal turbulence spectrum (-6 dB/oct above 1.7 kHz) for voiced breathiness & Klatt /h, p/ aspiration A_H
     aspirLpState = 0.52 * aspirLpState + 0.48 * nextNoise();
     const subFlowGate = clamp((pSub - 0.025) / 0.075, 0.0, 1.0);
-    const glottalAbduct = !voicedHere && subFlowGate > 0.0 && constr >= 0.36 && constr < 0.92
-      ? subFlowGate * sigmoid((constr - 0.40) / 0.06) * clamp((0.90 - constr) / 0.42, 0.0, 1.0) * sigmoid((0.45 - place) / 0.08)
+    const glottalAbduct = !voicedHere && !isUttEdgeRamp && subFlowGate > 0.0 && constr >= 0.38 && constr < 0.91
+      ? subFlowGate * sigmoid((constr - 0.42) / 0.06) * clamp((0.89 - constr) / 0.42, 0.0, 1.0) * sigmoid((0.46 - place) / 0.08)
       : 0.0;
     const klattAh = glottalAbduct > 0.0 ? aspirLpState * 0.046 * Math.pow(Math.max(pSub, 0.35 * driveP), 0.9) * glottalAbduct * closingGate * nasalShunt : 0.0;
-    const baseAspir = (0.45 * aspirLpState + 0.55 * nextNoise()) * 0.016 * Math.max(0.0, oq - 0.58) * pSub * (1.0 - nasal);
+    const baseAspir = voicedHere ? (0.45 * aspirLpState + 0.55 * nextNoise()) * 0.012 * Math.max(0.0, oq - 0.59) * pSub * (1.0 - nasal) : 0.0;
 
-    // Coupled Oral + Pharyngo-Nasal 8-Pole Waveguide + Japanese Protruded Back-Rounded (/o, w/, F2_canon < 1120 Hz) Lip-Orifice Radiation Damping + Klatt Tracheal B1
+    // Coupled Oral + Pharyngo-Nasal 8-Pole Waveguide
     const effLip = clamp((lip - 0.58) / 0.30, 0.0, 1.0) * sigmoid((1140.0 - f2 / Math.max(0.7, lOral)) / 95.0);
-    const oralPort = clamp(1.0 - 0.92 * Math.pow(constr, 2.4), 0.005, 1.0) * (1.0 - 0.80 * nasal);
+    const oralPort = clamp(1.0 - 0.93 * Math.pow(constr, 2.05), 0.005, 1.0) * (1.0 - 0.80 * nasal);
     const nostrilPort = 0.54 * nasal;
     cavityBrownState = 0.95 * cavityBrownState + 0.05 * nextNoise();
     const occlusionQuiet = constr > 0.86 && pSub < 0.08 ? clamp((constr - 0.86) / 0.08, 0.0, 1.0) * (1.0 - pSub / 0.08) : 0.0;
@@ -2691,11 +3121,12 @@ function resynthesizeFromJidou12B(packet12B, opts = {}) {
     const wallDrive = constr > 0.48 && nasal < 0.38 ? glot * pSub * 0.028 * constr : 0.0;
     const voiceBar = stepBandResonator(wallDrive, 215.0 * lPhar, 110.0, wallBarSt);
 
-    // Anterior obstacle / front-cavity turbulence A_F (reduced when Klatt glottal A_H carries /h/ or diffuse labial /p/)
+    // Anterior obstacle / front-cavity turbulence calibrated so bursts stay crisp (-10 dB vs vowels) and voiced speech stays hiss-free
     const obstacleGain = (0.28 + 0.72 * sigmoid((place - 0.28) / 0.055)) * (1.0 - 0.55 * glottalAbduct);
-    const turbAmp = 0.38 * obstacleGain * Math.pow(driveP, 1.1) * nozzle * nasalShunt * closingGate * glottalFlowGate;
+    const turbAmp = 0.24 * obstacleGain * Math.pow(driveP, 1.15) * nozzle * nasalShunt * closingGate * glottalFlowGate;
     const fricCenter = (1450.0 + 3850.0 * place) * Math.pow(lOral, 0.65);
     const fSig = stepBandResonator(nextNoise() * turbAmp, fricCenter, 950.0, fricSt);
+    burstSt.y1 = 0.0; burstSt.y2 = 0.0;
 
     out[idx] = clamp((vSig + voiceBar + nasal * nSig + fSig) * pSp, -0.98, 0.98);
   }
@@ -2705,7 +3136,13 @@ function resynthesizeFromJidou12B(packet12B, opts = {}) {
 
 function evaluateMimiJidou(samples, sr = JIDOU_SR, opts = {}) {
   const fe = extractJidouFrontend(samples, sr, opts);
-  const decoded = runJidouSemimarkovDp(fe, opts);
+  const decoded = opts.strict12B && fe.hasSpeech
+    ? decodeJidouFrom12B(
+        fe.trajectory12B,
+        { baseF0Hz: fe.medianF0Hz || 175.0, lambda0: fe.vessel.lambda0, alphaOq: fe.vessel.alphaOq },
+        opts
+      )
+    : runJidouSemimarkovDp(fe, opts);
 
   if (!fe.hasSpeech) {
     return {
@@ -2830,7 +3267,7 @@ function synthJidouPhysiologicalUtterance(phoneSeq, opts = {}) {
       frames.push({
         dPitchSt: voiced ? 0.8 * Math.sin(0.09 * curT) : null,
         subglottalP: isClosure || inHold ? 0.0 : pSubState,
-        glottalOq: voiced ? (sp.kind === "vfric" ? 0.68 : 0.56) : 0.78,
+        glottalOq: voiced ? (sp.kind === "vfric" ? 0.77 : 0.56) : 0.78,
         f1Hz: erbRateToHz(f1E),
         f2Hz: erbRateToHz(f2E),
         f3Hz: erbRateToHz(f3E),
@@ -3053,6 +3490,40 @@ function runMimiJidouBenchmark() {
   const countI = (arr) => arr.filter((p) => p === "i").length;
   const vowelReductionHonestyPass = countI(evLongI.phones) > countI(evShortI.phones);
 
+  // Pillar 7 (v1.5): 2-Pass Closed-Loop Idempotence Jidou(Parrot(x)) == Jidou(x) & Pure 12B Single-Chokepoint Fidelity
+  const idemEditDist = (a, b) => {
+    const m = a.length, n = b.length;
+    const dp = Array.from({ length: m + 1 }, () => new Int32Array(n + 1));
+    for (let i = 0; i <= m; i++) dp[i][0] = i;
+    for (let j = 0; j <= n; j++) dp[0][j] = j;
+    for (let i = 1; i <= m; i++) {
+      for (let j = 1; j <= n; j++) {
+        dp[i][j] = a[i - 1] === b[j - 1] ? dp[i - 1][j - 1] : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
+      }
+    }
+    return dp[m][n];
+  };
+  const idemSuites = [
+    { id: "vowels_165", seq: ["sil", "a", "i", "u", "e", "o", "sil"], f0: 165, lam: 1.0 },
+    { id: "soprano_315", seq: ["sil", "a", "o", "i", "e", "u", "sil"], f0: 315, lam: 1.16 },
+    { id: "stops_flap_220", seq: ["sil", "s", "a", "cl", "k", "i", "m", "i", "r", "u", "sil"], f0: 220, lam: 1.08 },
+  ];
+  let idemDriftEdits = 0, idemTotalPhones = 0, strict12BDriftEdits = 0;
+  for (const sc of idemSuites) {
+    const uSc = synthJidouPhysiologicalUtterance(sc.seq, { baseF0Hz: sc.f0, lambda0: sc.lam });
+    totalAudioSec += (uSc.samples.length / uSc.sr) * 2.0;
+    const p1 = evaluateMimiJidou(uSc.samples, uSc.sr, { returnResynth: true });
+    const p1Strict = evaluateMimiJidou(uSc.samples, uSc.sr, { strict12B: true, closedLoop: false });
+    const p2 = evaluateMimiJidou(p1.resynth.samples, p1.resynth.sr, { closedLoop: false });
+    const cleanP = (arr) => arr.filter((x) => x !== "sil" && x !== "pau");
+    const c1 = cleanP(p1.phones), c2 = cleanP(p2.phones), c12 = cleanP(p1Strict.phones);
+    idemDriftEdits += idemEditDist(c1, c2);
+    strict12BDriftEdits += idemEditDist(c1, c12);
+    idemTotalPhones += Math.max(1, c1.length);
+  }
+  const twoPassDriftPerPct = Number(((100.0 * idemDriftEdits) / Math.max(1, idemTotalPhones)).toFixed(2));
+  const strict12BDriftPerPct = Number(((100.0 * strict12BDriftEdits) / Math.max(1, idemTotalPhones)).toFixed(2));
+
   const elapsedSec = Math.max(1e-6, (performance.now() - tStart) / 1000.0);
   const rtFactor = Number((totalAudioSec / elapsedSec).toFixed(2));
   const meanAlignMaeMs = Number((alignErrSumMs / Math.max(1, alignBoundCount)).toFixed(2));
@@ -3088,6 +3559,11 @@ function runMimiJidouBenchmark() {
       meanErbMaeDb: meanClosedLoopDb,
       bitrateKbps: 9.6,
     },
+    twoPassIdempotence12B: {
+      pass: twoPassDriftPerPct <= 25.0 && strict12BDriftPerPct <= 25.0,
+      twoPassDriftPerPct,
+      strict12BDriftPerPct,
+    },
     realtimePureJsSpeed: {
       pass: rtFactor >= 3.0,
       rtFactor,
@@ -3098,7 +3574,7 @@ function runMimiJidouBenchmark() {
 
   const allPass = Object.values(pillars).every((p) => p.pass);
   return {
-    version: "1.4.0-jidou",
+    version: "1.5.0-jidou",
     neuralWeightsBytes: 0,
     languageModelBytes: 0,
     allPass,
@@ -3110,9 +3586,9 @@ function runMimiJidouBenchmark() {
 function formatMimiJidouBenchmarkMarkdown(report) {
   const p = report.pillars;
   const lines = [
-    "# MIMI-Jidou v1.4 (耳道) — Zero-Doping Pure-DSP Scorecard",
+    "# MIMI-Jidou v1.5 (耳道) — Zero-Doping Pure-DSP Scorecard",
     "",
-    `- **Verdict**: ${report.allPass ? "PASS (6/6 Physical Pillars)" : "FAIL"}`,
+    `- **Verdict**: ${report.allPass ? "PASS (7/7 Physical Pillars)" : "FAIL"}`,
     `- **Neural Weights / Dictionary Bytes**: ${report.neuralWeightsBytes} B / ${report.languageModelBytes} B`,
     `- **Packet Bitrate**: ${p.closedLoopParrot12B.bitrateKbps} kbps (12 B / 10 ms physiological trajectory)`,
     `- **Throughput**: ${p.realtimePureJsSpeed.rtFactor}x real-time (${p.realtimePureJsSpeed.totalAudioSec}s audio in ${p.realtimePureJsSpeed.elapsedSec}s)`,
@@ -3124,7 +3600,8 @@ function formatMimiJidouBenchmarkMarkdown(report) {
     `| 3. Zero-Teacher Forced Alignment | Mean phoneme boundary MAE (92/165/265 Hz) | ${p.zeroTeacherForcedAlignment.meanBoundaryMaeMs} ms | ${p.zeroTeacherForcedAlignment.pass ? "PASS" : "FAIL"} |`,
     `| 4. Acoustic Pronunciation Honesty | cl+Stop vs cl+Fric & /ii/ vs /i/ without LM | stop/fric=${p.acousticPronunciationHonesty.geminateStopVsFricPass}, ii/i=${p.acousticPronunciationHonesty.vowelReductionHonestyPass} | ${p.acousticPronunciationHonesty.pass ? "PASS" : "FAIL"} |`,
     `| 5. 12 B/10 ms Parrot Resynthesis | Closed-loop 24-ERB spectral MAE | ${p.closedLoopParrot12B.meanErbMaeDb} dB | ${p.closedLoopParrot12B.pass ? "PASS" : "FAIL"} |`,
-    `| 6. Single-Core Pure-JS Speed | Real-time factor (including closed-loop) | ${p.realtimePureJsSpeed.rtFactor}x RT | ${p.realtimePureJsSpeed.pass ? "PASS" : "FAIL"} |`,
+    `| 6. 2-Pass Idempotence & 12B Chokepoint | Jidou(Parrot(x)) & Strict-12B drift PER (incl. 315 Hz soprano) | 2-pass=${p.twoPassIdempotence12B.twoPassDriftPerPct}%, 12B=${p.twoPassIdempotence12B.strict12BDriftPerPct}% | ${p.twoPassIdempotence12B.pass ? "PASS" : "FAIL"} |`,
+    `| 7. Single-Core Pure-JS Speed | Real-time factor (including closed-loop) | ${p.realtimePureJsSpeed.rtFactor}x RT | ${p.realtimePureJsSpeed.pass ? "PASS" : "FAIL"} |`,
     "",
     "## Speaker-Neutral VesselOp^-1 Breakdown (Male 92 Hz vs Neutral 165 Hz vs Female 265 Hz)",
     "",
@@ -3355,7 +3832,7 @@ function auditJidouBlindSpots(inputOrList, opts = {}) {
   const denom = Math.max(1, totalFrames);
 
   return {
-    version: "1.4.0-jidou-oracle",
+    version: "1.5.0-jidou-oracle",
     totalActiveFrames: totalFrames,
     totalActiveSec: Number((totalFrames * 0.01).toFixed(2)),
     overallMaeDb: Number((totalWeightedMae / denom).toFixed(3)),
@@ -3373,7 +3850,7 @@ function auditJidouBlindSpots(inputOrList, opts = {}) {
 
 function formatJidouBlindSpotOracleMarkdown(oracle) {
   const lines = [
-    "# MIMI-Jidou v1.4 — Closed-Loop 12 B/10 ms Blind-Spot Residual Oracle",
+    "# MIMI-Jidou v1.5 — Closed-Loop 12 B/10 ms Blind-Spot Residual Oracle",
     "",
     `- **Active Speech Analyzed**: ${oracle.totalActiveSec}s (${oracle.totalActiveFrames} frames across ${oracle.utterances.length} clip(s))`,
     `- **Overall Closed-Loop 20-Band MAE**: **${oracle.overallMaeDb} dB**`,
@@ -3413,6 +3890,8 @@ function formatJidouBlindSpotOracleMarkdown(oracle) {
     hzToErbRate,
     erbRateToHz,
     extractJidouFrontend,
+    reconstructFrontendFromJidou12B,
+    decodeJidouFrom12B,
     evaluateMimiJidou,
     resynthesizeFromJidou12B,
     synthJidouPhysiologicalUtterance,
@@ -3497,7 +3976,11 @@ function renderAll(samples, sr) {
 
   document.getElementById("kpiKana").textContent = ev.hasSpeech ? (ev.kana || "(無音)") : "∅ [NON-SPEECH]";
   document.getElementById("kpiKana").style.color = ev.hasSpeech ? "#34d399" : "#fb7185";
-  document.getElementById("kpiPhones").textContent = ev.hasSpeech ? ev.phones.join(" ") : "0 phones emitted";
+  const ev12 = ev.hasSpeech ? JIDOU.evaluateMimiJidou(samples, sr, { ...(guidePhones ? { guidePhones } : {}), strict12B: true, closedLoop: false }) : null;
+  const evP2 = ev.hasSpeech && currentParrot.samples.length > 0 ? JIDOU.evaluateMimiJidou(currentParrot.samples, currentParrot.sr, { ...(guidePhones ? { guidePhones } : {}), closedLoop: false }) : null;
+  document.getElementById("kpiPhones").textContent = ev.hasSpeech
+    ? ev.phones.join(" ") + " | 12B: " + (ev12 ? ev12.kana : "—") + " | P2: " + (evP2 ? evP2.kana : "—")
+    : "0 phones emitted";
   document.getElementById("kpiPutt").textContent = ev.pUtt.toFixed(4) + (ev.hasSpeech ? " (SPEECH)" : " (REJECT)");
   document.getElementById("kpiVessel").textContent =
     ev.vessel.lambda0.toFixed(3) + " (" + ev.vessel.lambdaPharynx.toFixed(2) + "/" + ev.vessel.lambdaOral.toFixed(2) + ")";
@@ -3705,6 +4188,7 @@ document.getElementById("rngLam").addEventListener("input", (e) => {
 
 document.getElementById("btnMaleSakki").onclick = () => runPreset(["sil", "s", "a", "cl", "k", "i", "sil"], 92, 0.82);
 document.getElementById("btnFemSakki").onclick = () => runPreset(["sil", "s", "a", "cl", "k", "i", "sil"], 265, 1.22);
+document.getElementById("btnSopAoieu").onclick = () => runPreset(["sil", "a", "o", "i", "e", "u", "sil"], 315, 1.16);
 document.getElementById("btnSasshi").onclick = () => runPreset(["sil", "s", "a", "cl", "sh", "i", "sil"], 175, 1.04);
 document.getElementById("btnAiueo").onclick = () => runPreset(["sil", "a", "i", "u", "e", "o", "sil"], 165, 1.00);
 document.getElementById("btnTaiikukan").onclick = () => runPreset(["sil", "t", "a", "i", "i", "k", "u", "k", "a", "N", "sil"], 175, 1.02);

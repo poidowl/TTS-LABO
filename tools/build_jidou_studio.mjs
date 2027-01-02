@@ -23,7 +23,7 @@ const html = `<!DOCTYPE html>
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>MIMI-Jidou v1.4 (耳道) — Zero-Doping Pure-DSP Auditory &amp; Parrot Resynthesis Studio</title>
+<title>MIMI-Jidou v1.5 (耳道) — Zero-Doping Pure-DSP Auditory &amp; Parrot Resynthesis Studio</title>
 <style>
   :root {
     --bg: #0b1017;
@@ -233,7 +233,7 @@ const html = `<!DOCTYPE html>
 <body>
 <header>
   <div>
-    <h1>MIMI-Jidou v1.4（耳道）— Pure-DSP Auditory &amp; 12 B/10 ms Parrot Studio</h1>
+    <h1>MIMI-Jidou v1.5（耳道）— Pure-DSP Auditory &amp; 12 B/10 ms Single-Chokepoint Studio</h1>
     <div class="subtitle">Zero Neural Weights (0 B) · Zero N-gram Dictionary (0 B) · 2-Axis Fant VesselOp⁻¹ · 2nd-Order Articulatory ODE DP</div>
   </div>
   <div class="badge-row">
@@ -249,6 +249,7 @@ const html = `<!DOCTYPE html>
     <div class="btn-row">
       <button id="btnMaleSakki" class="primary">Male 92 Hz (λ=0.82)「さっき」</button>
       <button id="btnFemSakki" class="primary">Female 265 Hz (λ=1.22)「さっき」</button>
+      <button id="btnSopAoieu" class="primary">Soprano 315 Hz (λ=1.16)「あおいえう」</button>
       <button id="btnSasshi">Geminate Fric「さっし」</button>
       <button id="btnAiueo">5-Vowel「あいうえお」</button>
       <button id="btnTaiikukan">Full /ii/「たいいくかん」</button>
@@ -259,7 +260,7 @@ const html = `<!DOCTYPE html>
       <span>Phones:</span>
       <input type="text" id="inPhones" value="sil s a cl k i sil" />
       <span>F0: <strong id="lblF0">165</strong>Hz</span>
-      <input type="range" id="rngF0" min="80" max="310" value="165" />
+      <input type="range" id="rngF0" min="80" max="340" value="165" />
       <span>λ₀: <strong id="lblLam">1.00</strong></span>
       <input type="range" id="rngLam" min="0.78" max="1.28" step="0.02" value="1.00" />
       <button id="btnSynthCustom">Synthesize &amp; Listen</button>
@@ -359,6 +360,8 @@ ${inlineCore}
     hzToErbRate,
     erbRateToHz,
     extractJidouFrontend,
+    reconstructFrontendFromJidou12B,
+    decodeJidouFrom12B,
     evaluateMimiJidou,
     resynthesizeFromJidou12B,
     synthJidouPhysiologicalUtterance,
@@ -443,7 +446,11 @@ function renderAll(samples, sr) {
 
   document.getElementById("kpiKana").textContent = ev.hasSpeech ? (ev.kana || "(無音)") : "∅ [NON-SPEECH]";
   document.getElementById("kpiKana").style.color = ev.hasSpeech ? "#34d399" : "#fb7185";
-  document.getElementById("kpiPhones").textContent = ev.hasSpeech ? ev.phones.join(" ") : "0 phones emitted";
+  const ev12 = ev.hasSpeech ? JIDOU.evaluateMimiJidou(samples, sr, { ...(guidePhones ? { guidePhones } : {}), strict12B: true, closedLoop: false }) : null;
+  const evP2 = ev.hasSpeech && currentParrot.samples.length > 0 ? JIDOU.evaluateMimiJidou(currentParrot.samples, currentParrot.sr, { ...(guidePhones ? { guidePhones } : {}), closedLoop: false }) : null;
+  document.getElementById("kpiPhones").textContent = ev.hasSpeech
+    ? ev.phones.join(" ") + " | 12B: " + (ev12 ? ev12.kana : "—") + " | P2: " + (evP2 ? evP2.kana : "—")
+    : "0 phones emitted";
   document.getElementById("kpiPutt").textContent = ev.pUtt.toFixed(4) + (ev.hasSpeech ? " (SPEECH)" : " (REJECT)");
   document.getElementById("kpiVessel").textContent =
     ev.vessel.lambda0.toFixed(3) + " (" + ev.vessel.lambdaPharynx.toFixed(2) + "/" + ev.vessel.lambdaOral.toFixed(2) + ")";
@@ -651,6 +658,7 @@ document.getElementById("rngLam").addEventListener("input", (e) => {
 
 document.getElementById("btnMaleSakki").onclick = () => runPreset(["sil", "s", "a", "cl", "k", "i", "sil"], 92, 0.82);
 document.getElementById("btnFemSakki").onclick = () => runPreset(["sil", "s", "a", "cl", "k", "i", "sil"], 265, 1.22);
+document.getElementById("btnSopAoieu").onclick = () => runPreset(["sil", "a", "o", "i", "e", "u", "sil"], 315, 1.16);
 document.getElementById("btnSasshi").onclick = () => runPreset(["sil", "s", "a", "cl", "sh", "i", "sil"], 175, 1.04);
 document.getElementById("btnAiueo").onclick = () => runPreset(["sil", "a", "i", "u", "e", "o", "sil"], 165, 1.00);
 document.getElementById("btnTaiikukan").onclick = () => runPreset(["sil", "t", "a", "i", "i", "k", "u", "k", "a", "N", "sil"], 175, 1.02);

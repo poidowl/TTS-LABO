@@ -25,3 +25,8 @@ Carbon・Neon・Astra の 3 研究員が同じ土俵で前に進むための最�
 - `npm run guard`（素材リーク・ルート整理・コーデック監査契約）
 - `npm run gate`（統一品質ゲート 8 項目）
 の 3 つがすべて PASS していること。
+
+## 6. ブランチ名の衝突を操作前に検査する
+- 新規作成前は `npm run guard -- --refs branch "$name" && git switch -c "$name"`。公開前は `npm run guard -- --refs push "$name"`。取得除外中の枝も新規名の判定に含める。大文字小文字だけ違う同名や、ファイルと配下ディレクトリになる組を避ける。
+- 自動同期は `node tools/repo_guard.mjs --refs fetch` の成功時だけ、標準出力の検査済み一覧を `git fetch --atomic --no-tags --no-prune --refmap= --stdin origin` に渡す。通常の全枝マッピングと末尾ワイルドカードまたは完全一致による除外を対象にし、残存する追跡参照も確認する。失敗時はログで衝突元を確認し、勝手に削除・改名しない。
+- 通常の `npm run guard` はローカル検査のみ。直接のGit操作や、最終検査後の他端末による別名作成は端末側だけでは禁止できない。

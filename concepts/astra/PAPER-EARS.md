@@ -3016,6 +3016,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 - 何がわかった：日本語話者21人が、スウェーデン語男声一発話のフォルマント合成15条件を聞き、感情・態度の印象を評価。声質を変える条件や併用条件の評価が概して高い。同じ張りのある声と高く動くF0は日本語群で親密さ、アイルランド英語群では憤りに結び付いた。探索研究、声質のみ条件にもF0差（−30〜+5Hz等）があり、可愛さの直接検証ではない。
 - ラボで何を一つ試す：日英の同じ声を、息・張りとF0軌道の組み合わせで比較し、可愛さ・親しみ・緊張感の評価を分ける。特定言語の耳や高音を普遍的な好みと仮定しない。
 
+**A Framework for Phoneme-Level Pronunciation Assessment Using CTC** — Cao et al. (Interspeech 2024) [原典・本文](https://www.isca-archive.org/interspeech_2024/cao24b_interspeech.pdf) / DOI: 10.21437/Interspeech.2024-459
+- 何がわかった：ニューラルCTCで音素境界を先に固定せず、置換・挿入・脱落を含めた発音評価を行う。CMU-kidsとSpeechocean762の英語資料。後者で専門家の音素点との相関は従来のTDNN特徴＋SVRの0.441から0.568へ（相対約29%向上）、GOPT併用0.618。PER改善29%という意味ではなく、台本の標準音素列を与える発音評価である。
+- ラボで何を一つ試す：MIMIの自由音素出力と別に、同じ教師音声の既知の読みで置換・脱落・挿入の候補を比較する。固定境界を強制した場合と違い、実音の崩れを説明できるか検証する。
+
+**Phonological-Level Mispronunciation Detection and Diagnosis** — Shahin & Ahmed (Interspeech 2024) [原典・本文](https://www.isca-archive.org/interspeech_2024/shahin24_interspeech.pdf) / DOI: 10.21437/Interspeech.2024-2217
+- 何がわかった：wav2vec2から唇・舌の調音位置、鼻音性、有声性など35属性を各々推定し、音素名だけを当てる方式と比較。L2-ARCTIC英語24人、母語6言語。TIMITのみで学習したとき34の混同音素対のうち30対で少なくとも一属性の誤受理率が音素方式より低かった。属性別の差であり、全発話のPERや実際の舌運動の測定ではない。
+- ラボで何を一つ試す：MIMIで音素候補が混同したときに、声帯振動・閉鎖・鼻音など個別の可読スコアを残し、Genesisの合成変更をどの音の性質が改善したか別に測る。
+
+**Automating Speech Audiometry in Quiet and in Noise Using a Deep Neural Network** — Jean et al. (Biology 2025) [原典・本文](https://www.mdpi.com/2079-7737/14/2/191) / DOI: 10.3390/biology14020191
+- 何がわかった：フランス語の単語・無意味語の聞き返しをニューラル音素認識で採点する用途。静音109人、雑音185人（一部重複、母語仏語・明瞭な発声）。専門家の手採点と平均点で有意差なし、雑音時の50%明瞭になるSNRの絶対差平均0.81dB、音素誤り率は健聴群7.26%、難聴群6.20%。個人の医療判断への一般化やMIMIの臨床適格性を示すものではない。
+- ラボで何を一つ試す：語彙や文章から推測できない架空の音列と通常の文を同じ声で比較し、音素そのものをどこまで保てるか、文脈補完による見かけの改善を別集計する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

@@ -1,7 +1,7 @@
 # ブランチ棚卸し / Branch inventory（2027-01-02）
 
 読み取り専用の監査。削除・改名・タグ作成はしていない。
-対象は `poidowl/TTS-LABO` と `poidowl/genesis` のリモート先端。日時は JST。
+対象は `poidowl/TTS-LABO` と `poidowl/genesis` のリモート先端。日時は JST。表の SHA は 2027-01-02 時点の記録で、その後に動いた枝の現在先端ではない。
 棚卸し時点の作業枝は既存棟ではないので表から外した。その後 `cursor/update-research-map-cd0f` は `main` に、`cursor/dm-langs-ja-cd0f` は `Neon` に合流済み。
 
 ## 数え方

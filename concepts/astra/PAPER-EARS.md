@@ -2992,6 +2992,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 - 何がわかった：従来の統計パラメータ合成用HMMに量子化を適用。特定の圧縮構成では聴取上有意な好みの差がなかったが、スペクトルの歪みも観測され、容量と音質の両立には条件選択が必要と報告。要旨のみ、具体的容量・試聴者数・声質は未確認。
 - ラボで何を一つ試す：Genesisの抽出規則表を構造ごとに量子化し、同じ発話で容量、波形・スペクトル差、聴感を独立測定。保存容量だけ減っても可愛さが保たれるとは仮定しない。
 
+**Voice source adaptation of synthetic phoneme spectra in speech recognition** — Blomberg (Eurospeech 1989) [原典要旨](https://www.isca-archive.org/eurospeech_1989/blomberg89_eurospeech.html) / DOI: 10.21437/Eurospeech.1989-313
+- 何がわかった：フォルマント合成パラメータで音素見本を記述し、16帯域の音響特徴に変換して認識、話者固有の声門源スペクトルを認識中に適応。男声10名・26単語の孤立語で88→96%、男声6名・連続3桁で87.7→92.8%。有限状態の語彙・文法あり、要旨のみ、自由音素認識や表容量は未確認。
+- ラボで何を一つ試す：Genesisの規則表からMIMIの音素特徴を直接生成し、声門源の話者適応だけ有無を切り替え、同一の未知話者・自由音素列でPERを比較する。
+
+**Phoneme recognition in continuous speech using feature selection based on mutual information** — Shirai, Aoki & Hosaka (Eurospeech 1989) [原典・本文](https://www.isca-archive.org/eurospeech_1989/shirai89_eurospeech.pdf) / DOI: 10.21437/Eurospeech.1989-109
+- 何がわかった：男性12名が100地名を2回発声、6名の1回目を学習、2回目と別6名を試験。音量変化・LPCメルケプストラムとその時間変化を情報量に基づき分類、音量コードの分割128→16でも判別力がほぼ同等。手動で区間境界を与えた全音素正解90.0%（同話者）、85.9%（未知話者）。自由音素PERではなく、地名重複・男声のみ・手動境界あり。
+- ラボで何を一つ試す：MIMIの可読表で判別の情報量を保つ特徴クラスの統合を行い、未知話者だけで自由音素PER・容量・速度を同時比較する。
+
+**Combining concatenation and formant synthesis for improved intelligibility and naturalness in text-to-speech systems** — Pearson, Moran, Hata & Holm (SSW 1994) [原典要旨](https://www.isca-archive.org/ssw_1994/pearson94_ssw.html)
+- 何がわかった：ルール型フォルマント合成に録音の声門源・無声子音、一部の振幅包絡とフォルマント遷移を組み合わせ、旧合成より明瞭さ・自然さ・聴きやすさが改善したと報告。要旨のみ、聴取人数・数値は未確認。録音断片に依存する方式であり、Genesisの録音なし合成とは異なる。
+- ラボで何を一つ試す：許諾済み原音から抽出した声門源の形状規則だけを合成に移し、無声子音・韻律を固定して、従来の声門発振との差を聴き比べる。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

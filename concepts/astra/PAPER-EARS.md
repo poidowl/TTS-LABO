@@ -3070,6 +3070,24 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：TIMIT の学習840文（105人）、試験400文（50人）、同一59音モデルのHMMで特徴量比較。未学習音素の一致率は図の概数でメルFFT43.5%、Morlet連続ウェーブレット43.9%、粗い離散ウェーブレット34.0%。母音・二重母音改善と流音悪化が相殺され、連続変換は処理時間も増えた。異音の統合・無音除外があり現在の自由音素列PERとは別条件。
   - ラボで何を一つ試す：MIMI の特徴表に全面導入せず、母音・二重母音だけ既存帯域特徴との対照を行い、流音、計算時間、RAMを別集計する。
 
+## 耳から口へ：調音逆算と再合成による検証 / Acoustic-to-articulatory inversion and resynthesis
+
+- **[One-Model Speech Recognition and Synthesis Based on Articulatory Movement HMMs](https://www.isca-archive.org/interspeech_2010/nitta10_interspeech.pdf)**（Nitta・Onoda・Kimura・Iribe・Katsurada、豊橋技科大、2010、DOI: 10.21437/Interspeech.2010-31、本文 §2–5）
+  - **聞き取りと発声に共通の調音モデルを使った先例。** 日本語38モノフォンHMMを言語モデルなしで比較し、男性17人2,719文の試験で調音特徴がMFCCより話者数・混合数の削減に頑健。ただし特徴抽出は男性30人4,503文で訓練した多層ニューラル、合成側にも45→450→39のMLNと原音残差を使用。MIMI-Jidouの学習重みゼロとは異なる。
+  - **ラボで試す:** 認識用と再合成用の調音中間表現を同一に固定し、音素入れ替えのABXと残差の変化を独立比較する。
+
+- **[Acoustic-to-articulatory inversion using speech recognition and trajectory formation based on phoneme hidden Markov models](https://www.isca-archive.org/interspeech_2009/youssef09_interspeech.pdf)**（Ben Youssef・Badin・Bailly・Heracleous、2009、DOI: 10.21437/Interspeech.2009-640、本文 §3–6、表1–2）
+  - **音素認識が完全でも口の運動逆算は完全にはならない。** 仏語男性1人のEMA・音響同時収録を740発話訓練/369発話試験に分割。HMMで音素と長さを推定して調音軌道を生成し、未学習発話の最良RMS誤差は1.96 mm、正解の音素境界を与えた場合は最良1.74 mm（訓練と同じデータでの1.05 mmは別条件）。コーパス全体から学習した音素bigramも使用、話者独立・辞書/LMゼロの実験ではない。
+  - **ラボで試す:** 同じ声を、正解境界ありと推定境界のみで逆算し、デコーダの誤りと運動譜そのものの誤りを切り分ける。
+
+- **[Speech inversion and re-synthesis](https://www.isca-archive.org/interspeech_2005/sorokin05_interspeech.pdf)**（Sorokin・Leonov・Makarov・Tsyplikhin、2005、DOI: 10.21437/Interspeech.2005-847、本文 §2–5）
+  - **音からの声道推定に、声の種類ごとに異なる物理情報が効く。** 声道18パラメータ、損失を含む波動方程式・鼻腔分岐・狭窄の乱流と正則化を使い、男性1人のX線マイクロビーム資料から校正。音響入力のみの逆算ではF1/F2/F3の平均近似誤差1.8/1.6/1.1%、調音参照点6%（物理形状が一意に復元できる意味でも自由音素認識の精度でもない）。
+  - **ラボで試す:** 同じフォルマントを保った別の狭窄・鼻腔形状を作り、摩擦帯・反共鳴・再合成残差が異なるか検証する。
+
+- **[On the Evaluation of Inversion Mapping Performance in the Acoustic Domain](https://www.isca-archive.org/interspeech_2013/richmond13_interspeech.pdf)**（Richmond・Ling・Yamagishi・Uría、2013、本文 §4.2–4.4、図3–5）
+  - **口の動きの数値が似ていても、再合成した音の評価は違う。** mngu0の未学習63文を同じHMM合成器で生成、英国英語母語話者30人による聴取評価。MLPとTMDNは調音RMS・相関では近いが合成音は異なり、10 Hz低域通過を施したMLPと実測EMAは聴取選好で有意差なし。合成器自体の限界があるため最適な逆算や原音一致の証明ではない。
+  - **ラボで試す:** 運動譜の一致、再合成の音響残差、独立認識器の音素一致、聴取を別指標にし、自己認識2周一致だけでは見逃す反例を収集する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

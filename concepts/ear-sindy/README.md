@@ -20,3 +20,5 @@ node tools/carbon-eval/run_ear_sindy_eval.mjs --model /tmp/ear-sindy-model.json 
 候補ライブラリは 10028 本。各候補は日本語と英語で 1 行にできる。
 
 計測結果は `RESULTS.md`、生存規則は `RULES.md`、事前登録は `PREREG.md`。
+
+held-out（n=80）のかな CER は 107.03% [103.56, 110.63]、PER は 69.25% [67.21, 71.34]。同じ harness の Jidou v1.3 は 131.65% / 70.81%。仮説はほぼ母音列で、子音規則は生き残らなかった。

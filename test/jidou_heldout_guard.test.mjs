@@ -36,6 +36,9 @@ const ALLOWED_HELDOUT_READERS = new Set([
   "concepts/ear-sindy/measurements/dev.json",
   "concepts/ear-sindy/measurements/heldout.json",
   "concepts/ear-sindy/measurements/prereg_dev.json",
+  "concepts/ear-sindy/measurements/heldout.json",
+  "concepts/ear-sindy/measurements/jsut_test.json",
+  "concepts/ear-sindy/measurements/model.json",
 ]);
 
 const TUNING_PATH_HINTS = [

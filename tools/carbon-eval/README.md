@@ -73,3 +73,13 @@ DEV 12 文は調整・診断用。封印 held-out は `heldout_ja.json` / `heldo
 # DEV + 封印 held-out のかな CER / 音素 PER（ブートストラップ 95% CI）
 npm run jidou:split
 ```
+
+## 5. Ear-SINDy（候補規則ライブラリ + 疎選択）
+
+手置き閾値の代わりに、読める聴覚候補を大量に列挙してデータで削る試作。学習は DEV / 新規合成文のみ。held-out は事前登録後に一度だけ採点する。
+
+```bash
+npm run earsindy:train
+npm run earsindy:dev
+```
+

@@ -3188,6 +3188,16 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：TIMIT core 24人×8文。発声・調音様式・調音位置・母音特徴の25値＋差分を4つのMLPで推定し、HMM/GMMで認識。音素別相関補正で最良WER 8.34→6.11%、関連性モデル追加は6.37%と悪化。MFCC系の最良3.69%には届かず、ただしMFCC誤り・音韻特徴正解18/1570語。bigramは訓練・試験発話から作成され、非ニューラル自由音素列ではない。
   - ラボで一つ試す：MIMIと耳道の独立した誤りの交差表を同じ未学習音声で作る。声門・調音位置などの観測量の独立性を仮定せず、音素ごとの関連性と誤差を学習・評価で分離する。
 
+### 破裂音と声道逆推定の非一意性 / Ambiguity in stop-consonant and vocal-tract inversion
+
+- **Teaching a vocal tract simulation to imitate stop consonants** (Huckvale & Howard, Interspeech 2005) — [原典](https://www.isca-archive.org/interspeech_2005/huckvale05_interspeech.html)
+  - 何がわかった：/b d g/ の閉鎖区間は音だけでは場所が分からず、100秒の合成喃語から学んだ50隠れユニットの逆推定器ではスペクトログラムが近くても唇・舌の閉鎖が不完全だった。調音位置を150ms窓で認識し、50ms窓から30msずつ調音を逆推定する二段階で改善。正解ラベルを与えた合成音で最良、自然音の模倣は劣る。ニューラル学習あり、自由文の認識率や独立聴取成績なし。
+  - ラボで一つ試す：Atom/耳道で同じ閉鎖区間の左右150msの特徴を切り替え、/b d g/ の調音位置の復元を短窓単独と比較する。ラベルを与える条件は上限として分け、スペクトル一致のみを閉鎖の正しさとみなさない。
+
+- **Vocal tract inversion by cepstral analysis-by-synthesis using chain matrices** (Panchapagesan & Alwan, Interspeech 2008) — [原典](https://www.isca-archive.org/interspeech_2008/panchapagesan08_interspeech.html), DOI: 10.21437/Interspeech.2008-697
+  - 何がわかった：Maedaの7調音変数から音響管連鎖行列を使い、対数スペクトル包絡を反復最適化。男女2名の二重母音3種でF1〜F3平均相対誤差は約2〜3%。軌道の滑らかさだけでは丸唇等を一意に復元できず、形状の制約・話者適応を要した。男性では良好な音響一致でも舌位置がずれた。ニューラル推論でなくコードブックと数値最適化、子音・自由文認識・聴取評価は未検証。
+  - ラボで一つ試す：耳道で同じ母音包絡を再現できる複数の口腔形状候補を比較し、形状制約の有無で再合成音と推定軌道をそれぞれ測る。音の一致だけから実際の舌の動きを確定しない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

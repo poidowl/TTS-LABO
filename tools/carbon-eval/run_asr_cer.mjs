@@ -17,6 +17,8 @@ import {
   synthHaruko,
   speakKanaViaKoe2PhaseGestures,
   encodeWav16Bit,
+  decodeWav,
+  evaluateMimiJidou,
 } from "../../src/index.mjs";
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -29,7 +31,7 @@ const USAGE = [
   "Options:",
   "  --engines <list>       Comma-separated Carbon engines: aris,haruko,koe2 (default: aris,haruko)",
   "  --compare-dir <n=dir>  External WAV dir containing <id>.wav (repeatable, e.g. genesis=/tmp/g)",
-  "  --backend <name>       faster-whisper | kanaria | mock | none (default: mock)",
+  "  --backend <name>       faster-whisper | kanaria | jidou | mock | none (default: mock)",
   "  --model <name_or_dir>  Model name or directory forwarded to asr_cer_runner.py",
   "  --corpus <path>        Override corpus JSON (default: tools/carbon-eval/corpus_ja.json)",
   "  --work-dir <dir>       Working directory for WAVs & MIMI manifest (default: temp dir)",
@@ -139,7 +141,7 @@ function parseArgs(argv) {
     }
   }
 
-  if (!["faster-whisper", "kanaria", "mock", "none"].includes(backend)) {
+  if (!["faster-whisper", "kanaria", "jidou", "mock", "none"].includes(backend)) {
     throw new Error(`Invalid --backend: ${backend}`);
   }
   if (backend !== "none" && !outPath) {
@@ -211,6 +213,27 @@ try {
         kana: item.kana,
         phones: [],
       }));
+    }
+  }
+
+  if (opts.backend === "jidou") {
+    for (const entry of manifest) {
+      const dec = decodeWav(fs.readFileSync(entry.wav));
+      const guidePhones = kanaToPhoneGuide(entry.kana);
+      const ev = evaluateMimiJidou(dec.samples, dec.sampleRate);
+      const al = evaluateMimiJidou(dec.samples, dec.sampleRate, { guidePhones, closedLoop: false });
+      entry.hyp = ev.kana;
+      entry.jidou = {
+        hasSpeech: ev.hasSpeech,
+        pUtt: ev.pUtt,
+        lambda0: ev.vessel.lambda0,
+        alphaOq: ev.vessel.alphaOq,
+        medianF0Hz: ev.medianF0Hz,
+        closedLoopErbMaeDb: ev.closedLoopErbMaeDb,
+        packetBytes: ev.packetBytes,
+        freePhones: ev.phones,
+        alignedSegments: al.segments.length,
+      };
     }
   }
 

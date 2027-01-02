@@ -48,6 +48,9 @@ import {
   formatKoe3CommonScorecardMarkdown,
   evaluateUnifiedGate,
   formatUnifiedGateReport,
+  evaluateMimiJidou,
+  runMimiJidouBenchmark,
+  formatMimiJidouBenchmarkMarkdown,
 } from "./src/index.mjs";
 import { renderLagPng } from "./src/render_lag_png.mjs";
 
@@ -153,6 +156,10 @@ let refWav = null;
 let lagPngIn = null;
 let runBench = false;
 let runKoe3Bench = false;
+let runJidouBench = false;
+let jidouWav = null;
+let jidouGuide = null;
+let parrotOutWav = null;
 let koe3BenchWav = null;
 let koe3BenchFast = false;
 let runAudit = false;
@@ -168,6 +175,10 @@ for (let i = 0; i < argv.length; i++) {
   const a = argv[i];
   if (a === "--bench") runBench = true;
   else if (a === "--koe3-bench") runKoe3Bench = true;
+  else if (a === "--jidou-bench") runJidouBench = true;
+  else if (a === "--jidou") jidouWav = argv[++i];
+  else if (a === "--jidou-guide") jidouGuide = argv[++i];
+  else if (a === "--parrot-out") parrotOutWav = argv[++i];
   else if (a === "--koe3-wav") koe3BenchWav = argv[++i];
   else if (a === "--koe3-fast") koe3BenchFast = true;
   else if (a === "--audit") runAudit = true;
@@ -227,6 +238,8 @@ for (let i = 0; i < argv.length; i++) {
       "  node cli.mjs --inspect <audio.wav> [--json]",
       "  node cli.mjs --bench [--json]",
       "  node cli.mjs --koe3-bench [--koe3-wav <sample_all_talk.wav>] [--koe3-fast] [--markdown|--json]",
+      "  node cli.mjs --jidou <audio.wav> [--jidou-guide sil,s,a,cl,k,i,sil] [--parrot-out <parrot.wav>] [--json]",
+      "  node cli.mjs --jidou-bench [--markdown|--json]",
       "",
       "Options:",
       "  -e, --engine <haruko|koharu|chimera|astra|hikkoshi|kusanagi|bioref>  Engine to synthesize (default: haruko)",
@@ -257,6 +270,36 @@ for (let i = 0; i < argv.length; i++) {
     console.error(`Unknown option: ${a}`);
     process.exit(1);
   }
+}
+
+if (runJidouBench) {
+  const rep = runMimiJidouBenchmark();
+  if (jsonOut) console.log(JSON.stringify(rep, null, 2));
+  else console.log(formatMimiJidouBenchmarkMarkdown(rep));
+  process.exit(rep.allPass ? 0 : 1);
+}
+
+if (jidouWav) {
+  const dec = decodeWav(fs.readFileSync(jidouWav));
+  const guidePhones = jidouGuide
+    ? jidouGuide.split(/[\s,]+/).map((s) => s.trim()).filter(Boolean)
+    : undefined;
+  const rep = evaluateMimiJidou(dec.samples, dec.sampleRate, {
+    ...(guidePhones ? { guidePhones } : {}),
+    returnResynth: Boolean(parrotOutWav),
+  });
+  if (parrotOutWav && rep.resynth && rep.resynth.samples.length > 0) {
+    fs.writeFileSync(parrotOutWav, encodeWav(rep.resynth.samples, rep.resynth.sr));
+  }
+  const { trajectory12B, resynth, ...cleanRep } = rep;
+  if (jsonOut) {
+    console.log(JSON.stringify({ file: jidouWav, ...cleanRep }, null, 2));
+  } else {
+    console.log(
+      `[MIMI-Jidou 耳道] ${path.basename(jidouWav)} -> speech=${rep.hasSpeech} (pUtt=${rep.pUtt}) | mode=${rep.mode} | kana="${rep.kana}" [${rep.phones.join(" ")}] | lambda0=${rep.vessel.lambda0} (phar=${rep.vessel.lambdaPharynx}, oral=${rep.vessel.lambdaOral}, alphaOq=${rep.vessel.alphaOq}) | F0=${rep.medianF0Hz}Hz | packet=${rep.packetBytes}B | parrotMAE=${rep.closedLoopErbMaeDb}dB`
+    );
+  }
+  process.exit(0);
 }
 
 if (runKoe3Bench) {

@@ -5,8 +5,10 @@ tools/carbon-eval/asr_cer_runner.py — 1-command external ASR CER aggregator (J
 Backends:
   - faster-whisper : faster_whisper.WhisperModel (language="ja", beam_size=5)
   - kanaria        : Parakeet-Inc/kanaria via concepts/bunshin/kanaria_asr_eval.py
+  - jidou          : zero-doping pure-DSP MIMI-Jidou (耳道) backend pre-evaluated by Node.js
   - mock           : deterministic offline smoke backend (returns reference kana)
 """
+from __future__ import annotations
 import argparse
 import json
 import os
@@ -76,6 +78,9 @@ def load_transcriber(backend: str, model: str | None):
     if backend == "mock":
         return lambda entry: entry.get("kana") or entry.get("text") or ""
 
+    if backend == "jidou":
+        return lambda entry: entry.get("hyp") or ""
+
     if backend == "faster-whisper":
         from faster_whisper import WhisperModel
 
@@ -130,6 +135,7 @@ def evaluate_manifest(entries: list[dict], backend: str, model: str | None) -> d
             "kanaCer": kana_m,
             "bestCerPct": best_cer,
             "bestRef": best_ref,
+            **({"jidou": entry["jidou"]} if "jidou" in entry else {}),
         }
         records.append(rec)
 
@@ -147,6 +153,9 @@ def evaluate_manifest(entries: list[dict], backend: str, model: str | None) -> d
                 "kanaExact": 0,
                 "bestCerSum": 0.0,
                 "bestExact": 0,
+                "jidouCount": 0,
+                "jidouClosedLoopSum": 0.0,
+                "jidouLambdaSum": 0.0,
             },
         )
         agg["utterances"] += 1
@@ -160,6 +169,10 @@ def evaluate_manifest(entries: list[dict], backend: str, model: str | None) -> d
         agg["kanaExact"] += 1 if kana_m["exact"] else 0
         agg["bestCerSum"] += best_cer
         agg["bestExact"] += 1 if (text_m["exact"] or kana_m["exact"]) else 0
+        if "jidou" in entry and isinstance(entry["jidou"], dict):
+            agg["jidouCount"] += 1
+            agg["jidouClosedLoopSum"] += float(entry["jidou"].get("closedLoopErbMaeDb", 0.0))
+            agg["jidouLambdaSum"] += float(entry["jidou"].get("lambda0", 1.0))
 
     summary = {}
     for sys_name, a in by_system.items():
@@ -174,11 +187,19 @@ def evaluate_manifest(entries: list[dict], backend: str, model: str | None) -> d
             "kanaExact": a["kanaExact"],
             "bestMacroCerPct": round(a["bestCerSum"] / u, 2),
             "bestExact": a["bestExact"],
+            **(
+                {
+                    "jidouMeanClosedLoopErbMaeDb": round(a["jidouClosedLoopSum"] / a["jidouCount"], 3),
+                    "jidouMeanLambda0": round(a["jidouLambdaSum"] / a["jidouCount"], 4),
+                }
+                if a["jidouCount"] > 0
+                else {}
+            ),
         }
 
     return {
         "backend": backend,
-        "model": model or ("reference_kana" if backend == "mock" else "env_or_default"),
+        "model": model or ("reference_kana" if backend == "mock" else ("mimi-jidou-v1-pure-dsp" if backend == "jidou" else "env_or_default")),
         "summary": summary,
         "utterances": records,
     }
@@ -187,7 +208,7 @@ def evaluate_manifest(entries: list[dict], backend: str, model: str | None) -> d
 def main():
     ap = argparse.ArgumentParser(description="Score Carbon/Genesis/VOICEVOX WAV manifest with CER JSON output")
     ap.add_argument("--manifest", required=True, help="JSON manifest produced by run_asr_cer.mjs")
-    ap.add_argument("--backend", choices=("faster-whisper", "kanaria", "mock"), required=True)
+    ap.add_argument("--backend", choices=("faster-whisper", "kanaria", "jidou", "mock"), required=True)
     ap.add_argument("--model", default=None, help="Whisper model name or Kanaria model directory")
     ap.add_argument("--out", required=True, help="Output JSON report path")
     args = ap.parse_args()

@@ -55,3 +55,14 @@ python3 -m mimi_phones listen \
 ```
 
 生成された WAV・JSON・マニフェストはすべて Git 管理外（`/tmp` 等）へ出力し、リポジトリにコミットしない。
+
+## 4. MIMI-Jidou（耳道）ゼロ重み・純物理 DSP バックエンド
+
+外部ニューラル重み・辞書を一切使わず、Node.js 純物理 DSP（`src/mimi_jidou.mjs`）のみで 12 文の自由音素認識・ゼロ教師強制アライメント・12 B/10 ms オウム返し再合成残差（dB）を一括採点する。
+
+```bash
+node tools/carbon-eval/run_asr_cer.mjs \
+  --engines aris,haruko \
+  --backend jidou \
+  --out /tmp/carbon-eval-jidou.json
+```

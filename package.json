@@ -16,7 +16,9 @@
     "guard": "node tools/repo_guard.mjs",
     "gate": "node cli.mjs --gate",
     "eval:asr": "node tools/carbon-eval/run_asr_cer.mjs",
-    "build:studio": "node tools/build_workbench.mjs"
+    "build:studio": "node tools/build_workbench.mjs",
+    "jidou": "node cli.mjs --jidou-bench",
+    "build:jidou": "node tools/build_jidou_studio.mjs"
   },
   "keywords": [
     "tts",
@@ -35,7 +37,8 @@
     "vocaltrax",
     "mindlin-syrinx",
     "lean4",
-    "glass-box-dsp"
+    "glass-box-dsp",
+    "jidou"
   ],
   "license": "MIT",
   "author": "poidowl"

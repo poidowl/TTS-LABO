@@ -23,7 +23,7 @@ const html = `<!DOCTYPE html>
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>MIMI-Jidou v1.2 (耳道) — Zero-Doping Pure-DSP Auditory &amp; Parrot Resynthesis Studio</title>
+<title>MIMI-Jidou v1.3 (耳道) — Zero-Doping Pure-DSP Auditory &amp; Parrot Resynthesis Studio</title>
 <style>
   :root {
     --bg: #0b1017;
@@ -233,7 +233,7 @@ const html = `<!DOCTYPE html>
 <body>
 <header>
   <div>
-    <h1>MIMI-Jidou v1.2（耳道）— Pure-DSP Auditory &amp; 12 B/10 ms Parrot Studio</h1>
+    <h1>MIMI-Jidou v1.3（耳道）— Pure-DSP Auditory &amp; 12 B/10 ms Parrot Studio</h1>
     <div class="subtitle">Zero Neural Weights (0 B) · Zero N-gram Dictionary (0 B) · 2-Axis Fant VesselOp⁻¹ · 2nd-Order Articulatory ODE DP</div>
   </div>
   <div class="badge-row">

@@ -24,6 +24,7 @@ import {
   formatJidouBlindSpotOracleMarkdown,
   encodeWav,
   resampleTo,
+  speakKanaViaAstraAris,
 } from "../src/index.mjs";
 
 test("ERB scale round-trip and 12 B / 10 ms physiological packet quantization fidelity", () => {
@@ -242,4 +243,27 @@ test("v1.2 Byte-6 subEdgeCode 2.5ms phase, Fujimura place-dependent nasal zero (
   const orcTap = auditJidouBlindSpots({ id: "tap_ara", samples: uTap.samples, sr: uTap.sr, guidePhones: ["sil", "a", "r", "a", "sil"] });
   const flapRec = orcTap.byManner.find((m) => m.key === "flap");
   assert.ok(flapRec && flapRec.maeDb < 7.0, `Expected clean closed-loop /r/ tap MAE < 7.0 dB, got ${flapRec?.maeDb}`);
+});
+
+test("v1.3 lip-orifice radiation (/o, w/ vs /a/), Klatt tracheal aspiration (/h, p/), and comma-pause vs geminate separation", () => {
+  const u5v = synthJidouPhysiologicalUtterance(["sil", "a", "i", "u", "e", "o", "sil"], { baseF0Hz: 220, lambda0: 1.15 });
+  const fe5v = extractJidouFrontend(u5v.samples, u5v.sr);
+  const segA = u5v.segBounds.find((s) => s.phone === "a");
+  const segU = u5v.segBounds.find((s) => s.phone === "u");
+  const segO = u5v.segBounds.find((s) => s.phone === "o");
+  const aCore = fe5v.frames[(segA.startFrame + segA.endFrame) >> 1];
+  const uCore = fe5v.frames[(segU.startFrame + segU.endFrame) >> 1];
+  const oCore = fe5v.frames[(segO.startFrame + segO.endFrame) >> 1];
+  assert.ok(aCore.lipRound < 0.20, `Expected open /a/ lipRound < 0.20, got ${aCore.lipRound}`);
+  assert.ok(uCore.lipRound < 0.38 && oCore.lipRound - uCore.lipRound > 0.25, `Expected Japanese compressed /u/ [ɯᵝ] < protruded /o/, got u=${uCore.lipRound} o=${oCore.lipRound}`);
+  assert.ok(oCore.lipRound > 0.45, `Expected protruded rounded /o/ lipRound > 0.45, got ${oCore.lipRound}`);
+
+  const uHp = synthJidouPhysiologicalUtterance(["sil", "h", "a", "p", "o", "sil"], { baseF0Hz: 180, lambda0: 1.05 });
+  const evHp = evaluateMimiJidou(uHp.samples, uHp.sr);
+  assert.ok(evHp.closedLoopErbMaeDb < 5.5, `Expected /h a p o/ closed-loop MAE < 5.5 dB, got ${evHp.closedLoopErbMaeDb}`);
+
+  const wNasal = speakKanaViaAstraAris("なまむぎ、なまごめ。");
+  const evNasal = evaluateMimiJidou(wNasal.samples, wNasal.sampleRate, { closedLoop: false });
+  assert.ok(evNasal.vessel.lambda0 >= 0.80, `Expected nasal utterance lambda0 >= 0.80, got ${evNasal.vessel.lambda0}`);
+  assert.ok(!evNasal.kana.includes("っ"), `Expected zero fake geminate っ on comma pause, got ${evNasal.kana}`);
 });

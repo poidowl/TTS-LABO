@@ -23,6 +23,7 @@ import {
 } from "./vessel.mjs";
 import { auditEnergyConservation, partitionFramePower, projectFs01_132, renderSparkless132 } from "./fs01.mjs";
 import { DM_PHONEMES, planJapaneseSegments, resolveDmFromJapanese, segmentsToTargets } from "./planner.mjs";
+import { listLangs, planLanguageSegments } from "./langs/index.mjs";
 import { dm02RowsToDm12 } from "./same_plan.mjs";
 
 export const DM_RANK = "DM06";
@@ -65,12 +66,15 @@ export function renderDmBytes(dmInput, opts = {}) {
 export function synthesizeDm(text, opts = {}) {
   const vessel = resolveVessel(opts.vessel ?? "neutral");
   const speed = (opts.speed ?? 1) * Math.exp(vessel.logSpeed);
-  const dmBytes = resolveDmFromJapanese(text, {
+  const planOpts = {
     ...opts,
     speed,
     pauseScale: opts.pauseScale ?? vessel.pauseScale,
     finalLengthening: opts.finalLengthening ?? vessel.finalLengthening,
-  });
+  };
+  const segments = planLanguageSegments(opts.lang ?? "ja", text, planOpts);
+  const targets = segmentsToTargets(segments, planOpts);
+  const dmBytes = encodeDm12(integrateDmTrajectory(targets, planOpts.dynamics));
   return renderDmBytes(dmBytes, { ...opts, vessel });
 }
 
@@ -115,4 +119,6 @@ export {
   segmentsToTargets,
   resolveDmFromJapanese,
   dm02RowsToDm12,
+  listLangs,
+  planLanguageSegments,
 };

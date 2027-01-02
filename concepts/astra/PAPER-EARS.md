@@ -3106,6 +3106,20 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **促音が周囲の母音時間を変えることを、日本語TTSの尺規則に組み入れた古典。** 日本語4話者の発話から前後音・句内位置・拍数・品詞などを統計モデル化し、母音尺RMSEは訓練15.30 ms、試験15.84 ms。要旨だけでは分割・各要因単独の寄与・聴取品質は確認できない。
   - **ラボで試す:** Atomの時間移植において、促音と同時に前母音の時間を補償する項だけを切り替え、拍の総尺と外部認識を測る。
 
+## 調音状態を共有する認識器と情報圧縮 / State sharing and recognition-specific coding
+
+- **[Hierarchical Partition of the Articulatory State Space for Overlapping-Feature Based Speech Recognition](https://doi.org/10.21437/ICSLP.1996-295)**（Deng・Wu、1996、[本文 §2–5・表1–2](https://www.isca-archive.org/icslp_1996/deng96b_icslp.pdf)）
+  - **調音を細かく分けて未知状態を共有しても、大きく認識精度が上がるとは限らない。** 唇・舌先・舌背・軟口蓋・喉頭を非同期のMarkov状態として表し、似た音を生む状態を決定木で束ねた。TIMIT 48話者48文の試験で、462話者訓練では音素Accuracy 53.90→55.33%、60話者訓練では46.47→49.81%（挿入を含むAccuracy、Correctは後者59.95→59.91%）。著者も期待より小さな改善と認めている。学習が必要な統計モデルで、物理逆算や学習重みゼロの証明でない。
+  - **ラボで試す:** MIMI/Jidouの調音軌道から音響的に区別不能な状態を束ね、記憶量と挿入・脱落・置換を個別に比較する。
+
+- **[Product-Code Vector Quantization of Cepstral Parameters for Speech Recognition over the WWW](https://doi.org/10.21437/ICSLP.1998-644)**（Digalakis・Neumeyer・Perakakis、1998、[本文 §3–4・表1–3](https://www.isca-archive.org/icslp_1998/digalakis98_icslp.pdf)）
+  - **読み取りに必要な情報と、声らしい再生に必要な情報は別。** 13次元MFCCを100 Hzで送る認識向け圧縮、知識ベースの部分ベクトル量子化2 kbpsでWER 6.63%、非量子化6.55%。24 dB加雑音では12.19%対8.51%に低下、2.7 kbpsで非量子化に近づいた。HMMの入力特徴伝送量であり、モデルの容量でも音声復元の品質でもない。
+  - **ラボで試す:** Jidouの運動譜の各ビット範囲を一つずつ粗くし、読み・再合成残差・雑音耐性を独立に計測する。
+
+- **[On incorporating phonemic constraints in hidden Markov models for speech recognition](https://doi.org/10.21437/Eurospeech.1995-177)**（Sitaram・Sreenivas、1995、[原典要旨](https://www.isca-archive.org/eurospeech_1995/sitaram95_eurospeech.html)、本文取得不可）
+  - **音素を残したまま、音素固有の時間構造や文脈依存をモデルに入れる古典。** HMM状態へ自由度を追加しTIMITの認識改善を報告。要旨のみのため、数値・モデルサイズ・学習条件は未確認。
+  - **ラボで試す:** Atomの物理軌道を使う方式だけでなく、通常の音素モデルに同程度の時間構造を加えた対照群を同じ予算で評価する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

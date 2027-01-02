@@ -3178,6 +3178,16 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：テヘラン口語・男性母語話者5人の150発話。同一文の焦点語を変更すると、焦点語はF0と持続時間が増加する一方、平均音量は有意に変わらない。焦点以降のF0と強度は低下し、持続時間差は有意でなかった。
   - ラボで一つ試す：同じ文で焦点以降のF0変動幅のみを圧縮し、対照音声と聴き比べる（音量・長さ・声色は固定）。男性1文の結果をすべての女性声・会話へ一般化しない。
 
+### 調音と音響の接続を検証する / Articulation–acoustics links
+
+- **PROCSY: A hybrid approach to high-quality formant synthesis using HLSyn** (Heid & Hawkins, SSW 1998) — [原典](https://www.isca-archive.org/ssw_1998/heid98_ssw.html)
+  - 何がわかった：ラベル付き録音から母音・接近音の音響軌道を取り、阻害音・鼻音は調音上の狭窄面積などの規則から作る。声門・唇・舌・鼻の開口、声門下圧、F0・F1〜F4をHLsynへ入力し、ASCIIの編集可能な中間表現からKlatt型合成。録音ごとのラベルと軌道に依存し、手直しも必要で、未知テキストの完全自動TTSではない。人によるHLsyn操作比6倍高速は著者推定。
+  - ラボで一つ試す：Atom/Genesisで破裂音直後の声門・口腔狭窄に連動する息の遷移だけを差し替え、同じ母音軌道で聴き比べる。論文のF1異常除外はHLsyn固有の制約も含み、万能物理ゲートとして移植しない。
+
+- **Speech Recognition with Phonological Features: Some issues to attend** (Stouten & Martens, Interspeech 2006) — [原典](https://www.isca-archive.org/interspeech_2006/stouten06_interspeech.html), DOI: 10.21437/Interspeech.2006-121
+  - 何がわかった：TIMIT core 24人×8文。発声・調音様式・調音位置・母音特徴の25値＋差分を4つのMLPで推定し、HMM/GMMで認識。音素別相関補正で最良WER 8.34→6.11%、関連性モデル追加は6.37%と悪化。MFCC系の最良3.69%には届かず、ただしMFCC誤り・音韻特徴正解18/1570語。bigramは訓練・試験発話から作成され、非ニューラル自由音素列ではない。
+  - ラボで一つ試す：MIMIと耳道の独立した誤りの交差表を同じ未学習音声で作る。声門・調音位置などの観測量の独立性を仮定せず、音素ごとの関連性と誤差を学習・評価で分離する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

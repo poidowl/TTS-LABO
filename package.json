@@ -22,7 +22,9 @@
     "build:jidou": "node tools/build_jidou_studio.mjs",
     "jidou:oracle": "node cli.mjs --jidou-corpus-oracle",
     "jidou:heldout": "node tools/carbon-eval/run_jidou_split_eval.mjs --split heldout --out /tmp/jidou-heldout.json",
-    "jidou:split": "node tools/carbon-eval/run_jidou_split_eval.mjs --out /tmp/jidou-split.json"
+    "jidou:split": "node tools/carbon-eval/run_jidou_split_eval.mjs --out /tmp/jidou-split.json",
+    "earsindy:train": "node tools/carbon-eval/train_ear_sindy.mjs --out /tmp/ear-sindy-model.json",
+    "earsindy:dev": "node tools/carbon-eval/run_ear_sindy_eval.mjs --split dev --model /tmp/ear-sindy-model.json --out /tmp/ear-sindy-dev.json"
   },
   "keywords": [
     "tts",

@@ -28,6 +28,14 @@ const ALLOWED_HELDOUT_READERS = new Set([
   "concepts/jidou/THRESHOLD_INVENTORY.md",
   "concepts/jidou/README.md",
   "tools/carbon-eval/README.md",
+  "tools/carbon-eval/run_ear_sindy_eval.mjs",
+  "concepts/ear-sindy/README.md",
+  "concepts/ear-sindy/PREREG.md",
+  "concepts/ear-sindy/RESULTS.md",
+  "concepts/ear-sindy/RULES.md",
+  "concepts/ear-sindy/measurements/dev.json",
+  "concepts/ear-sindy/measurements/heldout.json",
+  "concepts/ear-sindy/measurements/prereg_dev.json",
 ]);
 
 const TUNING_PATH_HINTS = [

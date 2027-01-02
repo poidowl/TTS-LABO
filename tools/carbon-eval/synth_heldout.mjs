@@ -17,10 +17,13 @@ export function sha256Hex(buf) {
 }
 
 export function hashSamples(samples, sr) {
-  const f64 = samples instanceof Float64Array ? samples : Float64Array.from(samples);
-  const payload = Buffer.alloc(8 + f64.length * 8);
-  payload.writeDoubleLE(sr, 0);
-  for (let i = 0; i < f64.length; i++) payload.writeDoubleLE(f64[i], 8 + i * 8);
+  // 16-bit PCM, not raw Float64: V8/Node versions can differ by ~1e-15 without changing the audible waveform.
+  const payload = Buffer.alloc(4 + samples.length * 2);
+  payload.writeUInt32LE(sr >>> 0, 0);
+  for (let i = 0; i < samples.length; i++) {
+    const s = Math.max(-1.0, Math.min(1.0, samples[i]));
+    payload.writeInt16LE(Math.round(s * 32767), 4 + i * 2);
+  }
   return sha256Hex(payload);
 }
 

@@ -3088,6 +3088,24 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **口の動きの数値が似ていても、再合成した音の評価は違う。** mngu0の未学習63文を同じHMM合成器で生成、英国英語母語話者30人による聴取評価。MLPとTMDNは調音RMS・相関では近いが合成音は異なり、10 Hz低域通過を施したMLPと実測EMAは聴取選好で有意差なし。合成器自体の限界があるため最適な逆算や原音一致の証明ではない。
   - **ラボで試す:** 運動譜の一致、再合成の音響残差、独立認識器の音素一致、聴取を別指標にし、自己認識2周一致だけでは見逃す反例を収集する。
 
+## 音素境界の向こう側：調音と拍の時間 / Coarticulation and mora timing
+
+- **[Investigation of coarticulation based on electromagnetic articulographic data](https://doi.org/10.21437/ICSLP.2002-457)**（Dang・Honda・Honda、2002、[本文 §2–5・表2](https://www.isca-archive.org/icslp_2002/dang02_icslp.pdf)）
+  - **前後の音の影響を同じ調音座標の上で共有できる例。** 日本語成人男性3人、340文のEMA（250 Hz）からCVC/VCVの目標を計測。隣接目標を補正して重回帰すると多くの条件で相関0.9超、ただし一条件0.643；舌先子音動作は母音遷移への重ね合わせと整合。実測調音座標の回帰であり、未知音声からの自由音素認識や汎用の線形則の証明ではない。
+  - **ラボで試す:** Atomの舌先・舌背の遷移を共通線形則と個別辞書で表し、未知の隣接音組み合わせを固定して比較する。
+
+- **[Perception of the moraic obstruent /Q/: a cross-linguistic study](https://doi.org/10.21437/Interspeech.2012-269)**（Sadakata・Shingai・Brandmeyer・Sekiyama、2012、[本文 §2–4](https://www.isca-archive.org/interspeech_2012/sadakata12_interspeech.pdf)）
+  - **「ッ」の長い摩擦と無音＋短い摩擦は、音として聞き分けられても日本語の耳では同じ種類に感じられることがある。** 実験2は日蘭各16人、18無意味語・女性6声と男性1声。/ss/ と /_s/ の識別誤りは日本9.3%、オランダ9.6%なのに、日本語話者のカテゴリー判定の誤りは有意に多い。言語依存の二つの聴取課題で、すべての促音が無音でよいという結論ではない。
+  - **ラボで試す:** Atomの促音時間を、摩擦の延長と等時間の無音挿入で交換し、音の異同判断と「っ」判定を別々に測る。
+
+- **[Durational Structure of Japanese Single/Geminate Stops in Three- and Four-Mora Words Spoken at Varied Rates](https://doi.org/10.21437/Interspeech.2010-449)**（Hirata・Amano、2010、[本文 §2–4・表2](https://www.isca-archive.org/interspeech_2010/hirata10_interspeech.pdf)）
+  - **促音と非促音を分けるのは絶対時間より周囲との比率。** 日本語男女各2人、3速度の3・4拍無意味語432発話で閉鎖時間だけ89.1%、前母音との比93.5%、単語全体との比97.5%。末尾1拍を除いた局所範囲との比は288発話で97.2%。同一データに最適化した境界分類で、独立話者試験やPERではない。
+  - **ラボで試す:** MIMIの促音判定で単語辞書を使わず、閉鎖時間を直前・直後の拍の合計で正規化し、話速と話者を別々に留保して試す。
+
+- **[Statistical analysis for segmental duration rules in Japanese speech synthesis](https://doi.org/10.21437/ICSLP.1990-5)**（Kaiki・Takeda・Sagisaka、1990、[原典要旨](https://www.isca-archive.org/icslp_1990/kaiki90_icslp.html)、PDF本文取得不可）
+  - **促音が周囲の母音時間を変えることを、日本語TTSの尺規則に組み入れた古典。** 日本語4話者の発話から前後音・句内位置・拍数・品詞などを統計モデル化し、母音尺RMSEは訓練15.30 ms、試験15.84 ms。要旨だけでは分割・各要因単独の寄与・聴取品質は確認できない。
+  - **ラボで試す:** Atomの時間移植において、促音と同時に前母音の時間を補償する項だけを切り替え、拍の総尺と外部認識を測る。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

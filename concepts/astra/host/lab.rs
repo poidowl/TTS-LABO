@@ -4,6 +4,7 @@ use std::{f64::consts::PI, fs, io::Write, path::Path};
 
 type Frame = [u8; 52];
 const H: usize = 240;
+mod carry;
 mod sweet09;
 mod sweet10;
 mod sweet11;
@@ -169,7 +170,11 @@ fn host(rows: &mut [Frame], sc: &Score, text: &str) {
                 address: matches!(e.raw.as_str(), "ネ" | "ヨ" | "ね" | "よ"),
             })
             .collect();
+        let before = (std::env::var("KOE_SWEET14").as_deref() == Ok("1")).then(|| rows.to_vec());
         sweet13::speak(rows, &cues, text, &grid::<28>(10800.), energy);
+        if let Some(saved) = before {
+            carry::carry(&saved, rows, energy, 1.);
+        }
         if std::env::var("KOE_SWEET13_AIR").as_deref() != Ok("0") {
             sweet10::vowel_air(rows, sc);
         }

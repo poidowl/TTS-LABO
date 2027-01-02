@@ -1,0 +1,62 @@
+--- a/neon/solo02_kawaii/crystal_koe1_renderer.mjs
++++ b/neon/solo02_kawaii/crystal_koe1_renderer.mjs
+@@ -15,7 +15,7 @@
+  */
+ 
+ import {
+-  parseKoeBytes,
++  parseKoeBytes, computeMinimumPhaseGrid,
+   VOICED_HZ_GRID,
+   AIR_HZ_GRID,
+   N_VOICED_ERB,
+@@ -672,6 +672,30 @@
+     return (rng / 4294967296.0) * 2.0 - 1.0;
+   };
+ 
++  // Optional KOE1 import. The stock preset and its upper harmonics stay untouched.
++  // h*epoch is arbitrary. e[h]-h*e[1] removes it, including at a phase wrap.
++  const relPhase = opts.readLowPhase ? [] : null;
++  if (relPhase) {
++    for (let i = 0; i < nFrames; i++) {
++      const fr = frames[i];
++      if (fr.f0 <= 60) { relPhase.push(null); continue; }
++      const mp = computeMinimumPhaseGrid(fr.voicedDb, srcSr);
++      const row = new Float64Array(9);
++      const prev = relPhase[i - 1];
++      let root = 0;
++      for (let h = 1; h <= 8; h++) {
++        const bin = Math.min(mp.length - 1, h * fr.f0 * 2 * (mp.length - 1) / srcSr);
++        const lo = Math.floor(bin), hi = Math.min(lo + 1, mp.length - 1);
++        const value = mp[lo] + (mp[hi] - mp[lo]) * (bin - lo) + fr.lowPhase[h - 1];
++        if (h === 1) root = value;
++        const base = prev?.[h] ?? 0;
++        const delta = value - h * root - base;
++        row[h] = base + Math.atan2(Math.sin(delta), Math.cos(delta));
++      }
++      relPhase.push(row);
++    }
++  }
++
+   // 5) Golden-angle phase dispersion on H6+ + optional high-band phase micro-dispersion
+   const MAX_H = 52;
+   const phaseSlope = opts.phaseLinearSlope ?? -0.35;
+@@ -763,6 +787,8 @@
+ 
+     const activeMaxH = Math.min(MAX_H, Math.floor((0.44 * sr) / Math.max(70, Math.min(f0A, f0B))));
+ 
++    const phaseA = relPhase?.[fi] ?? relPhase?.[ni];
++    const phaseB = relPhase?.[ni] ?? phaseA;
+     for (let s = 0; s < hop; s++) {
+       const u = s / hop;
+       const f0 = f0A + (f0B - f0A) * u;
+@@ -789,7 +815,9 @@
+           if (amp > 1e-7) {
+             const fh = h * f0;
+             let ph = h * phase + harmDispPhase[h];
+-            if (fh > driftStartHz && phaseDriftHz > 0) {
++            if (phaseA && h <= 8) {
++              ph = h * phase + phaseA[h] + u * (phaseB[h] - phaseA[h]);
++            } else if (fh > driftStartHz && phaseDriftHz > 0) {
+               const depth = clamp((fh - driftStartHz) / 2200, 0, 1) * driftDepth;
+               ph += depth * Math.sin(2 * Math.PI * driftRate[h] * tSec + driftPh[h]);
+             }

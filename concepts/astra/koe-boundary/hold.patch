@@ -1,0 +1,22 @@
+--- a/concepts/koe/src/koe_codec.mjs
++++ b/concepts/koe/src/koe_codec.mjs
+@@ -591,7 +591,7 @@
+ /**
+  * Render .koe binary -> Float32Array PCM (.wav)
+  */
+-export function renderKoeToWav(koeBytes) {
++export function renderKoeToWav(koeBytes, options = {}) {
+   const parsed = parseKoeBytes(koeBytes);
+   const { sr, totalSamples, hop, nFrames, frames } = parsed;
+   if (totalSamples > MAX_RENDER_SAMPLES) throw new Error(`Invalid .koe totalSamples: ${totalSamples}`);
+@@ -638,7 +638,9 @@
+   let cycleCount = 0;
+ 
+   for (let n = 0; n < totalSamples; n++) {
+-    const pos = (n - halfHop) / hop;
++    // Clamp before taking the fractional part. Before the first center
++    // a negative fraction must not wrap around to a blend with row one.
++    const pos = options.holdFirst ? Math.max(0, (n - halfHop) / hop) : (n - halfHop) / hop;
+     const k0 = Math.max(0, Math.min(nFrames - 1, Math.floor(pos)));
+     const k1 = Math.min(nFrames - 1, k0 + 1);
+     const alpha = Math.max(0.0, Math.min(1.0, pos - Math.floor(pos)));

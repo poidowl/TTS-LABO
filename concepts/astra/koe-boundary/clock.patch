@@ -1,0 +1,92 @@
+--- a/neon/solo02_kawaii/crystal_koe1_renderer.mjs
++++ b/neon/solo02_kawaii/crystal_koe1_renderer.mjs
+@@ -456,7 +456,19 @@
+   if (!nFrames) return { samples: new Float32Array(0), sr, sampleRate: sr };
+   const hopSec = srcHop / srcSr;
+   const hop = Math.round(hopSec * sr);
+-  const totalSamples = nFrames * hop;
++  // The JS encoder measures each periodic row at its midpoint, including
++  // the shorter final row. Convert absolute positions, never a rounded stride.
++  const centered = opts.centerRows === true;
++  const totalSamples = centered ? Math.round(parsed.totalSamples * sr / srcSr) : nFrames * hop;
++  if (centered && (Math.ceil(parsed.totalSamples / srcHop) !== nFrames ||
++      parsed.byteLength !== 16 + 52 * nFrames || totalSamples > 48000 * 60 * 30)) {
++    throw Error("centerRows requires complete, consistently timed KOE1 rows up to 30 min");
++  }
++  function center(i) {
++    const start = i * srcHop;
++    const len = Math.min(srcHop, parsed.totalSamples - start);
++    return (start + (len >> 1)) * sr / srcSr;
++  }
+ 
+   // 1) Median voiced F0 & median voiced low-band energy
+   const voicedF0s = [];
+@@ -530,6 +542,8 @@
+     if (voicedFlag[i] > 0.5) {
+       const st = 12 * Math.log2(frames[i].f0 / f0Med);
+       f0Arr[i] = clamp(f0Med * Math.pow(2, (st * opts.iqrScale + (opts.pitchSt ?? 0) + smilePitchSt[i]) / 12), 75, 620);
++      // Optional WTW: read voiced pitch directly. Carrier guards are independent.
++      if (opts.followPitch) f0Arr[i] = frames[i].f0;
+       if (accentSparkCfg > 0 && st > 0) {
+         accentSparkDb[i] = clamp(st / 4.0, 0, 1) * accentSparkCfg;
+       }
+@@ -541,7 +555,7 @@
+     else f0Arr[i] = lastF0;
+   }
+   const f0Smooth = new Float64Array(f0Arr);
+-  for (let i = 1; i + 1 < nFrames; i++) {
++  for (let i = 1; !opts.followPitch && i + 1 < nFrames; i++) {
+     if (voicedFlag[i - 1] > 0.5 && voicedFlag[i] > 0.5 && voicedFlag[i + 1] > 0.5) {
+       f0Smooth[i] = 0.22 * f0Arr[i - 1] + 0.56 * f0Arr[i] + 0.22 * f0Arr[i + 1];
+     }
+@@ -802,25 +816,34 @@
+     if (!voicedFlag[ni] || !frames[ni].voicedDb.some(x => x > -95)) nxtHAmps.fill(0);
+     computeAirGains(aEnvSm[ni], voicedFlag[ni] > 0.5, nxtAirG);
+ 
+-    const activeMaxH = Math.min(MAX_H, Math.floor((0.44 * sr) / Math.max(70, Math.min(f0A, f0B))));
++    const activeMaxH = Math.min(MAX_H, Math.floor((0.44 * sr) / Math.max(opts.followPitch ? 60 : 70, Math.min(f0A, f0B))));
+ 
+     const phaseA = relPhase?.[fi] ?? relPhase?.[ni];
+     const phaseB = relPhase?.[ni] ?? phaseA;
+-    for (let s = 0; s < hop; s++) {
+-      const u = s / hop;
++    const left = centered ? center(fi) : fi * hop;
++    const right = centered ? center(ni) : left + hop;
++    const start = fi === 0 ? 0 : Math.ceil(left);
++    const end = ni === fi ? totalSamples : Math.min(totalSamples, Math.ceil(right));
++    const gateEdge = centered ? ni * srcHop * sr / srcSr : Infinity;
++    for (let n = start; n < end; n++) {
++      const u = ni === fi && centered ? 0 : Math.max(0, (n - left) / (right - left));
+       const f0 = f0A + (f0B - f0A) * u;
+-      const tSec = (fi * hop + s) / sr;
++      const tSec = n / sr;
+       const wn = nextNoise();
+       let f0Inst;
+-      if (microJitter > 0) {
++      if (opts.followPitch) {
++        f0Inst = f0;
++      } else if (microJitter > 0) {
+         jitLp += jitAlpha * (wn - jitLp);
+         f0Inst = f0 * (1.0 + microJitter * jitLp);
+       } else {
+         f0Inst = f0 * (1.0 + 0.0018 * Math.sin(2 * Math.PI * 5.2 * tSec));
+       }
+ 
+-      const gAlpha = vTarget > vGate ? gateAtk : gateRel;
+-      vGate += gAlpha * (vTarget - vGate);
++      // Voicing labels still cover rows, rather than center-to-center spans.
++      const gate = n >= gateEdge ? voicedFlag[ni] : vTarget;
++      const gAlpha = gate > vGate ? gateAtk : gateRel;
++      vGate += gAlpha * (gate - vGate);
+ 
+       phase += (2 * Math.PI * f0Inst) / sr;
+       if (phase > Math.PI) phase -= 2 * Math.PI;
+@@ -863,7 +886,7 @@
+       const dc = lpOut - dcX1 + 0.996 * dcY1;
+       dcX1 = lpOut;
+       dcY1 = dc;
+-      out[fi * hop + s] = dc;
++      out[n] = dc;
+     }
+ 
+     curHAmps.set(nxtHAmps);

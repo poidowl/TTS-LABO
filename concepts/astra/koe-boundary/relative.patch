@@ -1,0 +1,53 @@
+--- a/neon/solo02_kawaii/crystal_koe1_renderer.mjs
++++ b/neon/solo02_kawaii/crystal_koe1_renderer.mjs
+@@ -23,6 +23,15 @@
+ } from "../../concepts/koe/src/koe_codec.mjs";
+ 
+ export const CRYSTAL_SR = 48000;
++
++// Diagnostic packet only. Never silently reinterpret a KOE1 phase field.
++const RELATIVE = Symbol("RP09");
++export function renderRelativeTrial(input, options = {}) {
++  const z = Uint8Array.from(input);
++  if (String.fromCharCode(...z.subarray(0,4)) !== "RP09") throw Error("Expected RP09");
++  z.set([75,79,69,49]);
++  return renderKoe1Crystal48k(z, {...options, [RELATIVE]:true});
++}
+ 
+ export const CRYSTAL_PRESETS = Object.freeze({
+   /** Optimized v2: 13/13 YATA 0/15, 13/13 MIRROR_CORE, 13/13 MIMI/CBL/Air, 12/13 MIRROR_DIAG, 9/13 >=7/8 (87/104) */
+@@ -674,19 +683,21 @@
+ 
+   // Optional KOE1 import. The stock preset and its upper harmonics stay untouched.
+   // h*epoch is arbitrary. e[h]-h*e[1] removes it, including at a phase wrap.
+-  const relPhase = opts.readLowPhase ? [] : null;
++  const relative = opts[RELATIVE];
++  const relPhase = relative || opts.readLowPhase ? [] : null;
+   if (relPhase) {
+     for (let i = 0; i < nFrames; i++) {
+       const fr = frames[i];
+       if (fr.f0 <= 60) { relPhase.push(null); continue; }
+       const mp = computeMinimumPhaseGrid(fr.voicedDb, srcSr);
+-      const row = new Float64Array(9);
++      const row = new Float64Array(relative ? 10 : 9);
+       const prev = relPhase[i - 1];
+       let root = 0;
+-      for (let h = 1; h <= 8; h++) {
++      for (let h = 1; h < row.length; h++) {
+         const bin = Math.min(mp.length - 1, h * fr.f0 * 2 * (mp.length - 1) / srcSr);
+         const lo = Math.floor(bin), hi = Math.min(lo + 1, mp.length - 1);
+-        const value = mp[lo] + (mp[hi] - mp[lo]) * (bin - lo) + fr.lowPhase[h - 1];
++        const value = relative ? (h === 1 ? 0 : fr.lowPhase[h-2])
++          : mp[lo] + (mp[hi] - mp[lo]) * (bin - lo) + fr.lowPhase[h - 1];
+         if (h === 1) root = value;
+         const base = prev?.[h] ?? 0;
+         const delta = value - h * root - base;
+@@ -821,7 +832,7 @@
+           if (amp > 1e-7) {
+             const fh = h * f0;
+             let ph = h * phase + harmDispPhase[h];
+-            if (phaseA && h <= 8) {
++            if (phaseA && h < phaseA.length) {
+               ph = h * phase + phaseA[h] + u * (phaseB[h] - phaseA[h]);
+             } else if (fh > driftStartHz && phaseDriftHz > 0) {
+               const depth = clamp((fh - driftStartHz) / 2200, 0, 1) * driftDepth;

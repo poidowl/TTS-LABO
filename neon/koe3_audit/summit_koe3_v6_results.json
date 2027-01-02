@@ -1,0 +1,197 @@
+{
+  "single_same": [
+    {
+      "label": "orig69 (do nothing)",
+      "spec8_63": 4.617,
+      "shape8_63": 3.342,
+      "actEnv": 0.1213,
+      "cbl": 0.377,
+      "air": 41.8
+    },
+    {
+      "label": "rt69 (KOE3 v6 roundtrip)",
+      "spec8_63": 4.897,
+      "shape8_63": 3.597,
+      "actEnv": 0.1178,
+      "cbl": 0.439,
+      "air": 39.8
+    },
+    {
+      "label": "+meanEnvelope (cond)",
+      "spec8_63": 4.921,
+      "shape8_63": 3.494,
+      "actEnv": 0.1178,
+      "cbl": 0.398,
+      "air": 42
+    },
+    {
+      "label": "+freqIntensityDiff (cond)",
+      "spec8_63": 4.974,
+      "shape8_63": 3.578,
+      "actEnv": 0.1166,
+      "cbl": 0.459,
+      "air": 40.5
+    },
+    {
+      "label": "+harmonicTilt (cond)",
+      "spec8_63": 4.482,
+      "shape8_63": 3.469,
+      "actEnv": 0.1177,
+      "cbl": 0.374,
+      "air": 42.3
+    },
+    {
+      "label": "+bandPeriodicRatio (cond)",
+      "spec8_63": 4.89,
+      "shape8_63": 3.593,
+      "actEnv": 0.1167,
+      "cbl": 0.443,
+      "air": 39.3
+    },
+    {
+      "label": "+relativePhase (cond)",
+      "spec8_63": 4.915,
+      "shape8_63": 3.629,
+      "actEnv": 0.1169,
+      "cbl": 0.442,
+      "air": 41.5
+    },
+    {
+      "label": "+attackDecay (cond)",
+      "spec8_63": 4.845,
+      "shape8_63": 3.66,
+      "actEnv": 0.1238,
+      "cbl": 0.428,
+      "air": 39.8
+    },
+    {
+      "label": "+vowelPentagon (cond)",
+      "spec8_63": 5.19,
+      "shape8_63": 3.702,
+      "actEnv": 0.1165,
+      "cbl": 0.461,
+      "air": 39
+    },
+    {
+      "label": "+pitch (cond)",
+      "spec8_63": 4.961,
+      "shape8_63": 3.579,
+      "actEnv": 0.1248,
+      "cbl": 0.415,
+      "air": 43.8
+    },
+    {
+      "label": "ALL 8 layers (uncond)",
+      "spec8_63": 4.861,
+      "shape8_63": 3.46,
+      "actEnv": 0.1278,
+      "cbl": 0.354,
+      "air": 43
+    },
+    {
+      "label": "ALL 8 layers (cond)",
+      "spec8_63": 4.85,
+      "shape8_63": 3.515,
+      "actEnv": 0.1272,
+      "cbl": 0.365,
+      "air": 41.8
+    }
+  ],
+  "single_unseen": [
+    {
+      "label": "unseen +meanEnvelope (cond)",
+      "spec8_63": 6.311,
+      "shape8_63": 4.148,
+      "actEnv": 0.1189,
+      "cbl": 0.435,
+      "air": 39
+    },
+    {
+      "label": "unseen +freqIntensityDiff (cond)",
+      "spec8_63": 5.205,
+      "shape8_63": 3.687,
+      "actEnv": 0.1172,
+      "cbl": 0.441,
+      "air": 41.8
+    },
+    {
+      "label": "unseen +harmonicTilt (cond)",
+      "spec8_63": 5.24,
+      "shape8_63": 3.81,
+      "actEnv": 0.1187,
+      "cbl": 0.343,
+      "air": 44.8
+    },
+    {
+      "label": "unseen +bandPeriodicRatio (cond)",
+      "spec8_63": 4.896,
+      "shape8_63": 3.576,
+      "actEnv": 0.1177,
+      "cbl": 0.414,
+      "air": 41.3
+    },
+    {
+      "label": "unseen +relativePhase (cond)",
+      "spec8_63": 4.93,
+      "shape8_63": 3.637,
+      "actEnv": 0.1158,
+      "cbl": 0.445,
+      "air": 40.3
+    },
+    {
+      "label": "unseen +attackDecay (cond)",
+      "spec8_63": 5.614,
+      "shape8_63": 3.681,
+      "actEnv": 0.1812,
+      "cbl": 0.397,
+      "air": 40.5
+    },
+    {
+      "label": "unseen +vowelPentagon (cond)",
+      "spec8_63": 5.805,
+      "shape8_63": 4.07,
+      "actEnv": 0.117,
+      "cbl": 0.437,
+      "air": 39.3
+    },
+    {
+      "label": "unseen +pitch (cond)",
+      "spec8_63": 6.002,
+      "shape8_63": 4.381,
+      "actEnv": 0.125,
+      "cbl": 0.449,
+      "air": 40.8
+    }
+  ],
+  "combos_unseen": [
+    {
+      "step": 1,
+      "added": "bandPeriodicRatio",
+      "layers": [
+        "bandPeriodicRatio"
+      ],
+      "label": "  try +bandPeriodicRatio",
+      "spec8_63": 4.896,
+      "shape8_63": 3.576,
+      "actEnv": 0.1177,
+      "cbl": 0.414,
+      "air": 41.3
+    }
+  ],
+  "winning_uncond": {
+    "label": "WIN [bandPeriodicRatio] uncond",
+    "spec8_63": 4.892,
+    "shape8_63": 3.594,
+    "actEnv": 0.1181,
+    "cbl": 0.43,
+    "air": 40.3
+  },
+  "winning_cond": {
+    "label": "WIN [bandPeriodicRatio] cond",
+    "spec8_63": 4.896,
+    "shape8_63": 3.576,
+    "actEnv": 0.1177,
+    "cbl": 0.414,
+    "air": 41.3
+  }
+}

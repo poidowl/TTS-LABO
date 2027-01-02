@@ -1,0 +1,80 @@
+{
+  "stress": {
+    "high_pitch": {
+      "specAct": 3.69,
+      "specAll": 3.85,
+      "actEnv": 0.01,
+      "quietEnv": 0.0717,
+      "f0A": 421.1,
+      "f0B": 413.8,
+      "f0Err": 1.72,
+      "cbl": 0.388,
+      "air": 96,
+      "newFails": []
+    },
+    "low_pitch": {
+      "specAct": 2.3,
+      "specAll": 3,
+      "actEnv": 0.044,
+      "quietEnv": 0.0762,
+      "f0A": 87.3,
+      "f0B": 87.6,
+      "f0Err": 0.36,
+      "cbl": -0.058,
+      "air": 47,
+      "newFails": [
+        "CROSS_BAND_LINK_01"
+      ]
+    },
+    "whisper": {
+      "specAct": 2.32,
+      "specAll": 2.43,
+      "actEnv": 0.016,
+      "quietEnv": 0.0305,
+      "f0A": 75.5,
+      "f0B": 84.5,
+      "f0Err": 11.97,
+      "cbl": 0.316,
+      "air": 34,
+      "newFails": [
+        "CROSS_BAND_LINK_01"
+      ]
+    },
+    "plosive": {
+      "specAct": 3.82,
+      "specAll": 3.44,
+      "actEnv": 0.036,
+      "quietEnv": 0.0292,
+      "f0A": 129,
+      "f0B": 125.7,
+      "f0Err": 2.62,
+      "cbl": 0.755,
+      "air": 18,
+      "newFails": []
+    },
+    "long_vowel": {
+      "specAct": 1.57,
+      "specAll": 2.34,
+      "actEnv": 0.008,
+      "quietEnv": 0.2253,
+      "f0A": 285.7,
+      "f0B": 150,
+      "f0Err": 47.5,
+      "cbl": 0.791,
+      "air": 82,
+      "newFails": []
+    },
+    "phrase_tail": {
+      "specAct": 2.24,
+      "specAll": 2.72,
+      "actEnv": 0.021,
+      "quietEnv": 0.0772,
+      "f0A": 103.4,
+      "f0B": 125,
+      "f0Err": 20.83,
+      "cbl": 0.861,
+      "air": 46,
+      "newFails": []
+    }
+  }
+}

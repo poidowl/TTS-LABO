@@ -3134,6 +3134,24 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **全状態で同じ音響代表値を共有するより、状態別の表が有利な場合がある。** アラビア語の強勢子音4種、5状態HMM、MFCC12＋差分を用いた限定識別。話者独立条件の表2では4種それぞれ65→78%、60→66%、70→78%、58→62%。音素切り出し・教師ラベルを使う予備実験で、全音素自由認識のPERや表の容量・同一容量比較は未確認。
   - **ラボで試す:** MIMIの音素開始・核・終端の代表値を同一総バイト予算で分け、未知話者での識別改善が自由音素列にも残るか調べる。
 
+## 言語モデルなしの運動・時間・無意味音節 / Articulation, duration and logatomes
+
+- **[Continuous episodic memory based speech recognition using articulatory dynamics](https://doi.org/10.21437/Interspeech.2011-612)**（Demange・Ouni、2011、[本文 §2–5・表1–2](https://www.isca-archive.org/interspeech_2011/demange11_interspeech.pdf)）
+  - **口の運動の自然な連続性を利用し、辞書なしで音素列を認識する先行例。** EMA実測軌道と音響特徴の観測をグラフ化し、似た運動だけ接続。フランス語男性1人・英国英語女性/男性各1人の話者別訓練（8分24秒、16分35秒、13分59秒）、未使用文40/46/46。調音部位別認識の平均PER 27.7/44.2/46.9%→多数決21.8/36.3/39.7%、HMM対照22.8/36.0/38.0%（対照は音素bigram・他音声で訓練あり）。観測時の調音センサー不要だが訓練には実測軌道を使う。同一話者内、固定30ms最小音素長、グラフ容量不明。
+  - **ラボで試す:** Jidouで舌先・舌背・唇の軌跡ごとの認識誤差を分け、音ごとに有効な部位を切り替えた場合と一律多数決を比較する。
+
+- **[Effects of phonetic contexts on the duration of phonetic segments in fluent read speech](https://doi.org/10.21437/Interspeech.2004-66)**（Dusan、2004、[本文 §2–3・表1](https://www.isca-archive.org/interspeech_2004/dusan04_interspeech.pdf)）
+  - **前後の音によって現在の音の長さも変わる。** 米国英語TIMITの隣接音素組172,460組、61×61の左右別持続時間行列を比較。右文脈別の平均が長さの変動の11.5%、左文脈が8.5%を説明（独立の一元配置分散分析、加算不可）。境界調整前後の平均絶対差8.6ms。音素ラベル付き録音の統計であり、音素を消すと認識できるという実験ではない。
+  - **ラボで試す:** Atomで長さを左右別に移す検証に同じ文脈出現数の対照を入れ、固定境界と調整境界で結果を比較する。
+
+- **[Oldenburg logatome speech corpus (OLLO) for speech recognition experiments with humans and machines](https://doi.org/10.21437/Interspeech.2005-485)**（Weskerほか、2005、[本文 §2–7](https://www.isca-archive.org/interspeech_2005/wesker05_interspeech.pdf)）
+  - **文脈のカンニングを減らした人間・機械の公平な耳比べ用コーパス。** ドイツ語4地域40話者、意味のないVCV/CVC 150種×速さ・強さ・疑問調等の6条件×3反復。本文は104,628ファイル43.3時間と報告。予備MLP/HMMの認識精度46.59%、標準語51.3%対方言44.5–45.7%、長短母音や/o/・/u/に混同。自由文WERでも学習重みゼロの証明でもない。論文当時は無償公開、現在の配布・使用許諾は未確認。
+  - **ラボで試す:** MIMIと他ASR、人の耳に同一候補の無意味音節を与え、語彙補完なしで長短・母音・話速別の混同行列を測る。
+
+- **[Phonetic study and recognition of standard Arabic emphatic consonants](https://doi.org/10.21437/ICSLP.1990-252)**（Djoudi・Aouizerat・Haton、1990、[原典要旨](https://www.isca-archive.org/icslp_1990/djoudi90b_icslp.html)、本文文字抽出不能）
+  - **アラビア語の強勢子音をスペクトログラムから調べ、規則型エキスパートシステムで連続音声を識別した先行例。** 大きな音声クラスへの区分、識別特徴抽出、生成規則の三段階、男性3話者を評価したと要旨に記載。精度・容量は未確認。
+  - **ラボで試す:** 強勢子音の隣接母音への共鳴の影響を可読な変換規則で表し、子音だけを使う対照との識別差を測る。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

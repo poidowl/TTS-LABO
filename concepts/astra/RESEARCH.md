@@ -62,6 +62,9 @@ Check the first four bytes and the following little-endian 16-bit field before c
 |KOE1, 2|同じサイズでも帯域積分パワー / Same size, integrated band power|[KoeScript codec](../koe-script/src/koe_codec.mjs)|
 |KOE1, 0xA005, model 144|可変長の発声動作 / Variable-length gestures|[gesture/cli.mjs](gesture/cli.mjs)|
 |KEXP|試験用。上位バイトは非周期帯域数、下位は下限の絶対値 / Experimental band count and absolute dB floor|[astra.py](astra.py)|
+|DM10|12 B / 10 ms の話者中立篩。先頭マジックは `DM10`。`main` には無く、発声棟 [`Neon`](https://github.com/poidowl/TTS-LABO/blob/Neon/neon/dm/format12.mjs) にある / Speaker-neutral 12 B sieve on `Neon`, not on `main`|[format12.mjs](https://github.com/poidowl/TTS-LABO/blob/Neon/neon/dm/format12.mjs)|
+|FS01|132 B / 10 ms の出口フレーム。`main` には無く、[`Neon` の fs01.mjs](https://github.com/poidowl/TTS-LABO/blob/Neon/neon/dm/fs01.mjs) / 132 B exit frames on `Neon`|[fs01.mjs](https://github.com/poidowl/TTS-LABO/blob/Neon/neon/dm/fs01.mjs)|
+|MIMI22|1.40 MB の純DSP音素認識器。波形コーデックではない / 1.40 MB pure-DSP phone recognizer, not a waveform codec|[round22](https://github.com/poidowl/TTS-LABO/blob/mimi/concepts/genesis/mimi_asr/round22/README.md)|
 
 ## 結果の読み方 / Interpreting the evidence
 

@@ -86,7 +86,7 @@ open concepts/jidou/studio.html
 
 ## 反証用の分割評価
 
-carbon-eval 12 文は DEV。別文・別話者の held-out は `tools/carbon-eval/heldout_ja.json` に封印してある。計測結果は `concepts/jidou/RESULTS_FALSIFY.md`。
+carbon-eval 12 文は DEV。別文・別話者の held-out は `tools/carbon-eval/heldout_ja.json` に封印してある。計測結果は `concepts/jidou/RESULTS_FALSIFY.md`。Carbon v1.5 を vendor して同じ封印セットで測った結果は `concepts/jidou/RESULTS_V15_HELDOUT.md`。
 
 ```bash
 npm run jidou:split

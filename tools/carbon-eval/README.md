@@ -72,4 +72,10 @@ DEV 12 文は調整・診断用。封印 held-out は `heldout_ja.json` / `heldo
 ```bash
 # DEV + 封印 held-out のかな CER / 音素 PER（ブートストラップ 95% CI）
 npm run jidou:split
+
+# vendor した Carbon v1.5 を同じハーネスで採点する（認識器ロジックは変更しない）
+node tools/carbon-eval/run_jidou_split_eval.mjs \
+  --jidou-module concepts/jidou/v15/mimi_jidou.mjs --out /tmp/jidou-v15.json
+node tools/carbon-eval/run_jidou_split_eval.mjs \
+  --jidou-module concepts/jidou/v15/mimi_jidou.mjs --strict-12b --out /tmp/jidou-v15-strict12b.json
 ```

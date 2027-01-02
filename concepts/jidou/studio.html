@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>MIMI-Jidou v1.3 (耳道) — Zero-Doping Pure-DSP Auditory &amp; Parrot Resynthesis Studio</title>
+<title>MIMI-Jidou v1.4 (耳道) — Zero-Doping Pure-DSP Auditory &amp; Parrot Resynthesis Studio</title>
 <style>
   :root {
     --bg: #0b1017;
@@ -213,7 +213,7 @@
 <body>
 <header>
   <div>
-    <h1>MIMI-Jidou v1.3（耳道）— Pure-DSP Auditory &amp; 12 B/10 ms Parrot Studio</h1>
+    <h1>MIMI-Jidou v1.4（耳道）— Pure-DSP Auditory &amp; 12 B/10 ms Parrot Studio</h1>
     <div class="subtitle">Zero Neural Weights (0 B) · Zero N-gram Dictionary (0 B) · 2-Axis Fant VesselOp⁻¹ · 2nd-Order Articulatory ODE DP</div>
   </div>
   <div class="badge-row">
@@ -332,7 +332,7 @@
 <script>
 const JIDOU = (() => {
 /**
- * src/mimi_jidou.mjs — MIMI-Jidou v1.3 ("耳道" / Way of the Ear)
+ * src/mimi_jidou.mjs — MIMI-Jidou v1.4 ("耳道" / Way of the Ear)
  *
  * Zero-dependency, zero-neural-weight, zero-dictionary pure-DSP Japanese auditory front-end,
  * inverse-articulatory trajectory extractor, unified Semi-Markov phoneme recognizer/aligner,
@@ -1320,12 +1320,15 @@ function extractJidouFrontend(samples, sr = JIDOU_SR, opts = {}) {
   const localDipDb = new Float64Array(T);
   const onsetRiseDb = new Float64Array(T);
   const leftDropDb = new Float64Array(T);
+  const moraDropDb = new Float64Array(T);
   for (let t = 0; t < T; t++) {
     let roofL = -1e18;
+    let roofL16 = -1e18;
     let roofR = -1e18;
-    for (let k = Math.max(0, t - 7); k <= t; k++) {
+    for (let k = Math.max(0, t - 16); k <= t; k++) {
       const db = 8.68589 * logRms[k];
-      if (db > roofL) roofL = db;
+      if (db > roofL16) roofL16 = db;
+      if (k >= t - 7 && db > roofL) roofL = db;
     }
     for (let k = t; k <= Math.min(T - 1, t + 7); k++) {
       const db = 8.68589 * logRms[k];
@@ -1336,6 +1339,7 @@ function extractJidouFrontend(samples, sr = JIDOU_SR, opts = {}) {
     localDipDb[t] = Math.max(0.0, Math.min(roofL, roofR) - curDb);
     onsetRiseDb[t] = Math.max(0.0, roofR - curDb);
     leftDropDb[t] = Math.max(0.0, roofL - curDb);
+    moraDropDb[t] = Math.max(0.0, roofL16 - curDb);
   }
 
   let rmsPeak = -1e18;
@@ -1524,6 +1528,7 @@ function extractJidouFrontend(samples, sr = JIDOU_SR, opts = {}) {
     localDipDb,
     onsetRiseDb,
     leftDropDb,
+    moraDropDb,
     harm,
     f0Hz,
     medianF0Hz,
@@ -1611,6 +1616,7 @@ function extractPhysiologicalFrames(
   localDipDb,
   onsetRiseDb,
   leftDropDb,
+  moraDropDb,
   harm,
   f0Hz,
   medianF0Hz,
@@ -1693,19 +1699,27 @@ function extractPhysiologicalFrames(
 
     // Fujimura (1962) pre-emphasis-compensated nasal murmur + oral anti-formant dominance (scanning F2 up to bin 21 so palatal /i/ stays oral)
     const lowMurmur = Math.max(row[1], row[2], row[3], row[4] - 0.35);
+    const eMidOral = 0.25 * (row[10] + row[11] + row[12] + row[13]);
+    const eHiAnterior = 0.25 * (row[17] + row[18] + row[19] + row[20]);
+    const burstTilt = eHiAnterior - eMidOral;
+    const fujimuraNotch = 0.5 * (lowMurmur + eHiAnterior) - eMidOral;
     let maxOralPeak = -1e18;
     for (let b = 8; b <= 21; b++) if (row[b] > maxOralPeak) maxOralPeak = row[b];
+    const hiPalatalPeak = Math.max(row[16], row[17], row[18], row[19]);
     const f1MurmurHz = Math.min(f1, rawF1);
+    const isMoraicCodaStepDown = sigmoid((moraDropDb[t] - 4.4) / 1.1) * sigmoid((lowMurmur - hiPalatalPeak + 0.65) / 0.42);
+    const nonPalatalI = Math.max(sigmoid((2020.0 - f2) / 145.0), isMoraicCodaStepDown);
     const nasalValleyEv = Math.max(
       localDipDb[t],
       0.75 * leftDropDb[t],
+      0.62 * moraDropDb[t] * isMoraicCodaStepDown,
       relDb < -7.5 && f2 < 1920.0 ? 0.80 * onsetRiseDb[t] : 0.0
     );
     const velumNasal = clamp(
       sigmoid(9.0 * (nasalRatio[t] - 0.48)) *
       sigmoid(1.5 * (lowMurmur - maxOralPeak + 2.15)) *
       sigmoid((445.0 - f1MurmurHz) / 42.0) *
-      sigmoid((2020.0 - f2) / 145.0) *
+      nonPalatalI *
       sigmoid((nasalValleyEv - 1.6) / 0.85) *
       sigmoid(8.0 * (activeHarm - 0.35)),
       0.0,
@@ -1772,6 +1786,7 @@ function extractPhysiologicalFrames(
       localDipDb: localDipDb[t],
       onsetRiseDb: onsetRiseDb[t],
       leftDropDb: leftDropDb[t],
+      moraDropDb: moraDropDb[t],
       harm: activeHarm,
       f0Hz: isVoiced ? f0Hz[t] : 0.0,
       dPitchSt,
@@ -1792,6 +1807,8 @@ function extractPhysiologicalFrames(
       velumNasal,
       constrDeg,
       constrPlace: finalPlace,
+      burstTilt,
+      fujimuraNotch,
       subEdgeCode,
     };
   }
@@ -1982,7 +1999,7 @@ function precomputeFramePhoneCosts(frames, phoneList) {
         const openBlock = ph !== "N" && isOpenVowelCrest ? 3.4 : 0.0;
         const nasalMiss = 2.3 * (1.0 - f.velumNasal) + 1.5 * Math.max(0.0, 0.42 - f.harm);
         const effNasalDip = ph === "N"
-          ? Math.max(f.localDipDb, 0.85 * (f.leftDropDb ?? 0.0))
+          ? Math.max(f.localDipDb, 0.85 * (f.leftDropDb ?? 0.0), f.velumNasal >= 0.45 ? 0.72 * (f.moraDropDb ?? 0.0) : 0.0)
           : Math.max(f.localDipDb, f.velumNasal >= 0.55 ? 0.85 * (f.onsetRiseDb ?? 0.0) : 0.0);
         const dipMiss = ph === "N" ? 0.55 * Math.max(0.0, 2.0 - effNasalDip) : 1.15 * Math.max(0.0, 2.8 - effNasalDip);
         const placeDiff = Math.abs(f.constrPlace - spec.place);
@@ -2140,7 +2157,34 @@ function buildBoundaryOdeTable(frames, uniquePhones) {
           odeFormCost += 0.88 * 0.58 * (d1 * d1 + d2 * d2);
         }
         const staticReplaced = vowelFormantPrefixP ? (vowelFormantPrefixP[t0 + kTrans] - vowelFormantPrefixP[t0]) : 0.0;
-        score += odeFormCost - staticReplaced;
+        const prevPh = uniquePhones[prevIdx];
+        const fR1 = frames[Math.max(0, t0 - 1)];
+        const fR2 = frames[Math.max(0, t0 - 2)];
+        // Sample t0-2 burst tilt only when t0-2 is also unvoiced (harm < 0.42), preventing bleed from a preceding palatal vowel (e.g. 'さっきから')!
+        const rTilt = Math.max(fR1.burstTilt ?? -4.0, fR2.harm < 0.42 ? (fR2.burstTilt ?? -4.0) : -4.0);
+        const rHi = Math.max(fR1.hiRatio, fR2.harm < 0.42 ? fR2.hiRatio : 0.0);
+        const maxBrst = Math.max(fR1.burst, fR2.burst);
+        const maxNotch = Math.max(fR1.fujimuraNotch ?? -4.0, fR2.fujimuraNotch ?? -4.0);
+        const minF1Prev = Math.min(fR1.f1Hz, fR2.f1Hz);
+        const dF2 = frames[t0].f2Hz - frames[Math.min(T - 1, t0 + 3)].f2Hz;
+        let locusPen = 0.0;
+        // 1. Delattre-Liberman (1955) + Stevens-Blumstein (1978) /p, t, k/ locus & burst-tilt separation before non-front vowels (/o, a, u/)
+        if (spCur.f2 < 1650.0 && (prevPh === "t" || prevPh === "k" || prevPh === "p")) {
+          if (prevPh === "k" && rTilt > 0.90 && rHi > 0.16) locusPen += 0.95 * (rTilt - 0.65) + (dF2 > 220.0 ? 0.50 : 0.0);
+          else if (prevPh === "t" && rTilt < 0.40 && rHi < 0.12) locusPen += 0.80 * (0.50 - rTilt);
+          else if (prevPh === "p" && (rTilt > 0.35 || rHi > 0.18 || (spCur.f2 >= 1100.0 && dF2 > 140.0))) locusPen += 0.80;
+        }
+        // 2. Delattre-Liberman Locus Crossover Zone (1100 <= F2_V <= 1550 Hz: /a, u/):
+        //    Bilabials (/m, b/) sweep UP from ~760 Hz locus (dF2 < 0); Alveolars (/r, n, d/) sweep DOWN from ~1750 Hz locus (dF2 > 0)!
+        if (spCur.f2 >= 1100.0 && spCur.f2 <= 1550.0) {
+          if ((prevPh === "r" || prevPh === "n" || prevPh === "d") && dF2 < -115.0) locusPen += 0.90;
+          if ((prevPh === "m" || prevPh === "b") && dF2 > 130.0) locusPen += 0.90;
+        }
+        // 3. Fujimura Side-Branch Notch vs Aerodynamic Stop Release Burst (/m, n/ burstless notch vs /b, r/)
+        if (prevPh === "b" && maxBrst < 0.20 && maxNotch > -0.10) locusPen += 0.90;
+        else if (prevPh === "m" && maxBrst > 0.55) locusPen += 0.85;
+        else if (prevPh === "r" && maxNotch > 0.18 && minF1Prev < 355.0 && maxBrst < 0.30) locusPen += 0.80;
+        score += odeFormCost - staticReplaced + locusPen;
       }
     }
     return score;
@@ -2617,7 +2661,10 @@ function resynthesizeFromJidou12B(packet12B, opts = {}) {
     cavityBrownState = 0.95 * cavityBrownState + 0.05 * nextNoise();
     const occlusionQuiet = constr > 0.86 && pSub < 0.08 ? clamp((constr - 0.86) / 0.08, 0.0, 1.0) * (1.0 - pSub / 0.08) : 0.0;
     const cavityFloor = cavityBrownState * 0.0022 * occlusionQuiet * pSp;
-    const trachealB1 = (!voicedHere ? 175.0 * glottalAbduct : 0.0) + 65.0 * effLip;
+    const voicedObstrWallB1 = voicedHere && constr > 0.68 && nasal < 0.35
+      ? 145.0 * clamp((constr - 0.68) / 0.24, 0.0, 1.0) * (1.0 - nasal)
+      : 0.0;
+    const trachealB1 = (!voicedHere ? 175.0 * glottalAbduct : voicedObstrWallB1) + 65.0 * effLip;
     const lipUpperBw = 220.0 * effLip;
     const gPre = (glot * pSub * (oralPort + nostrilPort) + baseAspir) * 0.115;
 
@@ -3051,7 +3098,7 @@ function runMimiJidouBenchmark() {
 
   const allPass = Object.values(pillars).every((p) => p.pass);
   return {
-    version: "1.3.0-jidou",
+    version: "1.4.0-jidou",
     neuralWeightsBytes: 0,
     languageModelBytes: 0,
     allPass,
@@ -3063,7 +3110,7 @@ function runMimiJidouBenchmark() {
 function formatMimiJidouBenchmarkMarkdown(report) {
   const p = report.pillars;
   const lines = [
-    "# MIMI-Jidou v1.3 (耳道) — Zero-Doping Pure-DSP Scorecard",
+    "# MIMI-Jidou v1.4 (耳道) — Zero-Doping Pure-DSP Scorecard",
     "",
     `- **Verdict**: ${report.allPass ? "PASS (6/6 Physical Pillars)" : "FAIL"}`,
     `- **Neural Weights / Dictionary Bytes**: ${report.neuralWeightsBytes} B / ${report.languageModelBytes} B`,
@@ -3308,7 +3355,7 @@ function auditJidouBlindSpots(inputOrList, opts = {}) {
   const denom = Math.max(1, totalFrames);
 
   return {
-    version: "1.3.0-jidou-oracle",
+    version: "1.4.0-jidou-oracle",
     totalActiveFrames: totalFrames,
     totalActiveSec: Number((totalFrames * 0.01).toFixed(2)),
     overallMaeDb: Number((totalWeightedMae / denom).toFixed(3)),
@@ -3326,7 +3373,7 @@ function auditJidouBlindSpots(inputOrList, opts = {}) {
 
 function formatJidouBlindSpotOracleMarkdown(oracle) {
   const lines = [
-    "# MIMI-Jidou v1.3 — Closed-Loop 12 B/10 ms Blind-Spot Residual Oracle",
+    "# MIMI-Jidou v1.4 — Closed-Loop 12 B/10 ms Blind-Spot Residual Oracle",
     "",
     `- **Active Speech Analyzed**: ${oracle.totalActiveSec}s (${oracle.totalActiveFrames} frames across ${oracle.utterances.length} clip(s))`,
     `- **Overall Closed-Loop 20-Band MAE**: **${oracle.overallMaeDb} dB**`,

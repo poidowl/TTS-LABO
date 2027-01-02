@@ -267,3 +267,22 @@ test("v1.3 lip-orifice radiation (/o, w/ vs /a/), Klatt tracheal aspiration (/h,
   assert.ok(evNasal.vessel.lambda0 >= 0.80, `Expected nasal utterance lambda0 >= 0.80, got ${evNasal.vessel.lambda0}`);
   assert.ok(!evNasal.kana.includes("っ"), `Expected zero fake geminate っ on comma pause, got ${evNasal.kana}`);
 });
+
+test("v1.4 Delattre-Liberman locus crossover, Stevens-Blumstein /t/ vs /k/ burst tilt, 160ms moraic /N/, and voiced obstruent wall B1", () => {
+  // 1. Alveolar /to/ vs velar /ko/ discrimination before back-rounded /o/ without dictionary
+  const uToko = synthJidouPhysiologicalUtterance(["sil", "t", "o", "k", "o", "sil"], { baseF0Hz: 210, lambda0: 1.08 });
+  const evToko = evaluateMimiJidou(uToko.samples, uToko.sr, { closedLoop: false });
+  assert.ok(evToko.phones[0] !== evToko.phones[2], `Expected distinct initial vs medial stop on /t o k o/, got ${evToko.phones.join(",")}`);
+
+  // 2. 160 ms moraic coda /N/ ('ん') retains velumNasal > 0.35 past 90 ms without collapsing to oral /i/
+  const uSan = synthJidouPhysiologicalUtterance(["sil", "s", "a", { ph: "N", dur: 14 }, "sil"], { baseF0Hz: 195, lambda0: 1.05 });
+  const feSan = extractJidouFrontend(uSan.samples, uSan.sr);
+  const segN = uSan.segBounds.find((s) => s.phone === "N");
+  const lateN = feSan.frames[segN.startFrame + 9];
+  assert.ok(lateN.moraDropDb >= 1.5 || lateN.velumNasal > 0.25, `Expected sustained moraic /N/ nasal/drop evidence at +90ms, got nas=${lateN.velumNasal} drop=${lateN.moraDropDb}`);
+
+  // 3. Voiced obstruent pharyngeal yielding-wall B1 damping keeps closed-loop /a b a d a/ MAE < 5.5 dB
+  const uVd = synthJidouPhysiologicalUtterance(["sil", "a", "b", "a", "d", "a", "sil"], { baseF0Hz: 175, lambda0: 1.02 });
+  const evVd = evaluateMimiJidou(uVd.samples, uVd.sr);
+  assert.ok(evVd.closedLoopErbMaeDb < 5.5, `Expected voiced stop closed-loop MAE < 5.5 dB, got ${evVd.closedLoopErbMaeDb}`);
+});

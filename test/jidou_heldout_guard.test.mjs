@@ -24,6 +24,8 @@ const ALLOWED_HELDOUT_READERS = new Set([
   "concepts/jidou/measurements/falsify_v13.json",
   "test/jidou_heldout_guard.test.mjs",
   "concepts/jidou/RESULTS_FALSIFY.md",
+  "concepts/jidou/RESULTS_V15_HELDOUT.md",
+  "concepts/jidou/measurements/v15_heldout.json",
   "concepts/jidou/PREREG_v1.4.md",
   "concepts/jidou/THRESHOLD_INVENTORY.md",
   "concepts/jidou/README.md",
@@ -32,6 +34,7 @@ const ALLOWED_HELDOUT_READERS = new Set([
 
 const TUNING_PATH_HINTS = [
   "src/mimi_jidou.mjs",
+  "concepts/jidou/v15/mimi_jidou.mjs",
   "cli.mjs",
   "tools/carbon-eval/run_asr_cer.mjs",
   "tools/carbon-eval/corpus_ja.json",
@@ -107,4 +110,15 @@ test("tuning and diagnosis scripts do not read the sealed held-out set", () => {
   const oracleCli = fs.readFileSync(path.join(ROOT, "cli.mjs"), "utf8");
   assert.ok(oracleCli.includes("corpus_ja.json"), "jidou corpus oracle remains on the DEV 12-sentence set");
   assert.equal(oracleCli.includes("heldout_ja.json"), false);
+});
+
+test("vendored v1.5 recognizer is the unmodified Carbon e5cbdc5e module", () => {
+  const vendored = path.join(ROOT, "concepts/jidou/v15/mimi_jidou.mjs");
+  assert.equal(
+    sha256File(vendored),
+    "149b466a9761ae1ab3587188b1302e96e3a897b31694e6417784600f227fcaa1"
+  );
+  const body = fs.readFileSync(vendored, "utf8");
+  assert.match(body, /MIMI-Jidou v1\.5/);
+  assert.equal(/heldout_ja\.json|heldout_speakers\.json/.test(body), false);
 });

@@ -28,6 +28,7 @@ function parseArgs(argv) {
     engines: ["aris", "haruko"],
     jidouModule: path.join(ROOT, "src/mimi_jidou.mjs"),
     closedLoop: true,
+    strict12B: false,
     nBoot: 2000,
   };
   for (let i = 0; i < argv.length; i++) {
@@ -38,9 +39,10 @@ function parseArgs(argv) {
     else if (a === "--engines") opts.engines = argv[++i].split(",").map((s) => s.trim()).filter(Boolean);
     else if (a === "--jidou-module") opts.jidouModule = path.resolve(argv[++i]);
     else if (a === "--no-closed-loop") opts.closedLoop = false;
+    else if (a === "--strict-12b") opts.strict12B = true;
     else if (a === "--n-boot") opts.nBoot = Number(argv[++i]);
     else if (a === "-h" || a === "--help") {
-      console.log("Usage: node tools/carbon-eval/run_jidou_split_eval.mjs [--split both|dev|heldout] --out report.json");
+      console.log("Usage: node tools/carbon-eval/run_jidou_split_eval.mjs [--split both|dev|heldout] [--jidou-module path] [--strict-12b] --out report.json");
       process.exit(0);
     } else {
       throw new Error(`Unknown option: ${a}`);
@@ -55,8 +57,8 @@ async function loadJidou(modPath) {
   return import(pathToFileURL(modPath).href);
 }
 
-function evalOne(jidou, samples, sr, closedLoop) {
-  const ev = jidou.evaluateMimiJidou(samples, sr, { closedLoop });
+function evalOne(jidou, samples, sr, closedLoop, strict12B) {
+  const ev = jidou.evaluateMimiJidou(samples, sr, { closedLoop, ...(strict12B ? { strict12B: true } : {}) });
   return {
     hypKana: ev.kana || "",
     hypPhones: ev.phones || [],
@@ -73,6 +75,7 @@ const report = {
   generatedAt: new Date().toISOString(),
   jidouModule: opts.jidouModule,
   jidouVersion: null,
+  evaluateOpts: { closedLoop: opts.closedLoop, strict12B: opts.strict12B },
   splits: {},
 };
 
@@ -83,7 +86,7 @@ if (opts.split === "both" || opts.split === "dev") {
   for (const engine of opts.engines) {
     for (const item of items) {
       const wav = synthDevUtterance(engine, item);
-      const ev = evalOne(jidou, wav.samples, wav.sr, opts.closedLoop);
+      const ev = evalOne(jidou, wav.samples, wav.sr, opts.closedLoop, opts.strict12B);
       utterances.push({
         id: item.id,
         speaker: wav.speaker,
@@ -105,7 +108,7 @@ if (opts.split === "both" || opts.split === "heldout") {
   for (const speaker of speakers) {
     for (const item of items) {
       const wav = synthHeldoutUtterance(speaker, item);
-      const ev = evalOne(jidou, wav.samples, wav.sr, opts.closedLoop);
+      const ev = evalOne(jidou, wav.samples, wav.sr, opts.closedLoop, opts.strict12B);
       utterances.push({
         id: item.id,
         speaker: speaker.id,

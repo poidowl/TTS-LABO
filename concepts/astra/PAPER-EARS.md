@@ -3056,6 +3056,20 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 - 何がわかった：張りのある声から細い声までの女性3人の母音・文を逆フィルタ処理し、LF声門波モデルに適合。口をより開く母音で声門閉鎖時間が短くなる傾向が3人に共通し、個人差もある。対象少数、要旨のみ、好みや可愛さの評価ではない。
 - ラボで何を一つ試す：Genesisの単一話者内で母音開きと声門閉鎖時間の関係を可読ルールで変化させる条件と固定条件を比べ、抑揚・声質・聞き取りを分けて確認する。
 
+### ペルシャ語の読みと音素の耳（2027-01-02）
+
+- **[Fast, Not Fancy: Rethinking G2P with Rich Data and Statistical Models](https://aclanthology.org/2025.findings-emnlp.1218/)** — Fetrat, Dehghanian, Rabiee (EMNLP 2025), DOI [10.18653/v1/2025.findings-emnlp.1218](https://doi.org/10.18653/v1/2025.findings-emnlp.1218)。
+  - 何がわかった：文脈で発音が変わる同綴語を独立 SentenceBench で測定。eSpeak の統計的拡張は同綴語正答43.87→74.53%、音素誤り率6.92→6.33%。ニューラルの Homo-GE2PE は76.89%・3.98%。Colab CPU の著者測定で平均0.0084秒対0.4473秒。これは文字から読みへの評価で、合成や音響認識ではない。Ezafe はなお弱点。
+  - ラボで何を一つ試す：fa-IR の短母音・同綴語・Ezafe を別集計し、[外部400文](https://huggingface.co/datasets/MahtaFetrat/SentenceBench) は学習から除外。eSpeak と候補の読みを比較し、誤読をレンダラの失敗と混同しない。
+
+- **[ManaTTS Persian: a recipe for creating TTS datasets for lower resource languages](https://aclanthology.org/2025.naacl-long.464/)** — Qharabagh et al. (NAACL 2025), DOI [10.18653/v1/2025.naacl-long.464](https://doi.org/10.18653/v1/2025.naacl-long.464)。
+  - 何がわかった：単一話者、44.1 kHz、論文時点約86時間、CC0 の録音と MIT の収集・整列パイプライン。Tacotron2 実験の MOS は3.76（自然スペクトログラム経由3.86、原音4.01）。これはニューラル合成の評価で、Genesis の音質実証ではない。
+  - ラボで何を一つ試す：[公開音源](https://huggingface.co/datasets/MahtaFetrat/Mana-TTS) の一部を発音・時間・共鳴の検証に限定して利用し、学習と評価の文を重複させない。話者・データ秒数を明記し、全量の取得や音色平均を前提にしない。
+
+- **[The use of wavelet transforms in phoneme recognition](https://www.isca-archive.org/icslp_1996/tan96_icslp.html)** — Tan et al. (ICSLP 1996), DOI [10.21437/ICSLP.1996-610](https://doi.org/10.21437/ICSLP.1996-610)。
+  - 何がわかった：TIMIT の学習840文（105人）、試験400文（50人）、同一59音モデルのHMMで特徴量比較。未学習音素の一致率は図の概数でメルFFT43.5%、Morlet連続ウェーブレット43.9%、粗い離散ウェーブレット34.0%。母音・二重母音改善と流音悪化が相殺され、連続変換は処理時間も増えた。異音の統合・無音除外があり現在の自由音素列PERとは別条件。
+  - ラボで何を一つ試す：MIMI の特徴表に全面導入せず、母音・二重母音だけ既存帯域特徴との対照を行い、流音、計算時間、RAMを別集計する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

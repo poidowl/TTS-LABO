@@ -482,18 +482,29 @@ function trackPerBandFloor(erbSeq, winFrames = 80, stride = 10, pct = 15.0) {
   return out;
 }
 
-const GAUSS_120MS = (() => {
-  const R = 12;
+function makeGaussKernel(radiusFrames, sigmaFrames) {
+  const R = Math.max(1, radiusFrames | 0);
+  const sigma = Math.max(0.5, sigmaFrames);
   const k = new Float64Array(2 * R + 1);
   let s = 0.0;
   for (let i = -R; i <= R; i++) {
-    const v = Math.exp(-0.5 * Math.pow(i / 5.5, 2));
+    const v = Math.exp(-0.5 * Math.pow(i / sigma, 2));
     k[i + R] = v;
     s += v;
   }
   for (let i = 0; i < k.length; i++) k[i] /= s;
   return k;
-})();
+}
+
+const GAUSS_120MS = makeGaussKernel(12, 5.5);
+
+function resolveHopSamples(opts = {}) {
+  const hop = opts.hopSamples ?? JIDOU_HOP_SAMPLES;
+  if (!Number.isFinite(hop) || hop < 16 || hop > JIDOU_FRAME_SAMPLES) {
+    throw new Error(`Invalid hopSamples: ${hop}`);
+  }
+  return hop;
+}
 
 function conv1dZeroPad(arr, kernel) {
   const T = arr.length;
@@ -836,8 +847,10 @@ export function invertTwoAxisVessel(erbCleanSeq, vCore, pSp, opts = {}) {
 export function extractJidouFrontend(samples, sr = JIDOU_SR, opts = {}) {
   const x16 = resampleTo16k(samples, sr);
   const n = x16.length;
+  const hop = resolveHopSamples(opts);
+  const hopScale = JIDOU_HOP_SAMPLES / hop;
   const T = n >= JIDOU_FRAME_SAMPLES
-    ? 1 + Math.floor((n - JIDOU_FRAME_SAMPLES) / JIDOU_HOP_SAMPLES)
+    ? 1 + Math.floor((n - JIDOU_FRAME_SAMPLES) / hop)
     : 0;
 
   const emptyMeta = { lambda0: 1.0, lambdaPharynx: 1.0, lambdaOral: 1.0, alphaOq: 0.0, voicedWeight: 0.0 };
@@ -852,6 +865,7 @@ export function extractJidouFrontend(samples, sr = JIDOU_SR, opts = {}) {
       vessel: emptyMeta,
       frames: [],
       trajectory12B: new Uint8Array(0),
+      hopSamples: hop,
     };
   }
 
@@ -877,7 +891,7 @@ export function extractJidouFrontend(samples, sr = JIDOU_SR, opts = {}) {
   let prevRawErb = null;
 
   for (let t = 0; t < T; t++) {
-    const base = t * JIDOU_HOP_SAMPLES;
+    const base = t * hop;
     let sq = 0.0;
     let zc = 0;
     for (let i = 0; i < JIDOU_FRAME_SAMPLES; i++) {
@@ -987,14 +1001,15 @@ export function extractJidouFrontend(samples, sr = JIDOU_SR, opts = {}) {
   const localDipDb = new Float64Array(T);
   const onsetRiseDb = new Float64Array(T);
   const leftDropDb = new Float64Array(T);
+  const dipRadius = Math.max(1, Math.round(7 * hopScale));
   for (let t = 0; t < T; t++) {
     let roofL = -1e18;
     let roofR = -1e18;
-    for (let k = Math.max(0, t - 7); k <= t; k++) {
+    for (let k = Math.max(0, t - dipRadius); k <= t; k++) {
       const db = 8.68589 * logRms[k];
       if (db > roofL) roofL = db;
     }
-    for (let k = t; k <= Math.min(T - 1, t + 7); k++) {
+    for (let k = t; k <= Math.min(T - 1, t + dipRadius); k++) {
       const db = 8.68589 * logRms[k];
       if (db > roofR) roofR = db;
     }
@@ -1009,7 +1024,12 @@ export function extractJidouFrontend(samples, sr = JIDOU_SR, opts = {}) {
   for (let t = 0; t < T; t++) if (logRms[t] > rmsPeak) rmsPeak = logRms[t];
   const maxRms = Math.exp(rmsPeak);
 
-  const noiseFloor = trackPerBandFloor(trueErb, 80, 10, 8.0);
+  const noiseFloor = trackPerBandFloor(
+    trueErb,
+    Math.max(4, Math.round(80 * hopScale)),
+    Math.max(1, Math.round(10 * hopScale)),
+    8.0
+  );
   // Modulation-gated floor guard: only prevent self-masking when syllabic temporal modulation exists (max - min >= 2.2 nepers);
   // stationary noise / hum has near-zero temporal modulation and keeps its true stationary noiseFloor!
   let globalMaxBand = -1e18;
@@ -1031,7 +1051,12 @@ export function extractJidouFrontend(samples, sr = JIDOU_SR, opts = {}) {
       }
     }
   }
-  const fastFloor = trackPerBandFloor(rawErb, 16, 4, 20.0);
+  const fastFloor = trackPerBandFloor(
+    rawErb,
+    Math.max(4, Math.round(16 * hopScale)),
+    Math.max(1, Math.round(4 * hopScale)),
+    20.0
+  );
 
   const vRaw = new Float64Array(T);
   const snrMid = new Float64Array(T);
@@ -1058,7 +1083,8 @@ export function extractJidouFrontend(samples, sr = JIDOU_SR, opts = {}) {
   for (let t = 0; t < T; t++) {
     if (f0Hz[t] <= 0.0) continue;
     let bestMatch = 0.0;
-    for (let d = -2; d <= 2; d++) {
+    const pitchRadius = Math.max(1, Math.round(2 * hopScale));
+    for (let d = -pitchRadius; d <= pitchRadius; d++) {
       if (d === 0 || t + d < 0 || t + d >= T) continue;
       const fn = f0Hz[t + d];
       if (fn > 0.0) {
@@ -1070,10 +1096,11 @@ export function extractJidouFrontend(samples, sr = JIDOU_SR, opts = {}) {
     pitchCoh[t] = bestMatch;
   }
 
-  const k7 = new Float64Array([1 / 7, 1 / 7, 1 / 7, 1 / 7, 1 / 7, 1 / 7, 1 / 7]);
+  const cohN = Math.max(3, Math.round(7 * hopScale) | 1);
+  const kCoh = new Float64Array(cohN).fill(1 / cohN);
   const vRawPitch = new Float64Array(T);
   for (let t = 0; t < T; t++) vRawPitch[t] = vRaw[t] * pitchCoh[t];
-  const vCoh = conv1dZeroPad(vRawPitch, k7);
+  const vCoh = conv1dZeroPad(vRawPitch, kCoh);
   const vCore = new Float64Array(T);
   let wSum = 0.0;
   for (let t = 0; t < T; t++) {
@@ -1138,7 +1165,10 @@ export function extractJidouFrontend(samples, sr = JIDOU_SR, opts = {}) {
       (1.0 - (1.0 - sigmoid(10.0 * (zcr[t] - 0.20))) * (1.0 - sigmoid(6.0 * (burst[t] - 0.35))));
     ev[t] = vCore[t] + 0.55 * vSoft + 0.48 * aperEv;
   }
-  const env = conv1dZeroPad(ev, GAUSS_120MS);
+  const gauss = hop === JIDOU_HOP_SAMPLES
+    ? GAUSS_120MS
+    : makeGaussKernel(Math.max(2, Math.round(12 * hopScale)), 5.5 * hopScale);
+  const env = conv1dZeroPad(ev, gauss);
   const pSp = new Float64Array(T);
   for (let t = 0; t < T; t++) {
     pSp[t] = pUtt * (1.0 - Math.exp(-15.0 * env[t]));
@@ -1156,6 +1186,7 @@ export function extractJidouFrontend(samples, sr = JIDOU_SR, opts = {}) {
       vessel: emptyMeta,
       frames: [],
       trajectory12B: new Uint8Array(0),
+      hopSamples: hop,
     };
   }
 
@@ -1202,7 +1233,8 @@ export function extractJidouFrontend(samples, sr = JIDOU_SR, opts = {}) {
     pSp,
     vesselOut.meta.alphaOq,
     subShutQ,
-    subRelQ
+    subRelQ,
+    hop
   );
 
   const trajectory12B = packJidou12B(frames);
@@ -1217,6 +1249,7 @@ export function extractJidouFrontend(samples, sr = JIDOU_SR, opts = {}) {
     vessel: vesselOut.meta,
     frames,
     trajectory12B,
+    hopSamples: hop,
   };
 }
 
@@ -1289,11 +1322,15 @@ function extractPhysiologicalFrames(
   pSp,
   baseAlphaOq,
   subShutQ = null,
-  subRelQ = null
+  subRelQ = null,
+  hopSamples = JIDOU_HOP_SAMPLES
 ) {
   const T = erbCanon.length;
   const frames = new Array(T);
-  const dt = 0.01;
+  const hop = hopSamples;
+  const hopScale = JIDOU_HOP_SAMPLES / hop;
+  const dt = hop / JIDOU_SR;
+  const tapLook = Math.max(1, Math.round(2 * hopScale));
 
   let f1E = hzToErbRate(500.0), vf1 = 0.0;
   let f2E = hzToErbRate(1500.0), vf2 = 0.0;
@@ -1409,8 +1446,8 @@ function extractPhysiologicalFrames(
     const dPitchSt = isVoiced ? 12.0 * Math.log2(f0Hz[t] / Math.max(60.0, medianF0Hz)) : null;
 
     // Sub-frame 2.5 ms ballistic shutoff / release / alveolar tap (/r/) code (3 bits: 0..7)
-    const dbL2 = 8.68589 * logRms[Math.max(0, t - 2)];
-    const dbR2 = 8.68589 * logRms[Math.min(T - 1, t + 2)];
+    const dbL2 = 8.68589 * logRms[Math.max(0, t - tapLook)];
+    const dbR2 = 8.68589 * logRms[Math.min(T - 1, t + tapLook)];
     const curDbAbs = 8.68589 * logRms[t];
     const isBallisticTap =
       isVoiced &&
@@ -1431,7 +1468,7 @@ function extractPhysiologicalFrames(
     }
 
     frames[t] = {
-      tSec: Number((t * 0.01).toFixed(3)),
+      tSec: Number((t * dt).toFixed(3)),
       erb: row,
       glimpse: glimpse[t],
       pSp: pSp[t],
@@ -1500,7 +1537,7 @@ export function unpackJidou12B(bytes, baseF0Hz = 175.0) {
     const b0 = bytes[off + 0];
     const dPitchSt = b0 === 0 ? null : -24.0 + ((b0 - 1) / 254.0) * 48.0;
     rows[i] = {
-      tSec: Number((i * 0.01).toFixed(3)),
+      tSec: Number((i * (JIDOU_HOP_SAMPLES / JIDOU_SR)).toFixed(3)),
       dPitchSt,
       f0Hz: dPitchSt === null ? 0.0 : baseF0Hz * Math.pow(2.0, dPitchSt / 12.0),
       subglottalP: uU8(bytes[off + 1], 0.0, 1.0),
@@ -1716,10 +1753,16 @@ function precomputeFramePhoneCosts(frames, phoneList) {
  * For every start frame `t0` and pair `(prevIdx, curIdx)`, integrates 4 steps (40 ms, reaching ~98%
  * of critically-damped decay exp(-omega * 0.04)) of organ inertia in O(1) lookup time during DP!
  */
-function buildBoundaryOdeTable(frames, uniquePhones) {
+function buildBoundaryOdeTable(frames, uniquePhones, hopSamples = JIDOU_HOP_SAMPLES) {
   const T = frames.length;
   const P = uniquePhones.length;
   const specs = uniquePhones.map((ph) => PHONE_SPECS_ERB[ph] || PHONE_SPECS_ERB.a);
+  const hopScale = JIDOU_HOP_SAMPLES / hopSamples;
+  const dt = hopSamples / JIDOU_SR;
+  const odeSteps = Math.max(1, Math.round(4 * hopScale));
+  const burstLook = Math.max(1, Math.round(6 * hopScale));
+  const pauseFrames = Math.max(2, Math.round(13 * hopScale));
+  const yoonLook = Math.max(1, Math.round(1 * hopScale));
 
   // Precompute burst bonus per (p, t0)
   const burstBonus = Array.from({ length: P }, () => new Float64Array(T));
@@ -1728,7 +1771,7 @@ function buildBoundaryOdeTable(frames, uniquePhones) {
     if (sp.kind !== "ustop" && sp.kind !== "affr") continue;
     for (let t0 = 0; t0 < T; t0++) {
       let maxB = 0.0;
-      const tEnd = Math.min(T, t0 + 6);
+      const tEnd = Math.min(T, t0 + burstLook);
       for (let t = t0; t < tEnd; t++) if (frames[t].burst > maxB) maxB = frames[t].burst;
       const pCharge = frames[Math.max(0, t0 - 1)].supraglottalP;
       burstBonus[p][t0] = -1.1 * clamp(maxB + 0.35 * pCharge, 0.0, 1.4);
@@ -1736,8 +1779,8 @@ function buildBoundaryOdeTable(frames, uniquePhones) {
   }
 
   // Precompute 4-step ODE trajectory curve for every (prev, cur) pair once (independent of audio length!)
-  const odeTrajF1 = Array.from({ length: P * P }, () => new Float64Array(4));
-  const odeTrajF2 = Array.from({ length: P * P }, () => new Float64Array(4));
+  const odeTrajF1 = Array.from({ length: P * P }, () => new Float64Array(odeSteps));
+  const odeTrajF2 = Array.from({ length: P * P }, () => new Float64Array(odeSteps));
   for (let prev = 0; prev < P; prev++) {
     const spPrev = specs[prev];
     const omega = spPrev.omega || JIDOU_PHYSICS.omegaBody;
@@ -1748,9 +1791,9 @@ function buildBoundaryOdeTable(frames, uniquePhones) {
       let x2 = spPrev.f2Erb, v2 = 0.0;
       const f1Arr = odeTrajF1[prev * P + cur];
       const f2Arr = odeTrajF2[prev * P + cur];
-      for (let k = 0; k < 4; k++) {
-        [x1, v1] = stepCriticallyDamped(x1, v1, spCur.f1Erb, omega, 0.01);
-        [x2, v2] = stepCriticallyDamped(x2, v2, spCur.f2Erb, omega, 0.01);
+      for (let k = 0; k < odeSteps; k++) {
+        [x1, v1] = stepCriticallyDamped(x1, v1, spCur.f1Erb, omega, dt);
+        [x2, v2] = stepCriticallyDamped(x2, v2, spCur.f2Erb, omega, dt);
         f1Arr[k] = x1;
         f2Arr[k] = x2;
       }
@@ -1772,12 +1815,12 @@ function buildBoundaryOdeTable(frames, uniquePhones) {
       while (qStart > 0 && frames[qStart - 1].relDb < -19.5 && frames[qStart - 1].harm < 0.35) qStart--;
       let qEnd = t1;
       while (qEnd < T && frames[qEnd].relDb < -19.5 && frames[qEnd].harm < 0.35) qEnd++;
-      if (qEnd - qStart >= 13) score += 6.5;
+      if (qEnd - qStart >= pauseFrames) score += 6.5;
     }
     // Palatalized yoon (ky, py, by, gy, my, ny, hy, ry) MUST sustain a palatal /j/ glide (F2 >= 1860 Hz into t0+1, low F1)!
     if (isYoon[prevIdx] && spCur.kind === "vowel") {
       const fOn0 = frames[t0].f2Hz;
-      const fOn1 = frames[Math.min(T - 1, t0 + 1)].f2Hz;
+      const fOn1 = frames[Math.min(T - 1, t0 + yoonLook)].f2Hz;
       const f1On = frames[t0].f1Hz;
       if (Math.max(fOn0, fOn1) < 1860.0 || fOn1 < 1680.0 || f1On > 470.0) score += 3.4;
     }
@@ -1788,13 +1831,13 @@ function buildBoundaryOdeTable(frames, uniquePhones) {
       if (f0.harm > 0.48 || (0.5 * (f0.harm + f1.harm) > 0.56) || f0.velumNasal > 0.45) {
         score += 9.0;
       } else if (spCur.kind === "ustop" || spCur.kind === "affr") {
-        const peakB = Math.max(f0.burst, f1.burst, frames[Math.min(T - 1, t0 + 2)].burst);
-        if (peakB >= 0.28 && (t1 - t0) <= 7) score -= 0.85;
+        const peakB = Math.max(f0.burst, f1.burst, frames[Math.min(T - 1, t0 + Math.max(1, Math.round(2 * hopScale)))].burst);
+        if (peakB >= 0.28 && (t1 - t0) <= Math.round(7 * hopScale)) score -= 0.85;
       }
     }
     if (spCur.kind === "vowel" || spCur.kind === "glide") {
       // Replace static formant cost on the initial kTrans coarticulatory frames with 2nd-order ODE trajectory cost!
-      const kTrans = spPrev.kind === "sil" ? 0 : Math.min(4, Math.max(0, (t1 - t0) - 2));
+      const kTrans = spPrev.kind === "sil" ? 0 : Math.min(odeSteps, Math.max(0, (t1 - t0) - Math.max(1, Math.round(2 * hopScale))));
       if (kTrans > 0) {
         const key = prevIdx * P + curIdx;
         const f1Arr = odeTrajF1[key];
@@ -1817,6 +1860,10 @@ function buildBoundaryOdeTable(frames, uniquePhones) {
 export function runJidouSemimarkovDp(frontend, opts = {}) {
   const frames = frontend.frames;
   const T = frames.length;
+  const hop = frontend.hopSamples ?? opts.hopSamples ?? JIDOU_HOP_SAMPLES;
+  const hopScale = JIDOU_HOP_SAMPLES / hop;
+  const frameSec = hop / JIDOU_SR;
+  const scaleDur = (n) => Math.max(1, Math.round(n * hopScale));
   if (!frontend.hasSpeech || T === 0) {
     return {
       mode: opts.guidePhones ? "align" : "free",
@@ -1838,7 +1885,7 @@ export function runJidouSemimarkovDp(frontend, opts = {}) {
 
   const phoneIdx = new Map(uniquePhones.map((p, i) => [p, i]));
   const costTable = precomputeFramePhoneCosts(frames, uniquePhones);
-  const evalOdeBoundary = buildBoundaryOdeTable(frames, uniquePhones);
+  const evalOdeBoundary = buildBoundaryOdeTable(frames, uniquePhones, hop);
 
   const prefix = uniquePhones.map((_, p) => {
     const ps = new Float64Array(T + 1);
@@ -1871,8 +1918,8 @@ export function runJidouSemimarkovDp(frontend, opts = {}) {
       const pId = phoneIdx.get(ph);
       const prevId = phoneIdx.get(prevPh) ?? silIdx;
       const ps = prefix[pId];
-      const dMin = ph === "sil" || ph === "pau" ? 1 : Math.max(1, Math.min(2, spec.durMin));
-      const dMax = ph === "sil" || ph === "pau" ? T : Math.min(T, Math.max(spec.durMax * 2, 48));
+      const dMin = ph === "sil" || ph === "pau" ? 1 : Math.max(1, Math.min(scaleDur(2), scaleDur(spec.durMin)));
+      const dMax = ph === "sil" || ph === "pau" ? T : Math.min(T, Math.max(scaleDur(spec.durMax * 2), scaleDur(48)));
 
       const canSkipPause = ph === "pau" || (ph === "sil" && s > 1 && s < S);
       if (canSkipPause) {
@@ -1892,7 +1939,7 @@ export function runJidouSemimarkovDp(frontend, opts = {}) {
           if (prevCost >= INF * 0.5) continue;
           const dur = t1 - t0;
           const ac = ps[t1] - ps[t0];
-          const durDiff = (dur - spec.durMu) / Math.max(2.8, 0.60 * spec.durMu);
+          const durDiff = (dur - scaleDur(spec.durMu)) / Math.max(2.8 * hopScale, 0.60 * scaleDur(spec.durMu));
           const dCost = ph === "sil" || ph === "pau" ? 0.02 * dur : durWeight * durDiff * durDiff;
           const ode = ph === "sil" || ph === "pau" ? 0.0 : evalOdeBoundary(prevId, pId, t0, t1, vowelFormPrefix[pId]);
           const cand = prevCost + ac + dCost + ode;
@@ -1914,8 +1961,8 @@ export function runJidouSemimarkovDp(frontend, opts = {}) {
           phone: guide[s - 1],
           startFrame: t0,
           endFrame: curT,
-          startSec: Number((t0 * 0.01).toFixed(3)),
-          endSec: Number((curT * 0.01).toFixed(3)),
+          startSec: Number((t0 * frameSec).toFixed(3)),
+          endSec: Number((curT * frameSec).toFixed(3)),
         });
       }
       curT = t0;
@@ -1957,20 +2004,21 @@ export function runJidouSemimarkovDp(frontend, opts = {}) {
       const ph = uniquePhones[p];
       const spec = JIDOU_CANON_PHONES[ph];
       const ps = prefix[p];
-      const dMin = ph === "sil" ? 2 : spec.durMin;
-      const dMax = ph === "sil" ? Math.min(t1, 80) : Math.min(t1, spec.durMax);
+      const dMin = ph === "sil" ? scaleDur(2) : scaleDur(spec.durMin);
+      const dMax = ph === "sil" ? Math.min(t1, scaleDur(80)) : Math.min(t1, scaleDur(spec.durMax));
       if (t1 < dMin) continue;
       const preds = validPrev[p];
 
       for (let dur = dMin; dur <= dMax; dur++) {
         const t0 = t1 - dur;
         // Interior inter-phrase breath/comma pause (sil) is >= 120 ms (12 frames); 30..110 ms intra-word holds are articulatory closures (cl)!
-        if (ph === "sil" && t0 > 0 && t1 < T && dur < 11) continue;
+        if (ph === "sil" && t0 > 0 && t1 < T && dur < scaleDur(11)) continue;
         const ac = ps[t1] - ps[t0];
-        const durScale = dur < spec.durMu
-          ? Math.max(2.2, 0.48 * spec.durMu)
-          : Math.max(3.2, 0.62 * spec.durMu);
-        const durDiff = (dur - spec.durMu) / durScale;
+        const durMu = scaleDur(spec.durMu);
+        const durScale = dur < durMu
+          ? Math.max(2.2 * hopScale, 0.48 * durMu)
+          : Math.max(3.2 * hopScale, 0.62 * durMu);
+        const durDiff = (dur - durMu) / durScale;
         const dCost = ph === "sil" ? 0.08 : durWeight * durDiff * durDiff + phoneInsPen;
 
         if (t0 === 0) {
@@ -2026,8 +2074,8 @@ export function runJidouSemimarkovDp(frontend, opts = {}) {
       phone: ph,
       startFrame: t0,
       endFrame: curT,
-      startSec: Number((t0 * 0.01).toFixed(3)),
-      endSec: Number((curT * 0.01).toFixed(3)),
+      startSec: Number((t0 * frameSec).toFixed(3)),
+      endSec: Number((curT * frameSec).toFixed(3)),
       confidence: Number(clamp(meanSp, 0.0, 1.0).toFixed(3)),
     });
     curT = t0;
@@ -2106,7 +2154,8 @@ export function resynthesizeFromJidou12B(packet12B, opts = {}) {
   const lambda0 = opts.lambda0 ?? 1.0;
   const sr = JIDOU_SR;
   const rows = unpackJidou12B(packet12B, baseF0Hz);
-  const hop = JIDOU_HOP_SAMPLES;
+  const hop = resolveHopSamples(opts);
+  const hopSec = hop / sr;
   if (rows.length === 0) return { samples: new Float64Array(0), sr };
 
   // Causal 0-ms frame alignment + (JIDOU_FRAME_SAMPLES - hop) tail pad so STFT frame count matches 1-to-1
@@ -2190,16 +2239,31 @@ export function resynthesizeFromJidou12B(packet12B, opts = {}) {
     const edge = r.subEdgeCode ?? 0;
 
     // 2.5 ms sub-frame ballistic warp for rapid oral shutoffs (1..3) and burst releases (4..6)
+    // Default 10 ms hop keeps the original hop-relative formula so v1.3 packets stay bit-stable.
+    // Experimental hops convert the same 2.5 ms / 0.65 ms constants into absolute time.
     let aFast = a;
-    if (edge >= 1 && edge <= 3) {
-      aFast = sigmoid((a - 0.25 * edge) / 0.065);
-    } else if (edge >= 4 && edge <= 6) {
-      aFast = sigmoid((a - 0.25 * (edge - 3)) / 0.065);
+    if (hop === JIDOU_HOP_SAMPLES) {
+      if (edge >= 1 && edge <= 3) {
+        aFast = sigmoid((a - 0.25 * edge) / 0.065);
+      } else if (edge >= 4 && edge <= 6) {
+        aFast = sigmoid((a - 0.25 * (edge - 3)) / 0.065);
+      }
+    } else {
+      const aSec = a * hopSec;
+      if (edge >= 1 && edge <= 3) {
+        aFast = sigmoid((aSec - 0.0025 * edge) / 0.00065);
+      } else if (edge >= 4 && edge <= 6) {
+        aFast = sigmoid((aSec - 0.0025 * (edge - 3)) / 0.00065);
+      }
     }
 
     // Ballistic alveolar tap /r/ (subEdgeCode === 7): 14 ms tongue-tip flick contact & retroflex F3 dip
-    const tap0 = edge === 7 ? Math.exp(-Math.pow(a / 0.42, 2)) : 0.0;
-    const tap1 = (rNext.subEdgeCode ?? 0) === 7 ? Math.exp(-Math.pow((1.0 - a) / 0.42, 2)) : 0.0;
+    const tap0 = edge === 7
+      ? Math.exp(-Math.pow(hop === JIDOU_HOP_SAMPLES ? a / 0.42 : (a * hopSec) / 0.0042, 2))
+      : 0.0;
+    const tap1 = (rNext.subEdgeCode ?? 0) === 7
+      ? Math.exp(-Math.pow(hop === JIDOU_HOP_SAMPLES ? (1.0 - a) / 0.42 : ((1.0 - a) * hopSec) / 0.0042, 2))
+      : 0.0;
     const tapPulse = Math.max(tap0, tap1);
 
     const pSub = r.subglottalP * (1.0 - aFast) + rNext.subglottalP * aFast;
@@ -2351,10 +2415,12 @@ export function evaluateMimiJidou(samples, sr = JIDOU_SR, opts = {}) {
     resynth = resynthesizeFromJidou12B(fe.trajectory12B, {
       baseF0Hz: fe.medianF0Hz || 175.0,
       lambda0: fe.vessel.lambda0,
+      hopSamples: fe.hopSamples ?? JIDOU_HOP_SAMPLES,
     });
     const feRe = extractJidouFrontend(resynth.samples, resynth.sr, {
       forceAnalyze: true,
       useVessel: true,
+      hopSamples: fe.hopSamples ?? JIDOU_HOP_SAMPLES,
     });
     const nComp = Math.min(fe.frames.length, feRe.frames.length);
     let errAcc = 0.0;

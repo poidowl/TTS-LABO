@@ -1,0 +1,98 @@
+[
+  {
+    "id": "h01_morning_light",
+    "category": "heldout_open",
+    "text": "あさのひかりがまどをてらす。",
+    "kana": "あさのひかりがまどをてらす。"
+  },
+  {
+    "id": "h02_voiceless_stops",
+    "category": "heldout_stops",
+    "text": "かきくけこ、ぱぴぷぺぽ。",
+    "kana": "かきくけこ、ぱぴぷぺぽ。"
+  },
+  {
+    "id": "h03_voiced_stops",
+    "category": "heldout_stops",
+    "text": "がぎぐげご、ばびぶべぼ、だぢづでど。",
+    "kana": "がぎぐげご、ばびぶべぼ、だぢづでど。"
+  },
+  {
+    "id": "h04_sibilants",
+    "category": "heldout_fricatives",
+    "text": "さかなをやく、しおをふる。",
+    "kana": "さかなをやく、しおをふる。"
+  },
+  {
+    "id": "h05_glottal_h",
+    "category": "heldout_fricatives",
+    "text": "ははがはなをかざる。",
+    "kana": "ははがはなをかざる。"
+  },
+  {
+    "id": "h06_nasals",
+    "category": "heldout_nasals",
+    "text": "まめとむぎをまぜる。",
+    "kana": "まめとむぎをまぜる。"
+  },
+  {
+    "id": "h07_moraic_n",
+    "category": "heldout_nasals",
+    "text": "ぎんいろのつきがでる。",
+    "kana": "ぎんいろのつきがでる。"
+  },
+  {
+    "id": "h08_flaps",
+    "category": "heldout_flaps",
+    "text": "らいねんのなつやすみ。",
+    "kana": "らいねんのなつやすみ。"
+  },
+  {
+    "id": "h09_glides",
+    "category": "heldout_glides",
+    "text": "やまのうえのゆき。",
+    "kana": "やまのうえのゆき。"
+  },
+  {
+    "id": "h10_wa_wo",
+    "category": "heldout_glides",
+    "text": "わんをあらってわたす。",
+    "kana": "わんをあらってわたす。"
+  },
+  {
+    "id": "h11_geminate_p",
+    "category": "heldout_geminates",
+    "text": "てがみをかばんにしまう。",
+    "kana": "てがみをかばんにしまう。"
+  },
+  {
+    "id": "h12_geminate_t",
+    "category": "heldout_geminates",
+    "text": "まどをあけて、すずしいかぜ。",
+    "kana": "まどをあけて、すずしいかぜ。"
+  },
+  {
+    "id": "h13_palatal",
+    "category": "heldout_palatal",
+    "text": "しゃしんをひゃくまいとる。",
+    "kana": "しゃしんをひゃくまいとる。"
+  },
+  {
+    "id": "h14_long_vowel",
+    "category": "heldout_length",
+    "text": "おかあさんがおべんとうをつくる。",
+    "kana": "おかあさんがおべんとうをつくる。"
+  },
+  {
+    "id": "h15_question",
+    "category": "heldout_prosody",
+    "text": "だれがこのほんをよみましたか。",
+    "kana": "だれがこのほんをよみましたか。"
+  },
+  {
+    "id": "h16_closing",
+    "category": "heldout_open",
+    "text": "みずをのんで、ゆっくりやすむ。",
+    "kana": "みずをのんで、ゆっくりやすむ。"
+  }
+]

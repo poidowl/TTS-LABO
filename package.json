@@ -19,7 +19,9 @@
     "build:studio": "node tools/build_workbench.mjs",
     "jidou": "node cli.mjs --jidou-bench",
     "build:jidou": "node tools/build_jidou_studio.mjs",
-    "jidou:oracle": "node cli.mjs --jidou-corpus-oracle"
+    "jidou:oracle": "node cli.mjs --jidou-corpus-oracle",
+    "jidou:heldout": "node tools/carbon-eval/run_jidou_split_eval.mjs --split heldout --out /tmp/jidou-heldout.json",
+    "jidou:split": "node tools/carbon-eval/run_jidou_split_eval.mjs --out /tmp/jidou-split.json"
   },
   "keywords": [
     "tts",

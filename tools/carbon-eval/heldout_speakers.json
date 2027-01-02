@@ -1,0 +1,40 @@
+{
+  "sealed": true,
+  "purpose": "Jidou held-out speakers. Never use these speakers or heldout_ja.json sentences for threshold tuning.",
+  "devSpeakersForbiddenOnHeldout": ["carbon-aris-nukumi", "carbon-haruko"],
+  "speakers": [
+    {
+      "id": "koharu",
+      "engine": "haruko",
+      "preset": "koharu",
+      "seed": 2026,
+      "note": "Haruko family, but Koharu preset is unused by the 12-sentence carbon-eval default (aris-nukumi + haruko)."
+    },
+    {
+      "id": "aris-robo",
+      "engine": "aris",
+      "cast": "robo",
+      "tempo": 1.0,
+      "note": "Male 162 Hz ARIS cast; carbon-eval default uses nukumi."
+    },
+    {
+      "id": "vocaltrax",
+      "engine": "vocaltrax",
+      "note": "44-section waveguide synthesizer, unused by carbon-eval."
+    },
+    {
+      "id": "physio-m92",
+      "engine": "jidou-physio",
+      "baseF0Hz": 92,
+      "lambda0": 0.82,
+      "note": "Jidou physiological synthesizer, male tract. In-family but different source from carbon-eval TTS."
+    },
+    {
+      "id": "physio-f265",
+      "engine": "jidou-physio",
+      "baseF0Hz": 265,
+      "lambda0": 1.22,
+      "note": "Jidou physiological synthesizer, female tract."
+    }
+  ]
+}

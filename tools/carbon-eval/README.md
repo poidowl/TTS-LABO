@@ -66,3 +66,10 @@ node tools/carbon-eval/run_asr_cer.mjs \
   --backend jidou \
   --out /tmp/carbon-eval-jidou.json
 ```
+
+DEV 12 文は調整・診断用。封印 held-out は `heldout_ja.json` / `heldout_speakers.json` / `heldout.lock.json` にあり、調整スクリプトから読んではならない。
+
+```bash
+# DEV + 封印 held-out のかな CER / 音素 PER（ブートストラップ 95% CI）
+npm run jidou:split
+```

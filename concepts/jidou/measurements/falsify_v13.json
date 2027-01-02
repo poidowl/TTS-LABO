@@ -1,0 +1,596 @@
+{
+  "measuredAt": "2027-01-02T08:30:55.143Z",
+  "note": "All numbers measured in this run. Nothing invented.",
+  "v13": {
+    "dev": {
+      "n": 24,
+      "kanaCer": {
+        "nUtterances": 24,
+        "nRef": 436,
+        "edits": 432,
+        "pct": 99.08,
+        "ci95": [
+          89.79,
+          109.13
+        ],
+        "nBoot": 2000
+      },
+      "phonePer": {
+        "nUtterances": 24,
+        "nRef": 730,
+        "edits": 493,
+        "pct": 67.53,
+        "ci95": [
+          58.49,
+          76.81
+        ],
+        "nBoot": 2000
+      },
+      "meanClosedLoopErbMaeDb": 5.205
+    },
+    "heldout": {
+      "n": 80,
+      "kanaCer": {
+        "nUtterances": 80,
+        "nRef": 910,
+        "edits": 1198,
+        "pct": 131.65,
+        "ci95": [
+          124.81,
+          138.8
+        ],
+        "nBoot": 2000
+      },
+      "phonePer": {
+        "nUtterances": 80,
+        "nRef": 1610,
+        "edits": 1140,
+        "pct": 70.81,
+        "ci95": [
+          66.17,
+          75.36
+        ],
+        "nBoot": 2000
+      },
+      "meanClosedLoopErbMaeDb": 4.907
+    }
+  },
+  "history": [
+    {
+      "id": "v1.0",
+      "commit": "60a046e7",
+      "measured": true,
+      "dev": {
+        "n": 24,
+        "kanaCer": {
+          "nUtterances": 24,
+          "nRef": 436,
+          "edits": 503,
+          "pct": 115.37,
+          "ci95": [
+            104.11,
+            129.13
+          ],
+          "nBoot": 2000
+        },
+        "phonePer": {
+          "nUtterances": 24,
+          "nRef": 730,
+          "edits": 490,
+          "pct": 67.12,
+          "ci95": [
+            59.7,
+            75.27
+          ],
+          "nBoot": 2000
+        },
+        "meanClosedLoopErbMaeDb": 7.132
+      },
+      "heldout": {
+        "n": 80,
+        "kanaCer": {
+          "nUtterances": 80,
+          "nRef": 910,
+          "edits": 1283,
+          "pct": 140.99,
+          "ci95": [
+            134.12,
+            147.37
+          ],
+          "nBoot": 2000
+        },
+        "phonePer": {
+          "nUtterances": 80,
+          "nRef": 1610,
+          "edits": 1163,
+          "pct": 72.24,
+          "ci95": [
+            67.88,
+            76.25
+          ],
+          "nBoot": 2000
+        },
+        "meanClosedLoopErbMaeDb": 7.288
+      }
+    },
+    {
+      "id": "v1.1",
+      "commit": "a3e87b32",
+      "measured": true,
+      "dev": {
+        "n": 24,
+        "kanaCer": {
+          "nUtterances": 24,
+          "nRef": 436,
+          "edits": 458,
+          "pct": 105.05,
+          "ci95": [
+            95.27,
+            115.86
+          ],
+          "nBoot": 2000
+        },
+        "phonePer": {
+          "nUtterances": 24,
+          "nRef": 730,
+          "edits": 477,
+          "pct": 65.34,
+          "ci95": [
+            58.85,
+            71.83
+          ],
+          "nBoot": 2000
+        },
+        "meanClosedLoopErbMaeDb": 5.164
+      },
+      "heldout": {
+        "n": 80,
+        "kanaCer": {
+          "nUtterances": 80,
+          "nRef": 910,
+          "edits": 1212,
+          "pct": 133.19,
+          "ci95": [
+            126.75,
+            139.23
+          ],
+          "nBoot": 2000
+        },
+        "phonePer": {
+          "nUtterances": 80,
+          "nRef": 1610,
+          "edits": 1131,
+          "pct": 70.25,
+          "ci95": [
+            66.48,
+            74.08
+          ],
+          "nBoot": 2000
+        },
+        "meanClosedLoopErbMaeDb": 5.3
+      }
+    },
+    {
+      "id": "v1.2",
+      "commit": "47ac7d49",
+      "measured": true,
+      "dev": {
+        "n": 24,
+        "kanaCer": {
+          "nUtterances": 24,
+          "nRef": 436,
+          "edits": 466,
+          "pct": 106.88,
+          "ci95": [
+            96.79,
+            118.83
+          ],
+          "nBoot": 2000
+        },
+        "phonePer": {
+          "nUtterances": 24,
+          "nRef": 730,
+          "edits": 507,
+          "pct": 69.45,
+          "ci95": [
+            60.69,
+            78.15
+          ],
+          "nBoot": 2000
+        },
+        "meanClosedLoopErbMaeDb": 5.194
+      },
+      "heldout": {
+        "n": 80,
+        "kanaCer": {
+          "nUtterances": 80,
+          "nRef": 910,
+          "edits": 1225,
+          "pct": 134.62,
+          "ci95": [
+            128.45,
+            140.7
+          ],
+          "nBoot": 2000
+        },
+        "phonePer": {
+          "nUtterances": 80,
+          "nRef": 1610,
+          "edits": 1115,
+          "pct": 69.25,
+          "ci95": [
+            65.67,
+            72.97
+          ],
+          "nBoot": 2000
+        },
+        "meanClosedLoopErbMaeDb": 4.957
+      }
+    },
+    {
+      "id": "v1.3",
+      "commit": "ff54f4fa",
+      "measured": true,
+      "dev": {
+        "n": 24,
+        "kanaCer": {
+          "nUtterances": 24,
+          "nRef": 436,
+          "edits": 432,
+          "pct": 99.08,
+          "ci95": [
+            89.79,
+            109.13
+          ],
+          "nBoot": 2000
+        },
+        "phonePer": {
+          "nUtterances": 24,
+          "nRef": 730,
+          "edits": 493,
+          "pct": 67.53,
+          "ci95": [
+            58.49,
+            76.81
+          ],
+          "nBoot": 2000
+        },
+        "meanClosedLoopErbMaeDb": 5.205
+      },
+      "heldout": {
+        "n": 80,
+        "kanaCer": {
+          "nUtterances": 80,
+          "nRef": 910,
+          "edits": 1198,
+          "pct": 131.65,
+          "ci95": [
+            124.81,
+            138.8
+          ],
+          "nBoot": 2000
+        },
+        "phonePer": {
+          "nUtterances": 80,
+          "nRef": 1610,
+          "edits": 1140,
+          "pct": 70.81,
+          "ci95": [
+            66.17,
+            75.36
+          ],
+          "nBoot": 2000
+        },
+        "meanClosedLoopErbMaeDb": 4.907
+      }
+    }
+  ],
+  "oracle": {
+    "citations": {
+      "sussman1991": "Sussman, McCaffrey & Matthews, JASA 90:1309-1325 (1991): /b/ 0.913x+0.051 kHz, /d/ 0.538x+0.999 kHz, /g/ 0.786x+0.654 kHz",
+      "delattre1955": "Delattre, Liberman & Cooper, JASA 27:769-773 (1955): F2 loci b=720 Hz, d=1800 Hz, g=3000 Hz (front vowels)"
+    },
+    "residualMaeDb": {
+      "baseline10": {
+        "cl": 5.985,
+        "p": 6.721,
+        "r": 5.028,
+        "nasal": 5.394,
+        "stop": 5.81,
+        "all": 4.976
+      },
+      "hop25": {
+        "cl": 5.966,
+        "p": 6.935,
+        "r": 5.019,
+        "nasal": 5.327,
+        "stop": 5.789,
+        "all": 4.987
+      },
+      "nasalOracle": {
+        "nasal": 5.648,
+        "all": 5.005
+      },
+      "tapOracle": {
+        "r": 5.017,
+        "all": 4.976
+      },
+      "locusOracle": {
+        "stop": 5.997,
+        "all": 5.018
+      }
+    },
+    "conditions": {
+      "baseline10": {
+        "dev": {
+          "n": 24,
+          "kanaCer": {
+            "nUtterances": 24,
+            "nRef": 436,
+            "edits": 432,
+            "pct": 99.08,
+            "ci95": [
+              88.93,
+              109.51
+            ],
+            "nBoot": 1000
+          },
+          "phonePer": {
+            "nUtterances": 24,
+            "nRef": 730,
+            "edits": 493,
+            "pct": 67.53,
+            "ci95": [
+              58.03,
+              76.5
+            ],
+            "nBoot": 1000
+          },
+          "meanClosedLoopErbMaeDb": 5.205
+        },
+        "heldout": {
+          "n": 80,
+          "kanaCer": {
+            "nUtterances": 80,
+            "nRef": 910,
+            "edits": 1198,
+            "pct": 131.65,
+            "ci95": [
+              124.83,
+              138.3
+            ],
+            "nBoot": 1000
+          },
+          "phonePer": {
+            "nUtterances": 80,
+            "nRef": 1610,
+            "edits": 1140,
+            "pct": 70.81,
+            "ci95": [
+              66.36,
+              75.44
+            ],
+            "nBoot": 1000
+          },
+          "meanClosedLoopErbMaeDb": 4.907
+        }
+      },
+      "hop25": {
+        "dev": {
+          "n": 24,
+          "kanaCer": {
+            "nUtterances": 24,
+            "nRef": 436,
+            "edits": 579,
+            "pct": 132.8,
+            "ci95": [
+              122.42,
+              144.79
+            ],
+            "nBoot": 1000
+          },
+          "phonePer": {
+            "nUtterances": 24,
+            "nRef": 730,
+            "edits": 608,
+            "pct": 83.29,
+            "ci95": [
+              74.27,
+              91.85
+            ],
+            "nBoot": 1000
+          },
+          "meanClosedLoopErbMaeDb": 5.164
+        },
+        "heldout": {
+          "n": 80,
+          "kanaCer": {
+            "nUtterances": 80,
+            "nRef": 910,
+            "edits": 1538,
+            "pct": 169.01,
+            "ci95": [
+              161.6,
+              176.36
+            ],
+            "nBoot": 1000
+          },
+          "phonePer": {
+            "nUtterances": 80,
+            "nRef": 1610,
+            "edits": 1442,
+            "pct": 89.57,
+            "ci95": [
+              84.73,
+              94.87
+            ],
+            "nBoot": 1000
+          },
+          "meanClosedLoopErbMaeDb": 4.935
+        }
+      },
+      "nasal": {
+        "dev": {
+          "n": 24,
+          "kanaCer": {
+            "nUtterances": 24,
+            "nRef": 436,
+            "edits": 420,
+            "pct": 96.33,
+            "ci95": [
+              86.3,
+              106.5
+            ],
+            "nBoot": 1000
+          },
+          "phonePer": {
+            "nUtterances": 24,
+            "nRef": 730,
+            "edits": 476,
+            "pct": 65.21,
+            "ci95": [
+              55.89,
+              73.75
+            ],
+            "nBoot": 1000
+          },
+          "meanClosedLoopErbMaeDb": 5.252
+        },
+        "heldout": {
+          "n": 80,
+          "kanaCer": {
+            "nUtterances": 80,
+            "nRef": 910,
+            "edits": 1177,
+            "pct": 129.34,
+            "ci95": [
+              122.01,
+              135.76
+            ],
+            "nBoot": 1000
+          },
+          "phonePer": {
+            "nUtterances": 80,
+            "nRef": 1610,
+            "edits": 1108,
+            "pct": 68.82,
+            "ci95": [
+              64.47,
+              73.22
+            ],
+            "nBoot": 1000
+          },
+          "meanClosedLoopErbMaeDb": 4.93
+        }
+      },
+      "tap": {
+        "dev": {
+          "n": 24,
+          "kanaCer": {
+            "nUtterances": 24,
+            "nRef": 436,
+            "edits": 431,
+            "pct": 98.85,
+            "ci95": [
+              88.89,
+              109.04
+            ],
+            "nBoot": 1000
+          },
+          "phonePer": {
+            "nUtterances": 24,
+            "nRef": 730,
+            "edits": 492,
+            "pct": 67.4,
+            "ci95": [
+              58.03,
+              76.35
+            ],
+            "nBoot": 1000
+          },
+          "meanClosedLoopErbMaeDb": 5.206
+        },
+        "heldout": {
+          "n": 80,
+          "kanaCer": {
+            "nUtterances": 80,
+            "nRef": 910,
+            "edits": 1197,
+            "pct": 131.54,
+            "ci95": [
+              124.64,
+              138.2
+            ],
+            "nBoot": 1000
+          },
+          "phonePer": {
+            "nUtterances": 80,
+            "nRef": 1610,
+            "edits": 1139,
+            "pct": 70.75,
+            "ci95": [
+              66.36,
+              75.4
+            ],
+            "nBoot": 1000
+          },
+          "meanClosedLoopErbMaeDb": 4.907
+        }
+      },
+      "locus": {
+        "dev": {
+          "n": 24,
+          "kanaCer": {
+            "nUtterances": 24,
+            "nRef": 436,
+            "edits": 433,
+            "pct": 99.31,
+            "ci95": [
+              89.36,
+              109.62
+            ],
+            "nBoot": 1000
+          },
+          "phonePer": {
+            "nUtterances": 24,
+            "nRef": 730,
+            "edits": 495,
+            "pct": 67.81,
+            "ci95": [
+              58.3,
+              76.5
+            ],
+            "nBoot": 1000
+          },
+          "meanClosedLoopErbMaeDb": 5.251
+        },
+        "heldout": {
+          "n": 80,
+          "kanaCer": {
+            "nUtterances": 80,
+            "nRef": 910,
+            "edits": 1192,
+            "pct": 130.99,
+            "ci95": [
+              123.98,
+              137.4
+            ],
+            "nBoot": 1000
+          },
+          "phonePer": {
+            "nUtterances": 80,
+            "nRef": 1610,
+            "edits": 1143,
+            "pct": 70.99,
+            "ci95": [
+              66.58,
+              75.62
+            ],
+            "nBoot": 1000
+          },
+          "meanClosedLoopErbMaeDb": 4.949
+        }
+      }
+    }
+  }
+}

@@ -84,6 +84,14 @@ npm run build:jidou
 open concepts/jidou/studio.html
 ```
 
+## 反証用の分割評価
+
+carbon-eval 12 文は DEV。別文・別話者の held-out は `tools/carbon-eval/heldout_ja.json` に封印してある。計測結果は `concepts/jidou/RESULTS_FALSIFY.md`。
+
+```bash
+npm run jidou:split
+```
+
 ## 閉ループ残差オラクル（`auditJidouBlindSpots` / `--jidou-oracle`）
 
 入力波形から抽出した `12 B / 10 ms` 生理軌道だけで再合成したオウム返し波形を再び耳道フロントエンドに通し、**咽頭帯（250–700 Hz）・口腔帯（800–2700 Hz）・乱流/高次極帯（3.0–6.0 kHz）** の 3 帯域別に調音様式・音素ごとの再構成残差と符号付きバイアスを算出する。文字起こし無しの実人間録音にもそのまま適用できる。

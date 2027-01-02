@@ -3168,6 +3168,16 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：音素ごとの分布間距離（Bhattacharyya距離など）は共通の可逆アフィン変換に不変。単一の話者が模擬した日英母音11種の段階変化を距離行列で追跡、米国女声709文では強勢母音の構造サイズが非強勢の1.4倍。19人の英語学習者の人手評価との比較も実施。雑音はモデル外、話者個性と発音の完全分離や自由ASRを証明する研究ではない。
   - ラボで何を一つ試す：Genesisの声道スケール変更前後で母音群の分布間距離を比べ、MIMIの発音評価が話者係数や雑音に引きずられない範囲を原音で確認する。
 
+### ペルシャ語の韻律：強調と文末を分ける / Persian intonation and focus
+
+- **The Structure of Persian Intonation** (Sadat-Tehrani, Speech Prosody 2008) — [原典](https://www.isca-archive.org/speechprosody_2008/sadattehrani08_speechprosody.html), DOI: 10.21437/SpeechProsody.2008-54
+  - 何がわかった：母語話者8人・2,112発話。アクセント句の上昇は強勢母音の前の子音付近から始まり、ピーク位置は文の核アクセントか否かで異なる。平叙文と疑問詞疑問文は低い文末、諾否疑問は高い文末になりやすい。品詞・接頭辞や焦点で強勢と句のまとまりが変わる。
+  - ラボで一つ試す：同じGenesis fa-IRの文・声道・子音長を固定し、文末F0と強勢母音周辺だけを変え、平叙／諾否疑問の聴き分けを母語話者に依頼。合成音評価論文ではないので自然さ向上は未証明。
+
+- **Phonetic Realization of Prosodic Focus in Persian** (Taheri Ardali & Xu, Speech Prosody 2012) — [原典](https://www.isca-archive.org/speechprosody_2012/ardali12_speechprosody.html), DOI: 10.21437/SpeechProsody.2012-83
+  - 何がわかった：テヘラン口語・男性母語話者5人の150発話。同一文の焦点語を変更すると、焦点語はF0と持続時間が増加する一方、平均音量は有意に変わらない。焦点以降のF0と強度は低下し、持続時間差は有意でなかった。
+  - ラボで一つ試す：同じ文で焦点以降のF0変動幅のみを圧縮し、対照音声と聴き比べる（音量・長さ・声色は固定）。男性1文の結果をすべての女性声・会話へ一般化しない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

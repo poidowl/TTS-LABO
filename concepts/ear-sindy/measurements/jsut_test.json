@@ -1,0 +1,58 @@
+{
+  "generatedAt": "2027-01-02T10:44:22.468Z",
+  "corpus": "JSUT basic5000",
+  "split": "4501-5000",
+  "n": 500,
+  "kanaSource": "pykakasi hiragana conversion of JSUT transcripts; not gold phonemic labels",
+  "trainedOnJsut": false,
+  "earSindy": {
+    "n": 500,
+    "kanaCer": {
+      "nUtterances": 500,
+      "nRef": 12683,
+      "edits": 11637,
+      "pct": 91.75,
+      "ci95": [
+        91.27,
+        92.19
+      ],
+      "nBoot": 2000
+    },
+    "phonePer": {
+      "nUtterances": 500,
+      "nRef": 21742,
+      "edits": 15453,
+      "pct": 71.07,
+      "ci95": [
+        70.68,
+        71.47
+      ],
+      "nBoot": 2000
+    }
+  },
+  "jidouV13": {
+    "n": 500,
+    "kanaCer": {
+      "nUtterances": 500,
+      "nRef": 12683,
+      "edits": 12410,
+      "pct": 97.85,
+      "ci95": [
+        96.9,
+        98.78
+      ],
+      "nBoot": 2000
+    },
+    "phonePer": {
+      "nUtterances": 500,
+      "nRef": 21742,
+      "edits": 14174,
+      "pct": 65.19,
+      "ci95": [
+        64.6,
+        65.77
+      ],
+      "nBoot": 2000
+    }
+  }
+}

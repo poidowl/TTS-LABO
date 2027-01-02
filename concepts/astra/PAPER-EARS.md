@@ -3120,6 +3120,20 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **音素を残したまま、音素固有の時間構造や文脈依存をモデルに入れる古典。** HMM状態へ自由度を追加しTIMITの認識改善を報告。要旨のみのため、数値・モデルサイズ・学習条件は未確認。
   - **ラボで試す:** Atomの物理軌道を使う方式だけでなく、通常の音素モデルに同程度の時間構造を加えた対照群を同じ予算で評価する。
 
+## 摩擦音の逆算・状態別の音響表 / Fricative inversion and compact acoustic tables
+
+- **[Synthesis of fricative consonants by audiovisual-to-articulatory inversion](https://doi.org/10.21437/Eurospeech.1997-386)**（Mawass・Badin・Bailly、1997、[本文 §2–6](https://www.isca-archive.org/eurospeech_1997/mawass97_eurospeech.pdf)）
+  - **狭窄と声門の動きを一緒に推定して摩擦音を再合成する実験。** フランス語の有声摩擦音3種×前後母音各3種の27 VCVを基準話者1人で録音・唇動画と既存のX線由来声道モデルを用いて制約付き最適化。仏語母語話者10人の6択反復聴取で、自然27刺激98.8%、有声・無声化を合わせた合成54刺激98.6%と著者報告。ただし狭窄位置や声門協調の誤りによる個別混同があり、自由発話・音声だけの逆算・同一話者性・かわいさの検証ではない。
+  - **ラボで試す:** Jidou/Genesisの狭窄と声門のタイミングを個別に入れ替え、同じVCVで有声・無声の誤判定と再合成残差を分けて測る。
+
+- **[Sub-vector clustering to improve memory and speed performance of acoustic likelihood computation](https://doi.org/10.21437/Eurospeech.1997-65)**（Ravishankar・Bisiani・Thayer、1997、[本文 §3・表1–3](https://www.isca-archive.org/eurospeech_1997/ravishankar97_eurospeech.pdf)）
+  - **音響表の一部分ずつを共有すると、表を大きく削れる。** Sphinx-3の39次元ガウス分布を部分に分けクラスタ化。WSJ 20K語彙・LM付き認識で基準WER 12.7%、7分割4Kクラスタ12.9%（音響表メモリ10.9倍削減、キャッシュ最適化済み基準比の尤度算出4.4倍速、Pentium Pro）。音響表のみの圧縮であり、辞書なし自由音素認識や総実行サイズの結果ではない。
+  - **ラボで試す:** MIMIの表を共鳴・時間変化などの部分ごとに束ね、固定バイト数で独立話者PERと実測処理時間を比較する。
+
+- **[Phoneme recognition system based on HMM with distributed VQ codebook](https://doi.org/10.21437/Eurospeech.1999-336x)**（Debyeche・Afify・Haton、1999、[本文 §3–5・表1–2](https://www.isca-archive.org/eurospeech_1999/debyeche99x_eurospeech.pdf)）
+  - **全状態で同じ音響代表値を共有するより、状態別の表が有利な場合がある。** アラビア語の強勢子音4種、5状態HMM、MFCC12＋差分を用いた限定識別。話者独立条件の表2では4種それぞれ65→78%、60→66%、70→78%、58→62%。音素切り出し・教師ラベルを使う予備実験で、全音素自由認識のPERや表の容量・同一容量比較は未確認。
+  - **ラボで試す:** MIMIの音素開始・核・終端の代表値を同一総バイト予算で分け、未知話者での識別改善が自由音素列にも残るか調べる。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

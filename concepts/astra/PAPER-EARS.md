@@ -3158,6 +3158,16 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - 何がわかった：OLLOの同じ外側音素を固定した無意味音節（10話者・1,500発話、聴者5人）で、中音素の識別を比較。原音−10 dBで人74.0%・HMM-ASR34.0%、MFCCから固定130 Hzの人工励振で再合成した0 dB音声では人73.8%・対応ASR68.5%。母音・子音の誤り方は異なる。線形ニューラル網による包絡復元を用い、自由音素列・自然な声質を評価した研究ではない。SNR差はこの実験条件だけの結果。
   - ラボで何を一つ試す：MIMIの中間表現から再合成した音と同じ原音を、前後音固定の最小対で人と認識器に提示し、声らしさと音素識別を別々に測る。録音・話者・ノイズ条件は固定。
 
+### ペルシャ語の非ニューラル韻律と母音関係の評価 / Persian prosody and structural pronunciation
+
+- **Farsi Language Prosodic Structure, Research and Implementation Using a Speech Synthesizer** — Sheikhzadeh et al. (Eurospeech 1999), [原典](https://www.isca-archive.org/eurospeech_1999/sheikhzadeh99_eurospeech.html), DOI: 10.21437/Eurospeech.1999-432。
+  - 何がわかった：ペルシャ語用に Klatt の音素係数を再設計し、CVの子音部に必要に応じ1–6種類の異音、計207種の合成ダイフォンを用いた。CV/CVC/CVCCの母音長、品詞・動詞活用別の強勢と文型別のF0曲線を分離。Pentiumで実時間合成、母語話者による改善の記述あり（人数・評価点・現行コードは未確認）。
+  - ラボで何を一つ試す：Genesis fa-IRの実録音から、同一子音でも後続母音別に変わる音響係数を比較し、規則の有無だけの未見文A/Bで判定する。論文の旧規則をそのまま移植して自然さの保証にはしない。
+
+- **Structural Representation of the Non-native Pronunciations** — Asakawa et al. (Interspeech 2005), [原典](https://www.isca-archive.org/interspeech_2005/asakawa05_interspeech.html), DOI: 10.21437/Interspeech.2005-94。
+  - 何がわかった：音素ごとの分布間距離（Bhattacharyya距離など）は共通の可逆アフィン変換に不変。単一の話者が模擬した日英母音11種の段階変化を距離行列で追跡、米国女声709文では強勢母音の構造サイズが非強勢の1.4倍。19人の英語学習者の人手評価との比較も実施。雑音はモデル外、話者個性と発音の完全分離や自由ASRを証明する研究ではない。
+  - ラボで何を一つ試す：Genesisの声道スケール変更前後で母音群の分布間距離を比べ、MIMIの発音評価が話者係数や雑音に引きずられない範囲を原音で確認する。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

@@ -3152,6 +3152,12 @@ A reading list for deciding what a voice score must store, what a renderer shoul
   - **アラビア語の強勢子音をスペクトログラムから調べ、規則型エキスパートシステムで連続音声を識別した先行例。** 大きな音声クラスへの区分、識別特徴抽出、生成規則の三段階、男性3話者を評価したと要旨に記載。精度・容量は未確認。
   - **ラボで試す:** 強勢子音の隣接母音への共鳴の影響を可読な変換規則で表し、子音だけを使う対照との識別差を測る。
 
+### 無意味音節で人とASRの耳を直接比較 / Human–machine phoneme confusions
+
+- **Phoneme Confusions in Human and Automatic Speech Recognition** — Meyer, Wächter, Brand & Kollmeier (Interspeech 2007), [原典](https://www.isca-archive.org/interspeech_2007/meyer07b_interspeech.html), DOI: 10.21437/Interspeech.2007-430。
+  - 何がわかった：OLLOの同じ外側音素を固定した無意味音節（10話者・1,500発話、聴者5人）で、中音素の識別を比較。原音−10 dBで人74.0%・HMM-ASR34.0%、MFCCから固定130 Hzの人工励振で再合成した0 dB音声では人73.8%・対応ASR68.5%。母音・子音の誤り方は異なる。線形ニューラル網による包絡復元を用い、自由音素列・自然な声質を評価した研究ではない。SNR差はこの実験条件だけの結果。
+  - ラボで何を一つ試す：MIMIの中間表現から再合成した音と同じ原音を、前後音固定の最小対で人と認識器に提示し、声らしさと音素識別を別々に測る。録音・話者・ノイズ条件は固定。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

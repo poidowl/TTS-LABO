@@ -2980,6 +2980,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 - 何がわかった：英独西芬の名前ダイヤル120候補/言語、試験21,900発話。HMM/NN混合の音響モデルは67共有音素・8bit、著者表記17 kb（別に文字→発音モデル40 kb）。同じ多言語G2Pで候補発音を一つに絞ると平均単語正解90.1%、候補分岐を許すと93.3%、手書き発音95.6%、言語同定して各言語G2P 90.5%（分岐あり）。10dB雑音で多言語分岐77.0–88.6%。ニューラル音響モデル、限定名前認識、辞書候補あり。自由音素PERや全体RAM・実行速度とは別。
 - ラボで何を一つ試す：MIMIとGenesisの言語横断発音規則で同じ音素は共有し、競合する読みを一意に決めず複数候補を明示した場合の誤読み・表サイズ・速度を測る。NNの移植ではなく発音分岐の比較。
 
+**Towards Robust Glottal Source Modeling** — Pérez & Bonafonte (Interspeech 2009) [原典・本文](https://www.isca-archive.org/interspeech_2009/perez09_interspeech.pdf) / DOI: 10.21437/Interspeech.2009-15
+- 何がわかった：声門源と声道を同時推定し、5周期ずつ重ねる方式。39種の既知LF条件の合成信号では20dB雑音時の相対誤差はR0 3%、Rk 8%、Ra 34%、Ee 92%（振幅は声道側と補償関係）。スペイン語女性1話者の5母音×3声質、実音では逆推定波と近似波のSNR約6.5〜13.6dB。真の声門波との誤差ではなく、再合成聴取は非公式、息の雑音のモデル化は未完。
+- ラボで何を一つ試す：Genesisの教師抽出で声門閉鎖の瞬間だけでなく複数周期にわたり声道と声門源を同時に当てはめる。既知の合成声で回収可能性を確かめ、特にEeと声道ゲインの識別不能を別試験する。
+
+**Continuous speech recognition using syllabic segmentation and demisyllable hidden Markov models** — Weigel & Ruske (Eurospeech 1989) [原典要旨](https://www.isca-archive.org/eurospeech_1989/weigel89_eurospeech.html) / DOI: 10.21437/Eurospeech.1989-4
+- 何がわかった：母音を核にして音節を前半・後半に分け、前後の調音の影響を含む単位を離散・ヒストグラム・混合ガウスHMMで識別し、音節境界を認識中に求める構成。要旨のみ、言語・精度・容量・辞書の条件は未確認。
+- ラボで何を一つ試す：MIMIの固定長音素境界に代え、母音核を基準とする前後区間の特徴を可読表に保持。同じ未学習話者で誤り率・表容量・境界ずれを比較する。
+
+**Quantized HMMs for low footprint text-to-speech synthesis** — Gutkin, Gonzalvo, Breuer & Taylor (Interspeech 2010) [原典要旨](https://www.isca-archive.org/interspeech_2010/gutkin10_interspeech.html)
+- 何がわかった：従来の統計パラメータ合成用HMMに量子化を適用。特定の圧縮構成では聴取上有意な好みの差がなかったが、スペクトルの歪みも観測され、容量と音質の両立には条件選択が必要と報告。要旨のみ、具体的容量・試聴者数・声質は未確認。
+- ラボで何を一つ試す：Genesisの抽出規則表を構造ごとに量子化し、同じ発話で容量、波形・スペクトル差、聴感を独立測定。保存容量だけ減っても可愛さが保たれるとは仮定しない。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

@@ -57,6 +57,91 @@ export const HARUKO_PRESETS = Object.freeze({
     consonantClarity: 0.95,
     vowelRichness: 1.00,
   },
+  sayo: {
+    id: "sayo",
+    label: "紗夜 (Sayo — Neon ダウナー系お姉さん・軟発声LF)",
+    baseF0: 238.0,
+    pitchSpanSt: 4.5,
+    tractScale: 0.965,
+    rdCore: 1.12,
+    edgeRdBoost: 0.50,
+    silkFreq: 1920.0,
+    tiltDbPerOct: -8.2,
+    softAttackMs: 19.5,
+    silkAirDb: -8.8,
+    tempoRate: 0.80,
+    pauseFloorDb: -48.0,
+    articulatorAsync: 1.15,
+    openABloom: 0.78,
+    consonantClarity: 0.92,
+    vowelRichness: 1.05,
+  },
+  tsuya_neon: {
+    id: "tsuya_neon",
+    label: "艶ネオン (Tsuya-Neon — 動的Rd張り⇔吐息×潤い艶ハイライト)",
+    baseF0: 244.0,
+    pitchSpanSt: 5.0,
+    tractScale: 0.96,
+    rdCore: 1.04,
+    edgeRdBoost: 0.68,
+    tsuyaGloss: 1.0,
+    silkFreq: 1960.0,
+    tiltDbPerOct: -7.4,
+    softAttackMs: 18.0,
+    silkAirDb: -7.8,
+    tempoRate: 0.84,
+    pauseFloorDb: -48.0,
+    articulatorAsync: 1.16,
+    openABloom: 0.88,
+    consonantClarity: 0.94,
+    vowelRichness: 1.12,
+  },
+  tsuya_deep: {
+    id: "tsuya_deep",
+    label: "艶・極 (Tsuya-Deep — 句頭すくい上げ×溜めルバート×胸響き×語尾粘り)",
+    baseF0: 238.0,
+    pitchSpanSt: 5.2,
+    tractScale: 0.96,
+    rdCore: 1.00,
+    edgeRdBoost: 0.82,
+    tsuyaGloss: 1.15,
+    deepProsody: 1.0,
+    chestBloom: 1.0,
+    creakyEdge: 1.0,
+    silkFreq: 1920.0,
+    tiltDbPerOct: -7.6,
+    softAttackMs: 20.5,
+    silkAirDb: -7.4,
+    tempoRate: 0.80,
+    pauseFloorDb: -48.0,
+    articulatorAsync: 1.22,
+    openABloom: 0.95,
+    consonantClarity: 0.92,
+    vowelRichness: 1.18,
+  },
+  tsuya_fresh: {
+    id: "tsuya_fresh",
+    label: "瑞艶 (Tsuya-Fresh — 若く瑞々しい艶・張り⇔吐息×潤いシルク)",
+    baseF0: 278.0,
+    pitchSpanSt: 5.4,
+    tractScale: 1.01,
+    rdCore: 0.96,
+    edgeRdBoost: 0.56,
+    tsuyaGloss: 1.05,
+    deepProsody: 0.45,
+    chestBloom: 0.0,
+    creakyEdge: 0.0,
+    silkFreq: 2060.0,
+    tiltDbPerOct: -6.8,
+    softAttackMs: 15.8,
+    silkAirDb: -7.8,
+    tempoRate: 0.90,
+    pauseFloorDb: -48.0,
+    articulatorAsync: 1.10,
+    openABloom: 0.82,
+    consonantClarity: 0.98,
+    vowelRichness: 1.12,
+  },
 });
 
 function clamp(x, lo, hi) {
@@ -583,10 +668,17 @@ export function synthHaruko(text, opts = {}) {
     const medSt = sortedSt[sortedSt.length >> 1] || 0.0;
     const stShift = 0.22 + clauseOffsetSt - medSt;
 
+    const deepProsody = clamp(P.deepProsody ?? 0.0, 0.0, 1.5);
     for (let m = 0; m < nM; m++) {
       const tk = item[m];
       const t0 = curT;
-      const t1 = curT + tk.dur;
+      let durScale = 1.0;
+      if (deepProsody > 1e-3) {
+        if (m === accentIdx) durScale *= 1.0 + 0.11 * deepProsody;
+        if (m === nM - 1) durScale *= 1.0 + 0.28 * deepProsody;
+      }
+      const effDur = tk.dur * durScale;
+      const t1 = curT + effDur;
       const prevC = m > 0 ? (item[m - 1].c || "") : "";
       const nextC = m + 1 < nM ? (item[m + 1].c || "") : "";
       const prevIsNasal = m > 0 && (item[m - 1].kind === "nasal" || (prevC && "mn".includes(prevC[0])));
@@ -595,6 +687,7 @@ export function synthHaruko(text, opts = {}) {
 
       timeline.push({
         ...tk,
+        dur: effDur,
         t0,
         t1,
         tVow: tk.kind === "cv" ? t0 + tk.cDur : t0,
@@ -648,6 +741,7 @@ export function synthHaruko(text, opts = {}) {
   let lastSt = 0.0;
   let ptr = 0;
   let drift1 = 0.0, drift2 = 0.0;
+  const deepProsodyCtrl = clamp(P.deepProsody ?? 0.0, 0.0, 1.5);
 
   for (let c = 0; c < nCtrl; c++) {
     const t = c / CTRL_HZ;
@@ -697,7 +791,21 @@ export function synthHaruko(text, opts = {}) {
     lastSt = seg.stTarget;
     const uPhrase = clamp((t - seg.phraseStart) / seg.phraseDur, 0.0, 1.0);
     const declSt = -0.34 * (t - seg.phraseStart);
-    const instSt = seg.stTarget + declSt;
+    let glossContourSt = 0.0;
+    if (deepProsodyCtrl > 1e-3) {
+      // 句頭すくい上げ（-1.15 st からとろっと入る）＋ 語尾の余韻落ち（-1.5 st）
+      const dtStart = t - seg.phraseStart;
+      if (dtStart >= 0 && dtStart < 0.095) {
+        glossContourSt -= 1.15 * deepProsodyCtrl * Math.exp(-dtStart / 0.028);
+      }
+      if (seg.moraIdx === seg.phraseLen - 1 && !seg.phraseQuestion) {
+        const uMora = clamp((t - seg.t0) / Math.max(0.03, seg.t1 - seg.t0), 0.0, 1.0);
+        if (uMora > 0.38) {
+          glossContourSt -= 1.55 * deepProsodyCtrl * ((uMora - 0.38) / 0.62);
+        }
+      }
+    }
+    const instSt = seg.stTarget + declSt + glossContourSt;
     ctrlF0[c] = P.baseF0 * Math.pow(2.0, (instSt + slowDriftSt) / 12.0);
 
     const vKey = seg.v || lastVowel;
@@ -1326,6 +1434,7 @@ export function synthHaruko(text, opts = {}) {
   const pY1 = new Float64Array(6), pY2 = new Float64Array(6);
   const consY1 = new Float64Array(8), consY2 = new Float64Array(8);
   const vbarY1 = new Float64Array(1), vbarY2 = new Float64Array(1);
+  const chestY1 = new Float64Array(1), chestY2 = new Float64Array(1);
   let nasY1 = 0.0, nasY2 = 0.0, nasCulY1 = 0.0, nasCulY2 = 0.0;
 
   const tiltDeltaDb = clamp(P.tiltDbPerOct - -6.0, -6.5, 4.0);
@@ -1342,6 +1451,7 @@ export function synthHaruko(text, opts = {}) {
   let smoothVoiced = 0.0;
   let smoothEff = 0.0;
   let phase = 0.0;
+  let cycleParity = 0;
   let jitCur = 0.0, shimCur = 0.0, jitTarget = 0.0, shimTarget = 0.0;
   let prevWn = 0.0;
   let prevHarmIn = 0.0;
@@ -1428,10 +1538,20 @@ export function synthHaruko(text, opts = {}) {
       0
     );
 
-    const f0Inst = clamp(f0Base * (1.0 + jitCur), 75.0, 720.0);
+    const tsuyaGloss = clamp(P.tsuyaGloss ?? 0.0, 0.0, 1.5);
+    let f0Mod = 1.0 + jitCur;
+    if (tsuyaGloss > 1e-3) {
+      // 有機的な遅延マイクロビブラート（2周波のゆらぎ、定常部〜余韻にだけそっと乗る）
+      const tSec = n / sr;
+      const vibGate = smoothVoiced * clamp((smoothEff - 0.35) * 1.4, 0.0, 1.0);
+      const vibSemi = 0.14 * tsuyaGloss * vibGate * (0.65 * Math.sin(2.0 * Math.PI * 5.25 * tSec) + 0.35 * Math.sin(2.0 * Math.PI * 3.7 * tSec));
+      f0Mod *= Math.pow(2.0, vibSemi / 12.0);
+    }
+    const f0Inst = clamp(f0Base * f0Mod, 75.0, 720.0);
     phase += f0Inst / sr;
     if (phase >= 1.0) {
       phase -= 1.0;
+      cycleParity ^= 1;
       const jitAmp = 0.0092 + 0.048 * edge;
       const shimAmp = 0.0110 + 0.160 * edge;
       jitTarget = rng() * jitAmp;
@@ -1440,8 +1560,21 @@ export function synthHaruko(text, opts = {}) {
     jitCur += 0.16 * (jitTarget - jitCur);
     shimCur += 0.15 * (shimTarget - shimCur);
 
-    const rdInst = clamp(P.rdCore + 0.26 * edge + 0.15 * (1.0 - smoothEff), LF_RD_MIN, LF_RD_MAX);
-    let lfSig = sampleLfTable(lfTab, rdInst, phase) * (1.0 + shimCur) * smoothVoiced * smoothEff;
+    const creakyEdge = clamp(P.creakyEdge ?? 0.0, 0.0, 1.5);
+    const chestBloom = clamp(P.chestBloom ?? 0.0, 0.0, 1.5);
+    const edgeRdBoost = P.edgeRdBoost ?? 0.26;
+    // 艶の動的Rdコントラスト: 母音の芯(smoothEff高・edge低)でキュッと締まって張りが出て、語尾(edge高)で吐息へほどける
+    const coreTight = tsuyaGloss > 1e-3 ? clamp((smoothEff - 0.68) * 3.0, 0.0, 1.0) * (1.0 - edge) : 0.0;
+    const rdInst = clamp(
+      P.rdCore - 0.22 * tsuyaGloss * coreTight + edgeRdBoost * edge + 0.15 * (1.0 - smoothEff),
+      LF_RD_MIN,
+      LF_RD_MAX
+    );
+    // 語尾の極薄声帯粘り（エッジボイス手前の濡れた2周期ゆらぎ）
+    const creakMod = creakyEdge > 1e-3 && edge > 0.30
+      ? 1.0 + (cycleParity ? 1.0 : -1.0) * 0.075 * creakyEdge * clamp((edge - 0.30) / 0.70, 0.0, 1.0)
+      : 1.0;
+    let lfSig = sampleLfTable(lfTab, rdInst, phase) * (1.0 + shimCur) * creakMod * smoothVoiced * smoothEff;
 
     lfSig = stepBiquad(lfSig, ap1.b0, ap1.b1, 1.0, ap1.a1, ap1.a2, apState, 0);
     lfSig = stepBiquad(lfSig, ap2.b0, ap2.b1, 1.0, ap2.a1, ap2.a2, apState, 1);
@@ -1461,7 +1594,7 @@ export function synthHaruko(text, opts = {}) {
 
     const openEnv = phase < 0.62 ? 0.60 + 0.74 * Math.sin((Math.PI * phase) / 0.62) : 0.36;
     const e24OffsetGuard = tVoiced < 0.15 ? smoothVoiced : 1.0;
-    const talkASilkLift = 1.0 + 0.24 * openA;
+    const talkASilkLift = 1.0 + 0.24 * openA + 0.35 * tsuyaGloss * edge;
     let silkNoise =
       farAir *
       openEnv *
@@ -1492,8 +1625,9 @@ export function synthHaruko(text, opts = {}) {
       f3 = f3 * (1.0 - lw) + lf3 * lw;
     }
 
-    const b1 = smBw[0][c0] * om + smBw[0][c0 + 1] * cf;
-    const b2 = smBw[1][c0] * om + smBw[1][c0 + 1] * cf;
+    const bwGloss = 1.0 + 0.17 * tsuyaGloss;
+    const b1 = (smBw[0][c0] * om + smBw[0][c0 + 1] * cf) * bwGloss;
+    const b2 = (smBw[1][c0] * om + smBw[1][c0 + 1] * cf) * bwGloss;
     const b3 = smBw[2][c0] * om + smBw[2][c0 + 1] * cf;
     const b4 = smBw[3][c0] * om + smBw[3][c0 + 1] * cf;
     const b5 = smBw[4][c0] * om + smBw[4][c0 + 1] * cf;
@@ -1505,9 +1639,10 @@ export function synthHaruko(text, opts = {}) {
       setPeakingCoeffs(cascCoeffs, 0, 340.0 * ts, sr, 2.0,  1.8 * vr * nasTouch);
       setPeakingCoeffs(cascCoeffs, 1, 940.0 * ts, sr, 2.2, -2.2 * vr * nasTouch);
       // > 3.3 kHz 3D mouth space: pitch-coupled 3.42 kHz speaker's ring, moving 4.28..5.22 kHz piriform notch, 8.4 kHz Flanagan lip-aperture radiation
-      setPeakingCoeffs(cascCoeffs, 2, (3420.0 + 130.0 * larRing) * ts, sr, 2.4, 3.4 * vrEdgeSafe * larRing);
+      const glossRingLift = 1.8 * tsuyaGloss * coreTight;
+      setPeakingCoeffs(cascCoeffs, 2, (3420.0 + 130.0 * larRing) * ts, sr, 2.4, (3.4 * vrEdgeSafe * larRing) + glossRingLift);
       setPeakingCoeffs(cascCoeffs, 3, (4750.0 - 470.0 * atrPir) * ts, sr, 3.0, -4.2 * Math.min(1.1, vrEdgeSafe));
-      setPeakingCoeffs(cascCoeffs, 4, (8350.0 + 450.0 * lipAir) * ts, sr, 1.8, 3.6 * vrEdgeSafe * (0.65 * lipAir + 0.35 * openA));
+      setPeakingCoeffs(cascCoeffs, 4, (8350.0 + 450.0 * lipAir) * ts, sr, 1.8, (3.6 + 1.2 * tsuyaGloss * coreTight) * vrEdgeSafe * (0.65 * lipAir + 0.35 * openA));
     }
 
     let crystalShaped = crystalLo;
@@ -1571,6 +1706,11 @@ export function synthHaruko(text, opts = {}) {
     const oralLoGate = oralOpen * (0.35 + 0.65 * oralOpen);
     const oralHiGate = oralOpen * oralOpen;
     let voicedOut = oralNorm * oralLo * oralLoGate + 2.15 * upperOut * oralHiGate;
+
+    if (chestBloom > 1e-3) {
+      const yChest = stepLpResonator(crystalLo, 230.0, 145.0, 0, chestY1, chestY2);
+      voicedOut += yChest * 0.24 * chestBloom * oralLoGate;
+    }
 
     if (voiceBarMix > 1e-3) {
       const yVb = stepLpResonator(crystalLo, 215.0, 145.0, 0, vbarY1, vbarY2);

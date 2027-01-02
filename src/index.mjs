@@ -22,6 +22,18 @@ export {
   measureHuskyAirAndTailExhale,
   formatAkinaAuditMarkdown,
 } from "./akina_husky_audit.mjs";
+export {
+  synthKarui,
+  KARUI_PRESETS,
+  KARUI_SR,
+  toHiragana as karuiToHiragana,
+} from "./engines/karui.mjs";
+export {
+  analyzeClearVoiceKoe,
+  applyClearVoiceKoeShader,
+  applyTsuyaVoiceKoeShader,
+  encodeKaruiToKoe,
+} from "./neon_clear_koe.mjs";
 export { synthBioReference, makeBioRng } from "./bio_ref.mjs";
 export { renderKoeCarbon, wtwCarbon, synthCarbonKoe } from "./engines/carbon_koe.mjs";
 export { measureAirCaress1D } from "./air_caress.mjs";
@@ -57,6 +69,8 @@ export { encodeWav, decodeWav, resampleTo, concatSamplesWithPause } from "./wav.
 export { YATA_EAR_AXES_F79_F93, evaluateYataEarFalsifiers, exportYataEarPrecedentsJson } from "./yata_ear_bridge.mjs";
 export { UNIFIED_GATE_DEFAULTS, evaluateUnifiedGate, formatUnifiedGateReport } from "./unified_gate.mjs";
 export { synthChimera01 };
+export { synthSolo02, SOLO02_SR } from "./engines/solo02.mjs";
+export { synthGrok, GROK_ENGINES, resolveGrokEngine, formatGrokEngines } from "./grok.mjs";
 
 export * from "./carbon_v070_index.mjs";
 

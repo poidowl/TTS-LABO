@@ -1,0 +1,44 @@
+{
+  "prefix_samples": [
+    4376,
+    4337
+  ],
+  "lead_samples": 2400,
+  "controls": [
+    {
+      "valid": 15,
+      "centerRank": 7,
+      "peakGap": 3.4667
+    },
+    {
+      "valid": 17,
+      "centerRank": 5,
+      "peakGap": 2.2706
+    },
+    {
+      "valid": 11,
+      "centerRank": 3,
+      "peakGap": 2.171
+    },
+    {
+      "valid": 13,
+      "centerRank": 4,
+      "peakGap": 1.7226
+    },
+    {
+      "valid": 10,
+      "centerRank": 3,
+      "peakGap": -1.8246
+    },
+    {
+      "valid": 15,
+      "centerRank": 5,
+      "peakGap": -2.7573
+    }
+  ],
+  "onset_db": [
+    -24.31,
+    -39.84,
+    -40.26
+  ]
+}

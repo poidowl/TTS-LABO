@@ -34,11 +34,39 @@ function wrapModule(varName, relPath, preamble, exportsObj) {
   return `const ${varName} = (() => {\n${preamble ? preamble + "\n" : ""}${clean}\nreturn ${exportsObj};\n})();\n`;
 }
 
+const SOLO02_WASM_PATH = path.join(ROOT, "concepts/astra/talk-mc/solo02/solo02.wasm");
+const solo02WasmBytes = fs.readFileSync(SOLO02_WASM_PATH);
+const { instance: solo02Instance } = await WebAssembly.instantiate(solo02WasmBytes, {});
+const solo02Exports = solo02Instance.exports;
+
+function synthSolo02WasmNode(text, rate = 1.0) {
+  const u8 = new TextEncoder().encode(text);
+  const ptr = solo02Exports.alloc(u8.length);
+  new Uint8Array(solo02Exports.memory.buffer, ptr, u8.length).set(u8);
+  const rc = solo02Exports.synth(ptr, u8.length, rate);
+  solo02Exports.dealloc(ptr, u8.length);
+  if (rc !== 0) {
+    const err = new TextDecoder().decode(
+      new Uint8Array(solo02Exports.memory.buffer, solo02Exports.err_ptr(), solo02Exports.err_len())
+    );
+    throw new Error(`Solo02 Wasm error: ${err}`);
+  }
+  const samples = new Float32Array(
+    solo02Exports.memory.buffer,
+    solo02Exports.pcm_ptr(),
+    solo02Exports.pcm_len()
+  ).slice();
+  return { samples, sr: 24000 };
+}
+
 function synthVoice(voice, text) {
   const seed = 2024;
   if (voice === "BioRef-Female") {
     const r = synthBioReference(text, { preset: "female_ideal", sr: 48000, seed: 2026 });
     return { samples: r.samples, sr: r.sr };
+  }
+  if (voice === "Astra-Solo02-Wasm") {
+    return synthSolo02WasmNode(text, 1.0);
   }
   if (voice === "Chimera-01") {
     const r = synthChimera01(text, { seed });
@@ -113,11 +141,12 @@ function packClipSnapshot(id, voice, group, sentenceKey, samples, sr) {
   };
 }
 
-console.log("Pre-computing 15-clip (5 voices x L1/L2/Concat) boot snapshot...");
+console.log("Pre-computing 18-clip (6 voices incl. Astra Solo 02 Wasm x L1/L2/Concat) boot snapshot...");
 const bootIdeal = [];
 const bootCand = [];
 const voices = [
   { voice: "BioRef-Female", group: "ideal" },
+  { voice: "Astra-Solo02-Wasm", group: "candidate" },
   { voice: "Chimera-01", group: "candidate" },
   { voice: "Tokiko-Astra", group: "candidate" },
   { voice: "Hikkoshi", group: "candidate" },
@@ -137,9 +166,11 @@ for (const v of voices) {
 }
 
 const snapshotCode = `const BOOT_SNAPSHOT = ${JSON.stringify({ ideal: bootIdeal, cand: bootCand })};\n`;
+const solo02WasmCode = `const SOLO02_WASM_B64 = "${solo02WasmBytes.toString("base64")}";\n`;
 
 const bundle = [
   snapshotCode,
+  solo02WasmCode,
   wrapModule("ModWav", "src/wav.mjs", "", "{ encodeWav, decodeWav, resampleTo, concatSamplesWithPause }"),
   wrapModule("ModFilter1D", "src/filter1d.mjs", "", "{ PD_REF, evaluate10Axes, formatLabReport, fwhmMatch, downsample24k }"),
   wrapModule("ModLagRgb", "src/lag_rgb.mjs", "const { resampleTo } = ModWav;", "{ WORK_SR, analyzeLagRgb, summarizeLagRgb }"),

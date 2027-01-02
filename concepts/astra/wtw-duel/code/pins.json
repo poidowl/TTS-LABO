@@ -1,0 +1,98 @@
+{
+  "refs": {
+    "world": [
+      "mmorise/World",
+      "c794856b537758a3d300757db2e5e31685a822c2"
+    ],
+    "astra": [
+      "poidowl/TTS-LABO",
+      "a1b25adc08bcc346eec2092daa9c6d895997807d"
+    ],
+    "carbon": [
+      "poidowl/TTS-LABO",
+      "70cfeb265dfe6fd476c47d18dd313c00c172311f"
+    ]
+  },
+  "sources": {
+    "world/src/cheaptrick.cpp": [
+      "src/cheaptrick.cpp",
+      "6481ea68ebc3a90151852cea8a2efbf1bf6683e823b737847ce57a69f7cbe00b"
+    ],
+    "world/src/d4c.cpp": [
+      "src/d4c.cpp",
+      "a988f6154b5c3332a17f2153a1e32afb04e798d57fa99ed08670c6a64e0ad28a"
+    ],
+    "world/src/common.cpp": [
+      "src/common.cpp",
+      "ef4a982d103bfd4c0efe6f1e6fa1192809e07ac39289f29951f3d95f1af8ca51"
+    ],
+    "world/src/fft.cpp": [
+      "src/fft.cpp",
+      "47e78cd53939c52ce1287c06cd6ac2547d7ef42c2daebf850169e55df50edcf3"
+    ],
+    "world/src/harvest.cpp": [
+      "src/harvest.cpp",
+      "e9e80047a9d9ed3ff8521b966985c0b912ac09415565da1cc821319dc454975e"
+    ],
+    "world/src/matlabfunctions.cpp": [
+      "src/matlabfunctions.cpp",
+      "250d4cdc31b64cb3bda3a0c988d3853a09e66dd85f15f167161948d938662a4c"
+    ],
+    "world/src/synthesis.cpp": [
+      "src/synthesis.cpp",
+      "9888973e28f2194a0eb9807e18e36680f3d912bef3ddf174dc640fedc4e08b4c"
+    ],
+    "world/src/world/cheaptrick.h": [
+      "src/world/cheaptrick.h",
+      "90acc1f7cbb692cccee2467ebe1c9d5499d92deaad7fd3c04416edf29f6c261d"
+    ],
+    "world/src/world/d4c.h": [
+      "src/world/d4c.h",
+      "c736bb57d4b07ed74d8a56fb8302b6de0d5b21d4b5845fe115293aff9b71b55f"
+    ],
+    "world/src/world/common.h": [
+      "src/world/common.h",
+      "7a761e7d92a3dff74141f73a0bb36ea7af543f314638e4d53be21dfd3d6924d1"
+    ],
+    "world/src/world/fft.h": [
+      "src/world/fft.h",
+      "ac321b81dea5e8118933ecc66d2d9cbfb7721da52892a64d8a4f2e18a65829d6"
+    ],
+    "world/src/world/harvest.h": [
+      "src/world/harvest.h",
+      "1ab55206a28236b96e8bdd0f18ddd0ec45ad874217b876ab4a9a2699619e3de2"
+    ],
+    "world/src/world/matlabfunctions.h": [
+      "src/world/matlabfunctions.h",
+      "192a6be8cf749c147a7b5119b14ad50c5ddbddba9d6c810fbdf64f0dd7dc2af4"
+    ],
+    "world/src/world/synthesis.h": [
+      "src/world/synthesis.h",
+      "3905ef8d0f77a4d3081a3ec11cc81f61e0c0b8db42ce37db1d6a76d5a5096e44"
+    ],
+    "world/src/world/constantnumbers.h": [
+      "src/world/constantnumbers.h",
+      "ed3d3aec8d0e019db68b3845198bb2c87eedd1cd26a694a830bd57f4d26ba323"
+    ],
+    "world/src/world/macrodefinitions.h": [
+      "src/world/macrodefinitions.h",
+      "6d5417f864a4a4d95b470e72e3cb0114e8c96ba33cc189341e83a9f345e664f0"
+    ],
+    "astra/analysis.py": [
+      "concepts/astra/analysis.py",
+      "46526a65e32733716912ae9248ee31cee60fae7248042ef3946174d1e2c0f110"
+    ],
+    "astra/astra.py": [
+      "concepts/astra/astra.py",
+      "22b3c5a2ab59fff1c68143b496c2593107c6cfcb0afbca6f15446396ee4ac635"
+    ],
+    "astra/mimi.py": [
+      "concepts/astra/mimi.py",
+      "290c7f2a1fc85195efca11aff2ec96866759cd2047bfe2c3499be421bc6577ea"
+    ],
+    "carbon/koe_codec.mjs": [
+      "concepts/koe/src/koe_codec.mjs",
+      "a8da569f58362aee2ee431388e16fbe8330d17a42d43068d1132afcfb14dcc5e"
+    ]
+  }
+}

@@ -5,7 +5,8 @@
   "type": "module",
   "main": "./src/index.mjs",
   "bin": {
-    "tts-lab": "./cli.mjs"
+    "tts-lab": "./cli.mjs",
+    "grok": "./grok.mjs"
   },
   "scripts": {
     "test": "node --test test/*.test.mjs",

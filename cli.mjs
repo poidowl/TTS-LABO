@@ -3,7 +3,7 @@
  * cli.mjs — TTS研究所 (tts-lab v0.4.1-carbon) Zero-Dependency Node.js CLI
  *
  * Supports:
- *   - Multi-engine synthesis (-e haruko|koharu|chimera|astra|hikkoshi|kusanagi|bioref)
+ *   - Multi-engine synthesis (-e haruko|koharu|sayo|tsuya_*|solo02|chimera|astra|hikkoshi|kusanagi|bioref)
  *   - Multi-axis living vowel control (--vowel-richness <0..1.4>, default 1.0; 0.0 = v1.2 4-axis baseline)
  *   - Pure-JS Flight 28-Band Voiced Spectral SVD & weight(h) 2-Dir Audit (--flight <audio.wav> | --flight-corpus)
  *   - Pure-JS Link 01 3 kHz Cross-Band Envelope Coherence (--link <audio.wav>)
@@ -21,6 +21,9 @@ import {
   AKINA_PRESETS,
   evaluateAkinaHusky,
   formatAkinaAuditMarkdown,
+  synthKarui,
+  synthGrok,
+  resolveGrokEngine,
   synthChimera01,
   synthKuda,
   synthHikkoshi,
@@ -61,19 +64,9 @@ const BENCH_PHRASE = "わたし、にほんご、ちょっとしゃべれます�
 
 export function runEngine(engine, text, opts = {}) {
   const seed = opts.seed ?? 2026;
-  if (engine === "haruko" || engine === "koharu") {
-    return synthHaruko(text, {
-      preset: engine,
-      seed,
-      ...(opts.f0 !== undefined ? { baseF0: opts.f0 } : {}),
-      ...(opts.silkHz !== undefined ? { silkFreq: opts.silkHz } : {}),
-      ...(opts.tilt !== undefined ? { tiltDbPerOct: opts.tilt } : {}),
-      ...(opts.tempo !== undefined ? { tempoRate: opts.tempo } : {}),
-      ...(opts.async !== undefined ? { articulatorAsync: opts.async } : {}),
-      ...(opts.openA !== undefined ? { openABloom: opts.openA } : {}),
-      ...(opts.consClarity !== undefined ? { consonantClarity: opts.consClarity } : {}),
-      ...(opts.vowelRichness !== undefined ? { vowelRichness: opts.vowelRichness } : {}),
-    });
+  // Haruko family and Astra Solo 02 share synthGrok. `astra` stays the KUDA preset below.
+  if (resolveGrokEngine(engine)) {
+    return synthGrok(text, { ...opts, engine });
   }
   if (Object.prototype.hasOwnProperty.call(AKINA_PRESETS, engine)) {
     return synthAkina(text, {
@@ -111,11 +104,19 @@ export function runEngine(engine, text, opts = {}) {
     const samples = r.samples || r;
     return { samples, sr: KUSANAGI_SR, wav: encodeWav(samples, KUSANAGI_SR) };
   }
+  if (engine === "karui" || engine === "sotto" || engine === "kibi" || engine === "tsuya") {
+    return synthKarui(text, {
+      preset: engine,
+      seed,
+      ...(opts.f0 !== undefined ? { baseF0: opts.f0 } : {}),
+      ...(opts.tempo !== undefined ? { tempo: opts.tempo } : {}),
+    });
+  }
   if (engine === "bioref") {
     const r = synthBioReference(text, { preset: "female_ideal", sr: 48000, seed });
     return { samples: r.samples, sr: r.sr, wav: encodeWav(r.samples, r.sr) };
   }
-  throw new Error(`Unknown engine: ${engine} (expected haruko|koharu|akina|akina_talk|akina_tsuya|akina_desire|akina_velvet|akina_whisper|chimera|astra|hikkoshi|kusanagi|bioref)`);
+  throw new Error(`Unknown engine: ${engine} (expected haruko|koharu|solo02|karui|sotto|kibi|tsuya|akina|akina_talk|akina_tsuya|akina_desire|akina_velvet|akina_whisper|chimera|astra|hikkoshi|kusanagi|bioref)`);
 }
 
 function loadWavDir(dirPath, group) {
@@ -150,7 +151,6 @@ let akinaAuditWav = null;
 let akinaWhisperMode = false;
 let caressWav = null;
 let mimiWav = null;
-let gateWav = null;
 let linkWav = null;
 let flightWav = null;
 let sobrietyWav = null;
@@ -168,6 +168,8 @@ let runJidouCorpusOracle = false;
 let koe3BenchWav = null;
 let koe3BenchFast = false;
 let runAudit = false;
+let runGate = false;
+let gateWav = null;
 let mdOut = false;
 let jsonOut = false;
 let seed = 2026;
@@ -189,6 +191,12 @@ for (let i = 0; i < argv.length; i++) {
   else if (a === "--koe3-wav") koe3BenchWav = argv[++i];
   else if (a === "--koe3-fast") koe3BenchFast = true;
   else if (a === "--audit") runAudit = true;
+  else if (a === "--gate") {
+    runGate = true;
+    if (argv[i + 1] && !argv[i + 1].startsWith("-") && /\.wav$/i.test(argv[i + 1])) {
+      gateWav = argv[++i];
+    }
+  }
   else if (a === "--flight-corpus") runFlightCorpus = true;
   else if (a === "--markdown" || a === "--md") mdOut = true;
   else if (a === "--json" || (a === "--format" && argv[i + 1] === "json")) {
@@ -201,7 +209,6 @@ for (let i = 0; i < argv.length; i++) {
   else if (a === "--whisper-mode") akinaWhisperMode = true;
   else if (a === "--caress") caressWav = argv[++i];
   else if (a === "--mimi") mimiWav = argv[++i];
-  else if (a === "--gate") gateWav = argv[++i];
   else if (a === "--link") linkWav = argv[++i];
   else if (a === "--flight") flightWav = argv[++i];
   else if (a === "--sobriety") sobrietyWav = argv[++i];
@@ -235,6 +242,8 @@ for (let i = 0; i < argv.length; i++) {
       "  node cli.mjs [options] \"<日本語テキスト>\"",
       "  node cli.mjs -e akina \"恋なんて、もう、知らないわー。\" -o akina.wav",
       "  node cli.mjs --akina-audit <audio.wav> [--whisper-mode] [--markdown|--json]",
+      "  node cli.mjs --gate <audio.wav> [--json]",
+      "  node cli.mjs --gate -e <engine> [\"<テキスト>\"] [--json]",
       "  node cli.mjs --flight <audio.wav> [--json]",
       "  node cli.mjs --flight-corpus [-e haruko] [--vowel-richness 1.0] [--json]",
       "  node cli.mjs --caress <audio.wav> [--json]",
@@ -251,8 +260,9 @@ for (let i = 0; i < argv.length; i++) {
       "  node cli.mjs --jidou-corpus-oracle [--json]",
       "",
       "Options:",
-      "  -e, --engine <haruko|koharu|chimera|astra|hikkoshi|kusanagi|bioref>  Engine to synthesize (default: haruko)",
+      "  -e, --engine <haruko|koharu|sayo|tsuya_neon|tsuya_deep|tsuya_fresh|solo02|karui|chimera|astra|hikkoshi|kusanagi|bioref>  Engine (default: haruko). solo02 is Astra Solo 02 wasm. astra is the JS KUDA preset. node grok.mjs speaks the same Haruko and Solo 02 paths.",
       "  -o, --out <file>                                                     Output WAV or PNG file path",
+      "  --gate [in.wav]                                                      Run strict Unified Quality Gate (all 8 checks, exit 1 on REJECT)",
       "  --flight <in.wav>                                                    Measure Flight 28-band voiced SVD & vowel sobriety",
       "  --sobriety <in.wav>                                                  Run Anti-Drunk / Anti-Shin-chan vowel sobriety falsifier",
       "  --flight-corpus                                                      Evaluate engine across Astra's 8-sentence Flight corpus",
@@ -413,6 +423,30 @@ if (akinaAuditWav) {
   process.exit(0);
 }
 
+if (runGate) {
+  let samples, sr, label;
+  if (gateWav) {
+    const dec = decodeWav(fs.readFileSync(gateWav));
+    samples = dec.samples;
+    sr = dec.sampleRate;
+    label = path.basename(gateWav);
+  } else {
+    const phrase = texts.length ? texts.join(" ") : "あした、すきなけしきをみにいこう。";
+    const r = runEngine(engine, phrase, { seed, eps, co, inertia, lung, f0, silkHz, tilt, tempo, async: asyncAmt, openA, consClarity, vowelRichness });
+    samples = r.samples;
+    sr = r.sr;
+    label = `${engine} ("${phrase.slice(0, 18)}")`;
+  }
+  const rep = evaluateUnifiedGate(samples, sr);
+  if (jsonOut) {
+    const { raw, ...summary } = rep;
+    console.log(JSON.stringify({ label, ...summary }, null, 2));
+  } else {
+    console.log(formatUnifiedGateReport(rep, label));
+  }
+  process.exit(rep.passed ? 0 : 1);
+}
+
 if (sobrietyWav) {
   const dec = decodeWav(fs.readFileSync(sobrietyWav));
   const rep = measureVowelSobriety(dec.samples, dec.sampleRate);
@@ -479,17 +513,6 @@ if (mimiWav) {
     }
   }
   process.exit(0);
-}
-
-if (gateWav) {
-  const dec = decodeWav(fs.readFileSync(gateWav));
-  const rep = evaluateUnifiedGate(dec.samples, dec.sampleRate);
-  if (jsonOut) {
-    console.log(JSON.stringify({ file: gateWav, ...rep }, null, 2));
-  } else {
-    console.log(formatUnifiedGateReport(rep, path.basename(gateWav)));
-  }
-  process.exit(rep.passed ? 0 : 1);
 }
 
 if (caressWav) {

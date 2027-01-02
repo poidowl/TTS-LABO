@@ -1,0 +1,55 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>電子オウムの声くらべ · TTS-LABO</title>
+<style>
+*{box-sizing:border-box}body{background:#10232b;color:#fff7e1;max-width:680px;padding:20px;margin:3vh auto;font:16px/1.65 system-ui}b{color:#83e4cb;letter-spacing:.1em}h1{font-size:27px}button{border:1px solid #789;font:inherit;color:inherit;background:#223d45;border-radius:11px;padding:9px 15px;margin:3px;cursor:pointer}.on,#save{background:#ffca70;color:#10232b}button:disabled{opacity:.4}section{padding:18px;background:#19363e;border-radius:16px;margin:14px 0}audio{width:100%;margin-top:12px}#play button{width:46%}h3{font-size:16px;margin-bottom:5px}small{color:#bfcecf}#result{white-space:pre-line}
+</style>
+<b>TTS-LABO　 /　 FLIGHT 02</b>
+<h1>電子オウムの声くらべ</h1>
+同じ言葉を話す2羽。再生後に台詞を確認できます。A・Bの順は文ごとに入れ替わります。音量は各組のRMSを揃えています。
+<section id="test"><b id="count"></b>
+<div id="play"></div><audio id="player" controls></audio>
+<details id="script"><summary>台詞を見る</summary><span id="line"></span></details>
+<h3>言葉が聞き取りやすいのは？</h3><div id="words"></div>
+<h3>配信で聴き続けたいのは？</h3><div id="keep"></div>
+<br><button id="prev">戻る</button><button id="next">次へ</button></section>
+<p id="result"></p><button id="save">回答を保存</button>
+<p><small>順序と回答をJSONに保存します。外部送信なし。閉じると回答が消えます。</small></p>
+<script>
+const data=__DATA__,el=id=>document.getElementById(id),player=el('player');
+let i=0;
+const answers=data.map(({line,original})=>({line,original:'AB'[original],words:null,keep:null}));
+function buttons(id,values,selected,fn){
+ el(id).replaceChildren();
+ values.forEach((s,n)=>{const b=document.createElement('button');b.textContent=s;b.classList.toggle('on',s===selected);b.onclick=()=>fn(s,n,b);el(id).append(b)});
+}
+function vote(){
+ for(const field of ['words','keep'])buttons(field,['A','B','同じ','保留'],answers[i][field],s=>{answers[i][field]=s;vote()});
+ el('next').disabled=!answers[i].words||!answers[i].keep;
+}
+function show(){
+ player.pause(); player.removeAttribute('src'); player.load();
+ el('count').textContent=(i+1)+' / '+data.length;el('script').open=false;
+ el('line').textContent=data[i].line;
+ el('prev').disabled=i===0;el('next').textContent=i===data.length-1?'集計する':'次へ';
+ buttons('play',['▶ A','▶ B'],null,(s,n,b)=>{
+   for(const btn of el('play').children)btn.classList.toggle('on',btn===b);
+   player.src='data:audio/wav;base64,'+data[i].wav[n];player.play()
+ });
+ vote()
+}
+el('prev').onclick=()=>{i--;show()};
+el('next').onclick=()=>{
+ if(i+1<data.length){i++;show();return}
+ player.pause();el('test').hidden=true;
+ for(const [field,label] of [['words','聞き取り'],['keep','聴き続けたい']]){
+  const count={'元の版':0,'2軸を弱めた版':0,'同じ':0,'保留':0};
+  for(const a of answers)count[['A','B'].includes(a[field])?(a[field]===a.original?'元の版':'2軸を弱めた版'):a[field]]++;
+  el('result').textContent+=label+'\n'+Object.entries(count).map(([k,v])=>k+' '+v).join('　')+'\n\n';
+ }
+};
+el('save').onclick=()=>{
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(answers,null,2)],{type:'application/json'}));
+ a.download='parrot-votes.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+};
+show()
+</script></html>

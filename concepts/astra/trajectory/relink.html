@@ -1,0 +1,57 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RELINK 01 · 文心局</title>
+<style>
+*{box-sizing:border-box}body{background:#11252c;color:#fff9ed;font:16px/1.65 system-ui;max-width:660px;margin:auto;padding:22px}
+header,b{color:#92edd1;font-weight:bold}h1{line-height:1.3;font-size:27px}
+section{background:#1c3941;padding:16px;border-radius:16px}button{font:inherit;color:inherit;border-radius:10px;padding:10px 12px;margin:4px 2px;border:1px solid #57818a;background:#163038;cursor:pointer}button.active{background:#ffce7a;color:#11252c}
+button:disabled{opacity:.45}audio{width:100%;margin:12px 0}small{color:#bed1ce}#play button{width:46%;font-size:21px}#result{white-space:pre-wrap}
+</style>
+<header>文心局　/　RELINK 01</header>
+<h1>「ﾝｷﾞ」はどちらで気になる？</h1>
+<p>前に見送った音と、そこから補正した音です。左右は問題ごとに入れ替わります。両方を聴いて、引っ掛かる方を選んでください。</p>
+<section><b id="num"></b>
+<div id="play"><button>▶ 左</button><button>▶ 右</button></div>
+<audio controls></audio>
+<label><input type="checkbox" id="repeat"> 繰り返す</label>
+<h3>引っ掛かりが強いのは？</h3>
+<div id="vote"><button>左</button><button>右</button><button>両方同じくらい</button><button>どちらもなし</button><button>保留</button></div>
+<hr><button id="prev">前へ</button><button id="next">次へ</button>
+<div id="extra" hidden><p id="key"></p><button>▶ 前回選んだ音</button><button>▶ L1基準音</button></div>
+</section>
+<p><button id="save">回答を保存</button><button id="show">結果と比較音を開く</button></p>
+<div id="result"></div><small>全問回答後に比較音を追加できます。端末内で再生し、外部送信しません。録音を含む手元用です。</small>
+<script>
+const data=__DATA__,el=id=>document.getElementById(id),player=document.querySelector('audio')
+const play=[...document.querySelectorAll('#play button,#extra button')],vote=[...document.querySelectorAll('#vote button')]
+let i=0,revealed=false
+for(const d of data){d.heard=[false,false];d.pick=null;d.plays=[]}
+function refresh(){
+ const d=data[i],done=data.filter(r=>r.pick!==null).length
+ el('num').textContent='問 '+(i+1)+' / '+data.length+'　　回答済み '+done
+ el('show').disabled=done!==data.length;el('prev').disabled=!i;el('next').disabled=i===data.length-1
+ vote.forEach((b,k)=>{b.disabled=revealed||!d.heard.every(Boolean);b.classList.toggle('active',d.pick===k)})
+ el('extra').hidden=!revealed
+ el('key').textContent='元の問'+d.q+'　'+d.start+'秒　補正後は'+(d.side?'右':'左')
+}
+function stop(){player.pause();player.removeAttribute('src');player.load();play.forEach(b=>b.classList.remove('active'));refresh()}
+play.forEach((b,k)=>b.onclick=()=>{
+ const d=data[i];player.src='data:audio/wav;base64,'+d.sounds[k>=2?k:(k===d.side?1:0)]
+ player.onplaying=()=>{if(k<2)d.heard[k]=true;d.plays.push(k);refresh()}
+ play.forEach(x=>x.classList.toggle('active',b===x));player.play()
+})
+el('repeat').onchange=e=>player.loop=e.target.checked
+vote.forEach((b,k)=>b.onclick=()=>{data[i].pick=k;stop()})
+el('prev').onclick=()=>{i--;stop()};el('next').onclick=()=>{i++;stop()}
+el('save').onclick=()=>{
+ const rows=data.map(({sounds,...d})=>d)
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({version:'relink01',rows},null,2)],{type:'application/json'}))
+ a.download='relink-votes.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+}
+el('show').onclick=()=>{
+ revealed=true;refresh()
+ let c=[0,0,0,0,0]
+ for(const d of data)c[d.pick>=2?d.pick:Number(d.pick===d.side)]++
+ el('result').textContent=['補正で軽減','補正で悪化','両方同じくらい','どちらもなし','保留'].map((n,j)=>n+'　'+c[j]).join('\n')
+}
+refresh()
+</script></html>

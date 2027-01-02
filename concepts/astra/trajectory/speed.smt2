@@ -1,0 +1,16 @@
+; Adjacent rounded samples on one integer edge.
+(set-logic QF_NIA)
+(declare-const n Int)
+(declare-const limit Int)
+(declare-const d Int)
+(declare-const j Int)
+(declare-const a Int)
+(declare-const b Int)
+(assert (and (> n 0) (> limit 0) (<= 0 j) (< j n)))
+(assert (and (<= (- (* n limit)) d) (<= d (* n limit))))
+(define-fun rounded ((i Int) (x Int)) Bool
+ (let ((r (* 2 (- (* n x) (* i d))))) (and (< (- n) r) (<= r n))))
+(assert (rounded j a))
+(assert (rounded (+ j 1) b))
+(assert (or (> (- b a) limit) (> (- a b) limit)))
+(check-sat)

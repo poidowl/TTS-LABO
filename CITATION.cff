@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+message: "Please cite TTS-LABO and include the commit you used for your experiment."
+type: software
+title: "TTS-LABO"
+authors:
+  - family-names: Yamamoto
+    given-names: Yasuhiro
+    website: "https://github.com/poidowl"
+repository-code: "https://github.com/poidowl/TTS-LABO"
+license: MIT
+abstract: >-
+  TTS-LABO is a research toolkit for lightweight Japanese text-to-speech
+  and voice analysis. It includes a non-neural JavaScript speech synthesizer,
+  the editable KOE1 speech representation, and tools for measuring short
+  acoustic transients and timing across frequency bands.
+keywords:
+  - speech-synthesis
+  - text-to-speech
+  - japanese-tts
+  - parametric-speech-synthesis
+  - non-neural-tts
+  - low-resource-tts
+  - vocoder
+  - speech-codec
+  - voice-conversion
+  - computational-phonetics
+  - psychoacoustics
+  - audio-signal-processing
+  - javascript
+  - zero-dependency

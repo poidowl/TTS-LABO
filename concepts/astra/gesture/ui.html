@@ -1,0 +1,61 @@
+<!DOCTYPE html><html lang="ja"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Angel • 声リゾルバ</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:810px;padding:5vh 5%;background:radial-gradient(ellipse at top right,#253455,transparent 70%),#0c1222;color:#eef1ff;font:16px/1.65 system-ui;min-height:100vh}small,output,a{color:#9fe9dc}small{letter-spacing:3px}h1{font:52px Georgia;margin:10px 0}textarea{width:100%;background:#10192c;color:white;resize:vertical;border:1px solid #526080;border-radius:12px;font:18px/1.9 system-ui;padding:16px}section{display:grid;grid-template-columns:1fr 1fr;gap:18px 32px;margin:24px 0}input,audio{width:100%;accent-color:#91ebdb}output{float:right}button{background:#9fe9dc;border:0;border-radius:32px;font:bold 16px system-ui;padding:13px 32px;cursor:pointer}p{color:#bbc6e1;font-size:14px}a{display:inline-block;margin:12px 24px 8px 0}canvas{width:100%;height:70px}label{font-size:14px}
+</style>
+<small>TTS LABO　 /　 144</small><h1>Angel</h1>
+<p>声リゾルバ　・　日本語のかな、または @angel: で始まる台本を入力</p>
+<textarea aria-label="台詞" rows="4" maxlength="2000">おはよう、あすとらだよ。ねえ、わたしのこえ、きこえる？うん。きょうも、いっしょにいようね。</textarea>
+<section></section><button>声をつくる</button>
+<p role="status">音声はこの端末内で生成します。</p>
+<canvas width="1200" height="140"></canvas>
+<audio controls></audio><nav></nav>
+<p>Angel A005 版は顎・舌・唇の時間差と発声動作、音程を保存します。既存のLABOには v2 版をお使いください。</p>
+<label>保存した .koe を再生<input type="file" accept=".koe"></label>
+<p>144版のファイルを読み込むと、時間差の設定が復元されます。「時間差だけ変更」は台詞と音程を保ちます。</p>
+<button id="retime" disabled>時間差だけ変更</button>
+<script>
+/*modules*/
+const $=s=>document.querySelector(s), options={}
+for(const [key,title,min,max,step,unit] of [['jawLag','顎の遅れ',0,20,.5,' ms'],['tongueLead','舌の先行',0,15,.5,' ms'],['lipLead','唇の先行',0,30,.5,' ms'],['pitch','中心音高',200,390,.1,' Hz'],['mora','モーラ長',85,210,1,' ms'],['breath','有声部の息',-12,9,.5,' dB'],['contrast','抑揚',.2,1.6,.05,' 倍']]){
+ const l=document.createElement('label')
+ l.innerHTML=title+'<output></output><input type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+defaults[key]+'">'
+ $('section').append(l)
+ const r=l.querySelector('input')
+ r.oninput=()=>{options[key]=+r.value;l.querySelector('output').value=r.value+unit}
+ r.oninput()
+}
+let urls=[],active=null
+const sliders=[...document.querySelectorAll('section input')].slice(0,3)
+$('#retime').onclick=()=>{
+ if(!active)return
+ const copy=active.slice()
+ sliders.forEach((r,i)=>copy[8+i]=2*Number(r.value))
+ try{show({koe:copy})}catch(e){fail(e)}
+}
+function show({koe,legacy}){
+ const wav=renderAngel(koe)
+ active=koe[4]===5&&koe[5]===160&&koe[7]===144?koe:null
+ $('#retime').disabled=!active
+ if(active)sliders.forEach((r,i)=>{r.value=active[8+i]/2;r.oninput()})
+ const x=new Int16Array(wav.buffer,44)
+ urls.forEach(u=>URL.revokeObjectURL(u));urls=[]
+ $('nav').replaceChildren()
+ for(const [file,data] of [['angel.wav',wav],['angel.koe',koe],['angel-v2.koe',legacy]]){
+  if(!data)continue
+  let a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob([data],{type:data===wav?'audio/wav':'application/octet-stream'}))
+  urls.push(a.href);a.download=file;a.textContent='↓ '+file;$('nav').append(a)
+ }
+ $('audio').src=urls[0]
+ const ctx=$('canvas').getContext('2d');ctx.clearRect(0,0,1200,140);ctx.fillStyle='#9fe9dc'
+ for(let i=0;i<1200;i++){
+  let m=0
+  for(let j=Math.floor(i*x.length/1200);j<(i+1)*x.length/1200;j++)m=Math.max(m,Math.abs(x[j]))
+  const h=Math.min(70,1+m/320);ctx.fillRect(i,70-h,1,h*2)
+ }
+ $('[role=status]').textContent=(x.length/new DataView(wav.buffer).getUint32(24,true)).toFixed(2)+' 秒　・　'+koe.length+' bytes'
+}
+const fail=e=>$('[role=status]').textContent=e.message
+$('button').onclick=()=>{try{show(resolveAngel($('textarea').value,options))}catch(e){fail(e)}}
+$('input[type=file]').onchange=async e=>{try{show({koe:new Uint8Array(await e.target.files[0].arrayBuffer())})}catch(err){fail(err)}}
+</script></html>

@@ -1,7 +1,7 @@
 {
   "name": "tts-lab",
-  "version": "0.4.1-carbon",
-  "description": "Zero-dependency Pure JS TTS Research Lab (Carbon Branch): Zero-Base 48 kHz Haruko/Koharu v1.3.1 Sober Consonant-Assist & >3.3kHz Upper-Tract Vowels, Anti-Drunk Sobriety Falsifier, Flight 28-Band SVD, Link 01, MIMI 0.1 & Treasures Codex (1955-2026)",
+  "version": "0.8.0-carbon",
+  "description": "Zero-dependency Pure JS TTS Research Lab (Carbon Branch): Haruko/Koharu v1.3.1 sober voices, Flight 28-band SVD, Link 01, MIMI 0.1 + v0.7.0 Full Glass-Box DSP suite (Astra phase .koe + ARIS 22P/2Z + 44-cell Convolutional VocalTrax + GFM-IAIF/Wakita cloner + DiffVox FX + Mindlin bird syrinx + physical instruments + Lean 4 proofs + pure-Rust handoff)",
   "type": "module",
   "main": "./src/index.mjs",
   "bin": {
@@ -11,10 +11,18 @@
   "scripts": {
     "test": "node --test test/*.test.mjs",
     "bench": "node cli.mjs --bench",
+    "bench:koe3": "node cli.mjs --koe3-bench --markdown",
     "flight": "node cli.mjs --flight-corpus",
     "audit": "node cli.mjs --audit --markdown",
+    "guard": "node tools/repo_guard.mjs",
     "gate": "node cli.mjs --gate",
-    "build:studio": "node tools/build_workbench.mjs"
+    "eval:asr": "node tools/carbon-eval/run_asr_cer.mjs",
+    "build:studio": "node tools/build_workbench.mjs",
+    "jidou": "node cli.mjs --jidou-bench",
+    "build:jidou": "node tools/build_jidou_studio.mjs",
+    "jidou:oracle": "node cli.mjs --jidou-corpus-oracle",
+    "jidou:heldout": "node tools/carbon-eval/run_jidou_split_eval.mjs --split heldout --out /tmp/jidou-heldout.json",
+    "jidou:split": "node tools/carbon-eval/run_jidou_split_eval.mjs --out /tmp/jidou-split.json"
   },
   "keywords": [
     "tts",
@@ -28,7 +36,13 @@
     "japanese-consonants",
     "lf-glottal",
     "linkwitz-riley",
-    "zero-dependency"
+    "zero-dependency",
+    "aris",
+    "vocaltrax",
+    "mindlin-syrinx",
+    "lean4",
+    "glass-box-dsp",
+    "jidou"
   ],
   "license": "MIT",
   "author": "poidowl"

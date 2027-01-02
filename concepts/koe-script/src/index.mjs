@@ -79,9 +79,13 @@ export {
   solveLaryngealRegister,
   computeVocalTractAreas,
   AirTracerTube,
+  compileAirGesturePlan,
+  traceGesturePlanToAudio,
+  traceSpeechToWav,
   measureTubeResonances,
   evaluateAirTraceDiagnostics,
-  measureWindowCentroidHz
+  measureWindowCentroidHz,
+  analyzeAirTracerBoundaryAndTiming
 } from './air_tracer.mjs';
 
 export {

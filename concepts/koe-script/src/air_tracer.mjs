@@ -281,6 +281,7 @@ export class AirTracerTube {
     this.breathiness = clamp(opts.breathiness ?? 0.018, 0.0, 0.65);
     this.tension = clamp(opts.tension ?? 0.56, 0.1, 0.95);
     this.registerMode = opts.registerMode || 'auto';
+    this.mucosalPolish = Boolean(opts.mucosalPolish);
     this.rng = createDeterministicRng(opts.seed ?? 0x6b6f6532);
 
     this.fOral = new Float64Array(N_ORAL_CELLS);
@@ -416,8 +417,8 @@ export class AirTracerTube {
     const fGlotVortex = 1550.0 + 2350.0 * clamp(ctrl.glottalAbduction ?? 0.0, 0.0, 1.0);
     this.alphaGlotTurb = Math.exp(-2.0 * Math.PI * fGlotVortex * this.dt);
     const fStrouhal = minCell >= 20
-      ? clamp(1620.0 / Math.sqrt(Math.max(0.030, minArea)), 2200.0, 7600.0)
-      : clamp(1050.0 / Math.sqrt(Math.max(0.035, minArea)), 1450.0, 4400.0);
+      ? clamp(1280.0 / Math.sqrt(Math.max(0.042, minArea)), 1850.0, 3850.0)
+      : clamp(960.0 / Math.sqrt(Math.max(0.042, minArea)), 1350.0, 3100.0);
     this.alphaJetTurb = Math.exp(-2.0 * Math.PI * fStrouhal * this.dt);
   }
 
@@ -468,16 +469,34 @@ export class AirTracerTube {
     if (phonationDrive > 1e-4) {
       const lowerM = evalSingleMarginOpening(this.glotPhase, oq + 0.03, aTA);
       const upperM = evalSingleMarginOpening(this.glotPhase - reg.mucosalLag, oq + 0.03, aTA);
-      glotPulse = lowerM < upperM ? lowerM : upperM;
+      if (this.mucosalPolish) {
+        const avgM = 0.5 * (lowerM + upperM);
+        const halfDiff = 0.5 * (lowerM - upperM);
+        glotPulse = Math.max(0.0, avgM - Math.sqrt(halfDiff * halfDiff + 0.0018) + 0.0424);
+        if (lowerM <= 1e-6 || upperM <= 1e-6) glotPulse *= Math.min(lowerM, upperM) / 0.045;
+        glotPulse = clamp(glotPulse, 0.0, 1.0);
+      } else {
+        glotPulse = lowerM < upperM ? lowerM : upperM;
+      }
       isGlotOpen = glotPulse > 1e-5;
     }
 
     const shimmerGain = 1.0 + 0.013 * clamp(this.shimmerState, -2.2, 2.2);
     const glotFlow = glotPulse * phonationDrive * dpTrans * shimmerGain;
-    // Head voice (low aTA) has softer collision derivative so high notes never turn shrill or metallic!
     const silkGain = ctrl.silkDb != null ? Math.pow(10.0, clamp(ctrl.silkDb - 2.0, -12.0, 8.0) / 16.0) : 1.0;
-    const derivScale = (0.00010 + 0.00015 * aTA) * silkGain;
-    const glotFlowDeriv = (glotFlow - this.prevGlotFlow) * fSim * derivScale;
+    let glotFlowDeriv;
+    if (this.mucosalPolish) {
+      const accBite = 1.0 + 0.34 * clamp(ctrl.accentDrive ?? 0.0, -0.45, 1.25);
+      const derivScale = (0.000092 + 0.000130 * aTA) * silkGain * accBite;
+      const rawDeriv = (glotFlow - this.prevGlotFlow) * fSim * derivScale;
+      const aDerivLp = 1.0 - Math.exp(-2.0 * Math.PI * 2700.0 * dt);
+      this.smoothGlotDeriv1 = (this.smoothGlotDeriv1 ?? 0.0) + aDerivLp * (rawDeriv - (this.smoothGlotDeriv1 ?? 0.0));
+      this.smoothGlotDeriv = (this.smoothGlotDeriv ?? 0.0) + aDerivLp * (this.smoothGlotDeriv1 - (this.smoothGlotDeriv ?? 0.0));
+      glotFlowDeriv = this.smoothGlotDeriv;
+    } else {
+      const derivScale = (0.00010 + 0.00015 * aTA) * silkGain;
+      glotFlowDeriv = (glotFlow - this.prevGlotFlow) * fSim * derivScale;
+    }
     this.prevGlotFlow = glotFlow;
     this.lastGlotFlow = glotFlow;
 
@@ -489,36 +508,47 @@ export class AirTracerTube {
     const aJ = this.alphaJetTurb;
     this.turbLp1 = (1.0 - aJ) * white + aJ * this.turbLp1;
     this.turbLp2 = (1.0 - aJ) * this.turbLp1 + aJ * this.turbLp2;
-    const jetVortex = this.turbLp2 - 0.72 * this.glotLp2;
+    const jetVortex = this.turbLp2 - (this.mucosalPolish ? 0.32 : 0.72) * this.glotLp2;
 
     const effBreath = clamp(this.breathiness + reg.breathDelta, 0.003, 0.65);
-    const chinkOpening = effBreath * (0.25 + 0.75 * glotPulse) + abd * 0.92;
-    const glotNoise = this.glotLp2 * chinkOpening * dpTrans * 0.034;
-    const rGlot = clamp(0.93 - 0.23 * (isGlotOpen ? glotPulse : 0.0) - 0.26 * abd, 0.52, 0.94);
+    const chinkOpening = effBreath * (0.28 + 0.72 * glotPulse) + abd * 0.92;
+    const glotNoise = this.glotLp2 * chinkOpening * dpTrans * (this.mucosalPolish ? 0.042 : 0.034);
+    const rGlot = clamp((this.mucosalPolish ? 0.88 : 0.93) - 0.24 * (isGlotOpen ? glotPulse : 0.0) - 0.26 * abd, 0.48, 0.94);
 
-    // Smooth Plosive Discharge Burst & Reynolds Constriction Turbulence
     const ventFlow = oralMinCond * this.pOral;
     const dVentDt = (ventFlow - this.prevVentFlow) * fSim;
     this.prevVentFlow = ventFlow;
-    const burstImpulse = dVentDt > 0 ? clamp(dVentDt * 0.00055, 0.0, 0.038) : 0.0;
+    const rawBurst = dVentDt > 0 ? clamp(dVentDt * (this.mucosalPolish ? 0.00040 : 0.00055), 0.0, 0.038) : 0.0;
 
     const localJetFlow = ventFlow + 0.35 * glotFlow * clamp(minArea * 2.0, 0.0, 1.0);
     const reynolds = localJetFlow / (0.085 + Math.sqrt(minArea));
     this.lastReynolds = reynolds;
-    let supraglottalTurb = 0.0;
+    let rawTurb = 0.0;
     if (reynolds > 0.48 && minArea < 0.42) {
       const excess = Math.min(2.4, reynolds - 0.48);
-      const teethGain = ctrl.teethJet ?? (minCell >= 16 && minCell <= 21 ? 1.35 : 0.45);
-      const edgeMix = ctrl.edgeDipole ?? (minCell >= 19 ? 0.80 : minCell >= 16 ? 0.40 : 0.15);
-      const shapedEddy = jetVortex * (0.45 + 0.85 * edgeMix) + this.turbLp2 * (0.55 - 0.35 * edgeMix);
-      supraglottalTurb = shapedEddy * excess * teethGain * 0.058;
+      const teethGain = ctrl.teethJet ?? (minCell >= 16 && minCell <= 21 ? (this.mucosalPolish ? 1.02 : 1.35) : 0.45);
+      const edgeMix = ctrl.edgeDipole ?? (minCell >= 19 ? (this.mucosalPolish ? 0.36 : 0.80) : minCell >= 16 ? (this.mucosalPolish ? 0.20 : 0.40) : 0.12);
+      const shapedEddy = this.mucosalPolish
+        ? jetVortex * (0.20 + 0.38 * edgeMix) + this.turbLp2 * (0.80 - 0.24 * edgeMix) + 0.38 * this.glotLp2
+        : jetVortex * (0.45 + 0.85 * edgeMix) + this.turbLp2 * (0.55 - 0.35 * edgeMix);
+      rawTurb = shapedEddy * excess * teethGain * (this.mucosalPolish ? 0.042 : 0.058);
+    }
+    let burstImpulse = rawBurst;
+    let supraglottalTurb = rawTurb;
+    if (this.mucosalPolish) {
+      const aMoistLp = 1.0 - Math.exp(-2.0 * Math.PI * 1920.0 * dt);
+      this.moistTurb1 = (this.moistTurb1 ?? 0.0) + aMoistLp * ((rawTurb + rawBurst) - (this.moistTurb1 ?? 0.0));
+      this.moistTurb2 = (this.moistTurb2 ?? 0.0) + aMoistLp * (this.moistTurb1 - (this.moistTurb2 ?? 0.0));
+      burstImpulse = 0.0;
+      supraglottalTurb = this.moistTurb2;
     }
 
-    // Power-Normalized Waveguide Scattering
     const f = this.fOral, b = this.bOral, fN = this.fNext, bN = this.bNext;
     const fn = this.fNasal, bn = this.bNasal, fnN = this.fnNext, bnN = this.bnNext;
 
-    fN[0] = (glotFlow * 0.24 + glotFlowDeriv * 0.42 + glotNoise) * this.sqrtA0 + rGlot * b[0];
+    const gFlowW = this.mucosalPolish ? 0.34 : 0.24;
+    const gDerivW = this.mucosalPolish ? 0.41 : 0.42;
+    fN[0] = (glotFlow * gFlowW + glotFlowDeriv * gDerivW + glotNoise) * this.sqrtA0 + rGlot * b[0];
 
     const hasPiri = this.piriformScale > 0.02;
     const rArr = this.rOral, tArr = this.tOral;
@@ -970,11 +1000,12 @@ export function evalProsodyAtTime(plan, t) {
       const prog = clamp((t - sp.tStart) / Math.max(0.2, sp.tEnd - sp.tStart), 0.0, 1.0);
       const declin = 1.0 - 0.14 * prog;
       // Phrase-internal adduction & subglottal effort swing: bloom on accent plateau, relax on phrase tail!
-      const normAcc = clamp(accentResp / 0.18, 0.0, 1.15);
-      const tailRelax = prog > 0.76 && questResp < 0.05 ? -0.42 * ((prog - 0.76) / 0.24) : 0.0;
+      const pitchRatio = clamp(f0Hz / Math.max(80.0, plan.basePitchHz), 0.78, 1.32);
+      const normAcc = clamp((accentResp + 0.55 * phraseResp + 0.65 * questResp) / 0.22, -0.35, 1.20);
+      const tailRelax = prog > 0.74 && questResp < 0.05 ? -0.38 * ((prog - 0.74) / 0.26) : 0.0;
       accentDrive = normAcc * 0.85 + tailRelax;
-      const effortBoost = 1.0 + 0.09 * normAcc + 0.08 * tailRelax;
-      const env = 0.77 * effortBoost * Math.sin(0.5 * Math.PI * attack) * Math.sin(0.5 * Math.PI * decay) * declin;
+      const effortBoost = Math.pow(pitchRatio, 0.96) * (1.0 + 0.13 * normAcc + 0.11 * tailRelax);
+      const env = 0.76 * effortBoost * Math.sin(0.5 * Math.PI * attack) * Math.sin(0.5 * Math.PI * decay) * declin;
       if (env > pSub) pSub = env;
     }
   }
@@ -996,6 +1027,7 @@ export function traceGesturePlanToAudio(plan, opts = {}) {
     breathiness: opts.breathiness ?? 0.018,
     tension: opts.tension ?? 0.56,
     registerMode,
+    mucosalPolish: opts.mucosalPolish ?? false,
     seed: opts.seed ?? 0x6b6f6532
   });
 
@@ -1019,6 +1051,7 @@ export function traceGesturePlanToAudio(plan, opts = {}) {
   };
 
   const captureTelemetry = Boolean(opts.captureTelemetry);
+  const telemetryStepSec = clamp(opts.telemetryStepSec ?? 0.008, 0.00025, 0.05);
   const telemetry = [];
   let nextTelemTime = 0.0;
 
@@ -1204,11 +1237,14 @@ export function traceGesturePlanToAudio(plan, opts = {}) {
       const pProf = tube.snapshotPressureProfile();
       telemetry.push({
         t: Number(simTime.toFixed(4)),
+        sampleAbs: Math.round(simTime * sampleRate),
         f0Hz: Number(ctrl.f0Hz.toFixed(1)),
         pSub: Number(ctrl.subglottalPressure.toFixed(3)),
         pOral: Number(tube.pOral.toFixed(3)),
         reynolds: Number(tube.lastReynolds.toFixed(3)),
         glotFlow: Number(tube.lastGlotFlow.toFixed(3)),
+        lipArea: Number(sLip.x.toFixed(3)),
+        oralArea: Number(sOral.x.toFixed(3)),
         velumArea: Number(sVelum.x.toFixed(3)),
         effTractCm: Number(res.effTractCm.toFixed(2)),
         aCT: Number(tube.regState.aCT.toFixed(3)),
@@ -1219,7 +1255,7 @@ export function traceGesturePlanToAudio(plan, opts = {}) {
         areas: Array.from(tube.areas, v => Number(v.toFixed(3))),
         pressure: Array.from(pProf, v => Number(v.toFixed(4)))
       });
-      nextTelemTime += 0.008;
+      nextTelemTime += telemetryStepSec;
     }
 
     while (outIdx < totalSamples) {
@@ -1260,8 +1296,9 @@ export function traceGesturePlanToAudio(plan, opts = {}) {
 }
 
 export function traceSpeechToWav(text, opts = {}) {
-  const plan = compileAirGesturePlan(text, opts);
-  const traced = traceGesturePlanToAudio(plan, opts);
+  const speechOpts = { baseTractCm: 13.8, pitchHz: 226.0, mucosalPolish: true, ...opts };
+  const plan = compileAirGesturePlan(text, speechOpts);
+  const traced = traceGesturePlanToAudio(plan, speechOpts);
   const wavBytes = encodeRiffWav16(traced.pcm, traced.sampleRate);
   return {
     ...traced,
@@ -1552,4 +1589,162 @@ export function measureWindowCentroidHz(pcm, sampleRate, tCenterSec, fftSize = 1
     den += p;
   }
   return den > 0 ? num / den : 0.0;
+}
+
+function interpTelemetryField(telemetry, tQuery, field) {
+  if (!telemetry || telemetry.length === 0) return 0.0;
+  if (tQuery <= telemetry[0].t) return telemetry[0][field] ?? 0.0;
+  const last = telemetry[telemetry.length - 1];
+  if (tQuery >= last.t) return last[field] ?? 0.0;
+  let lo = 0;
+  let hi = telemetry.length - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (telemetry[mid].t <= tQuery) lo = mid;
+    else hi = mid;
+  }
+  const a = telemetry[lo];
+  const b = telemetry[hi];
+  const dt = b.t - a.t;
+  const u = dt > 1e-9 ? (tQuery - a.t) / dt : 0.0;
+  const va = a[field] ?? 0.0;
+  const vb = b[field] ?? 0.0;
+  return va + (vb - va) * u;
+}
+
+/**
+ * Analyze 3-timestamp articulatory-to-acoustic lag (IDEAS #31) and 10 ms boundary
+ * acceleration jumps Delta a_k = a(t_k^+) - a(t_k^-) (IDEAS #32) from AirTracer output.
+ */
+export function analyzeAirTracerBoundaryAndTiming(traced, opts = {}) {
+  const pcm = traced?.pcm || new Float32Array(0);
+  const sampleRate = traced?.sampleRate || 24000;
+  const plan = traced?.plan || { consEvents: [], totalDurationSec: pcm.length / sampleRate };
+  const telemetry = traced?.telemetry || [];
+
+  const boundaryStepSec = clamp(opts.boundaryStepSec ?? 0.010, 0.002, 0.050);
+  const inferredTelemDt = telemetry.length >= 2
+    ? Math.max(0.0005, (telemetry[telemetry.length - 1].t - telemetry[0].t) / (telemetry.length - 1))
+    : 0.008;
+  const h = clamp(opts.accelStepSec ?? Math.max(0.001, inferredTelemDt), 0.0005, 0.010);
+
+  // 1) 3-timestamp lag table (IDEAS #31)
+  const timingTable = [];
+  const winSamples = Math.max(12, Math.round(0.002 * sampleRate));
+  const hopSamples = Math.max(4, Math.round(0.0005 * sampleRate));
+  const windowRms = (tCenter) => {
+    const start = clamp(Math.round(tCenter * sampleRate) - (winSamples >> 1), 0, Math.max(0, pcm.length - winSamples));
+    if (pcm.length === 0) return 0.0;
+    let sq = 0.0;
+    const end = Math.min(pcm.length, start + winSamples);
+    for (let i = start; i < end; i++) sq += pcm[i] * pcm[i];
+    return Math.sqrt(sq / Math.max(1, end - start));
+  };
+
+  for (const ce of plan.consEvents || []) {
+    const tCommanded = Number(ce.tOnset.toFixed(4));
+    let tTractMoved = null;
+    if (telemetry.length >= 2) {
+      const baselineT = Math.max(telemetry[0].t, ce.tOnset - 0.028);
+      const trackField = (ce.spec?.velum ?? 0) > 0.1
+        ? 'velumArea'
+        : ce.tier === 'lip'
+          ? 'lipArea'
+          : 'minArea';
+      const baseVal = interpTelemetryField(telemetry, baselineT, trackField);
+      const searchEnd = Math.min(telemetry[telemetry.length - 1].t, ce.tReleaseEnd + 0.010);
+      for (const row of telemetry) {
+        if (row.t < baselineT || row.t > searchEnd) continue;
+        const val = row[trackField] ?? baseVal;
+        const moved = trackField === 'velumArea'
+          ? val > baseVal + 0.04
+          : Math.abs(val - baseVal) > Math.max(0.03, Math.abs(baseVal) * 0.12);
+        if (moved) {
+          tTractMoved = Number(row.t.toFixed(4));
+          break;
+        }
+      }
+    }
+
+    let tAcousticEmerged = null;
+    if (pcm.length >= winSamples) {
+      const manner = ce.spec?.manner || 'stop';
+      const searchStart = (manner === 'stop' || manner === 'affr')
+        ? Math.max(0.0, ce.tHoldEnd - 0.006)
+        : Math.max(0.0, ce.tOnset - 0.010);
+      const searchEnd = Math.min(pcm.length / sampleRate, ce.tReleaseEnd + 0.025);
+      const preRms = windowRms(Math.max(0.0, searchStart - 0.004));
+      let bestT = searchStart;
+      let bestSlope = -Infinity;
+      let prevR = preRms;
+      const dtHop = hopSamples / sampleRate;
+      for (let t = searchStart; t <= searchEnd; t += dtHop) {
+        const r = windowRms(t);
+        const slope = r - prevR;
+        if (slope > bestSlope) {
+          bestSlope = slope;
+          bestT = t;
+        }
+        prevR = r;
+      }
+      if (bestSlope > 1e-4 || windowRms(bestT) > preRms * 1.25 + 1e-4) {
+        tAcousticEmerged = Number(bestT.toFixed(4));
+      }
+    }
+
+    timingTable.push({
+      cons: ce.cons,
+      tier: ce.tier,
+      manner: ce.spec?.manner || '',
+      tCommanded,
+      tTractMoved,
+      tAcousticEmerged,
+      lagTractMs: tTractMoved != null ? Number(((tTractMoved - tCommanded) * 1000.0).toFixed(2)) : null,
+      lagAcousticMs: tAcousticEmerged != null ? Number(((tAcousticEmerged - tCommanded) * 1000.0).toFixed(2)) : null
+    });
+  }
+
+  // 2) 10 ms boundary acceleration jump Delta a_k = a(t_k^+) - a(t_k^-) (IDEAS #32)
+  const boundaries = [];
+  const fields = ['lipArea', 'velumArea', 'minArea'];
+  const maxAbsJump = { lipArea: 0.0, velumArea: 0.0, minArea: 0.0 };
+  if (telemetry.length >= 5) {
+    const tMin = telemetry[0].t + 2.0 * h;
+    const tMax = telemetry[telemetry.length - 1].t - 2.0 * h;
+    const kStart = Math.max(1, Math.ceil(tMin / boundaryStepSec));
+    const kEnd = Math.floor(tMax / boundaryStepSec);
+    const invH2 = 1.0 / (h * h);
+    for (let k = kStart; k <= kEnd; k++) {
+      const tk = k * boundaryStepSec;
+      const entry = { k, t: Number(tk.toFixed(4)) };
+      for (const f of fields) {
+        const xm2 = interpTelemetryField(telemetry, tk - 2.0 * h, f);
+        const xm1 = interpTelemetryField(telemetry, tk - h, f);
+        const x0 = interpTelemetryField(telemetry, tk, f);
+        const xp1 = interpTelemetryField(telemetry, tk + h, f);
+        const xp2 = interpTelemetryField(telemetry, tk + 2.0 * h, f);
+        const aLeft = (x0 - 2.0 * xm1 + xm2) * invH2;
+        const aRight = (xp2 - 2.0 * xp1 + x0) * invH2;
+        const deltaA = aRight - aLeft;
+        entry[f] = {
+          aLeft: Number(aLeft.toFixed(2)),
+          aRight: Number(aRight.toFixed(2)),
+          deltaA: Number(deltaA.toFixed(2))
+        };
+        const absD = Math.abs(deltaA);
+        if (absD > maxAbsJump[f]) maxAbsJump[f] = Number(absD.toFixed(2));
+      }
+      boundaries.push(entry);
+    }
+  }
+
+  return {
+    telemetryCount: telemetry.length,
+    telemetryStepEstSec: Number(inferredTelemDt.toFixed(5)),
+    accelStepSec: Number(h.toFixed(5)),
+    boundaryStepSec,
+    timingTable,
+    boundaries,
+    maxAbsJump
+  };
 }

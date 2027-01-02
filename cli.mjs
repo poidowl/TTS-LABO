@@ -16,7 +16,14 @@
 import fs from "node:fs";
 import path from "node:path";
 import {
+  synthHaruko,
+  synthAkina,
+  AKINA_PRESETS,
+  evaluateAkinaHusky,
+  formatAkinaAuditMarkdown,
   synthKarui,
+  synthGrok,
+  resolveGrokEngine,
   synthChimera01,
   synthKuda,
   synthHikkoshi,
@@ -40,10 +47,16 @@ import {
   encodeWav,
   decodeWav,
   concatSamplesWithPause,
-  synthGrok,
-  resolveGrokEngine,
+  runKoe3CommonBenchmark,
+  formatKoe3CommonScorecardMarkdown,
   evaluateUnifiedGate,
   formatUnifiedGateReport,
+  evaluateMimiJidou,
+  runMimiJidouBenchmark,
+  formatMimiJidouBenchmarkMarkdown,
+  auditJidouBlindSpots,
+  formatJidouBlindSpotOracleMarkdown,
+  speakKanaViaAstraAris,
 } from "./src/index.mjs";
 import { renderLagPng } from "./src/render_lag_png.mjs";
 
@@ -54,6 +67,27 @@ export function runEngine(engine, text, opts = {}) {
   // Haruko family and Astra Solo 02 share synthGrok. `astra` stays the KUDA preset below.
   if (resolveGrokEngine(engine)) {
     return synthGrok(text, { ...opts, engine });
+  }
+  if (Object.prototype.hasOwnProperty.call(AKINA_PRESETS, engine)) {
+    return synthAkina(text, {
+      preset: engine,
+      seed,
+      ...(opts.f0 !== undefined ? { baseF0: opts.f0 } : {}),
+      ...(opts.silkHz !== undefined ? { silkFreq: opts.silkHz } : {}),
+      ...(opts.tilt !== undefined ? { tiltDbPerOct: opts.tilt } : {}),
+      ...(opts.tempo !== undefined ? { tempoRate: opts.tempo } : {}),
+      ...(opts.async !== undefined ? { articulatorAsync: opts.async } : {}),
+      ...(opts.openA !== undefined ? { openABloom: opts.openA } : {}),
+      ...(opts.consClarity !== undefined ? { consonantClarity: opts.consClarity } : {}),
+      ...(opts.vowelRichness !== undefined ? { vowelRichness: opts.vowelRichness } : {}),
+      ...(opts.huskyBreath !== undefined ? { huskyBreath: opts.huskyBreath } : {}),
+      ...((opts.chirimenCents ?? opts.chirimenDepthCents) !== undefined ? { chirimenDepthCents: opts.chirimenCents ?? opts.chirimenDepthCents } : {}),
+      ...(opts.jawClose !== undefined ? { jawClose: opts.jawClose } : {}),
+      ...(opts.nasalVeil !== undefined ? { sweetNasalVeil: opts.nasalVeil } : {}),
+      ...(opts.tsuyaGloss !== undefined ? { tsuyaGloss: opts.tsuyaGloss } : {}),
+      ...(opts.tailBreathMs !== undefined ? { tailBreathMs: opts.tailBreathMs } : {}),
+      ...(opts.swing !== undefined ? { whisperToEdgeSwing: opts.swing } : {}),
+    });
   }
   if (engine === "chimera") {
     return synthChimera01(text, { seed, eps: opts.eps, coStiff: opts.co, inertiaMs: opts.inertia, lungRateScale: opts.lung });
@@ -82,7 +116,7 @@ export function runEngine(engine, text, opts = {}) {
     const r = synthBioReference(text, { preset: "female_ideal", sr: 48000, seed });
     return { samples: r.samples, sr: r.sr, wav: encodeWav(r.samples, r.sr) };
   }
-  throw new Error(`Unknown engine: ${engine} (expected haruko|koharu|sayo|tsuya_neon|tsuya_deep|tsuya_fresh|solo02|karui|sotto|kibi|tsuya|chimera|astra|hikkoshi|kusanagi|bioref)`);
+  throw new Error(`Unknown engine: ${engine} (expected haruko|koharu|solo02|karui|sotto|kibi|tsuya|akina|akina_talk|akina_tsuya|akina_desire|akina_velvet|akina_whisper|chimera|astra|hikkoshi|kusanagi|bioref)`);
 }
 
 function loadWavDir(dirPath, group) {
@@ -113,6 +147,8 @@ const argv = process.argv.slice(2);
 let engine = "haruko";
 let outPath = null;
 let inspectWav = null;
+let akinaAuditWav = null;
+let akinaWhisperMode = false;
 let caressWav = null;
 let mimiWav = null;
 let linkWav = null;
@@ -122,13 +158,22 @@ let runFlightCorpus = false;
 let refWav = null;
 let lagPngIn = null;
 let runBench = false;
+let runKoe3Bench = false;
+let runJidouBench = false;
+let jidouWav = null;
+let jidouGuide = null;
+let parrotOutWav = null;
+let jidouOracleWav = null;
+let runJidouCorpusOracle = false;
+let koe3BenchWav = null;
+let koe3BenchFast = false;
 let runAudit = false;
 let runGate = false;
 let gateWav = null;
 let mdOut = false;
 let jsonOut = false;
 let seed = 2026;
-let eps, co, inertia, lung, f0, silkHz, tilt, tempo, asyncAmt, openA, consClarity, vowelRichness;
+let eps, co, inertia, lung, f0, silkHz, tilt, tempo, asyncAmt, openA, consClarity, vowelRichness, huskyBreath, chirimenCents, swing, jawClose, nasalVeil, tsuyaGloss, tailBreathMs;
 const idealDirs = [];
 const candDirs = [];
 const texts = [];
@@ -136,6 +181,15 @@ const texts = [];
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i];
   if (a === "--bench") runBench = true;
+  else if (a === "--koe3-bench") runKoe3Bench = true;
+  else if (a === "--jidou-bench") runJidouBench = true;
+  else if (a === "--jidou") jidouWav = argv[++i];
+  else if (a === "--jidou-guide") jidouGuide = argv[++i];
+  else if (a === "--parrot-out") parrotOutWav = argv[++i];
+  else if (a === "--jidou-oracle") jidouOracleWav = argv[++i];
+  else if (a === "--jidou-corpus-oracle") runJidouCorpusOracle = true;
+  else if (a === "--koe3-wav") koe3BenchWav = argv[++i];
+  else if (a === "--koe3-fast") koe3BenchFast = true;
   else if (a === "--audit") runAudit = true;
   else if (a === "--gate") {
     runGate = true;
@@ -151,6 +205,8 @@ for (let i = 0; i < argv.length; i++) {
   } else if (a === "-e" || a === "--engine") engine = argv[++i];
   else if (a === "-o" || a === "--out") outPath = argv[++i];
   else if (a === "--inspect") inspectWav = argv[++i];
+  else if (a === "--akina-audit") akinaAuditWav = argv[++i];
+  else if (a === "--whisper-mode") akinaWhisperMode = true;
   else if (a === "--caress") caressWav = argv[++i];
   else if (a === "--mimi") mimiWav = argv[++i];
   else if (a === "--link") linkWav = argv[++i];
@@ -169,6 +225,13 @@ for (let i = 0; i < argv.length; i++) {
   else if (a === "--open-a") openA = Number(argv[++i]);
   else if (a === "--cons-clarity") consClarity = Number(argv[++i]);
   else if (a === "--vowel-richness") vowelRichness = Number(argv[++i]);
+  else if (a === "--husky-breath") huskyBreath = Number(argv[++i]);
+  else if (a === "--chirimen-cents") chirimenCents = Number(argv[++i]);
+  else if (a === "--swing") swing = Number(argv[++i]);
+  else if (a === "--jaw-close") jawClose = Number(argv[++i]);
+  else if (a === "--nasal-veil") nasalVeil = Number(argv[++i]);
+  else if (a === "--tsuya-gloss") tsuyaGloss = Number(argv[++i]);
+  else if (a === "--tail-breath-ms") tailBreathMs = Number(argv[++i]);
   else if (a === "--eps") eps = Number(argv[++i]);
   else if (a === "--co") co = Number(argv[++i]);
   else if (a === "--inertia") inertia = Number(argv[++i]);
@@ -177,6 +240,8 @@ for (let i = 0; i < argv.length; i++) {
     console.log([
       "Usage:",
       "  node cli.mjs [options] \"<日本語テキスト>\"",
+      "  node cli.mjs -e akina \"恋なんて、もう、知らないわー。\" -o akina.wav",
+      "  node cli.mjs --akina-audit <audio.wav> [--whisper-mode] [--markdown|--json]",
       "  node cli.mjs --gate <audio.wav> [--json]",
       "  node cli.mjs --gate -e <engine> [\"<テキスト>\"] [--json]",
       "  node cli.mjs --flight <audio.wav> [--json]",
@@ -188,6 +253,11 @@ for (let i = 0; i < argv.length; i++) {
       "  node cli.mjs --lag-png <input.wav> -o <lag_skeleton.png>",
       "  node cli.mjs --inspect <audio.wav> [--json]",
       "  node cli.mjs --bench [--json]",
+      "  node cli.mjs --koe3-bench [--koe3-wav <sample_all_talk.wav>] [--koe3-fast] [--markdown|--json]",
+      "  node cli.mjs --jidou <audio.wav> [--jidou-guide sil,s,a,cl,k,i,sil] [--parrot-out <parrot.wav>] [--json]",
+      "  node cli.mjs --jidou-bench [--markdown|--json]",
+      "  node cli.mjs --jidou-oracle <audio.wav> [--jidou-guide ...] [--json]",
+      "  node cli.mjs --jidou-corpus-oracle [--json]",
       "",
       "Options:",
       "  -e, --engine <haruko|koharu|sayo|tsuya_neon|tsuya_deep|tsuya_fresh|solo02|karui|chimera|astra|hikkoshi|kusanagi|bioref>  Engine (default: haruko). solo02 is Astra Solo 02 wasm. astra is the JS KUDA preset. node grok.mjs speaks the same Haruko and Solo 02 paths.",
@@ -219,6 +289,138 @@ for (let i = 0; i < argv.length; i++) {
     console.error(`Unknown option: ${a}`);
     process.exit(1);
   }
+}
+
+
+const JIDOU_KANA_MAP = {
+  "あ":["a"],"い":["i"],"う":["u"],"え":["e"],"お":["o"],
+  "か":["k","a"],"き":["k","i"],"く":["k","u"],"け":["k","e"],"こ":["k","o"],
+  "が":["g","a"],"ぎ":["g","i"],"ぐ":["g","u"],"げ":["g","e"],"ご":["g","o"],
+  "さ":["s","a"],"し":["sh","i"],"す":["s","u"],"せ":["s","e"],"そ":["s","o"],
+  "ざ":["z","a"],"じ":["j","i"],"ず":["z","u"],"ぜ":["z","e"],"ぞ":["z","o"],
+  "た":["t","a"],"ち":["ch","i"],"つ":["ts","u"],"て":["t","e"],"と":["t","o"],
+  "だ":["d","a"],"ぢ":["j","i"],"づ":["z","u"],"で":["d","e"],"ど":["d","o"],
+  "な":["n","a"],"に":["n","i"],"ぬ":["n","u"],"ね":["n","e"],"の":["n","o"],
+  "は":["h","a"],"ひ":["h","i"],"ふ":["f","u"],"へ":["h","e"],"ほ":["h","o"],
+  "ば":["b","a"],"び":["b","i"],"ぶ":["b","u"],"べ":["b","e"],"ぼ":["b","o"],
+  "ぱ":["p","a"],"ぴ":["p","i"],"ぷ":["p","u"],"ぺ":["p","e"],"ぽ":["p","o"],
+  "ま":["m","a"],"み":["m","i"],"む":["m","u"],"め":["m","e"],"も":["m","o"],
+  "や":["y","a"],"ゆ":["y","u"],"よ":["y","o"],
+  "ら":["r","a"],"り":["r","i"],"る":["r","u"],"れ":["r","e"],"ろ":["r","o"],
+  "わ":["w","a"],"を":["o"],"ん":["N"],"っ":["cl"],
+  "きゃ":["ky","a"],"きゅ":["ky","u"],"きょ":["ky","o"],
+  "ぎゃ":["gy","a"],"ぎゅ":["gy","u"],"ぎょ":["gy","o"],
+  "しゃ":["sh","a"],"しゅ":["sh","u"],"しょ":["sh","o"],
+  "じゃ":["j","a"],"じゅ":["j","u"],"じょ":["j","o"],
+  "ちゃ":["ch","a"],"ちゅ":["ch","u"],"ちょ":["ch","o"],
+  "にゃ":["ny","a"],"にゅ":["ny","u"],"にょ":["ny","o"],
+  "ひゃ":["hy","a"],"ひゅ":["hy","u"],"ひょ":["hy","o"],
+  "びゃ":["by","a"],"びゅ":["by","u"],"びょ":["by","o"],
+  "ぴゃ":["py","a"],"ぴゅ":["py","u"],"ぴょ":["py","o"],
+  "みゃ":["my","a"],"みゅ":["my","u"],"みょ":["my","o"],
+  "りゃ":["ry","a"],"りゅ":["ry","u"],"りょ":["ry","o"],
+};
+function kanaToJidouGuide(kana) {
+  const ph = ["sil"];
+  let i = 0;
+  while (i < kana.length) {
+    const ch = kana[i];
+    if (" 、。，．！？!?「」『』・".includes(ch)) {
+      if (ph[ph.length - 1] !== "pau" && ph[ph.length - 1] !== "sil") ph.push("pau");
+      i++; continue;
+    }
+    const two = kana.slice(i, i + 2);
+    if (JIDOU_KANA_MAP[two]) { ph.push(...JIDOU_KANA_MAP[two]); i += 2; continue; }
+    if (ch === "ー" && ph.length > 1) { ph.push(ph[ph.length - 1]); i++; continue; }
+    if (JIDOU_KANA_MAP[ch]) ph.push(...JIDOU_KANA_MAP[ch]);
+    i++;
+  }
+  if (ph[ph.length - 1] === "pau") ph.pop();
+  ph.push("sil");
+  return ph;
+}
+
+if (runJidouCorpusOracle) {
+  const corpus = JSON.parse(fs.readFileSync(new URL("./tools/carbon-eval/corpus_ja.json", import.meta.url), "utf8"));
+  const items = corpus.map((item) => {
+    const r = speakKanaViaAstraAris(item.kana, { cast: "nukumi", tempo: 1.0 });
+    return { id: item.id, samples: r.samples, sr: r.sr, guidePhones: kanaToJidouGuide(item.kana) };
+  });
+  const oracle = auditJidouBlindSpots(items);
+  if (jsonOut) console.log(JSON.stringify(oracle, null, 2));
+  else console.log(formatJidouBlindSpotOracleMarkdown(oracle));
+  process.exit(0);
+}
+
+if (jidouOracleWav) {
+  const dec = decodeWav(fs.readFileSync(jidouOracleWav));
+  const guidePhones = jidouGuide
+    ? jidouGuide.split(/[\s,]+/).map((s) => s.trim()).filter(Boolean)
+    : undefined;
+  const oracle = auditJidouBlindSpots({
+    id: path.basename(jidouOracleWav),
+    samples: dec.samples,
+    sr: dec.sampleRate,
+    ...(guidePhones ? { guidePhones } : {}),
+  });
+  if (jsonOut) console.log(JSON.stringify(oracle, null, 2));
+  else console.log(formatJidouBlindSpotOracleMarkdown(oracle));
+  process.exit(0);
+}
+
+if (runJidouBench) {
+  const rep = runMimiJidouBenchmark();
+  if (jsonOut) console.log(JSON.stringify(rep, null, 2));
+  else console.log(formatMimiJidouBenchmarkMarkdown(rep));
+  process.exit(rep.allPass ? 0 : 1);
+}
+
+if (jidouWav) {
+  const dec = decodeWav(fs.readFileSync(jidouWav));
+  const guidePhones = jidouGuide
+    ? jidouGuide.split(/[\s,]+/).map((s) => s.trim()).filter(Boolean)
+    : undefined;
+  const rep = evaluateMimiJidou(dec.samples, dec.sampleRate, {
+    ...(guidePhones ? { guidePhones } : {}),
+    returnResynth: Boolean(parrotOutWav),
+  });
+  if (parrotOutWav && rep.resynth && rep.resynth.samples.length > 0) {
+    fs.writeFileSync(parrotOutWav, encodeWav(rep.resynth.samples, rep.resynth.sr));
+  }
+  const { trajectory12B, resynth, ...cleanRep } = rep;
+  if (jsonOut) {
+    console.log(JSON.stringify({ file: jidouWav, ...cleanRep }, null, 2));
+  } else {
+    console.log(
+      `[MIMI-Jidou 耳道] ${path.basename(jidouWav)} -> speech=${rep.hasSpeech} (pUtt=${rep.pUtt}) | mode=${rep.mode} | kana="${rep.kana}" [${rep.phones.join(" ")}] | lambda0=${rep.vessel.lambda0} (phar=${rep.vessel.lambdaPharynx}, oral=${rep.vessel.lambdaOral}, alphaOq=${rep.vessel.alphaOq}) | F0=${rep.medianF0Hz}Hz | packet=${rep.packetBytes}B | parrotMAE=${rep.closedLoopErbMaeDb}dB`
+    );
+  }
+  process.exit(0);
+}
+
+if (runKoe3Bench) {
+  const rep = runKoe3CommonBenchmark({
+    ...(koe3BenchWav ? { wavPath: koe3BenchWav } : {}),
+    fast: koe3BenchFast,
+  });
+  if (jsonOut) console.log(JSON.stringify(rep, null, 2));
+  else console.log(formatKoe3CommonScorecardMarkdown(rep));
+  process.exit(rep.summary.allPass ? 0 : 1);
+}
+
+if (akinaAuditWav) {
+  const dec = decodeWav(fs.readFileSync(akinaAuditWav));
+  const rep = evaluateAkinaHusky(dec.samples, dec.sampleRate, { whisperMode: akinaWhisperMode });
+  if (jsonOut) {
+    console.log(JSON.stringify({ file: akinaAuditWav, ...rep }, null, 2));
+  } else if (mdOut) {
+    console.log(formatAkinaAuditMarkdown(rep, path.basename(akinaAuditWav)));
+  } else {
+    console.log(
+      `[Akina 5-Axis Audit] ${path.basename(akinaAuditWav)} -> verdict=${rep.verdict} (${rep.akinaScorePct}%, axes=${rep.passedAxesCount}/5, gates=${rep.allGatesClear ? "ALL_CLEAR" : "FLAGGED"}) | F0=${rep.metrics.medianF0Hz}Hz | swing=${rep.metrics.adductionSwingDb}dB | chirimen=${rep.metrics.chirimenEarlyCents}c->${rep.metrics.chirimenLateCents}c(${rep.metrics.chirimenRateHz}Hz) | air4-10k=${rep.metrics.highBand4k10kPct}% | tailLift=+${rep.metrics.tailExhaleLiftDb}dB`
+    );
+  }
+  process.exit(0);
 }
 
 if (runGate) {
@@ -273,7 +475,7 @@ if (flightWav) {
 
 if (runFlightCorpus) {
   const rep = evaluateFlight8Corpus((line) =>
-    runEngine(engine, line, { seed, eps, co, inertia, lung, f0, silkHz, tilt, tempo, async: asyncAmt, openA, consClarity, vowelRichness })
+    runEngine(engine, line, { seed, eps, co, inertia, lung, f0, silkHz, tilt, tempo, async: asyncAmt, openA, consClarity, vowelRichness, huskyBreath, chirimenCents, swing, jawClose, nasalVeil, tsuyaGloss, tailBreathMs })
   );
   if (jsonOut) {
     console.log(JSON.stringify({ engine, vowelRichness: vowelRichness ?? 1.0, ...rep }, null, 2));
@@ -410,7 +612,7 @@ if (runBench) {
 }
 
 const phrase = texts.join(" ").trim() || BENCH_PHRASE;
-const res = runEngine(engine, phrase, { seed, eps, co, inertia, lung, f0, silkHz, tilt, tempo, async: asyncAmt, openA, consClarity, vowelRichness });
+const res = runEngine(engine, phrase, { seed, eps, co, inertia, lung, f0, silkHz, tilt, tempo, async: asyncAmt, openA, consClarity, vowelRichness, huskyBreath, chirimenCents, swing, jawClose, nasalVeil, tsuyaGloss, tailBreathMs });
 const rep = evaluate10Axes(res.samples, res.sr);
 const caress = measureAirCaress1D(res.samples, res.sr);
 const mimi = evaluateMimi01(res.samples, res.sr);

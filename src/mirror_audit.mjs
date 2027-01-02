@@ -1424,9 +1424,44 @@ export function evaluateMirror16(samples, sampleRate, opts = {}) {
 
   const coreTriggered = mirrors.filter((x) => x.tier === "core" && x.triggered);
   const diagTriggered = mirrors.filter((x) => x.tier !== "core" && x.triggered);
+  const trigSet = new Set(mirrors.filter((x) => x.triggered).map((x) => x.id));
+
+  const preListenReasons = [];
+  if (coreTriggered.length > 0) {
+    preListenReasons.push(...coreTriggered.map((x) => `CORE:${x.id}`));
+  }
+  if (trigSet.has("T12_SLACK_GLOTTAL_MUMBLE") && inv.adductionSwingDb < 0.9) {
+    preListenReasons.push("SLACK_OR_INVERTED_GLOTTAL_ADDUCTION(T12)");
+  }
+  if (trigSet.has("T22_SUBHARMONIC_CRACK_OR_DARK_VALLEY") && inv.subharmonicCrackCount >= 2 && inv.adductionSwingDb < 3.4) {
+    preListenReasons.push(`SUBHARMONIC_CRACK_WITH_SLACK_ADDUCTION(T12+T22:${inv.subharmonicCrackCount})`);
+  }
+  if (trigSet.has("T22_SUBHARMONIC_CRACK_OR_DARK_VALLEY") && inv.subharmonicCrackCount >= 3) {
+    preListenReasons.push(`SUBHARMONIC_PERIOD_DOUBLING_CRACKS(T22:${inv.subharmonicCrackCount})`);
+  }
+  if (trigSet.has("T23_COCHLEAR_PHASE_LOCK_BUZZER")) {
+    preListenReasons.push("COCHLEAR_PHASE_LOCK_BUZZER(T23)");
+  }
+  if (trigSet.has("T24_PINCHED_CULDESAC_OR_WHISPER_SIZZLE") && trigSet.has("T25_HYPERNASAL_F1_COLLAPSE_AND_TWANG")) {
+    preListenReasons.push("PINCHED_TWANG_F1_COLLAPSE(T24+T25)");
+  }
+  if (trigSet.has("T10_DEAD_DIGITAL_PAUSE") && (inv.pauseFloorRelDb <= -72 || trigSet.has("T11_ANDROID_HIGH_BAND_LOCK"))) {
+    preListenReasons.push("DEAD_DIGITAL_VACUUM_PAUSE(T10)");
+  }
+  if (trigSet.has("T18_DRY_CONSONANT_OR_MALE_WHISPER") && inv.consDryScratchDb > 4.8) {
+    preListenReasons.push("SEVERE_DRY_SANDPAPER_CONSONANT(T18)");
+  }
+  if (diagTriggered.length >= 3) {
+    preListenReasons.push(`MULTI_AXIS_DEFECT_OVERLOAD(${diagTriggered.length}_axes)`);
+  }
+  if (opts.sobrietyVerdict && opts.sobrietyVerdict.startsWith("FAIL_")) {
+    preListenReasons.push(`SOBRIETY:${opts.sobrietyVerdict}`);
+  }
 
   return {
     verdict: coreTriggered.length === 0 ? "SURVIVED_CANDIDATE" : "REJECTED_CORE",
+    preListeningVerdict: preListenReasons.length === 0 ? "PASS_PRE_LISTEN" : "REJECTED_PRE_LISTEN",
+    preListeningReasons: preListenReasons,
     coreVetoCount: coreTriggered.length,
     diagDefectCount: diagTriggered.length,
     total10Pct: axes10.total10Pct,
@@ -1434,6 +1469,33 @@ export function evaluateMirror16(samples, sampleRate, opts = {}) {
     lag,
     invariants: inv,
     mirrors,
+  };
+}
+
+/**
+ * Strict Pre-Listening Falsification Gate ("聞く前不合格ゲート"):
+ * Keeps Ideal Reference Shelf (`BioRef`, `Haruko`) at 0 false positives while catching
+ * buzzer phase-lock (`T23`), pinched-nose F1 collapse (`T24+T25`), dead digital pauses (`T10`),
+ * severe dry consonant hiss (`T18`), drunk/slurred vowel drift, and >=3-axis defect accumulation
+ * BEFORE human listening.
+ */
+export function evaluatePreListeningGate(samples, sampleRate, opts = {}) {
+  const m = opts.mirrorResult ?? evaluateMirror16(samples, sampleRate, opts);
+  const reasons = [...(m.preListeningReasons || [])];
+  if (opts.sobrietyVerdict && opts.sobrietyVerdict.startsWith("FAIL_") && !reasons.some((r) => r.startsWith("SOBRIETY:"))) {
+    reasons.push(`SOBRIETY:${opts.sobrietyVerdict}`);
+  }
+  if (typeof opts.postStopTreblePeaks === "number" && opts.postStopTreblePeaks > 0) {
+    reasons.push(`EXPOSED_POST_STOP_PEAKS(${opts.postStopTreblePeaks})`);
+  }
+  return {
+    verdict: reasons.length === 0 ? "PASS_PRE_LISTEN" : "REJECTED_PRE_LISTEN",
+    passed: reasons.length === 0,
+    reasons,
+    coreVerdict: m.verdict,
+    coreVetoCount: m.coreVetoCount,
+    diagDefectCount: m.diagDefectCount,
+    triggeredMirrors: m.mirrors.filter((x) => x.triggered).map((x) => x.id),
   };
 }
 

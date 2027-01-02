@@ -2956,6 +2956,18 @@ A reading list for deciding what a voice score must store, what a renderer shoul
 - 何がわかった：日本語が分かる885名が既に魅力的と評価されていた自然音声1800区間の一部（各30区間）を6段階で評定。検証・試験の発話別男女群平均の相関r=.65、同じ声に正反対の判定もあった。F0以外の要因も示唆、WavLM話者表現とt-SNEは探索的可視化であり好みの予測器が実証されたわけではない。元データの選抜、話者性別が聴取者の注釈であることに注意。録音の再配布・学習許諾は別途確認。
 - ラボで何を一つ試す：ユーザーが既に判定した許可済み音声について、可読DSP特徴と好みの順位を話者別・未評価の文で検証。平均MOSに還元せず、判定一致度や好みの分布も保存する。
 
+**Towards a unified model for low bit-rate speech coding using a recognition-synthesis approach** — W. J. Holmes (ICSLP 1998) [原典・本文](https://www.isca-archive.org/icslp_1998/holmes98_icslp.html) / DOI: 10.21437/ICSLP.1998-380
+- 何がわかった：音声認識側の区間HMMがF1–F3の直線的な移動を捉え、同じ区間の共鳴周波数・振幅・F0・有声度を並列フォルマント合成器に渡す。10 msごと6000 bit/sから、話者非依存の連続数字600–800 bit/s、話者依存500語の発話800–1000 bit/s（無音除外）に低減。滑らかな接続の区間は開始値を省略、声門の急変は別処理。著者の非公式試聴では明瞭度と話者性が残ったが、人数・定量聴取成績は示されず、自由音素PERや未録音テキストの合成モデルの証明ではない。
+- ラボで何を一つ試す：同一のGenesis出力を分析し、10 msの制御列をMIMIの区間内で可逆に近似する試験。音素ラベル正誤と区間近似誤差を分け、元の声の特徴が失われる境界だけ細かくする比較を行う。
+
+**Acoustic parameters of voice individuality and voice-quality control by analysis-synthesis method** — Kuwabara & Takagi (SCST 1990) [原典要旨](https://www.isca-archive.org/scst_1990/kuwabara90_scst.html)
+- 何がわかった：F0・共鳴ピーク周波数・帯域幅を独立に操作した分析再合成の実験で、著者は下位3つの共鳴ピークの移動が話者性に特に効き、一様な5%移動で元話者らしさが失われたと報告。F0と帯域幅の操作の影響は比較的小さい。要旨のみ確認、人数・話者・文・評定方法不明。5%を普遍的閾値と扱ったり、声道長だけで全話者性が決まるという主張には使えない。
+- ラボで何を一つ試す：同一のDSP声・F0・文で、F1〜F3の一様伸縮だけを±5%以内で小刻みに変えて盲検したときの話者性とkawaiiの別々の変化を検証する。
+
+**A mobile phone embedded digit-recognition** — Lévy, Linares & Bonastre (DSPinV 2005) [原典要旨](https://www.isca-archive.org/dspinv_2005/levy05_dspinv.html)
+- 何がわかった：状態ごとにガウス分布を全保存せず、共有分布表に対する変換値を保存する方式。フランス語の車内雑音付きVODIS数字認識、音響モデル50/100 kB上限の検討で100 kB未満の数字誤り率約10.9%、同容量のHMM基準より1ポイント未満悪化と報告。要旨のみ確認、実行時RAM、話者数、公開実装、学習時間は不明。限定数字語彙でありMIMIの自由音素PERとは別競技。
+- ラボで何を一つ試す：MIMIの音響表で似た分布を共有し、音素・話者条件ごとに差分だけ保持する場合と現行表を比較。保存バイト数、ピークRAM、未学習話者PERを別に測る。
+
 ## 比較を始める前に / Before listening
 
 1. **何を聴いたら仮説が外れるか**を一行で書く。波形の近さ、聞き取れた言葉、声らしさ、好みを別にする。

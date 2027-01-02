@@ -2,7 +2,7 @@
 
 読み取り専用の監査。削除・改名・タグ作成はしていない。
 対象は `poidowl/TTS-LABO` と `poidowl/genesis` のリモート先端。日時は JST。
-この PR 作業枝 `cursor/update-research-map-cd0f` は既存棟ではないので表から外した。
+棚卸し時点の作業枝は既存棟ではないので表から外した。その後 `cursor/update-research-map-cd0f` は `main` に、`cursor/dm-langs-ja-cd0f` は `Neon` に合流済み。
 
 ## 数え方
 
@@ -25,7 +25,7 @@
 | その他の TTS-LABO | `main` |
 | genesis の非 S | genesis `main` |
 
-`Neon-dm-restart` は `Neon` の祖先で、未統合 0。指示書はこちらを DM 本流としたが、実測の本流先端は `Neon` `d550c6c`。
+`Neon-dm-restart` は `Neon` の祖先で、未統合 0。指示書はこちらを DM 本流としたが、実測の本流先端は `Neon` `48dc2b0`。
 `docs/paper-ears` には現行図書館に無いコミットが 1 本ある（`5ae21f9` Serra and Smith 1990）。
 `core` `23c63af` の `src/unified_gate.mjs` は `main` / `Neon` / `mimi` の blob と一致しない。
 
@@ -112,7 +112,7 @@
 | `math/lag` | `645500f` | 2026-12-20 18:18 JST | A | `main` | 149 | Keep vocal algebra lag experiment under concepts |
 | `math/ports-03` | `d65c196` | 2026-12-21 00:15 JST | A | `main` | 156 | Move ports research under concepts/vocal-algebra |
 | `mimi` | `212d1d7` | 2026-12-31 18:35 JST | S | `mimi` | 0 | feat(mimi): MIMI R22 heavyweight unified continuous pure-DSP recognizer (1.40... |
-| `Neon` | `d550c6c` | 2027-01-01 19:44 JST | S | `Neon` | 0 | feat(audit): add Zero-FFT T26/F94 bandpass hiss shelf detector (Parseval-norm... |
+| `Neon` | `48dc2b0` | 2027-01-02 11:43 JST | S | `Neon` | 0 | Merge pull request #70 from poidowl/cursor/dm-langs-ja-cd0f |
 | `Neon-dm-restart` | `bc3b728` | 2026-12-31 21:01 JST | A | `Neon` | 0 | fully contained in Neon; directive treated bc3b728 as DM mainline |
 | `Neon-dm02-dm08` | `9253889` | 2026-12-21 16:18 JST | A | `Neon` | 0 | Eliminate DM02 detached HF noise and restore acoustic cohesion |
 | `Neon-dm02-m2wip` | `6c63e00` | 2026-12-21 02:05 JST | A | `Neon` | 0 | Complete DM02 M2 causal/sobriety fixes and M3 zero-EQ Tokyo resolver |
@@ -157,7 +157,7 @@
 ## 指示書との主な食い違い
 
 - 枝数は 102 + 13 = 115。
-- DM 本流の先端は `Neon-dm-restart` `bc3b728` ではなく `Neon` `d550c6c`。コードの `DM_RANK` は今も `DM06`。再開ゲート名は `DM10 → DM06`、入口コメントは `DM01` カウントダウン。後続コミットは Crystal-H1 `DM12` と hiss 修正。
+- DM 本流の先端は `Neon-dm-restart` `bc3b728` ではなく `Neon` `48dc2b0`。コードの `DM_RANK` は今も `DM06`。再開ゲート名は `DM10 → DM06`、入口コメントは `DM01` カウントダウン。後続は Crystal-H1 `DM12`、hiss 修正、日本語 `langs` 受け皿。
 - `PAPER-EARS.md` はリポジトリ直下ではなく `concepts/astra/PAPER-EARS.md`。先端のリンク付き文献行 692、ラボフック 635。
 - genesis の slim SHA `16d86f7` は実在し、`main` `ae57c5b` の祖先。`main` 先端そのものではない。差分は 35 files, +2959 / −8986（純減 6027 行）。現行 `main` の `npm test` は 28/28。
 - MIMI R22 の JSUT held-out 13.30% と FLEURS FEMALE 21.81% は R22 README にある。FLEURS 全体は 34.64%。整列誤差 0.46 ms は R22 README から見つからなかった。

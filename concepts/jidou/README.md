@@ -1,4 +1,4 @@
-# MIMI-Jidou v1.0（耳道 — Way of the Ear）
+# MIMI-Jidou v1.1（耳道 — Way of the Ear）
 
 ゼロ依存・ゼロ学習重み（`0 B`）・ゼロ言語モデル（`0 B`）で動作する純物理 DSP 日本語聴覚フロントエンド・逆調音推定器・統一セミマルコフ音素認識／強制アライナ・`12 B / 10 ms`（`9.6 kbps`）閉ループオウム返し反証器。
 
@@ -57,10 +57,10 @@ $$\ddot{x}(t) + 2\omega \dot{x}(t) + \omega^2 x(t) = \omega^2 x^*$$
 | 反証柱 | 指標 | 実測値 | 判定 |
 | :--- | :--- | :---: | :---: |
 | 1. 非音声耐性 | 無音・1/f 雑音・純音・ハム・クリック 20 種の誤発火 | `0 / 20` | PASS |
-| 2. 中立 2 軸 `VesselOp⁻¹` | `92 Hz` 男性（$\lambda_0=0.82$）〜`265 Hz` 女性（$\lambda_0=1.22$）最大誤差 | `0.0201`（$F_0$ 誤差 `1.06%`） | PASS |
+| 2. 中立 2 軸 `VesselOp⁻¹` | `92 Hz` 男性（$\lambda_0=0.82$）〜`265 Hz` 女性（$\lambda_0=1.22$）最大誤差 | `0.0158`（$F_0$ 誤差 `1.07%`） | PASS |
 | 3. ゼロ教師強制アライメント | 男女 3 話者平均の音素境界 MAE | `8.67 ms` | PASS |
 | 4. 辞書なし音響正直性 | `さっき`（`cl+破裂`）vs `さっし`（`cl+摩擦`）、`/ii/` vs `/i/` 弁別 | `true / true` | PASS |
-| 5. `12 B/10 ms` 閉ループ再合成 | 24-ERB 再構成スペクトル MAE（`9.6 kbps`） | `6.866 dB` | PASS |
+| 5. `12 B/10 ms` 閉ループ再合成 | 24-ERB 再構成スペクトル MAE（`9.6 kbps`） | `4.348 dB`（Fant 8極高次極補正 + Rothenberg Voice Bar） | PASS |
 | 6. 単一コア Pure-JS 速度 | 閉ループ再合成込み実時間倍率 | `19〜38x RT` | PASS |
 
 ## 使い方
@@ -82,4 +82,16 @@ node tools/carbon-eval/run_asr_cer.mjs --engines aris,haruko --backend jidou --o
 # インタラクティブ WebAudio + Canvas 耳道スタジオ（オフライン単一 HTML）の再ビルドと起動
 npm run build:jidou
 open concepts/jidou/studio.html
+```
+
+## 閉ループ残差オラクル（`auditJidouBlindSpots` / `--jidou-oracle`）
+
+入力波形から抽出した `12 B / 10 ms` 生理軌道だけで再合成したオウム返し波形を再び耳道フロントエンドに通し、**咽頭帯（250–700 Hz）・口腔帯（800–2700 Hz）・乱流/高次極帯（3.0–6.0 kHz）** の 3 帯域別に調音様式・音素ごとの再構成残差と符号付きバイアスを算出する。文字起こし無しの実人間録音にもそのまま適用できる。
+
+```bash
+# 固定 12 文コーパス全体の音素・調音様式別 物理盲点ランキング
+npm run jidou:oracle
+
+# 任意の実録音 WAV の閉ループ物理盲点マップ出力
+node cli.mjs --jidou-oracle your_voice.wav
 ```

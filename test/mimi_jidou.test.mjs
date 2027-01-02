@@ -19,6 +19,8 @@ import {
   makeJidouNonSpeechSuite,
   runMimiJidouBenchmark,
   formatMimiJidouBenchmarkMarkdown,
+  auditJidouBlindSpots,
+  formatJidouBlindSpotOracleMarkdown,
   encodeWav,
   resampleTo,
 } from "../src/index.mjs";
@@ -177,4 +179,25 @@ test("Offline concepts/jidou/studio.html bundle has zero external CDN links and 
   assert.ok(m && m[1].length > 5000, "studio.html must embed inline JIDOU core");
   // Verify browser script parses cleanly without SyntaxError
   assert.doesNotThrow(() => new Function(m[1]));
+});
+
+test("Closed-Loop Blind-Spot Residual Oracle decomposes per-manner and 3-subband residuals cleanly", () => {
+  const u1 = synthJidouPhysiologicalUtterance(["sil", "s", "a", "cl", "k", "i", "sil"], {
+    baseF0Hz: 240,
+    lambda0: 1.18,
+  });
+  const u2 = synthJidouPhysiologicalUtterance(["sil", "m", "i", "n", "a", "g", "a", "r", "a", "sil"], {
+    baseF0Hz: 110,
+    lambda0: 0.85,
+  });
+  const oracle = auditJidouBlindSpots([
+    { id: "u1", samples: u1.samples, sr: u1.sr, guidePhones: ["sil", "s", "a", "cl", "k", "i", "sil"] },
+    { id: "u2", samples: u2.samples, sr: u2.sr, guidePhones: ["sil", "m", "i", "n", "a", "g", "a", "r", "a", "sil"] },
+  ]);
+  assert.ok(oracle.totalActiveFrames > 40);
+  assert.ok(oracle.overallMaeDb > 0 && oracle.overallMaeDb < 9.0);
+  assert.ok(oracle.byManner.length >= 4);
+  assert.ok(oracle.byPhone.length >= 6);
+  const md = formatJidouBlindSpotOracleMarkdown(oracle);
+  assert.ok(md.includes("Blind-Spot Ranking by Articulatory Manner"));
 });

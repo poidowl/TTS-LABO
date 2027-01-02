@@ -18,7 +18,8 @@
     "eval:asr": "node tools/carbon-eval/run_asr_cer.mjs",
     "build:studio": "node tools/build_workbench.mjs",
     "jidou": "node cli.mjs --jidou-bench",
-    "build:jidou": "node tools/build_jidou_studio.mjs"
+    "build:jidou": "node tools/build_jidou_studio.mjs",
+    "jidou:oracle": "node cli.mjs --jidou-corpus-oracle"
   },
   "keywords": [
     "tts",

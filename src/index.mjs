@@ -151,4 +151,6 @@ export {
   makeJidouNonSpeechSuite,
   runMimiJidouBenchmark,
   formatMimiJidouBenchmarkMarkdown,
+  auditJidouBlindSpots,
+  formatJidouBlindSpotOracleMarkdown,
 } from "./mimi_jidou.mjs";

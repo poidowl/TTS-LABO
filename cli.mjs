@@ -51,6 +51,9 @@ import {
   evaluateMimiJidou,
   runMimiJidouBenchmark,
   formatMimiJidouBenchmarkMarkdown,
+  auditJidouBlindSpots,
+  formatJidouBlindSpotOracleMarkdown,
+  speakKanaViaAstraAris,
 } from "./src/index.mjs";
 import { renderLagPng } from "./src/render_lag_png.mjs";
 
@@ -160,6 +163,8 @@ let runJidouBench = false;
 let jidouWav = null;
 let jidouGuide = null;
 let parrotOutWav = null;
+let jidouOracleWav = null;
+let runJidouCorpusOracle = false;
 let koe3BenchWav = null;
 let koe3BenchFast = false;
 let runAudit = false;
@@ -179,6 +184,8 @@ for (let i = 0; i < argv.length; i++) {
   else if (a === "--jidou") jidouWav = argv[++i];
   else if (a === "--jidou-guide") jidouGuide = argv[++i];
   else if (a === "--parrot-out") parrotOutWav = argv[++i];
+  else if (a === "--jidou-oracle") jidouOracleWav = argv[++i];
+  else if (a === "--jidou-corpus-oracle") runJidouCorpusOracle = true;
   else if (a === "--koe3-wav") koe3BenchWav = argv[++i];
   else if (a === "--koe3-fast") koe3BenchFast = true;
   else if (a === "--audit") runAudit = true;
@@ -240,6 +247,8 @@ for (let i = 0; i < argv.length; i++) {
       "  node cli.mjs --koe3-bench [--koe3-wav <sample_all_talk.wav>] [--koe3-fast] [--markdown|--json]",
       "  node cli.mjs --jidou <audio.wav> [--jidou-guide sil,s,a,cl,k,i,sil] [--parrot-out <parrot.wav>] [--json]",
       "  node cli.mjs --jidou-bench [--markdown|--json]",
+      "  node cli.mjs --jidou-oracle <audio.wav> [--jidou-guide ...] [--json]",
+      "  node cli.mjs --jidou-corpus-oracle [--json]",
       "",
       "Options:",
       "  -e, --engine <haruko|koharu|chimera|astra|hikkoshi|kusanagi|bioref>  Engine to synthesize (default: haruko)",
@@ -270,6 +279,83 @@ for (let i = 0; i < argv.length; i++) {
     console.error(`Unknown option: ${a}`);
     process.exit(1);
   }
+}
+
+
+const JIDOU_KANA_MAP = {
+  "あ":["a"],"い":["i"],"う":["u"],"え":["e"],"お":["o"],
+  "か":["k","a"],"き":["k","i"],"く":["k","u"],"け":["k","e"],"こ":["k","o"],
+  "が":["g","a"],"ぎ":["g","i"],"ぐ":["g","u"],"げ":["g","e"],"ご":["g","o"],
+  "さ":["s","a"],"し":["sh","i"],"す":["s","u"],"せ":["s","e"],"そ":["s","o"],
+  "ざ":["z","a"],"じ":["j","i"],"ず":["z","u"],"ぜ":["z","e"],"ぞ":["z","o"],
+  "た":["t","a"],"ち":["ch","i"],"つ":["ts","u"],"て":["t","e"],"と":["t","o"],
+  "だ":["d","a"],"ぢ":["j","i"],"づ":["z","u"],"で":["d","e"],"ど":["d","o"],
+  "な":["n","a"],"に":["n","i"],"ぬ":["n","u"],"ね":["n","e"],"の":["n","o"],
+  "は":["h","a"],"ひ":["h","i"],"ふ":["f","u"],"へ":["h","e"],"ほ":["h","o"],
+  "ば":["b","a"],"び":["b","i"],"ぶ":["b","u"],"べ":["b","e"],"ぼ":["b","o"],
+  "ぱ":["p","a"],"ぴ":["p","i"],"ぷ":["p","u"],"ぺ":["p","e"],"ぽ":["p","o"],
+  "ま":["m","a"],"み":["m","i"],"む":["m","u"],"め":["m","e"],"も":["m","o"],
+  "や":["y","a"],"ゆ":["y","u"],"よ":["y","o"],
+  "ら":["r","a"],"り":["r","i"],"る":["r","u"],"れ":["r","e"],"ろ":["r","o"],
+  "わ":["w","a"],"を":["o"],"ん":["N"],"っ":["cl"],
+  "きゃ":["ky","a"],"きゅ":["ky","u"],"きょ":["ky","o"],
+  "ぎゃ":["gy","a"],"ぎゅ":["gy","u"],"ぎょ":["gy","o"],
+  "しゃ":["sh","a"],"しゅ":["sh","u"],"しょ":["sh","o"],
+  "じゃ":["j","a"],"じゅ":["j","u"],"じょ":["j","o"],
+  "ちゃ":["ch","a"],"ちゅ":["ch","u"],"ちょ":["ch","o"],
+  "にゃ":["ny","a"],"にゅ":["ny","u"],"にょ":["ny","o"],
+  "ひゃ":["hy","a"],"ひゅ":["hy","u"],"ひょ":["hy","o"],
+  "びゃ":["by","a"],"びゅ":["by","u"],"びょ":["by","o"],
+  "ぴゃ":["py","a"],"ぴゅ":["py","u"],"ぴょ":["py","o"],
+  "みゃ":["my","a"],"みゅ":["my","u"],"みょ":["my","o"],
+  "りゃ":["ry","a"],"りゅ":["ry","u"],"りょ":["ry","o"],
+};
+function kanaToJidouGuide(kana) {
+  const ph = ["sil"];
+  let i = 0;
+  while (i < kana.length) {
+    const ch = kana[i];
+    if (" 、。，．！？!?「」『』・".includes(ch)) {
+      if (ph[ph.length - 1] !== "pau" && ph[ph.length - 1] !== "sil") ph.push("pau");
+      i++; continue;
+    }
+    const two = kana.slice(i, i + 2);
+    if (JIDOU_KANA_MAP[two]) { ph.push(...JIDOU_KANA_MAP[two]); i += 2; continue; }
+    if (ch === "ー" && ph.length > 1) { ph.push(ph[ph.length - 1]); i++; continue; }
+    if (JIDOU_KANA_MAP[ch]) ph.push(...JIDOU_KANA_MAP[ch]);
+    i++;
+  }
+  if (ph[ph.length - 1] === "pau") ph.pop();
+  ph.push("sil");
+  return ph;
+}
+
+if (runJidouCorpusOracle) {
+  const corpus = JSON.parse(fs.readFileSync(new URL("./tools/carbon-eval/corpus_ja.json", import.meta.url), "utf8"));
+  const items = corpus.map((item) => {
+    const r = speakKanaViaAstraAris(item.kana, { cast: "nukumi", tempo: 1.0 });
+    return { id: item.id, samples: r.samples, sr: r.sr, guidePhones: kanaToJidouGuide(item.kana) };
+  });
+  const oracle = auditJidouBlindSpots(items);
+  if (jsonOut) console.log(JSON.stringify(oracle, null, 2));
+  else console.log(formatJidouBlindSpotOracleMarkdown(oracle));
+  process.exit(0);
+}
+
+if (jidouOracleWav) {
+  const dec = decodeWav(fs.readFileSync(jidouOracleWav));
+  const guidePhones = jidouGuide
+    ? jidouGuide.split(/[\s,]+/).map((s) => s.trim()).filter(Boolean)
+    : undefined;
+  const oracle = auditJidouBlindSpots({
+    id: path.basename(jidouOracleWav),
+    samples: dec.samples,
+    sr: dec.sampleRate,
+    ...(guidePhones ? { guidePhones } : {}),
+  });
+  if (jsonOut) console.log(JSON.stringify(oracle, null, 2));
+  else console.log(formatJidouBlindSpotOracleMarkdown(oracle));
+  process.exit(0);
 }
 
 if (runJidouBench) {

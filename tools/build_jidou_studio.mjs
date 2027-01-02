@@ -23,7 +23,7 @@ const html = `<!DOCTYPE html>
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>MIMI-Jidou v1.0 (耳道) — Zero-Doping Pure-DSP Auditory &amp; Parrot Resynthesis Studio</title>
+<title>MIMI-Jidou v1.1 (耳道) — Zero-Doping Pure-DSP Auditory &amp; Parrot Resynthesis Studio</title>
 <style>
   :root {
     --bg: #0b1017;
@@ -213,6 +213,9 @@ const html = `<!DOCTYPE html>
     border: 1px solid #1b2737;
   }
   #cvErb { height: 190px; }
+  table.oracle-tbl { width: 100%; border-collapse: collapse; font-size: 0.78rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  table.oracle-tbl th, table.oracle-tbl td { padding: 5px 8px; border-bottom: 1px solid #1f2c3d; text-align: left; }
+  table.oracle-tbl th { color: var(--muted); font-weight: 600; }
   .legend {
     display: flex;
     gap: 12px;
@@ -230,7 +233,7 @@ const html = `<!DOCTYPE html>
 <body>
 <header>
   <div>
-    <h1>MIMI-Jidou v1.0（耳道）— Pure-DSP Auditory &amp; 12 B/10 ms Parrot Studio</h1>
+    <h1>MIMI-Jidou v1.1（耳道）— Pure-DSP Auditory &amp; 12 B/10 ms Parrot Studio</h1>
     <div class="subtitle">Zero Neural Weights (0 B) · Zero N-gram Dictionary (0 B) · 2-Axis Fant VesselOp⁻¹ · 2nd-Order Articulatory ODE DP</div>
   </div>
   <div class="badge-row">
@@ -336,6 +339,14 @@ const html = `<!DOCTYPE html>
     </div>
     <canvas id="cvResid"></canvas>
   </div>
+
+  <div class="canvas-card">
+    <div class="canvas-hdr">
+      <span><strong>E. Closed-Loop Blind-Spot Residual Oracle (Per-Manner &amp; Top Phoneme 3-Subband Breakdown)</strong></span>
+      <div class="legend"><span id="lblOracleSummary">—</span></div>
+    </div>
+    <div id="oracleTableWrap"></div>
+  </div>
 </div>
 
 <script>
@@ -352,6 +363,7 @@ ${inlineCore}
     resynthesizeFromJidou12B,
     synthJidouPhysiologicalUtterance,
     makeJidouNonSpeechSuite,
+    auditJidouBlindSpots,
   };
 })();
 
@@ -557,6 +569,30 @@ function renderAll(samples, sr) {
       drawCurve((f) => f.supraglottalP, "#fb7185");
       drawCurve((f) => f.constrDeg, "#fbbf24");
       drawCurve((f) => f.velumNasal, "#a78bfa");
+    }
+  }
+
+  // E. Live Blind-Spot Oracle Table
+  {
+    const wrap = document.getElementById("oracleTableWrap");
+    const sumEl = document.getElementById("lblOracleSummary");
+    if (ev.hasSpeech) {
+      const orc = JIDOU.auditJidouBlindSpots({
+        id: "studio_clip",
+        samples,
+        sr,
+        ...(guidePhones ? { guidePhones } : {}),
+      });
+      sumEl.textContent = "Overall: " + orc.overallMaeDb + " dB | Phar: " + orc.subbandMaeDb.pharyngeal_250_700Hz + " dB · Oral: " + orc.subbandMaeDb.oral_800_2700Hz + " dB · Turb: " + orc.subbandMaeDb.turbulence_3000_6000Hz + " dB";
+      const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      const fmtB = (v) => (v >= 0 ? "+" : "") + v;
+      const rows = orc.byPhone.slice(0, 8).map((p) =>
+        "<tr><td><strong>" + esc(p.key) + "</strong></td><td>" + (p.frames * 10) + " ms</td><td style='color:#fbbf24'><strong>" + p.maeDb + " dB</strong></td><td>" + p.pharyngealMaeDb + " dB (" + fmtB(p.signedBiasDb.pharyngeal) + ")</td><td>" + p.oralMaeDb + " dB (" + fmtB(p.signedBiasDb.oral) + ")</td><td>" + p.turbulenceMaeDb + " dB (" + fmtB(p.signedBiasDb.turbulence) + ")</td><td>" + esc(p.diagnosis) + "</td></tr>"
+      ).join("");
+      wrap.innerHTML = "<table class='oracle-tbl'><thead><tr><th>Phone</th><th>Dur</th><th>Total MAE</th><th>Pharyngeal F1</th><th>Oral F2/F3</th><th>Turb/HPC &gt;3k</th><th>Oracle Diagnosis</th></tr></thead><tbody>" + rows + "</tbody></table>";
+    } else {
+      sumEl.textContent = "Non-speech signal (0 active frames)";
+      wrap.innerHTML = "";
     }
   }
 
